@@ -6806,7 +6806,7 @@ bytes are, and the files' references.
 > The folders wait in `Repository/CapturedFolderLog`, which the catalogue reads
 > back once. The walk now holds nothing that grows with its files;
 > `Repository.Tests/SpooledHintSetTests` and
-> `Repository.Tests/CapturedFolderLogTests` hold both read back. Some 40 bytes
+> `Repository.Tests/CapturedFolderLogTests` hold both read back. Tens of bytes
 > a folder stay, its trees' identifiers and access time, and a file's holes
 > stay with Q24.
 
