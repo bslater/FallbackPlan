@@ -631,6 +631,7 @@ public sealed class OnlineOnlyCaptureTests : ArchiveTestHarness
         Assert.AreEqual(CaptureFailureReason.IoError, ReasonFor(second, "cloud"));
         Assert.HasCount(1, second.Failures);
         Assert.AreEqual(1, second.FoldersReused, "the folder kept is one the run did not walk");
+        Assert.IsEmpty(System.IO.Directory.GetFiles(SpoolDirectory, "reused-folders-*"), "the spool the folder waited in went with the run");
     }
 
     [TestMethod]

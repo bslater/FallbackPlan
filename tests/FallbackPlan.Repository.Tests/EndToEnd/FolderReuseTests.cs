@@ -53,6 +53,7 @@ public sealed class FolderReuseTests : ArchiveTestHarness
         Assert.Contains("photos", source.ListedFolders);
         SequenceAssert.AreEqual(["photos/beach.jpg"], source.OpenedPaths.Distinct());
         Assert.AreEqual(1, second.FoldersReused, "docs alone: what is below it was never asked");
+        Assert.IsEmpty(Directory.GetFiles(SpoolDirectory, "reused-folders-*"), "the spool docs waited in went with the run");
 
         Assert.AreEqual(
             catalogue.LookupDirectory(First, "docs")!.TreeId,
