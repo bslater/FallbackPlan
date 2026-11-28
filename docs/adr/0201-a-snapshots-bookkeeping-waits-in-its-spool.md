@@ -67,6 +67,12 @@
   the manifest. Held by `Filesystem.Tests/ScannedHolesTests`,
   `Repository.Tests/SpooledHolesTests`, `Repository.Tests/LocalTreeBackupTests`
   and `Repository.Tests/SessionRetentionTests`.
+- The walk's trees and their access times ([Amendment 7](#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool)):
+  `Repository/ArchiveSession` makes the two lists, a chunk of each in memory
+  and the rest in `Repository/RecordTableSpill`; `Repository/SnapshotPublication`'s
+  walk adds to them and the catalogue reads them back as it records them.
+  Held by `Repository.Tests/SpooledWalkTests` and
+  `Repository.Tests/SessionRetentionTests`.
 
 ## Context
 
@@ -529,6 +535,9 @@ stays open for the holes.
 > **Amended 2026-11-28 ([Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them)).** The holes are no longer one
 > list. Q24 stays open for the folders alone.
 
+> **Amended 2026-11-28 ([Amendment 7](#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool)).** The folders' trees and access
+> times wait in the spool too.
+
 ## Amendment 6 (2026-11-28) — a file's holes are found as the archive reaches them
 
 Amendment 5 left one cost of a capture that grows with what it captures: a
@@ -592,6 +601,65 @@ the access time its head tree states, tens of bytes a folder (Amendment 5).
 [Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)
 stays open for those alone.
 
+> **Amended 2026-11-28 ([Amendment 7](#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool)).** Those wait in the spool too.
+> Q24 stays open for a folder taken as the snapshot before held it, which is
+> read whole and kept.
+
+## Amendment 7 (2026-11-28) — a tree snapshot's walk keeps its trees and their access times in the spool
+
+Amendment 6 left the walk keeping two things for every folder until the
+snapshot published. One was the identifier of every tree it wrote: each
+folder's head and its continuations, and every tree of a folder taken as the
+snapshot before held it. They are for the catalogue's record of what the
+snapshot is made of. The other was the access time each head tree states, for
+the catalogue's folder times (ADR-0153). Both were lists in memory.
+
+**The lists.** `Repository/ArchiveSession` makes both as it makes a file's
+references (Amendment 3): a `Repository/SpooledList` holding a chunk in memory
+and each full chunk in the spill. `Repository/RecordTableSpill` holds tree
+identifiers too, 32 bytes each, and access times, a tree's identifier and 8
+bytes. Their chunk is 1,024 trees, not a file's 65,536, because a walk writes
+a tree a folder. What stays of a spilled chunk is its place in the spill, a
+few dozen bytes for a thousand folders. Read after the session has ended, a
+spilled one is refused, naming the snapshot's trees from its root as where to
+look. `Repository/SnapshotPublication`'s walk makes them only where there is a
+catalogue to record them, as it does its folders' log.
+
+**The catalogue reads them back** as it records them. A snapshot's structure
+is its own record, its policy and its error manifest where it has one, then
+the walk's trees, enumerated into the one transaction that records them. The
+access times are read the same way, so neither is one list at publication
+either. The tree chain writer reports each manifest it appends to a callback
+rather than into a collection, so the walk hands it the list's add.
+
+**How it is measured.** `Repository.Tests/SessionRetentionTests` walks 20,000
+folders of a file each, in folders of a hundred, each stating when it was
+last read. It reads the heap through the job's pause gate a quarter and three
+quarters of the way through the files the walk opens, as Amendment 5's
+reading of files does. The test source keeps no record of the folders it
+lists, which was its own, a path a folder. Where the suite's open blobs of
+256 KiB stand at the two readings moves the reading by some twenty bytes a
+folder. So it holds the walk to nothing like what it held, though not to the
+last list: `Repository.Tests/SpooledWalkTests` holds the chunk itself. Its
+tests read both lists back in order and by index across each chunk's edge,
+refuse them once the session has ended, and back up 2,051 folders, more than
+two chunks. That snapshot's catalogue holds every folder's access time and,
+as what the snapshot is made of, its record, policy, error manifest and every
+one of its 2,074 trees.
+
+**What it costs.** The walk held 36.5 bytes for each folder it walked, 94.7
+with the test source's own record of them. It now holds nothing that grows
+with them: the reading is -20.6 bytes a folder, the heap a little smaller at
+the second reading than the first. On disk a tree's identifier is 32 bytes
+and an access time 40.
+
+**What it leaves.** A folder the walk takes as the snapshot before held it
+(ADR-0186) is read from the catalogue whole by `Repository/FolderReuse`, every
+folder below it with its entries, and kept until the walk ends. That grows
+with what a run takes without walking, and it is not yet measured.
+[Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)
+stays open for it.
+
 ## Status history
 
 | Date | Status | Note |
@@ -604,3 +672,4 @@ stays open for those alone.
 | 2026-11-28 | Amended | [Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool): each captured file's catalogue facts wait in the spool. `Repository/CapturedFileLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The published tree snapshot counts its files rather than listing them, and keeps 0.6 bytes per captured file where it kept 995.6. Held by `Repository.Tests/CapturedFileLogTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 5](#amendment-5-2026-11-28--a-tree-snapshots-walk-keeps-its-hints-and-folders-in-the-spool): a tree snapshot's walk keeps its hints and its folders' entries in the spool. `Repository.Catalogue/SpooledHintSet`, `Repository/CapturedFolderLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The walk held 214.9 bytes for each file it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledHintSetTests`, `Repository.Tests/CapturedFolderLogTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them): a file's holes are found as the archive reaches them, and kept as its references are. `Filesystem/ScanModel`, `Filesystem.Local/SparseProbe`, `Repository/ArchiveSession`, `Repository/ArchiveResult`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. A scanned entry kept 16.1 bytes for each hole of its file, and now keeps 0.1. Held by `Filesystem.Tests/ScannedHolesTests`, `Repository.Tests/SpooledHolesTests`, `Repository.Tests/LocalTreeBackupTests` and `Repository.Tests/SessionRetentionTests`. |
+| 2026-11-28 | Amended | [Amendment 7](#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool): a tree snapshot's walk keeps its trees and their access times in the spool. `Repository/ArchiveSession`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. The walk held 36.5 bytes for each folder it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledWalkTests` and `Repository.Tests/SessionRetentionTests`. A folder taken as the snapshot before held it is still read whole and kept (Q24). |
