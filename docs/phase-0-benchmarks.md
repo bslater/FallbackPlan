@@ -134,9 +134,15 @@ and process working set are sampled every 250 ms.
 > which only a full collection takes back, and the working set held them
 > until one did: archiving allocated 1.1 MB for each mebibyte of unique
 > content (`Repository.Tests/ArchiveAllocationTests`). A session's data
-> writers now share one buffer, grown to the longest record, and archiving
-> allocates 61 KB a mebibyte, which the test holds to 128 KiB. The gate fails past NFR-PERF-001's own
-> 256 MB over idle rather than twice it. Its own run over 32 GiB on the CI
+> writers now share one buffer, grown to the longest record, and the median
+> mebibyte a session archives allocates 2 KB, which the test holds to
+> 32 KiB, where sealing each record into a buffer of its own reads 1.05 MB
+> the same way. (Re-measured 2026-11-28. First read as 61 KB a mebibyte and
+> held to 128 KiB: a mean, through a session made for the file alone, which
+> spread the session's set-up, and the segment buffers it makes as it goes,
+> over the 160 MiB it archived.)
+> The gate fails past NFR-PERF-001's own 256 MB over idle rather than twice
+> it. Its own run over 32 GiB on the CI
 > runner, twice the input, read 126 MB over idle.
 >
 > | Where | Input | Throughput | Live set: warm-up; halves | Raw heap | Working set: halves | Left live | Over idle |
