@@ -148,9 +148,11 @@ public sealed record SnapshotJob
 }
 
 /// <summary>
-/// One published file version within a tree snapshot. <see cref="Reused"/>
-/// marks the NFR-PERF-003 short-circuit: the object identifier names the
-/// prior snapshot's version and no content was read.
+/// One file version a tree snapshot's walk publishes, as it publishes it:
+/// counted, and, for a version it created, written to the session's spool as
+/// the catalogue's facts, and not kept (ADR-0201 Amendment 4).
+/// <see cref="Reused"/> marks the NFR-PERF-003 short-circuit: the object
+/// identifier names the prior snapshot's version and no content was read.
 /// </summary>
 /// <remarks>
 /// <c>Inherited</c> carries the manifest a renamed file's version was
@@ -164,7 +166,7 @@ public sealed record SnapshotJob
 /// written in runs (ADR-0202): the segments are still <c>Archive</c>'s, and
 /// the runs are needed too.
 /// </remarks>
-public sealed record PublishedFileVersion(
+internal sealed record PublishedFileVersion(
     string RelativePath,
     ReadOnlyMemory<byte> NameBytes,
     ObjectId ObjectId,
@@ -180,6 +182,13 @@ public sealed record PublishedFileVersion(
     IReadOnlyList<ObjectId>? Streams = null,
     IReadOnlyList<ObjectId>? Runs = null);
 
+/// <summary>
+/// What a tree snapshot's walk has done so far: the files it has published a
+/// version of, those taken unchanged, the bytes of those it archived and what
+/// storing them took, and the last file it published.
+/// </summary>
+internal readonly record struct WalkProgress(int Files, int Reused, long Seen, long Stored, string? CurrentFile);
+
 /// <summary>The published outcome of a tree snapshot.</summary>
 public sealed record PublishedTreeSnapshot(
     ObjectId SnapshotObjectId,
@@ -188,7 +197,6 @@ public sealed record PublishedTreeSnapshot(
     ObjectId? ErrorManifestObjectId,
     IReadOnlyList<DeltaId> DeltaIds,
     ulong IntentSequence,
-    IReadOnlyList<PublishedFileVersion> Files,
     IReadOnlyList<CaptureFailure> Failures,
     IReadOnlyList<ArchivedBlob> ContentBlobs,
     IReadOnlyList<ArchivedBlob> MetadataBlobs)
@@ -501,11 +509,16 @@ public sealed partial class PublicationOrchestrator
             : null;
         var dedup = trust is null ? null : (ReusePredicate)trust.MayReuseAsync;
 
+        // The session first: the tree's metadata blobs, an entry in a record
+        // table for every manifest, keep their tables in its spill.
+        var session = archiver.OpenSession(dedup);
         var builder = new ManifestBuilder(
             _repositoryId, _writerId, _generation, _keys, _store, scope, _spoolDirectory,
-            _policy.BlobWriteProfile, _repositoryFormatVersion, scope, dedup, _logger);
+            _policy.BlobWriteProfile, _repositoryFormatVersion, scope, dedup, _logger)
+        {
+            SpillTable = session.SpillRecordTable,
+        };
 
-        var session = archiver.OpenSession(dedup);
         reporter.Track(session.BackedUp);
         await using (builder.ConfigureAwait(false))
         await using (session.ConfigureAwait(false))
@@ -525,7 +538,8 @@ public sealed partial class PublicationOrchestrator
             var walker = new TreeWalkPublisher(
                 job, options, session, builder, grouper, gated, sourceKeys,
                 hintBound is { } bound ? new HintSource(_store, _repositoryId, _keys, job.DeviceId, bound) : null,
-                reader, _repositoryFormatVersion, _logger, reuse, providers);
+                reader, _repositoryFormatVersion, _logger, reuse, providers,
+                _catalogue is null ? null : session.CapturedFiles);
 
             // Steps 2–4 interleave by design: the scan streams, and each
             // file's content is archived as its event arrives — memory is
@@ -549,7 +563,7 @@ public sealed partial class PublicationOrchestrator
                 }
 
                 await walker.ConsumeAsync(scanEvent, cancellationToken).ConfigureAwait(false);
-                reporter.Observe(JobState.Packing, walker.Files, walker.Failures.Count);
+                reporter.Observe(JobState.Packing, walker.Progress, walker.Failures.Count);
             }
 
             var rootTreeId = walker.RootTreeId
@@ -557,11 +571,11 @@ public sealed partial class PublicationOrchestrator
             _observer?.AfterStep(PublicationStep.ScanSource);
             RecordStep(PublicationStep.ScanSource, snapshotForLog);
 
-            reporter.Observe(JobState.Uploading, walker.Files, walker.Failures.Count);
+            reporter.Observe(JobState.Uploading, walker.Progress, walker.Failures.Count);
             await session.FlushAsync(cancellationToken).ConfigureAwait(false);
             _observer?.AfterStep(PublicationStep.SegmentAndSeal);
             RecordStep(PublicationStep.SegmentAndSeal, snapshotForLog);
-            reporter.Observe(JobState.Publishing, walker.Files, walker.Failures.Count);
+            reporter.Observe(JobState.Publishing, walker.Progress, walker.Failures.Count);
 
             // The error manifest exists exactly when something failed —
             // and capture_status follows it (ADR-0026 §Decision 3).
@@ -722,7 +736,6 @@ public sealed partial class PublicationOrchestrator
                 errorId,
                 [.. deltas.Select(published => published.DeltaId)],
                 intentSequence,
-                walker.Files,
                 walker.Failures,
                 session.Blobs,
                 builder.Blobs)
@@ -802,47 +815,26 @@ public sealed partial class PublicationOrchestrator
         _catalogue.RecordFolders(walker.Folders);
         _catalogue.RecordDirectoryAccessTimes(walker.DirectoryAccessTimes);
 
-        foreach (var file in walker.Files)
+        // Each version the snapshot created, read back from the session's
+        // spool, where the walk wrote it as it published it (ADR-0201
+        // Amendment 4). One taken unchanged was created by an earlier snapshot
+        // and already has its rows.
+        session.CapturedFiles.ReadEach((file, contents) =>
         {
-            if (file.Reused)
-            {
-                continue;
-            }
-
-            // A renamed file archived nothing, so its content facts come from
-            // the manifest it inherited. Recording zeroes there would leave
-            // the next incremental unable to short-circuit a file that has not
-            // changed since before it moved.
-            var archive = file.Archive;
-            var inherited = file.Inherited;
             _catalogue.RecordFileVersion(
                 file.ObjectId,
-                (ulong)(archive?.LogicalLength ?? (long?)inherited?.LogicalLength ?? 0),
+                file.LogicalLength,
                 file.ModifiedAt,
                 file.IdentityDevice,
                 file.IdentityFileId,
                 file.HasAlternateStreams,
                 file.MetadataDigest);
-
-            // What the version needs, for damage to be traced back to it: the
-            // segments it archived or inherited, the runs it was written in,
-            // and its streams' content.
-            _catalogue.RecordVersionContents(
-                file.ObjectId,
-                inherited is not null
-                    ? inherited.ContentObjects()
-                    : (archive?.SegmentReferences.Select(reference => reference.ObjectId) ?? [])
-                        .Concat(file.Runs ?? [])
-                        .Concat(file.Streams ?? []));
-
-            // An inherited manifest that lists runs names none of its
-            // segments, which only its runs do, and those were not read. They
-            // are the segments of the version it was rewritten from, unchanged.
-            if (inherited is { ReferenceRuns.Count: > 0, ParentVersion: { } rewrittenFrom })
+            _catalogue.RecordVersionContents(file.ObjectId, contents);
+            if (file.ContentsOf is { } rewrittenFrom)
             {
                 _catalogue.RecordVersionContentsOf(file.ObjectId, rewrittenFrom);
             }
-        }
+        });
 
         _catalogue.SetSource("live");
     }
@@ -867,12 +859,12 @@ public sealed partial class PublicationOrchestrator
         ushort repositoryFormatVersion,
         ILogger logger,
         FolderReuse? reuse = null,
-        ProviderFailures? providers = null)
+        ProviderFailures? providers = null,
+        CapturedFileLog? captured = null)
     {
         internal static readonly byte[] EmptyHash = SHA256.HashData([]);
 
         private readonly Stack<Frame> _frames = new();
-        private readonly List<PublishedFileVersion> _files = [];
         private readonly List<CaptureFailure> _failures = [];
         private readonly List<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> _folders = [];
         private readonly List<ObjectId> _trees = [];
@@ -894,23 +886,28 @@ public sealed partial class PublicationOrchestrator
         private int _foldersNotListed;
         private int _foldersKept;
         private int _leftOnlineOnly;
+        private int _fileCount;
         private int _filesReused;
         private long _bytesArchived;
+        private long _bytesStored;
+        private string? _lastPublished;
 
         private sealed record Frame(ScanEntry Directory, List<TreeEntry> Entries);
 
         public ObjectId? RootTreeId { get; private set; }
 
-        public List<PublishedFileVersion> Files => _files;
-
         /// <summary>How many files this walk published a version of.</summary>
-        public int FileCount => _files.Count;
+        public int FileCount => _fileCount;
 
         /// <summary>How many of them it took unchanged from the snapshot before.</summary>
         public int FilesReused => _filesReused;
 
         /// <summary>The logical bytes of the files it archived.</summary>
         public long BytesArchived => _bytesArchived;
+
+        /// <summary>What it has done so far, for the job's progress.</summary>
+        public WalkProgress Progress =>
+            new(_fileCount, _filesReused, _bytesArchived, _bytesStored, _lastPublished);
 
         public List<CaptureFailure> Failures => _failures;
 
@@ -959,16 +956,61 @@ public sealed partial class PublicationOrchestrator
         public IReadOnlyList<SourceIdentityPackEntry> SourceIdentities =>
             [.. _hints.Values.Where(static hint => hint is not null).Select(static hint => hint!)];
 
-        /// <summary>A file's version, as the walk publishes it, counted as it is.</summary>
+        /// <summary>
+        /// A file's version, as the walk publishes it: counted, and, when it
+        /// created the version, its catalogue facts written to the session's
+        /// spool for the catalogue to read once the snapshot publishes
+        /// (ADR-0201 Amendment 4). Nothing of it is kept.
+        /// </summary>
         private void Published(PublishedFileVersion file)
         {
-            _files.Add(file);
+            _fileCount++;
+            _lastPublished = file.RelativePath;
             if (file.Reused)
             {
+                // Created by an earlier snapshot, whose catalogue rows it has.
                 _filesReused++;
+                return;
             }
 
-            _bytesArchived += file.Archive?.LogicalLength ?? 0;
+            if (file.Archive is { } archive)
+            {
+                _bytesArchived += archive.LogicalLength;
+                foreach (var blob in archive.Blobs)
+                {
+                    _bytesStored += blob.Length;
+                }
+            }
+
+            // A renamed file archived nothing, so its content facts come from
+            // the manifest it inherited. Recording zeroes there would leave
+            // the next incremental unable to short-circuit a file that has not
+            // changed since before it moved.
+            var inherited = file.Inherited;
+            captured?.Append(
+                new CapturedFileFacts(
+                    file.ObjectId,
+                    (ulong)(file.Archive?.LogicalLength ?? (long?)inherited?.LogicalLength ?? 0),
+                    file.ModifiedAt,
+                    file.IdentityDevice,
+                    file.IdentityFileId,
+                    file.HasAlternateStreams,
+                    file.MetadataDigest,
+
+                    // An inherited manifest that lists runs names none of its
+                    // segments, which only its runs do, and those were not
+                    // read. They are the segments of the version it was
+                    // rewritten from, unchanged.
+                    inherited is { ReferenceRuns.Count: > 0, ParentVersion: { } rewrittenFrom } ? rewrittenFrom : null),
+
+                // What the version needs, for damage to be traced back to it:
+                // the segments it archived or inherited, the runs it was
+                // written in, and its streams' content.
+                inherited is not null
+                    ? inherited.ContentObjects()
+                    : (file.Archive?.SegmentReferences.Select(reference => reference.ObjectId) ?? [])
+                        .Concat(file.Runs ?? [])
+                        .Concat(file.Streams ?? []));
         }
 
         public async ValueTask ConsumeAsync(ScanEvent scanEvent, CancellationToken cancellationToken)
@@ -1000,14 +1042,14 @@ public sealed partial class PublicationOrchestrator
                     // however it is published or fails (ADR-0088). As a file
                     // it counts only if it was published.
                     session.BackedUp.BeginFile(leaf.Entry.Length);
-                    var publishedBefore = _files.Count;
+                    var publishedBefore = _fileCount;
                     try
                     {
                         await PublishLeafAsync(Kept(leaf.Entry), cancellationToken).ConfigureAwait(false);
                     }
                     finally
                     {
-                        session.BackedUp.EndFile(published: _files.Count > publishedBefore);
+                        session.BackedUp.EndFile(published: _fileCount > publishedBefore);
                     }
 
                     break;
@@ -1331,11 +1373,9 @@ public sealed partial class PublicationOrchestrator
                     logger, new LogPath(entry.RelativePath), entry.Length,
                     LastArchive?.SegmentReferences.Count ?? 0, LastArchive?.RecordsWritten ?? 0);
                 _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, objectId, manifest.EntryKind));
-                // Its manifest is written, so its references and content
-                // identifiers wait in the spool until the catalogue reads them.
                 Published(new PublishedFileVersion(
                     entry.RelativePath, entry.NameBytes, objectId, manifest.EntryKind,
-                    LastArchive is { } archived ? session.SpillSegments(archived) : null,
+                    LastArchive,
                     entry.Metadata.ModifiedAt, entry.Identity?.Device, entry.Identity?.FileId,
                     HasAlternateStreams: withParent.Metadata.AlternateStreams.Count > 0,
                     MetadataDigest: FileVersionManifestCodec.MetadataDigest(withParent.Metadata, MetadataRules.FileFlagsOf(withParent.CaptureDiagnostics)),
@@ -1990,38 +2030,16 @@ public sealed partial class PublicationOrchestrator
             };
         }
 
-        public void Observe(JobState state, List<PublishedFileVersion> files, int failures)
+        public void Observe(JobState state, WalkProgress walked, int failures)
         {
             lock (_gate)
             {
-                // Incremental on purpose: the list is append-only, so folding
-                // only the entries added since the last call keeps a whole run's
-                // aggregation O(n) where re-walking the list per file was O(n²).
-                for (var index = (int)_folded; index < files.Count; index++)
-                {
-                    var file = files[index];
-                    if (file.Reused)
-                    {
-                        _reused++;
-                    }
-
-                    if (file.Archive is { } archive)
-                    {
-                        _seen += archive.LogicalLength;
-                        foreach (var blob in archive.Blobs)
-                        {
-                            _stored += blob.Length;
-                        }
-                    }
-                }
-
-                _folded = files.Count;
-                if (files.Count > 0)
-                {
-                    _currentFile = files[^1].RelativePath;
-                }
-
-                Emit(state, files.Count, failures, force: state != _lastState);
+                _folded = walked.Files;
+                _reused = walked.Reused;
+                _seen = walked.Seen;
+                _stored = walked.Stored;
+                _currentFile = walked.CurrentFile ?? _currentFile;
+                Emit(state, walked.Files, failures, force: state != _lastState);
             }
         }
 

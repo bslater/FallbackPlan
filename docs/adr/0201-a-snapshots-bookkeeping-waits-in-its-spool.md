@@ -32,12 +32,23 @@
   ids go, and `Repository/SnapshotPublication` keeps the file's result with
   its references there; held by `Repository.Tests/SpilledReferenceTests` and
   `Repository.Tests/SessionRetentionTests`.
+  > **Amended 2026-11-28 ([Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)).** The walk keeps no file's
+  > result now. A file's references are read into the captured files' log
+  > once its manifest is written, and the spill after the manifest is gone.
 - A file's references as it is archived ([Amendment 3](#amendment-3-2026-11-28--a-files-references-wait-in-the-spool-as-it-is-archived)):
   `Repository/SpooledList` holds a chunk of a file's references and content
   ids in memory and the rest in the spill, which `Repository/RecordTableSpill`
   now holds content ids in too; `Repository/ArchiveSession` archives every
   file into it, and `Repository/FileArchiver` copies a single file's lists
   out. Held by `Repository.Tests/SpooledReferencesTests` and
+  `Repository.Tests/SessionRetentionTests`.
+- Each captured file's catalogue facts ([Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)):
+  `Repository/CapturedFileLog`, a log beside the spill. The walk in
+  `Repository/SnapshotPublication` writes each version it creates to it, and
+  the catalogue's projection reads it back. `Repository/ManifestBuilder`
+  spills its metadata blobs' record tables through `Repository/ArchiveSession`.
+  The published tree snapshot counts its files rather than listing them. Held
+  by `Repository.Tests/CapturedFileLogTests` and
   `Repository.Tests/SessionRetentionTests`.
 
 ## Context
@@ -241,6 +252,12 @@ never written anywhere durable, which 02 §2 requires, so nothing else holds
 them. A single file's archive is unchanged: its result is the caller's to
 hold, and it carries both in memory.
 
+> **Amended 2026-11-28 ([Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)).** A published tree snapshot no
+> longer lists its files, so no caller holds a file's result after the
+> session. The walk reads a file's references into the captured files' log
+> once its manifest is written and keeps nothing of it, so this spill after
+> the manifest, and its answers after the session, are gone.
+
 **What it costs.** `Repository.Tests/SessionRetentionTests` measures what a tree
 snapshot's published result holds over eight files of 1,024 segments each.
 That is 3.8 bytes a segment, where it was 84.0. The rest is each file's own
@@ -280,6 +297,10 @@ stays open for them:
   > unwound, as above, the published result holds 652 bytes a file, where it
   > held 1,004 before this amendment: around 650 MB at a million files.
 
+  > **Amended 2026-11-28 ([Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)).** Each captured file's
+  > catalogue facts now wait in the spool, and the published result counts the
+  > files rather than listing them: 0.6 bytes a file.
+
 ## Amendment 3 (2026-11-28) — a file's references wait in the spool as it is archived
 
 Amendment 2 left a file's own references and content ids in memory while it is
@@ -308,6 +329,10 @@ rather than index it, since an indexed read past the chunk in memory is a read
 of the spill. When the file's manifest is written, Amendment 2's spill writes
 only the chunk still held.
 
+> **Amended 2026-11-28 ([Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)).** That spill is gone. Once the
+> manifest is written the file's references are read, in order, into the
+> captured files' log, and the chunk still held goes with the file's result.
+
 **Content ids are spilled this time.** Amendment 2 let a captured file's content
 ids go once its manifest was written, since nothing reads them after. While
 the file is archived they are still the file's result, and a single file's
@@ -334,6 +359,84 @@ captured file's own result stays in memory until the snapshot publishes, as
 Amendment 2 says; [Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)
 stays open for both.
 
+> **Amended 2026-11-28 ([Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)).** Each captured file's result
+> no longer stays: its catalogue facts wait in the spool. The holes stay with
+> Q24.
+
+## Amendment 4 (2026-11-28) — each captured file's catalogue facts wait in the spool
+
+Amendment 2 left each captured file's own result in memory until the snapshot
+published: its path and name, its identity, its digests, its archive's
+handles, and its manifest's entry in a metadata blob's record table. That was
+652 bytes a file over 20,000 one-segment files, around 650 MB at a million,
+and it grows with how many files a snapshot captures. The maintainer chose to
+spill each file's catalogue facts, and to have the published snapshot count
+its files rather than list them ([Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)).
+
+**The result counts its files.** A published tree snapshot states how many
+files the run published a version of, how many of them it took unchanged, and
+the bytes it archived. Those counts are all that was read outside the engine,
+by the service's run detail, the command line's history and report, and the
+publication's log record, and those now read the counts. A test that inspects
+what a snapshot captured reads its trees and manifests, or the catalogue.
+
+**What the catalogue records waits in the spool.** As the walk publishes each
+version it created, it writes to `Repository/CapturedFileLog` what the
+catalogue records of it. The log is a file beside the session's spill and
+named for it. Each entry holds:
+- the version's length, identity, modification time, alternate streams and
+  metadata digest;
+- the objects it needs: the segments it archived or inherited, the runs it was
+  written in, and its streams' content;
+- for a version restated from a manifest that lists runs, the version whose
+  contents it shares instead.
+
+The objects go in blocks of 1,024, so a version of any size is written as its
+references are read back from the spill, without being counted first. Nothing
+of the file is kept after that.
+
+What is not written:
+- A version taken unchanged, since an earlier snapshot created it and it
+  already has its rows.
+- Anything at all when there is no catalogue to read it.
+
+The catalogue's projection reads the log back once, in order. The log shares
+the spill's life: opened exclusively, deleted on close, and, with no spill
+beside it, removed by the next session that spills.
+
+**Metadata blobs' tables too.** A tree snapshot's metadata blobs hold an entry
+in their record tables for every manifest, one a file.
+`Repository/ManifestBuilder` now spills each table through the session, as the
+session does a data blob's, and the session is opened first so that it can.
+
+**What goes.** Amendment 2 spilled a file's references once its manifest was
+written, and let its content ids go, so that the result the walk kept held
+neither. Nothing keeps that result now. The spill goes, and with it the answer
+a tree file's result gave once its session had ended. A single file's archive
+is unchanged.
+
+**What it costs.** `Repository.Tests/SessionRetentionTests` publishes 20,000
+files of 64 bytes and measures what the published result keeps:
+- 0.6 bytes a file, where it was 995.6;
+- over its eight files of 1,024 segments, 0.4 bytes a referenced segment,
+  where it was 1.0.
+
+On disk a version costs about 130 bytes and 32 for each object it needs,
+written once and read once.
+
+**What it leaves.** The measurement sees what the published result keeps,
+not what the walk holds while it runs. Until the snapshot publishes, the walk
+still holds something for each file, and that grows with how many files a
+snapshot captures. Among it:
+- each folder's entries, for the catalogue's folders;
+- the source-identity hint of each version it creates, for the hint packs.
+
+A probe of the walk, outside the suite, read about 390 bytes a file held as
+the walk ran over 40,000 files of 64 bytes. Some 70 of those were its test
+source's record of what it opened, and most of the rest is not yet traced. A
+file's holes are still given by the scanner as one list. Q24 stays open for
+these.
+
 ## Status history
 
 | Date | Status | Note |
@@ -343,3 +446,4 @@ stays open for both.
 | 2026-11 | Amended | [Amendment 2](#amendment-2-2026-11--a-tree-snapshots-files-references-wait-in-the-spool): decision 4 built. `Repository/ArchiveSession` writes a captured file's references to `Repository/RecordTableSpill` once `Repository/SnapshotPublication` has written its manifest, and lets its content ids go, which nothing reads again. A tree snapshot keeps 3.8 bytes per referenced segment where it kept 84.0. Held by `Repository.Tests/SpilledReferenceTests` and `Repository.Tests/SessionRetentionTests`. Every decision is built. A file's own references while it is archived, and each captured file's result, still grow with the snapshot (Q24). |
 | 2026-11-28 | Corrected | [Amendment 2](#amendment-2-2026-11--a-tree-snapshots-files-references-wait-in-the-spool)'s measurements re-read once the publication's own frames have unwound, which `Repository.Tests/SessionRetentionTests` now waits for: 81.0 bytes per referenced segment before it and 1.0 after, where it said 84.0 and 3.8, and 652 bytes per captured file, 1,004 before it, where it said about 1.2 KB. |
 | 2026-11-28 | Amended | [Amendment 3](#amendment-3-2026-11-28--a-files-references-wait-in-the-spool-as-it-is-archived): a file's references and content ids wait in the spill as it is archived, a chunk at a time. `Repository/SpooledList`, `Repository/RecordTableSpill`, `Repository/ArchiveSession` and `Repository/FileArchiver`. A file's archive keeps 0.04 bytes per segment where it kept 159.9. Held by `Repository.Tests/SpooledReferencesTests` and `Repository.Tests/SessionRetentionTests`. |
+| 2026-11-28 | Amended | [Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool): each captured file's catalogue facts wait in the spool. `Repository/CapturedFileLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The published tree snapshot counts its files rather than listing them, and keeps 0.6 bytes per captured file where it kept 995.6. Held by `Repository.Tests/CapturedFileLogTests` and `Repository.Tests/SessionRetentionTests`. |

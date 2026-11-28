@@ -217,6 +217,18 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 > The question stays open for each captured file's result until the snapshot
 > publishes, and for a file's holes, which the scanner gives as one list.
 
+> **2026-11-28: each captured file's result is built** ([Amendment 4](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)).
+> A tree snapshot's walk writes each version it creates to a log in the
+> session's spool, what the catalogue records of it and the objects it needs,
+> and keeps nothing of the file. The catalogue reads the log back at the end.
+> The metadata blobs' record tables wait in the spill as data blobs' do, and
+> the published snapshot counts its files rather than listing them. It keeps
+> 0.6 bytes a captured file, where it kept 995.6. The question stays open for
+> what the walk still holds per file until the snapshot publishes. A probe
+> read about 320 bytes a file of it past its test source's own record, each
+> folder's entries for the catalogue among it and most of it not yet traced.
+> It stays open too for a file's holes, which the scanner gives as one list.
+
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and NFR-PERF-001 for any snapshot that stores more than a few hundred gigabytes
 
 A snapshot keeps a little memory for every record it stores and every segment it reads, for as long as it runs. Over 32 GiB of unique content (2026-11, `PerformanceTests/MemoryBoundProof`), the live set grows by about 0.4 to 0.6 MiB per GiB, some 500 to 700 bytes per stored segment. Three things hold it:

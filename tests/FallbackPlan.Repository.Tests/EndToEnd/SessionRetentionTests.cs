@@ -19,7 +19,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// record grows with everything the snapshot stores; this holds what that is,
 /// over a hundred thousand small files, one record each. A tree snapshot holds
 /// each file it captured until it publishes, and this holds what that costs
-/// per segment, over files of a thousand segments each. A file's archive holds
+/// per segment, over files of a thousand segments each, and per file, over
+/// twenty thousand files of one record each. A file's archive holds
 /// its references until its manifest is written, and this holds what that
 /// costs per segment over a file of a quarter of a million (FR-ARCH-002).
 /// </summary>
@@ -85,6 +86,22 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
     /// </summary>
     private const double BytesPerArchivedSegment = 16;
 
+    /// <summary>
+    /// A tree of many small files, each a record of its own, in folders of a
+    /// hundred: what a snapshot keeps for each file it captures is measured,
+    /// not what each segment or record costs.
+    /// </summary>
+    private const int CapturedFiles = 20_000;
+
+    private const int CapturedFileBytes = 64;
+
+    /// <summary>
+    /// What a tree snapshot may keep per file it captured, once it has
+    /// published. A file's path alone, kept as a string, is more than this,
+    /// and so is its manifest's entry in a metadata blob's record table.
+    /// </summary>
+    private const double BytesPerCapturedFile = 16;
+
     /// <summary>The large object heap's place in <see cref="GCMemoryInfo.GenerationInfo"/>.</summary>
     private const int LargeObjectHeap = 3;
 
@@ -143,7 +160,9 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
                 Path.Combine(StoreRoot, release.ToString(CultureInfo.InvariantCulture)));
             using var catalogue = CatalogueDb.Open(
                 Path.Combine(SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"catalogue-{release}.db")), Repo);
-            var (held, result) = await PublishTreeAsync(source, store, keys, credential, catalogue, release);
+            var (held, result) = await PublishTreeAsync(
+                source, store, keys, credential, catalogue,
+                release.ToString(CultureInfo.InvariantCulture), TreeFiles, (long)TreeFiles * SegmentsPerFile * SegmentBytes);
             for (var attempt = 0; result.IsAlive && attempt < 50; attempt++)
             {
                 await Task.Delay(20);
@@ -168,6 +187,57 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
             perSegment,
             string.Create(CultureInfo.InvariantCulture,
                 $"the snapshot kept at least {perSegment:f1} bytes for each of {segments} segments its files reference, in every release: {string.Join("; ", releases)}"));
+    }
+
+    [TestMethod]
+    public async Task ATreeSnapshot_KeepsLittleInMemoryForEachFileItCaptured()
+    {
+        // Each file differs from every other in its first four bytes, so each
+        // is a record and a manifest of its own.
+        var source = new FakeFileSystemSource();
+        for (var file = 0; file < CapturedFiles; file++)
+        {
+            var content = new byte[CapturedFileBytes];
+            BinaryPrimitives.WriteInt32LittleEndian(content, file);
+            source.AddFile(
+                string.Create(CultureInfo.InvariantCulture, $"tree/{file / 100:d3}/{file:d5}.bin"), content);
+        }
+
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        List<string> releases = [];
+        var perFile = double.PositiveInfinity;
+        for (var release = 0; release < TreeReleases && perFile >= BytesPerCapturedFile; release++)
+        {
+            var store = new LocalFileSystemObjectStore(
+                Path.Combine(StoreRoot, string.Create(CultureInfo.InvariantCulture, $"files-{release}")));
+            using var catalogue = CatalogueDb.Open(
+                Path.Combine(SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"files-catalogue-{release}.db")), Repo);
+            var (held, result) = await PublishTreeAsync(
+                source, store, keys, credential, catalogue,
+                string.Create(CultureInfo.InvariantCulture, $"files-{release}"), CapturedFiles, (long)CapturedFiles * CapturedFileBytes);
+            for (var attempt = 0; result.IsAlive && attempt < 50; attempt++)
+            {
+                await Task.Delay(20);
+                _ = Settled();
+            }
+
+            var after = Settled();
+            Assert.IsFalse(result.IsAlive, "the measurement needs the published result to be gone");
+
+            var released = (held.Live - after.Live) / (double)CapturedFiles;
+            perFile = Math.Min(perFile, released);
+            releases.Add(string.Create(CultureInfo.InvariantCulture,
+                $"{released:f1} (heap {held.Heap} then {after.Heap} bytes, large objects {held.LargeObjects} then {after.LargeObjects}, fragmented {held.Fragmented} then {after.Fragmented})"));
+        }
+
+        GC.KeepAlive(source);
+
+        Assert.IsLessThan(
+            BytesPerCapturedFile,
+            perFile,
+            string.Create(CultureInfo.InvariantCulture,
+                $"the snapshot kept at least {perFile:f1} bytes for each of {CapturedFiles} files it captured, in every release: {string.Join("; ", releases)}"));
     }
 
     [TestMethod]
@@ -259,10 +329,10 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
     /// </remarks>
     private async Task<((long Live, long Heap, long LargeObjects, long Fragmented) Held, WeakReference Result)> PublishTreeAsync(
         FakeFileSystemSource source, LocalFileSystemObjectStore store, RepositoryKeySet keys,
-        RepositoryWriteCredential credential, CatalogueDb catalogue, int release)
+        RepositoryWriteCredential credential, CatalogueDb catalogue, string run, int files, long bytes)
     {
         var sequence = Path.Combine(
-            SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"sequence-{release}.txt"));
+            SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"sequence-{run}.txt"));
         var orchestrator = new PublicationOrchestrator(
             SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
             new WriterSequence(new FileSequenceStateStore(sequence)),
@@ -283,9 +353,9 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
         var published = await publishing.AsTask().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         await Task.Delay(100);
 
-        // Every file archived whole, in segments of the policy's fixed size.
-        Assert.AreEqual(TreeFiles, published.FileCount);
-        Assert.AreEqual((long)TreeFiles * SegmentsPerFile * SegmentBytes, published.BytesArchived);
+        // Every file archived whole.
+        Assert.AreEqual(files, published.FileCount);
+        Assert.AreEqual(bytes, published.BytesArchived);
         return (Settled(), new WeakReference(published));
     }
 

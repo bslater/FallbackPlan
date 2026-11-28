@@ -81,6 +81,10 @@ public sealed class ArchiveSession : IAsyncDisposable
     // session that wrote it runs.
     private RecordTableSpill? _recordTables;
 
+    // A tree snapshot's captured files' catalogue facts (ADR-0201 Amendment 4),
+    // beside the spill and closed with it.
+    private CapturedFileLog? _capturedFiles;
+
     // Upload leaves the archive loop (ADR-0029 §2). A sealed blob is handed to
     // a bounded set of workers and the loop continues; before this, the whole
     // pipeline stalled for the duration of every PUT — the largest structural
@@ -618,35 +622,6 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// <summary>Whether another segment of this run claimed the record and has not yet appended it.</summary>
     private bool ClaimantPending(ObjectId objectId) => _written.ClaimantPending(objectId);
 
-    /// <summary>
-    /// <paramref name="archived"/>, its segment references waiting in this
-    /// session's spill rather than in memory, and its content identifiers not
-    /// kept at all (ADR-0201). A tree snapshot keeps every file it captures
-    /// until it publishes. Once a file's manifest is written, the catalogue
-    /// reading its references back at the end is all that needs them, and
-    /// nothing needs its content identifiers again.
-    /// </summary>
-    internal ArchiveResult SpillSegments(ArchiveResult archived)
-    {
-        ArgumentNullException.ThrowIfNull(archived);
-        if (archived.SegmentReferences.Count == 0)
-        {
-            return archived;
-        }
-
-        // A file this session archived already keeps all but its last chunk
-        // in the spool, so only that chunk is written.
-        if (archived.SegmentReferences is SpooledList<SegmentReference> spooled)
-        {
-            spooled.Spill();
-            return archived.WithSegments(spooled, new ContentIdsNotKept(archived.SegmentContentIds.Count));
-        }
-
-        return archived.WithSegments(
-            Spill().AppendReferences(archived.SegmentReferences),
-            new ContentIdsNotKept(archived.SegmentContentIds.Count));
-    }
-
     /// <summary>A file's references as it is archived, a chunk at a time in memory (ADR-0201 Amendment 3).</summary>
     private SpooledList<SegmentReference> NewReferences() =>
         new(chunk => Spill().AppendReferences(chunk), ReferencesHeldPerFile);
@@ -655,25 +630,38 @@ public sealed class ArchiveSession : IAsyncDisposable
     private SpooledList<ContentId> NewContentIds() =>
         new(chunk => Spill().AppendContentIds(chunk), ReferencesHeldPerFile);
 
+    /// <summary>
+    /// The catalogue facts of the files a tree snapshot has captured in this
+    /// session, which wait in its spool until the snapshot publishes
+    /// (ADR-0201 Amendment 4). Readable while the session runs.
+    /// </summary>
+    internal CapturedFileLog CapturedFiles
+    {
+        get
+        {
+            var spill = Spill();
+            lock (_blobGate)
+            {
+                return _capturedFiles ??= CapturedFileLog.Create(spill.CapturedFilesPath);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Writes a metadata blob's record table to this session's spill and
+    /// returns it as read back from there, as a data blob's is (ADR-0201
+    /// Amendment 4): a tree snapshot's metadata blobs hold an entry for every
+    /// manifest, one a file.
+    /// </summary>
+    internal IReadOnlyList<RecordTableEntry> SpillRecordTable(IReadOnlyList<RecordTableEntry> table) =>
+        Spill().Append(table);
+
     private RecordTableSpill Spill()
     {
         lock (_blobGate)
         {
             return _recordTables ??= RecordTableSpill.Create(_spoolDirectory);
         }
-    }
-
-    /// <summary>How many content identifiers a file had, once they are no longer kept.</summary>
-    private sealed class ContentIdsNotKept(int count) : IReadOnlyList<ContentId>
-    {
-        public int Count => count;
-
-        public ContentId this[int index] => throw new InvalidOperationException(Strings.ArchiveSession_ContentIdsNotKept);
-
-        public IEnumerator<ContentId> GetEnumerator() =>
-            throw new InvalidOperationException(Strings.ArchiveSession_ContentIdsNotKept);
-
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     /// <summary>A buffer big enough for any segment this policy can produce.</summary>
@@ -1296,6 +1284,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         // each deletes it: the written set first, so that a crash between the
         // two leaves a spill, which the next session recognises as abandoned.
         _written.Dispose();
+        _capturedFiles?.Dispose();
         _recordTables?.Dispose();
     }
 

@@ -48,6 +48,8 @@ internal sealed class RecordTableSpill : IDisposable
 
     private const string WrittenSetExtension = ".written";
 
+    private const string CapturedFilesExtension = ".files";
+
     private readonly SafeFileHandle _handle;
     private readonly Lock _gate = new();
     private long _length;
@@ -56,6 +58,7 @@ internal sealed class RecordTableSpill : IDisposable
     {
         _handle = handle;
         WrittenSetPath = Path.ChangeExtension(path, WrittenSetExtension);
+        CapturedFilesPath = Path.ChangeExtension(path, CapturedFilesExtension);
     }
 
     /// <summary>
@@ -64,6 +67,13 @@ internal sealed class RecordTableSpill : IDisposable
     /// either belongs to a live session.
     /// </summary>
     public string WrittenSetPath { get; }
+
+    /// <summary>
+    /// Where the same session keeps its captured files' catalogue facts
+    /// (ADR-0201 Amendment 4), beside the spill and named for it as the
+    /// written set is.
+    /// </summary>
+    public string CapturedFilesPath { get; }
 
     /// <summary>
     /// Opens a new spill in <paramref name="spoolDirectory"/>, first removing
@@ -194,11 +204,13 @@ internal sealed class RecordTableSpill : IDisposable
             }
         }
 
-        // A session creates its spill before its written set and deletes it
-        // after, so a written set with no spill beside it belongs to a session
-        // that is gone: one whose spill was just removed, or one that died
-        // where the system deletes a spill when its holder dies, as Windows does.
-        foreach (var path in Directory.EnumerateFiles(spoolDirectory, $"{Prefix}*{WrittenSetExtension}"))
+        // A session creates its spill before its written set and its captured
+        // files, and deletes it after them, so either with no spill beside it
+        // belongs to a session that is gone: one whose spill was just removed,
+        // or one that died where the system deletes a spill when its holder
+        // dies, as Windows does.
+        foreach (var path in Directory.EnumerateFiles(spoolDirectory, $"{Prefix}*{WrittenSetExtension}")
+            .Concat(Directory.EnumerateFiles(spoolDirectory, $"{Prefix}*{CapturedFilesExtension}")))
         {
             if (File.Exists(Path.ChangeExtension(path, Extension)))
             {
