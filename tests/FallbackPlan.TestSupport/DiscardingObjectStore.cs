@@ -1,3 +1,4 @@
+using System.Buffers;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.TestSupport;
@@ -50,11 +51,20 @@ public sealed class DiscardingObjectStore : IObjectStore
         var content = await openContent(cancellationToken);
         await using (content)
         {
-            var buffer = new byte[128 * 1024];
-            int read;
-            while ((read = await content.ReadAsync(buffer, cancellationToken)) > 0)
+            // Pooled, so that what a test counts of a put is what the store
+            // it stands in for would be handed, not this store's own buffer.
+            var buffer = ArrayPool<byte>.Shared.Rent(128 * 1024);
+            try
             {
-                Interlocked.Add(ref _bytesConsumed, read);
+                int read;
+                while ((read = await content.ReadAsync(buffer, cancellationToken)) > 0)
+                {
+                    Interlocked.Add(ref _bytesConsumed, read);
+                }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
             }
         }
 
