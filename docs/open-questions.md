@@ -186,6 +186,8 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 
 ## Q24 — What a snapshot holds per object it stores
 
+**Closed (2026-11-28): built,** direction (b), spill what must wait. Every cost a snapshot held for each object it stores waits in its spool now, or is bounded by its configuration. See [ADR-0201](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md) and its Amendments 1 to 8. The notes below record each as it was built, and the question as it stood is kept below them.
+
 > **2026-11: direction chosen — (b), spill what must wait** ([ADR-0201](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md)).
 > The record tables are built: each uploaded blob's table waits in the
 > session's spool, and publication reads them back one blob at a time as it
@@ -254,6 +256,18 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 > is read from the catalogue whole, every folder below it with its entries,
 > and kept until the walk ends. The question stays open for that.
 
+> **2026-11-28: a folder taken unwalked is built** ([Amendment 8](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md#amendment-8-2026-11-28--a-folder-taken-as-the-snapshot-before-held-it-waits-in-a-spool)).
+> The one read the decision makes of such a folder goes to a spool of the
+> run's as it is read, and the walk takes it from there a folder at a time. A
+> run held 104.6 bytes for each entry it took unwalked and now holds 2.6.
+> Every cost named here is built and measured. The memory gate over 32 GiB
+> read its live set at 62.5 MiB over its first judged half and 63.6 MiB over
+> its second, where it once grew 0.4 to 0.6 MiB a GiB. That is the chunk of
+> its one file's references Amendment 3 holds, which its 26,263 segments never
+> fill, and which stops at 65,536 segments, about 5 MiB. The question is
+> closed. What processing adds over idle, 340 MiB on that run, is the
+> pipeline's working set, which the proof obligation for bounded memory holds.
+
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and NFR-PERF-001 for any snapshot that stores more than a few hundred gigabytes
 
 A snapshot keeps a little memory for every record it stores and every segment it reads, for as long as it runs. Over 32 GiB of unique content (2026-11, `PerformanceTests/MemoryBoundProof`), the live set grows by about 0.4 to 0.6 MiB per GiB, some 500 to 700 bytes per stored segment. Three things hold it:
@@ -308,6 +322,7 @@ Three directions were put to the maintainer:
 
 | Question | Resolution |
 |----------|-----------|
+| Q24 — what a snapshot holds per object it stores | Spilled, direction (b): what a snapshot must keep until it publishes waits in its session's spool, and what a run decides before its session opens waits in a spool of the run's. That covers each uploaded blob's record table and its records' claims, each file's references, content ids and holes as it is archived, each captured file's catalogue facts, the walk's hints, folders' entries, trees and access times, and a folder taken as the snapshot before held it. Each is measured in `Repository.Tests/SessionRetentionTests` or beside it, from 160.6 bytes kept per stored record to 1.7, 995.6 per captured file to 0.6, and 104.6 per entry taken unwalked to 2.6. The 32 GiB memory gate's live set no longer grows with what it stores beyond a file's reference chunk, which stops at 65,536 segments ([ADR-0201](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md) and its Amendments 1 to 8) |
 | Do manifests carry physical locations? | No — logical object identifiers only ([ADR-0007](adr/0007-logical-object-identifiers-in-manifests.md)) |
 | Q22 — sparse restore materialised zeroes | Holes now restore as holes, option (a). A restore hashes each hole as the zeroes it reads as and skips it rather than writing it, in the engine's spool, in what the engine emits, and in the recovery tool. On Windows, a file that will have a hole is marked sparse first, because NTFS otherwise allocates what a write skips. A destination that cannot seek, or already holds bytes where the file goes, is given the zeroes written out. Allocation is the oracle, on all three CI platforms. On the way, capture learned to describe a file that is one hole, which it had been refusing ([ADR-0079](adr/0079-sparse-restore.md)) |
 | Q6 — which function computes the content id? | SHA-256, kept by the owner with the [benchmark](segment-hash-benchmark.md) in hand. It runs at about 1.5 GiB/s on one thread with the processor's SHA extensions, and at 359–435 MiB/s without them, where on incompressible data it sits at about NFR-PERF-007's target. A managed BLAKE3 removes the old portability objection. But no durable object records a content-hash profile, so switching would be a format change, not the profile switch the specification had claimed ([ADR-0004 Amendment 1](adr/0004-segment-hash-function.md#amendment-1-2026-09--sha-256-is-kept-and-there-is-no-profile-field-to-change-it-through), [02 §2.1](../specifications/repository-format/02-identifiers.md#21-profile-choice)) |

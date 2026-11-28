@@ -1,3 +1,4 @@
+using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Format.Manifests;
 
@@ -23,18 +24,24 @@ namespace FallbackPlan.Repository;
 /// prior snapshot held for it (ADR-0185 Amendment 6).
 /// </para>
 /// </remarks>
-internal sealed class FolderReuse
+internal sealed class FolderReuse : IDisposable
 {
     private readonly HashSet<string>? _walked;
     private readonly CatalogueGate _catalogue;
     private readonly ReadOnlyMemory<byte> _prior;
-    private readonly Dictionary<string, CatalogueSubtree> _reused = new(StringComparer.Ordinal);
+    private readonly string _spoolDirectory;
 
-    private FolderReuse(HashSet<string>? walked, CatalogueGate catalogue, ReadOnlyMemory<byte> prior)
+    // Each reused folder's head tree, and where in the spool what is below
+    // it waits for the walk (ADR-0201 Amendment 8).
+    private readonly Dictionary<string, (ObjectId TreeId, long Offset)> _reused = new(StringComparer.Ordinal);
+    private ReusedFolderSpool? _spool;
+
+    private FolderReuse(HashSet<string>? walked, CatalogueGate catalogue, ReadOnlyMemory<byte> prior, string spoolDirectory)
     {
         _walked = walked;
         _catalogue = catalogue;
         _prior = prior;
+        _spoolDirectory = spoolDirectory;
     }
 
     /// <summary>
@@ -44,7 +51,7 @@ internal sealed class FolderReuse
     /// or what it was captured under, or failed to capture, cannot be read.
     /// </summary>
     public static async ValueTask<FolderReuse?> ForAsync(
-        SnapshotJob job, CatalogueGate? catalogue, TargetedRecordReader? reader, CancellationToken cancellationToken)
+        SnapshotJob job, CatalogueGate? catalogue, TargetedRecordReader? reader, string spoolDirectory, CancellationToken cancellationToken)
     {
         if (job.ChangedFolders is not { } changed || catalogue is null || reader is null
             || await PriorAsync(job, catalogue, reader, cancellationToken).ConfigureAwait(false) is not { } found)
@@ -77,7 +84,7 @@ internal sealed class FolderReuse
             }
         }
 
-        return new FolderReuse(walked, catalogue, prior);
+        return new FolderReuse(walked, catalogue, prior, spoolDirectory);
     }
 
     /// <summary>
@@ -87,10 +94,10 @@ internal sealed class FolderReuse
     /// folders, or one that cannot be read (ADR-0185 Amendment 6).
     /// </summary>
     public static async ValueTask<FolderReuse?> ForWalkOfEverythingAsync(
-        SnapshotJob job, CatalogueGate? catalogue, TargetedRecordReader? reader, CancellationToken cancellationToken) =>
+        SnapshotJob job, CatalogueGate? catalogue, TargetedRecordReader? reader, string spoolDirectory, CancellationToken cancellationToken) =>
         catalogue is not null && reader is not null
         && await PriorAsync(job, catalogue, reader, cancellationToken).ConfigureAwait(false) is { } found
-            ? new FolderReuse(walked: null, catalogue, found.Prior)
+            ? new FolderReuse(walked: null, catalogue, found.Prior, spoolDirectory)
             : null;
 
     private static async ValueTask<(ReadOnlyMemory<byte> Prior, SnapshotManifest Manifest)?> PriorAsync(
@@ -129,13 +136,12 @@ internal sealed class FolderReuse
             return false;
         }
 
-        if (_catalogue.Read(c => c.ReadSubtree(_prior.Span, path, TreeChainWriter.DefaultShardBudget)) is not { } subtree)
+        if (!Keep(path))
         {
             _walked.Add(path);
             return false;
         }
 
-        _reused[path] = subtree;
         return true;
     }
 
@@ -151,23 +157,52 @@ internal sealed class FolderReuse
             return true;
         }
 
-        if (_catalogue.Read(c => c.ReadSubtree(_prior.Span, path, TreeChainWriter.DefaultShardBudget)) is not { } subtree)
-        {
-            return false;
-        }
-
-        _reused[path] = subtree;
-        return true;
+        return Keep(path);
     }
 
     /// <summary>The folder a walk did not enter, as the prior snapshot held it.</summary>
-    public CatalogueSubtree Take(string path)
+    public (ObjectId TreeId, IEnumerable<(ObjectId TreeId, ulong? AccessedAt, IReadOnlyList<CatalogueFolderEntry> Entries)> Folders) Take(string path)
     {
-        var reused = _reused.TryGetValue(path, out var found)
+        var (treeId, offset) = _reused.TryGetValue(path, out var found)
             ? found
             : throw new InvalidOperationException($"The walk passed over '{path}', which this run did not reuse.");
         Reused++;
-        return reused;
+        return (treeId, _spool!.Read(offset));
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _spool?.Dispose();
+
+    /// <summary>
+    /// Reads the folder the prior snapshot holds at <paramref name="path"/>
+    /// into the spool, in the one read the catalogue makes of it, and keeps
+    /// where it starts: whether it is there whole, and what it holds, are
+    /// settled by that read (ADR-0151 §4), and the walk takes it from there.
+    /// </summary>
+    private bool Keep(string path)
+    {
+        var spool = _spool ??= ReusedFolderSpool.Create(_spoolDirectory);
+        var offset = spool.Begin();
+        ObjectId? head;
+        try
+        {
+            head = _catalogue.Read(c => c.ReadSubtreeInto(_prior.Span, path, TreeChainWriter.DefaultShardBudget, spool));
+        }
+        catch
+        {
+            spool.Abandon();
+            throw;
+        }
+
+        if (head is not { } treeId)
+        {
+            spool.Abandon();
+            return false;
+        }
+
+        spool.End();
+        _reused[path] = (treeId, offset);
+        return true;
     }
 
     /// <summary>

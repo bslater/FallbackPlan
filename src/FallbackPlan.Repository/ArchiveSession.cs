@@ -75,6 +75,9 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// </summary>
     public const int TreesHeldPerWalk = 1_024;
 
+    /// <summary>Where this session keeps its spool, beside which a run's other spools are kept.</summary>
+    internal string SpoolDirectory => _spoolDirectory;
+
     // Segment buffers, pooled per session rather than through
     // ArrayPool<byte>.Shared. Shared pools arrays this large, but
     // process-wide: what it is lent stays after the session is done, until

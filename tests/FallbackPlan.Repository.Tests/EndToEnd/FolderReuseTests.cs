@@ -53,6 +53,7 @@ public sealed class FolderReuseTests : ArchiveTestHarness
         Assert.Contains("photos", source.ListedFolders);
         SequenceAssert.AreEqual(["photos/beach.jpg"], source.OpenedPaths.Distinct());
         Assert.AreEqual(1, second.FoldersReused, "docs alone: what is below it was never asked");
+        Assert.IsEmpty(Directory.GetFiles(SpoolDirectory, "reused-folders-*"), "the spool docs waited in went with the run");
 
         Assert.AreEqual(
             catalogue.LookupDirectory(First, "docs")!.TreeId,
@@ -324,6 +325,10 @@ public sealed class FolderReuseTests : ArchiveTestHarness
         // docs holds a.txt and sub, 5 + 48 and 3 + 48 bytes, over 100.
         Assert.IsNull(catalogue.ReadSubtree(First, "docs", shardBudget: 100));
         Assert.IsNotNull(catalogue.ReadSubtree(First, "docs/sub", shardBudget: 100), "deep.txt alone, 8 + 48 bytes, is not");
+
+        // The budget is each folder's own: docs, 104 bytes, and docs/sub, 56,
+        // are each under 110, though the two together are not.
+        Assert.IsNotNull(catalogue.ReadSubtree(First, "docs", shardBudget: 110));
     }
 
     private async Task<ObjectId> TwoRunsAsync(string name, IReadOnlyCollection<string>? changed)
