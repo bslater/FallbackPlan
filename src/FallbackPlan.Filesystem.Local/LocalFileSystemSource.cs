@@ -622,8 +622,8 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             Identity = new ScanIdentity(stat.Device, stat.FileId, stat.LinkCount),
             Metadata = metadata,
             LinkTarget = linkTarget,
-            // The probe opens the file, and an online-only one has no holes
-            // on this device to find.
+            // The probe opens the file when its holes are asked for, and an
+            // online-only one has no holes on this device to find.
             SparseExtents = kind == ScanEntryKind.File && !onlineOnly
                 ? SparseProbe.FindHoles(fullPath, stat.Size)
                 : [],

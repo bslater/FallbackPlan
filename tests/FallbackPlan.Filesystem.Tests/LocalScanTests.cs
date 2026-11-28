@@ -377,7 +377,7 @@ public sealed partial class LocalScanTests : IDisposable
         var here = entries.Single(entry => entry.RelativePath == "here.bin");
         Assert.IsFalse(here.OnlineOnly);
         Assert.IsNotNull(here.ContentHandle, "the premise: the walk opens a file it names");
-        if (here.SparseExtents.Count == 0)
+        if (!here.SparseExtents.Any())
         {
             Assert.Inconclusive("This filesystem keeps no hole, so a probe that ran would find none either.");
         }
@@ -727,12 +727,13 @@ public sealed partial class LocalScanTests : IDisposable
         var events = await ScanAsync();
         var entry = events.OfType<ScanEvent.Leaf>().Single().Entry;
 
-        if (entry.SparseExtents.Count == 0)
+        var holes = entry.SparseExtents.ToList();
+        if (holes.Count == 0)
         {
             return; // filesystem materialised the hole — legitimate, nothing to assert
         }
 
-        var hole = entry.SparseExtents[0];
+        var hole = holes[0];
         Assert.IsTrue(hole.Offset >= 4 && hole.Offset + hole.Length <= 1024 * 1024 + 4,
             $"hole [{hole.Offset}, +{hole.Length}) must sit inside the written gap");
     }

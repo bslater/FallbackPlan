@@ -82,9 +82,11 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
 
     /// <summary>
     /// What a session may keep per segment of a file it has archived, before
-    /// its manifest is written. A reference kept in memory is 48 bytes and a
-    /// content identifier 32, so either alone exceeds this: past the chunk a
-    /// session holds, a file's references and identifiers wait in its spool.
+    /// its manifest is written. A reference kept in memory is 48 bytes, a
+    /// content identifier 32 and a hole 16, and the file has a hole after each
+    /// segment, so any of the three kept for each reaches this: past the chunk
+    /// a session holds, a file's references, identifiers and holes wait in its
+    /// spool (ADR-0201 Amendments 3 and 6).
     /// </summary>
     private const double BytesPerArchivedSegment = 16;
 

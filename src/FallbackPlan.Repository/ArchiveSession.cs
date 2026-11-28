@@ -636,6 +636,10 @@ public sealed class ArchiveSession : IAsyncDisposable
     private SpooledList<ContentId> NewContentIds() =>
         new(chunk => Spill().AppendContentIds(chunk), ReferencesHeldPerFile);
 
+    /// <summary>A file's holes as it is archived sparse, a chunk at a time in memory (ADR-0201 Amendment 6).</summary>
+    private SpooledList<SparseExtent> NewHoles() =>
+        new(chunk => Spill().AppendHoles(chunk), ReferencesHeldPerFile);
+
     /// <summary>
     /// The catalogue facts of the files a tree snapshot has captured in this
     /// session, which wait in its spool until the snapshot publishes
@@ -742,18 +746,49 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// exactly as 06 §3.2 requires. Holes must be ascending,
     /// non-overlapping, and inside <c>[0, logicalLength)</c> — the scanner's
     /// contract; a violation falls back to dense archiving, because sparse
-    /// capture is an optimisation and never a correctness input.
+    /// capture is an optimisation and never a correctness input. A file with
+    /// no hole is archived dense.
     /// </summary>
     public async ValueTask<ArchiveResult> ArchiveSparseFileAsync(
-        Stream source, IReadOnlyList<SparseExtent> holes, long logicalLength, CancellationToken cancellationToken)
+        Stream source, IEnumerable<SparseExtent> holes, long logicalLength, CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(source);
         ThrowHelper.ThrowIfNull(holes);
 
-        if (!HolesAreWellFormed(holes, logicalLength))
+        // Taken one at a time as the file is read, and kept as its references
+        // are, a chunk in memory and the rest in the spool (ADR-0201
+        // Amendment 6), so the file's holes are never one list here. Each is
+        // held to the contract as it comes; one that breaks it sends the file
+        // back to be archived dense, from its start, as a malformed list
+        // always did. What the sparse attempt stored is referenced by nothing,
+        // and a collection takes it.
+        using var given = holes.GetEnumerator();
+        var kept = NewHoles();
+        ulong previousEnd = 0;
+        SparseExtent? next = null;
+        bool Advance()
         {
-            var dense = await ArchiveFileAsync(source, priorVersion: null, cancellationToken).ConfigureAwait(false);
-            return dense;
+            next = null;
+            if (!given.MoveNext())
+            {
+                return true;
+            }
+
+            var hole = given.Current;
+            if (!HoleFollows(hole, previousEnd, logicalLength))
+            {
+                return false;
+            }
+
+            previousEnd = hole.Offset + hole.Length;
+            next = hole;
+            return true;
+        }
+
+        if (!Advance() || next is null)
+        {
+            // None at all, or a first that breaks the contract.
+            return await ArchiveDenseFromStartAsync(source, cancellationToken).ConfigureAwait(false);
         }
 
         var references = NewReferences();
@@ -762,7 +797,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         using var wholeFile = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
         long position = 0;
-        var holeIndex = 0;
+        var malformed = false;
 
         // One rental for the call. This path is serial by nature — a run's
         // segments are read and appended one at a time — so nothing else can be
@@ -772,10 +807,10 @@ public sealed class ArchiveSession : IAsyncDisposable
         {
         while (position < logicalLength)
         {
-            if (holeIndex < holes.Count && (long)holes[holeIndex].Offset == position)
+            if (next is { } hole && (long)hole.Offset == position)
             {
                 // A hole: zeroes into the hash, nothing into storage.
-                var remaining = (long)holes[holeIndex].Length;
+                var remaining = (long)hole.Length;
                 while (remaining > 0)
                 {
                     var block = (int)Math.Min(remaining, ZeroBlock.Length);
@@ -783,12 +818,18 @@ public sealed class ArchiveSession : IAsyncDisposable
                     remaining -= block;
                 }
 
-                position += (long)holes[holeIndex].Length;
-                holeIndex++;
+                kept.Add(hole);
+                position += (long)hole.Length;
+                if (!Advance())
+                {
+                    malformed = true;
+                    break;
+                }
+
                 continue;
             }
 
-            var runEnd = holeIndex < holes.Count ? (long)holes[holeIndex].Offset : logicalLength;
+            var runEnd = next is { } following ? (long)following.Offset : logicalLength;
             source.Seek(position, SeekOrigin.Begin);
             var run = new BoundedReadStream(source, runEnd - position);
 
@@ -816,6 +857,11 @@ public sealed class ArchiveSession : IAsyncDisposable
             ReturnBuffer(segmentBuffer);
         }
 
+        if (malformed)
+        {
+            return await ArchiveDenseFromStartAsync(source, cancellationToken).ConfigureAwait(false);
+        }
+
         var hash = new byte[32];
         wholeFile.GetHashAndReset(hash);
 
@@ -827,7 +873,8 @@ public sealed class ArchiveSession : IAsyncDisposable
             hash,
             _policy.SegmentationProfile,
             _policy.SegmentSize,
-            _policy.CdcParameters);
+            _policy.CdcParameters,
+            kept);
     }
 
     /// <summary>
@@ -1248,20 +1295,15 @@ public sealed class ArchiveSession : IAsyncDisposable
         }
     }
 
-    private static bool HolesAreWellFormed(IReadOnlyList<SparseExtent> holes, long logicalLength)
+    /// <summary>Whether <paramref name="hole"/> may follow a hole that ended at <paramref name="previousEnd"/>: the scanner's contract.</summary>
+    private static bool HoleFollows(SparseExtent hole, ulong previousEnd, long logicalLength) =>
+        hole.Length != 0 && hole.Offset >= previousEnd && hole.Offset + hole.Length <= (ulong)logicalLength;
+
+    /// <summary>A sparse file archived dense after all, read again from its start.</summary>
+    private ValueTask<ArchiveResult> ArchiveDenseFromStartAsync(Stream source, CancellationToken cancellationToken)
     {
-        ulong previousEnd = 0;
-        foreach (var hole in holes)
-        {
-            if (hole.Length == 0 || hole.Offset < previousEnd || hole.Offset + hole.Length > (ulong)logicalLength)
-            {
-                return false;
-            }
-
-            previousEnd = hole.Offset + hole.Length;
-        }
-
-        return true;
+        source.Seek(0, SeekOrigin.Begin);
+        return ArchiveFileAsync(source, priorVersion: null, cancellationToken);
     }
 
     /// <inheritdoc />

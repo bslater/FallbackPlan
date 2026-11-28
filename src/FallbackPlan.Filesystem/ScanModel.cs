@@ -59,8 +59,17 @@ public sealed record ScanEntry
     /// <summary>The symlink target's raw bytes; present only for symlinks.</summary>
     public ReadOnlyMemory<byte>? LinkTarget { get; init; }
 
-    /// <summary>Sparse extents detected on the entry, empty when none or unsupported.</summary>
-    public IReadOnlyList<SparseExtent> SparseExtents { get; init; } = [];
+    /// <summary>
+    /// The entry's holes, ascending; none when it has none or the platform
+    /// cannot say.
+    /// </summary>
+    /// <remarks>
+    /// A source may find them in the file as they are enumerated rather than
+    /// hold them, and find them again from the file's start each time, so an
+    /// entry costs the same however many holes its file has (ADR-0201
+    /// Amendment 6). What it finds is the file as it is then.
+    /// </remarks>
+    public IEnumerable<SparseExtent> SparseExtents { get; init; } = [];
 
     /// <summary>Named alternate streams (name, length) — content is opened separately.</summary>
     public IReadOnlyList<(string Name, long Length)> AlternateStreamNames { get; init; } = [];

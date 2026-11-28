@@ -1403,7 +1403,7 @@ public sealed partial class PublicationOrchestrator
                 // refusal is, and the snapshot goes on without it; what it
                 // stored is referenced by nothing, so a collection takes it.
                 RecordFailure(entry, CaptureFailureReason.TooLarge, Strings.FormatTreeWalkPublisher_ManifestTooLarge(
-                    LastArchive?.SegmentReferences.Count ?? 0, entry.SparseExtents.Count, tooLarge.EncodedBytes));
+                    LastArchive?.SegmentReferences.Count ?? 0, LastArchive?.Holes.Count ?? 0, tooLarge.EncodedBytes));
             }
             catch (Exception exception) when (IsTheFilesOwn(exception))
             {
@@ -1671,7 +1671,9 @@ public sealed partial class PublicationOrchestrator
                     var stream = job.Source.OpenRead(entry);
                     await using (stream.ConfigureAwait(false))
                     {
-                        archive = entry.SparseExtents.Count > 0 && stream.CanSeek
+                        // The archive asks for the file's holes as it reaches
+                        // each, and archives a file with none dense.
+                        archive = stream.CanSeek
                             ? await session.ArchiveSparseFileAsync(
                                 stream, entry.SparseExtents, stream.Length, cancellationToken).ConfigureAwait(false)
                             : await session.ArchiveFileAsync(stream, priorVersion: null, cancellationToken).ConfigureAwait(false);
@@ -1784,14 +1786,11 @@ public sealed partial class PublicationOrchestrator
                 NameNormalisation = entry.NameNormalisation,
                 LogicalLength = (ulong)archive!.LogicalLength,
                 SegmentReferences = archive.SegmentReferences,
-                // Recorded whenever the stored data falls short of the length,
-                // a file with no data at all included: a file that is one hole
-                // is described by its extent alone, and without it the manifest
-                // covers none of its length.
-                SparseExtents = entry.SparseExtents.Count > 0 &&
-                    (ulong)archive.SegmentReferences.Sum(r => r.LogicalLength) < (ulong)archive.LogicalLength
-                    ? entry.SparseExtents
-                    : [],
+                // The holes the archive found as it read the file, which with
+                // its references tile its length, a file with no data at all
+                // included: a file that is one hole is described by its extent
+                // alone. None when it was archived dense (ADR-0201 Amendment 6).
+                SparseExtents = archive.Holes,
                 WholeFileHash = archive.WholeFileHash.ToArray(),
                 SegmentationProfile = archive.SegmentationProfile.Value,
                 Metadata = await CaptureAlternateStreamsAsync(entry, cancellationToken).ConfigureAwait(false),

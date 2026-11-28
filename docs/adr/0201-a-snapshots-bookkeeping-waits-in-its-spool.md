@@ -58,6 +58,15 @@
   them in order. Held by `Repository.Tests/SpooledHintSetTests`,
   `Repository.Tests/CapturedFolderLogTests` and
   `Repository.Tests/SessionRetentionTests`.
+- A file's holes ([Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them)):
+  `Filesystem/ScanModel` gives them as an enumeration, which
+  `Filesystem.Local/SparseProbe` finds in the file as it is enumerated.
+  `Repository/ArchiveSession` asks for each as it reaches the one before and
+  keeps them as it keeps a file's references, in `Repository/SpooledList` and
+  `Repository/RecordTableSpill`; `Repository/ArchiveResult` carries them to
+  the manifest. Held by `Filesystem.Tests/ScannedHolesTests`,
+  `Repository.Tests/SpooledHolesTests`, `Repository.Tests/LocalTreeBackupTests`
+  and `Repository.Tests/SessionRetentionTests`.
 
 ## Context
 
@@ -371,6 +380,10 @@ stays open for both.
 > no longer stays: its catalogue facts wait in the spool. The holes stay with
 > Q24.
 
+> **Amended 2026-11-28 ([Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them)).** Nor are the holes one list
+> now. The scanner finds them as the archive asks for them, and the archive
+> keeps them as it keeps the file's references.
+
 ## Amendment 4 (2026-11-28) — each captured file's catalogue facts wait in the spool
 
 Amendment 2 left each captured file's own result in memory until the snapshot
@@ -449,6 +462,10 @@ these.
 > was the two things this names. Both wait in the spool now, and the walk
 > holds nothing that grows with its files. The holes stay with Q24.
 
+> **Amended 2026-11-28 ([Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them)).** The holes are built too: the
+> scanner finds them as the archive asks for them, and the archive keeps them
+> as it keeps the file's references.
+
 ## Amendment 5 (2026-11-28) — a tree snapshot's walk keeps its hints and folders in the spool
 
 Amendment 4 measured what a tree snapshot's published result keeps per file,
@@ -509,6 +526,72 @@ which grows with folders, not with what is in them. A file's holes are still
 given by the scanner as one list. [Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)
 stays open for the holes.
 
+> **Amended 2026-11-28 ([Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them)).** The holes are no longer one
+> list. Q24 stays open for the folders alone.
+
+## Amendment 6 (2026-11-28) — a file's holes are found as the archive reaches them
+
+Amendment 5 left one cost of a capture that grows with what it captures: a
+file's holes. The local scanner found every hole of a file when it named the
+file, a pair of seeks a hole, and kept them in the file's scan entry as a
+list. The archive checked the list whole before it read a byte, and the
+manifest took it again once the file was archived. So the list lived, whole,
+from the scan to the file's manifest, 16 bytes a hole, and a disk image of
+millions of holes held them all. The scanner built it on the counting pass
+too, which reads no content, and for every file it named, changed or not.
+
+**The scanner.** A scan entry's holes are an enumeration now, not a list
+(`Filesystem/ScanModel`). The local source's `Filesystem.Local/SparseProbe`
+finds them in the file as they are enumerated, opening it by its path as the
+scan did, and from the file's start again each time. An online-only file's
+are still none, so nothing opens it to look. The archive asks for them while
+the walk handles the file's entry, as the scan's probe ran then, so they
+describe the file the archive reads. The counting pass asks for none.
+
+**The archive.** `Repository/ArchiveSession`'s sparse archive asks for each
+hole once it has reached the one before, and holds each to the scanner's
+contract as it comes: some length, after the one before, inside the file. One
+that breaks it sends the file back to be archived dense from its start, as a
+malformed list always did; what the attempt stored by then is referenced by
+nothing, and a collection takes it. A file whose first answer is none is
+archived dense, through the staged pipeline (ADR-0029), so
+`Repository/SnapshotPublication` hands every file it can seek in to the sparse
+archive and no longer asks first whether it has a hole. A file's holes are
+found once, as it is archived, and a file the walk does not archive is never
+probed. The holes the archive reads past wait as the file's references do
+(Amendment 3): a chunk of 65,536 in memory and the rest in the spill, which
+`Repository/RecordTableSpill` holds holes in too, 16 bytes each.
+`Repository/ArchiveResult` carries them, and the manifest's holes are the
+archive's, not the scan's. Read after the session has ended, a spilled hole
+is refused, naming the manifest as where to read it.
+
+**How it is measured.** `Filesystem.Tests/ScannedHolesTests` writes a real
+sparse file of 8,192 holes, scans its folder with the local source, and reads
+the heap with the file's entry held and again once it is let go, the least of
+three releases. The file's allocated size, from an oracle apart from the
+scanner's probe, says whether the filesystem kept the holes: where it did they
+must be found, and the test is inconclusive only where it did not.
+`Repository.Tests/SessionRetentionTests`' reading of a file's archive, a hole
+after each of 262,244 segments, now counts the holes its result keeps.
+`Repository.Tests/SpooledHolesTests` reads the holes back in order and by
+index across each chunk's edge, finds a hole out of order, past the file or of
+no length as it comes, and has a file with none archived dense, its length
+what it read. `Repository.Tests/LocalTreeBackupTests` backs up
+a real sparse file through the local source and restores it byte for byte,
+its holes in the manifest.
+
+**What it costs.** A scanned entry kept 16.1 bytes for each hole of its file.
+It now keeps 0.1, the entry's own few hundred bytes spread over its file's
+holes. A file's archive keeps 0.05 bytes a segment with a hole after each,
+where Amendment 3 read 0.04 with its holes the caller's. On disk a spilled
+hole is 16 bytes.
+
+**What it leaves.** A file's holes are no longer one list anywhere in a
+capture. What stays is the walk's for each folder: its trees' identifiers and
+the access time its head tree states, tens of bytes a folder (Amendment 5).
+[Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)
+stays open for those alone.
+
 ## Status history
 
 | Date | Status | Note |
@@ -520,3 +603,4 @@ stays open for the holes.
 | 2026-11-28 | Amended | [Amendment 3](#amendment-3-2026-11-28--a-files-references-wait-in-the-spool-as-it-is-archived): a file's references and content ids wait in the spill as it is archived, a chunk at a time. `Repository/SpooledList`, `Repository/RecordTableSpill`, `Repository/ArchiveSession` and `Repository/FileArchiver`. A file's archive keeps 0.04 bytes per segment where it kept 159.9. Held by `Repository.Tests/SpooledReferencesTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool): each captured file's catalogue facts wait in the spool. `Repository/CapturedFileLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The published tree snapshot counts its files rather than listing them, and keeps 0.6 bytes per captured file where it kept 995.6. Held by `Repository.Tests/CapturedFileLogTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 5](#amendment-5-2026-11-28--a-tree-snapshots-walk-keeps-its-hints-and-folders-in-the-spool): a tree snapshot's walk keeps its hints and its folders' entries in the spool. `Repository.Catalogue/SpooledHintSet`, `Repository/CapturedFolderLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The walk held 214.9 bytes for each file it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledHintSetTests`, `Repository.Tests/CapturedFolderLogTests` and `Repository.Tests/SessionRetentionTests`. |
+| 2026-11-28 | Amended | [Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them): a file's holes are found as the archive reaches them, and kept as its references are. `Filesystem/ScanModel`, `Filesystem.Local/SparseProbe`, `Repository/ArchiveSession`, `Repository/ArchiveResult`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. A scanned entry kept 16.1 bytes for each hole of its file, and now keeps 0.1. Held by `Filesystem.Tests/ScannedHolesTests`, `Repository.Tests/SpooledHolesTests`, `Repository.Tests/LocalTreeBackupTests` and `Repository.Tests/SessionRetentionTests`. |

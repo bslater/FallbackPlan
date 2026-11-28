@@ -237,6 +237,14 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 > stay, its trees' identifiers and access time. The question stays open for a
 > file's holes, which the scanner gives as one list.
 
+> **2026-11-28: a file's holes are built** ([Amendment 6](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them)).
+> The scanner finds a file's holes as the archive asks for them, rather than
+> keeping them in the file's entry as one list, and the archive keeps them as
+> it keeps the file's references, a chunk in memory and the rest in the
+> spill. A scanned entry keeps 0.1 bytes a hole, where it kept 16.1. The
+> question stays open only for what the walk keeps for each folder, its
+> trees' identifiers and access time, tens of bytes a folder.
+
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and NFR-PERF-001 for any snapshot that stores more than a few hundred gigabytes
 
 A snapshot keeps a little memory for every record it stores and every segment it reads, for as long as it runs. Over 32 GiB of unique content (2026-11, `PerformanceTests/MemoryBoundProof`), the live set grows by about 0.4 to 0.6 MiB per GiB, some 500 to 700 bytes per stored segment. Three things hold it:

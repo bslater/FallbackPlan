@@ -52,8 +52,10 @@ public sealed class ArchiveResult
         IReadOnlyList<byte> wholeFileHash,
         SegmentationProfile segmentationProfile,
         SegmentSize segmentSize,
-        CdcParameters? cdcParameters)
+        CdcParameters? cdcParameters,
+        IReadOnlyList<SparseExtent>? holes = null)
     {
+        Holes = holes ?? [];
         SegmentReferences = segmentReferences;
         SegmentContentIds = segmentContentIds;
         Blobs = blobs;
@@ -93,5 +95,13 @@ public sealed class ArchiveResult
 
     /// <summary>The number of records this archive run wrote.</summary>
     public int RecordsWritten => Blobs.Sum(blob => blob.RecordCount);
+
+    /// <summary>
+    /// The file's holes as it was archived sparse, ascending: what its
+    /// references and these tile the file with (06 §3.2). None for a file
+    /// archived dense. Past a chunk, they wait in the session's spool as its
+    /// references do (ADR-0201 Amendment 6).
+    /// </summary>
+    public IReadOnlyList<SparseExtent> Holes { get; }
 
 }
