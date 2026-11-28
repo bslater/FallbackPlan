@@ -254,6 +254,16 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 > is read from the catalogue whole, every folder below it with its entries,
 > and kept until the walk ends. The question stays open for that.
 
+> **2026-11-28: a folder taken unwalked is built** ([Amendment 8](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md#amendment-8-2026-11-28--a-folder-taken-as-the-snapshot-before-held-it-waits-in-a-spool)).
+> The one read the decision makes of such a folder goes to a spool of the
+> run's as it is read, and the walk takes it from there a folder at a time. A
+> run held 104.6 bytes for each entry it took unwalked and now holds 2.6.
+> Every cost named here is built and measured. The memory gate over 32 GiB
+> read its live set at 62.5 MiB over its first judged half and 63.6 MiB over
+> its second, where it once grew 0.4 to 0.6 MiB a GiB: about 4 KB for each
+> blob sealed between, within one run's noise and not yet traced. The question
+> stays open until what a session holds per blob it uploads is measured.
+
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and NFR-PERF-001 for any snapshot that stores more than a few hundred gigabytes
 
 A snapshot keeps a little memory for every record it stores and every segment it reads, for as long as it runs. Over 32 GiB of unique content (2026-11, `PerformanceTests/MemoryBoundProof`), the live set grows by about 0.4 to 0.6 MiB per GiB, some 500 to 700 bytes per stored segment. Three things hold it:
