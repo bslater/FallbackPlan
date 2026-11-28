@@ -673,6 +673,10 @@ public sealed class SnapshotPublicationTests : ArchiveTestHarness
         Assert.AreEqual("huge.bin", Encoding.UTF8.GetString(failure.PathComponents.Single().Span));
         Assert.Contains("16 MiB", failure.Detail, StringComparison.Ordinal);
 
+        // It names what the archive found the file to be, its data and its
+        // holes alike.
+        Assert.Contains("400000 segment reference(s) and 400000 hole(s)", failure.Detail, StringComparison.Ordinal);
+
         // Everything else is backed up as if the file were not there.
         var byPath = (await FilesOfAsync(store, keys, published)).ToDictionary(file => file.RelativePath);
         CollectionAssert.AreEquivalent(new[] { "link", "small.bin" }, byPath.Keys.ToArray());
