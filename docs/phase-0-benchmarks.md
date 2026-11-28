@@ -81,7 +81,7 @@ and process working set are sampled every 250 ms.
 > - the first 45 s's live set more than 16 MiB above the later half's;
 > - a live set past 256 MiB;
 > - more than 32 MiB left live once the archive returns;
-> - more than 512 MB over idle;
+> - more than 512 MB over idle, and since 2026-11-28 more than 256 MB;
 > - a run shorter than 85 s, too short to have two halves of at least 20 s.
 >
 > **The input repeated until 2026-11-28.** The synthetic stream's
@@ -127,6 +127,21 @@ and process working set are sampled every 250 ms.
 > over-idle figure is **above** the 256 MB NFR-PERF-001 states for a 2 TiB
 > file. That is why the 256 MiB clause below is asserted on the live set. The
 > 32 GiB run replaces 3 GiB below as the largest input this page measures.
+
+> **2026-11-28: a record is sealed into a buffer kept for the next.** The
+> blob writer allocated each record it sealed, about a mebibyte a segment at
+> the default policy, wrote it out and let it go. Those were large objects,
+> which only a full collection takes back, and the working set held them
+> until one did: archiving allocated 1.1 MB for each mebibyte of unique
+> content (`Repository.Tests/ArchiveAllocationTests`). A session's data
+> writers now share one buffer, grown to the longest record, and archiving
+> allocates under 64 KiB a mebibyte. The gate fails past NFR-PERF-001's own
+> 256 MB over idle rather than twice it.
+>
+> | Where | Input | Throughput | Live set: warm-up; halves | Raw heap | Working set: halves | Left live | Over idle |
+> |---|---|---|---|---|---|---|---|
+> | container, before | 16 GiB | 131 MiB/s | 66.5; 70.2, 66.7 MiB | 317.3 MiB | 411.0, 402.1 MiB | 5.7 MiB | 384 MB |
+> | container, after | 16 GiB | 131 MiB/s | 66.0; 66.7, 66.7 MiB | 78.6 MiB | 165.6, 164.8 MiB | 13.7 MiB | 127 MB |
 
 The claim this proves is the *shape* of NFR-PERF-001: tripling the input
 moved the peak live set by ~14 MiB (sampling noise and GC timing), not by
