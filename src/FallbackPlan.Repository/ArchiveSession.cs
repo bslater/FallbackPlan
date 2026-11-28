@@ -9,6 +9,7 @@ using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Domain.Profiles;
+using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Compression;
 using FallbackPlan.Repository.Packing;
@@ -84,6 +85,11 @@ public sealed class ArchiveSession : IAsyncDisposable
     // A tree snapshot's captured files' catalogue facts (ADR-0201 Amendment 4),
     // beside the spill and closed with it.
     private CapturedFileLog? _capturedFiles;
+
+    // Its folders' entries and the hints it owes (ADR-0201 Amendment 5),
+    // beside the spill and closed with it.
+    private CapturedFolderLog? _capturedFolders;
+    private SpooledHintSet? _hints;
 
     // Upload leaves the archive loop (ADR-0029 §2). A sealed blob is handed to
     // a bounded set of workers and the loop continues; before this, the whole
@@ -643,6 +649,38 @@ public sealed class ArchiveSession : IAsyncDisposable
             lock (_blobGate)
             {
                 return _capturedFiles ??= CapturedFileLog.Create(spill.CapturedFilesPath);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The entries of the folders a tree snapshot holds, which wait in this
+    /// session's spool until the catalogue records them (ADR-0201 Amendment 5).
+    /// </summary>
+    internal CapturedFolderLog CapturedFolders
+    {
+        get
+        {
+            var spill = Spill();
+            lock (_blobGate)
+            {
+                return _capturedFolders ??= CapturedFolderLog.Create(spill.CapturedFoldersPath);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The source-identity hints a tree snapshot owes, which wait in this
+    /// session's spool until it publishes them (ADR-0201 Amendment 5).
+    /// </summary>
+    internal SpooledHintSet SourceIdentityHints
+    {
+        get
+        {
+            var spill = Spill();
+            lock (_blobGate)
+            {
+                return _hints ??= SpooledHintSet.Create(spill.HintsPath);
             }
         }
     }
@@ -1285,6 +1323,8 @@ public sealed class ArchiveSession : IAsyncDisposable
         // two leaves a spill, which the next session recognises as abandoned.
         _written.Dispose();
         _capturedFiles?.Dispose();
+        _capturedFolders?.Dispose();
+        _hints?.Dispose();
         _recordTables?.Dispose();
     }
 

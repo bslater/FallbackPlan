@@ -329,6 +329,8 @@ public sealed class ManifestBuilder : IAsyncDisposable
 
         var ordered = entries.ToArray();
         Array.Sort(ordered, static (left, right) => left.SourceKey.Span.SequenceCompareTo(right.SourceKey.Span));
+
+        // Before any part is put: a list that names a key twice writes nothing.
         for (var index = 1; index < ordered.Length; index++)
         {
             if (ordered[index - 1].SourceKey.Span.SequenceEqual(ordered[index].SourceKey.Span))
@@ -337,21 +339,74 @@ public sealed class ManifestBuilder : IAsyncDisposable
             }
         }
 
-        var part = 0u;
-        for (var start = 0; start < ordered.Length; start += SourceIdentityPack.MaxEntries, part++)
-        {
-            var count = Math.Min(SourceIdentityPack.MaxEntries, ordered.Length - start);
-            var pack = new SourceIdentityPack
-            {
-                DeviceId = deviceId,
-                SnapshotId = snapshotId,
-                CapturedAt = capturedAt,
-                Part = part,
-                Entries = new ArraySegment<SourceIdentityPackEntry>(ordered, start, count),
-            };
+        await WriteOrderedSourceIdentityPacksAsync(
+            deviceId, snapshotId, capturedAt, ordered, intentSequence, written, cancellationToken).ConfigureAwait(false);
+    }
 
-            await WriteSourceIdentityPackAsync(pack, intentSequence, cancellationToken).ConfigureAwait(false);
-            written?.Invoke(count);
+    /// <summary>
+    /// Writes the snapshot's hint packs from <paramref name="ordered"/>, which
+    /// ascends by source key and names each once, a pack at a time as it is
+    /// read (ADR-0201 Amendment 5): a tree snapshot's hints wait in its spool,
+    /// read back in that order, so the most held in memory is one pack.
+    /// </summary>
+    /// <exception cref="ArgumentException">Two entries name one source key, or one comes before the key it follows.</exception>
+    internal async ValueTask WriteOrderedSourceIdentityPacksAsync(
+        ReadOnlyMemory<byte> deviceId,
+        ReadOnlyMemory<byte> snapshotId,
+        ulong capturedAt,
+        IEnumerable<SourceIdentityPackEntry> ordered,
+        ulong intentSequence,
+        Action<int>? written,
+        CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(ordered);
+        var part = 0u;
+        List<SourceIdentityPackEntry> pack = [];
+        ReadOnlyMemory<byte> previous = default;
+        foreach (var entry in ordered)
+        {
+            if (pack.Count > 0 || part > 0)
+            {
+                var order = previous.Span.SequenceCompareTo(entry.SourceKey.Span);
+                if (order == 0)
+                {
+                    throw new ArgumentException(Strings.ManifestBuilder_SourceKeyNamedTwice, nameof(ordered));
+                }
+
+                if (order > 0)
+                {
+                    throw new ArgumentException(Strings.ManifestBuilder_SourceKeysOutOfOrder, nameof(ordered));
+                }
+            }
+
+            previous = entry.SourceKey;
+            pack.Add(entry);
+            if (pack.Count == SourceIdentityPack.MaxEntries)
+            {
+                await WritePartAsync(pack).ConfigureAwait(false);
+                pack = [];
+            }
+        }
+
+        if (pack.Count > 0)
+        {
+            await WritePartAsync(pack).ConfigureAwait(false);
+        }
+
+        async ValueTask WritePartAsync(List<SourceIdentityPackEntry> entries)
+        {
+            await WriteSourceIdentityPackAsync(
+                new SourceIdentityPack
+                {
+                    DeviceId = deviceId,
+                    SnapshotId = snapshotId,
+                    CapturedAt = capturedAt,
+                    Part = part++,
+                    Entries = entries,
+                },
+                intentSequence,
+                cancellationToken).ConfigureAwait(false);
+            written?.Invoke(entries.Count);
         }
     }
 
