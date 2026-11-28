@@ -100,7 +100,8 @@ public sealed class LocalTreeBackupTests : ArchiveTestHarness
         var content = new byte[(3 * Gap) + Page];
         var random = new Random(11);
         Directory.CreateDirectory(_sourceRoot);
-        using (var file = File.Create(Path.Combine(_sourceRoot, "disk.img")))
+        var path = Path.Combine(_sourceRoot, "disk.img");
+        using (var file = File.Create(path))
         {
             for (var stretch = 0; stretch < 4; stretch++)
             {
@@ -110,6 +111,10 @@ public sealed class LocalTreeBackupTests : ArchiveTestHarness
                 file.Write(data);
             }
         }
+
+        // Whether the filesystem kept the holes, from an oracle apart from
+        // the scanner's probe: one that did must have them captured.
+        var kept = AllocatedSize.Of(path) <= content.Length / 2;
 
         var store = CreateStore();
         using var keys = CreateKeys();
@@ -142,10 +147,12 @@ public sealed class LocalTreeBackupTests : ArchiveTestHarness
         Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome);
         var manifest = FileVersionManifestCodec.Decode(read.Plaintext!);
 
-        if (manifest.SparseExtents.Count == 0)
+        if (!kept)
         {
             Assert.Inconclusive("This filesystem keeps no hole, so the file was captured dense.");
         }
+
+        Assert.IsNotEmpty(manifest.SparseExtents, "the filesystem kept the holes, so the archive found them");
 
         // Each hole lies in one of the gaps, and the data and the holes tile
         // the file.

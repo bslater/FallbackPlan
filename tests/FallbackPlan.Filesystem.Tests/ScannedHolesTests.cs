@@ -65,7 +65,8 @@ public sealed class ScannedHolesTests : IDisposable
     [PlatformTrait(TestPlatforms.Posix)]
     public async Task AScannedSparseFile_KeepsNothingInItsEntryForEachOfItsHoles()
     {
-        using (var stream = File.Create(Path.Combine(_root, "sparse.bin")))
+        var path = Path.Combine(_root, "sparse.bin");
+        using (var stream = File.Create(path))
         {
             for (var stretch = 0; stretch <= Holes; stretch++)
             {
@@ -74,16 +75,19 @@ public sealed class ScannedHolesTests : IDisposable
             }
         }
 
+        // Whether the filesystem kept the holes, from an oracle apart from
+        // the scanner's probe: one that did must have them found.
+        if (AllocatedSize.Of(path) > (long)Holes * Stride / 2)
+        {
+            Assert.Inconclusive("This filesystem keeps no holes, so the scan has none to find.");
+        }
+
         List<string> releases = [];
         var perHole = double.PositiveInfinity;
         for (var release = 0; release < Releases && perHole >= BytesPerHole; release++)
         {
             var (held, found, entry) = await ScanHeldAsync();
-            if (found < Holes / 2)
-            {
-                Assert.Inconclusive(string.Create(CultureInfo.InvariantCulture,
-                    $"This filesystem keeps {found} of the file's {Holes} holes, too few to measure what an entry keeps of them."));
-            }
+            Assert.IsGreaterThanOrEqualTo(Holes / 2, found, "the filesystem kept the holes, so the scan finds them");
 
             for (var attempt = 0; entry.IsAlive && attempt < 50; attempt++)
             {
