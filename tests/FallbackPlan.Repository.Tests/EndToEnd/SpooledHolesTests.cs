@@ -14,7 +14,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// they read back in order and by index across every chunk's edge. A hole
 /// that comes out of order, or outside the file, is found as it comes, and the
 /// file is archived dense, as a malformed list always was; so is a file with
-/// none, as long as it reads.
+/// none, as long as it reads. At cdc-v1 each run between the holes is cut by a
+/// reader of its own, all of them carrying in the one carry the session lends
+/// the file, and the file is still the bytes it reads.
 /// </summary>
 /// <remarks>Does not establish FR-MAN-006: nothing here is reused.</remarks>
 [TestClass]
@@ -125,6 +127,46 @@ public sealed class SpooledHolesTests : ArchiveTestHarness
 
         // The one held in memory, the last, is still there.
         Assert.AreEqual((ulong)((Chunk * 2) + 1), archived.Holes[Chunk].Offset);
+    }
+
+    [TestMethod]
+    public async Task ASparseFileAtCdc_WhoseRunsAreCutInside_IsTheBytesItReads()
+    {
+        // Runs longer than one read of the maximum segment, of content
+        // compression takes, so that each run's reader carries bytes past its
+        // cuts while the record it appends takes a buffer of the session's.
+        const int Runs = 3;
+        const int RunLength = 1536 * 1024;
+        const int HoleLength = 64 * 1024;
+        var content = new byte[Runs * (RunLength + HoleLength)];
+        var holes = new SparseExtent[Runs];
+        var random = new Random(5);
+        for (var run = 0; run < Runs; run++)
+        {
+            var start = run * (RunLength + HoleLength);
+            for (var at = start; at < start + RunLength; at++)
+            {
+                content[at] = (byte)('a' + random.Next(16));
+            }
+
+            holes[run] = new SparseExtent((ulong)(start + RunLength), HoleLength);
+        }
+
+        using var keys = CreateKeys();
+        var archiver = new FileArchiver(
+            CdcPolicy, Repo, Writer, KeyGeneration.Zero, keys, new DiscardingObjectStore(),
+            new MonotonicBlobCounterAllocator(1), SpoolDirectory, FormatVersions.SealedDataPlane);
+        var session = archiver.OpenSession();
+        await using (session)
+        {
+            using var stream = new MemoryStream(content, writable: false);
+            var archived = await session.ArchiveSparseFileAsync(stream, holes, content.Length, CancellationToken.None);
+
+            Assert.HasCount(Runs, archived.Holes);
+            Assert.IsGreaterThan(2 * Runs, archived.SegmentReferences.Count, "each run is cut inside");
+            Assert.AreEqual((long)Runs * RunLength, archived.SegmentReferences.Sum(reference => reference.LogicalLength));
+            SequenceAssert.AreEqual(SHA256.HashData(content), archived.WholeFileHash.ToArray());
+        }
     }
 
     [TestMethod]

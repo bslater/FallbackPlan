@@ -239,6 +239,14 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
             var allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
 
             Assert.HasCount(Runs, archived.Holes);
+
+            // A sparse file is one file, however many runs it has.
+            Assert.IsLessThan(
+                BytesPerFileOrRun,
+                (double)allocated,
+                string.Create(CultureInfo.InvariantCulture,
+                    $"archiving a sparse file of {Runs} runs at cdc-v1 allocated {allocated} bytes, more than a file may"));
+
             var perRun = allocated / (double)Runs;
             Assert.IsLessThan(
                 BytesPerFileOrRun,
