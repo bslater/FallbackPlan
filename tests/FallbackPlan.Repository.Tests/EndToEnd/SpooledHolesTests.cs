@@ -13,7 +13,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// <see cref="ArchiveSession.ReferencesHeldPerFile"/> in the session's spool, so
 /// they read back in order and by index across every chunk's edge. A hole
 /// that comes out of order, or outside the file, is found as it comes, and the
-/// file is archived dense, as a malformed list always was.
+/// file is archived dense, as a malformed list always was; so is a file with
+/// none, as long as it reads.
 /// </summary>
 /// <remarks>Does not establish FR-MAN-006: nothing here is reused.</remarks>
 [TestClass]
@@ -124,6 +125,28 @@ public sealed class SpooledHolesTests : ArchiveTestHarness
 
         // The one held in memory, the last, is still there.
         Assert.AreEqual((ulong)((Chunk * 2) + 1), archived.Holes[Chunk].Offset);
+    }
+
+    [TestMethod]
+    public async Task AFileWithNoHole_IsArchivedDense_AsLongAsItReads()
+    {
+        // The archive is told a length past what the file reads, as for a
+        // file that shrank once it was opened. Archived dense, as a file with
+        // no hole is, its length is what it read.
+        var content = Content(4);
+
+        using var keys = CreateKeys();
+        var session = CreateDiscardingArchiver(keys).OpenSession();
+        await using (session)
+        {
+            using var stream = new MemoryStream(content, writable: false);
+            var archived = await session.ArchiveSparseFileAsync(stream, HolesOf(0), 2L * content.Length, CancellationToken.None);
+
+            Assert.IsEmpty(archived.Holes);
+            Assert.AreEqual((long)content.Length, archived.LogicalLength);
+            Assert.AreEqual((long)content.Length, archived.SegmentReferences.Sum(reference => reference.LogicalLength));
+            SequenceAssert.AreEqual(SHA256.HashData(content), archived.WholeFileHash.ToArray());
+        }
     }
 
     [TestMethod]
