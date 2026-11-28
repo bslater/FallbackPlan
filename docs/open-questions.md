@@ -292,6 +292,8 @@ Until this is settled, the memory gate's growth allowances absorb the growth at 
 
 ## Q25 — The largest file one manifest can describe
 
+**Closed (2026-11-28): built,** direction (a), chain file manifests. See [ADR-0202](adr/0202-format-8-a-large-files-references-are-written-in-runs.md). The note below records how it was built, and the question as it stood is kept below it.
+
 > **2026-11: direction chosen — (a), chain file manifests.** The maintainer
 > chose a chain, as a tree has, written link by link as the file is archived.
 > Until it is built, a file too large for one manifest is recorded as too large
@@ -301,6 +303,18 @@ Until this is settled, the memory gate's growth allowances absorb the growth at 
 > its readers and its writer are built: at format 8 a file past 262,144 pieces
 > is written in runs. Writing them as the file is read, which is what bounds a
 > huge file's memory, is not yet.
+
+> **2026-11-28: built.** The runs are written once the file has been read
+> rather than as it is read, and that bounds its memory as well: the file's
+> references and content ids wait in the session's spool a chunk of 65,536 at
+> a time as it is archived ([ADR-0201](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md)
+> Amendment 3), and its runs are cut from them read back in order, so a
+> large file costs a chunk and a run while they are written. Format 8 is the
+> format this build creates and reads, every reader of a file's content
+> follows its runs, and a restore's receipt names the copies a run file's
+> segments came from. The question is closed. What it blocked of
+> FR-ARCH-002's 2 TiB acceptance is the format's limit; that nothing has yet
+> processed a file near 2 TiB is the bounded-memory proof obligation's.
 
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and backing up any file of more than about 343,000 segments
 
@@ -322,6 +336,7 @@ Three directions were put to the maintainer:
 
 | Question | Resolution |
 |----------|-----------|
+| Q25 — the largest file one manifest can describe | Chained, direction (a). At format 8 a file of more than 262,144 references and holes is described by reference runs, objects of type `0x12` its manifest lists in key 15, written before the manifest, so the 16 MiB a manifest may be no longer limits a file. The runs are cut once the file has been read, from references that waited in the spool a chunk at a time, so a large file costs a chunk and a run while they are written. Format 8 is what this build creates and reads; below it, a file too large for one manifest is recorded as too large and the rest of its snapshot is backed up ([ADR-0202](adr/0202-format-8-a-large-files-references-are-written-in-runs.md)) |
 | Q24 — what a snapshot holds per object it stores | Spilled, direction (b): what a snapshot must keep until it publishes waits in its session's spool, and what a run decides before its session opens waits in a spool of the run's. That covers each uploaded blob's record table and its records' claims, each file's references, content ids and holes as it is archived, each captured file's catalogue facts, the walk's hints, folders' entries, trees and access times, and a folder taken as the snapshot before held it. Each is measured in `Repository.Tests/SessionRetentionTests` or beside it, from 160.6 bytes kept per stored record to 1.7, 995.6 per captured file to 0.6, and 104.6 per entry taken unwalked to 2.6. The 32 GiB memory gate's live set no longer grows with what it stores beyond a file's reference chunk, which stops at 65,536 segments ([ADR-0201](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md) and its Amendments 1 to 8) |
 | Do manifests carry physical locations? | No — logical object identifiers only ([ADR-0007](adr/0007-logical-object-identifiers-in-manifests.md)) |
 | Q22 — sparse restore materialised zeroes | Holes now restore as holes, option (a). A restore hashes each hole as the zeroes it reads as and skips it rather than writing it, in the engine's spool, in what the engine emits, and in the recovery tool. On Windows, a file that will have a hole is marked sparse first, because NTFS otherwise allocates what a write skips. A destination that cannot seek, or already holds bytes where the file goes, is given the zeroes written out. Allocation is the oracle, on all three CI platforms. On the way, capture learned to describe a file that is one hole, which it had been refusing ([ADR-0079](adr/0079-sparse-restore.md)) |
