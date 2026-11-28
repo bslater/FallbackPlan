@@ -77,14 +77,6 @@ public static class MemoryBoundProof
     /// </summary>
     private const long LeftLiveAllowance = 32 * Mebibyte;
 
-    /// <summary>
-    /// The most processing may add over idle before the run is a regression
-    /// rather than a reading: twice the figure NFR-PERF-001 states. The
-    /// figure itself measures above the requirement today, at 344 to 400 MB,
-    /// so it is printed and judged only against this.
-    /// </summary>
-    private const long RegressionOverIdle = 2 * RequirementOverIdleBytes;
-
     /// <summary>What one run measured.</summary>
     /// <param name="Elapsed">How long the archive took.</param>
     /// <param name="IdleWorkingSet">The working set before a byte was archived.</param>
@@ -126,8 +118,10 @@ public static class MemoryBoundProof
     /// Judges a run's readings: the live set within its bound; neither the
     /// live set nor the working set growing from the earlier judged window to
     /// the later; no more live in the warm-up than after it; little left live
-    /// once the archive returned; and what
-    /// processing added over idle short of a regression. A run too short to
+    /// once the archive returned; and what processing added over idle within
+    /// the 256 MB NFR-PERF-001 states. Until each record was sealed into a
+    /// buffer kept for the next it added 344 to 400 MB, and this was judged
+    /// only against twice the figure; at 16 GiB it now adds 127 MB. A run too short to
     /// have two judged windows fails rather than passing unjudged.
     /// </summary>
     public static Verdict Judge(Readings readings)
@@ -179,10 +173,10 @@ public static class MemoryBoundProof
             }
         }
 
-        if (overIdle > RegressionOverIdle)
+        if (overIdle > RequirementOverIdleBytes)
         {
             failures.Add(string.Create(CultureInfo.InvariantCulture,
-                $"processing added {Mib(overIdle)} MiB over idle, past the {Mib(RegressionOverIdle)} MiB that marks a regression"));
+                $"processing added {overIdle / 1_000_000.0:f0} MB over idle, past the {RequirementOverIdleBytes / 1_000_000} MB NFR-PERF-001 states"));
         }
 
         return new Verdict(overIdle, failures);
