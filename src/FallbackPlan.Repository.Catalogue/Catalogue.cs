@@ -67,6 +67,20 @@ public sealed record CatalogueSubtree(
     IReadOnlyList<(ObjectId TreeId, ulong AccessedAt)> AccessTimes);
 
 /// <summary>
+/// Where <see cref="Catalogue.ReadSubtreeInto"/> puts a folder a snapshot
+/// holds as it reads it, a folder at a time, so the reader holds none of it
+/// (ADR-0201 Amendment 8).
+/// </summary>
+public interface ICatalogueSubtreeSink
+{
+    /// <summary>The next folder at or below, and the access time its tree states; its entries follow.</summary>
+    void Folder(ObjectId treeId, ulong? accessedAt);
+
+    /// <summary>The next entry of the folder last given.</summary>
+    void Entry(CatalogueFolderEntry entry);
+}
+
+/// <summary>
 /// What the reuse decision needs to know about an object the index already
 /// locates ([ADR-0006](../../docs/adr/0006-object-identifiers-and-dedup-trust-domains.md)):
 /// who wrote the winning entry, and whether this device has already confirmed
@@ -1376,7 +1390,34 @@ public sealed class Catalogue : IDisposable
     /// </param>
     public CatalogueSubtree? ReadSubtree(ReadOnlySpan<byte> snapshotId, string path, int shardBudget)
     {
+        var whole = new WholeSubtree();
+        return ReadSubtreeInto(snapshotId, path, shardBudget, whole) is { } head
+            ? new CatalogueSubtree(head, whole.Folders, whole.AccessTimes)
+            : null;
+    }
+
+    /// <summary>
+    /// Reads the folder a snapshot holds at <paramref name="path"/> into
+    /// <paramref name="sink"/>, a folder at a time and each folder's entries
+    /// together, as <see cref="ReadSubtree"/> reads it whole, and returns its
+    /// head tree, or <see langword="null"/> where <see cref="ReadSubtree"/>
+    /// finds none. What the sink was given before a folder turned out to have
+    /// been written as a chain is not the folder's, and the caller lets it go.
+    /// </summary>
+    /// <remarks>
+    /// One read, as <see cref="ReadSubtree"/> is. The rows come ordered by
+    /// tree so that each folder's entries come together; the ordering is
+    /// SQLite's, in its own memory and temporary storage, so this holds none
+    /// of the subtree in managed memory (ADR-0201 Amendment 8).
+    /// </remarks>
+    /// <param name="snapshotId">The snapshot's 16-byte id.</param>
+    /// <param name="path">The folder's path in the snapshot.</param>
+    /// <param name="shardBudget">As <see cref="ReadSubtree"/> takes it.</param>
+    /// <param name="sink">Where each folder and its entries go.</param>
+    public ObjectId? ReadSubtreeInto(ReadOnlySpan<byte> snapshotId, string path, int shardBudget, ICatalogueSubtreeSink sink)
+    {
         ThrowHelper.ThrowIfNull(path);
+        ThrowHelper.ThrowIfNull(sink);
 
         // Deferred, and only read: the catalogue's write lock is never taken.
         using var transaction = _connection.BeginTransaction(deferred: true);
@@ -1397,8 +1438,6 @@ public sealed class Catalogue : IDisposable
             head = ObjectId.FromBytes(found);
         }
 
-        var folders = new Dictionary<ObjectId, (List<CatalogueFolderEntry> Entries, long Estimate)>();
-        var accessTimes = new List<(ObjectId TreeId, ulong AccessedAt)>();
         using (var read = _connection.CreateCommand())
         {
             read.Transaction = transaction;
@@ -1412,43 +1451,62 @@ public sealed class Catalogue : IDisposable
                 SELECT b.tree_id, a.accessed_at, e.name, e.entry_kind, e.object_id
                 FROM below b
                 LEFT JOIN directory_access_times a ON a.object_id = b.tree_id
-                LEFT JOIN folder_entries e ON e.tree_id = b.tree_id;
+                LEFT JOIN folder_entries e ON e.tree_id = b.tree_id
+                ORDER BY b.tree_id, e.name;
                 """;
             read.Parameters.AddWithValue("$head", head.ToArray());
             using var reader = read.ExecuteReader();
+            ObjectId? current = null;
+            long estimate = 0;
             while (reader.Read())
             {
                 var tree = ObjectId.FromBytes((byte[])reader.GetValue(0));
-                if (!folders.TryGetValue(tree, out var folder))
+                if (current != tree)
                 {
-                    folder = ([], 0);
-                    if (!reader.IsDBNull(1))
-                    {
-                        accessTimes.Add((tree, unchecked((ulong)reader.GetInt64(1))));
-                    }
+                    current = tree;
+                    estimate = 0;
+                    sink.Folder(tree, reader.IsDBNull(1) ? null : unchecked((ulong)reader.GetInt64(1)));
                 }
 
                 if (!reader.IsDBNull(2))
                 {
                     var name = reader.GetString(2);
-                    folder.Entries.Add(new CatalogueFolderEntry(
-                        name, (EntryKind)reader.GetInt32(3), ObjectId.FromBytes((byte[])reader.GetValue(4))));
-                    folder.Estimate += Encoding.UTF8.GetByteCount(name) + ObjectId.Size + 16;
-                    if (folder.Estimate > shardBudget)
+                    estimate += Encoding.UTF8.GetByteCount(name) + ObjectId.Size + 16;
+                    if (estimate > shardBudget)
                     {
                         return null;
                     }
-                }
 
-                folders[tree] = folder;
+                    sink.Entry(new CatalogueFolderEntry(
+                        name, (EntryKind)reader.GetInt32(3), ObjectId.FromBytes((byte[])reader.GetValue(4))));
+                }
             }
         }
 
         transaction.Commit();
-        return new CatalogueSubtree(
-            head,
-            [.. folders.Select(static folder => (folder.Key, (IReadOnlyList<CatalogueFolderEntry>)folder.Value.Entries))],
-            accessTimes);
+        return head;
+    }
+
+    /// <summary>A subtree read whole into memory, for <see cref="ReadSubtree"/>.</summary>
+    private sealed class WholeSubtree : ICatalogueSubtreeSink
+    {
+        private List<CatalogueFolderEntry>? _entries;
+
+        public List<(ObjectId TreeId, IReadOnlyList<CatalogueFolderEntry> Entries)> Folders { get; } = [];
+
+        public List<(ObjectId TreeId, ulong AccessedAt)> AccessTimes { get; } = [];
+
+        public void Folder(ObjectId treeId, ulong? accessedAt)
+        {
+            _entries = [];
+            Folders.Add((treeId, _entries));
+            if (accessedAt is { } time)
+            {
+                AccessTimes.Add((treeId, time));
+            }
+        }
+
+        public void Entry(CatalogueFolderEntry entry) => _entries!.Add(entry);
     }
 
     /// <summary>

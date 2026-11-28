@@ -396,7 +396,7 @@ public sealed partial class PublicationOrchestrator
 
         // Told what changed, the run takes every other folder as the prior
         // snapshot held it, for the count as for the capture (ADR-0186).
-        var reuse = await FolderReuse.ForAsync(job, gated, reader, cancellationToken).ConfigureAwait(false);
+        using var reuse = await FolderReuse.ForAsync(job, gated, reader, _spoolDirectory, cancellationToken).ConfigureAwait(false);
         if (reuse is not null)
         {
             options = options with { Unchanged = reuse.IsUnchanged };
@@ -535,7 +535,7 @@ public sealed partial class PublicationOrchestrator
                 ? identityCatalogue.LookupSnapshotCaptureTime(priorForIdentity.Span)
                 : null;
 
-            var walker = new TreeWalkPublisher(
+            using var walker = new TreeWalkPublisher(
                 job, options, session, builder, grouper, gated, sourceKeys,
                 hintBound is { } bound ? new HintSource(_store, _repositoryId, _keys, job.DeviceId, bound) : null,
                 reader, _repositoryFormatVersion, _logger, reuse, providers,
@@ -865,7 +865,7 @@ public sealed partial class PublicationOrchestrator
         CapturedFileLog? captured = null,
         CapturedFolderLog? folders = null,
         SpooledList<ObjectId>? trees = null,
-        SpooledList<(ObjectId TreeId, ulong AccessedAt)>? accessTimes = null)
+        SpooledList<(ObjectId TreeId, ulong AccessedAt)>? accessTimes = null) : IDisposable
     {
         internal static readonly byte[] EmptyHash = SHA256.HashData([]);
 
@@ -1238,19 +1238,23 @@ public sealed partial class PublicationOrchestrator
         /// </summary>
         private void TakeAsHeldBefore(FolderReuse from, ScanEntry entry)
         {
-            var subtree = from.Take(entry.RelativePath);
-            _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, subtree.TreeId, EntryKind.DirectoryPlaceholder));
-            foreach (var (treeId, entries) in subtree.Folders)
+            // Read back from the spool, where the run wrote it as it decided,
+            // a folder at a time (ADR-0201 Amendment 8).
+            var (headId, below) = from.Take(entry.RelativePath);
+            _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, headId, EntryKind.DirectoryPlaceholder));
+            foreach (var (treeId, accessedAt, entries) in below)
             {
                 trees?.Add(treeId);
                 folders?.Append(treeId, entries);
-            }
-
-            foreach (var time in subtree.AccessTimes)
-            {
-                accessTimes?.Add(time);
+                if (accessedAt is { } time)
+                {
+                    accessTimes?.Add((treeId, time));
+                }
             }
         }
+
+        /// <inheritdoc />
+        public void Dispose() => _treesBefore?.Dispose();
 
         /// <summary>
         /// The prior snapshot's folders, for one whose listing did not come:
@@ -1266,7 +1270,7 @@ public sealed partial class PublicationOrchestrator
 
             if (!_treesBeforeRead)
             {
-                _treesBefore = await FolderReuse.ForWalkOfEverythingAsync(job, catalogue, manifests, cancellationToken)
+                _treesBefore = await FolderReuse.ForWalkOfEverythingAsync(job, catalogue, manifests, session.SpoolDirectory, cancellationToken)
                     .ConfigureAwait(false);
                 _treesBeforeRead = true;
             }
