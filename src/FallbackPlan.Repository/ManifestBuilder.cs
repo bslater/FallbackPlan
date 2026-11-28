@@ -91,6 +91,15 @@ public sealed class ManifestBuilder : IAsyncDisposable
     public IReadOnlyList<ArchivedBlob> Blobs => _blobs;
 
     /// <summary>
+    /// Where each uploaded blob's record table waits until publication reads
+    /// it: written there and returned as read back (ADR-0201 Amendment 4). A
+    /// tree snapshot's metadata blobs hold an entry for every manifest, one a
+    /// file, so its session's spill takes them. Without one they stay in
+    /// memory, which a single file's few manifests can afford.
+    /// </summary>
+    internal Func<IReadOnlyList<RecordTableEntry>, IReadOnlyList<RecordTableEntry>>? SpillTable { get; init; }
+
+    /// <summary>
     /// Builds the file-version manifest for an archive result: the logical
     /// references verbatim, the whole-file hash, and the segmentation
     /// profile — and nothing physical, structurally (06 §3.1).
@@ -453,7 +462,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
                 sealedBlob.MerkleRoot,
                 sealedBlob.RecordTable.Count,
                 sealedBlob.Length,
-                sealedBlob.RecordTable));
+                SpillTable is { } spill ? spill(sealedBlob.RecordTable) : sealedBlob.RecordTable));
         }
 
         await _writer.DisposeAsync().ConfigureAwait(false);

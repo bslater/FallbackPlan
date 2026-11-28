@@ -36,11 +36,11 @@ public sealed record ArchivedBlob(
 /// catalogue-domain data.
 /// </summary>
 /// <remarks>
-/// Once a tree snapshot has written a file's manifest, the file keeps its
-/// references in the session's spool, readable while the session runs, and
-/// its content identifiers not at all, since nothing reads them again
-/// (ADR-0201). Their counts, and everything else here, stay in memory. A
-/// single file's result carries both in memory.
+/// Past a chunk, a file's references and content identifiers wait in the
+/// session's spool as it is archived, readable while the session runs
+/// (ADR-0201 Amendment 3). A tree snapshot keeps nothing of a file's result
+/// once its manifest is written and its catalogue facts are in the spool
+/// (Amendment 4). A single file's result carries both in memory.
 /// </remarks>
 public sealed class ArchiveResult
 {
@@ -94,7 +94,4 @@ public sealed class ArchiveResult
     /// <summary>The number of records this archive run wrote.</summary>
     public int RecordsWritten => Blobs.Sum(blob => blob.RecordCount);
 
-    /// <summary>The same result, its references and content identifiers those given.</summary>
-    internal ArchiveResult WithSegments(IReadOnlyList<SegmentReference> references, IReadOnlyList<ContentId> contentIds) =>
-        new(references, contentIds, Blobs, LogicalLength, WholeFileHash, SegmentationProfile, SegmentSize, CdcParameters);
 }
