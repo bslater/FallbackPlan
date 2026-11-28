@@ -21,60 +21,68 @@ internal static partial class SparseProbe
         OperatingSystem.IsMacOS() ? (4, 3) : (3, 4);
 
     /// <summary>
-    /// Enumerates the file's holes as sparse extents. Empty when the file
-    /// is dense, the filesystem does not support hole reporting, or this
-    /// platform's probe is unavailable.
+    /// The file's holes as sparse extents, found in it as they are
+    /// enumerated, from its start each time, rather than held (ADR-0201
+    /// Amendment 6). None when the file is dense, the filesystem does not
+    /// report holes, or this platform's probe is unavailable.
     /// </summary>
-    public static IReadOnlyList<SparseExtent> FindHoles(string path, long length)
+    public static IEnumerable<SparseExtent> FindHoles(string path, long length)
     {
         if (length == 0 || OperatingSystem.IsWindows())
         {
-            return []; // NTFS sparse ranges are a later refinement; dense capture stays correct.
+            yield break; // NTFS sparse ranges are a later refinement; dense capture stays correct.
         }
 
+        using var stream = TryOpen(path);
+        if (stream is null)
+        {
+            yield break;
+        }
+
+        var (data, hole) = Whence;
+        long position = 0;
+
+        while (position < length)
+        {
+            var holeStart = NativeSeek(stream.SafeFileHandle, position, hole);
+            if (holeStart < 0 || holeStart >= length)
+            {
+                yield break; // no further holes (or unsupported: lseek fails with ENXIO/EINVAL)
+            }
+
+            var dataStart = NativeSeek(stream.SafeFileHandle, holeStart, data);
+            var holeEnd = dataStart < 0 ? length : Math.Min(dataStart, length);
+            if (holeEnd > holeStart)
+            {
+                yield return new SparseExtent((ulong)holeStart, (ulong)(holeEnd - holeStart));
+            }
+
+            position = Math.Max(holeEnd, holeStart + 1);
+        }
+
+        // Every filesystem reports one implicit "hole" at EOF; a real hole
+        // list never includes it, and SEEK_HOLE at EOF was already excluded
+        // by the length guard above.
+    }
+
+    private static FileStream? TryOpen(string path)
+    {
         try
         {
-            using var stream = File.Open(path, new FileStreamOptions
+            return File.Open(path, new FileStreamOptions
             {
                 Mode = FileMode.Open,
                 Access = FileAccess.Read,
                 Share = FileShare.ReadWrite | FileShare.Delete,
             });
-
-            var (data, hole) = Whence;
-            var holes = new List<SparseExtent>();
-            long position = 0;
-
-            while (position < length)
-            {
-                var holeStart = NativeSeek(stream.SafeFileHandle, position, hole);
-                if (holeStart < 0 || holeStart >= length)
-                {
-                    break; // no further holes (or unsupported: lseek fails with ENXIO/EINVAL)
-                }
-
-                var dataStart = NativeSeek(stream.SafeFileHandle, holeStart, data);
-                var holeEnd = dataStart < 0 ? length : Math.Min(dataStart, length);
-                if (holeEnd > holeStart)
-                {
-                    holes.Add(new SparseExtent((ulong)holeStart, (ulong)(holeEnd - holeStart)));
-                }
-
-                position = Math.Max(holeEnd, holeStart + 1);
-            }
-
-            // Every filesystem reports one implicit "hole" at EOF; a real
-            // hole list never includes it, and SEEK_HOLE at EOF was already
-            // excluded by the length guard above.
-            return holes;
         }
         catch (IOException)
         {
-            return [];
+            return null;
         }
         catch (UnauthorizedAccessException)
         {
-            return [];
+            return null;
         }
     }
 }

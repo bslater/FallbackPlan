@@ -746,7 +746,8 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// exactly as 06 §3.2 requires. Holes must be ascending,
     /// non-overlapping, and inside <c>[0, logicalLength)</c> — the scanner's
     /// contract; a violation falls back to dense archiving, because sparse
-    /// capture is an optimisation and never a correctness input.
+    /// capture is an optimisation and never a correctness input. A file with
+    /// no hole is archived dense.
     /// </summary>
     public async ValueTask<ArchiveResult> ArchiveSparseFileAsync(
         Stream source, IEnumerable<SparseExtent> holes, long logicalLength, CancellationToken cancellationToken)
@@ -784,8 +785,9 @@ public sealed class ArchiveSession : IAsyncDisposable
             return true;
         }
 
-        if (!Advance())
+        if (!Advance() || next is null)
         {
+            // None at all, or a first that breaks the contract.
             return await ArchiveDenseFromStartAsync(source, cancellationToken).ConfigureAwait(false);
         }
 

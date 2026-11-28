@@ -1671,7 +1671,9 @@ public sealed partial class PublicationOrchestrator
                     var stream = job.Source.OpenRead(entry);
                     await using (stream.ConfigureAwait(false))
                     {
-                        archive = entry.SparseExtents.Count > 0 && stream.CanSeek
+                        // The archive asks for the file's holes as it reaches
+                        // each, and archives a file with none dense.
+                        archive = stream.CanSeek
                             ? await session.ArchiveSparseFileAsync(
                                 stream, entry.SparseExtents, stream.Length, cancellationToken).ConfigureAwait(false)
                             : await session.ArchiveFileAsync(stream, priorVersion: null, cancellationToken).ConfigureAwait(false);

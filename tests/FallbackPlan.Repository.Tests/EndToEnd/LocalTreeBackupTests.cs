@@ -87,6 +87,87 @@ public sealed class LocalTreeBackupTests : ArchiveTestHarness
         SequenceAssert.AreEqual(files.Keys.OrderBy(path => path, StringComparer.Ordinal), restoredPaths.OrderBy(path => path, StringComparer.Ordinal));
     }
 
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "hole discovery here uses SEEK_HOLE; Windows capture reads holes as data")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task BackupAndRestore_ASparseFileOnDisk_RecordsTheHolesTheArchiveFound_AndRestoresItByteIdentically()
+    {
+        // Four stretches of data a page long, with a hole of most of two
+        // MiB after each of the first three. The archive asks for the holes
+        // as it reaches each (ADR-0201 Amendment 6; FR-ARCH-013).
+        const int Page = 4096;
+        const int Gap = 2 * 1024 * 1024;
+        var content = new byte[(3 * Gap) + Page];
+        var random = new Random(11);
+        Directory.CreateDirectory(_sourceRoot);
+        using (var file = File.Create(Path.Combine(_sourceRoot, "disk.img")))
+        {
+            for (var stretch = 0; stretch < 4; stretch++)
+            {
+                var data = content.AsSpan(stretch * Gap, Page);
+                random.NextBytes(data);
+                file.Seek((long)stretch * Gap, SeekOrigin.Begin);
+                file.Write(data);
+            }
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var orchestrator = new PublicationOrchestrator(
+            SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
+            new WriterSequence(new FileSequenceStateStore(Path.Combine(SpoolDirectory, "sequence.txt"))),
+            SpoolDirectory,
+            FormatVersions.SealedDataPlane);
+
+        var published = await orchestrator.PublishAsync(new SnapshotJob
+        {
+            Source = new LocalFileSystemSource(),
+            Roots = [new ScanRoot(_sourceRoot)],
+            DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+            BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+            SnapshotId = Enumerable.Repeat((byte)0x12, 16).ToArray(),
+            NowUnixMilliseconds = 1_722_600_000_000,
+            DeclaredMaxDurationMs = 3_600_000,
+            ExpiryGeneration = 5,
+            ClientVersion = "fallbackplan-tests/1.0",
+        }, CancellationToken.None);
+        Assert.IsEmpty(published.Failures);
+
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        await reader.LoadBlobsAsync(CancellationToken.None);
+        var tree = await reader.ReadSegmentAsync(published.RootTreeObjectId, CancellationToken.None);
+        var entry = Assert.ContainsSingle(TreeManifestCodec.Decode(tree.Plaintext!).Entries);
+        var read = await reader.ReadSegmentAsync(entry.ObjectId, CancellationToken.None);
+        Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome);
+        var manifest = FileVersionManifestCodec.Decode(read.Plaintext!);
+
+        if (manifest.SparseExtents.Count == 0)
+        {
+            Assert.Inconclusive("This filesystem keeps no hole, so the file was captured dense.");
+        }
+
+        // Each hole lies in one of the gaps, and the data and the holes tile
+        // the file.
+        foreach (var hole in manifest.SparseExtents)
+        {
+            var gap = (long)hole.Offset / Gap;
+            Assert.IsTrue(
+                gap < 3 && (long)hole.Offset >= (gap * Gap) + Page && (long)(hole.Offset + hole.Length) <= (gap + 1) * Gap,
+                $"hole [{hole.Offset}, +{hole.Length}) must sit inside a gap");
+        }
+
+        Assert.AreEqual(
+            (ulong)content.Length,
+            (ulong)manifest.SegmentReferences.Sum(reference => reference.LogicalLength) +
+                manifest.SparseExtents.Aggregate(0UL, (sum, hole) => sum + hole.Length));
+
+        using var restored = new MemoryStream();
+        var restore = await new RestoreEngine(reader).RestoreFileAsync(manifest, restored, CancellationToken.None);
+        Assert.IsTrue(restore.Success, restore.FailureDetail);
+        SequenceAssert.AreEqual(content, restored.ToArray());
+    }
+
     private static async Task WalkAndRestoreAsync(
         RepositoryReader reader,
         ObjectId treeId,
