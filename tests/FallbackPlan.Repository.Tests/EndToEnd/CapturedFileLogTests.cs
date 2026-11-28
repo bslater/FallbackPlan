@@ -48,26 +48,32 @@ public sealed class CapturedFileLogTests : ArchiveTestHarness
             ContentsOf: Id(2));
         CapturedFileFacts bare = new(Id(3), 0, null, null, null, false, null, null);
         CapturedFileFacts large = new(Id(4), 7, 9, null, 11, false, new byte[] { 0xFF }, null);
+        CapturedFileFacts past = new(Id(5), 8, null, 12, null, false, null, null);
 
-        // Three blocks' worth and more, the last short: 1,024 a block.
+        // Three blocks' worth and more, the last short: 1,024 a block. And a
+        // block's worth and one more, the last block of one.
         var many = Ids(1_000, 2_500);
+        var blockAndOne = Ids(5_000, 1_025);
 
         using var log = CapturedFileLog.Create(LogPath);
         log.Append(full, Ids(10, 3));
         log.Append(bare, []);
         log.Append(large, many);
-        Assert.AreEqual(3, log.Count);
+        log.Append(past, blockAndOne);
+        Assert.AreEqual(4, log.Count);
 
         List<(CapturedFileFacts Facts, List<ObjectId> Contents)> read = [];
         log.ReadEach((facts, contents) => read.Add((facts, [.. contents])));
 
-        Assert.HasCount(3, read);
+        Assert.HasCount(4, read);
         AssertSame(full, read[0].Facts);
         SequenceAssert.AreEqual(Ids(10, 3), read[0].Contents);
         AssertSame(bare, read[1].Facts);
         Assert.IsEmpty(read[1].Contents);
         AssertSame(large, read[2].Facts);
         SequenceAssert.AreEqual(many, read[2].Contents);
+        AssertSame(past, read[3].Facts);
+        SequenceAssert.AreEqual(blockAndOne, read[3].Contents);
     }
 
     [TestMethod]

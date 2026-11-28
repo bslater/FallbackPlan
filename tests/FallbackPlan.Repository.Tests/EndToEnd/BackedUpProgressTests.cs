@@ -203,6 +203,31 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task TreePublication_ItsProgress_NamesTheLastFileItPublished_AndStoresLessThanItReads()
+    {
+        // Three files of one byte repeated, each its own, which compress to
+        // almost nothing: what the run stores is far less than what it reads.
+        var source = new FakeFileSystemSource();
+        foreach (var (name, fill) in new[] { ("docs/a.bin", (byte)1), ("docs/b.bin", (byte)2), ("docs/c.bin", (byte)3) })
+        {
+            source.AddFile(name, Enumerable.Repeat(fill, 64 * 1024).ToArray());
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var reporter = new RecordingReporter();
+
+        await CreateOrchestrator(store, keys, credential, reporter)
+            .PublishAsync(Job(source, 0x31), CancellationToken.None);
+
+        var last = reporter.Reports[^1];
+        Assert.AreEqual("docs/c.bin", last.CurrentFile, "the file the run is on is the last it published");
+        Assert.AreEqual(3L * 64 * 1024, last.BytesSeen);
+        Assert.IsLessThan(last.BytesSeen, last.BytesStored, "what storing took is not what was read");
+    }
+
+    [TestMethod]
     public async Task TreePublication_TheFinishingWork_IsCountedAsItLands()
     {
         // The source-identity hints are written after the last data byte
