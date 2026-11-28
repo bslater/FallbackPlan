@@ -8,7 +8,9 @@ namespace FallbackPlan.Repository.Tests.Segmentation;
 /// <summary>
 /// The cdc-v1 streaming reader (specification 09 §3; ADR-0023; FR-ARCH-014):
 /// boundaries obey min/max, cover the input contiguously, are independent of
-/// how the stream doles out bytes, and resynchronise after an insertion.
+/// how the stream doles out bytes, and resynchronise after an insertion. A
+/// reader given a carry carries in it, so one carry serves each file in turn
+/// (NFR-PERF-001: a buffer of the maximum segment is not made for each file).
 /// </summary>
 [TestClass]
 public sealed class CdcSegmentReaderTests
@@ -35,6 +37,23 @@ public sealed class CdcSegmentReaderTests
         }
 
         return segments;
+    }
+
+    /// <summary>The segments a reader cuts, and the bytes they hold, end to end.</summary>
+    private static async Task<(List<SegmentDescriptor> Segments, byte[] Content)> SegmentAndReassembleAsync(
+        CdcSegmentReader reader, CdcParameters parameters)
+    {
+        var buffer = new byte[parameters.MaxSize];
+        var segments = new List<SegmentDescriptor>();
+        using var content = new MemoryStream();
+
+        while (await reader.ReadNextAsync(buffer, CancellationToken.None) is { } segment)
+        {
+            segments.Add(segment);
+            content.Write(buffer, 0, segment.Length);
+        }
+
+        return (segments, content.ToArray());
     }
 
     [TestMethod]
@@ -157,6 +176,43 @@ public sealed class CdcSegmentReaderTests
 
         await Assert.ThrowsExactlyAsync<ArgumentException>(async () =>
             await reader.ReadNextAsync(new byte[Parameters.MaxSize - 1], CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task CdcSegmentReader_GivenACarry_CarriesInIt_AndOneCarryServesEachFileInTurn()
+    {
+        var carry = new byte[Parameters.MaxSize];
+
+        foreach (var data in new[] { RandomBytes(1_500_000, seed: 11), RandomBytes(1_200_000, seed: 12) })
+        {
+            using var own = new MemoryStream(data);
+            var expected = await SegmentAsync(own, Parameters);
+
+            // The first read fills the buffer and cuts inside it; what is past
+            // the cut waits in the carry the reader was given.
+            using var probe = new MemoryStream(data);
+            var first = await new CdcSegmentReader(probe, Parameters, carry)
+                .ReadNextAsync(new byte[Parameters.MaxSize], CancellationToken.None);
+            Assert.IsNotNull(first);
+            SequenceAssert.AreEqual(
+                data.AsSpan(first.Value.Length, 64).ToArray(), carry.AsSpan(0, 64).ToArray());
+
+            // Cut whole with the carry the file before used, the file is cut
+            // as by a reader of its own, and its bytes are its own.
+            using var shared = new MemoryStream(data);
+            var (segments, content) = await SegmentAndReassembleAsync(new CdcSegmentReader(shared, Parameters, carry), Parameters);
+            SequenceAssert.AreEqual(expected, segments);
+            SequenceAssert.AreEqual(data, content);
+        }
+    }
+
+    [TestMethod]
+    public void CdcSegmentReader_ACarryShorterThanTheMaximumSegment_IsRefusedAtConstruction()
+    {
+        using var source = new MemoryStream(new byte[16]);
+
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            new CdcSegmentReader(source, Parameters, new byte[Parameters.MaxSize - 1]));
     }
 
     [TestMethod]
