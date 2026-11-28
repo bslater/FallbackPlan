@@ -106,6 +106,46 @@ public sealed class SpooledHolesTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task AFilesSpooledHoles_OnceItsSessionHasEnded_SayWhereElseToLook()
+    {
+        var content = Content(Chunk + 1);
+        using var keys = CreateKeys();
+        ArchiveResult archived;
+        var session = CreateDiscardingArchiver(keys).OpenSession();
+        await using (session)
+        {
+            using var stream = new MemoryStream(content, writable: false);
+            archived = await session.ArchiveSparseFileAsync(stream, HolesOf(Chunk + 1), content.Length, CancellationToken.None);
+        }
+
+        var holes = Assert.ThrowsExactly<InvalidOperationException>(() => archived.Holes[0]);
+        Assert.Contains("manifest", holes.Message, StringComparison.Ordinal);
+        Assert.Contains("holes", holes.Message, StringComparison.Ordinal);
+
+        // The one held in memory, the last, is still there.
+        Assert.AreEqual((ulong)((Chunk * 2) + 1), archived.Holes[Chunk].Offset);
+    }
+
+    [TestMethod]
+    public async Task AFirstHoleOfNoLength_IsFoundBeforeAnythingIsRead_AndTheFileIsArchivedDense()
+    {
+        var content = Content(2);
+        SparseExtent[] holes = [new(1, 0), new(3, 1)];
+
+        using var keys = CreateKeys();
+        var session = CreateDiscardingArchiver(keys).OpenSession();
+        await using (session)
+        {
+            using var stream = new MemoryStream(content, writable: false);
+            var archived = await session.ArchiveSparseFileAsync(stream, holes.Select(hole => hole), content.Length, CancellationToken.None);
+
+            Assert.IsEmpty(archived.Holes);
+            Assert.AreEqual((long)content.Length, archived.SegmentReferences.Sum(reference => reference.LogicalLength));
+            SequenceAssert.AreEqual(SHA256.HashData(content), archived.WholeFileHash.ToArray());
+        }
+    }
+
+    [TestMethod]
     public async Task AHoleThatRunsPastTheFile_IsFoundAsItComes_AndTheFileIsArchivedDense()
     {
         var content = Content(3);

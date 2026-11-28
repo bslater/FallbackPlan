@@ -46,6 +46,9 @@ internal sealed class RecordTableSpill : IDisposable
 
     private const int ContentIdBytes = ContentId.Size;
 
+    // A hole's offset and length, little-endian.
+    private const int HoleBytes = 8 + 8;
+
     private const string WrittenSetExtension = ".written";
 
     private const string CapturedFilesExtension = ".files";
@@ -152,6 +155,25 @@ internal sealed class RecordTableSpill : IDisposable
         return new Spilled<ContentId>(
             this, Write(bytes), contentIds.Count, ContentIdBytes, static source => ContentId.FromBytes(source),
             Strings.RecordTableSpill_ContentIdsSessionHasEnded);
+    }
+
+    /// <summary>Writes a file's holes to the spill and returns them as read back from there (ADR-0201 Amendment 6).</summary>
+    public IReadOnlyList<SparseExtent> AppendHoles(IReadOnlyList<SparseExtent> holes)
+    {
+        ArgumentNullException.ThrowIfNull(holes);
+        var bytes = new byte[holes.Count * HoleBytes];
+        for (var index = 0; index < holes.Count; index++)
+        {
+            var destination = bytes.AsSpan(index * HoleBytes, HoleBytes);
+            BinaryPrimitives.WriteUInt64LittleEndian(destination, holes[index].Offset);
+            BinaryPrimitives.WriteUInt64LittleEndian(destination[8..], holes[index].Length);
+        }
+
+        return new Spilled<SparseExtent>(
+            this, Write(bytes), holes.Count, HoleBytes,
+            static source => new SparseExtent(
+                BinaryPrimitives.ReadUInt64LittleEndian(source), BinaryPrimitives.ReadUInt64LittleEndian(source[8..])),
+            Strings.RecordTableSpill_HolesSessionHasEnded);
     }
 
     /// <inheritdoc />

@@ -279,6 +279,11 @@ internal static class Strings
     internal static string RecordTableSpill_ContentIdsSessionHasEnded => Get(nameof(RecordTableSpill_ContentIdsSessionHasEnded));
 
     /// <summary>
+    /// This file's holes were kept in the spool of the session that archived it, and that session has ended, which deletes them. Read the file's manifest instead: it declares the same holes.
+    /// </summary>
+    internal static string RecordTableSpill_HolesSessionHasEnded => Get(nameof(RecordTableSpill_HolesSessionHasEnded));
+
+    /// <summary>
     /// This file's segment references were kept in the spool of the session that archived it, and that session has ended, which deletes them. Read the file's manifest instead: it declares the same references.
     /// </summary>
     internal static string RecordTableSpill_ReferencesSessionHasEnded => Get(nameof(RecordTableSpill_ReferencesSessionHasEnded));
