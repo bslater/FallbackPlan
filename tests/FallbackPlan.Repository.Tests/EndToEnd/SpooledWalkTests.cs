@@ -16,8 +16,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// NFR-PERF-001): past <see cref="ArchiveSession.TreesHeldPerWalk"/> in the
 /// session's spool, read back in order and by index across every chunk's
 /// edge, and refused once the session has ended. A snapshot of more folders
-/// than a chunk records every one of its trees as what it is made of, and
-/// every access time its folders state.
+/// than a chunk records every one of its trees as what it is made of, with
+/// its own record, policy and error manifest, and every access time its
+/// folders state.
 /// </summary>
 [TestClass]
 public sealed class SpooledWalkTests : ArchiveTestHarness
@@ -104,7 +105,7 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task ASnapshotOfMoreFoldersThanAChunk_RecordsEveryTreeItIsMadeOf_AndEveryAccessTimeItsFoldersState()
+    public async Task ASnapshotOfMoreFoldersThanAChunk_RecordsEveryTreeAndItsErrorManifestAsWhatItIsMadeOf_AndEveryAccessTime()
     {
         // A file in each of more folders than a chunk holds, in folders of a
         // hundred, each folder stating when it was last read.
@@ -129,11 +130,16 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
             leaves.Add(path);
         }
 
+        // And a file that will not open, so the snapshot has an error
+        // manifest, which it is made of too.
+        source.AddFile("unreadable.bin", [1, 2, 3]).OpenFailure = new UnauthorizedAccessException("denied");
+
         var store = new LocalFileSystemObjectStore(Path.Combine(StoreRoot, "walk"));
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         var cataloguePath = Path.Combine(SpoolDirectory, "walk-catalogue.db");
         var snapshotId = Enumerable.Repeat((byte)0xE7, 16).ToArray();
+        ObjectId error;
         using (var catalogue = CatalogueDb.Open(cataloguePath, Repo))
         {
             var published = await new PublicationOrchestrator(
@@ -153,7 +159,8 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
                     ClientVersion = "fallbackplan-tests/1.0",
                 }, CancellationToken.None);
             Assert.AreEqual(Trees, published.FileCount);
-            Assert.IsEmpty(published.Failures);
+            Assert.ContainsSingle(published.Failures);
+            error = published.ErrorManifestObjectId!.Value;
 
             // Every folder's time, the root's and its parents' included.
             Assert.AreEqual(1_722_000_000_000UL, catalogue.LookupDirectory(snapshotId, string.Empty)!.AccessedAt);
@@ -171,9 +178,10 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
             }
         }
 
-        // What the snapshot is made of: its own record and policy, and a tree
-        // for each folder, its leaves, their parents and the root, none of
-        // them so large it is a chain of more than one.
+        // What the snapshot is made of: its own record, its policy and its
+        // error manifest, and a tree for each folder, its leaves, their
+        // parents and the root, none of them so large it is a chain of more
+        // than one.
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
             new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = cataloguePath, Pooling = false }.ToString());
@@ -181,6 +189,10 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
         using var count = connection.CreateCommand();
         count.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot;";
         count.Parameters.AddWithValue("$snapshot", snapshotId);
-        Assert.AreEqual(2L + Trees + parents.Count + 1, (long)count.ExecuteScalar()!);
+        Assert.AreEqual(3L + Trees + parents.Count + 1, (long)count.ExecuteScalar()!);
+
+        count.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot AND object_id = $error;";
+        count.Parameters.AddWithValue("$error", error.ToArray());
+        Assert.AreEqual(1L, (long)count.ExecuteScalar()!, "the error manifest is part of the snapshot");
     }
 }
