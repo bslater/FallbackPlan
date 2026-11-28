@@ -136,12 +136,14 @@ and process working set are sampled every 250 ms.
 > content (`Repository.Tests/ArchiveAllocationTests`). A session's data
 > writers now share one buffer, grown to the longest record, and archiving
 > allocates 61 KB a mebibyte, which the test holds to 128 KiB. The gate fails past NFR-PERF-001's own
-> 256 MB over idle rather than twice it.
+> 256 MB over idle rather than twice it. Its own run over 32 GiB on the CI
+> runner, twice the input, read 126 MB over idle.
 >
 > | Where | Input | Throughput | Live set: warm-up; halves | Raw heap | Working set: halves | Left live | Over idle |
 > |---|---|---|---|---|---|---|---|
 > | container, before | 16 GiB | 131 MiB/s | 66.5; 70.2, 66.7 MiB | 317.3 MiB | 411.0, 402.1 MiB | 5.7 MiB | 384 MB |
 > | container, after | 16 GiB | 131 MiB/s | 66.0; 66.7, 66.7 MiB | 78.6 MiB | 165.6, 164.8 MiB | 13.7 MiB | 127 MB |
+> | CI runner, after | 32 GiB | 135 MiB/s | 65.7; 66.7, 68.1 MiB | 77.4 MiB | 165.7, 166.3 MiB | 18.3 MiB | 126 MB |
 
 The claim this proves is the *shape* of NFR-PERF-001: tripling the input
 moved the peak live set by ~14 MiB (sampling noise and GC timing), not by
