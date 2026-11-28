@@ -30,8 +30,12 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
     /// <summary>Enough content for many segments and two blobs' worth of records at the default policy.</summary>
     private const int ArchivedMebibytes = 160;
 
-    /// <summary>What archiving may allocate for each mebibyte it archives.</summary>
-    private const double BytesPerArchivedMebibyte = 64 * 1024;
+    /// <summary>
+    /// What archiving may allocate for each mebibyte it archives: an eighth
+    /// of it. Sealing a record into a buffer of its own allocated a mebibyte
+    /// a mebibyte; with the record buffer kept, what is left is about 60 KB.
+    /// </summary>
+    private const double BytesPerArchivedMebibyte = 128 * 1024;
 
     /// <summary>Unique content, made a mebibyte at a time as it is read, so the test holds none of it.</summary>
     private sealed class UniqueContent(int mebibytes) : Stream
