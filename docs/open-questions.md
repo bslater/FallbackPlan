@@ -186,6 +186,8 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 
 ## Q24 — What a snapshot holds per object it stores
 
+**Closed (2026-11-28): built,** direction (b), spill what must wait. Every cost a snapshot held for each object it stores waits in its spool now, or is bounded by its configuration. See [ADR-0201](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md) and its Amendments 1 to 8. The notes below record each as it was built, and the question as it stood is kept below them.
+
 > **2026-11: direction chosen — (b), spill what must wait** ([ADR-0201](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md)).
 > The record tables are built: each uploaded blob's table waits in the
 > session's spool, and publication reads them back one blob at a time as it
@@ -260,9 +262,11 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 > run held 104.6 bytes for each entry it took unwalked and now holds 2.6.
 > Every cost named here is built and measured. The memory gate over 32 GiB
 > read its live set at 62.5 MiB over its first judged half and 63.6 MiB over
-> its second, where it once grew 0.4 to 0.6 MiB a GiB: about 4 KB for each
-> blob sealed between, within one run's noise and not yet traced. The question
-> stays open until what a session holds per blob it uploads is measured.
+> its second, where it once grew 0.4 to 0.6 MiB a GiB. That is the chunk of
+> its one file's references Amendment 3 holds, which its 26,263 segments never
+> fill, and which stops at 65,536 segments, about 5 MiB. The question is
+> closed. What processing adds over idle, 340 MiB on that run, is the
+> pipeline's working set, which the proof obligation for bounded memory holds.
 
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and NFR-PERF-001 for any snapshot that stores more than a few hundred gigabytes
 

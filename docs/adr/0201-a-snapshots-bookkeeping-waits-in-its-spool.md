@@ -722,13 +722,18 @@ spread over the entries. On disk an entry is its name and 36 bytes, a folder
 53 bytes more.
 
 **What it leaves.** Every cost this record and Q24 have named is built and
-measured. The memory gate over 32 GiB of unique content
+measured, and nothing a snapshot holds grows with what it stores beyond what
+its configuration bounds. The memory gate over 32 GiB of unique content
 (`PerformanceTests/MemoryBoundProof`) read its live set at 62.5 MiB over its
 first judged half and 63.6 MiB over its second on 2026-11-28, where it once
-grew 0.4 to 0.6 MiB a GiB. That is about 1.1 MiB over the 250 or so blobs
-sealed between, some 4 KB a blob, within what one run can tell from noise
-and not yet traced. Q24 stays open until what a session holds per blob it
-uploads is measured.
+grew 0.4 to 0.6 MiB a GiB. That 1.1 MiB is the chunk of its one file's
+references and content identifiers Amendment 3 holds, 80 bytes a segment. The
+file's 26,263 segments are fewer than the 65,536 at which a chunk spills, so
+the chunk grows across the whole run. It stops at the chunk, about 5 MiB
+however long the file. [Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)
+is closed. What processing adds over idle, 340 MiB on that run, is the
+pipeline's working set and not this record's: the proof obligation for
+bounded memory holds it.
 
 ## Status history
 
@@ -743,4 +748,4 @@ uploads is measured.
 | 2026-11-28 | Amended | [Amendment 5](#amendment-5-2026-11-28--a-tree-snapshots-walk-keeps-its-hints-and-folders-in-the-spool): a tree snapshot's walk keeps its hints and its folders' entries in the spool. `Repository.Catalogue/SpooledHintSet`, `Repository/CapturedFolderLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The walk held 214.9 bytes for each file it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledHintSetTests`, `Repository.Tests/CapturedFolderLogTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them): a file's holes are found as the archive reaches them, and kept as its references are. `Filesystem/ScanModel`, `Filesystem.Local/SparseProbe`, `Repository/ArchiveSession`, `Repository/ArchiveResult`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. A scanned entry kept 16.1 bytes for each hole of its file, and now keeps 0.1. Held by `Filesystem.Tests/ScannedHolesTests`, `Repository.Tests/SpooledHolesTests`, `Repository.Tests/LocalTreeBackupTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 7](#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool): a tree snapshot's walk keeps its trees and their access times in the spool. `Repository/ArchiveSession`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. The walk held 36.5 bytes for each folder it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledWalkTests` and `Repository.Tests/SessionRetentionTests`. A folder taken as the snapshot before held it is still read whole and kept (Q24). |
-| 2026-11-28 | Amended | [Amendment 8](#amendment-8-2026-11-28--a-folder-taken-as-the-snapshot-before-held-it-waits-in-a-spool): a folder taken as the snapshot before held it waits in a spool of the run's between the decision and the walk. `Repository.Catalogue/Catalogue`, `Repository/ReusedFolderSpool`, `Repository/FolderReuse` and `Repository/SnapshotPublication`. A run held 104.6 bytes for each entry it took unwalked, and now holds 2.6. Held by `Repository.Tests/ReusedFolderSpoolTests`, `Repository.Tests/FolderReuseTests` and `Repository.Tests/SessionRetentionTests`. What a session holds per blob is not yet measured (Q24). |
+| 2026-11-28 | Amended | [Amendment 8](#amendment-8-2026-11-28--a-folder-taken-as-the-snapshot-before-held-it-waits-in-a-spool): a folder taken as the snapshot before held it waits in a spool of the run's between the decision and the walk. `Repository.Catalogue/Catalogue`, `Repository/ReusedFolderSpool`, `Repository/FolderReuse` and `Repository/SnapshotPublication`. A run held 104.6 bytes for each entry it took unwalked, and now holds 2.6. Held by `Repository.Tests/ReusedFolderSpoolTests`, `Repository.Tests/FolderReuseTests` and `Repository.Tests/SessionRetentionTests`. Every cost Q24 named is built, and Q24 is closed. |

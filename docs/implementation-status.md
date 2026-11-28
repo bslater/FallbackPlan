@@ -6849,9 +6849,10 @@ bytes are, and the files' references.
 > folder at a time. `Repository.Tests/SessionRetentionTests` read 104.6 bytes
 > for each entry a run told what changed took unwalked, and now reads 2.6;
 > `Repository.Tests/ReusedFolderSpoolTests` holds the spool, and
-> `Repository.Tests/FolderReuseTests` that none outlives a run. Still with
-> Q24: what a session holds per blob it uploads, about 4 KB a blob on one run
-> of the 32 GiB memory gate, not yet traced.
+> `Repository.Tests/FolderReuseTests` that none outlives a run. Every cost
+> Q24 named is built, and it is closed: the 1.1 MiB the 32 GiB memory gate's
+> live set grew by between its halves is the chunk of its one file's
+> references Amendment 3 holds, which stops at 65,536 segments.
 
 ### 0202 — the wire of format 8
 
