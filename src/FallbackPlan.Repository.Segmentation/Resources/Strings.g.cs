@@ -34,6 +34,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, CdcSegmentReader_BufferMustHoldMaximumSegment, arg0, arg1);
 
     /// <summary>
+    /// The carry must hold the maximum segment size ({0} bytes); got {1}.
+    /// </summary>
+    private static string CdcSegmentReader_CarryMustHoldMaximumSegment => Get(nameof(CdcSegmentReader_CarryMustHoldMaximumSegment));
+
+    /// <summary>
+    /// The carry must hold the maximum segment size ({0} bytes); got {1}.
+    /// </summary>
+    internal static string FormatCdcSegmentReader_CarryMustHoldMaximumSegment(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CdcSegmentReader_CarryMustHoldMaximumSegment, arg0, arg1);
+
+    /// <summary>
     /// The cdc parameters are unset; construct them via CdcParameters.Create (specification 09 §3.1).
     /// </summary>
     internal static string CdcSegmentReader_CdcParametersUnsetConstructThem => Get(nameof(CdcSegmentReader_CdcParametersUnsetConstructThem));

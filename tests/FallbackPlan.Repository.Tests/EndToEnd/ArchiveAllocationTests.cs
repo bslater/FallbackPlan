@@ -68,10 +68,11 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
     /// <summary>
     /// Unique content, made a mebibyte at a time as it is read, so the test
     /// holds none of it; streams that start at different blocks share none.
+    /// Streams read in turn may make their blocks in one buffer.
     /// </summary>
-    private sealed class UniqueContent(int mebibytes, long firstBlock = 0) : Stream
+    private sealed class UniqueContent(int mebibytes, long firstBlock = 0, byte[]? block = null) : Stream
     {
-        private readonly byte[] _block = new byte[Mebibyte];
+        private readonly byte[] _block = block ?? new byte[Mebibyte];
         private long _position;
         private long _filled = -1;
 
@@ -193,10 +194,11 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
             }
 
             var segments = 0;
+            var block = new byte[Mebibyte];
             var before = GC.GetTotalAllocatedBytes(precise: true);
             for (var file = 1; file <= Files; file++)
             {
-                await using var content = new UniqueContent(FileMebibytes, firstBlock: file * FileMebibytes);
+                await using var content = new UniqueContent(FileMebibytes, firstBlock: file * FileMebibytes, block);
                 var archived = await session.ArchiveFileAsync(content, priorVersion: null, CancellationToken.None);
                 segments += archived.SegmentReferences.Count;
             }
