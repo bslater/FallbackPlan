@@ -20,7 +20,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// over a hundred thousand small files, one record each. A tree snapshot holds
 /// each file it captured until it publishes, and this holds what that costs
 /// per segment, over files of a thousand segments each, and per file, over
-/// twenty thousand files of one record each. A file's archive holds
+/// twenty thousand files of one record each; and what its walk holds for each
+/// file while it runs, over the same files. A file's archive holds
 /// its references until its manifest is written, and this holds what that
 /// costs per segment over a file of a quarter of a million (FR-ARCH-002).
 /// </summary>
@@ -101,6 +102,13 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
     /// and so is its manifest's entry in a metadata blob's record table.
     /// </summary>
     private const double BytesPerCapturedFile = 16;
+
+    /// <summary>
+    /// What a tree snapshot's walk may hold per file it has walked, while it
+    /// runs: from the intent's publication to the scan's end. A file's path
+    /// alone, kept as a string, is more than this.
+    /// </summary>
+    private const double BytesPerWalkedFile = 16;
 
     /// <summary>The large object heap's place in <see cref="GCMemoryInfo.GenerationInfo"/>.</summary>
     private const int LargeObjectHeap = 3;
@@ -239,6 +247,91 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
             string.Create(CultureInfo.InvariantCulture,
                 $"the snapshot kept at least {perFile:f1} bytes for each of {CapturedFiles} files it captured, in every release: {string.Join("; ", releases)}"));
     }
+
+    [TestMethod]
+    public async Task ATreeSnapshotsWalk_HoldsLittleInMemoryForEachFileItHasWalked()
+    {
+        // The same tree of small files, each a record, a manifest and a hint
+        // of its own. The fake source keeps no record of what it opens, which
+        // would be a path a file.
+        var source = new FakeFileSystemSource { RecordsOpenedPaths = false };
+        for (var file = 0; file < CapturedFiles; file++)
+        {
+            var content = new byte[CapturedFileBytes];
+            BinaryPrimitives.WriteInt32LittleEndian(content, file);
+            source.AddFile(
+                string.Create(CultureInfo.InvariantCulture, $"tree/{file / 100:d3}/{file:d5}.bin"), content);
+        }
+
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        List<string> readings = [];
+        var perFile = double.PositiveInfinity;
+        for (var release = 0; release < TreeReleases && perFile >= BytesPerWalkedFile; release++)
+        {
+            var store = new LocalFileSystemObjectStore(
+                Path.Combine(StoreRoot, string.Create(CultureInfo.InvariantCulture, $"walk-{release}")));
+            using var catalogue = CatalogueDb.Open(
+                Path.Combine(SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"walk-catalogue-{release}.db")), Repo);
+            var walk = new WalkReadings();
+            var published = await new PublicationOrchestrator(
+                SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
+                new WriterSequence(new FileSequenceStateStore(Path.Combine(
+                    SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"sequence-walk-{release}.txt")))),
+                SpoolDirectory, FormatVersions.SealedDataPlane, walk, catalogue)
+                .PublishAsync(TreeJob(source), CancellationToken.None);
+            Assert.AreEqual(CapturedFiles, published.FileCount);
+
+            var held = (walk.Scanned.Live - walk.Intended.Live) / (double)CapturedFiles;
+            perFile = Math.Min(perFile, held);
+            readings.Add(string.Create(CultureInfo.InvariantCulture,
+                $"{held:f1} (heap {walk.Intended.Heap} then {walk.Scanned.Heap} bytes, large objects {walk.Intended.LargeObjects} then {walk.Scanned.LargeObjects})"));
+        }
+
+        GC.KeepAlive(source);
+
+        Assert.IsLessThan(
+            BytesPerWalkedFile,
+            perFile,
+            string.Create(CultureInfo.InvariantCulture,
+                $"the walk held at least {perFile:f1} bytes for each of {CapturedFiles} files it walked, in every release: {string.Join("; ", readings)}"));
+    }
+
+    /// <summary>
+    /// The heap once the snapshot's intent is published and again once its
+    /// source has been walked: what grows between them is what the walk holds.
+    /// </summary>
+    private sealed class WalkReadings : IPublicationObserver
+    {
+        public (long Live, long Heap, long LargeObjects, long Fragmented) Intended { get; private set; }
+
+        public (long Live, long Heap, long LargeObjects, long Fragmented) Scanned { get; private set; }
+
+        public void AfterStep(PublicationStep completedStep)
+        {
+            if (completedStep == PublicationStep.PublishIntent)
+            {
+                Intended = Settled();
+            }
+            else if (completedStep == PublicationStep.ScanSource)
+            {
+                Scanned = Settled();
+            }
+        }
+    }
+
+    private static SnapshotJob TreeJob(FakeFileSystemSource source) => new()
+    {
+        Source = source,
+        Roots = [new ScanRoot("/")],
+        DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+        BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+        SnapshotId = Enumerable.Repeat((byte)0xD6, 16).ToArray(),
+        NowUnixMilliseconds = 1_722_600_000_000,
+        DeclaredMaxDurationMs = 3_600_000,
+        ExpiryGeneration = 5,
+        ClientVersion = "fallbackplan-tests/1.0",
+    };
 
     [TestMethod]
     public async Task ASession_KeepsLittleInMemoryForEachSegmentOfAFileItHasArchived()
