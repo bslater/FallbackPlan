@@ -424,14 +424,18 @@ files of 64 bytes and measures what the published result keeps:
 On disk a version costs about 130 bytes and 32 for each object it needs,
 written once and read once.
 
-**What it leaves.** Until the snapshot publishes, the walk still holds two
-things:
-- the source-identity hint of each version it creates, for the hint packs;
-- each folder's entries, for the catalogue's folders.
+**What it leaves.** The measurement sees what the published result keeps,
+not what the walk holds while it runs. Until the snapshot publishes, the walk
+still holds something for each file, and that grows with how many files a
+snapshot captures. Among it:
+- each folder's entries, for the catalogue's folders;
+- the source-identity hint of each version it creates, for the hint packs.
 
-Both grow with how many files a snapshot captures, and this measurement does
-not see them, since the published result holds neither. A file's holes are
-still given by the scanner as one list. Q24 stays open for these.
+A probe of the walk, outside the suite, read about 390 bytes a file held as
+the walk ran over 40,000 files of 64 bytes. Some 70 of those were its test
+source's record of what it opened, and most of the rest is not yet traced. A
+file's holes are still given by the scanner as one list. Q24 stays open for
+these.
 
 ## Status history
 

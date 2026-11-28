@@ -224,9 +224,10 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 > The metadata blobs' record tables wait in the spill as data blobs' do, and
 > the published snapshot counts its files rather than listing them. It keeps
 > 0.6 bytes a captured file, where it kept 995.6. The question stays open for
-> what the walk still holds per file until the snapshot publishes, each
-> created version's source-identity hint and each folder's entries, and for a
-> file's holes, which the scanner gives as one list.
+> what the walk still holds per file until the snapshot publishes. A probe
+> read about 320 bytes a file of it past its test source's own record, each
+> folder's entries for the catalogue among it and most of it not yet traced.
+> It stays open too for a file's holes, which the scanner gives as one list.
 
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and NFR-PERF-001 for any snapshot that stores more than a few hundred gigabytes
 

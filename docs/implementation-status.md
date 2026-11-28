@@ -6791,8 +6791,9 @@ bytes are, and the files' references.
 > keeps 0.6 bytes per captured file where it kept 995.6;
 > `Repository.Tests/CapturedFileLogTests` reads the log back across blocks,
 > past what is left unread, and holds it to the session's life. Still with
-> Q24: each created version's source-identity hint and each folder's entries,
-> which the walk holds until the snapshot publishes, and a file's holes.
+> Q24: what the walk itself holds for each file until the snapshot publishes,
+> about 320 bytes a file in a probe, each folder's entries for the catalogue
+> among it and most of it not yet traced; and a file's holes.
 
 ### 0202 — the wire of format 8
 
