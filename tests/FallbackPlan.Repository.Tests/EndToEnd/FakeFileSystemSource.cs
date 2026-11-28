@@ -126,6 +126,9 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
     /// </summary>
     public bool RecordsOpenedPaths { get; set; } = true;
 
+    /// <summary>How many times a file's content has been opened, whether or not each is recorded.</summary>
+    public int OpenCount { get; private set; }
+
     /// <summary>Every folder whose children the walk listed, by its path in the fake; the root's is empty.</summary>
     public List<string> ListedFolders { get; } = [];
 
@@ -390,6 +393,7 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
             throw node.OpenFailure;
         }
 
+        OpenCount++;
         if (RecordsOpenedPaths)
         {
             OpenedPaths.Add(entry.FullPath);

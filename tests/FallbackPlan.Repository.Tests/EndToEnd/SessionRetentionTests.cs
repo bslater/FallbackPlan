@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime;
 using FallbackPlan.Domain;
+using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Index;
@@ -104,11 +105,17 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
     private const double BytesPerCapturedFile = 16;
 
     /// <summary>
-    /// What a tree snapshot's walk may hold per file it has walked, while it
-    /// runs: from the intent's publication to the scan's end. A file's path
-    /// alone, kept as a string, is more than this.
+    /// What a tree snapshot's walk may hold per file it walks, while it runs:
+    /// how its heap grows from one point in the walk to a later one, so that
+    /// what the walk holds once, whatever its size, is not counted. A file's
+    /// path alone, kept as a string, is more than this.
     /// </summary>
     private const double BytesPerWalkedFile = 16;
+
+    /// <summary>The files walked before the walk's first reading, and before its second.</summary>
+    private const int WalkedBeforeFirstReading = CapturedFiles / 4;
+
+    private const int WalkedBeforeSecondReading = CapturedFiles * 3 / 4;
 
     /// <summary>The large object heap's place in <see cref="GCMemoryInfo.GenerationInfo"/>.</summary>
     private const int LargeObjectHeap = 3;
@@ -273,19 +280,20 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
                 Path.Combine(StoreRoot, string.Create(CultureInfo.InvariantCulture, $"walk-{release}")));
             using var catalogue = CatalogueDb.Open(
                 Path.Combine(SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"walk-catalogue-{release}.db")), Repo);
-            var walk = new WalkReadings();
+            var walk = new WalkReadings(source);
             var published = await new PublicationOrchestrator(
                 SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
                 new WriterSequence(new FileSequenceStateStore(Path.Combine(
                     SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"sequence-walk-{release}.txt")))),
-                SpoolDirectory, FormatVersions.SealedDataPlane, walk, catalogue)
-                .PublishAsync(TreeJob(source), CancellationToken.None);
+                SpoolDirectory, FormatVersions.SealedDataPlane, observer: null, catalogue)
+                .PublishAsync(TreeJob(source) with { PauseGate = walk }, CancellationToken.None);
             Assert.AreEqual(CapturedFiles, published.FileCount);
+            Assert.IsTrue(walk.LaterFiles > walk.EarlierFiles, "the walk was read twice, files apart");
 
-            var held = (walk.Scanned.Live - walk.Intended.Live) / (double)CapturedFiles;
+            var held = (walk.Later.Live - walk.Earlier.Live) / (double)(walk.LaterFiles - walk.EarlierFiles);
             perFile = Math.Min(perFile, held);
             readings.Add(string.Create(CultureInfo.InvariantCulture,
-                $"{held:f1} (heap {walk.Intended.Heap} then {walk.Scanned.Heap} bytes, large objects {walk.Intended.LargeObjects} then {walk.Scanned.LargeObjects})"));
+                $"{held:f1} (heap {walk.Earlier.Heap} at {walk.EarlierFiles} files then {walk.Later.Heap} at {walk.LaterFiles}, large objects {walk.Earlier.LargeObjects} then {walk.Later.LargeObjects})"));
         }
 
         GC.KeepAlive(source);
@@ -294,29 +302,43 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
             BytesPerWalkedFile,
             perFile,
             string.Create(CultureInfo.InvariantCulture,
-                $"the walk held at least {perFile:f1} bytes for each of {CapturedFiles} files it walked, in every release: {string.Join("; ", readings)}"));
+                $"the walk held at least {perFile:f1} bytes for each file it walked, from a quarter to three quarters of its {CapturedFiles}, in every release: {string.Join("; ", readings)}"));
     }
 
     /// <summary>
-    /// The heap once the snapshot's intent is published and again once its
-    /// source has been walked: what grows between them is what the walk holds.
+    /// The heap a quarter of the way through the walk's files and again three
+    /// quarters of the way. The walk asks its job's pause gate between scan
+    /// events, so the gate reads it where the walk stands; what grows between
+    /// the two is what the walk holds for the files walked between them.
     /// </summary>
-    private sealed class WalkReadings : IPublicationObserver
+    private sealed class WalkReadings(FakeFileSystemSource source) : IPauseGate
     {
-        public (long Live, long Heap, long LargeObjects, long Fragmented) Intended { get; private set; }
+        // The source is walked once a release, and counts every walk's opens.
+        private readonly int _before = source.OpenCount;
 
-        public (long Live, long Heap, long LargeObjects, long Fragmented) Scanned { get; private set; }
+        public (long Live, long Heap, long LargeObjects, long Fragmented) Earlier { get; private set; }
 
-        public void AfterStep(PublicationStep completedStep)
+        public (long Live, long Heap, long LargeObjects, long Fragmented) Later { get; private set; }
+
+        public int EarlierFiles { get; private set; }
+
+        public int LaterFiles { get; private set; }
+
+        public ValueTask WaitWhilePausedAsync(CancellationToken cancellationToken)
         {
-            if (completedStep == PublicationStep.PublishIntent)
+            var walked = source.OpenCount - _before;
+            if (EarlierFiles == 0 && walked >= WalkedBeforeFirstReading)
             {
-                Intended = Settled();
+                EarlierFiles = walked;
+                Earlier = Settled();
             }
-            else if (completedStep == PublicationStep.ScanSource)
+            else if (LaterFiles == 0 && walked >= WalkedBeforeSecondReading)
             {
-                Scanned = Settled();
+                LaterFiles = walked;
+                Later = Settled();
             }
+
+            return ValueTask.CompletedTask;
         }
     }
 
