@@ -23,7 +23,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// per segment, over files of a thousand segments each, and per file, over
 /// twenty thousand files of one record each; and what its walk holds for each
 /// file while it runs, over the same files, and for each folder, over as
-/// many folders of a file each. A file's archive holds
+/// many folders of a file each; and what a run told what changed holds for
+/// each entry of the folders it takes unwalked, over the same files. A file's archive holds
 /// its references until its manifest is written, and this holds what that
 /// costs per segment over a file of a quarter of a million (FR-ARCH-002).
 /// </summary>
@@ -122,6 +123,13 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
     /// this, and its access time with its tree's identifier more again.
     /// </summary>
     private const double BytesPerWalkedFolder = 16;
+
+    /// <summary>
+    /// What a run told what changed may hold for each entry of the folders it
+    /// takes as the snapshot before held them, between deciding so and the walk
+    /// taking them. An entry's name alone, kept as a string, is more than this.
+    /// </summary>
+    private const double BytesPerReusedEntry = 16;
 
     /// <summary>The files walked before the walk's first reading, and before its second.</summary>
     private const int WalkedBeforeFirstReading = CapturedFiles / 4;
@@ -380,6 +388,94 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
             perFolder,
             string.Create(CultureInfo.InvariantCulture,
                 $"the walk held at least {perFolder:f1} bytes for each folder it walked, from a quarter to three quarters of its {CapturedFiles}, in every release: {string.Join("; ", readings)}"));
+    }
+
+    [TestMethod]
+    public async Task ARunToldWhatChanged_HoldsLittleInMemoryForEachEntryOfTheFoldersItTakesUnwalked()
+    {
+        // The same tree of small files in folders of a hundred, and a folder
+        // beside it the second run is told changed. Everything else that run
+        // takes as the first snapshot held it, which the counting pass
+        // decides before the walk takes it (ADR-0186).
+        var source = new FakeFileSystemSource { RecordsOpenedPaths = false, RecordsListedFolders = false };
+        for (var file = 0; file < CapturedFiles; file++)
+        {
+            var content = new byte[CapturedFileBytes];
+            BinaryPrimitives.WriteInt32LittleEndian(content, file);
+            source.AddFile(
+                string.Create(CultureInfo.InvariantCulture, $"tree/{file / 100:d3}/{file:d5}.bin"), content);
+        }
+
+        source.AddFile("changed/now.bin", [1, 2, 3]);
+
+        // A folder's entries and its own entry in the folder above.
+        const int ReusedEntries = CapturedFiles + (CapturedFiles / 100);
+
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        List<string> readings = [];
+        var perEntry = double.PositiveInfinity;
+        for (var release = 0; release < TreeReleases && perEntry >= BytesPerReusedEntry; release++)
+        {
+            var store = new LocalFileSystemObjectStore(
+                Path.Combine(StoreRoot, string.Create(CultureInfo.InvariantCulture, $"reuse-{release}")));
+            using var catalogue = CatalogueDb.Open(
+                Path.Combine(SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"reuse-catalogue-{release}.db")), Repo);
+            PublicationOrchestrator Orchestrator() => new(
+                SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
+                new WriterSequence(new FileSequenceStateStore(Path.Combine(
+                    SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"sequence-reuse-{release}.txt")))),
+                SpoolDirectory, FormatVersions.SealedDataPlane, observer: null, catalogue);
+
+            var first = TreeJob(source);
+            await Orchestrator().PublishAsync(first, CancellationToken.None);
+
+            // The second run counts, then walks: the heap as each starts. What
+            // grows between is what deciding the reuse keeps until the walk.
+            // The fake counts its walks over its life, so these are counted
+            // here, from the second run's first.
+            (long Live, long Heap, long LargeObjects, long Fragmented) counting = default, walking = default;
+            var walked = 0;
+            source.WhenWalked = _ =>
+            {
+                if (walked++ == 0)
+                {
+                    counting = Settled();
+                }
+                else if (walked == 2)
+                {
+                    walking = Settled();
+                }
+            };
+
+            var second = await Orchestrator().PublishAsync(
+                TreeJob(source) with
+                {
+                    SnapshotId = Enumerable.Repeat((byte)0xD7, 16).ToArray(),
+                    NowUnixMilliseconds = 1_722_700_000_000,
+                    PriorSnapshotId = first.SnapshotId,
+                    ParentSnapshots = [first.SnapshotId],
+                    ChangedFolders = ["changed"],
+                },
+                CancellationToken.None);
+            source.WhenWalked = null;
+            Assert.AreEqual(2, walked, "the second run counted, then walked");
+            Assert.AreEqual(1, second.FileCount, "the second run walked only the changed folder's file");
+            Assert.AreEqual(1, second.FoldersReused, "the second run took the whole tree as the first held it");
+
+            var held = (walking.Live - counting.Live) / (double)ReusedEntries;
+            perEntry = Math.Min(perEntry, held);
+            readings.Add(string.Create(CultureInfo.InvariantCulture,
+                $"{held:f1} (heap {counting.Heap} as the count began then {walking.Heap} as the walk did, large objects {counting.LargeObjects} then {walking.LargeObjects})"));
+        }
+
+        GC.KeepAlive(source);
+
+        Assert.IsLessThan(
+            BytesPerReusedEntry,
+            perEntry,
+            string.Create(CultureInfo.InvariantCulture,
+                $"the run held at least {perEntry:f1} bytes for each of the {ReusedEntries} entries it took unwalked, from deciding to the walk, in every release: {string.Join("; ", readings)}"));
     }
 
     /// <summary>
