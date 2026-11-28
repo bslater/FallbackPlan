@@ -244,7 +244,7 @@ public sealed class FolderAccessTimeTests : ArchiveTestHarness
 
         var head = await TreeChainWriter.WriteAsync(
             builder, entries, "docs"u8.ToArray(), NameNormalisation.Nfc, metadata, CancellationToken.None,
-            shardBudget: 256, written: written);
+            shardBudget: 256, written: written.Add);
 
         Assert.IsGreaterThan(1, written.Count, "a budget this small writes forty entries as a chain");
         Assert.AreEqual(

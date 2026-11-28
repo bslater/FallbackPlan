@@ -66,6 +66,15 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// </summary>
     public const int ReferencesHeldPerFile = 65_536;
 
+    /// <summary>
+    /// The most of the tree identifiers, and as many access times, a tree
+    /// snapshot's walk holds in memory. A walk writes a tree a folder and a
+    /// snapshot may have millions, so each chunk this many fills waits in the
+    /// session's spool, and what stays of it is the chunk's place there
+    /// (ADR-0201 Amendment 7).
+    /// </summary>
+    public const int TreesHeldPerWalk = 1_024;
+
     // Segment buffers, pooled per session rather than through
     // ArrayPool<byte>.Shared. Shared pools arrays this large, but
     // process-wide: what it is lent stays after the session is done, until
@@ -635,6 +644,20 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// <summary>A file's content identifiers as it is archived, a chunk at a time in memory.</summary>
     private SpooledList<ContentId> NewContentIds() =>
         new(chunk => Spill().AppendContentIds(chunk), ReferencesHeldPerFile);
+
+    /// <summary>
+    /// The identifiers of the trees a tree snapshot's walk writes, a chunk at
+    /// a time in memory (ADR-0201 Amendment 7).
+    /// </summary>
+    internal SpooledList<ObjectId> NewTreeIds() =>
+        new(chunk => Spill().AppendTreeIds(chunk), TreesHeldPerWalk);
+
+    /// <summary>
+    /// The access times the trees a tree snapshot's walk writes state, a chunk
+    /// at a time in memory (ADR-0201 Amendment 7).
+    /// </summary>
+    internal SpooledList<(ObjectId TreeId, ulong AccessedAt)> NewAccessTimes() =>
+        new(chunk => Spill().AppendAccessTimes(chunk), TreesHeldPerWalk);
 
     /// <summary>A file's holes as it is archived sparse, a chunk at a time in memory (ADR-0201 Amendment 6).</summary>
     private SpooledList<SparseExtent> NewHoles() =>

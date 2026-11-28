@@ -274,6 +274,11 @@ internal static class Strings
     internal static string CapturedFileLog_ContentsReadTwice => Get(nameof(CapturedFileLog_ContentsReadTwice));
 
     /// <summary>
+    /// The trees this snapshot's walk wrote were kept in the spool of the session that wrote them, and that session has ended, which deletes them. Read the snapshot's trees from its root instead: they name the same trees.
+    /// </summary>
+    internal static string RecordTableSpill_WalkSessionHasEnded => Get(nameof(RecordTableSpill_WalkSessionHasEnded));
+
+    /// <summary>
     /// This file's segment content identifiers were kept in the spool of the session that archived it, and that session has ended, which deletes them. Content identifiers are never durable (specification 02 §2): archive the file again to have them.
     /// </summary>
     internal static string RecordTableSpill_ContentIdsSessionHasEnded => Get(nameof(RecordTableSpill_ContentIdsSessionHasEnded));

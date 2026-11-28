@@ -148,6 +148,9 @@
   <data name="CapturedFileLog_ContentsReadTwice" xml:space="preserve">
     <value>A captured file's contents are read from the session's spool once, as they are enumerated; read them into a list to enumerate them again.</value>
   </data>
+  <data name="RecordTableSpill_WalkSessionHasEnded" xml:space="preserve">
+    <value>The trees this snapshot's walk wrote were kept in the spool of the session that wrote them, and that session has ended, which deletes them. Read the snapshot's trees from its root instead: they name the same trees.</value>
+  </data>
   <data name="RecordTableSpill_ContentIdsSessionHasEnded" xml:space="preserve">
     <value>This file's segment content identifiers were kept in the spool of the session that archived it, and that session has ended, which deletes them. Content identifiers are never durable (specification 02 §2): archive the file again to have them.</value>
   </data>

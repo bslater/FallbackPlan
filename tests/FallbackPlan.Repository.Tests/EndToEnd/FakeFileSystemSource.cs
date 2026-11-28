@@ -132,6 +132,13 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
     /// <summary>Every folder whose children the walk listed, by its path in the fake; the root's is empty.</summary>
     public List<string> ListedFolders { get; } = [];
 
+    /// <summary>
+    /// Whether <see cref="ListedFolders"/> records each listing. A measurement
+    /// of what a walk holds per folder turns it off, since the list is the
+    /// fake's, one path a folder.
+    /// </summary>
+    public bool RecordsListedFolders { get; set; } = true;
+
     /// <summary>Every path the run asked to free again (ADR-0185 Amendment 2).</summary>
     public List<string> FreedPaths { get; } = [];
 
@@ -267,7 +274,11 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
 
     private IEnumerable<ScanEvent> WalkDirectory(string directory, int strip, ScanOptions options)
     {
-        ListedFolders.Add(directory);
+        if (RecordsListedFolders)
+        {
+            ListedFolders.Add(directory);
+        }
+
         var prefix = directory.Length == 0 ? string.Empty : directory + "/";
 
         var children = _nodes.Keys

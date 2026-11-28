@@ -245,6 +245,15 @@ Until this is settled, a v2 set's replica is registered only if the passphrase h
 > question stays open only for what the walk keeps for each folder, its
 > trees' identifiers and access time, tens of bytes a folder.
 
+> **2026-11-28: what the walk keeps per folder is built** ([Amendment 7](adr/0201-a-snapshots-bookkeeping-waits-in-its-spool.md#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool)).
+> The identifier of every tree the walk writes, and the access time each
+> folder's head states, wait in the spool a chunk of 1,024 at a time, and the
+> catalogue reads them back as it records them. The walk held 36.5 bytes a
+> folder and now holds nothing that grows with them. Tracing it found one cost
+> not yet measured: a folder taken as the snapshot before held it (ADR-0186)
+> is read from the catalogue whole, every folder below it with its entries,
+> and kept until the walk ends. The question stays open for that.
+
 **Owner:** maintainer · **Blocks:** FR-ARCH-002's 2 TiB acceptance, and NFR-PERF-001 for any snapshot that stores more than a few hundred gigabytes
 
 A snapshot keeps a little memory for every record it stores and every segment it reads, for as long as it runs. Over 32 GiB of unique content (2026-11, `PerformanceTests/MemoryBoundProof`), the live set grows by about 0.4 to 0.6 MiB per GiB, some 500 to 700 bytes per stored segment. Three things hold it:

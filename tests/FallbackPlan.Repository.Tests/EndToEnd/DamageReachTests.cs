@@ -252,7 +252,7 @@ public sealed class DamageReachTests : ArchiveTestHarness
 
         var head = await TreeChainWriter.WriteAsync(
             builder, entries, "/"u8.ToArray(), NameNormalisation.Unknown, EntryMetadata.Empty, CancellationToken.None,
-            shardBudget: 256, written: written);
+            shardBudget: 256, written: written.Add);
 
         Assert.IsTrue(written.Count > 1, "a budget this small splits forty entries into a chain");
         Assert.AreEqual(head, written[^1], "the head is appended last");

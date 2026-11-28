@@ -49,6 +49,9 @@ internal sealed class RecordTableSpill : IDisposable
     // A hole's offset and length, little-endian.
     private const int HoleBytes = 8 + 8;
 
+    // A tree's identifier and the access time its head states, little-endian.
+    private const int AccessTimeBytes = ObjectId.Size + 8;
+
     private const string WrittenSetExtension = ".written";
 
     private const string CapturedFilesExtension = ".files";
@@ -155,6 +158,45 @@ internal sealed class RecordTableSpill : IDisposable
         return new Spilled<ContentId>(
             this, Write(bytes), contentIds.Count, ContentIdBytes, static source => ContentId.FromBytes(source),
             Strings.RecordTableSpill_ContentIdsSessionHasEnded);
+    }
+
+    /// <summary>
+    /// Writes the identifiers of trees a tree snapshot's walk wrote to the
+    /// spill and returns them as read back from there (ADR-0201 Amendment 7).
+    /// </summary>
+    public IReadOnlyList<ObjectId> AppendTreeIds(IReadOnlyList<ObjectId> treeIds)
+    {
+        ArgumentNullException.ThrowIfNull(treeIds);
+        var bytes = new byte[treeIds.Count * ObjectId.Size];
+        for (var index = 0; index < treeIds.Count; index++)
+        {
+            treeIds[index].CopyTo(bytes.AsSpan(index * ObjectId.Size, ObjectId.Size));
+        }
+
+        return new Spilled<ObjectId>(
+            this, Write(bytes), treeIds.Count, ObjectId.Size, static source => ObjectId.FromBytes(source),
+            Strings.RecordTableSpill_WalkSessionHasEnded);
+    }
+
+    /// <summary>
+    /// Writes the access times trees a tree snapshot's walk wrote state to the
+    /// spill and returns them as read back from there (ADR-0201 Amendment 7).
+    /// </summary>
+    public IReadOnlyList<(ObjectId TreeId, ulong AccessedAt)> AppendAccessTimes(IReadOnlyList<(ObjectId TreeId, ulong AccessedAt)> times)
+    {
+        ArgumentNullException.ThrowIfNull(times);
+        var bytes = new byte[times.Count * AccessTimeBytes];
+        for (var index = 0; index < times.Count; index++)
+        {
+            var destination = bytes.AsSpan(index * AccessTimeBytes, AccessTimeBytes);
+            times[index].TreeId.CopyTo(destination);
+            BinaryPrimitives.WriteUInt64LittleEndian(destination[ObjectId.Size..], times[index].AccessedAt);
+        }
+
+        return new Spilled<(ObjectId, ulong)>(
+            this, Write(bytes), times.Count, AccessTimeBytes,
+            static source => (ObjectId.FromBytes(source[..ObjectId.Size]), BinaryPrimitives.ReadUInt64LittleEndian(source[ObjectId.Size..])),
+            Strings.RecordTableSpill_WalkSessionHasEnded);
     }
 
     /// <summary>Writes a file's holes to the spill and returns them as read back from there (ADR-0201 Amendment 6).</summary>

@@ -22,7 +22,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// each file it captured until it publishes, and this holds what that costs
 /// per segment, over files of a thousand segments each, and per file, over
 /// twenty thousand files of one record each; and what its walk holds for each
-/// file while it runs, over the same files. A file's archive holds
+/// file while it runs, over the same files, and for each folder, over as
+/// many folders of a file each. A file's archive holds
 /// its references until its manifest is written, and this holds what that
 /// costs per segment over a file of a quarter of a million (FR-ARCH-002).
 /// </summary>
@@ -113,6 +114,14 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
     /// path alone, kept as a string, is more than this.
     /// </summary>
     private const double BytesPerWalkedFile = 16;
+
+    /// <summary>
+    /// What a tree snapshot's walk may hold per folder it walks, while it
+    /// runs, read as <see cref="BytesPerWalkedFile"/> is over a walk of a file
+    /// a folder. A folder's tree identifier alone, kept in memory, is twice
+    /// this, and its access time with its tree's identifier more again.
+    /// </summary>
+    private const double BytesPerWalkedFolder = 16;
 
     /// <summary>The files walked before the walk's first reading, and before its second.</summary>
     private const int WalkedBeforeFirstReading = CapturedFiles / 4;
@@ -305,6 +314,72 @@ public sealed class SessionRetentionTests : ArchiveTestHarness
             perFile,
             string.Create(CultureInfo.InvariantCulture,
                 $"the walk held at least {perFile:f1} bytes for each file it walked, from a quarter to three quarters of its {CapturedFiles}, in every release: {string.Join("; ", readings)}"));
+    }
+
+    [TestMethod]
+    public async Task ATreeSnapshotsWalk_HoldsLittleInMemoryForEachFolderItHasWalked()
+    {
+        // As many folders as the walk above has files, a file in each, in
+        // folders of a hundred, and each folder stating the time it was last
+        // read, which its tree carries and the catalogue records (ADR-0153).
+        // The gate counts the files the walk opens, so here it counts folders
+        // too, give or take one in a hundred. The fake source keeps no record
+        // of what it opens or lists, which would be a path a file or folder.
+        var source = new FakeFileSystemSource { RecordsOpenedPaths = false, RecordsListedFolders = false };
+        source.Folders[string.Empty] = new EntryMetadata { ModifiedAt = 1_722_000_000_000, AccessedAt = 1_722_000_000_000 };
+        source.Folders["tree"] = new EntryMetadata { ModifiedAt = 1_722_000_000_000, PosixMode = 0x1ED, AccessedAt = 1_722_000_000_000 };
+        for (var folder = 0; folder < CapturedFiles; folder++)
+        {
+            var parent = string.Create(CultureInfo.InvariantCulture, $"tree/{folder / 100:d3}");
+            source.Folders.TryAdd(parent, new EntryMetadata
+            {
+                ModifiedAt = 1_722_000_000_000, PosixMode = 0x1ED, AccessedAt = 1_722_000_000_000,
+            });
+
+            var path = string.Create(CultureInfo.InvariantCulture, $"{parent}/{folder:d5}");
+            source.Folders[path] = new EntryMetadata
+            {
+                ModifiedAt = 1_722_000_000_000, PosixMode = 0x1ED, AccessedAt = 1_722_000_000_000 + (ulong)folder,
+            };
+
+            var content = new byte[CapturedFileBytes];
+            BinaryPrimitives.WriteInt32LittleEndian(content, folder);
+            source.AddFile(path + "/file.bin", content);
+        }
+
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        List<string> readings = [];
+        var perFolder = double.PositiveInfinity;
+        for (var release = 0; release < TreeReleases && perFolder >= BytesPerWalkedFolder; release++)
+        {
+            var store = new LocalFileSystemObjectStore(
+                Path.Combine(StoreRoot, string.Create(CultureInfo.InvariantCulture, $"folders-{release}")));
+            using var catalogue = CatalogueDb.Open(
+                Path.Combine(SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"folders-catalogue-{release}.db")), Repo);
+            var walk = new WalkReadings(source);
+            var published = await new PublicationOrchestrator(
+                SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
+                new WriterSequence(new FileSequenceStateStore(Path.Combine(
+                    SpoolDirectory, string.Create(CultureInfo.InvariantCulture, $"sequence-folders-{release}.txt")))),
+                SpoolDirectory, FormatVersions.SealedDataPlane, observer: null, catalogue)
+                .PublishAsync(TreeJob(source) with { PauseGate = walk }, CancellationToken.None);
+            Assert.AreEqual(CapturedFiles, published.FileCount);
+            Assert.IsTrue(walk.LaterFiles > walk.EarlierFiles, "the walk was read twice, folders apart");
+
+            var held = (walk.Later.Live - walk.Earlier.Live) / (double)(walk.LaterFiles - walk.EarlierFiles);
+            perFolder = Math.Min(perFolder, held);
+            readings.Add(string.Create(CultureInfo.InvariantCulture,
+                $"{held:f1} (heap {walk.Earlier.Heap} at {walk.EarlierFiles} folders then {walk.Later.Heap} at {walk.LaterFiles}, large objects {walk.Earlier.LargeObjects} then {walk.Later.LargeObjects})"));
+        }
+
+        GC.KeepAlive(source);
+
+        Assert.IsLessThan(
+            BytesPerWalkedFolder,
+            perFolder,
+            string.Create(CultureInfo.InvariantCulture,
+                $"the walk held at least {perFolder:f1} bytes for each folder it walked, from a quarter to three quarters of its {CapturedFiles}, in every release: {string.Join("; ", readings)}"));
     }
 
     /// <summary>

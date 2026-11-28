@@ -540,7 +540,9 @@ public sealed partial class PublicationOrchestrator
                 hintBound is { } bound ? new HintSource(_store, _repositoryId, _keys, job.DeviceId, bound) : null,
                 reader, _repositoryFormatVersion, _logger, reuse, providers,
                 _catalogue is null ? null : session.CapturedFiles,
-                _catalogue is null ? null : session.CapturedFolders);
+                _catalogue is null ? null : session.CapturedFolders,
+                _catalogue is null ? null : session.NewTreeIds(),
+                _catalogue is null ? null : session.NewAccessTimes());
 
             // Steps 2–4 interleave by design: the scan streams, and each
             // file's content is archived as its event arrives — memory is
@@ -801,13 +803,10 @@ public sealed partial class PublicationOrchestrator
             (byte)(errorId is null ? 1 : 2), signatureState: 1, capturedAt: manifest.CaptureCompletedAt,
             consistencyMethod: manifest.ConsistencyMethod, observedClockSkewMs: manifest.ObservedClockSkewMs);
 
-        List<ObjectId> structure = [snapshotObjectId, policyId, .. walker.Trees];
-        if (errorId is { } error)
-        {
-            structure.Add(error);
-        }
-
-        _catalogue.RecordSnapshotStructure(job.SnapshotId.Span, structure);
+        // The walk's trees are read back from the session's spool as they are
+        // recorded (ADR-0201 Amendment 7), so they are never one list here.
+        ObjectId[] own = errorId is { } error ? [snapshotObjectId, policyId, error] : [snapshotObjectId, policyId];
+        _catalogue.RecordSnapshotStructure(job.SnapshotId.Span, own.Concat(walker.Trees));
 
         // After the row that reaches them, so forgetting another snapshot
         // in between cannot let go of a folder this one holds, or of the
@@ -864,14 +863,14 @@ public sealed partial class PublicationOrchestrator
         FolderReuse? reuse = null,
         ProviderFailures? providers = null,
         CapturedFileLog? captured = null,
-        CapturedFolderLog? folders = null)
+        CapturedFolderLog? folders = null,
+        SpooledList<ObjectId>? trees = null,
+        SpooledList<(ObjectId TreeId, ulong AccessedAt)>? accessTimes = null)
     {
         internal static readonly byte[] EmptyHash = SHA256.HashData([]);
 
         private readonly Stack<Frame> _frames = new();
         private readonly List<CaptureFailure> _failures = [];
-        private readonly List<ObjectId> _trees = [];
-        private readonly List<(ObjectId TreeId, ulong AccessedAt)> _accessTimes = [];
         private bool _hinted;
         private FolderReuse? _treesBefore;
         private bool _treesBeforeRead;
@@ -928,11 +927,19 @@ public sealed partial class PublicationOrchestrator
         /// <summary>How many online-only files this walk left to their provider (ADR-0195).</summary>
         public int LeftOnlineOnly => _leftOnlineOnly;
 
-        /// <summary>Every tree manifest this walk appended — each directory's head and its continuations, the root's included.</summary>
-        public IReadOnlyList<ObjectId> Trees => _trees;
+        /// <summary>
+        /// Every tree manifest this walk appended — each directory's head and
+        /// its continuations, the root's included — where there is a catalogue
+        /// to record them, read back from the session's spool.
+        /// </summary>
+        public IEnumerable<ObjectId> Trees => (IEnumerable<ObjectId>?)trees ?? [];
 
-        /// <summary>The access time each directory's head tree states, the root's included; a head that states none is absent.</summary>
-        public IReadOnlyList<(ObjectId TreeId, ulong AccessedAt)> DirectoryAccessTimes => _accessTimes;
+        /// <summary>
+        /// The access time each directory's head tree states, the root's
+        /// included, where there is a catalogue to record them; a head that
+        /// states none is absent.
+        /// </summary>
+        public IEnumerable<(ObjectId TreeId, ulong AccessedAt)> DirectoryAccessTimes => (IEnumerable<(ObjectId, ulong)>?)accessTimes ?? [];
 
         /// <summary>
         /// The 06 §11 hints this snapshot owes, published as its pack (06
@@ -1162,10 +1169,10 @@ public sealed partial class PublicationOrchestrator
             var metadata = MetadataToState(frame, name);
             var headId = await TreeChainWriter.WriteAsync(
                 builder, frame.Entries, name, frame.Directory.NameNormalisation, metadata,
-                cancellationToken, written: _trees).ConfigureAwait(false);
+                cancellationToken, written: trees is null ? null : trees.Add).ConfigureAwait(false);
             if (metadata.AccessedAt is { } accessedAt)
             {
-                _accessTimes.Add((headId, accessedAt));
+                accessTimes?.Add((headId, accessedAt));
             }
 
             folders?.Append(headId, frame.Entries.Select(static entry => new CatalogueFolderEntry(
@@ -1235,11 +1242,14 @@ public sealed partial class PublicationOrchestrator
             _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, subtree.TreeId, EntryKind.DirectoryPlaceholder));
             foreach (var (treeId, entries) in subtree.Folders)
             {
-                _trees.Add(treeId);
+                trees?.Add(treeId);
                 folders?.Append(treeId, entries);
             }
 
-            _accessTimes.AddRange(subtree.AccessTimes);
+            foreach (var time in subtree.AccessTimes)
+            {
+                accessTimes?.Add(time);
+            }
         }
 
         /// <summary>
@@ -2129,7 +2139,7 @@ public static class TreeChainWriter
         EntryMetadata metadata,
         CancellationToken cancellationToken,
         int shardBudget = DefaultShardBudget,
-        ICollection<ObjectId>? written = null)
+        Action<ObjectId>? written = null)
     {
         var shards = Shard(entries, shardBudget);
 
@@ -2141,7 +2151,7 @@ public static class TreeChainWriter
             var shard = new TreeManifest { Entries = shards[i], Continuation = continuation };
             continuation = await builder.AppendManifestAsync(
                 ObjectType.TreeManifest, TreeManifestCodec.Encode(shard), cancellationToken).ConfigureAwait(false);
-            written?.Add(continuation.Value);
+            written?.Invoke(continuation.Value);
         }
 
         var head = new TreeManifest
@@ -2155,7 +2165,7 @@ public static class TreeChainWriter
 
         var headId = await builder.AppendManifestAsync(
             ObjectType.TreeManifest, TreeManifestCodec.Encode(head), cancellationToken).ConfigureAwait(false);
-        written?.Add(headId);
+        written?.Invoke(headId);
         return headId;
     }
 
