@@ -61,6 +61,9 @@
   <data name="Frame_UnknownScanEvent" xml:space="preserve">
     <value>Unknown scan event {0}.</value>
   </data>
+  <data name="ManifestBuilder_SourceKeysOutOfOrder" xml:space="preserve">
+    <value>A snapshot's source-identity hints must be written in ascending order of source key, as its hint packs hold them.</value>
+  </data>
   <data name="ManifestBuilder_SourceKeyNamedTwice" xml:space="preserve">
     <value>One publication names a source key twice; a hardlink group's names publish no hint at all (specification 06 §11).</value>
   </data>
@@ -132,6 +135,12 @@
   </data>
   <data name="RecordTableSpill_SessionHasEnded" xml:space="preserve">
     <value>This blob's record table was kept in the spool of the session that wrote it, and that session has ended, which deletes it. Read the blob's footer instead: it declares the same table.</value>
+  </data>
+  <data name="CapturedFolderLog_AppendedAfterRead" xml:space="preserve">
+    <value>The folders' entries have been read back for the catalogue, so the snapshot has published and no folder can be added to it.</value>
+  </data>
+  <data name="CapturedFolderLog_EntriesReadTwice" xml:space="preserve">
+    <value>A folder's entries are read from the session's spool once, as they are enumerated; read them into a list to enumerate them again.</value>
   </data>
   <data name="CapturedFileLog_AppendedAfterRead" xml:space="preserve">
     <value>The captured files' facts have been read back for the catalogue, so the snapshot has published and no file can be added to it.</value>

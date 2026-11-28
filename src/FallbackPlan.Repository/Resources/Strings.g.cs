@@ -45,6 +45,11 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, Frame_UnknownScanEvent, arg0);
 
     /// <summary>
+    /// A snapshot's source-identity hints must be written in ascending order of source key, as its hint packs hold them.
+    /// </summary>
+    internal static string ManifestBuilder_SourceKeysOutOfOrder => Get(nameof(ManifestBuilder_SourceKeysOutOfOrder));
+
+    /// <summary>
     /// One publication names a source key twice; a hardlink group's names publish no hint at all (specification 06 §11).
     /// </summary>
     internal static string ManifestBuilder_SourceKeyNamedTwice => Get(nameof(ManifestBuilder_SourceKeyNamedTwice));
@@ -247,6 +252,16 @@ internal static class Strings
     /// This blob's record table was kept in the spool of the session that wrote it, and that session has ended, which deletes it. Read the blob's footer instead: it declares the same table.
     /// </summary>
     internal static string RecordTableSpill_SessionHasEnded => Get(nameof(RecordTableSpill_SessionHasEnded));
+
+    /// <summary>
+    /// The folders' entries have been read back for the catalogue, so the snapshot has published and no folder can be added to it.
+    /// </summary>
+    internal static string CapturedFolderLog_AppendedAfterRead => Get(nameof(CapturedFolderLog_AppendedAfterRead));
+
+    /// <summary>
+    /// A folder's entries are read from the session's spool once, as they are enumerated; read them into a list to enumerate them again.
+    /// </summary>
+    internal static string CapturedFolderLog_EntriesReadTwice => Get(nameof(CapturedFolderLog_EntriesReadTwice));
 
     /// <summary>
     /// The captured files' facts have been read back for the catalogue, so the snapshot has published and no file can be added to it.

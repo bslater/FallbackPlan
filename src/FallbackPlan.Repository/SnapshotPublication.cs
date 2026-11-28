@@ -539,7 +539,8 @@ public sealed partial class PublicationOrchestrator
                 job, options, session, builder, grouper, gated, sourceKeys,
                 hintBound is { } bound ? new HintSource(_store, _repositoryId, _keys, job.DeviceId, bound) : null,
                 reader, _repositoryFormatVersion, _logger, reuse, providers,
-                _catalogue is null ? null : session.CapturedFiles);
+                _catalogue is null ? null : session.CapturedFiles,
+                _catalogue is null ? null : session.CapturedFolders);
 
             // Steps 2–4 interleave by design: the scan streams, and each
             // file's content is archived as its event arrives — memory is
@@ -676,10 +677,9 @@ public sealed partial class PublicationOrchestrator
             // a request per version created (06 §11.5, ADR-0090), so a hint
             // the next publication wants is never published after the
             // snapshot that makes it findable.
-            var hints = walker.SourceIdentities;
-            reporter.HintsOwed(hints.Count);
-            await builder.WriteSourceIdentityPacksAsync(
-                job.DeviceId, job.SnapshotId, job.NowUnixMilliseconds, hints, intentSequence,
+            reporter.HintsOwed(walker.SourceIdentityCount);
+            await builder.WriteOrderedSourceIdentityPacksAsync(
+                job.DeviceId, job.SnapshotId, job.NowUnixMilliseconds, walker.SourceIdentities, intentSequence,
                 reporter.HintsWritten, cancellationToken).ConfigureAwait(false);
 
             // The standalone copy rides under the intent's sequence,
@@ -812,7 +812,10 @@ public sealed partial class PublicationOrchestrator
         // After the row that reaches them, so forgetting another snapshot
         // in between cannot let go of a folder this one holds, or of the
         // access time it states (ADR-0151, ADR-0153).
-        _catalogue.RecordFolders(walker.Folders);
+        // Read back from the session's spool, where the walk wrote each as it
+        // closed it or took it as the snapshot before held it (ADR-0201
+        // Amendment 5).
+        _catalogue.RecordFolders(session.CapturedFolders.ReadAll());
         _catalogue.RecordDirectoryAccessTimes(walker.DirectoryAccessTimes);
 
         // Each version the snapshot created, read back from the session's
@@ -860,16 +863,16 @@ public sealed partial class PublicationOrchestrator
         ILogger logger,
         FolderReuse? reuse = null,
         ProviderFailures? providers = null,
-        CapturedFileLog? captured = null)
+        CapturedFileLog? captured = null,
+        CapturedFolderLog? folders = null)
     {
         internal static readonly byte[] EmptyHash = SHA256.HashData([]);
 
         private readonly Stack<Frame> _frames = new();
         private readonly List<CaptureFailure> _failures = [];
-        private readonly List<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> _folders = [];
         private readonly List<ObjectId> _trees = [];
         private readonly List<(ObjectId TreeId, ulong AccessedAt)> _accessTimes = [];
-        private readonly Dictionary<SourceKey, SourceIdentityPackEntry?> _hints = [];
+        private bool _hinted;
         private FolderReuse? _treesBefore;
         private bool _treesBeforeRead;
 
@@ -925,9 +928,6 @@ public sealed partial class PublicationOrchestrator
         /// <summary>How many online-only files this walk left to their provider (ADR-0195).</summary>
         public int LeftOnlineOnly => _leftOnlineOnly;
 
-        /// <summary>Every published directory's head tree and what it holds, the root's included (ADR-0151).</summary>
-        public IReadOnlyList<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> Folders => _folders;
-
         /// <summary>Every tree manifest this walk appended — each directory's head and its continuations, the root's included.</summary>
         public IReadOnlyList<ObjectId> Trees => _trees;
 
@@ -952,9 +952,20 @@ public sealed partial class PublicationOrchestrator
         /// asserting either as the other's ancestor would be a coin toss a
         /// manifest keeps forever.
         /// </para>
+        /// <para>
+        /// They wait in the session's spool as the walk claims them (ADR-0201
+        /// Amendment 5), and are read back in ascending order of source key,
+        /// the order a hint pack holds them in.
+        /// </para>
         /// </remarks>
-        public IReadOnlyList<SourceIdentityPackEntry> SourceIdentities =>
-            [.. _hints.Values.Where(static hint => hint is not null).Select(static hint => hint!)];
+        public IEnumerable<SourceIdentityPackEntry> SourceIdentities =>
+            _hinted
+                ? session.SourceIdentityHints.Ordered().Select(static hint =>
+                    new SourceIdentityPackEntry { SourceKey = hint.SourceKey, ObjectId = hint.ObjectId })
+                : [];
+
+        /// <summary>How many hints this snapshot owes.</summary>
+        public int SourceIdentityCount => _hinted ? session.SourceIdentityHints.Count : 0;
 
         /// <summary>
         /// A file's version, as the walk publishes it: counted, and, when it
@@ -1157,8 +1168,8 @@ public sealed partial class PublicationOrchestrator
                 _accessTimes.Add((headId, accessedAt));
             }
 
-            _folders.Add((headId, [.. frame.Entries.Select(static entry => new CatalogueFolderEntry(
-                Encoding.UTF8.GetString(entry.Name.Span), entry.EntryKind, entry.ObjectId))]));
+            folders?.Append(headId, frame.Entries.Select(static entry => new CatalogueFolderEntry(
+                Encoding.UTF8.GetString(entry.Name.Span), entry.EntryKind, entry.ObjectId)));
 
             if (isRoot)
             {
@@ -1225,7 +1236,7 @@ public sealed partial class PublicationOrchestrator
             foreach (var (treeId, entries) in subtree.Folders)
             {
                 _trees.Add(treeId);
-                _folders.Add((treeId, entries));
+                folders?.Append(treeId, entries);
             }
 
             _accessTimes.AddRange(subtree.AccessTimes);
@@ -1628,24 +1639,12 @@ public sealed partial class PublicationOrchestrator
                 return;
             }
 
-            var sourceKey = sourceKeys.Derive(job.DeviceId.Span, identity.FileId);
-            var key = SourceKey.From(sourceKey);
-
-            if (_hints.TryGetValue(key, out var existing))
-            {
-                // Two versions, one inode, one snapshot: a hardlink group's
-                // two names. Neither is the other's ancestor and nothing here
-                // can tell which the next rename will mean, so the source key
-                // answers nothing at all.
-                if (existing is null || existing.ObjectId != objectId)
-                {
-                    _hints[key] = null;
-                }
-
-                return;
-            }
-
-            _hints[key] = new SourceIdentityPackEntry { SourceKey = sourceKey, ObjectId = objectId };
+            // Two versions, one inode, one snapshot: a hardlink group's two
+            // names. Neither is the other's ancestor and nothing here can tell
+            // which the next rename will mean, so a key claimed for two
+            // versions answers nothing at all.
+            session.SourceIdentityHints.Claim(sourceKeys.Derive(job.DeviceId.Span, identity.FileId), objectId);
+            _hinted = true;
         }
 
         private ArchiveResult? LastArchive { get; set; }

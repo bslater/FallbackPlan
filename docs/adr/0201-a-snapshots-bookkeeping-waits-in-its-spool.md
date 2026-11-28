@@ -50,6 +50,14 @@
   The published tree snapshot counts its files rather than listing them. Held
   by `Repository.Tests/CapturedFileLogTests` and
   `Repository.Tests/SessionRetentionTests`.
+- The walk's hints and folders ([Amendment 5](#amendment-5-2026-11-28--a-tree-snapshots-walk-keeps-its-hints-and-folders-in-the-spool)):
+  `Repository.Catalogue/SpooledHintSet` keeps the source-identity hints a
+  snapshot owes, and `Repository/CapturedFolderLog` each folder's entries,
+  both beside the spill. `Repository/SnapshotPublication`'s walk claims and
+  appends to them, and `Repository/ManifestBuilder` writes the hint packs from
+  them in order. Held by `Repository.Tests/SpooledHintSetTests`,
+  `Repository.Tests/CapturedFolderLogTests` and
+  `Repository.Tests/SessionRetentionTests`.
 
 ## Context
 
@@ -437,6 +445,70 @@ source's record of what it opened, and most of the rest is not yet traced. A
 file's holes are still given by the scanner as one list. Q24 stays open for
 these.
 
+> **Amended 2026-11-28 ([Amendment 5](#amendment-5-2026-11-28--a-tree-snapshots-walk-keeps-its-hints-and-folders-in-the-spool)).** Traced and built: the rest
+> was the two things this names. Both wait in the spool now, and the walk
+> holds nothing that grows with its files. The holes stay with Q24.
+
+## Amendment 5 (2026-11-28) — a tree snapshot's walk keeps its hints and folders in the spool
+
+Amendment 4 measured what a tree snapshot's published result keeps per file,
+not what its walk holds while it runs. The walk held two things for every
+file until the snapshot published: the source-identity hint of each version
+it created, in a dictionary by source key, for the hint packs (06 §11.5); and
+each folder's entries, as catalogue entries in a list by folder, for the
+catalogue's folders (ADR-0151).
+
+**How it is measured.** `Repository.Tests/SessionRetentionTests` walks 20,000
+files of 64 bytes, in folders of a hundred. It reads the heap through the
+job's pause gate, which the walk asks between scan events, a quarter of the
+way through the walk's files and again three quarters of the way. What grows
+between the two readings, over the files walked between them, is what the
+walk holds per file. What it takes once, whatever its size, has been taken
+by the first reading:
+- the session's spool buffers;
+- the walk's first reflection and code;
+- a few large arrays.
+
+A reading from the intent's publication to the scan's end counted those as
+each file's, tens of bytes over 20,000 files. Heap dumps at the two points
+showed nothing of the walk's that grew with its files. The test source does
+not record the paths it opens for this measurement, since that record is its
+own, one path a file.
+
+**Hints.** `Repository.Catalogue/SpooledHintSet` is an SQLite table beside the
+spill, keyed by source key, like the written set's table. A claim waits in a
+batch of 1,024 and is written in one transaction with the rest. A key claimed
+again keeps its version only if the claim names the same one, and otherwise
+names none, which is the rule the dictionary kept: a hardlink group's two
+names answer nothing. The publication reads the keys back in ascending order,
+the order a pack holds them in. `Repository/ManifestBuilder` writes the packs
+as it reads, one pack held at a time, and refuses a key out of order or named
+twice.
+
+**Folders.** `Repository/CapturedFolderLog` is a log beside the spill. The
+walk writes each folder to it as it closes the folder, or takes it as the
+snapshot before held it (ADR-0186). Each folder is its head tree, then its
+entries in blocks of 256, each a kind, an object and a name. The catalogue's
+projection reads them back once, in order, and reads past any entries it does
+not read, as for a folder it already holds. Nothing is written when there is
+no catalogue.
+
+Both are opened by the session when first needed, closed with it, and removed
+with an abandoned spill, as the captured files' log is.
+
+**What it costs.** The walk held 214.9 bytes for each file it walked. It now
+holds nothing that grows with them: the reading is -27.0 bytes a file, the
+heap a little smaller at the second reading than the first, as a large array
+the first caught is let go. On disk a hint costs its key and version, and a
+folder's entry its name and 36 bytes.
+
+**What it leaves.** For each folder, the walk still keeps its trees'
+identifiers, for the catalogue's record of what the snapshot is made of, and
+the access time its head tree states. Those are tens of bytes a folder,
+which grows with folders, not with what is in them. A file's holes are still
+given by the scanner as one list. [Q24](../open-questions.md#q24--what-a-snapshot-holds-per-object-it-stores)
+stays open for the holes.
+
 ## Status history
 
 | Date | Status | Note |
@@ -447,3 +519,4 @@ these.
 | 2026-11-28 | Corrected | [Amendment 2](#amendment-2-2026-11--a-tree-snapshots-files-references-wait-in-the-spool)'s measurements re-read once the publication's own frames have unwound, which `Repository.Tests/SessionRetentionTests` now waits for: 81.0 bytes per referenced segment before it and 1.0 after, where it said 84.0 and 3.8, and 652 bytes per captured file, 1,004 before it, where it said about 1.2 KB. |
 | 2026-11-28 | Amended | [Amendment 3](#amendment-3-2026-11-28--a-files-references-wait-in-the-spool-as-it-is-archived): a file's references and content ids wait in the spill as it is archived, a chunk at a time. `Repository/SpooledList`, `Repository/RecordTableSpill`, `Repository/ArchiveSession` and `Repository/FileArchiver`. A file's archive keeps 0.04 bytes per segment where it kept 159.9. Held by `Repository.Tests/SpooledReferencesTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool): each captured file's catalogue facts wait in the spool. `Repository/CapturedFileLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The published tree snapshot counts its files rather than listing them, and keeps 0.6 bytes per captured file where it kept 995.6. Held by `Repository.Tests/CapturedFileLogTests` and `Repository.Tests/SessionRetentionTests`. |
+| 2026-11-28 | Amended | [Amendment 5](#amendment-5-2026-11-28--a-tree-snapshots-walk-keeps-its-hints-and-folders-in-the-spool): a tree snapshot's walk keeps its hints and its folders' entries in the spool. `Repository.Catalogue/SpooledHintSet`, `Repository/CapturedFolderLog`, `Repository/SnapshotPublication`, `Repository/ManifestBuilder`, `Repository/ArchiveSession` and `Repository/RecordTableSpill`. The walk held 214.9 bytes for each file it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledHintSetTests`, `Repository.Tests/CapturedFolderLogTests` and `Repository.Tests/SessionRetentionTests`. |

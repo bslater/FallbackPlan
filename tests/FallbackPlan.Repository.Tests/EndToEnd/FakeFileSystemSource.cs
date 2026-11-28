@@ -119,6 +119,16 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
     /// <summary>Every path whose content was opened — the short-circuit oracle (NFR-PERF-003).</summary>
     public List<string> OpenedPaths { get; } = [];
 
+    /// <summary>
+    /// Whether <see cref="OpenedPaths"/> records each open. A measurement of
+    /// what a walk holds per file turns it off, since the list is the fake's,
+    /// one path a file.
+    /// </summary>
+    public bool RecordsOpenedPaths { get; set; } = true;
+
+    /// <summary>How many times a file's content has been opened, whether or not each is recorded.</summary>
+    public int OpenCount { get; private set; }
+
     /// <summary>Every folder whose children the walk listed, by its path in the fake; the root's is empty.</summary>
     public List<string> ListedFolders { get; } = [];
 
@@ -383,7 +393,12 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
             throw node.OpenFailure;
         }
 
-        OpenedPaths.Add(entry.FullPath);
+        OpenCount++;
+        if (RecordsOpenedPaths)
+        {
+            OpenedPaths.Add(entry.FullPath);
+        }
+
         node.Opens++;
 
         // A plain buffer for an unarmed node, deliberately: most of this

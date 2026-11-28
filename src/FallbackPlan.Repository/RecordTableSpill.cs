@@ -50,6 +50,10 @@ internal sealed class RecordTableSpill : IDisposable
 
     private const string CapturedFilesExtension = ".files";
 
+    private const string CapturedFoldersExtension = ".folders";
+
+    private const string HintsExtension = ".hints";
+
     private readonly SafeFileHandle _handle;
     private readonly Lock _gate = new();
     private long _length;
@@ -59,6 +63,8 @@ internal sealed class RecordTableSpill : IDisposable
         _handle = handle;
         WrittenSetPath = Path.ChangeExtension(path, WrittenSetExtension);
         CapturedFilesPath = Path.ChangeExtension(path, CapturedFilesExtension);
+        CapturedFoldersPath = Path.ChangeExtension(path, CapturedFoldersExtension);
+        HintsPath = Path.ChangeExtension(path, HintsExtension);
     }
 
     /// <summary>
@@ -74,6 +80,18 @@ internal sealed class RecordTableSpill : IDisposable
     /// written set is.
     /// </summary>
     public string CapturedFilesPath { get; }
+
+    /// <summary>
+    /// Where the same session keeps its folders' entries for the catalogue
+    /// (ADR-0201 Amendment 5), beside the spill and named for it.
+    /// </summary>
+    public string CapturedFoldersPath { get; }
+
+    /// <summary>
+    /// Where the same session keeps the source-identity hints its snapshot
+    /// owes (ADR-0201 Amendment 5), beside the spill and named for it.
+    /// </summary>
+    public string HintsPath { get; }
 
     /// <summary>
     /// Opens a new spill in <paramref name="spoolDirectory"/>, first removing
@@ -204,13 +222,13 @@ internal sealed class RecordTableSpill : IDisposable
             }
         }
 
-        // A session creates its spill before its written set and its captured
-        // files, and deletes it after them, so either with no spill beside it
+        // A session creates its spill before the files it keeps beside it, and
+        // deletes it after them, so any of them with no spill beside it
         // belongs to a session that is gone: one whose spill was just removed,
         // or one that died where the system deletes a spill when its holder
         // dies, as Windows does.
-        foreach (var path in Directory.EnumerateFiles(spoolDirectory, $"{Prefix}*{WrittenSetExtension}")
-            .Concat(Directory.EnumerateFiles(spoolDirectory, $"{Prefix}*{CapturedFilesExtension}")))
+        foreach (var path in new[] { WrittenSetExtension, CapturedFilesExtension, CapturedFoldersExtension, HintsExtension }
+            .SelectMany(extension => Directory.EnumerateFiles(spoolDirectory, $"{Prefix}*{extension}")))
         {
             if (File.Exists(Path.ChangeExtension(path, Extension)))
             {
