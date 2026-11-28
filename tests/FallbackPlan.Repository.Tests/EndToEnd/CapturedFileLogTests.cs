@@ -173,6 +173,19 @@ public sealed class CapturedFileLogTests : ArchiveTestHarness
         var orphanLog = Path.Combine(SpoolDirectory, $"record-tables-{Guid.NewGuid():N}.files");
         await File.WriteAllBytesAsync(orphanLog, new byte[4096]);
 
+        // And the folders' log and the hints the same session kept beside the
+        // spill (Amendment 5), and both of another's whose spill is gone.
+        string[] beside = [Path.ChangeExtension(left, ".folders"), Path.ChangeExtension(left, ".hints")];
+        string[] orphans =
+        [
+            Path.Combine(SpoolDirectory, $"record-tables-{Guid.NewGuid():N}.folders"),
+            Path.Combine(SpoolDirectory, $"record-tables-{Guid.NewGuid():N}.hints"),
+        ];
+        foreach (var path in beside.Concat(orphans))
+        {
+            await File.WriteAllBytesAsync(path, new byte[4096]);
+        }
+
         var store = CreateStore();
         using var keys = CreateKeys();
         var session = CreateArchiver(store, keys).OpenSession();
@@ -185,6 +198,10 @@ public sealed class CapturedFileLogTests : ArchiveTestHarness
             Assert.IsFalse(File.Exists(left), "the next session that spilled should have removed the crashed one's spill");
             Assert.IsFalse(File.Exists(leftLog), "and the log beside it");
             Assert.IsFalse(File.Exists(orphanLog), "and a log with no spill beside it");
+            foreach (var path in beside.Concat(orphans))
+            {
+                Assert.IsFalse(File.Exists(path), $"and {Path.GetFileName(path)}");
+            }
         }
     }
 

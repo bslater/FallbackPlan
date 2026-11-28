@@ -132,6 +132,10 @@ internal sealed class CapturedFolderLog : IDisposable
         private bool _started;
         private bool _ended;
 
+        // Entries are read one at a time, so one enumeration can stop inside a
+        // block and the next must go on from there.
+        private int _leftInBlock;
+
         public IEnumerator<CatalogueFolderEntry> GetEnumerator()
         {
             if (_started)
@@ -160,16 +164,20 @@ internal sealed class CapturedFolderLog : IDisposable
             var header = new byte[EntryHeaderBytes];
             while (!_ended)
             {
-                log._stream.ReadExactly(header.AsSpan(0, sizeof(ushort)));
-                var count = BinaryPrimitives.ReadUInt16LittleEndian(header);
-                if (count == 0)
+                if (_leftInBlock == 0)
                 {
-                    _ended = true;
-                    yield break;
+                    log._stream.ReadExactly(header.AsSpan(0, sizeof(ushort)));
+                    _leftInBlock = BinaryPrimitives.ReadUInt16LittleEndian(header);
+                    if (_leftInBlock == 0)
+                    {
+                        _ended = true;
+                        yield break;
+                    }
                 }
 
-                for (var index = 0; index < count; index++)
+                while (_leftInBlock > 0)
                 {
+                    _leftInBlock--;
                     log._stream.ReadExactly(header);
                     var name = new byte[BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(sizeof(ushort) + ObjectId.Size))];
                     log._stream.ReadExactly(name);

@@ -320,6 +320,29 @@ public sealed class HintPackTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task HintsReadInOrder_AreRefused_WhenAKeyComesOutOfOrderOrTwice()
+    {
+        // A tree snapshot's hints are read back from its spool in ascending
+        // order of key and packed as they are read; a run that breaks the
+        // order, or names a key twice, is refused rather than packed.
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        var low = new SourceIdentityPackEntry { SourceKey = Enumerable.Repeat((byte)0x10, 16).ToArray(), ObjectId = TestObjectId(1) };
+        var high = new SourceIdentityPackEntry { SourceKey = Enumerable.Repeat((byte)0x20, 16).ToArray(), ObjectId = TestObjectId(2) };
+
+        await using var builder = CreateBuilder(store, keys);
+        var outOfOrder = await Assert.ThrowsExactlyAsync<ArgumentException>(async () =>
+            await builder.WriteOrderedSourceIdentityPacksAsync(
+                DeviceId, SnapshotId(0xD1), FirstCapture, [high, low], intentSequence: 1, written: null, CancellationToken.None));
+        Assert.Contains("ascending", outOfOrder.Message, StringComparison.Ordinal);
+
+        var twice = await Assert.ThrowsExactlyAsync<ArgumentException>(async () =>
+            await builder.WriteOrderedSourceIdentityPacksAsync(
+                DeviceId, SnapshotId(0xD2), FirstCapture, [low, low with { ObjectId = TestObjectId(3) }], intentSequence: 2, written: null, CancellationToken.None));
+        Assert.Contains("twice", twice.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task ThePackIndex_AnswersWithTheNewestVersionAtOrBeforeTheBound()
     {
         var store = CreateStore();
