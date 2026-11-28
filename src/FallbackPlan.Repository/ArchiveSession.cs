@@ -86,6 +86,7 @@ public sealed class ArchiveSession : IAsyncDisposable
     // same-sized buffers is what this actually needs, and it holds no more
     // than can be in flight.
     private readonly ConcurrentBag<byte[]> _buffers = [];
+    private readonly RecordBuffer _recordBuffer = new();
     private readonly List<ArchivedBlob> _blobs = [];
 
     // The uploaded blobs' record tables, which wait for publication (ADR-0201).
@@ -1192,6 +1193,17 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// if it can be resumed, otherwise a new blob.
     /// </summary>
     private BlobWriter OpenWriter()
+    {
+        var writer = OpenAnyWriter();
+
+        // One buffer for every record of the session: its writers are
+        // appended to one at a time, and a record a segment long is a large
+        // object the collector takes back only in a full collection.
+        writer.RecordBuffer = _recordBuffer;
+        return writer;
+    }
+
+    private BlobWriter OpenAnyWriter()
     {
         BackedUp.BlobOpened();
 

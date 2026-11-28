@@ -141,6 +141,14 @@ public sealed class BlobWriter : IAsyncDisposable
     /// <summary>The writer-allocated blob identifier, known before any byte exists.</summary>
     public BlobId BlobId => _envelope.BlobId;
 
+    /// <summary>
+    /// Where each record is sealed before it is written out: the writer's own
+    /// unless a caller that appends to one writer at a time hands each the
+    /// same, so that a record is allocated once for all of them rather than
+    /// once a record (NFR-PERF-001). Set before the first record.
+    /// </summary>
+    public RecordBuffer RecordBuffer { get; set; } = new();
+
     /// <summary>The number of records appended so far.</summary>
     public int RecordCount => _entries.Count;
 
@@ -930,11 +938,16 @@ public sealed class BlobWriter : IAsyncDisposable
             objectId);
 
         var prefixLength = RecordFraming.PrefixLength(_envelope.FormatVersion, _envelope.BlobClass);
-        var record = new byte[RecordHeader.Length + prefixLength + storedPayload.Length + RecordCipher.TagLength];
-        header.WriteTo(record.AsSpan(0, RecordHeader.Length));
+        // Sealed in the buffer kept for every record. Every container writes
+        // all of its header and framing below, as it does the ciphertext and
+        // tag; they are cleared first all the same, so that a field a framing
+        // leaves at zero cannot carry what the record before put there.
+        var record = RecordBuffer.For(RecordHeader.Length + prefixLength + storedPayload.Length + RecordCipher.TagLength);
+        record.Span[..(RecordHeader.Length + prefixLength)].Clear();
+        header.WriteTo(record.Span[..RecordHeader.Length]);
 
-        var ciphertext = record.AsSpan(RecordHeader.Length + prefixLength, storedPayload.Length);
-        var tag = record.AsSpan(
+        var ciphertext = record.Span.Slice(RecordHeader.Length + prefixLength, storedPayload.Length);
+        var tag = record.Span.Slice(
             RecordHeader.Length + prefixLength + storedPayload.Length, RecordCipher.TagLength);
 
         if (prefixLength == 0)
@@ -954,7 +967,7 @@ public sealed class BlobWriter : IAsyncDisposable
             // of what lets these bytes be copied into another blob and still
             // open there (ADR-0052 Amendment 1, 04 §3). A data record's key
             // is sealed after the nonce, so the share travels with it too.
-            var nonce = record.AsSpan(RecordHeader.Length + RecordFraming.NonceOffset, RecordNonce.AesGcmLength);
+            var nonce = record.Span.Slice(RecordHeader.Length + RecordFraming.NonceOffset, RecordNonce.AesGcmLength);
             RecordNonce.DrawRandom(nonce);
 
             Span<byte> aad = stackalloc byte[RecordAad.RelocatableLength];
@@ -968,7 +981,7 @@ public sealed class BlobWriter : IAsyncDisposable
                 if (_recordSealingPublicKey is not null)
                 {
                     SealedRecordKey.Seal(_recordSealingPublicKey, recordKey, _repositoryId, objectId)
-                        .CopyTo(record.AsSpan(
+                        .CopyTo(record.Span.Slice(
                             RecordHeader.Length + RecordFraming.SealedKeyOffset, SealedRecordKey.SealedLength));
                 }
 
@@ -981,8 +994,8 @@ public sealed class BlobWriter : IAsyncDisposable
         }
 
         await _spool.WriteAsync(record, cancellationToken).ConfigureAwait(false);
-        _digest.AppendData(record);
-        _merkle.Append(record);
+        _digest.AppendData(record.Span);
+        _merkle.Append(record.Span);
 
         _entries.Add(new RecordTableEntry(
             objectId,
