@@ -290,8 +290,13 @@ public sealed class ArchiveSession : IAsyncDisposable
         var sealedBefore = SealedBlobCount();
         using var wholeFile = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
+        // The carry is one of the session's segment buffers, so it is made once
+        // a session rather than once a file, and zeroed with them at disposal.
+        // Only the loop below reads through the reader, so it is returned as
+        // the loop ends.
+        var carry = usesCdc ? RentBuffer() : null;
         ISegmentReader segmentReader = usesCdc
-            ? new CdcSegmentReader(source, _policy.CdcParameters!.Value)
+            ? new CdcSegmentReader(source, _policy.CdcParameters!.Value, carry)
             : new FixedSegmentReader(source, _policy.SegmentSize);
 
         var logicalLength = 0L;
@@ -362,6 +367,13 @@ public sealed class ArchiveSession : IAsyncDisposable
         catch (Exception exception)
         {
             prepared.Writer.TryComplete(exception);
+        }
+        finally
+        {
+            if (carry is not null)
+            {
+                ReturnBuffer(carry);
+            }
         }
 
         // Always awaited, including when the producer failed: the barrier owns
@@ -828,8 +840,10 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         // One rental for the call. This path is serial by nature — a run's
         // segments are read and appended one at a time — so nothing else can be
-        // holding a span into the buffer when the next read fills it.
+        // holding a span into the buffer when the next read fills it. Each run's
+        // reader carries in the same carry, the one before it being done.
         var segmentBuffer = RentBuffer();
+        var carry = _policy.SegmentationProfile == SegmentationProfile.CdcV1 ? RentBuffer() : null;
         try
         {
         while (position < logicalLength)
@@ -861,7 +875,7 @@ public sealed class ArchiveSession : IAsyncDisposable
             var run = new BoundedReadStream(source, runEnd - position);
 
             ISegmentReader segmentReader = _policy.SegmentationProfile == SegmentationProfile.CdcV1
-                ? new CdcSegmentReader(run, _policy.CdcParameters!.Value)
+                ? new CdcSegmentReader(run, _policy.CdcParameters!.Value, carry)
                 : new FixedSegmentReader(run, _policy.SegmentSize);
 
             while (await segmentReader.ReadNextAsync(segmentBuffer, cancellationToken).ConfigureAwait(false) is { } segment)
@@ -882,6 +896,10 @@ public sealed class ArchiveSession : IAsyncDisposable
         finally
         {
             ReturnBuffer(segmentBuffer);
+            if (carry is not null)
+            {
+                ReturnBuffer(carry);
+            }
         }
 
         if (malformed)

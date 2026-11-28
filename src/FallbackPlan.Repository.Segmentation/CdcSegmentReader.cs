@@ -18,6 +18,12 @@ namespace FallbackPlan.Repository.Segmentation;
 /// insertion perturb only its neighbourhood (09 §3.2). The final segment is
 /// emitted as-is, however short; an empty source yields no segments
 /// (09 §2.1, applied to cdc by ADR-0023).
+/// <para>
+/// A read fills up to the maximum segment and cuts inside it, so the bytes past
+/// the cut wait in a carry until the next read. A reader made without one makes
+/// its own of the maximum segment; a caller that makes a reader for each file
+/// gives each the same carry in turn, so as not to make one for each.
+/// </para>
 /// </remarks>
 public sealed class CdcSegmentReader : ISegmentReader
 {
@@ -25,7 +31,7 @@ public sealed class CdcSegmentReader : ISegmentReader
     private readonly CdcParameters _parameters;
     private readonly ulong _mask;
     private readonly byte[] _window = new byte[RabinFingerprint.WindowSize];
-    private readonly byte[] _carry;
+    private readonly Memory<byte> _carry;
     private int _carryLength;
     private ulong _state;
     private long _windowPosition;
@@ -33,9 +39,24 @@ public sealed class CdcSegmentReader : ISegmentReader
     private long _nextOffset;
     private bool _endOfStream;
 
-    /// <summary>Creates a reader over <paramref name="source"/>.</summary>
+    /// <summary>Creates a reader over <paramref name="source"/> that makes its own carry.</summary>
     /// <exception cref="ArgumentException">The source is not readable or the parameters unset.</exception>
     public CdcSegmentReader(Stream source, CdcParameters parameters)
+        : this(source, parameters, new byte[parameters.MaxSize])
+    {
+    }
+
+    /// <summary>
+    /// Creates a reader over <paramref name="source"/> that carries the bytes
+    /// past each cut in <paramref name="carry"/>.
+    /// </summary>
+    /// <remarks>
+    /// The carry is the reader's until its source is exhausted or it is
+    /// abandoned, and it carries nothing in from a reader before it: one carry
+    /// serves readers in turn, never two at once.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The source is not readable, the parameters unset, or the carry shorter than the maximum segment.</exception>
+    public CdcSegmentReader(Stream source, CdcParameters parameters, Memory<byte> carry)
     {
         ThrowHelper.ThrowIfNull(source);
 
@@ -50,10 +71,17 @@ public sealed class CdcSegmentReader : ISegmentReader
                 nameof(parameters));
         }
 
+        if (carry.Length < parameters.MaxSize)
+        {
+            throw new ArgumentException(
+                Strings.FormatCdcSegmentReader_CarryMustHoldMaximumSegment(parameters.MaxSize, carry.Length),
+                nameof(carry));
+        }
+
         _source = source;
         _parameters = parameters;
         _mask = parameters.Mask;
-        _carry = new byte[parameters.MaxSize];
+        _carry = carry;
     }
 
     /// <inheritdoc />
@@ -71,7 +99,7 @@ public sealed class CdcSegmentReader : ISegmentReader
 
         // Bytes carried over from the previous call were never hashed — the
         // scan stopped at the boundary — so they re-enter here verbatim.
-        _carry.AsSpan(0, _carryLength).CopyTo(buffer.Span);
+        _carry.Span[.._carryLength].CopyTo(buffer.Span);
         var filled = _carryLength;
         _carryLength = 0;
 
@@ -103,7 +131,7 @@ public sealed class CdcSegmentReader : ISegmentReader
         var remainder = filled - segmentLength;
         if (remainder > 0)
         {
-            buffer.Span.Slice(segmentLength, remainder).CopyTo(_carry);
+            buffer.Span.Slice(segmentLength, remainder).CopyTo(_carry.Span);
             _carryLength = remainder;
         }
 
