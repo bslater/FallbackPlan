@@ -71,9 +71,10 @@ public static class MemoryBoundProof
 
     /// <summary>
     /// How much a run past its warm-up may leave live, over idle, once the
-    /// archive has returned. A clean 32 GiB run leaves 8.4 MiB, most of it
-    /// the record tables its result carries, and one that kept one segment
-    /// in 512 of a 24 GiB input left 47.
+    /// archive has returned and its result has gone. Clean runs leave 2.3 MiB
+    /// after 4 GiB and 12.2 after 96, and one that kept one segment in 512 of
+    /// a 24 GiB input left 47. Until 2026-11-29 the gate measured with its
+    /// one-file result still live, and a clean 96 GiB run left 33.6.
     /// </summary>
     private const long LeftLiveAllowance = 32 * Mebibyte;
 
@@ -182,6 +183,31 @@ public static class MemoryBoundProof
         return new Verdict(overIdle, failures);
     }
 
+    /// <summary>
+    /// Archives <paramref name="source"/> and keeps only the counts the run
+    /// reports. The one-file result holds the file's references, its content
+    /// identifiers and every blob's record table, by design, so what it holds
+    /// grows with the input. Kept until the gate measures what is left live,
+    /// it would be measured as the pipeline's, and a clean run long enough
+    /// would fail for it.
+    /// </summary>
+    private static async Task<(int Segments, int Blobs)> ArchiveCountingAsync(FileArchiver archiver, Stream source)
+    {
+        var result = await archiver.ArchiveAsync(source, CancellationToken.None);
+        return (result.SegmentReferences.Count, result.Blobs.Count);
+    }
+
+    /// <summary>
+    /// Has every pool thread run something else. The thread that ran the
+    /// archive's last continuation goes on holding the task it completed,
+    /// and the one-file result with it, until it runs other work: measured
+    /// at once, a clean 96 GiB run left 33.6 MiB live, and once the pool
+    /// had moved on a 32 GiB one left 4.6.
+    /// </summary>
+    private static Task LetThePoolMoveOnAsync() =>
+        Task.WhenAll(Enumerable.Range(0, Environment.ProcessorCount * 64)
+            .Select(_ => Task.Run(() => Thread.SpinWait(20_000))));
+
     private static string Mib(long bytes) => (bytes / (double)Mebibyte).ToString("f1", CultureInfo.InvariantCulture);
 
     private static long PeakBetween(IEnumerable<(TimeSpan At, long Bytes)> samples, TimeSpan from, TimeSpan to) =>
@@ -247,15 +273,17 @@ public static class MemoryBoundProof
 
         try
         {
-            var result = await archiver.ArchiveAsync(source, CancellationToken.None);
+            var (segments, blobs) = await ArchiveCountingAsync(archiver, source);
             stopwatch.Stop();
             await sampler.DisposeAsync();
             await liveSampler.DisposeAsync();
             var elapsed = stopwatch.Elapsed;
 
-            // What the run left live once the archive returned: a few
+            // What the pipeline left live once the archive returned: a few
             // mebibytes for a clean run, and all of it for one that kept
-            // part of its input.
+            // part of its input. The one-file result is gone by now, and so
+            // is the completed task a pool thread held it by.
+            await LetThePoolMoveOnAsync();
             var leftLive = GC.GetTotalMemory(forceFullCollection: true) - idleLive;
             var end = elapsed + TimeSpan.FromTicks(1);
             var midpoint = MidpointOf(elapsed);
@@ -279,9 +307,9 @@ public static class MemoryBoundProof
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"elapsed:          {elapsed.TotalSeconds:f1} s ({throughput:f0} MiB/s)"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"segments:         {result.SegmentReferences.Count}"));
+                $"segments:         {segments}"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"blobs sealed:     {result.Blobs.Count} ({store.BytesConsumed} stored bytes discarded)"));
+                $"blobs sealed:     {blobs} ({store.BytesConsumed} stored bytes discarded)"));
             Console.WriteLine(IsLongEnoughToJudge(elapsed)
                 ? string.Create(CultureInfo.InvariantCulture,
                     $"judged windows:   {WarmUp.TotalSeconds:f0} to {midpoint.TotalSeconds:f1} s, and {midpoint.TotalSeconds:f1} to {elapsed.TotalSeconds:f1} s")
