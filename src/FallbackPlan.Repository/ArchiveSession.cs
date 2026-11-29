@@ -315,9 +315,10 @@ public sealed class ArchiveSession : IAsyncDisposable
             });
 
         // The barrier runs on its own task and is the only thread that touches
-        // the blob writer, the counter allocator and the ordinal sequence.
+        // the blob writer, the counter allocator, the ordinal sequence and the
+        // whole-file hash.
         var barrier = Task.Run(
-            () => DrainPreparedAsync(prepared.Reader, references, contentIds, cancellationToken),
+            () => DrainPreparedAsync(prepared.Reader, references, contentIds, wholeFile, cancellationToken),
             CancellationToken.None);
 
         try
@@ -350,12 +351,6 @@ public sealed class ArchiveSession : IAsyncDisposable
 
                 logicalLength = segment.Offset + segment.Length;
                 EngineDiagnostics.ArchiveBytesLogical.Add(segment.Length);
-
-                // The whole-file hash covers the file in order, so it is fed
-                // here and nowhere else. It is also the one SHA-256 pass that
-                // stays serial; the per-segment content id moves below, which
-                // is the "second hash" ADR-0029 §6 step 2 names.
-                wholeFile.AppendData(plaintext.AsSpan(0, segment.Length));
 
                 await prepared.Writer.WriteAsync(
                     PrepareSegmentAsync(segment, plaintext, reuse, cancellationToken),
@@ -557,6 +552,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         ChannelReader<Task<PreparedSegment>> reader,
         SpooledList<SegmentReference> references,
         SpooledList<ContentId> contentIds,
+        IncrementalHash wholeFile,
         CancellationToken cancellationToken)
     {
         Exception? failure = null;
@@ -581,6 +577,12 @@ public sealed class ArchiveSession : IAsyncDisposable
             {
                 if (failure is null)
                 {
+                    // The whole-file hash covers the file in order, reused
+                    // segments too, so it is fed here and nowhere else. It is
+                    // the one SHA-256 pass that stays serial, and it is the
+                    // barrier's rather than the reader's so that it runs beside
+                    // the reader's scan, cdc-v1's serial floor, not after it.
+                    wholeFile.AppendData(segment.Plaintext.AsSpan(0, segment.Length));
                     await AppendPreparedAsync(segment, references, contentIds, cancellationToken).ConfigureAwait(false);
                 }
             }
