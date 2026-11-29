@@ -13,16 +13,20 @@ namespace FallbackPlan.Repository.Segmentation;
 /// segment size (NFR-PERF-001).
 /// </summary>
 /// <remarks>
-/// The window and state persist across segment boundaries — never reset — so
-/// boundaries are a pure function of local content, which is what makes an
-/// insertion perturb only its neighbourhood (09 §3.2). The final segment is
-/// emitted as-is, however short; an empty source yields no segments
-/// (09 §2.1, applied to cdc by ADR-0023).
+/// The window is never reset at a boundary (09 §3.2), so a boundary is a pure
+/// function of local content, which is what makes an insertion perturb only its
+/// neighbourhood. The fingerprint at a position is a function of the 64 bytes
+/// ending there and of nothing before them, so the reader rolls it only where a
+/// boundary may fall: from the window that ends at a segment's minimum, which
+/// lies inside the segment since the minimum is never under 8 KiB (09 §3.1).
+/// The final segment is emitted as-is, however short; an empty source yields
+/// no segments (09 §2.1, applied to cdc by ADR-0023).
 /// <para>
-/// A read fills up to the maximum segment and cuts inside it, so the bytes past
-/// the cut wait in a carry until the next read. A reader made without one makes
-/// its own of the maximum segment; a caller that makes a reader for each file
-/// gives each the same carry in turn, so as not to make one for each.
+/// The source is asked for a target's worth at a time, and the bytes read past
+/// a cut wait in a carry until the next segment, so a carry holds at most one
+/// such read. A reader made without one makes its own of the maximum segment;
+/// a caller that makes a reader for each file gives each the same carry in
+/// turn, so as not to make one for each.
 /// </para>
 /// </remarks>
 public sealed class CdcSegmentReader : ISegmentReader
@@ -30,11 +34,8 @@ public sealed class CdcSegmentReader : ISegmentReader
     private readonly Stream _source;
     private readonly CdcParameters _parameters;
     private readonly ulong _mask;
-    private readonly byte[] _window = new byte[RabinFingerprint.WindowSize];
     private readonly Memory<byte> _carry;
     private int _carryLength;
-    private ulong _state;
-    private long _windowPosition;
     private long _nextIndex;
     private long _nextOffset;
     private bool _endOfStream;
@@ -97,36 +98,50 @@ public sealed class CdcSegmentReader : ISegmentReader
                 nameof(buffer));
         }
 
-        // Bytes carried over from the previous call were never hashed — the
-        // scan stopped at the boundary — so they re-enter here verbatim.
+        // Bytes read past the previous cut were never judged, so they re-enter
+        // here verbatim, at the head of this segment.
         _carry.Span[.._carryLength].CopyTo(buffer.Span);
         var filled = _carryLength;
         _carryLength = 0;
 
-        while (!_endOfStream && filled < _parameters.MaxSize)
+        // The next position to judge, and the fingerprint of the window ending
+        // just before it once there is one.
+        var next = _parameters.MinSize - 1;
+        var state = 0UL;
+        int segmentLength;
+        while (true)
         {
-            var read = await _source.ReadAsync(buffer[filled.._parameters.MaxSize], cancellationToken)
-                .ConfigureAwait(false);
+            if (filled > next)
+            {
+                var cut = ScanForBoundary(buffer.Span[..filled], ref next, ref state);
+                if (cut > 0)
+                {
+                    segmentLength = cut;
+                    break;
+                }
+            }
 
+            if (_endOfStream)
+            {
+                // The final segment, however short; none at all when nothing is left.
+                if (filled == 0)
+                {
+                    return null;
+                }
+
+                segmentLength = filled;
+                break;
+            }
+
+            var ask = Math.Min(_parameters.TargetSize, _parameters.MaxSize - filled);
+            var read = await _source.ReadAsync(buffer.Slice(filled, ask), cancellationToken).ConfigureAwait(false);
             if (read == 0)
             {
                 _endOfStream = true;
-                break;
             }
 
             filled += read;
         }
-
-        if (filled == 0)
-        {
-            return null;
-        }
-
-        // A full buffer always cuts (length == max_size is a forced
-        // boundary); a partial buffer at end of stream may not — the
-        // remainder is the final short segment.
-        var cut = ScanForBoundary(buffer.Span[..filled]);
-        var segmentLength = cut >= 0 ? cut : filled;
 
         var remainder = filled - segmentLength;
         if (remainder > 0)
@@ -143,37 +158,56 @@ public sealed class CdcSegmentReader : ISegmentReader
     }
 
     /// <summary>
-    /// Hashes bytes in order until a boundary is declared, returning the
-    /// segment length, or −1 with every byte hashed when no boundary falls
-    /// within <paramref name="bytes"/>.
+    /// Judges each position from <paramref name="next"/> to the end of
+    /// <paramref name="bytes"/>, the segment so far, returning the segment's
+    /// length at the first that ends it, or 0 with every one judged when none
+    /// does.
     /// </summary>
-    private int ScanForBoundary(ReadOnlySpan<byte> bytes)
+    /// <remarks>
+    /// The first position judged is the last byte of a minimum segment, and its
+    /// fingerprint is taken from the 64 bytes ending there, pushed into a window
+    /// of zeroes: the same value the rolling state holds at that position,
+    /// whatever came before (09 §3.2). Each later position rolls the byte
+    /// entering the window in and the one 64 back out, read from the segment
+    /// itself rather than kept beside it.
+    /// </remarks>
+    private int ScanForBoundary(ReadOnlySpan<byte> bytes, ref int next, ref ulong state)
     {
-        var state = _state;
-        var position = _windowPosition;
-        var window = _window;
+        var maximum = _parameters.MaxSize;
+        var mask = _mask;
+        var position = next;
+        var end = Math.Min(bytes.Length, maximum);
 
-        for (var i = 0; i < bytes.Length; i++)
+        if (position == _parameters.MinSize - 1)
         {
-            var slot = (int)(position & (RabinFingerprint.WindowSize - 1));
-            var outgoing = window[slot];
-            var incoming = bytes[i];
-            window[slot] = incoming;
-            position++;
-
-            state = RabinFingerprint.Advance(state, incoming, outgoing);
-
-            var length = i + 1;
-            if (length == _parameters.MaxSize || (length >= _parameters.MinSize && (state & _mask) == 0))
+            var window = bytes.Slice(position - (RabinFingerprint.WindowSize - 1), RabinFingerprint.WindowSize);
+            var primed = 0UL;
+            foreach (var value in window)
             {
-                _state = state;
-                _windowPosition = position;
-                return length;
+                primed = RabinFingerprint.Advance(primed, value, 0);
+            }
+
+            if ((primed & mask) == 0 || position == maximum - 1)
+            {
+                return position + 1;
+            }
+
+            state = primed;
+            position++;
+        }
+
+        var incoming = bytes[position..end];
+        var outgoing = bytes.Slice(position - RabinFingerprint.WindowSize, incoming.Length);
+        for (var i = 0; i < incoming.Length; i++)
+        {
+            state = RabinFingerprint.Advance(state, incoming[i], outgoing[i]);
+            if ((state & mask) == 0)
+            {
+                return position + i + 1;
             }
         }
 
-        _state = state;
-        _windowPosition = position;
-        return -1;
+        next = end;
+        return end == maximum ? maximum : 0;
     }
 }
