@@ -186,6 +186,26 @@ and process working set are sampled every 250 ms.
 > after 8 and 16 GiB find one archived blob, and one record table, for each blob
 > stored. A snapshot keeps the same in its spool. The gate fails past 32 MiB left
 > live, which this would reach at about 72 GiB.
+>
+> **2026-11-29, later: the gate reads what is left live once its result has
+> gone.** Measured, a clean run crossed the 32 MiB between 64 and 96 GiB, not
+> at 72: over 96 GiB it left 33.6 MiB and failed. Dropping the result was not
+> enough, since a run that kept only the counts it reports left 33.6 too. The
+> pool thread that ran the archive's last continuation goes on holding the task
+> it completed, and the result with it, until it runs other work. The gate now
+> keeps only those counts and has every pool thread run something else before it
+> reads. A clean 96 GiB run then leaves 12.2 MiB and passes, with a live set of
+> 91.5; 95.6, 95.9 MiB and 147 MB over idle.
+>
+> What is left live still grows with the run, 2.3 MiB after 4 GiB to 12.2 after
+> 96, and what holds it is not established. A dump finds no root SOS can name
+> for what remains: chains of reference and content-identifier arrays of the
+> sizes a file's in-memory chunk grows through, and the discarding store's
+> buffers. Limiting the shared array pool to one array a partition moved it only
+> from 4.5 MiB to 4.1. The live set does not grow while the archive runs. A
+> planted leak of one segment in 512 still fails the gate three ways over 64
+> GiB: the live set grows from 173.1 to 222.1 MiB, 133.8 MiB is left live, and
+> 272 MB is added over idle.
 
 The claim this proves is the *shape* of NFR-PERF-001: tripling the input
 moved the peak live set by ~14 MiB (sampling noise and GC timing), not by
