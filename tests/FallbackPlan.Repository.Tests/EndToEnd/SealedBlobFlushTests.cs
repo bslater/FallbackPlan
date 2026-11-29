@@ -16,6 +16,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// goes on to the next while the blob waits for an upload worker with its
 /// spool checkpoint still beside it, so a crash then leaves state a resume may
 /// take and nothing uploaded; and no blob is put while its checkpoint remains.
+/// A session whose uploads died with blobs still queued lets each of them go
+/// as it ends, so nothing it sealed is held open against the session after it.
 /// </summary>
 [TestClass]
 public sealed class SealedBlobFlushTests : ArchiveTestHarness
@@ -102,8 +104,45 @@ public sealed class SealedBlobFlushTests : ArchiveTestHarness
         Assert.IsEmpty(store.PutWithCheckpoint, "blobs put while their checkpoint was still beside them");
     }
 
-    /// <summary>Holds the first data blob's put until the test lets it through; everything else passes.</summary>
-    private sealed class HeldUploadStore(IObjectStore inner) : IObjectStore
+    [TestMethod]
+    public async Task ASessionWhoseUploadsDied_WithBlobsStillQueued_HoldsNothingOpenOnceItEnds()
+    {
+        using var keys = CreateKeys();
+        var store = new HeldUploadStore(new DiscardingObjectStore(), failFirst: true);
+        var archiver = CreateArchiver(OneUploader, keys, store);
+        var content = Content();
+
+        var session = archiver.OpenSession();
+        await using (session)
+        {
+            using var source = new MemoryStream(content, writable: false);
+            var archive = session.ArchiveFileAsync(source, priorVersion: null, CancellationToken.None).AsTask();
+
+            // Blobs queue behind the held put, and then the put fails: the one
+            // worker dies with them still in the queue.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await store.WaitForHeldAsync(timeout.Token);
+            while (Checkpoints() < 2 && !archive.IsCompleted)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            store.Release();
+            await Assert.ThrowsExactlyAsync<IOException>(() => archive);
+        }
+
+        // Whatever is left in the spool is the next session's to resume or
+        // sweep, and none of it is held open.
+        foreach (var file in Directory.GetFiles(SpoolDirectory))
+        {
+            using var exclusive = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        }
+
+        Assert.IsLessThanOrEqualTo(1, Checkpoints(), "only the abandoned writer's checkpoint, for the next session to resume");
+    }
+
+    /// <summary>Holds the first data blob's put until the test lets it through, then passes it or fails it; everything else passes.</summary>
+    private sealed class HeldUploadStore(IObjectStore inner, bool failFirst = false) : IObjectStore
     {
         private readonly TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -125,6 +164,10 @@ public sealed class SealedBlobFlushTests : ArchiveTestHarness
             {
                 _held.TrySetResult();
                 await _release.Task.WaitAsync(cancellationToken);
+                if (failFirst)
+                {
+                    throw new IOException("the store went away");
+                }
             }
 
             return await inner.PutAsync(key, openContent, conditions, cancellationToken);
