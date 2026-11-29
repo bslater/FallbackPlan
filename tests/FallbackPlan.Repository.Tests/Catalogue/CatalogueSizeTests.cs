@@ -177,6 +177,27 @@ public sealed class CatalogueSizeTests
     }
 
     [TestMethod]
+    public void ASnapshotThatChangesNothing_StillNamesEveryFolderItHolds_InItsStructure()
+    {
+        // A snapshot's structure names the records it is made of besides its
+        // files, every tree it holds among them, so that damage to a tree is
+        // traced to each snapshot holding it. A folder a snapshot left alone
+        // is the tree an earlier one recorded, and its entries are kept once
+        // (ADR-0151), but each snapshot names its tree again. Pinned here, so
+        // that the cost of a kept snapshot is measured with it: ten snapshots
+        // that change nothing, against one, over the seeding's thirty folders
+        // and the five above them.
+        const int Folders = (Versions / 100) + 5;
+        const int Unchanged = 10;
+        var (one, _) = CatalogueSeeding.MeasureSnapshotBytes(Versions, snapshots: 1, changedPerSnapshot: 0);
+        var (eleven, _) = CatalogueSeeding.MeasureSnapshotBytes(Versions, snapshots: 1 + Unchanged, changedPerSnapshot: 0);
+
+        var perFolder = (eleven - one) / (double)(Unchanged * Folders);
+        Assert.IsGreaterThan(30, perFolder, $"{perFolder:F1} B per folder per unchanged snapshot");
+        Assert.IsLessThan(110, perFolder, $"{perFolder:F1} B per folder per unchanged snapshot");
+    }
+
+    [TestMethod]
     public void ASnapshotPaysForTheFoldersItChanged_EachWhole_AndThoseAboveThem()
     {
         // One file changes. The snapshot pays for its version, for its
