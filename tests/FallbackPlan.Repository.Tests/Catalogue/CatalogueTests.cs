@@ -35,7 +35,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// row or not at all, which is what lets a format-3 metadata record be read
 /// without its blob's envelope (NFR-PERF-009, ADR-0167). A snapshot's
 /// closure names the blob of every part a restore of it reads, each at its
-/// live winning location (FR-DEST-004, ADR-0198 Amendment 2).
+/// live winning location (FR-DEST-004, ADR-0198 Amendment 2). A version's
+/// contents are kept under the version, so each read of them by version
+/// takes only that version's rows, and a version rewritten from another
+/// needs what that one needs (NFR-PERF-011, ADR-0205).
 /// </summary>
 [TestClass]
 public sealed class CatalogueTests : IDisposable
@@ -550,6 +553,63 @@ public sealed class CatalogueTests : IDisposable
 
     /// <summary>How many chain continuations the catalogue keeps, read beside the connection under test.</summary>
     private long Continuations() => Rows("tree_continuations");
+
+    /// <summary>What a query answers beside the connection under test, its first column a row, a blob as hex.</summary>
+    private List<string> Column(string query)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = CataloguePath, Pooling = false }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = query;
+        var values = new List<string>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            values.Add(reader.GetValue(0) is byte[] bytes ? Convert.ToHexStringLower(bytes) : reader.GetString(0));
+        }
+
+        return values;
+    }
+
+    private static string Hex(ObjectId objectId) => Convert.ToHexStringLower(objectId.ToArray());
+
+    [TestMethod]
+    public void AVersionsContents_AreKeptUnderTheVersion()
+    {
+        // Every read of a version's contents but a damage trace's asks by the
+        // version: the copy for a version rewritten from another, as a rename
+        // is, a snapshot's closure, its content, and what a destination still
+        // lacks of it. Keyed by the content first, each read the whole table
+        // to answer for one version, and the copy for one renamed file grew
+        // with the catalogue (ADR-0205).
+        using (Open())
+        {
+        }
+
+        CollectionAssert.AreEqual(
+            new[] { "version_id", "object_id" },
+            Column("SELECT name FROM pragma_index_info((SELECT name FROM pragma_index_list('version_contents') WHERE origin = 'pk')) ORDER BY seqno;"),
+            "the key leads with the version");
+        Assert.IsEmpty(
+            Column("SELECT name FROM pragma_index_list('version_contents') WHERE origin <> 'pk';"),
+            "and no index states it a second time by content");
+    }
+
+    [TestMethod]
+    public void AVersionRewrittenFromAnother_NeedsWhatThatOneNeeds_AndNothingElse()
+    {
+        using var catalogue = Open();
+        catalogue.RecordVersionContents(Object(0x11), [Object(0x01), Object(0x02)]);
+        catalogue.RecordVersionContents(Object(0x12), [Object(0x03)]);
+
+        catalogue.RecordVersionContentsOf(Object(0x13), Object(0x11));
+
+        CollectionAssert.AreEquivalent(
+            new[] { Hex(Object(0x01)), Hex(Object(0x02)) },
+            Column($"SELECT object_id FROM version_contents WHERE version_id = x'{Hex(Object(0x13))}';"));
+        Assert.AreEqual(5L, Rows("version_contents"), "the source's own rows are kept");
+    }
 
     private long Rows(string table)
     {
