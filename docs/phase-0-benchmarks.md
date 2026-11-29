@@ -535,6 +535,13 @@ it turns out to be the main term.
 > The budget is missed by 2.2×, and scale M is ~8.7 GB. What is over it is
 > a segment's location, about 63 B, and its 47 B in the contents.
 
+> **2026-11: what is left is a decision.** A version's row and the folder
+> entry that reaches it cost 263 B, so six locations would have to cost
+> under 23 B each, less than a location's 32-byte key. The budget cannot be
+> met while the catalogue keeps a location for each object at this shape.
+> [Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference)
+> sets out the choice and models each option.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by

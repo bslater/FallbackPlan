@@ -332,6 +332,44 @@ Three directions were put to the maintainer:
 
 ---
 
+## Q26 — What the catalogue keeps for each segment reference
+
+**Owner:** maintainer · **Blocks:** NFR-PERF-011 · **Related:** [Q5](#q5--segmentation-default), [Q7](#q7--performance-targets)
+
+NFR-PERF-011 asks the catalogue for 400 B a file version at scale M, whose shape is five segment references a version. Measured at 100 000 versions once a version's contents are kept in blocks ([ADR-0206](adr/0206-a-versions-contents-are-kept-in-blocks.md)), it costs 873 B a version, 2.2 times the budget ([phase-0 §5](phase-0-benchmarks.md#5-catalogue-size-per-file-version-nfr-perf-011)):
+
+| Plane | B/version |
+|---|---:|
+| `file_versions` and its identity index | 151 |
+| `folder_entries` | 112 |
+| `object_locations`, six locations a version | 377 |
+| `version_contents`, five contents a version in one block | 235 |
+
+**The budget cannot be met while the catalogue keeps a location for each object, at scale M's shape.** A version's own row and the one folder entry that reaches it cost 263 B between them. That leaves 137 B for six locations, under 23 B each, and a location's key alone is its object's 32-byte identifier. Every reduction measured so far has removed something stated twice ([ADR-0203](adr/0203-the-catalogue-keeps-no-index-of-locations-by-blob.md), [ADR-0204](adr/0204-a-snapshots-structure-names-only-its-own-records.md), [ADR-0206](adr/0206-a-versions-contents-are-kept-in-blocks.md)). What is left states each segment's identifier twice: once in its location and once in its version's contents.
+
+Modelled in SQLite with the catalogue's own definitions at 100 000 versions, where the model puts today's two planes at 605 B/version against the 612 measured, each option below costs the two planes:
+
+| | Locations and contents | The catalogue, about |
+|---|---:|---:|
+| Today | 605 | 873 |
+| (b) Contents state 8 bytes of each identifier | 461 | 730 |
+| (c) Objects numbered, numbers everywhere | 518 | 785 |
+| (d) Half the references, as 2 MiB segments would give | 404 | 670 |
+
+None meets the budget alone, and only (a) is free of a cost elsewhere.
+
+**(a) Revise the target**, under Q7's rule that a revision is recorded and not quietly made. About 900 B a version is what this schema costs, about 9 GB at scale M and 90 GB at scale L, against the 4 and 40 GB the requirement's sentence works out to. Nothing else changes.
+
+**(b) Contents state a prefix of each identifier.** A version's contents keep 8 bytes of each content's identifier, and every read takes the whole one from its location. Two contents of the catalogue sharing a prefix is about one chance in 2^64 for each pair a read compares. Each read can be written to err the safe way when they do: a damage trace names a version that is not damaged, a closure copies a blob it did not need, and a destination is counted as lacking a file it holds unless every object of the prefix is held there. The catalogue is a cache, so it costs no format change, but it gives up an exact answer.
+
+**(c) Number the objects.** One table names each object's identifier once and gives it a number, and the locations and the contents use the number. It is exact, but the table restates every identifier with a number, which costs most of what the numbers save.
+
+**(d) Fewer references a version.** Larger segments halve the references and both planes with them, but it is Q5's corpus decision, it moves deduplication and the restore unit, and the figure above is scale M's shape with fewer references, not a measured corpus.
+
+Without a choice, NFR-PERF-011 stays retained and not met, and the measurements keep recording what the catalogue costs.
+
+---
+
 ## Closed
 
 | Question | Resolution |
