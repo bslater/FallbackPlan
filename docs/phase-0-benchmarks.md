@@ -481,6 +481,35 @@ it turns out to be the main term.
 > a byte or two a version. What it still costs is the folders it changed,
 > restated whole.
 
+> **Measured 2026-11: each version's contents.** For each version it
+> creates, publication records the content objects the version needs, its
+> segments and its alternate streams' content, so that damage to one is
+> traced to the version (FR-VER-005): a `version_contents` row for each
+> segment reference, keyed by the segment and the version. The measurement never
+> seeded the table, and now seeds what publication records of each version.
+> At 100 000 versions:
+>
+> | Planes held | Before | With each version's contents |
+> |---|---:|---:|
+> | `file_versions` and its identity index | 151 | 151 |
+> | `folder_entries` | 112 | 112 |
+> | `object_locations` | 377 | 377 |
+> | `version_contents` | — | 397 |
+> | **all four, at scale M's shape** | **638** | **1 034** |
+> | **the floor — no segments at all** | **322** | **322** |
+>
+> | Files changed per snapshot | Before | With each version's contents |
+> |---|---:|---:|
+> | 100% | 636 | 1 031 |
+> | 10% | 644 | 1 039 |
+> | 1% | 729 | 1 124 |
+>
+> A segment reference costs 79 B in `version_contents`, a 64-byte key and
+> the B-tree's own overhead on random keys, beside its 63 B location, so
+> the plane is the largest. The budget is missed by 2.6×, and scale M is
+> ~10 GB. What is over it is the segment references, at about 142 B each
+> across the two planes.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by

@@ -44,6 +44,15 @@ namespace FallbackPlan.Repository.Tests.Catalogue;
 /// about 82 B a folder, until it named only its own records (ADR-0204), and
 /// <c>ASnapshotThatChangesNothing_CostsItsFoldersNothing</c> pins that.
 /// </para>
+/// <para>
+/// For each version it creates, publication also records the content
+/// objects the version needs, its segments and its alternate streams'
+/// content, so that damage to one is traced to the version (FR-VER-005): a
+/// <c>version_contents</c> row for each segment reference, 79 B each and
+/// 397 of the 1 034 a version costs at 100 000 versions. The seeding held
+/// none of them until it seeded what publication records of each version,
+/// so the figures before it leave that plane out.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class CatalogueSizeTests
@@ -63,24 +72,26 @@ public sealed class CatalogueSizeTests
     {
         var perVersion = CatalogueSeeding.MeasureBytes(Versions) / (double)Versions;
 
-        // Measured 664 B/version here, and 638 at 100 000 versions, since a
-        // location is kept under its own key alone (ADR-0203); 945 and 928
-        // before, and 2 520 and 2 477 before the catalogue's schema was first
-        // measured against its budget (ADR-0144 to ADR-0147). This is the
-        // headline figure rather
-        // than the regression guard: a whole added column moves it by only
-        // about 5%, which is inside any band a different page size or fill
-        // factor could also move it by. What guards the schema is the
-        // per-plane case below, where the same change shows up five times as
-        // large.
-        Assert.IsGreaterThan(595, perVersion, $"{perVersion:F0} B/version");
-        Assert.IsLessThan(760, perVersion, $"{perVersion:F0} B/version");
+        // Measured 1 059 B/version here, and 1 034 at 100 000 versions, once
+        // the seeding held each version's contents as publication records
+        // them; 664 and 638 without them. A location kept under its own key
+        // alone (ADR-0203) took 945 and 928 to 664 and 638, and they were
+        // 2 520 and 2 477 before the catalogue's schema was first measured
+        // against its budget (ADR-0144 to ADR-0147). This is the headline
+        // figure rather than the regression guard: a whole added column
+        // moves it by only about 5%, which is inside any band a different
+        // page size or fill factor could also move it by. What guards the
+        // schema is the per-plane case below, where the same change shows up
+        // five times as large.
+        Assert.IsGreaterThan(950, perVersion, $"{perVersion:F0} B/version");
+        Assert.IsLessThan(1_200, perVersion, $"{perVersion:F0} B/version");
     }
 
     [TestMethod]
     [DataRow(CataloguePlanes.FileVersions, 165, 210, DisplayName = "file_versions and its identity index")]
     [DataRow(CataloguePlanes.TreeEntries, 125, 170, DisplayName = "folder_entries")]
     [DataRow(CataloguePlanes.Locations, 360, 460, DisplayName = "object_locations")]
+    [DataRow(CataloguePlanes.Contents, 380, 490, DisplayName = "version_contents")]
     public void EachPlaneCostsWhatItsRowsAndIndexesCost(CataloguePlanes plane, int floor, int ceiling)
     {
         // Where the bytes are, which is what makes the headline actionable
