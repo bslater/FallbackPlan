@@ -15,16 +15,28 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// is bounded, but a buffer allocated for each segment and let go is garbage
 /// the collector must reach, and the working set holds it until it does: at a
 /// segment of about a mebibyte each is a large object, which only a full
-/// collection takes back. This holds what the pipeline allocates per mebibyte
-/// of unique content, at the default policy, to a small part of the content;
+/// collection takes back. This holds what a session allocates for each
+/// mebibyte of unique content, at the default policy, past what it sets up
+/// once, to a small part of the content;
 /// and, at cdc-v1's default parameters, what it allocates for each file it
 /// archives and for each run between a sparse file's holes, to a small part of
 /// the maximum segment: a buffer of that size made for each would be 8 MiB of
 /// garbage a file, however short.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Allocation is counted process-wide, since the pipeline's stages run on
 /// threads of their own, so the class runs alone.
+/// </para>
+/// <para>
+/// What is held is the median file and the median mebibyte, not the mean. A
+/// session makes a segment buffer the first time its pipeline holds that many
+/// in flight, which turns on how its threads are scheduled, so one can be made
+/// in any file, however warm the session: at cdc-v1's defaults each is 8 MiB.
+/// The buffers are bounded by configuration, so there are only a few such
+/// files, never half of them, while a cost of each file or mebibyte is in every
+/// one.
+/// </para>
 /// </remarks>
 [DoNotParallelize] // Counts every allocation the process makes.
 [TestClass]
@@ -36,11 +48,14 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
     private const int ArchivedMebibytes = 160;
 
     /// <summary>
-    /// What archiving may allocate for each mebibyte it archives: an eighth
-    /// of it. Sealing a record into a buffer of its own allocated a mebibyte
-    /// a mebibyte; with the record buffer kept, what is left is about 60 KB.
+    /// What a session may allocate for the median mebibyte it archives, once a
+    /// first file has set it up: a thirty-second of it. Sealing a record into
+    /// a buffer of its own allocated a mebibyte a mebibyte; with the record
+    /// buffer kept, what is left is about 6 KB, the blobs' own and small
+    /// objects for each record. The bound is under what one more allocation
+    /// of 64 KiB a segment would add.
     /// </summary>
-    private const double BytesPerArchivedMebibyte = 128 * 1024;
+    private const double BytesPerArchivedMebibyte = 32 * 1024;
 
     /// <summary>Files a session archives, long enough that most carry bytes past their first segment.</summary>
     private const int Files = 32;
@@ -53,8 +68,9 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
     private const int RunBytes = 64 * 1024;
 
     /// <summary>
-    /// What archiving may allocate for each file, or each run between holes,
-    /// at cdc-v1's default parameters: an eighth of the 8 MiB maximum segment.
+    /// What archiving may allocate for the median file, or each run between
+    /// holes, at cdc-v1's default parameters: an eighth of the 8 MiB maximum
+    /// segment.
     /// </summary>
     private const double BytesPerFileOrRun = 1024 * 1024;
 
@@ -68,9 +84,12 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
     /// <summary>
     /// Unique content, made a mebibyte at a time as it is read, so the test
     /// holds none of it; streams that start at different blocks share none.
-    /// Streams read in turn may make their blocks in one buffer.
+    /// Streams read in turn may make their blocks in one buffer. Given
+    /// readings, it notes what the process has allocated as it starts each
+    /// mebibyte.
     /// </summary>
-    private sealed class UniqueContent(int mebibytes, long firstBlock = 0, byte[]? block = null) : Stream
+    private sealed class UniqueContent(int mebibytes, long firstBlock = 0, byte[]? block = null, long[]? readings = null)
+        : Stream
     {
         private readonly byte[] _block = block ?? new byte[Mebibyte];
         private long _position;
@@ -92,6 +111,11 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
 
         public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
 
+        // Answered in place: the base class's asynchronous read allocates for
+        // every call, which would be counted as the pipeline's.
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Read(buffer.Span));
+
         public override int Read(Span<byte> buffer)
         {
             if (_position >= Length)
@@ -102,6 +126,11 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
             var block = firstBlock + (_position / Mebibyte);
             if (block != _filled)
             {
+                if (readings is not null)
+                {
+                    readings[block - firstBlock] = GC.GetTotalAllocatedBytes(precise: true);
+                }
+
                 // A counter in counter mode: different everywhere, the same each run.
                 Span<byte> seed = stackalloc byte[8];
                 for (var at = 0; at < Mebibyte; at += 32)
@@ -131,6 +160,13 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
+    /// <summary>The middle of <paramref name="values"/>, which it sorts.</summary>
+    private static long Median(long[] values)
+    {
+        Array.Sort(values);
+        return values[values.Length / 2];
+    }
+
     /// <summary>A sparse file of <see cref="Runs"/> stretches of unique data, each followed by a hole of its length.</summary>
     private static (byte[] Content, SparseExtent[] Holes) SparseFile(int seed)
     {
@@ -154,26 +190,42 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
             CapturePolicy.Default, Repo, Writer, KeyGeneration.Zero, keys, new DiscardingObjectStore(),
             new MonotonicBlobCounterAllocator(1), SpoolDirectory, FormatVersions.SealedDataPlane);
 
-        // Once, so that what the pipeline sets up the first time is not counted.
-        await using (var warm = new UniqueContent(8))
+        // Through one session, set up by a first file: a session's buffers,
+        // its record buffer and its writer are made once whatever it archives,
+        // and a file archived alone pays for them, which spread over the file
+        // would read as a cost of each mebibyte.
+        var session = archiver.OpenSession();
+        await using (session)
         {
-            await archiver.ArchiveAsync(warm, CancellationToken.None);
-        }
+            var block = new byte[Mebibyte];
+            await using (var warm = new UniqueContent(8, firstBlock: 0, block))
+            {
+                await session.ArchiveFileAsync(warm, priorVersion: null, CancellationToken.None);
+            }
 
-        var before = GC.GetTotalAllocatedBytes(precise: true);
-        await using (var content = new UniqueContent(ArchivedMebibytes))
-        {
-            var archived = await archiver.ArchiveAsync(content, CancellationToken.None);
-            Assert.AreEqual((long)ArchivedMebibytes * Mebibyte, archived.LogicalLength);
-        }
+            var readings = new long[ArchivedMebibytes];
+            await using (var content = new UniqueContent(ArchivedMebibytes, firstBlock: 8, block, readings))
+            {
+                var archived = await session.ArchiveFileAsync(content, priorVersion: null, CancellationToken.None);
+                Assert.AreEqual((long)ArchivedMebibytes * Mebibyte, archived.LogicalLength);
+            }
 
-        var allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
-        var perMebibyte = allocated / (double)ArchivedMebibytes;
-        Assert.IsLessThan(
-            BytesPerArchivedMebibyte,
-            perMebibyte,
-            string.Create(CultureInfo.InvariantCulture,
-                $"archiving {ArchivedMebibytes} MiB of unique content allocated {allocated} bytes, {perMebibyte:f0} for each mebibyte"));
+            // Between the starts of each mebibyte and the next, as the
+            // pipeline reads it.
+            var perMebibyte = new long[ArchivedMebibytes - 1];
+            for (var at = 0; at < perMebibyte.Length; at++)
+            {
+                perMebibyte[at] = readings[at + 1] - readings[at];
+            }
+
+            var allocated = readings[^1] - readings[0];
+            var median = Median(perMebibyte);
+            Assert.IsLessThan(
+                BytesPerArchivedMebibyte,
+                (double)median,
+                string.Create(CultureInfo.InvariantCulture,
+                    $"archiving {ArchivedMebibytes} MiB of unique content allocated {median} bytes for the median mebibyte, {allocated} in all"));
+        }
     }
 
     [TestMethod]
@@ -195,22 +247,27 @@ public sealed class ArchiveAllocationTests : ArchiveTestHarness
 
             var segments = 0;
             var block = new byte[Mebibyte];
-            var before = GC.GetTotalAllocatedBytes(precise: true);
-            for (var file = 1; file <= Files; file++)
+            var perFile = new long[Files];
+            for (var file = 0; file < Files; file++)
             {
-                await using var content = new UniqueContent(FileMebibytes, firstBlock: file * FileMebibytes, block);
-                var archived = await session.ArchiveFileAsync(content, priorVersion: null, CancellationToken.None);
-                segments += archived.SegmentReferences.Count;
+                var before = GC.GetTotalAllocatedBytes(precise: true);
+                await using (var content = new UniqueContent(FileMebibytes, firstBlock: (file + 1) * FileMebibytes, block))
+                {
+                    var archived = await session.ArchiveFileAsync(content, priorVersion: null, CancellationToken.None);
+                    segments += archived.SegmentReferences.Count;
+                }
+
+                perFile[file] = GC.GetTotalAllocatedBytes(precise: true) - before;
             }
 
-            var allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
             Assert.IsGreaterThan(Files, segments, "the files are cut");
-            var perFile = allocated / (double)Files;
+            var allocated = perFile.Sum();
+            var median = Median(perFile);
             Assert.IsLessThan(
                 BytesPerFileOrRun,
-                perFile,
+                (double)median,
                 string.Create(CultureInfo.InvariantCulture,
-                    $"archiving {Files} files of {FileMebibytes} MiB at cdc-v1 allocated {allocated} bytes, {perFile:f0} for each file"));
+                    $"archiving {Files} files of {FileMebibytes} MiB at cdc-v1 allocated {median} bytes for the median file, {allocated} in all"));
         }
     }
 
