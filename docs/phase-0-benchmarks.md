@@ -510,6 +510,13 @@ it turns out to be the main term.
 > ~10 GB. What is over it is the segment references, at about 142 B each
 > across the two planes.
 
+> **Re-measured 2026-11 ([ADR-0205](adr/0205-a-versions-contents-are-kept-under-the-version.md)).** A version's contents
+> are keyed by the version, then the content, as every read of them but a
+> damage trace's asks. At 100 000 versions the plane costs 406 B/version
+> where it cost 397, the same rows in another order, and the catalogue
+> **1 043**. A tenth of the files changing per snapshot costs 1 048, and a
+> hundredth 1 133.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by
