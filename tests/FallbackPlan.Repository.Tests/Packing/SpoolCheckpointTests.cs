@@ -30,6 +30,11 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// is: a crash before then leaves resumable state that nothing has uploaded,
 /// and only bytes already on disk are ever opened for a put.
 /// </para>
+/// <para>
+/// A checkpoint whose spool's envelope never reached the disk restarts the
+/// blob, whether the spool is gone, empty or never filled in, so a writer need
+/// force nothing to disk as it opens.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class SpoolCheckpointTests : IDisposable
@@ -320,6 +325,43 @@ public sealed class SpoolCheckpointTests : IDisposable
 
         Assert.IsInstanceOfType<ResumeResult.MustRestart>(result, out var restart);
         Assert.AreEqual("key_generation_changed", restart.Reason);
+    }
+
+    /// <summary>
+    /// What a power loss can leave of a spool whose writer forced nothing to
+    /// disk as it opened: the checkpoint written, and the envelope before it
+    /// gone, empty, or never filled in.
+    /// </summary>
+    [TestMethod]
+    [DataRow("spool_missing")]
+    [DataRow("spool_shorter_than_envelope")]
+    [DataRow("envelope_unreadable")]
+    public async Task SpoolResume_ACheckpointWhoseEnvelopeNeverReachedTheDisk_RestartsTheBlob(string expectedReason)
+    {
+        var directory = SpoolDirectory("envelope-" + expectedReason);
+        var writer = CreateWriter(directory, Pinned);
+        await AppendAsync(writer, 9);
+        await writer.AbandonAsync();
+
+        var spoolPath = Directory.GetFiles(directory, "*.spool").Single();
+        switch (expectedReason)
+        {
+            case "spool_missing":
+                File.Delete(spoolPath);
+                break;
+            case "spool_shorter_than_envelope":
+                await File.WriteAllBytesAsync(spoolPath, []);
+                break;
+            default:
+                await File.WriteAllBytesAsync(spoolPath, new byte[BlobEnvelope.MaxLength + 4096]);
+                break;
+        }
+
+        var result = Resume(directory, Pinned);
+
+        Assert.IsInstanceOfType<ResumeResult.MustRestart>(result, out var restart);
+        Assert.AreEqual(expectedReason, restart.Reason);
+        Assert.IsEmpty(Directory.GetFiles(directory), "nothing of the blob is left to resume");
     }
 
     [TestMethod]
