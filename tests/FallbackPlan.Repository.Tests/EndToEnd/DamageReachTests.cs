@@ -89,26 +89,31 @@ public sealed class DamageReachTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task EveryBlobACaptureWrote_IsTraced_ToTheSnapshotThatNeedsIt()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task EveryBlobACaptureWrote_IsTraced_ToTheSnapshotThatNeedsIt(bool chained)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         using var catalogue = OpenCatalogue();
-        await Orchestrator(store, keys, credential, catalogue).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+        await Publish(store, keys, credential, catalogue, chained);
 
         AssertEveryBlobTraced(catalogue, keys, First);
+        AssertStructureNamesOnlyItsOwnRecords("catalogue", First);
     }
 
     [TestMethod]
-    public async Task ACatalogueRebuiltFromTheRepository_TracesEveryBlobAsTheCaptureDid()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ACatalogueRebuiltFromTheRepository_TracesEveryBlobAsTheCaptureDid(bool chained)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         using (var live = OpenCatalogue("live"))
         {
-            await Orchestrator(store, keys, credential, live).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+            await Publish(store, keys, credential, live, chained);
         }
 
         using var rebuilt = OpenCatalogue("rebuilt");
@@ -119,17 +124,20 @@ public sealed class DamageReachTests : ArchiveTestHarness
         await CatalogueProjector.ProjectAsync(rebuilt, reader, store, Repo, keys, credential, CancellationToken.None);
 
         AssertEveryBlobTraced(rebuilt, keys, First);
+        AssertStructureNamesOnlyItsOwnRecords("rebuilt", First);
     }
 
     [TestMethod]
-    public async Task ACatalogueRebuiltForensicallyFromBlobsAlone_TracesEveryBlobAsTheCaptureDid()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ACatalogueRebuiltForensicallyFromBlobsAlone_TracesEveryBlobAsTheCaptureDid(bool chained)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         using (var live = OpenCatalogue("live"))
         {
-            await Orchestrator(store, keys, credential, live).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+            await Publish(store, keys, credential, live, chained);
         }
 
         using var rebuilder = new ForensicRebuilder(store, Repo, credential);
@@ -138,6 +146,7 @@ public sealed class DamageReachTests : ArchiveTestHarness
         Assert.IsTrue(report.TargetSatisfied);
 
         AssertEveryBlobTraced(rebuilt, keys, First);
+        AssertStructureNamesOnlyItsOwnRecords("forensic", First);
     }
 
     [TestMethod]
@@ -263,6 +272,42 @@ public sealed class DamageReachTests : ArchiveTestHarness
     /// Every blob in the store is traced — nothing in it is an object the
     /// catalogue cannot place — and between them the blobs reach the snapshot.
     /// </summary>
+    /// <summary>
+    /// Publishes <see cref="RichSource"/> as <see cref="First"/>, its folders'
+    /// trees written as chains of two entries a shard where
+    /// <paramref name="chained"/>, so that each chain's continuations are
+    /// written and have to be traced through its head (ADR-0204).
+    /// </summary>
+    private async Task Publish(
+        IObjectStore store, RepositoryKeySet keys, RepositoryWriteCredential credential, CatalogueDb catalogue, bool chained)
+    {
+        if (chained)
+        {
+            PublicationOrchestrator.TreeShardBudget = 256;
+        }
+
+        await Orchestrator(store, keys, credential, catalogue).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+    }
+
+    /// <summary>
+    /// A snapshot's structure names its own record and its policy, and no
+    /// tree: its trees are reached from its root (ADR-0204).
+    /// </summary>
+    private void AssertStructureNamesOnlyItsOwnRecords(string catalogueName, byte[] snapshotId)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(SpoolDirectory, catalogueName + ".db"),
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot;";
+        command.Parameters.AddWithValue("$snapshot", snapshotId);
+        Assert.AreEqual(2L, (long)command.ExecuteScalar()!, "its record and its policy");
+    }
+
     private void AssertEveryBlobTraced(CatalogueDb catalogue, RepositoryKeySet keys, byte[] snapshotId)
     {
         var all = BlobKeys();

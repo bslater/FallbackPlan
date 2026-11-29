@@ -105,7 +105,7 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task ASnapshotOfMoreFoldersThanAChunk_RecordsEveryTreeAndItsErrorManifestAsWhatItIsMadeOf_AndEveryAccessTime()
+    public async Task ASnapshotOfMoreFoldersThanAChunk_RecordsItsOwnRecordsAsWhatItIsMadeOf_AndEveryAccessTime()
     {
         // A file in each of more folders than a chunk holds, in folders of a
         // hundred, each folder stating when it was last read.
@@ -179,9 +179,8 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
         }
 
         // What the snapshot is made of: its own record, its policy and its
-        // error manifest, and a tree for each folder, its leaves, their
-        // parents and the root, none of them so large it is a chain of more
-        // than one.
+        // error manifest, and no tree, however many folders it holds. Its
+        // trees are reached from its root (ADR-0204).
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
             new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = cataloguePath, Pooling = false }.ToString());
@@ -189,7 +188,7 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
         using var count = connection.CreateCommand();
         count.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot;";
         count.Parameters.AddWithValue("$snapshot", snapshotId);
-        Assert.AreEqual(3L + Trees + parents.Count + 1, (long)count.ExecuteScalar()!);
+        Assert.AreEqual(3L, (long)count.ExecuteScalar()!);
 
         count.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot AND object_id = $error;";
         count.Parameters.AddWithValue("$error", error.ToArray());
