@@ -443,6 +443,25 @@ it turns out to be the main term.
 > The budget is missed by 1.6×, and scale M is ~6.4 GB. What is over it is
 > the segment references, at about 63 B each.
 
+> **Measured 2026-11: a kept snapshot's structure.** The measurement now
+> seeds what publication records of each snapshot's structure: its manifest,
+> the set's policy, and the tree of every folder it holds, changed or not,
+> so that damage to a tree is traced to each snapshot holding it. Until now
+> it seeded none. A snapshot that changes nothing costs **81.9 B for each
+> folder it holds**, which
+> `Repository.Tests/Catalogue/CatalogueSizeTests` pins. At 100 000 versions:
+>
+> | Files changed per snapshot | Snapshots | Measured before | With the structure |
+> |---|---:|---:|---:|
+> | 100% | 10 | 636 | 636 |
+> | 10% | 91 | 643 | 649 |
+> | 1% | 901 | 727 | **791** |
+>
+> The headline, one snapshot, is 639 against 638, and the floor 323 against
+> 322. The seeding puts a hundred files in a folder, so the 901 snapshots
+> each name 105 trees. A set of smaller folders names proportionately more:
+> at ten files a folder, the structure alone would be about ten times this.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by
