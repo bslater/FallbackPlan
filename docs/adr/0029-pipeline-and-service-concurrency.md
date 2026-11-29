@@ -443,6 +443,36 @@ waits for the queue, the session ends holding none of the blobs it sealed open. 
 sealed blob's side of it. Over the memory gate's 4 GiB at cdc-v1's defaults the archive went at 161
 and 162 MiB/s, where it went at 150 and 151 ([phase-2 benchmarks, sixth run](../phase-2-benchmarks.md#sixth-run--after-a-sealed-blob-was-forced-to-disk-by-its-upload)).
 
+#### Amendment 10 (2026-11): a data blob's writer forces nothing to disk as it opens
+
+A writer that pins its configuration wrote its envelope into the spool, forced
+the spool to disk, and only then wrote the checkpoint beside it, so that a
+checkpoint stood only over an envelope on disk. The session opens its writers
+from the ordering barrier, so every blob waited there for the journal commit of
+an envelope of about a hundred bytes. Once the cdc-v1 scan took its lookups four
+bytes at a step, that was the barrier's largest item: 8.2% of the busy samples in
+a trace of the memory gate's archive.
+
+The flush protected resumability, not safety. What a power loss can leave of a
+spool whose envelope never reached the disk is a spool gone, an empty one, or one
+whose envelope was never filled in. A resume restarts the blob under a fresh
+salt in each case, which is the safe failure (specification 05 §6.2) and reuses
+no ordinal under a salt. So the writer now writes the envelope and the checkpoint
+and forces nothing.
+
+- A blob a power loss catches in its first moments restarts where it would have
+  resumed.
+- The seal's flush is untouched. The upload forces the sealed bytes to disk
+  before the checkpoint goes and before the put (Amendment 9).
+- The compactor and the manifest builder write no checkpoint, never flushed at
+  open, and are unchanged.
+
+`Repository.Tests/Packing/SpoolCheckpointTests` holds the three restarts. The
+interruption suite, which kills the process at every step of publication, still
+passes. Over the memory gate's 4 GiB at cdc-v1's defaults, alternated four times
+with the tree before, the archive went at 361 to 402 MiB/s where it went at 339
+to 353 ([phase-2 benchmarks, tenth run](../phase-2-benchmarks.md#tenth-run--after-a-blobs-writer-stopped-forcing-its-envelope-to-disk)).
+
 ### 5. Progress is emitted, not inferred
 
 The client contract needs per-job progress that nothing currently produces.
@@ -483,6 +513,10 @@ Stated as a decision because the sequence is the point:
 > Step 2's serial costs had one more: the flush that ends a data blob's seal,
 > which ran on the ordering barrier. It runs on the upload worker now, before
 > the put, in the same order.
+>
+> **Amended 2026-11 ([Amendment 10](#amendment-10-2026-11-a-data-blobs-writer-forces-nothing-to-disk-as-it-opens)).** And one at the other end: the
+> flush of the envelope as each writer opened. It is gone, since a resume
+> restarts a blob whose envelope never reached the disk.
 
 `ThroughputBenchmarks` — named in the traceability matrix for NFR-PERF-007 and
 **never written** — is step 1's deliverable, and must report throughput at
@@ -708,5 +742,6 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted (amended) | The last of the four is built: the **CPU limit** ([ADR-0200](0200-the-background-cpu-limit.md)), a share of the machine's processors held against the service's own processor time at the seams the byte limits pace, never a person; the arithmetic is proved over an injected meter and the real-machine figure stays unmeasured |
 | 2026-11 | Accepted | Implementation status: what keeps the reader on one thread is the cut, not the window, and the cdc-v1 reader rolls only from each segment's minimum ([phase-2 benchmarks, fifth run](../phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)) |
 | 2026-11 | Accepted (amended) | Amendment 9: a sealed data blob is forced to disk by its upload, before the intent and the put, rather than by the ordering barrier that sealed it; the order on disk is unchanged |
+| 2026-11 | Accepted (amended) | Amendment 10: a data blob's writer forces nothing to disk as it opens, since a resume restarts a blob whose envelope never reached the disk; the seal's flush is unchanged |
 | 2026-11 | Accepted | Implementation status: the whole-file hash is fed at the barrier, in the reader's order, rather than on the reader's thread, so it runs beside the scan; held by `Repository.Tests/EndToEnd/WholeFileHashTests` |
 | 2026-11 | Accepted | Implementation status: the cdc-v1 scan takes its push lookups four bytes at a step, every one indexed from the state before the four, and scans twice as fast; held by `Repository.Tests/Segmentation/RabinFingerprintTests` and the conformance vectors |

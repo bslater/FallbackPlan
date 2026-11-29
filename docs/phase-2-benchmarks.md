@@ -368,6 +368,24 @@ refused. The `memory-bound` job now archives 64 GiB. Here that takes 166.6 s at
 393 MiB/s and passes, and a run stays long enough to judge up to about 770 MiB/s.
 See the [phase-0 memory bound](phase-0-benchmarks.md#1-memory-bound-nfr-perf-001-shape-exit-criterion-1).
 
+## Tenth run — after a blob's writer stopped forcing its envelope to disk
+
+**2026-11-29.** After the ninth run the ordering barrier bounds the pipeline, and
+its largest item was the flush of each new blob's envelope, about a hundred bytes,
+before its checkpoint was written: 8.2% of the busy samples in a trace of the
+gate's archive. A resume restarts a blob whose envelope never reached the disk, so
+[ADR-0029 Amendment 10](adr/0029-pipeline-and-service-concurrency.md#amendment-10-2026-11-a-data-blobs-writer-forces-nothing-to-disk-as-it-opens)
+drops the flush.
+
+| Measurement | before | after |
+|---|---|---|
+| The pipeline over the memory gate's 4 GiB, cdc-v1 defaults, alternated four times | 339–353 MiB/s | 361–402 MiB/s |
+
+Both sides cut the same 3,214 segments. A trace after the change finds every
+flush on the upload workers. The barrier holds the blob writer's hashing at about
+6% of the busy samples, its Merkle accumulator at about 5%, the whole-file hash at
+about 6% and the spool's writes at about 2%.
+
 ## What this does and does not say
 
 **The concurrency rows still mean very little, and the table is left in so that
