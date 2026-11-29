@@ -330,6 +330,32 @@ public sealed class CatalogueReachTests : IDisposable
     }
 
     [TestMethod]
+    public void ReachOf_SeveralDamagedSegments_ReachTheVersionsEachIsContentOf_AndNoOther()
+    {
+        // A trace looks up what every damaged segment is content of together,
+        // in one read of every version's contents (ADR-0205): each reaches its
+        // own versions, and a segment of another blob reaches nothing.
+        using var catalogue = Open();
+        var (s1, s2, s3, s4) = (Object(0x01), Object(0x02), Object(0x03), Object(0x04));
+        var (v1, v2, v3) = (Object(0x11), Object(0x12), Object(0x13));
+        Locate(catalogue, 1, 0, (s1, Blob(0xD1)), (s2, Blob(0xD2)), (s3, Blob(0xD3)), (s4, Blob(0xD4)));
+        Version(catalogue, v1, s1);
+        Version(catalogue, v2, s2);
+        Version(catalogue, v3, s3, s4);
+        Snapshot(catalogue, SnapshotA, Object(0x21), Object(0x31));
+        CatalogueTrees.Record(
+            catalogue,
+            [("a.txt", EntryKind.File, v1), ("b.txt", EntryKind.File, v2), ("c.txt", EntryKind.File, v3)],
+            Object(0x31));
+
+        var reach = catalogue.ReachOf([Blob(0xD1), Blob(0xD4)], sampleLimit: 5);
+
+        CollectionAssert.AreEqual(new[] { "a.txt", "c.txt" }, reach.FileSample.ToList());
+        Assert.AreEqual(2, reach.Files);
+        Assert.AreEqual(0, reach.Untraced, "every damaged segment is placed");
+    }
+
+    [TestMethod]
     public void ReachOf_ADamagedContinuation_ReachesTheSnapshotsHoldingItsChainsHead()
     {
         // A folder whose tree runs past one record is reached at its head, and
