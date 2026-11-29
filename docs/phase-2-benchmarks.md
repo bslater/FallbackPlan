@@ -248,6 +248,17 @@ Both sides cut the same segments (399 and 3,214). The scan is half as fast
 again. The pipeline is a fifth faster, which says how much of cdc-v1's serial
 thread the scan was.
 
+**It holds more in flight for it.** A faster reader keeps the pipeline's
+bounded channel fuller, so a session makes more of its segment buffers before
+its pool stops growing: 9 of 8 MiB where it made 8, counted over 2 GiB. The
+memory gate's peak live set rises by one or two of them. Over 4 GiB here it
+read 65.8 and 73.8 MiB before, 81.5 and 89.8 after; the gate's own 32 GiB runs
+on this change read 85.0 MiB, where the run before it read 68.8. The working
+set moves much less, 162 to 164–166 MiB here and 171 to 167–169 on the runner,
+and what is added over idle stays at 128 to 130 MB. The buffers stay within
+the bound NFR-PERF-001 names, concurrency times the segment size times a small
+constant; the reader was too slow before to bring the pool as near it.
+
 ## What this does and does not say
 
 **The concurrency rows still mean very little, and the table is left in so that

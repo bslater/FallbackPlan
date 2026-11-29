@@ -150,6 +150,13 @@ and process working set are sampled every 250 ms.
 > | container, before | 16 GiB | 131 MiB/s | 66.5; 70.2, 66.7 MiB | 317.3 MiB | 411.0, 402.1 MiB | 5.7 MiB | 384 MB |
 > | container, after | 16 GiB | 131 MiB/s | 66.0; 66.7, 66.7 MiB | 78.6 MiB | 165.6, 164.8 MiB | 13.7 MiB | 127 MB |
 > | CI runner, after | 32 GiB | 135 MiB/s | 65.7; 66.7, 68.1 MiB | 77.4 MiB | 165.7, 166.3 MiB | 18.3 MiB | 126 MB |
+>
+> **2026-11-29: the gate's live set reads 85 MiB.** Once the cdc-v1 reader
+> stopped rolling below each segment's minimum it reads fast enough to keep the
+> pipeline's channel full, and a session makes one or two more of its 8 MiB
+> segment buffers. The gate's runs on that change read a live set of 82.8; 83.6,
+> 85.0 MiB, a raw heap of 97.7 MiB, a working set of 162.7, 165.8 MiB and 130 MB
+> over idle, at 169 MiB/s ([phase-2 benchmarks, fifth run](phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)).
 
 The claim this proves is the *shape* of NFR-PERF-001: tripling the input
 moved the peak live set by ~14 MiB (sampling noise and GC timing), not by
