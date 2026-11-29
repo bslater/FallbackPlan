@@ -101,6 +101,7 @@ public sealed class DamageReachTests : ArchiveTestHarness
 
         AssertEveryBlobTraced(catalogue, keys, First);
         AssertStructureNamesOnlyItsOwnRecords("catalogue", First);
+        Assert.AreEqual(chained, Count("catalogue", "SELECT COUNT(*) FROM tree_continuations;") > 0, "chains, and their continuations under their heads");
     }
 
     [TestMethod]
@@ -125,6 +126,7 @@ public sealed class DamageReachTests : ArchiveTestHarness
 
         AssertEveryBlobTraced(rebuilt, keys, First);
         AssertStructureNamesOnlyItsOwnRecords("rebuilt", First);
+        Assert.AreEqual(chained, Count("rebuilt", "SELECT COUNT(*) FROM tree_continuations;") > 0, "chains, and their continuations under their heads");
     }
 
     [TestMethod]
@@ -147,6 +149,7 @@ public sealed class DamageReachTests : ArchiveTestHarness
 
         AssertEveryBlobTraced(rebuilt, keys, First);
         AssertStructureNamesOnlyItsOwnRecords("forensic", First);
+        Assert.AreEqual(chained, Count("forensic", "SELECT COUNT(*) FROM tree_continuations;") > 0, "chains, and their continuations under their heads");
     }
 
     [TestMethod]
@@ -269,12 +272,8 @@ public sealed class DamageReachTests : ArchiveTestHarness
     }
 
     /// <summary>
-    /// Every blob in the store is traced — nothing in it is an object the
-    /// catalogue cannot place — and between them the blobs reach the snapshot.
-    /// </summary>
-    /// <summary>
-    /// Publishes <see cref="RichSource"/> as <see cref="First"/>, its folders'
-    /// trees written as chains of two entries a shard where
+    /// Publishes <see cref="RichSource"/> as <see cref="First"/>, each folder of
+    /// more than one entry written as a chain of one entry a shard where
     /// <paramref name="chained"/>, so that each chain's continuations are
     /// written and have to be traced through its head (ADR-0204).
     /// </summary>
@@ -283,7 +282,7 @@ public sealed class DamageReachTests : ArchiveTestHarness
     {
         if (chained)
         {
-            PublicationOrchestrator.TreeShardBudget = 256;
+            PublicationOrchestrator.TreeShardBudget = 100;
         }
 
         await Orchestrator(store, keys, credential, catalogue).PublishAsync(Job(RichSource(), First), CancellationToken.None);
@@ -293,7 +292,14 @@ public sealed class DamageReachTests : ArchiveTestHarness
     /// A snapshot's structure names its own record and its policy, and no
     /// tree: its trees are reached from its root (ADR-0204).
     /// </summary>
-    private void AssertStructureNamesOnlyItsOwnRecords(string catalogueName, byte[] snapshotId)
+    private void AssertStructureNamesOnlyItsOwnRecords(string catalogueName, byte[] snapshotId) =>
+        Assert.AreEqual(
+            2L,
+            Count(catalogueName, "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot;", snapshotId),
+            "its record and its policy");
+
+    /// <summary>A count read from a catalogue beside the connection under test.</summary>
+    private long Count(string catalogueName, string query, byte[]? snapshotId = null)
     {
         using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
             new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
@@ -303,11 +309,19 @@ public sealed class DamageReachTests : ArchiveTestHarness
             }.ToString());
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot;";
-        command.Parameters.AddWithValue("$snapshot", snapshotId);
-        Assert.AreEqual(2L, (long)command.ExecuteScalar()!, "its record and its policy");
+        command.CommandText = query;
+        if (snapshotId is not null)
+        {
+            command.Parameters.AddWithValue("$snapshot", snapshotId);
+        }
+
+        return (long)command.ExecuteScalar()!;
     }
 
+    /// <summary>
+    /// Every blob in the store is traced — nothing in it is an object the
+    /// catalogue cannot place — and between them the blobs reach the snapshot.
+    /// </summary>
     private void AssertEveryBlobTraced(CatalogueDb catalogue, RepositoryKeySet keys, byte[] snapshotId)
     {
         var all = BlobKeys();

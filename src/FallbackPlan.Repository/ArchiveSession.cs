@@ -699,13 +699,6 @@ public sealed class ArchiveSession : IAsyncDisposable
         new(chunk => Spill().AppendContentIds(chunk), ReferencesHeldPerFile);
 
     /// <summary>
-    /// The identifiers of the trees a tree snapshot's walk writes, a chunk at
-    /// a time in memory (ADR-0201 Amendment 7).
-    /// </summary>
-    internal SpooledList<ObjectId> NewTreeIds() =>
-        new(chunk => Spill().AppendTreeIds(chunk), TreesHeldPerWalk);
-
-    /// <summary>
     /// The access times the trees a tree snapshot's walk writes state, a chunk
     /// at a time in memory (ADR-0201 Amendment 7).
     /// </summary>

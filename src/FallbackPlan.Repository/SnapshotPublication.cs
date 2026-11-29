@@ -310,6 +310,19 @@ public sealed record NotFetchedFiles(
 /// </summary>
 public sealed partial class PublicationOrchestrator
 {
+    private static readonly AsyncLocal<int?> TreeShardBudgetInFlow = new();
+
+    /// <summary>
+    /// The budget each folder's tree is sharded to: the format's, unless the
+    /// flow that sets it asks for a smaller one, so that a test's folders are
+    /// written as chains without a hundred thousand entries in each.
+    /// </summary>
+    internal static int TreeShardBudget
+    {
+        get => TreeShardBudgetInFlow.Value ?? TreeChainWriter.DefaultShardBudget;
+        set => TreeShardBudgetInFlow.Value = value;
+    }
+
     /// <summary>Runs one tree publication end to end.</summary>
     public async ValueTask<PublishedTreeSnapshot> PublishAsync(SnapshotJob job, CancellationToken cancellationToken)
     {
@@ -541,7 +554,6 @@ public sealed partial class PublicationOrchestrator
                 reader, _repositoryFormatVersion, _logger, reuse, providers,
                 _catalogue is null ? null : session.CapturedFiles,
                 _catalogue is null ? null : session.CapturedFolders,
-                _catalogue is null ? null : session.NewTreeIds(),
                 _catalogue is null ? null : session.NewAccessTimes());
 
             // Steps 2–4 interleave by design: the scan streams, and each
@@ -803,10 +815,11 @@ public sealed partial class PublicationOrchestrator
             (byte)(errorId is null ? 1 : 2), signatureState: 1, capturedAt: manifest.CaptureCompletedAt,
             consistencyMethod: manifest.ConsistencyMethod, observedClockSkewMs: manifest.ObservedClockSkewMs);
 
-        // The walk's trees are read back from the session's spool as they are
-        // recorded (ADR-0201 Amendment 7), so they are never one list here.
+        // Its own records and no tree: the catalogue reaches its trees from its
+        // root, and a chain's continuations from its head (ADR-0204).
         ObjectId[] own = errorId is { } error ? [snapshotObjectId, policyId, error] : [snapshotObjectId, policyId];
-        _catalogue.RecordSnapshotStructure(job.SnapshotId.Span, own.Concat(walker.Trees));
+        _catalogue.RecordSnapshotStructure(job.SnapshotId.Span, own);
+        _catalogue.RecordTreeContinuations(walker.Continuations);
 
         // After the row that reaches them, so forgetting another snapshot
         // in between cannot let go of a folder this one holds, or of the
@@ -864,12 +877,12 @@ public sealed partial class PublicationOrchestrator
         ProviderFailures? providers = null,
         CapturedFileLog? captured = null,
         CapturedFolderLog? folders = null,
-        SpooledList<ObjectId>? trees = null,
         SpooledList<(ObjectId TreeId, ulong AccessedAt)>? accessTimes = null) : IDisposable
     {
         internal static readonly byte[] EmptyHash = SHA256.HashData([]);
 
         private readonly Stack<Frame> _frames = new();
+        private readonly List<(ObjectId Head, ObjectId Continuation)> _continuations = [];
         private readonly List<CaptureFailure> _failures = [];
         private bool _hinted;
         private FolderReuse? _treesBefore;
@@ -928,11 +941,11 @@ public sealed partial class PublicationOrchestrator
         public int LeftOnlineOnly => _leftOnlineOnly;
 
         /// <summary>
-        /// Every tree manifest this walk appended — each directory's head and
-        /// its continuations, the root's included — where there is a catalogue
-        /// to record them, read back from the session's spool.
+        /// Each continuation this walk appended, under the head of its folder's
+        /// chain (ADR-0204). A chain is written only past the shard budget, so
+        /// these are few, and held here rather than in the spool.
         /// </summary>
-        public IEnumerable<ObjectId> Trees => (IEnumerable<ObjectId>?)trees ?? [];
+        public IReadOnlyList<(ObjectId Head, ObjectId Continuation)> Continuations => _continuations;
 
         /// <summary>
         /// The access time each directory's head tree states, the root's
@@ -1167,9 +1180,17 @@ public sealed partial class PublicationOrchestrator
 
             var name = isRoot ? "/"u8.ToArray() : frame.Directory.NameBytes;
             var metadata = MetadataToState(frame, name);
+            // The chain is written backwards, its head last, so whatever came
+            // before the head is a continuation of it.
+            List<ObjectId> chain = [];
             var headId = await TreeChainWriter.WriteAsync(
                 builder, frame.Entries, name, frame.Directory.NameNormalisation, metadata,
-                cancellationToken, written: trees is null ? null : trees.Add).ConfigureAwait(false);
+                cancellationToken, TreeShardBudget, written: chain.Add).ConfigureAwait(false);
+            for (var link = 0; link < chain.Count - 1; link++)
+            {
+                _continuations.Add((headId, chain[link]));
+            }
+
             if (metadata.AccessedAt is { } accessedAt)
             {
                 accessTimes?.Add((headId, accessedAt));
@@ -1244,7 +1265,6 @@ public sealed partial class PublicationOrchestrator
             _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, headId, EntryKind.DirectoryPlaceholder));
             foreach (var (treeId, accessedAt, entries) in below)
             {
-                trees?.Add(treeId);
                 folders?.Append(treeId, entries);
                 if (accessedAt is { } time)
                 {
