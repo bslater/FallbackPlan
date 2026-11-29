@@ -38,7 +38,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// live winning location (FR-DEST-004, ADR-0198 Amendment 2). A version's
 /// contents are kept under the version, so each read of them by version
 /// takes only that version's rows, and a version rewritten from another
-/// needs what that one needs (NFR-PERF-011, ADR-0205).
+/// needs what that one needs (NFR-PERF-011, ADR-0205). They are kept in
+/// blocks, so a version states its identifier once a block rather than once
+/// a content, and a version of more contents than a block is read back whole
+/// (NFR-PERF-011, ADR-0206).
 /// </summary>
 [TestClass]
 public sealed class CatalogueTests : IDisposable
@@ -572,25 +575,25 @@ public sealed class CatalogueTests : IDisposable
         return values;
     }
 
-    private static string Hex(ObjectId objectId) => Convert.ToHexStringLower(objectId.ToArray());
-
     [TestMethod]
-    public void AVersionsContents_AreKeptUnderTheVersion()
+    public void AVersionsContents_AreKeptUnderTheVersion_InBlocks()
     {
         // Every read of a version's contents but a damage trace's asks by the
         // version: the copy for a version rewritten from another, as a rename
         // is, a snapshot's closure, its content, and what a destination still
         // lacks of it. Keyed by the content first, each read the whole table
         // to answer for one version, and the copy for one renamed file grew
-        // with the catalogue (ADR-0205).
+        // with the catalogue (ADR-0205). A row for each content stated the
+        // version's 32-byte identifier with every one; a block of them states
+        // it once (ADR-0206).
         using (Open())
         {
         }
 
         CollectionAssert.AreEqual(
-            new[] { "version_id", "object_id" },
+            new[] { "version_id", "block" },
             Column("SELECT name FROM pragma_index_info((SELECT name FROM pragma_index_list('version_contents') WHERE origin = 'pk')) ORDER BY seqno;"),
-            "the key leads with the version");
+            "the key is the version and the block");
         Assert.IsEmpty(
             Column("SELECT name FROM pragma_index_list('version_contents') WHERE origin <> 'pk';"),
             "and no index states it a second time by content");
@@ -600,15 +603,103 @@ public sealed class CatalogueTests : IDisposable
     public void AVersionRewrittenFromAnother_NeedsWhatThatOneNeeds_AndNothingElse()
     {
         using var catalogue = Open();
+        var snapshot = Snapshot(0x3B);
+        var (record, root) = (Object(0x30), Object(0x31));
+        catalogue.RecordSnapshot(
+            snapshot, new byte[16], new byte[16], record, root, publicationGeneration: 0,
+            captureStatus: 1, signatureState: 1);
+        CatalogueTrees.Record(catalogue, [("renamed.txt", EntryKind.File, Object(0x13))], root);
         catalogue.RecordVersionContents(Object(0x11), [Object(0x01), Object(0x02)]);
         catalogue.RecordVersionContents(Object(0x12), [Object(0x03)]);
+        Place(
+            catalogue, sequence: 1, generation: 0,
+            (record, Blob(0xB0)), (root, Blob(0xB1)), (Object(0x13), Blob(0xB3)),
+            (Object(0x01), Blob(0xC1)), (Object(0x02), Blob(0xC2)), (Object(0x03), Blob(0xC3)));
 
         catalogue.RecordVersionContentsOf(Object(0x13), Object(0x11));
 
-        CollectionAssert.AreEquivalent(
-            new[] { Hex(Object(0x01)), Hex(Object(0x02)) },
-            Column($"SELECT object_id FROM version_contents WHERE version_id = x'{Hex(Object(0x13))}';"));
-        Assert.AreEqual(5L, Rows("version_contents"), "the source's own rows are kept");
+        var closure = catalogue.ClosureOf(snapshot).Select(blob => blob.BlobId).ToList();
+        Assert.Contains(Blob(0xC1), closure);
+        Assert.Contains(Blob(0xC2), closure);
+        Assert.DoesNotContain(Blob(0xC3), closure, "another version's content is not this one's");
+    }
+
+    [TestMethod]
+    public void AVersionsContents_StateEachContentOnce_HoweverOftenTheyAreRecorded()
+    {
+        // A content named twice in one recording, a version recorded again,
+        // and a copy of what the version already needs each add nothing: a
+        // version states each content once, as a key of the version and the
+        // content kept it (ADR-0206).
+        using var catalogue = Open();
+        catalogue.RecordVersionContents(Object(0x11), [Object(0x01), Object(0x02), Object(0x01)]);
+        catalogue.RecordVersionContents(Object(0x11), [Object(0x02), Object(0x03)]);
+        catalogue.RecordVersionContents(Object(0x12), [Object(0x03), Object(0x04)]);
+
+        catalogue.RecordVersionContentsOf(Object(0x11), Object(0x12));
+
+        Assert.AreEqual(
+            4L,
+            Scalar($"SELECT SUM(length(contents)) / {ObjectId.Size} FROM version_contents WHERE version_id = x'{Convert.ToHexStringLower(Object(0x11).ToArray())}';"),
+            "0x01 to 0x04, each once");
+    }
+
+    [TestMethod]
+    public void FilesDeliveredThrough_AFileWhoseEveryContentWasPublished_IsHeld()
+    {
+        // Synced through the delta that published both files' content, a
+        // destination holds both: each content their versions need is found
+        // where it was published, and nothing else is asked of them.
+        using var catalogue = Open();
+        var snapshot = TwoFilesOfOneName(catalogue);
+
+        var delivered = catalogue.FilesDeliveredThrough(snapshot, Writer(0x77), syncedSequence: 3);
+
+        Assert.AreEqual(2L, delivered.Total);
+        Assert.AreEqual(2L, delivered.Held);
+    }
+
+    /// <summary>What a query of one value answers beside the connection under test.</summary>
+    private long Scalar(string query)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = CataloguePath, Pooling = false }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = query;
+        return (long)command.ExecuteScalar()!;
+    }
+
+    [TestMethod]
+    public void AVersionOfMoreContentsThanABlock_IsReadBackWhole()
+    {
+        // Forty contents, more than two blocks and part of a third: a closure
+        // and a damage trace each read every one of them back.
+        using var catalogue = Open();
+        var snapshot = Snapshot(0x3C);
+        var (record, root, version) = (Object(0x30), Object(0x31), Object(0x32));
+        catalogue.RecordSnapshot(
+            snapshot, new byte[16], new byte[16], record, root, publicationGeneration: 0,
+            captureStatus: 1, signatureState: 1);
+        CatalogueTrees.Record(catalogue, [("large.bin", EntryKind.File, version)], root);
+        var contents = Enumerable.Range(0, 40).Select(item => Object((byte)(0x40 + item))).ToList();
+        catalogue.RecordVersionContents(version, contents);
+        Place(
+            catalogue, sequence: 1, generation: 0,
+            [(record, Blob(0xB0)), (root, Blob(0xB1)), (version, Blob(0xB2)),
+             .. contents.Select((content, item) => (content, Blob((byte)(0x40 + item))))]);
+
+        var closure = catalogue.ClosureOf(snapshot).Select(blob => blob.BlobId).ToHashSet();
+        foreach (var item in Enumerable.Range(0, 40))
+        {
+            Assert.Contains(Blob((byte)(0x40 + item)), closure, $"content {item}");
+        }
+
+        foreach (var item in new[] { 0, 15, 16, 31, 32, 39 })
+        {
+            var reach = catalogue.ReachOf([Blob((byte)(0x40 + item))], sampleLimit: 5);
+            Assert.AreEqual("large.bin", Assert.ContainsSingle(reach.FileSample), $"content {item}");
+        }
     }
 
     private long Rows(string table)

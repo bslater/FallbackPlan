@@ -85,15 +85,15 @@ public sealed class CatalogueSizeTests
         // page size or fill factor could also move it by. What guards the
         // schema is the per-plane case below, where the same change shows up
         // five times as large.
-        Assert.IsGreaterThan(950, perVersion, $"{perVersion:F0} B/version");
-        Assert.IsLessThan(1_200, perVersion, $"{perVersion:F0} B/version");
+        Assert.IsGreaterThan(800, perVersion, $"{perVersion:F0} B/version");
+        Assert.IsLessThan(1_000, perVersion, $"{perVersion:F0} B/version");
     }
 
     [TestMethod]
     [DataRow(CataloguePlanes.FileVersions, 165, 210, DisplayName = "file_versions and its identity index")]
     [DataRow(CataloguePlanes.TreeEntries, 125, 170, DisplayName = "folder_entries")]
     [DataRow(CataloguePlanes.Locations, 360, 460, DisplayName = "object_locations")]
-    [DataRow(CataloguePlanes.Contents, 380, 490, DisplayName = "version_contents")]
+    [DataRow(CataloguePlanes.Contents, 190, 290, DisplayName = "version_contents")]
     public void EachPlaneCostsWhatItsRowsAndIndexesCost(CataloguePlanes plane, int floor, int ceiling)
     {
         // Where the bytes are, which is what makes the headline actionable
