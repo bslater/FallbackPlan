@@ -316,6 +316,29 @@ warm-up and 100.9, 101.0 over the judged halves. The working set is 188.6 MiB
 and 151 MB is added over idle, inside NFR-PERF-001's 256 MB. See the
 [phase-0 memory bound](phase-0-benchmarks.md#1-memory-bound-nfr-perf-001-shape-exit-criterion-1).
 
+## Eighth run — after the whole-file hash left the reader's thread
+
+**2026-11-29.** After the seventh run the cdc-v1 reader's thread is the floor.
+On it are the scan and, beside the scan, the SHA-256 of the file's whole content,
+fed as each segment was read and before it was handed on: about 7% of the busy
+samples. The ordering barrier sees every segment in the reader's order, reused
+ones included, so the hash is now fed there and the reader only scans.
+`Repository.Tests/EndToEnd/WholeFileHashTests` holds the hash to the file's bytes
+on every path a segment can take: written as a new record, reused from the prior
+version by position or by content, or reused within the run, at one upload
+worker and at eight.
+
+| Measurement | before | after |
+|---|---|---|
+| The pipeline over the memory gate's 4 GiB, cdc-v1 defaults, alternated | 268, 272 MiB/s | 293, 289 MiB/s |
+
+Both sides cut the same 3,214 segments. The gain is less than the reader's
+share promised, because the barrier is now nearly as busy as the reader. In a
+trace after the change, the barrier holds the whole-file hash at about 6% of the
+busy samples and the blob writer's own hashing and Merkle accumulator at about
+13%. It also holds the checkpoint forced to disk as each blob writer is opened,
+at about 4%.
+
 ## What this does and does not say
 
 **The concurrency rows still mean very little, and the table is left in so that

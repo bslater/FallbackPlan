@@ -654,6 +654,13 @@ per-segment SHA-256 running on the same thread as the whole-file SHA-256 — mov
 above the barrier with the rest of the concurrent stage, and the combined effect
 more than doubled throughput.
 
+> **2026-11-29.** The whole-file SHA-256 has moved since, from the reader's
+> thread to the barrier. The barrier sees every segment in the reader's order,
+> reused ones included, and holds each one's plaintext until it returns the
+> buffer. It is still one pass, in order, on one thread, but it now runs beside
+> the reader's scan, cdc-v1's serial floor, rather than after it ([phase-2
+> benchmarks, eighth run](../phase-2-benchmarks.md#eighth-run--after-the-whole-file-hash-left-the-readers-thread)).
+
 **`Concurrency = 1` is no longer strictly serial**, and this is worth being
 explicit about. The channel holds `Concurrency + 1` items, so at 1 one segment is
 hashed and compressed while the previous one is appended. The barrier is still a
@@ -698,3 +705,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted (amended) | The last of the four is built: the **CPU limit** ([ADR-0200](0200-the-background-cpu-limit.md)), a share of the machine's processors held against the service's own processor time at the seams the byte limits pace, never a person; the arithmetic is proved over an injected meter and the real-machine figure stays unmeasured |
 | 2026-11 | Accepted | Implementation status: what keeps the reader on one thread is the cut, not the window, and the cdc-v1 reader rolls only from each segment's minimum ([phase-2 benchmarks, fifth run](../phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)) |
 | 2026-11 | Accepted (amended) | Amendment 9: a sealed data blob is forced to disk by its upload, before the intent and the put, rather than by the ordering barrier that sealed it; the order on disk is unchanged |
+| 2026-11 | Accepted | Implementation status: the whole-file hash is fed at the barrier, in the reader's order, rather than on the reader's thread, so it runs beside the scan; held by `Repository.Tests/EndToEnd/WholeFileHashTests` |
