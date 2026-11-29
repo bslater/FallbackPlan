@@ -382,9 +382,12 @@ public sealed class BlobWriter : IAsyncDisposable
         writer._merkle.Append(written);
         writer.CurrentLength = envelope.EnvelopeLength;
 
+        // Nothing is forced to disk here. A checkpoint that a power loss
+        // leaves over an envelope it took back restarts the blob under a
+        // fresh salt (05 §6.2), so the only durability that matters is the
+        // seal's, which the upload forces before the checkpoint goes.
         if (pinned is not null)
         {
-            writer._spool.Flush(flushToDisk: true);
             writer.WriteCheckpoint();
         }
     }
