@@ -354,6 +354,28 @@ public sealed class BlobWriterAndReaderTests : IDisposable
         Assert.IsTrue(File.Exists(spoolPath), "abandon leaves the spool on disk for the next session's resume walk");
     }
 
+    [TestMethod]
+    public async Task ASealedBlobWhoseDurableFlushFails_KeepsItsCheckpoint_AndIsNeverOpenedForAPut()
+    {
+        // The checkpoint goes only once the sealed bytes are on disk (05 §6).
+        // Gone first, a crash could bring it back after the upload over a tail
+        // that never reached the disk, and a resume would seal different
+        // records under ordinals the uploaded blob already used.
+        Directory.CreateDirectory(SpoolDirectory);
+        var spoolPath = Path.Combine(SpoolDirectory, "blob-seal-flush-fault.spool");
+        var checkpointPath = SpoolCheckpoint.PathFor(spoolPath);
+        await File.WriteAllBytesAsync(checkpointPath, [1, 2, 3], CancellationToken.None);
+        var spool = new FlushFaultingFileStream(spoolPath);
+
+        await using var sealedBlob = new SealedBlob(
+            spoolPath, BlobId.FromWriterCounter(Writer, 43), BlobClass.Data, 43, 0, new byte[32], new byte[32], [],
+            spool, checkpointPath);
+
+        Assert.ThrowsExactly<IOException>(sealedBlob.EnsureDurable);
+        Assert.IsTrue(File.Exists(checkpointPath), "a blob whose bytes did not reach the disk is still resumable state");
+        await Assert.ThrowsExactlyAsync<IOException>(async () => await sealedBlob.OpenContentAsync(CancellationToken.None));
+    }
+
     /// <summary>
     /// A spool stream whose durable flush fails — the fault a full disk or a
     /// yanked volume injects exactly when a session is already unwinding.
