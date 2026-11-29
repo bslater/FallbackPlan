@@ -45,12 +45,13 @@ namespace FallbackPlan.Repository.Tests.Catalogue;
 /// <c>ASnapshotThatChangesNothing_CostsItsFoldersNothing</c> pins that.
 /// </para>
 /// <para>
-/// Each version publication creates also records the content objects it
-/// needs, its segments and its alternate streams' content, so that damage
-/// to one is traced to the version (FR-VER-005): a <c>version_contents</c>
-/// row for each segment reference. The seeding held none of them until it
-/// seeded what publication records of each version, so the figures before
-/// it leave that plane out.
+/// For each version it creates, publication also records the content
+/// objects the version needs, its segments and its alternate streams'
+/// content, so that damage to one is traced to the version (FR-VER-005): a
+/// <c>version_contents</c> row for each segment reference, 79 B each and
+/// 397 of the 1 034 a version costs at 100 000 versions. The seeding held
+/// none of them until it seeded what publication records of each version,
+/// so the figures before it leave that plane out.
 /// </para>
 /// </remarks>
 [TestClass]
