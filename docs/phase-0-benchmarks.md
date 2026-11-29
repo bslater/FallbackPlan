@@ -157,6 +157,18 @@ and process working set are sampled every 250 ms.
 > segment buffers. The gate's runs on that change read a live set of 82.8; 83.6,
 > 85.0 MiB, a raw heap of 97.7 MiB, a working set of 162.7, 165.8 MiB and 130 MB
 > over idle, at 169 MiB/s ([phase-2 benchmarks, fifth run](phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)).
+>
+> **2026-11-29: the gate's live set reads 101 MiB, at 287 MiB/s.** The gate's
+> input cost the reader more than its scan did, until it gave its bytes eight
+> at a time and answered each read where it was asked ([phase-2 benchmarks,
+> seventh run](phase-2-benchmarks.md#seventh-run--after-the-gates-source-stopped-costing-the-reader)). The faster reader brings the
+> pool of segment buffers nearer its bound again. Over 32 GiB in this container
+> the gate read a live set of 99.5; 100.9, 101.0 MiB, a raw heap of 127.6 MiB, a
+> working set of 186.6, 187.2 MiB, 19.2 MiB left live and 151 MB over idle, in
+> 114.2 s, and passed. A run is judged only past its first 45 s, over two halves
+> of at least 20 s. So once the pipeline reads 32 GiB faster than about 385
+> MiB/s, the run is too short to judge, and the job's input must grow before
+> the pipeline gets there.
 
 The claim this proves is the *shape* of NFR-PERF-001: tripling the input
 moved the peak live set by ~14 MiB (sampling noise and GC timing), not by
