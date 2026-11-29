@@ -1,3 +1,4 @@
+using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Repository.Tests.Catalogue;
@@ -60,23 +61,24 @@ public sealed class CatalogueSizeTests
     {
         var perVersion = CatalogueSeeding.MeasureBytes(Versions) / (double)Versions;
 
-        // Measured 965 B/version here, and 942 at 20 000 versions, since a
-        // tree entry is keyed by its folder and name (ADR-0148); 2 520 and
-        // 2 477 before the catalogue's schema was first measured against its
-        // budget (ADR-0144 to ADR-0147). This is the headline figure rather
+        // Measured 664 B/version here, and 638 at 100 000 versions, since a
+        // location is kept under its own key alone (ADR-0203); 945 and 928
+        // before, and 2 520 and 2 477 before the catalogue's schema was first
+        // measured against its budget (ADR-0144 to ADR-0147). This is the
+        // headline figure rather
         // than the regression guard: a whole added column moves it by only
         // about 5%, which is inside any band a different page size or fill
         // factor could also move it by. What guards the schema is the
         // per-plane case below, where the same change shows up five times as
         // large.
-        Assert.IsGreaterThan(850, perVersion, $"{perVersion:F0} B/version");
-        Assert.IsLessThan(1_080, perVersion, $"{perVersion:F0} B/version");
+        Assert.IsGreaterThan(595, perVersion, $"{perVersion:F0} B/version");
+        Assert.IsLessThan(760, perVersion, $"{perVersion:F0} B/version");
     }
 
     [TestMethod]
     [DataRow(CataloguePlanes.FileVersions, 165, 210, DisplayName = "file_versions and its identity index")]
     [DataRow(CataloguePlanes.TreeEntries, 125, 170, DisplayName = "folder_entries")]
-    [DataRow(CataloguePlanes.Locations, 605, 775, DisplayName = "object_locations and ix_locations_blob")]
+    [DataRow(CataloguePlanes.Locations, 360, 460, DisplayName = "object_locations")]
     public void EachPlaneCostsWhatItsRowsAndIndexesCost(CataloguePlanes plane, int floor, int ceiling)
     {
         // Where the bytes are, which is what makes the headline actionable
@@ -100,20 +102,62 @@ public sealed class CatalogueSizeTests
         // a catalogue anybody could restore from.
         var floor = CatalogueSeeding.MeasureBytes(Versions, segmentsPerVersion: 0) / (double)Versions;
 
-        Assert.IsGreaterThan(370, floor, $"{floor:F0} B/version");
-        Assert.IsLessThan(475, floor, $"{floor:F0} B/version");
+        Assert.IsGreaterThan(315, floor, $"{floor:F0} B/version");
+        Assert.IsLessThan(405, floor, $"{floor:F0} B/version");
 
         // Stated as an assertion rather than left in prose. Until ADR-0148
         // the floor alone was more than the budget, so it was the schema that
         // missed it before any segment existed. It measured 395 B/version at
-        // 20 000 versions, inside the budget, and 372 once a folder's entries
-        // were keyed by its tree (ADR-0151), and here, where the trees are
-        // less full, within a tenth of it. What a catalogue is over the
-        // budget by is its segment references.
+        // 20 000 versions, and 372 once a folder's entries were keyed by its
+        // tree (ADR-0151), but here, where the trees are less full, just over
+        // the budget. Once a location was kept under its own key alone
+        // (ADR-0203) it measured 354 here and 322 at 100 000 versions, so the
+        // floor is inside the budget at every size this measures. What a
+        // catalogue is over the budget by is its segment references.
         Assert.IsLessThan(
-            BudgetBytesPerVersion * 1.1,
+            BudgetBytesPerVersion,
             floor,
             $"the floor is {floor:F0} B/version against a {BudgetBytesPerVersion} B budget");
+    }
+
+    [TestMethod]
+    public void ALocation_IsKeptUnderItsOwnKeyAlone()
+    {
+        // A location's key leads with its object, which is how every read of
+        // one asks. An index by blob restated each location's key a second
+        // time, about 45 B of the 110 a location cost, for one question the
+        // blob's own number answers: which blobs hold anything (ADR-0203).
+        var root = Path.Combine(Path.GetTempPath(), "fbp-catalogue-indexes", Guid.NewGuid().ToString("n"));
+        var path = Path.Combine(root, "catalogue.db");
+        try
+        {
+            using (FallbackPlan.Repository.Catalogue.Catalogue.Open(
+                path, RepositoryId.FromBytes(Convert.FromHexString("0102030405060708090a0b0c0d0e0f10"))))
+            {
+            }
+
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            using var raw = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False");
+            raw.Open();
+            using var command = raw.CreateCommand();
+            command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'object_locations';";
+            using var reader = command.ExecuteReader();
+            var indexes = new List<string>();
+            while (reader.Read())
+            {
+                indexes.Add(reader.GetString(0));
+            }
+
+            Assert.IsEmpty(indexes, string.Join(", ", indexes));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
     }
 
     [TestMethod]
