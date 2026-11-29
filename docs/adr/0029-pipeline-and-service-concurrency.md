@@ -399,6 +399,44 @@ sync queued behind a held transfer lane is answered cancelled at the stop,
 with the ledger unchanged. A sync asked of a stopped queue is answered
 cancelled, not as already syncing.
 
+#### Amendment 9 (2026-11): a sealed blob is forced to disk by its upload, not by the archive loop
+
+§2 took the upload out of the archive loop; the seal before it stayed. Sealing
+a data blob ends by forcing the blob's spool to disk, and the session seals from
+its ordering barrier, so every seal stopped the one thread that appends records
+for the flush of a whole blob, 64 MiB at the local default. In a sampled trace of
+the memory gate's archive over 2 GiB that flush was a tenth of the busy samples.
+
+The flush is kept, and so is its order: the sealed bytes on disk, then the
+spool's checkpoint gone, then the put. A checkpoint gone over bytes not yet on
+disk could be brought back by a crash after the blob was uploaded, and a resume
+would then seal different records under ordinals the store's copy already used
+(specification 05 §6.1). What changes is the thread that waits for it.
+
+- `Repository.Packing/BlobWriter` seals a data blob for the session without
+  forcing it to disk, and hands the open spool and its checkpoint to the sealed
+  blob.
+- `Repository.Packing/SealedBlob` forces the bytes to disk, closes the spool and
+  deletes the checkpoint, once and under a lock, before it is first opened for a
+  put. The session's upload worker asks for that before the intent and the put.
+- A sealed blob dropped before it was made durable takes its checkpoint with its
+  spool. Nothing uploaded it, and the run that sealed it did not finish.
+- Every other seal, the compactor's and the manifest builder's, seals and
+  flushes on one thread as before.
+
+A crash leaves only what it could leave before, in a wider window. A blob
+waiting in the upload queue keeps its checkpoint, so after a crash its spool is
+resumable state that nothing uploaded, the state a crash in the middle of a
+seal always left. Several such checkpoints may be on disk at once. A session
+resumes the first, and the sessions after it take the rest.
+
+`Repository.Tests/SealedBlobFlushTests` holds the order and the thread: with the
+one upload worker's first put held, the archive goes on sealing blobs into the
+queue, each with its checkpoint, and no blob is put while its checkpoint is beside
+it. `Repository.Tests/Packing/SpoolCheckpointTests` holds the sealed blob's side
+of it. Over the memory gate's 4 GiB at cdc-v1's defaults the archive went at 161
+and 162 MiB/s, where it went at 150 and 151 ([phase-2 benchmarks, sixth run](../phase-2-benchmarks.md#sixth-run--after-a-sealed-blob-was-forced-to-disk-by-its-upload)).
+
 ### 5. Progress is emitted, not inferred
 
 The client contract needs per-job progress that nothing currently produces.
@@ -434,6 +472,11 @@ Stated as a decision because the sequence is the point:
    optimisations.
 3. **Then parallelise** under §1 and §3, against a bottleneck that has been
    measured rather than assumed.
+
+> **Amended 2026-11 ([Amendment 9](#amendment-9-2026-11-a-sealed-blob-is-forced-to-disk-by-its-upload-not-by-the-archive-loop)).**
+> Step 2's serial costs had one more: the flush that ends a data blob's seal,
+> which ran on the ordering barrier. It runs on the upload worker now, before
+> the put, in the same order.
 
 `ThroughputBenchmarks` — named in the traceability matrix for NFR-PERF-007 and
 **never written** — is step 1's deliverable, and must report throughput at
@@ -648,3 +691,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted (amended) | Amendment 8: a queued job may carry a callback for the stop alone, which the stopping queue calls in place of the cancel-before-start record and a cancel command never calls; fan-out's answers a person's sync the stop never started cancelled, a stopped queue's refusal of a sync is no longer read as one already under way, and the backup's stop branch moved into its own. `Agent/JobScheduler`, `Agent/FanOut`, `Agent/Scheduler`; `Hosts.Tests/JobSchedulerTests`, `Hosts.Tests/BackgroundWorkAtStopTests` |
 | 2026-11 | Accepted (amended) | The last of the four is built: the **CPU limit** ([ADR-0200](0200-the-background-cpu-limit.md)), a share of the machine's processors held against the service's own processor time at the seams the byte limits pace, never a person; the arithmetic is proved over an injected meter and the real-machine figure stays unmeasured |
 | 2026-11 | Accepted | Implementation status: what keeps the reader on one thread is the cut, not the window, and the cdc-v1 reader rolls only from each segment's minimum ([phase-2 benchmarks, fifth run](../phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)) |
+| 2026-11 | Accepted (amended) | Amendment 9: a sealed data blob is forced to disk by its upload, before the intent and the put, rather than by the ordering barrier that sealed it; the order on disk is unchanged |

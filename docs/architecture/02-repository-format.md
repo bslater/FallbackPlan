@@ -150,6 +150,8 @@ The asymmetry is required rather than incidental. A writer must name the blobs i
 
 Interrupted construction either **resumes** from a verified spool checkpoint or is **abandoned**, in which case the partial spool is discarded and never uploaded.
 
+A sealed blob keeps its checkpoint until its bytes are forced to disk, and only then is it uploaded. The archive session leaves that flush to the upload that will put the blob, so the loop that seals goes on to the next blob ([ADR-0029 Amendment 9](../adr/0029-pipeline-and-service-concurrency.md#amendment-9-2026-11-a-sealed-blob-is-forced-to-disk-by-its-upload-not-by-the-archive-loop)).
+
 Resume re-emits the **sealed record bytes held in the checkpoint**. It does not recompute them from plaintext: recompression is not guaranteed reproducible across codec versions, and recomputing would risk encrypting different bytes under an already-used `(key, ordinal)` pair. The checkpoint therefore stores the sealed bytes plus every parameter that could vary — blob salt, writer ID and blob counter, segmentation profile, compression codec **and version**, encryption profile — and any mismatch on resume forces a restart instead. Full reasoning in [`03-crypto.md` §3.3](03-crypto.md#33-why-resumption-is-safe).
 
 On providers without atomic rename, publication relies on creating a unique final object, followed by index-delta and snapshot publication in the order given in [`04-concurrency-and-publication.md` §5](04-concurrency-and-publication.md#5-publication-order).
