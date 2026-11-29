@@ -248,6 +248,11 @@ Both sides cut the same segments (399 and 3,214). The scan is half as fast
 again. The pipeline is a fifth faster, which says how much of cdc-v1's serial
 thread the scan was.
 
+> **2026-11-29.** Both sides of the pipeline row read the gate's input in series
+> with the reader, at 343 MiB/s, and that input cost the reader's thread more
+> than its scan did. So the comparison stands and both figures understate the
+> pipeline. See the [seventh run](#seventh-run--after-the-gates-source-stopped-costing-the-reader).
+
 **It holds more in flight for it.** A faster reader keeps the pipeline's
 bounded channel fuller, so a session makes more of its segment buffers before
 its pool stops growing: 9 of 8 MiB where it made 8, counted over 2 GiB. The
@@ -272,6 +277,44 @@ moves that flush to the upload worker, before the put, in the same order.
 
 A run with the flush left out altogether, for comparison only and never as a
 proposal, went at 170 and 171: the flush still costs the disk, now on a worker.
+
+> **2026-11-29.** These runs too read the gate's input in series with the
+> reader, so they compare and understate alike; see the [seventh run](#seventh-run--after-the-gates-source-stopped-costing-the-reader).
+
+## Seventh run — after the gate's source stopped costing the reader
+
+**2026-11-29.** The pipeline rows of the fifth and sixth runs archive the memory
+gate's input, `TestSupport/SyntheticStream`. It built each byte on its own and
+answered an asynchronous read through the thread pool, and the cdc-v1 reader
+awaits each read before it scans. Timed alone over 2 GiB in 64 KiB asks, it
+read 343 MiB/s, below the scan's 416. A sampled trace of the gate over 2 GiB
+after the sixth run put about 27% of the busy samples in it, on the reader's
+own thread. It now gives the same bytes eight at a time and answers each read
+where it is asked. Its tests hold every byte to its definition, through every
+way of asking.
+
+| Measurement | before | after |
+|---|---|---|
+| The source alone, 2 GiB in 64 KiB asks, five runs | 341–347 MiB/s | 23,315–26,334 MiB/s |
+| The pipeline over the memory gate's 4 GiB, cdc-v1 defaults | 162, 164 MiB/s | 282, 269 MiB/s |
+| The gate's own 32 GiB, cdc-v1 defaults | | 287 MiB/s, passing |
+
+Both sides cut the same 3,214 segments. No product code changed. The pipeline
+was this fast all along over a source that cost it nothing, and the figures
+before this run measured the source with it.
+
+**What the trace shows now.** The source is 1.5% of the busy samples, and the
+cdc-v1 scan is the reader's floor at about 29%. Beside it on the same thread,
+the SHA-256 of the file's whole content takes about 7%. On the ordering barrier
+are the blob writer's hashing and its Merkle accumulator, about 13%, and the
+checkpoint written and forced to disk as each blob writer is opened, about 6%. The upload workers' flush, 12%,
+and the spool's unlink after each put, 5%, are on neither thread.
+
+**It holds more in flight again**, as it did after the fifth run: a live set
+of 89.7 MiB over 4 GiB where it read 73.7, and over 32 GiB 99.5 MiB in the
+warm-up and 100.9, 101.0 over the judged halves. The working set is 188.6 MiB
+and 151 MB is added over idle, inside NFR-PERF-001's 256 MB. See the
+[phase-0 memory bound](phase-0-benchmarks.md#1-memory-bound-nfr-perf-001-shape-exit-criterion-1).
 
 ## What this does and does not say
 
