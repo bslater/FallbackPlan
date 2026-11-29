@@ -826,10 +826,14 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>Every blob some object is located in, once each — what a store key names is matched against.</summary>
+    /// <remarks>
+    /// A blob is numbered only in the command that places a location in it,
+    /// and no location is ever removed, so every blob numbered holds one.
+    /// </remarks>
     public IReadOnlyList<BlobId> LocatedBlobs()
     {
         using var command = _connection.CreateCommand();
-        command.CommandText = "SELECT n.blob_id FROM location_blobs n WHERE EXISTS (SELECT 1 FROM object_locations l WHERE l.blob_ref = n.blob_ref);";
+        command.CommandText = "SELECT blob_id FROM location_blobs;";
 
         var blobs = new List<BlobId>();
         using var reader = command.ExecuteReader();
@@ -859,7 +863,9 @@ public sealed class Catalogue : IDisposable
     /// The paths come from one walk of every snapshot's folders, since
     /// <c>folder_entries</c> keeps a folder's entries by its tree and not by
     /// version: the cost of every snapshot's listing, paid only when damage
-    /// is outstanding.
+    /// is outstanding. The objects come from one read of every location, for
+    /// the same reason and at the same time: no index keeps locations by blob
+    /// (ADR-0203).
     /// </para>
     /// </remarks>
     /// <param name="blobs">The damaged blobs.</param>
@@ -871,14 +877,11 @@ public sealed class Catalogue : IDisposable
 
         var damaged = blobs.ToHashSet();
         var reached = new HashSet<ObjectId>();
-        foreach (var blob in damaged)
+        foreach (var objectId in ObjectsLocatedIn(damaged))
         {
-            foreach (var objectId in ObjectsLocatedIn(blob))
+            if (QueryWinner(objectId, excludeDeleted: true) is { } winner && damaged.Contains(winner.BlobId))
             {
-                if (QueryWinner(objectId, excludeDeleted: true) is { } winner && damaged.Contains(winner.BlobId))
-                {
-                    reached.Add(objectId);
-                }
+                reached.Add(objectId);
             }
         }
 
@@ -923,13 +926,42 @@ public sealed class Catalogue : IDisposable
         return new DamageReach(snapshots, paths.Count, [.. paths.Take(sampleLimit)], structures.Count, untraced);
     }
 
-    private List<ObjectId> ObjectsLocatedIn(BlobId blob)
+    /// <summary>The objects located in any of <paramref name="blobs"/>, each once.</summary>
+    /// <remarks>
+    /// One read of every location, whatever the number of blobs: no index
+    /// keeps locations by blob (ADR-0203). The blobs' own numbers go into the
+    /// query as numbers, since the catalogue gives them and nothing else
+    /// does.
+    /// </remarks>
+    private List<ObjectId> ObjectsLocatedIn(IReadOnlyCollection<BlobId> blobs)
     {
-        using var command = _connection.CreateCommand();
-        command.CommandText = "SELECT DISTINCT object_id FROM located WHERE blob_id = $blob;";
-        command.Parameters.AddWithValue("$blob", blob.ToArray());
+        var numbers = new List<long>();
+        using (var numbering = _connection.CreateCommand())
+        {
+            numbering.CommandText = "SELECT blob_ref FROM location_blobs WHERE blob_id = $blob;";
+            var blobId = numbering.Parameters.Add("$blob", SqliteType.Blob);
+            foreach (var blob in blobs)
+            {
+                blobId.Value = blob.ToArray();
+                if (numbering.ExecuteScalar() is long number)
+                {
+                    numbers.Add(number);
+                }
+            }
+        }
 
         var objects = new List<ObjectId>();
+        if (numbers.Count == 0)
+        {
+            return objects;
+        }
+
+        using var command = _connection.CreateCommand();
+        command.CommandText =
+            "SELECT DISTINCT object_id FROM object_locations WHERE blob_ref IN (" +
+            string.Join(',', numbers.Select(number => number.ToString(System.Globalization.CultureInfo.InvariantCulture))) +
+            ");";
+
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {

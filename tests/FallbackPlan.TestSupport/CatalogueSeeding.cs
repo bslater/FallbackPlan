@@ -19,7 +19,7 @@ public enum CataloguePlanes
     /// <summary><c>folder_entries</c>, keyed by a folder's tree and the name, and the snapshot that reaches them.</summary>
     TreeEntries = 2,
 
-    /// <summary><c>object_locations</c>, <c>ix_locations_blob</c> and the applied-delta ledger.</summary>
+    /// <summary><c>object_locations</c> and the applied-delta ledger.</summary>
     Locations = 4,
 
     /// <summary>Every plane a captured file version puts rows into.</summary>

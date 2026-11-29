@@ -420,6 +420,29 @@ it turns out to be the main term.
 > it changed, restated whole, and the measurement seeds no
 > `snapshot_structure`, which still names every tree of every snapshot.
 
+> **Re-measured 2026-11 ([ADR-0203](adr/0203-the-catalogue-keeps-no-index-of-locations-by-blob.md)).** A location is kept
+> under its own key alone. An index by blob restated each location's key, and
+> answered only which blobs hold anything, which the blob numbers answer, and
+> what a damaged blob holds, which a damage trace now finds in one read of
+> every location. At 100 000 versions, before and after:
+>
+> | Planes held | Before | After |
+> |---|---:|---:|
+> | `file_versions` and its identity index | 151 | 151 |
+> | `folder_entries` | 112 | 112 |
+> | `object_locations` | 667 | 377 |
+> | **all three, at scale M's shape** | **928** | **638** |
+> | **the floor — no segments at all** | **372** | **322** |
+>
+> | Files changed per snapshot | Before | After |
+> |---|---:|---:|
+> | 100% | 926 | 636 |
+> | 10% | 933 | 643 |
+> | 1% | 1 017 | 727 |
+>
+> The budget is missed by 1.6×, and scale M is ~6.4 GB. What is over it is
+> the segment references, at about 63 B each.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by

@@ -279,12 +279,65 @@ public sealed class CatalogueReachTests : IDisposable
     }
 
     [TestMethod]
+    public void ReachOf_SeveralDamagedBlobs_ReachWhatEachHolds_AndNothingTheOthersHold()
+    {
+        // Each damaged blob holds a different file's only segment, and a
+        // third blob, not damaged, holds another's. The trace reaches both
+        // damaged files and leaves the third out, however it reads them.
+        using var catalogue = Open();
+        var (s1, s2, s3) = (Object(0x01), Object(0x02), Object(0x03));
+        var (v1, v2, v3) = (Object(0x11), Object(0x12), Object(0x13));
+        Locate(catalogue, 1, 0, (s1, Blob(0xD1)), (s2, Blob(0xD2)), (s3, Blob(0xD3)));
+        Version(catalogue, v1, s1);
+        Version(catalogue, v2, s2);
+        Version(catalogue, v3, s3);
+        Snapshot(catalogue, SnapshotA, Object(0x21), Object(0x31));
+        CatalogueTrees.Record(
+            catalogue,
+            [("docs/a.txt", EntryKind.File, v1), ("docs/b.txt", EntryKind.File, v2), ("docs/c.txt", EntryKind.File, v3)],
+            Object(0x31));
+
+        var reach = catalogue.ReachOf([Blob(0xD1), Blob(0xD2), Blob(0xEE)], sampleLimit: 5);
+
+        CollectionAssert.AreEqual(new[] { "docs/a.txt", "docs/b.txt" }, reach.FileSample.ToList());
+        Assert.AreEqual(2, reach.Files);
+        Assert.AreEqual(Hex(SnapshotA), Assert.ContainsSingle(reach.Snapshots));
+        Assert.AreEqual(0, reach.Untraced);
+    }
+
+    [TestMethod]
     public void LocatedBlobs_NamesEveryBlobAnyObjectIsPlacedIn_Once()
     {
         using var catalogue = Open();
         Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)), (Object(0x02), Blob(0xD1)), (Object(0x03), Blob(0xD2)));
 
         CollectionAssert.AreEquivalent(new[] { Blob(0xD1), Blob(0xD2) }, catalogue.LocatedBlobs().ToList());
+    }
+
+    [TestMethod]
+    public void LocatedBlobs_NamesABlobOnce_HoweverOftenAndByWhomItsObjectsArePlacedAgain()
+    {
+        // The same object placed in the same blob by a later delta, a second
+        // object placed there by another writer, and a blob reached only by a
+        // location ranked below another of its object's: each blob is still
+        // named once, and only blobs something is placed in are named.
+        using var catalogue = Open();
+        Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)));
+        Locate(catalogue, 2, 1, (Object(0x01), Blob(0xD1)), (Object(0x01), Blob(0xD3)));
+        catalogue.ApplyDelta(
+            DeltaId.FromBytes([.. Enumerable.Repeat((byte)0x09, 16)]),
+            new IndexDelta
+            {
+                WriterId = WriterId.FromBytes([.. Enumerable.Repeat((byte)0x55, 16)]),
+                Sequence = 1,
+                Generation = 0,
+                Entries = [new IndexEntry(Object(0x02), Blob(0xD1), 88, 100, 1, 1, IndexEntryType.Insertion)],
+            });
+
+        var located = catalogue.LocatedBlobs();
+
+        Assert.HasCount(2, located);
+        CollectionAssert.AreEquivalent(new[] { Blob(0xD1), Blob(0xD3) }, located.ToList());
     }
 
     /// <inheritdoc />
