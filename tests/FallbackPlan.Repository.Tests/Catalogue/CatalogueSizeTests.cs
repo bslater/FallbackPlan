@@ -44,6 +44,14 @@ namespace FallbackPlan.Repository.Tests.Catalogue;
 /// about 82 B a folder, until it named only its own records (ADR-0204), and
 /// <c>ASnapshotThatChangesNothing_CostsItsFoldersNothing</c> pins that.
 /// </para>
+/// <para>
+/// Each version publication creates also records the content objects it
+/// needs, its segments and its alternate streams' content, so that damage
+/// to one is traced to the version (FR-VER-005): a <c>version_contents</c>
+/// row for each segment reference. The seeding held none of them until it
+/// seeded what publication records of each version, so the figures before
+/// it leave that plane out.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class CatalogueSizeTests
@@ -73,14 +81,15 @@ public sealed class CatalogueSizeTests
         // factor could also move it by. What guards the schema is the
         // per-plane case below, where the same change shows up five times as
         // large.
-        Assert.IsGreaterThan(595, perVersion, $"{perVersion:F0} B/version");
-        Assert.IsLessThan(760, perVersion, $"{perVersion:F0} B/version");
+        Assert.IsGreaterThan(950, perVersion, $"{perVersion:F0} B/version");
+        Assert.IsLessThan(1_350, perVersion, $"{perVersion:F0} B/version");
     }
 
     [TestMethod]
     [DataRow(CataloguePlanes.FileVersions, 165, 210, DisplayName = "file_versions and its identity index")]
     [DataRow(CataloguePlanes.TreeEntries, 125, 170, DisplayName = "folder_entries")]
     [DataRow(CataloguePlanes.Locations, 360, 460, DisplayName = "object_locations")]
+    [DataRow(CataloguePlanes.Contents, 300, 650, DisplayName = "version_contents")]
     public void EachPlaneCostsWhatItsRowsAndIndexesCost(CataloguePlanes plane, int floor, int ceiling)
     {
         // Where the bytes are, which is what makes the headline actionable
