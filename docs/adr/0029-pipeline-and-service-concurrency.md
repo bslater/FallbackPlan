@@ -104,6 +104,12 @@ compress ─┘
         seal ── upload  (CONCURRENT with the above, see §2)
 ```
 
+> **Amended 2026-11 ([Amendment 11](#amendment-11-2026-11-the-barriers-three-hashes-run-beside-each-other)).** The digest step
+> keeps its order but no longer has one thread to itself. For a large record the
+> Merkle leaves and the spool write run beside the flat digest, and the
+> whole-file hash beside the append. The barrier waits for all of them before
+> the next record.
+
 Encryption sits **below** the barrier, not above it, because it consumes the
 ordinal it is nonced with. A design that encrypted concurrently would have to
 reserve ordinals first and then reorder — buying little, since compression is
@@ -473,6 +479,53 @@ passes. Over the memory gate's 4 GiB at cdc-v1's defaults, alternated four times
 with the tree before, the archive went at 361 to 402 MiB/s where it went at 339
 to 353 ([phase-2 benchmarks, tenth run](../phase-2-benchmarks.md#tenth-run--after-a-blobs-writer-stopped-forcing-its-envelope-to-disk)).
 
+#### Amendment 11 (2026-11): the barrier's three hashes run beside each other
+
+After Amendment 10 the ordering barrier still bounded the pipeline, and about
+three quarters of what it did was SHA-256 over nearly the same bytes three times,
+one pass after another:
+
+- the file's whole-file hash, over each segment's plaintext;
+- the blob's flat digest, over each sealed record;
+- the blob's Merkle leaves ([ADR-0065](0065-merkle-commitment-and-chunk-possession.md)), over the same record.
+
+Between them it waited for the record's spool write. A trace of the memory gate's
+archive put the barrier at three quarters of the wall time, with about two of
+four cores busy.
+
+None of the three needs another, and none changes what it reads. So the barrier
+now runs them beside each other, and waits for all of them before it moves on:
+
+- For a record of 256 KiB or more, the blob writer starts the spool write, hands
+  the Merkle leaves to another thread and feeds the flat digest itself. It
+  returns only once all three have finished.
+- A segment of 256 KiB or more that needs a record has its whole-file hash fed
+  on another thread beside its append, and the hash has finished before the
+  barrier returns the segment's buffers.
+- Below 256 KiB a record or segment is hashed as before, since SHA-256 over it
+  costs less than handing it to another thread. So is a reused segment, whose
+  append leaves nothing to run beside.
+
+What §1 orders stays ordered. Each hash still takes one record or segment at a
+time, in the reader's order. Each ordinal is still assigned, and each record
+encrypted and appended, by the barrier alone. The session's record buffer is
+sealed into again only once every reader of the record before has let go of it.
+
+No buffer is held that was not already held, so the bound §3's setting states is
+unchanged. The work is the same, done sooner. Where a background CPU limit is set
+([ADR-0200](0200-the-background-cpu-limit.md)), it meters the process's CPU,
+whichever thread spends it.
+
+`Repository.Tests/EndToEnd/WholeFileHashTests` holds the whole-file hash at
+fixed-v1's mebibyte and cdc-v1's defaults, new and changed, at one upload worker
+and at eight. `Repository.Tests/Packing/BlobWriterAndReaderTests` holds each
+blob's digest and root to its bytes, over records from a byte to past a leaf
+sealed through one shared buffer. Over the memory gate's 4 GiB at cdc-v1's
+defaults, alternated four times with the tree before, the archive went at 473 to
+511 MiB/s where it went at 380 to 405 ([phase-2 benchmarks, eleventh run](../phase-2-benchmarks.md#eleventh-run--after-the-barriers-three-hashes-ran-beside-each-other)).
+A trace after the change puts the barrier at about a third of the wall time and
+the reader at about two thirds, so neither is now saturated.
+
 ### 5. Progress is emitted, not inferred
 
 The client contract needs per-job progress that nothing currently produces.
@@ -697,6 +750,11 @@ more than doubled throughput.
 > buffer. It is still one pass, in order, on one thread, but it now runs beside
 > the reader's scan, cdc-v1's serial floor, rather than after it ([phase-2
 > benchmarks, eighth run](../phase-2-benchmarks.md#eighth-run--after-the-whole-file-hash-left-the-readers-thread)).
+>
+> **Amended 2026-11 ([Amendment 11](#amendment-11-2026-11-the-barriers-three-hashes-run-beside-each-other)).** It is still one
+> pass, in order, but no longer always on one thread. A segment of 256 KiB or
+> more that needs a record is hashed on another thread beside its append, and
+> the barrier waits for the hash before it returns the segment's buffers.
 
 **`Concurrency = 1` is no longer strictly serial**, and this is worth being
 explicit about. The channel holds `Concurrency + 1` items, so at 1 one segment is
@@ -745,3 +803,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted (amended) | Amendment 10: a data blob's writer forces nothing to disk as it opens, since a resume restarts a blob whose envelope never reached the disk; the seal's flush is unchanged |
 | 2026-11 | Accepted | Implementation status: the whole-file hash is fed at the barrier, in the reader's order, rather than on the reader's thread, so it runs beside the scan; held by `Repository.Tests/EndToEnd/WholeFileHashTests` |
 | 2026-11 | Accepted | Implementation status: the cdc-v1 scan takes its push lookups four bytes at a step, every one indexed from the state before the four, and scans twice as fast; held by `Repository.Tests/Segmentation/RabinFingerprintTests` and the conformance vectors |
+| 2026-11 | Accepted (amended) | Amendment 11: for a record or segment of 256 KiB or more, the barrier's three hashes and the record's spool write run beside each other, and the barrier waits for all of them before it moves on; what §1 orders stays ordered; held by `Repository.Tests/EndToEnd/WholeFileHashTests` and `Repository.Tests/Packing/BlobWriterAndReaderTests` |

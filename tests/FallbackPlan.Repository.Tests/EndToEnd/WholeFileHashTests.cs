@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.TestSupport;
 
@@ -28,7 +29,7 @@ public sealed class WholeFileHashTests : ArchiveTestHarness
     {
         var content = RandomBytes((3 * Mebibyte) + 4321, seed: 11);
 
-        var result = await ArchiveAsync(cdc, concurrency, content, prior: null, firstCounter: 1);
+        var result = await ArchiveAsync(SmallPolicy(cdc), concurrency, content, prior: null, firstCounter: 1);
 
         Assert.IsGreaterThan(8, result.SegmentReferences.Count, "the file is many segments");
         AssertHashesAs(content, result);
@@ -50,7 +51,7 @@ public sealed class WholeFileHashTests : ArchiveTestHarness
 
         RandomBytes(777, seed: 4).CopyTo(content, block.Length * 12);
 
-        var result = await ArchiveAsync(cdc, concurrency, content, prior: null, firstCounter: 1);
+        var result = await ArchiveAsync(SmallPolicy(cdc), concurrency, content, prior: null, firstCounter: 1);
 
         Assert.IsLessThan(result.SegmentReferences.Count / 2, result.RecordsWritten, "most segments are reused within the run");
         AssertHashesAs(content, result);
@@ -64,7 +65,7 @@ public sealed class WholeFileHashTests : ArchiveTestHarness
     public async Task AChangedFile_HashesAsItsBytes_ThoughMostSegmentsAreReusedFromThePriorVersion(bool cdc, int concurrency)
     {
         var original = RandomBytes((2 * Mebibyte) + 99, seed: 21);
-        var first = await ArchiveAsync(cdc, concurrency, original, prior: null, firstCounter: 1);
+        var first = await ArchiveAsync(SmallPolicy(cdc), concurrency, original, prior: null, firstCounter: 1);
 
         // fixed-v1 reuses by position, so a byte changes in place; cdc-v1
         // reuses by content, so bytes go in and shift everything after them.
@@ -79,7 +80,55 @@ public sealed class WholeFileHashTests : ArchiveTestHarness
             changed[Mebibyte + 100] ^= 0xFF;
         }
 
-        var second = await ArchiveAsync(cdc, concurrency, changed, first, firstCounter: 5_000);
+        var second = await ArchiveAsync(SmallPolicy(cdc), concurrency, changed, first, firstCounter: 5_000);
+
+        Assert.IsLessThan(second.SegmentReferences.Count / 2, second.RecordsWritten, "most segments are reused from the prior version");
+        AssertHashesAs(changed, second);
+    }
+
+    [TestMethod]
+    [DataRow(false, 1)]
+    [DataRow(false, 8)]
+    [DataRow(true, 1)]
+    [DataRow(true, 8)]
+    public async Task ANewFileOfMebibyteSegments_HashesAsItsBytes(bool cdc, int concurrency)
+    {
+        // The specification's segment sizes, which the cases above cut far
+        // below: a mebibyte at fixed-v1, cdc-v1's defaults, and a tail of a
+        // few kilobytes. A segment this large is not one the barrier hashes
+        // alone; the tail is.
+        var content = RandomBytes((13 * Mebibyte) + 4321, seed: 31);
+
+        var result = await ArchiveAsync(MebibytePolicy(cdc), concurrency, content, prior: null, firstCounter: 1);
+
+        Assert.IsGreaterThan(4, result.SegmentReferences.Count, "the file is many segments");
+        Assert.IsGreaterThan(1, result.Blobs.Count, "the file spans blobs");
+        AssertHashesAs(content, result);
+    }
+
+    [TestMethod]
+    [DataRow(false, 1)]
+    [DataRow(false, 8)]
+    [DataRow(true, 1)]
+    [DataRow(true, 8)]
+    public async Task AChangedFileOfMebibyteSegments_HashesAsItsBytes_ThoughMostAreReusedFromThePriorVersion(
+        bool cdc, int concurrency)
+    {
+        var original = RandomBytes((9 * Mebibyte) + 99, seed: 41);
+        var first = await ArchiveAsync(MebibytePolicy(cdc), concurrency, original, prior: null, firstCounter: 1);
+
+        byte[] changed;
+        if (cdc)
+        {
+            changed = [.. original.AsSpan(0, 4 * Mebibyte), .. RandomBytes(1000, seed: 42), .. original.AsSpan(4 * Mebibyte)];
+        }
+        else
+        {
+            changed = (byte[])original.Clone();
+            changed[(4 * Mebibyte) + 100] ^= 0xFF;
+        }
+
+        var second = await ArchiveAsync(MebibytePolicy(cdc), concurrency, changed, first, firstCounter: 5_000);
 
         Assert.IsLessThan(second.SegmentReferences.Count / 2, second.RecordsWritten, "most segments are reused from the prior version");
         AssertHashesAs(changed, second);
@@ -90,18 +139,35 @@ public sealed class WholeFileHashTests : ArchiveTestHarness
     [DataRow(true)]
     public async Task AnEmptyFile_HashesAsNothing(bool cdc)
     {
-        var result = await ArchiveAsync(cdc, concurrency: 4, [], prior: null, firstCounter: 1);
+        var result = await ArchiveAsync(SmallPolicy(cdc), concurrency: 4, [], prior: null, firstCounter: 1);
 
         Assert.IsEmpty(result.SegmentReferences);
         AssertHashesAs([], result);
     }
 
+    private static CapturePolicy SmallPolicy(bool cdc) => cdc ? CdcPolicy : SmallBlobPolicy;
+
+    /// <summary>
+    /// The specification's segmentation: fixed-v1 at a mebibyte, or cdc-v1 at
+    /// its defaults, in blobs small enough that a file of a few segments spans
+    /// several.
+    /// </summary>
+    private static CapturePolicy MebibytePolicy(bool cdc) => CapturePolicy.Default with
+    {
+        SegmentationProfile = cdc ? Domain.Profiles.SegmentationProfile.CdcV1 : Domain.Profiles.SegmentationProfile.FixedV1,
+        CdcParameters = cdc ? CdcParameters.Default : null,
+        BlobWriteProfile = BlobWriteProfile.LocalDefault with
+        {
+            TargetSizeBytes = 4 * Mebibyte,
+            MaximumSizeBytes = 16 * Mebibyte,
+        },
+    };
+
     private async Task<ArchiveResult> ArchiveAsync(
-        bool cdc, int concurrency, byte[] content, ArchiveResult? prior, ulong firstCounter)
+        CapturePolicy policy, int concurrency, byte[] content, ArchiveResult? prior, ulong firstCounter)
     {
         using var keys = CreateKeys();
-        var policy = (cdc ? CdcPolicy : SmallBlobPolicy) with { Concurrency = concurrency };
-        var archiver = CreateArchiver(CreateStore(), keys, policy, firstCounter);
+        var archiver = CreateArchiver(CreateStore(), keys, policy with { Concurrency = concurrency }, firstCounter);
         using var source = new MemoryStream(content, writable: false);
         return prior is null
             ? await archiver.ArchiveAsync(source, CancellationToken.None)

@@ -386,6 +386,33 @@ flush on the upload workers. The barrier holds the blob writer's hashing at abou
 6% of the busy samples, its Merkle accumulator at about 5%, the whole-file hash at
 about 6% and the spool's writes at about 2%.
 
+## Eleventh run — after the barrier's three hashes ran beside each other
+
+**2026-11-29.** After the tenth run the barrier was busy for about three quarters
+of the wall time, and about three quarters of that was SHA-256 over nearly the
+same bytes three times: the whole-file hash, then the blob's flat digest, then its
+Merkle leaves. Between them it waited for each record's spool write.
+[ADR-0029 Amendment 11](adr/0029-pipeline-and-service-concurrency.md#amendment-11-2026-11-the-barriers-three-hashes-run-beside-each-other)
+runs them beside each other for a record or segment of 256 KiB or more, and the
+barrier waits for all of them before it moves on.
+
+| Measurement | before | after |
+|---|---|---|
+| The pipeline over the memory gate's 4 GiB, cdc-v1 defaults, alternated four times | 380–405 MiB/s | 473–511 MiB/s |
+| The memory gate's own 64 GiB | | 520 MiB/s, passing in 126.1 s |
+
+Both sides cut the same 3,214 segments. Over 64 GiB the gate read:
+
+- a live set of 93.2 MiB in the warm-up and 95.7, 95.7 MiB over the judged halves;
+- 7.1 MiB left live;
+- 152 MB over idle.
+
+A trace after the change puts the barrier at about a third of the wall time and
+the reader at about two thirds, so neither is saturated. About two and a half of
+the container's four cores are busy, and the upload workers spend most of theirs
+forcing each blob to disk and unlinking it after the put. This is still container
+measurement, and says nothing of NFR-PERF-007 on the reference machine.
+
 ## What this does and does not say
 
 **The concurrency rows still mean very little, and the table is left in so that

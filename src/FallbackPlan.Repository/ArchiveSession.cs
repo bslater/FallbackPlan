@@ -577,13 +577,8 @@ public sealed class ArchiveSession : IAsyncDisposable
             {
                 if (failure is null)
                 {
-                    // The whole-file hash covers the file in order, reused
-                    // segments too, so it is fed here and nowhere else. It is
-                    // the one SHA-256 pass that stays serial, and it is the
-                    // barrier's rather than the reader's so that it runs beside
-                    // the reader's scan, cdc-v1's serial floor, not after it.
-                    wholeFile.AppendData(segment.Plaintext.AsSpan(0, segment.Length));
-                    await AppendPreparedAsync(segment, references, contentIds, cancellationToken).ConfigureAwait(false);
+                    await HashAndAppendAsync(segment, wholeFile, references, contentIds, cancellationToken)
+                        .ConfigureAwait(false);
                 }
             }
             catch (Exception exception)
@@ -603,6 +598,46 @@ public sealed class ArchiveSession : IAsyncDisposable
         if (failure is not null)
         {
             throw failure;
+        }
+    }
+
+    /// <summary>
+    /// Feeds a segment to the whole-file hash, then appends it.
+    /// </summary>
+    /// <remarks>
+    /// The whole-file hash covers the file in order, reused segments too, so it
+    /// is fed here and nowhere else. It is the barrier's rather than the
+    /// reader's so that it runs beside the reader's scan, cdc-v1's serial
+    /// floor, not after it. A segment of
+    /// <see cref="BlobWriter.HashesInParallelFrom"/> or more that needs a
+    /// record is hashed beside its append. Both only read its buffers, and the
+    /// hash has finished when this returns. So the hash takes one segment at a
+    /// time, in order, and has let go of a segment's buffers before the
+    /// barrier returns them.
+    /// </remarks>
+    private async ValueTask HashAndAppendAsync(
+        PreparedSegment segment,
+        IncrementalHash wholeFile,
+        SpooledList<SegmentReference> references,
+        SpooledList<ContentId> contentIds,
+        CancellationToken cancellationToken)
+    {
+        var plaintext = segment.Plaintext.AsMemory(0, segment.Length);
+        if (!segment.NeedsRecord || segment.Length < BlobWriter.HashesInParallelFrom)
+        {
+            wholeFile.AppendData(plaintext.Span);
+            await AppendPreparedAsync(segment, references, contentIds, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var hashed = Task.Run(() => wholeFile.AppendData(plaintext.Span), CancellationToken.None);
+        try
+        {
+            await AppendPreparedAsync(segment, references, contentIds, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await hashed.ConfigureAwait(false);
         }
     }
 

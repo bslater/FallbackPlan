@@ -8,9 +8,9 @@ namespace FallbackPlan.Repository.Packing;
 /// the working set holds until then.
 /// </summary>
 /// <remarks>
-/// One record at a time: a writer seals a record into it and writes it out
-/// before it seals the next, and a session that hands one to each writer it
-/// opens appends to one writer at a time. It grows to the longest record it
+/// One record at a time: a writer seals a record into it, and writes it out
+/// and hashes it, before it seals the next, and a session that hands one to
+/// each writer it opens appends to one writer at a time. It grows to the longest record it
 /// has held and keeps that.
 /// </remarks>
 public sealed class RecordBuffer
