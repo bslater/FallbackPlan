@@ -141,6 +141,41 @@ public sealed class SealedBlobFlushTests : ArchiveTestHarness
         Assert.IsLessThanOrEqualTo(1, Checkpoints(), "only the abandoned writer's checkpoint, for the next session to resume");
     }
 
+    [TestMethod]
+    public async Task AnArchiveCancelledWhileASealedBlobWaitsForTheQueue_HoldsNothingOpenOnceItsSessionEnds()
+    {
+        using var keys = CreateKeys();
+        var store = new HeldUploadStore(new DiscardingObjectStore());
+        var archiver = CreateArchiver(OneUploader, keys, store);
+        var content = Content();
+        using var cancel = new CancellationTokenSource();
+
+        var session = archiver.OpenSession();
+        await using (session)
+        {
+            using var source = new MemoryStream(content, writable: false);
+            var archive = session.ArchiveFileAsync(source, priorVersion: null, cancel.Token).AsTask();
+
+            // The queue fills behind the held put, and the loop waits with the
+            // next sealed blob in hand for room in it. It is cancelled there.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await store.WaitForHeldAsync(timeout.Token);
+            while (Checkpoints() < 3 && !archive.IsCompleted)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            await cancel.CancelAsync();
+            await Assert.ThrowsAsync<OperationCanceledException>(() => archive);
+            store.Release();
+        }
+
+        foreach (var file in Directory.GetFiles(SpoolDirectory))
+        {
+            using var exclusive = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        }
+    }
+
     /// <summary>Holds the first data blob's put until the test lets it through, then passes it or fails it; everything else passes.</summary>
     private sealed class HeldUploadStore(IObjectStore inner, bool failFirst = false) : IObjectStore
     {
