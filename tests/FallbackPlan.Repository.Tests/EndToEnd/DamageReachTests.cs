@@ -89,26 +89,32 @@ public sealed class DamageReachTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task EveryBlobACaptureWrote_IsTraced_ToTheSnapshotThatNeedsIt()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task EveryBlobACaptureWrote_IsTraced_ToTheSnapshotThatNeedsIt(bool chained)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         using var catalogue = OpenCatalogue();
-        await Orchestrator(store, keys, credential, catalogue).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+        await Publish(store, keys, credential, catalogue, chained);
 
         AssertEveryBlobTraced(catalogue, keys, First);
+        AssertStructureNamesOnlyItsOwnRecords("catalogue", First);
+        Assert.AreEqual(chained, Count("catalogue", "SELECT COUNT(*) FROM tree_continuations;") > 0, "chains, and their continuations under their heads");
     }
 
     [TestMethod]
-    public async Task ACatalogueRebuiltFromTheRepository_TracesEveryBlobAsTheCaptureDid()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ACatalogueRebuiltFromTheRepository_TracesEveryBlobAsTheCaptureDid(bool chained)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         using (var live = OpenCatalogue("live"))
         {
-            await Orchestrator(store, keys, credential, live).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+            await Publish(store, keys, credential, live, chained);
         }
 
         using var rebuilt = OpenCatalogue("rebuilt");
@@ -119,17 +125,21 @@ public sealed class DamageReachTests : ArchiveTestHarness
         await CatalogueProjector.ProjectAsync(rebuilt, reader, store, Repo, keys, credential, CancellationToken.None);
 
         AssertEveryBlobTraced(rebuilt, keys, First);
+        AssertStructureNamesOnlyItsOwnRecords("rebuilt", First);
+        Assert.AreEqual(chained, Count("rebuilt", "SELECT COUNT(*) FROM tree_continuations;") > 0, "chains, and their continuations under their heads");
     }
 
     [TestMethod]
-    public async Task ACatalogueRebuiltForensicallyFromBlobsAlone_TracesEveryBlobAsTheCaptureDid()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ACatalogueRebuiltForensicallyFromBlobsAlone_TracesEveryBlobAsTheCaptureDid(bool chained)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         using (var live = OpenCatalogue("live"))
         {
-            await Orchestrator(store, keys, credential, live).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+            await Publish(store, keys, credential, live, chained);
         }
 
         using var rebuilder = new ForensicRebuilder(store, Repo, credential);
@@ -138,6 +148,8 @@ public sealed class DamageReachTests : ArchiveTestHarness
         Assert.IsTrue(report.TargetSatisfied);
 
         AssertEveryBlobTraced(rebuilt, keys, First);
+        AssertStructureNamesOnlyItsOwnRecords("forensic", First);
+        Assert.AreEqual(chained, Count("forensic", "SELECT COUNT(*) FROM tree_continuations;") > 0, "chains, and their continuations under their heads");
     }
 
     [TestMethod]
@@ -257,6 +269,53 @@ public sealed class DamageReachTests : ArchiveTestHarness
         Assert.IsTrue(written.Count > 1, "a budget this small splits forty entries into a chain");
         Assert.AreEqual(head, written[^1], "the head is appended last");
         Assert.AreEqual(written.Count, written.Distinct().Count());
+    }
+
+    /// <summary>
+    /// Publishes <see cref="RichSource"/> as <see cref="First"/>, each folder of
+    /// more than one entry written as a chain of one entry a shard where
+    /// <paramref name="chained"/>, so that each chain's continuations are
+    /// written and have to be traced through its head (ADR-0204).
+    /// </summary>
+    private async Task Publish(
+        IObjectStore store, RepositoryKeySet keys, RepositoryWriteCredential credential, CatalogueDb catalogue, bool chained)
+    {
+        if (chained)
+        {
+            PublicationOrchestrator.TreeShardBudget = 100;
+        }
+
+        await Orchestrator(store, keys, credential, catalogue).PublishAsync(Job(RichSource(), First), CancellationToken.None);
+    }
+
+    /// <summary>
+    /// A snapshot's structure names its own record and its policy, and no
+    /// tree: its trees are reached from its root (ADR-0204).
+    /// </summary>
+    private void AssertStructureNamesOnlyItsOwnRecords(string catalogueName, byte[] snapshotId) =>
+        Assert.AreEqual(
+            2L,
+            Count(catalogueName, "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot;", snapshotId),
+            "its record and its policy");
+
+    /// <summary>A count read from a catalogue beside the connection under test.</summary>
+    private long Count(string catalogueName, string query, byte[]? snapshotId = null)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(SpoolDirectory, catalogueName + ".db"),
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = query;
+        if (snapshotId is not null)
+        {
+            command.Parameters.AddWithValue("$snapshot", snapshotId);
+        }
+
+        return (long)command.ExecuteScalar()!;
     }
 
     /// <summary>

@@ -112,7 +112,7 @@ public static class CatalogueSeeding
 
         if (planes.HasFlag(CataloguePlanes.TreeEntries))
         {
-            RecordSnapshot(catalogue, snapshotId, tree.Commit(), tree.Trees);
+            RecordSnapshot(catalogue, snapshotId, tree.Commit());
         }
 
         Flush(catalogue, entries, ref sequence);
@@ -162,7 +162,7 @@ public static class CatalogueSeeding
             }
 
             var snapshotId = SHA256.HashData(BitConverter.GetBytes(snapshot + 3_000_000)).AsSpan(0, 16).ToArray();
-            RecordSnapshot(catalogue, snapshotId, tree.Commit(), tree.Trees);
+            RecordSnapshot(catalogue, snapshotId, tree.Commit());
         }
 
         Flush(catalogue, entries, ref sequence);
@@ -283,15 +283,15 @@ public static class CatalogueSeeding
     /// <summary>
     /// Records a seeded snapshot's row, reaching its tree from
     /// <paramref name="rootTree"/>, and its structure as publication records
-    /// it: its manifest, the set's policy, and every tree it holds.
+    /// it: its manifest and the set's policy, and no tree (ADR-0204).
     /// </summary>
-    private static void RecordSnapshot(Catalogue catalogue, byte[] snapshotId, ObjectId rootTree, IEnumerable<ObjectId> trees)
+    private static void RecordSnapshot(Catalogue catalogue, byte[] snapshotId, ObjectId rootTree)
     {
         var manifest = ObjectFrom(BitConverter.ToInt32(snapshotId) + 4_000_000L);
         catalogue.RecordSnapshot(
             snapshotId, new byte[16], new byte[16], manifest, rootTree,
             publicationGeneration: 0, captureStatus: 1, signatureState: 1);
-        catalogue.RecordSnapshotStructure(snapshotId, [manifest, ObjectFrom(5_000_000L), .. trees]);
+        catalogue.RecordSnapshotStructure(snapshotId, [manifest, ObjectFrom(5_000_000L)]);
     }
 
     private static string PathOf(int file) =>
@@ -312,11 +312,7 @@ public static class CatalogueSeeding
 
         private readonly HashSet<string> _changed = new(StringComparer.Ordinal);
         private readonly HashSet<ObjectId> _recorded = [];
-        private readonly Dictionary<string, ObjectId> _treeOf = new(StringComparer.Ordinal);
         private ObjectId _root;
-
-        /// <summary>Every folder's tree as of the last commit, the root's included.</summary>
-        public IEnumerable<ObjectId> Trees => _treeOf.Values;
 
         /// <summary>Places a file at <paramref name="path"/>.</summary>
         public void Set(string path, ObjectId version)
@@ -339,7 +335,6 @@ public static class CatalogueSeeding
             {
                 var children = _folders[folder].Values.ToList();
                 var tree = CatalogueTrees.Derived(children);
-                _treeOf[folder] = tree;
                 if (_recorded.Add(tree))
                 {
                     catalogue.RecordFolder(tree, children);

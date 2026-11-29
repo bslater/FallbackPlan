@@ -118,7 +118,9 @@ public sealed class CatalogueProjector
 
             // What the snapshot is made of besides its files, for damage to be
             // traced back through (FR-VER-005): its manifest, its policy and
-            // error manifests, and every tree the walk meets, read or not.
+            // error manifests. Its trees are reached from its root, and each
+            // chain's continuations, which the walk meets read or not, from its
+            // head (ADR-0204).
             List<ObjectId> structure = [record.Header.ObjectId, manifest.PolicyManifest];
             if (manifest.ErrorManifest is { } errors)
             {
@@ -130,12 +132,14 @@ public sealed class CatalogueProjector
             // reaches them (ADR-0151, ADR-0153).
             List<(ObjectId TreeId, IEnumerable<Catalogue.CatalogueFolderEntry> Entries)> folders = [];
             List<(ObjectId TreeId, ulong AccessedAt)> times = [];
+            List<(ObjectId Head, ObjectId Continuation)> continuations = [];
             var (entries, versions, unseen) = await ProjectTreeAsync(
-                target, reader, folders, times, manifest.RootTree, prefix: string.Empty, structure, cancellationToken)
+                target, reader, folders, times, manifest.RootTree, prefix: string.Empty, continuations, cancellationToken)
                 .ConfigureAwait(false);
             target.RecordFolders(folders);
             target.RecordDirectoryAccessTimes(times);
             target.RecordSnapshotStructure(manifest.SnapshotId.Span, structure);
+            target.RecordTreeContinuations(continuations);
             treeEntries += entries;
             fileVersions += versions;
             missing += unseen;
@@ -151,7 +155,7 @@ public sealed class CatalogueProjector
         List<(ObjectId TreeId, ulong AccessedAt)> times,
         ObjectId treeId,
         string prefix,
-        List<ObjectId> structure,
+        List<(ObjectId Head, ObjectId Continuation)> continuations,
         CancellationToken cancellationToken)
     {
         var entries = 0;
@@ -165,7 +169,11 @@ public sealed class CatalogueProjector
         ObjectId? next = treeId;
         while (next is { } id)
         {
-            structure.Add(id);
+            if (id != treeId)
+            {
+                continuations.Add((treeId, id));
+            }
+
             var read = await reader.ReadSegmentAsync(id, cancellationToken).ConfigureAwait(false);
             if (read.Outcome != RecordReadOutcome.Ok)
             {
@@ -191,7 +199,7 @@ public sealed class CatalogueProjector
                 if (child.EntryKind == EntryKind.DirectoryPlaceholder)
                 {
                     var (childEntries, childVersions, childMissing) = await ProjectTreeAsync(
-                        target, reader, folders, times, child.ObjectId, path, structure, cancellationToken).ConfigureAwait(false);
+                        target, reader, folders, times, child.ObjectId, path, continuations, cancellationToken).ConfigureAwait(false);
                     entries += childEntries;
                     versions += childVersions;
                     missing += childMissing;

@@ -339,13 +339,15 @@ public sealed class ForensicRebuilder : IDisposable
             // row that reaches them (ADR-0151, ADR-0153).
             List<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> folders = [];
             List<(ObjectId TreeId, ulong AccessedAt)> times = [];
+            List<(ObjectId Head, ObjectId Continuation)> continuations = [];
             await WalkTreeAsync(
                 folders, times, decoded.Manifest.RootTree, prefix: string.Empty,
-                indexed, needed, findings, catalogue, structure, chain: null, cancellationToken)
+                indexed, needed, findings, catalogue, continuations, chain: null, cancellationToken)
                 .ConfigureAwait(false);
             catalogue.RecordFolders(folders);
             catalogue.RecordDirectoryAccessTimes(times);
             catalogue.RecordSnapshotStructure(decoded.Manifest.SnapshotId.Span, structure);
+            catalogue.RecordTreeContinuations(continuations);
         }
 
         return needed;
@@ -360,11 +362,10 @@ public sealed class ForensicRebuilder : IDisposable
         HashSet<ObjectId> needed,
         List<DamageFinding> findings,
         Catalogue catalogue,
-        List<ObjectId> structure,
-        List<CatalogueFolderEntry>? chain,
+        List<(ObjectId Head, ObjectId Continuation)> continuations,
+        (ObjectId Head, List<CatalogueFolderEntry> Entries)? chain,
         CancellationToken cancellationToken)
     {
-        structure.Add(treeId);
         var plaintext = await ReadMetadataRecordAsync(treeId, indexed, cancellationToken).ConfigureAwait(false);
         if (plaintext is null)
         {
@@ -382,7 +383,8 @@ public sealed class ForensicRebuilder : IDisposable
         }
 
         // A sharded folder's entries span its chain, and all are its head's.
-        var own = chain ?? [];
+        var head = chain?.Head ?? treeId;
+        var own = chain?.Entries ?? [];
         if (chain is null)
         {
             folders.Add((treeId, own));
@@ -398,7 +400,7 @@ public sealed class ForensicRebuilder : IDisposable
             // (ADR-0026 §Decision 6) — the walk descends it.
             if (entry.EntryKind == EntryKind.DirectoryPlaceholder)
             {
-                await WalkTreeAsync(folders, times, entry.ObjectId, path, indexed, needed, findings, catalogue, structure, chain: null, cancellationToken)
+                await WalkTreeAsync(folders, times, entry.ObjectId, path, indexed, needed, findings, catalogue, continuations, chain: null, cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
@@ -438,7 +440,10 @@ public sealed class ForensicRebuilder : IDisposable
 
         if (tree.Continuation is { } continuation)
         {
-            await WalkTreeAsync(folders, times, continuation, prefix, indexed, needed, findings, catalogue, structure, own, cancellationToken)
+            // Named before it is read, so a continuation that will not read is
+            // still traced to the snapshots holding its head (ADR-0204).
+            continuations.Add((head, continuation));
+            await WalkTreeAsync(folders, times, continuation, prefix, indexed, needed, findings, catalogue, continuations, (head, own), cancellationToken)
                 .ConfigureAwait(false);
         }
     }

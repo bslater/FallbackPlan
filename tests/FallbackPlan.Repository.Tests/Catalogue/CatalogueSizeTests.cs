@@ -40,10 +40,9 @@ namespace FallbackPlan.Repository.Tests.Catalogue;
 /// folders it changed and nothing for the entries of those it left alone:
 /// <c>ASnapshotThatChangesNothing_CostsItsFilesNothing</c> and
 /// <c>ASnapshotPaysForTheFoldersItChanged_EachWhole_AndThoseAboveThem</c>
-/// pin both. Its structure still names every folder it holds, changed or
-/// not, at about 82 B a folder, and
-/// <c>ASnapshotThatChangesNothing_StillNamesEveryFolderItHolds_InItsStructure</c>
-/// pins that.
+/// pin both. Its structure named every folder it held, changed or not, at
+/// about 82 B a folder, until it named only its own records (ADR-0204), and
+/// <c>ASnapshotThatChangesNothing_CostsItsFoldersNothing</c> pins that.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -180,24 +179,21 @@ public sealed class CatalogueSizeTests
     }
 
     [TestMethod]
-    public void ASnapshotThatChangesNothing_StillNamesEveryFolderItHolds_InItsStructure()
+    public void ASnapshotThatChangesNothing_CostsItsFoldersNothing()
     {
-        // A snapshot's structure names the records it is made of besides its
-        // files, every tree it holds among them, so that damage to a tree is
-        // traced to each snapshot holding it. A folder a snapshot left alone
-        // is the tree an earlier one recorded, and its entries are kept once
-        // (ADR-0151), but each snapshot names its tree again. Pinned here, so
-        // that the cost of a kept snapshot is measured with it: ten snapshots
-        // that change nothing, against one, over the seeding's thirty folders
-        // and the five above them.
+        // A snapshot's structure named every tree it held, so that damage to
+        // a tree was traced to each snapshot holding it: 81.9 B for each
+        // folder each kept snapshot held, changed or not. It names only its
+        // own records now, and its trees are reached from its root (ADR-0204):
+        // ten snapshots that change nothing, against one, over the seeding's
+        // thirty folders and the five above them.
         const int Folders = (Versions / 100) + 5;
         const int Unchanged = 10;
         var (one, _) = CatalogueSeeding.MeasureSnapshotBytes(Versions, snapshots: 1, changedPerSnapshot: 0);
         var (eleven, _) = CatalogueSeeding.MeasureSnapshotBytes(Versions, snapshots: 1 + Unchanged, changedPerSnapshot: 0);
 
         var perFolder = (eleven - one) / (double)(Unchanged * Folders);
-        Assert.IsGreaterThan(30, perFolder, $"{perFolder:F1} B per folder per unchanged snapshot");
-        Assert.IsLessThan(110, perFolder, $"{perFolder:F1} B per folder per unchanged snapshot");
+        Assert.IsLessThan(5, perFolder, $"{perFolder:F1} B per folder per unchanged snapshot");
     }
 
     [TestMethod]

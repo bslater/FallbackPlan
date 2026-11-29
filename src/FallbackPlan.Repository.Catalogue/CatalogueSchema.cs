@@ -285,11 +285,11 @@ public static class CatalogueSchema
             PRIMARY KEY (object_id, version_id)
         ) WITHOUT ROWID;
 
-        -- The records each snapshot is made of besides its files' own: its
-        -- manifest, its policy and error manifests, and every tree manifest of
-        -- its structure, continuations included. Damage to one reaches the
-        -- snapshot as a whole: a restore that rebuilds from that copy loses
-        -- whatever the record lists.
+        -- The records each snapshot is made of besides its files' own and its
+        -- trees: its manifest, its policy and error manifests. Its trees are
+        -- reached from its root, a continuation through its head. Damage to
+        -- one reaches the snapshot as a whole: a restore that rebuilds from
+        -- that copy loses whatever the record lists.
         CREATE TABLE snapshot_structure (
             object_id   BLOB NOT NULL,
             snapshot_id BLOB NOT NULL,

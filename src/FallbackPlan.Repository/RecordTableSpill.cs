@@ -161,24 +161,6 @@ internal sealed class RecordTableSpill : IDisposable
     }
 
     /// <summary>
-    /// Writes the identifiers of trees a tree snapshot's walk wrote to the
-    /// spill and returns them as read back from there (ADR-0201 Amendment 7).
-    /// </summary>
-    public IReadOnlyList<ObjectId> AppendTreeIds(IReadOnlyList<ObjectId> treeIds)
-    {
-        ArgumentNullException.ThrowIfNull(treeIds);
-        var bytes = new byte[treeIds.Count * ObjectId.Size];
-        for (var index = 0; index < treeIds.Count; index++)
-        {
-            treeIds[index].CopyTo(bytes.AsSpan(index * ObjectId.Size, ObjectId.Size));
-        }
-
-        return new Spilled<ObjectId>(
-            this, Write(bytes), treeIds.Count, ObjectId.Size, static source => ObjectId.FromBytes(source),
-            Strings.RecordTableSpill_WalkSessionHasEnded);
-    }
-
-    /// <summary>
     /// Writes the access times trees a tree snapshot's walk wrote state to the
     /// spill and returns them as read back from there (ADR-0201 Amendment 7).
     /// </summary>

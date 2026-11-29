@@ -7,9 +7,8 @@
 
 **Built:**
 - The catalogue's half: `Repository.Catalogue/CatalogueSchema` at version 19, with `tree_continuations`; `Repository.Catalogue/Catalogue` reaches a damaged tree from every snapshot's root and a continuation through its head, names a chained folder's continuations in a snapshot's closure, and lets go of continuations no kept folder reaches.
-- The tests: `Repository.Tests/Catalogue/CatalogueReachTests` and `Repository.Tests/Catalogue/CatalogueTests`.
-
-**Not built:** the writers' half. Publication, the projection and the forensic rebuild still name every tree a snapshot holds in its structure, and record no continuation.
+- The writers' half: `Repository/SnapshotPublication`, `Repository/CatalogueProjector` and `Repository.Catalogue/Forensic/ForensicRebuilder` name a snapshot's own records alone in its structure, and record each chained folder's continuations under its head. The walk keeps no list of its trees ([ADR-0201](0201-a-snapshots-bookkeeping-waits-in-its-spool.md) Amendment 7, as amended).
+- The tests: `Repository.Tests/Catalogue/CatalogueReachTests`, `Repository.Tests/Catalogue/CatalogueTests`, `Repository.Tests/EndToEnd/DamageReachTests` (each route, with its folders written as chains and without), `Repository.Tests/EndToEnd/SpooledWalkTests` and `Repository.Tests/Catalogue/CatalogueSizeTests`.
 
 ---
 
@@ -57,3 +56,4 @@ A damage trace looks for what no file version, version's content or own record t
 | Date | Status | Note |
 |------|--------|------|
 | 2026-11 | Accepted | The catalogue's half built, tests first: schema 19 keeps a chain's continuations under its head, a damage trace reaches a snapshot's trees from its root, a closure names a chained folder's continuations, and forgetting lets go of those no kept folder reaches. The writers still name every tree in a snapshot's structure. |
+| 2026-11-29 | Accepted | The writers' half built, tests first: publication, the projection and the forensic rebuild name a snapshot's own records alone in its structure and record a chained folder's continuations, so every decision is built. A damaged tree and a damaged continuation reach the same snapshots by each route, with the folders written as chains and without. At 100 000 versions a tenth of the files changing per snapshot costs 644 B/version against 649, and a hundredth 729 against 791; a snapshot that changes nothing costs its folders nothing. |

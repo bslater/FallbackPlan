@@ -11,14 +11,14 @@ using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
 namespace FallbackPlan.Repository.Tests.EndToEnd;
 
 /// <summary>
-/// The trees a tree snapshot's walk writes, and the access times they state,
-/// as the walk keeps them for the catalogue (ADR-0201 Amendment 7;
-/// NFR-PERF-001): past <see cref="ArchiveSession.TreesHeldPerWalk"/> in the
-/// session's spool, read back in order and by index across every chunk's
-/// edge, and refused once the session has ended. A snapshot of more folders
-/// than a chunk records every one of its trees as what it is made of, with
-/// its own record, policy and error manifest, and every access time its
-/// folders state.
+/// The access times the trees a tree snapshot's walk writes state, as the
+/// walk keeps them for the catalogue (ADR-0201 Amendment 7; NFR-PERF-001):
+/// past <see cref="ArchiveSession.TreesHeldPerWalk"/> in the session's
+/// spool, read back in order and by index across every chunk's edge, and
+/// refused once the session has ended. A snapshot of more folders than a
+/// chunk records its own record, policy and error manifest as what it is
+/// made of, and no tree, since its trees are reached from its root
+/// (ADR-0204), and every access time its folders state.
 /// </summary>
 [TestClass]
 public sealed class SpooledWalkTests : ArchiveTestHarness
@@ -41,28 +41,24 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
         new MonotonicBlobCounterAllocator(1), SpoolDirectory, FormatVersions.SealedDataPlane);
 
     [TestMethod]
-    public async Task AWalksTreesAndAccessTimes_ReadBackInOrderAndByIndex_AcrossEveryChunksEdge()
+    public async Task AWalksAccessTimes_ReadBackInOrderAndByIndex_AcrossEveryChunksEdge()
     {
         using var keys = CreateKeys();
         var session = CreateDiscardingArchiver(keys).OpenSession();
         await using (session)
         {
-            var trees = session.NewTreeIds();
             var times = session.NewAccessTimes();
             for (var index = 0; index < Trees; index++)
             {
-                trees.Add(TreeId(index));
                 times.Add((TreeId(index), 1_722_000_000_000UL + (ulong)index));
             }
 
-            Assert.HasCount(Trees, trees);
             Assert.HasCount(Trees, times);
-            Assert.IsFalse(trees.AllSpilled, "the last chunk is still held");
+            Assert.IsFalse(times.AllSpilled, "the last chunk is still held");
 
             var expected = 0;
-            foreach (var (tree, time) in trees.Zip(times))
+            foreach (var time in times)
             {
-                Assert.AreEqual(TreeId(expected), tree);
                 Assert.AreEqual(TreeId(expected), time.TreeId);
                 Assert.AreEqual(1_722_000_000_000UL + (ulong)expected, time.AccessedAt);
                 expected++;
@@ -71,41 +67,36 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
             Assert.AreEqual(Trees, expected);
             foreach (var index in new[] { 0, Chunk - 1, Chunk, (2 * Chunk) - 1, 2 * Chunk, Trees - 1 })
             {
-                Assert.AreEqual(TreeId(index), trees[index], $"tree {index}");
                 Assert.AreEqual(1_722_000_000_000UL + (ulong)index, times[index].AccessedAt, $"time {index}");
             }
         }
     }
 
     [TestMethod]
-    public async Task AWalksSpooledTrees_OnceItsSessionHasEnded_SayWhereElseToLook()
+    public async Task AWalksSpooledAccessTimes_OnceItsSessionHasEnded_SayWhereElseToLook()
     {
         using var keys = CreateKeys();
-        SpooledList<ObjectId> trees;
         SpooledList<(ObjectId TreeId, ulong AccessedAt)> times;
         var session = CreateDiscardingArchiver(keys).OpenSession();
         await using (session)
         {
-            trees = session.NewTreeIds();
             times = session.NewAccessTimes();
             for (var index = 0; index <= Chunk; index++)
             {
-                trees.Add(TreeId(index));
                 times.Add((TreeId(index), (ulong)index));
             }
         }
 
-        var refused = Assert.ThrowsExactly<InvalidOperationException>(() => trees[0]);
+        var refused = Assert.ThrowsExactly<InvalidOperationException>(() => times[0]);
         Assert.Contains("trees", refused.Message, StringComparison.Ordinal);
         Assert.Contains("root", refused.Message, StringComparison.Ordinal);
-        Assert.ThrowsExactly<InvalidOperationException>(() => times.ToList());
 
         // The one held in memory, the last, is still there.
-        Assert.AreEqual(TreeId(Chunk), trees[Chunk]);
+        Assert.AreEqual((ulong)Chunk, times[Chunk].AccessedAt);
     }
 
     [TestMethod]
-    public async Task ASnapshotOfMoreFoldersThanAChunk_RecordsEveryTreeAndItsErrorManifestAsWhatItIsMadeOf_AndEveryAccessTime()
+    public async Task ASnapshotOfMoreFoldersThanAChunk_RecordsItsOwnRecordsAsWhatItIsMadeOf_AndEveryAccessTime()
     {
         // A file in each of more folders than a chunk holds, in folders of a
         // hundred, each folder stating when it was last read.
@@ -179,9 +170,8 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
         }
 
         // What the snapshot is made of: its own record, its policy and its
-        // error manifest, and a tree for each folder, its leaves, their
-        // parents and the root, none of them so large it is a chain of more
-        // than one.
+        // error manifest, and no tree, however many folders it holds. Its
+        // trees are reached from its root (ADR-0204).
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
             new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = cataloguePath, Pooling = false }.ToString());
@@ -189,7 +179,7 @@ public sealed class SpooledWalkTests : ArchiveTestHarness
         using var count = connection.CreateCommand();
         count.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot;";
         count.Parameters.AddWithValue("$snapshot", snapshotId);
-        Assert.AreEqual(3L + Trees + parents.Count + 1, (long)count.ExecuteScalar()!);
+        Assert.AreEqual(3L, (long)count.ExecuteScalar()!);
 
         count.CommandText = "SELECT COUNT(*) FROM snapshot_structure WHERE snapshot_id = $snapshot AND object_id = $error;";
         count.Parameters.AddWithValue("$error", error.ToArray());
