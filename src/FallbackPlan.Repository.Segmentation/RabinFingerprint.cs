@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace FallbackPlan.Repository.Segmentation;
 
 /// <summary>
@@ -40,6 +42,57 @@ public static class RabinFingerprint
     /// </summary>
     public static ulong Advance(ulong state, byte incoming, byte outgoing) =>
         unchecked((state << 8) ^ Push[(int)(state >> 56)] ^ incoming ^ Pop[outgoing]);
+
+    /// <summary>
+    /// Advances the rolling state by four bytes, returning the state after
+    /// each: exactly what four calls of <see cref="Advance"/> return, taken
+    /// with the four push lookups together rather than each after the one
+    /// before.
+    /// </summary>
+    /// <remarks>
+    /// A push entry is <c>(b·x⁶⁴) mod P</c> for a <c>P</c> whose low part is
+    /// of degree four, so it fits in twelve bits. Folded in and shifted up a
+    /// byte a step, it does not reach the top byte for six more steps. So the
+    /// top byte of each of the next four states, which is what each step's
+    /// lookup is indexed by, is the top byte of the state with only the
+    /// entering and leaving bytes folded in. Every lookup is indexed from
+    /// <paramref name="state"/>, and the scan waits on one load where it waited
+    /// on four.
+    /// </remarks>
+    /// <param name="state">The state before the four bytes.</param>
+    /// <param name="incoming">The four bytes entering the window, in order.</param>
+    /// <param name="outgoing">The four bytes leaving it, in order.</param>
+    /// <returns>The state after each of the four bytes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static (ulong First, ulong Second, ulong Third, ulong Fourth) AdvanceFour(
+        ulong state, ReadOnlySpan<byte> incoming, ReadOnlySpan<byte> outgoing)
+    {
+        unchecked
+        {
+            var a = Pop[outgoing[0]] ^ incoming[0];
+            var b = Pop[outgoing[1]] ^ incoming[1];
+            var c = Pop[outgoing[2]] ^ incoming[2];
+            var d = Pop[outgoing[3]] ^ incoming[3];
+
+            // The states with no push entry folded in: each has the top byte
+            // the true state at that step has.
+            var bare1 = (state << 8) ^ a;
+            var bare2 = (state << 16) ^ (a << 8) ^ b;
+            var bare3 = (state << 24) ^ (a << 16) ^ (b << 8) ^ c;
+            var bare4 = (state << 32) ^ (a << 24) ^ (b << 16) ^ (c << 8) ^ d;
+
+            var p0 = Push[(int)(state >> 56)];
+            var p1 = Push[(int)(bare1 >> 56)];
+            var p2 = Push[(int)(bare2 >> 56)];
+            var p3 = Push[(int)(bare3 >> 56)];
+
+            return (
+                bare1 ^ p0,
+                bare2 ^ (p0 << 8) ^ p1,
+                bare3 ^ (p0 << 16) ^ (p1 << 8) ^ p2,
+                bare4 ^ (p0 << 24) ^ (p1 << 16) ^ (p2 << 8) ^ p3);
+        }
+    }
 
     private static ulong[] BuildTable(ulong multiplier)
     {

@@ -198,7 +198,35 @@ public sealed class CdcSegmentReader : ISegmentReader
 
         var incoming = bytes[position..end];
         var outgoing = bytes.Slice(position - RabinFingerprint.WindowSize, incoming.Length);
-        for (var i = 0; i < incoming.Length; i++)
+        var i = 0;
+        for (; i + 4 <= incoming.Length; i += 4)
+        {
+            var (first, second, third, fourth) =
+                RabinFingerprint.AdvanceFour(state, incoming.Slice(i, 4), outgoing.Slice(i, 4));
+            if ((first & mask) == 0)
+            {
+                return position + i + 1;
+            }
+
+            if ((second & mask) == 0)
+            {
+                return position + i + 2;
+            }
+
+            if ((third & mask) == 0)
+            {
+                return position + i + 3;
+            }
+
+            if ((fourth & mask) == 0)
+            {
+                return position + i + 4;
+            }
+
+            state = fourth;
+        }
+
+        for (; i < incoming.Length; i++)
         {
             state = RabinFingerprint.Advance(state, incoming[i], outgoing[i]);
             if ((state & mask) == 0)
