@@ -339,6 +339,35 @@ busy samples and the blob writer's own hashing and Merkle accumulator at about
 13%. It also holds the checkpoint forced to disk as each blob writer is opened,
 at about 4%.
 
+## Ninth run — after the cdc-v1 scan took its lookups four bytes at a step
+
+**2026-11-29.** After the eighth run the reader is the scan alone, and the scan
+was a chain of dependencies. Each byte's step shifts the state, looks up the
+push table at its top byte and folds the entry in, and the next lookup waits for
+that fold. But a push entry is `(b·x⁶⁴) mod P` for a `P` whose low part is of
+degree four, so it fits in twelve bits and does not reach the top byte for six
+more steps. `RabinFingerprint.AdvanceFour` therefore indexes all four of the next
+lookups from the state before them, and the scan waits on one load where it
+waited on four. `Repository.Tests/Segmentation/RabinFingerprintTests` holds four
+steps at once to four single steps from any state. The conformance vectors and
+`Repository.FuzzTests/CdcPropertyTests` hold the boundaries where they were.
+
+| Measurement | before | after |
+|---|---|---|
+| The scan alone, 512 MiB of random bytes, default parameters, five runs | 404–415 MiB/s | 851–896 MiB/s |
+| The pipeline over the memory gate's 4 GiB, cdc-v1 defaults, alternated | 315, 312 MiB/s | 373, 374 MiB/s |
+
+Both sides cut the same segments (399 and 3,214). The pipeline gains a fifth,
+not twice, because the ordering barrier now bounds it: the reader is no longer
+the slower of the two serial threads.
+
+**The memory gate's input had to grow for it.** Over 32 GiB the gate read 407
+MiB/s in this container and finished in 80.6 s. The harness judges a run only
+past its first 45 s, over two halves of at least 20 s, so a run that short is
+refused. The `memory-bound` job now archives 64 GiB. Here that takes 166.6 s at
+393 MiB/s and passes, and a run stays long enough to judge up to about 770 MiB/s.
+See the [phase-0 memory bound](phase-0-benchmarks.md#1-memory-bound-nfr-perf-001-shape-exit-criterion-1).
+
 ## What this does and does not say
 
 **The concurrency rows still mean very little, and the table is left in so that

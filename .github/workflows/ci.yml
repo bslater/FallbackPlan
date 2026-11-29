@@ -283,14 +283,13 @@ jobs:
   # NFR-PERF-001's bound; and little is left live at the end. The windows
   # are measured in time because what a run fills once it fills over time,
   # so the harness refuses a run too short to have two of them: 85 s.
-  # Runners here have read 138 to 213 MiB/s, which over 32 GiB is 154 s at
-  # the fastest. The 2 TiB the requirement names is out of reach, and what
-  # a snapshot keeps per stored object grows the live set by 4 to 6 MiB a
-  # half here, which would not stay inside the bound there (open question
-  # Q24). What processing adds over idle is judged only against twice the
-  # requirement: it measures above the requirement today.
+  # Runners here have read 182 to 213 MiB/s, but a container has read 407,
+  # which is 80.6 s over 32 GiB: too short. Over 64 GiB a run stays long
+  # enough to judge up to about 770 MiB/s. The 2 TiB the requirement names
+  # is out of reach. What processing adds over idle is judged against the
+  # requirement's own 256 MB.
   memory-bound:
-    name: Memory stays bounded over a 32 GiB file
+    name: Memory stays bounded over a 64 GiB file
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -302,8 +301,8 @@ jobs:
         run: dotnet restore FallbackPlan.slnx --locked-mode
       - name: Build the harness
         run: dotnet build tests/FallbackPlan.PerformanceTests -c Release --no-restore
-      - name: Archive 32 GiB and judge the memory it took
-        run: dotnet tests/FallbackPlan.PerformanceTests/bin/Release/net10.0/FallbackPlan.PerformanceTests.dll membound 32
+      - name: Archive 64 GiB and judge the memory it took
+        run: dotnet tests/FallbackPlan.PerformanceTests/bin/Release/net10.0/FallbackPlan.PerformanceTests.dll membound 64
 
   # The console page in a real browser (ADR-0073): dialog modality, CSP,
   # focus and downloads only exist there, and the three defects that motivated

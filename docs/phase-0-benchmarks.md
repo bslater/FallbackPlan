@@ -169,6 +169,23 @@ and process working set are sampled every 250 ms.
 > of at least 20 s. So once the pipeline reads 32 GiB faster than about 385
 > MiB/s, the run is too short to judge, and the job's input must grow before
 > the pipeline gets there.
+>
+> **2026-11-29: the gate archives 64 GiB.** Once the cdc-v1 scan took its push
+> lookups four bytes at a step, the gate read 407 MiB/s over 32 GiB here and
+> finished in 80.6 s, too short to judge ([phase-2 benchmarks, ninth
+> run](phase-2-benchmarks.md#ninth-run--after-the-cdc-v1-scan-took-its-lookups-four-bytes-at-a-step)).
+> Over 64 GiB it read a live set of 91.7; 92.9, 95.7 MiB, a raw heap of 128.0
+> MiB, a working set of 177.5, 179.3 MiB, 28.2 MiB left live and 147 MB over
+> idle, in 166.6 s, and passed.
+>
+> What is left live grows with the input: 10.3 MiB after 4 GiB, 19.2 after 32,
+> 28.2 after 64. That is the gate's own result, not the pipeline. The gate
+> archives through `FileArchiver.ArchiveAsync`, whose one-file result holds the
+> file's references, its content identifiers and every blob's record table, read
+> back from the session's spill before the session's end deletes it. Heap dumps
+> after 8 and 16 GiB find one archived blob, and one record table, for each blob
+> stored. A snapshot keeps the same in its spool. The gate fails past 32 MiB left
+> live, which this would reach at about 72 GiB.
 
 The claim this proves is the *shape* of NFR-PERF-001: tripling the input
 moved the peak live set by ~14 MiB (sampling noise and GC timing), not by
