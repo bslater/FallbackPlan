@@ -35,7 +35,8 @@ public static class CatalogueSizeBenchmark
         Report("`file_versions` and its identity index", versions, CataloguePlanes.FileVersions);
         Report("`folder_entries`", versions, CataloguePlanes.TreeEntries);
         Report("`object_locations`", versions, CataloguePlanes.Locations);
-        Report("**all three, scale M's shape**", versions, CataloguePlanes.All);
+        Report("`version_contents`", versions, CataloguePlanes.Contents);
+        Report("**all four, scale M's shape**", versions, CataloguePlanes.All);
         Report("**the floor — no segments at all**", versions, CataloguePlanes.All, segmentsPerVersion: 0);
 
         // The shape above names each version by one path in one snapshot,

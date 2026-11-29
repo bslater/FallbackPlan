@@ -22,8 +22,11 @@ public enum CataloguePlanes
     /// <summary><c>object_locations</c> and the applied-delta ledger.</summary>
     Locations = 4,
 
+    /// <summary><c>version_contents</c>: the content objects each version needs, a row for each segment reference.</summary>
+    Contents = 8,
+
     /// <summary>Every plane a captured file version puts rows into.</summary>
-    All = FileVersions | TreeEntries | Locations,
+    All = FileVersions | TreeEntries | Locations | Contents,
 }
 
 /// <summary>
@@ -43,8 +46,9 @@ public enum CataloguePlanes
 /// </para>
 /// <para>
 /// It writes through the same <see cref="Catalogue.RecordFileVersion"/>,
-/// <see cref="Catalogue.RecordFolder"/>, <see cref="Catalogue.RecordSnapshot"/>
-/// and <see cref="Catalogue.ApplyDelta"/> calls publication uses, and records
+/// <see cref="Catalogue.RecordVersionContents"/>, <see cref="Catalogue.RecordFolder"/>,
+/// <see cref="Catalogue.RecordSnapshot"/> and <see cref="Catalogue.ApplyDelta"/>
+/// calls publication uses, and records
 /// a folder only when what it holds changed, as publication does, so what
 /// is measured is the schema's cost and not a model's guess at it.
 /// </para>
@@ -215,7 +219,8 @@ public static class CatalogueSeeding
     }
 
     /// <summary>
-    /// Records version <paramref name="version"/>'s row and queues the
+    /// Records version <paramref name="version"/>'s row and the segments it
+    /// needs, as publication records each version it creates, and queues the
     /// locations of its manifest and its segments, each a distinct object.
     /// </summary>
     private static void RecordVersion(
@@ -237,6 +242,13 @@ public static class CatalogueSeeding
                 metadataDigest: SHA256.HashData(BitConverter.GetBytes((long)version + 2_000_000)));
         }
 
+        if (planes.HasFlag(CataloguePlanes.Contents) && segmentsPerVersion > 0)
+        {
+            catalogue.RecordVersionContents(
+                ObjectFrom(version),
+                Enumerable.Range(0, segmentsPerVersion).Select(segment => ObjectFrom(SegmentSeed(version, segmentsPerVersion, segment))));
+        }
+
         if (!planes.HasFlag(CataloguePlanes.Locations))
         {
             return;
@@ -253,7 +265,7 @@ public static class CatalogueSeeding
 
         for (var segment = 0; segment < segmentsPerVersion; segment++)
         {
-            var seed = 1_000_000_000L + ((long)version * segmentsPerVersion) + segment;
+            var seed = SegmentSeed(version, segmentsPerVersion, segment);
             entries.Add(new IndexEntry(
                 ObjectFrom(seed),
                 BlobId.FromBytes(SHA256.HashData(BitConverter.GetBytes(seed / 64)).AsSpan(0, 16)),
@@ -264,6 +276,10 @@ public static class CatalogueSeeding
                 IndexEntryType.Insertion));
         }
     }
+
+    /// <summary>The seed of version <paramref name="version"/>'s <paramref name="segment"/>th segment, distinct from every other object's.</summary>
+    private static long SegmentSeed(int version, int segmentsPerVersion, int segment) =>
+        1_000_000_000L + ((long)version * segmentsPerVersion) + segment;
 
     /// <summary>Publishes the queued locations as one delta of <see cref="Writer"/>'s.</summary>
     private static void Flush(Catalogue catalogue, List<IndexEntry> entries, ref ulong sequence)
