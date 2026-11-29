@@ -142,6 +142,13 @@ public sealed class BlobWriter : IAsyncDisposable
     public BlobId BlobId => _envelope.BlobId;
 
     /// <summary>
+    /// The shortest record whose Merkle leaves and spool write run beside its
+    /// flat digest rather than after it. Below this, SHA-256 takes less time
+    /// than handing the work to another thread and waiting for it.
+    /// </summary>
+    public const int HashesInParallelFrom = 256 * 1024;
+
+    /// <summary>
     /// Where each record is sealed before it is written out: the writer's own
     /// unless a caller that appends to one writer at a time hands each the
     /// same, so that a record is allocated once for all of them rather than
@@ -996,9 +1003,7 @@ public sealed class BlobWriter : IAsyncDisposable
             }
         }
 
-        await _spool.WriteAsync(record, cancellationToken).ConfigureAwait(false);
-        _digest.AppendData(record.Span);
-        _merkle.Append(record.Span);
+        await WriteAndDigestAsync(record, cancellationToken).ConfigureAwait(false);
 
         _entries.Add(new RecordTableEntry(
             objectId,
@@ -1019,6 +1024,40 @@ public sealed class BlobWriter : IAsyncDisposable
         // sidecar rewrites per 128 MiB blob, both blocking, for a guarantee
         // the tags already give (ADR-0029 §6, serial cost 1).
         return ordinal;
+    }
+
+    /// <summary>
+    /// Writes a sealed record to the spool and feeds it to both commitments.
+    /// </summary>
+    /// <remarks>
+    /// A record of <see cref="HashesInParallelFrom"/> or more has its write and
+    /// its Merkle leaves run beside its flat digest. All three only read the
+    /// record, and all three have finished when this returns. So the buffer is
+    /// not sealed into again while any of them still reads it, and each
+    /// commitment takes one record at a time, in order.
+    /// </remarks>
+    private async ValueTask WriteAndDigestAsync(Memory<byte> record, CancellationToken cancellationToken)
+    {
+        if (record.Length < HashesInParallelFrom)
+        {
+            await _spool.WriteAsync(record, cancellationToken).ConfigureAwait(false);
+            _digest.AppendData(record.Span);
+            _merkle.Append(record.Span);
+            return;
+        }
+
+        var merkle = _merkle;
+        var leaves = Task.Run(() => merkle.Append(record.Span), CancellationToken.None);
+        var written = Task.CompletedTask;
+        try
+        {
+            written = _spool.WriteAsync(record, cancellationToken).AsTask();
+            _digest.AppendData(record.Span);
+        }
+        finally
+        {
+            await Task.WhenAll(written, leaves).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
