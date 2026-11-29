@@ -1389,6 +1389,16 @@ public sealed class ArchiveSession : IAsyncDisposable
             // Secondary to the failure that brought the session here.
         }
 
+        // Blobs still queued when every worker died were never read. Each
+        // holds its spool open and keeps its checkpoint until it is made
+        // durable, so it is let go here, spool and checkpoint with it: nothing
+        // uploaded it, and the next session would otherwise find a checkpoint
+        // over a file this one still holds.
+        while (_uploads.Reader.TryRead(out var unread))
+        {
+            await unread.DisposeAsync().ConfigureAwait(false);
+        }
+
         if (_writer is not null)
         {
             // A blob still open here means the session did not finish:
