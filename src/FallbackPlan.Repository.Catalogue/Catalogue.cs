@@ -799,8 +799,8 @@ public sealed class Catalogue : IDisposable
 
     /// <summary>
     /// Records one of the records <paramref name="snapshotId"/> is made of
-    /// besides its files' own: its manifest, its policy or error manifest, or
-    /// a tree manifest of its structure.
+    /// besides its files' own and its trees: its manifest, its policy or its
+    /// error manifest. Its trees are reached from its root (ADR-0204).
     /// </summary>
     public void RecordSnapshotStructure(ReadOnlySpan<byte> snapshotId, ObjectId objectId) =>
         RecordSnapshotStructure(snapshotId, [objectId]);

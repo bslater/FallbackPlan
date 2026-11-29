@@ -462,6 +462,25 @@ it turns out to be the main term.
 > each name 105 trees. A set of smaller folders names proportionately more:
 > at ten files a folder, the structure alone would be about ten times this.
 
+> **Re-measured 2026-11 ([ADR-0204](adr/0204-a-snapshots-structure-names-only-its-own-records.md)).** A snapshot's
+> structure names only its own records, its manifest, its policy and its
+> error manifest, and its trees are reached from its root, a chained
+> folder's continuations through its head. A snapshot that changes nothing
+> costs its folders nothing, which
+> `Repository.Tests/Catalogue/CatalogueSizeTests` now pins. At 100 000
+> versions:
+>
+> | Files changed per snapshot | Snapshots | With every tree in the structure | Own records alone |
+> |---|---:|---:|---:|
+> | 100% | 10 | 636 | 636 |
+> | 10% | 91 | 649 | 644 |
+> | 1% | 901 | 791 | **729** |
+>
+> The headline is 638 and the floor 322. Against the shapes before any
+> structure was seeded, 643 and 727, what a snapshot keeps is two rows,
+> a byte or two a version. What it still costs is the folders it changed,
+> restated whole.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by

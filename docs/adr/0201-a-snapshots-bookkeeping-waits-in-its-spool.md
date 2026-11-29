@@ -73,6 +73,10 @@
   walk adds to them and the catalogue reads them back as it records them.
   Held by `Repository.Tests/SpooledWalkTests` and
   `Repository.Tests/SessionRetentionTests`.
+
+  > **Amended 2026-11-29 ([ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md)).** The walk keeps
+  > its access times alone. A snapshot's structure names no tree, so there is
+  > no list of them to keep.
 - A folder taken as the snapshot before held it ([Amendment 8](#amendment-8-2026-11-28--a-folder-taken-as-the-snapshot-before-held-it-waits-in-a-spool)):
   `Repository.Catalogue/Catalogue` reads the folder into a sink as it reads
   it, and `Repository/FolderReuse` writes it to a `Repository/ReusedFolderSpool`
@@ -639,6 +643,17 @@ access times are read the same way, so neither is one list at publication
 either. The tree chain writer reports each manifest it appends to a callback
 rather than into a collection, so the walk hands it the list's add.
 
+> **Amended 2026-11-29 ([ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md)).** The walk keeps
+> no list of its trees. A snapshot's structure is its own record, its policy
+> and its error manifest where it has one, and the catalogue reaches its trees
+> from its root. What the walk keeps of its trees is each continuation of a
+> folder written as a chain, under the chain's head, for the catalogue's
+> record of them. A chain is written only past the shard budget of 15 MiB, so
+> that is 64 bytes for each 15 MiB of a folder's tree manifest, in memory.
+> The access times wait in the spool as above, and
+> `Repository.Tests/SpooledWalkTests` reads them back alone. The snapshot it
+> backs up names its three own records as what it is made of.
+
 **How it is measured.** `Repository.Tests/SessionRetentionTests` walks 20,000
 folders of a file each, in folders of a hundred, each stating when it was
 last read. It reads the heap through the job's pause gate a quarter and three
@@ -749,3 +764,4 @@ bounded memory holds it.
 | 2026-11-28 | Amended | [Amendment 6](#amendment-6-2026-11-28--a-files-holes-are-found-as-the-archive-reaches-them): a file's holes are found as the archive reaches them, and kept as its references are. `Filesystem/ScanModel`, `Filesystem.Local/SparseProbe`, `Repository/ArchiveSession`, `Repository/ArchiveResult`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. A scanned entry kept 16.1 bytes for each hole of its file, and now keeps 0.1. Held by `Filesystem.Tests/ScannedHolesTests`, `Repository.Tests/SpooledHolesTests`, `Repository.Tests/LocalTreeBackupTests` and `Repository.Tests/SessionRetentionTests`. |
 | 2026-11-28 | Amended | [Amendment 7](#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool): a tree snapshot's walk keeps its trees and their access times in the spool. `Repository/ArchiveSession`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. The walk held 36.5 bytes for each folder it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledWalkTests` and `Repository.Tests/SessionRetentionTests`. A folder taken as the snapshot before held it is still read whole and kept (Q24). |
 | 2026-11-28 | Amended | [Amendment 8](#amendment-8-2026-11-28--a-folder-taken-as-the-snapshot-before-held-it-waits-in-a-spool): a folder taken as the snapshot before held it waits in a spool of the run's between the decision and the walk. `Repository.Catalogue/Catalogue`, `Repository/ReusedFolderSpool`, `Repository/FolderReuse` and `Repository/SnapshotPublication`. A run held 104.6 bytes for each entry it took unwalked, and now holds 2.6. Held by `Repository.Tests/ReusedFolderSpoolTests`, `Repository.Tests/FolderReuseTests` and `Repository.Tests/SessionRetentionTests`. Every cost Q24 named is built, and Q24 is closed. |
+| 2026-11-29 | Amended | [ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md): a snapshot's structure names only its own records, so the walk keeps no list of its trees (Amendment 7). `Repository/ArchiveSession`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. The walk keeps each continuation of a chained folder under its head, 64 bytes for each 15 MiB of a folder's tree manifest, and its access times in the spool. Held by `Repository.Tests/SpooledWalkTests`. |
