@@ -825,6 +825,31 @@ public sealed class Catalogue : IDisposable
         transaction.Commit();
     }
 
+    /// <summary>
+    /// Records the continuations of chained folders, each under its head tree
+    /// (ADR-0204): a walk from a snapshot's root reaches a folder at its head
+    /// and never at the continuations its manifest runs on to.
+    /// </summary>
+    public void RecordTreeContinuations(IEnumerable<(ObjectId Head, ObjectId Continuation)> continuations)
+    {
+        ThrowHelper.ThrowIfNull(continuations);
+
+        using var transaction = _connection.BeginTransaction();
+        using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "INSERT OR IGNORE INTO tree_continuations (head_id, continuation_id) VALUES ($head, $continuation);";
+        var head = command.Parameters.Add("$head", SqliteType.Blob);
+        var continuation = command.Parameters.Add("$continuation", SqliteType.Blob);
+        foreach (var (headId, continuationId) in continuations)
+        {
+            head.Value = headId.ToArray();
+            continuation.Value = continuationId.ToArray();
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
     /// <summary>Every blob some object is located in, once each — what a store key names is matched against.</summary>
     /// <remarks>
     /// A blob is numbered only in the command that places a location in it,
@@ -888,6 +913,10 @@ public sealed class Catalogue : IDisposable
         var versions = new HashSet<ObjectId>();
         var structures = new HashSet<string>(StringComparer.Ordinal);
         var untraced = 0;
+        // A tree is no file version and no version's content, so only what
+        // neither traces is looked for among the snapshots' folders: a trace of
+        // content alone makes no walk for trees.
+        var maybeTrees = new HashSet<ObjectId>();
         foreach (var objectId in reached)
         {
             var traced = false;
@@ -910,6 +939,19 @@ public sealed class Catalogue : IDisposable
             }
 
             if (!traced)
+            {
+                maybeTrees.Add(objectId);
+            }
+        }
+
+        var holders = SnapshotsHoldingTrees(maybeTrees);
+        foreach (var objectId in maybeTrees)
+        {
+            if (holders.TryGetValue(objectId, out var holding))
+            {
+                structures.UnionWith(holding);
+            }
+            else
             {
                 untraced++;
             }
@@ -993,6 +1035,85 @@ public sealed class Catalogue : IDisposable
         command.CommandText = "SELECT EXISTS (SELECT 1 FROM file_versions WHERE object_id = $object);";
         command.Parameters.AddWithValue("$object", objectId.ToArray());
         return (long)command.ExecuteScalar()! > 0;
+    }
+
+    /// <summary>
+    /// The snapshots holding each of <paramref name="objects"/> that is one of
+    /// their folders' trees, a continuation through its chain's head, from one
+    /// walk of every snapshot's folders (ADR-0204).
+    /// </summary>
+    private Dictionary<ObjectId, HashSet<string>> SnapshotsHoldingTrees(HashSet<ObjectId> objects)
+    {
+        var holders = new Dictionary<ObjectId, HashSet<string>>();
+        if (objects.Count == 0)
+        {
+            return holders;
+        }
+
+        // Deferred, as PathsHolding's is: the only table written is the
+        // connection's own temporary one.
+        using var transaction = _connection.BeginTransaction(deferred: true);
+        using (var create = _connection.CreateCommand())
+        {
+            create.Transaction = transaction;
+            create.CommandText = """
+                CREATE TEMP TABLE IF NOT EXISTS reach_trees (tree_id BLOB NOT NULL, object_id BLOB NOT NULL, PRIMARY KEY (tree_id, object_id)) WITHOUT ROWID;
+                DELETE FROM reach_trees;
+                """;
+            create.ExecuteNonQuery();
+        }
+
+        using (var insert = _connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = """
+                INSERT OR IGNORE INTO reach_trees (tree_id, object_id) VALUES ($id, $id);
+                INSERT OR IGNORE INTO reach_trees (tree_id, object_id)
+                    SELECT head_id, continuation_id FROM tree_continuations WHERE continuation_id = $id;
+                """;
+            var id = insert.Parameters.Add("$id", SqliteType.Blob);
+            foreach (var objectId in objects)
+            {
+                id.Value = objectId.ToArray();
+                insert.ExecuteNonQuery();
+            }
+        }
+
+        using (var query = _connection.CreateCommand())
+        {
+            query.Transaction = transaction;
+            query.CommandText = $"""
+                WITH RECURSIVE folders(snapshot_id, tree_id) AS (
+                    SELECT snapshot_id, root_tree FROM snapshots
+                    UNION
+                    SELECT d.snapshot_id, t.object_id
+                    FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
+                    WHERE t.entry_kind = {(int)EntryKind.DirectoryPlaceholder}
+                )
+                SELECT DISTINCT r.object_id, d.snapshot_id FROM folders d JOIN reach_trees r ON r.tree_id = d.tree_id;
+                """;
+            using var reader = query.ExecuteReader();
+            while (reader.Read())
+            {
+                var objectId = ObjectId.FromBytes((byte[])reader.GetValue(0));
+                if (!holders.TryGetValue(objectId, out var snapshots))
+                {
+                    holders[objectId] = snapshots = new HashSet<string>(StringComparer.Ordinal);
+                }
+
+                snapshots.Add(Convert.ToHexStringLower((byte[])reader.GetValue(1)));
+            }
+        }
+
+        using (var clear = _connection.CreateCommand())
+        {
+            clear.Transaction = transaction;
+            clear.CommandText = "DELETE FROM reach_trees;";
+            clear.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+        return holders;
     }
 
     private List<string> SnapshotsBuiltOf(ObjectId objectId)
@@ -1150,6 +1271,10 @@ public sealed class Catalogue : IDisposable
             // name, an empty one included (ADR-0153).
             release.CommandText = $"""
                 DELETE FROM directory_access_times WHERE object_id NOT IN (
+                    SELECT root_tree FROM snapshots
+                    UNION
+                    SELECT object_id FROM folder_entries WHERE entry_kind = {(int)EntryKind.DirectoryPlaceholder});
+                DELETE FROM tree_continuations WHERE head_id NOT IN (
                     SELECT root_tree FROM snapshots
                     UNION
                     SELECT object_id FROM folder_entries WHERE entry_kind = {(int)EntryKind.DirectoryPlaceholder});
@@ -1810,6 +1935,7 @@ public sealed class Catalogue : IDisposable
                 SELECT object_id FROM snapshots WHERE snapshot_id = $snapshot
                 UNION SELECT object_id FROM snapshot_structure WHERE snapshot_id = $snapshot
                 UNION SELECT tree_id FROM folders
+                UNION SELECT c.continuation_id FROM folders d CROSS JOIN tree_continuations c ON c.head_id = d.tree_id
                 UNION SELECT t.object_id FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
                     WHERE t.entry_kind <> $directory
                 UNION SELECT c.object_id FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id

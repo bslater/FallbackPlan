@@ -306,6 +306,60 @@ public sealed class CatalogueReachTests : IDisposable
     }
 
     [TestMethod]
+    public void ReachOf_ADamagedFolderTree_ReachesEverySnapshotHoldingIt_ThoughNoStructureNamesIt()
+    {
+        // Two snapshots hold one folder's tree, and each names only its own
+        // record as its structure. The tree is reached from each snapshot's
+        // root, so its damage reaches both.
+        using var catalogue = Open();
+        var (folder, version, other) = (Object(0x41), Object(0x11), Object(0x12));
+        Locate(catalogue, 1, 0, (folder, Blob(0xD1)));
+        OwnRecordsOnly(catalogue, SnapshotA, Object(0x21), Object(0x31));
+        OwnRecordsOnly(catalogue, SnapshotB, Object(0x22), Object(0x32));
+        CatalogueTrees.Record(catalogue, [("docs", EntryKind.DirectoryPlaceholder, folder), ("docs/a.txt", EntryKind.File, version)], Object(0x31));
+        CatalogueTrees.Record(
+            catalogue,
+            [("docs", EntryKind.DirectoryPlaceholder, folder), ("docs/a.txt", EntryKind.File, version), ("b.txt", EntryKind.File, other)],
+            Object(0x32));
+
+        var reach = catalogue.ReachOf([Blob(0xD1)], sampleLimit: 5);
+
+        CollectionAssert.AreEquivalent(new[] { Hex(SnapshotA), Hex(SnapshotB) }, reach.Snapshots.ToList());
+        Assert.AreEqual(2, reach.Structures);
+        Assert.AreEqual(0, reach.Untraced);
+    }
+
+    [TestMethod]
+    public void ReachOf_ADamagedContinuation_ReachesTheSnapshotsHoldingItsChainsHead()
+    {
+        // A folder whose tree runs past one record is reached at its head, and
+        // its continuations are kept under that head (ADR-0204).
+        using var catalogue = Open();
+        var (head, continuation, version) = (Object(0x42), Object(0x43), Object(0x11));
+        Locate(catalogue, 1, 0, (continuation, Blob(0xD1)));
+        OwnRecordsOnly(catalogue, SnapshotA, Object(0x21), Object(0x31));
+        OwnRecordsOnly(catalogue, SnapshotB, Object(0x22), Object(0x32));
+        CatalogueTrees.Record(catalogue, [("big", EntryKind.DirectoryPlaceholder, head), ("big/a.txt", EntryKind.File, version)], Object(0x31));
+        CatalogueTrees.Record(catalogue, [("small.txt", EntryKind.File, version)], Object(0x32));
+        catalogue.RecordTreeContinuations([(head, continuation)]);
+
+        var reach = catalogue.ReachOf([Blob(0xD1)], sampleLimit: 5);
+
+        Assert.AreEqual(Hex(SnapshotA), Assert.ContainsSingle(reach.Snapshots));
+        Assert.AreEqual(1, reach.Structures);
+        Assert.AreEqual(0, reach.Untraced);
+    }
+
+    /// <summary>A snapshot's row, and a structure naming only its own record, no tree.</summary>
+    private static void OwnRecordsOnly(Catalogue catalogue, byte[] snapshotId, ObjectId manifest, ObjectId rootTree)
+    {
+        catalogue.RecordSnapshot(
+            snapshotId, new byte[16], new byte[16], manifest, rootTree, publicationGeneration: 0,
+            captureStatus: 1, signatureState: 1);
+        catalogue.RecordSnapshotStructure(snapshotId, manifest);
+    }
+
+    [TestMethod]
     public void LocatedBlobs_NamesEveryBlobAnyObjectIsPlacedIn_Once()
     {
         using var catalogue = Open();

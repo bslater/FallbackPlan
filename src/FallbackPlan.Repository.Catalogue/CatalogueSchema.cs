@@ -132,8 +132,15 @@ public static class CatalogueSchema
     /// twice, for the one question of which blobs hold anything, which
     /// <c>location_blobs</c> answers alone (NFR-PERF-011, ADR-0203).
     /// </para>
+    /// <para>
+    /// v19 over v18: <c>tree_continuations</c>, a chained folder's
+    /// continuations kept once under its head, which a walk from a snapshot's
+    /// root does not reach. A damage trace reaches a snapshot's trees by that
+    /// walk, and a snapshot's closure takes a head's continuations from here
+    /// (ADR-0204).
+    /// </para>
     /// </remarks>
-    public const int Version = 18;
+    public const int Version = 19;
 
     /// <summary>The complete DDL.</summary>
     public const string Ddl = """
@@ -287,6 +294,14 @@ public static class CatalogueSchema
             object_id   BLOB NOT NULL,
             snapshot_id BLOB NOT NULL,
             PRIMARY KEY (object_id, snapshot_id)
+        ) WITHOUT ROWID;
+
+        -- A chained folder's continuations, once under its head tree as its
+        -- entries are, since a walk from a snapshot's root reaches only heads.
+        CREATE TABLE tree_continuations (
+            head_id         BLOB NOT NULL,
+            continuation_id BLOB NOT NULL,
+            PRIMARY KEY (head_id, continuation_id)
         ) WITHOUT ROWID;
 
         -- Objects another writer stored that this device has fetched,
