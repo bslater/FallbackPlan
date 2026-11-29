@@ -259,6 +259,20 @@ and what is added over idle stays at 128 to 130 MB. The buffers stay within
 the bound NFR-PERF-001 names, concurrency times the segment size times a small
 constant; the reader was too slow before to bring the pool as near it.
 
+## Sixth run — after a sealed blob was forced to disk by its upload
+
+**2026-11-29.** A sampled trace of the memory gate's archive over 2 GiB, after
+the fifth run, put a tenth of the busy samples in the flush that ends a data
+blob's seal, on the ordering barrier. [ADR-0029 Amendment 9](adr/0029-pipeline-and-service-concurrency.md#amendment-9-2026-11-a-sealed-blob-is-forced-to-disk-by-its-upload-not-by-the-archive-loop)
+moves that flush to the upload worker, before the put, in the same order.
+
+| Measurement | before | after |
+|---|---|---|
+| The pipeline over the memory gate's 4 GiB of unique content, cdc-v1 defaults, two runs | 150, 151 MiB/s | 161, 162 MiB/s |
+
+A run with the flush left out altogether, for comparison only and never as a
+proposal, went at 170 and 171: the flush still costs the disk, now on a worker.
+
 ## What this does and does not say
 
 **The concurrency rows still mean very little, and the table is left in so that

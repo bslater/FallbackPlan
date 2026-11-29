@@ -1045,6 +1045,10 @@ public sealed class ArchiveSession : IAsyncDisposable
     {
         await using (sealedBlob.ConfigureAwait(false))
         {
+            // The sealed bytes on disk and the checkpoint gone, before anything
+            // can put them (05 §6).
+            sealedBlob.EnsureDurable();
+
             var storeBlobKey = _storeKeyDeriver.Derive(sealedBlob.BlobId);
             var storeKey = BlobStoreKeys.ForBlob(sealedBlob.BlobClass, storeBlobKey);
 
@@ -1323,7 +1327,9 @@ public sealed class ArchiveSession : IAsyncDisposable
 
     private async ValueTask SealAndQueueAsync(CancellationToken cancellationToken)
     {
-        var sealedBlob = await _writer!.SealAsync(cancellationToken).ConfigureAwait(false);
+        // Sealed, and left for its upload to force to disk: the flush of a
+        // whole blob is not this loop's to wait for (ADR-0029 Amendment 9).
+        var sealedBlob = await _writer!.SealDeferringFlushAsync(cancellationToken).ConfigureAwait(false);
         BackedUp.BlobSealed(sealedBlob.BlobId);
 
         await _writer.DisposeAsync().ConfigureAwait(false);
@@ -1347,6 +1353,13 @@ public sealed class ArchiveSession : IAsyncDisposable
             // actually went wrong; a bare ChannelClosedException would name the
             // plumbing that noticed rather than the upload that failed.
             await DrainUploadsAsync().ConfigureAwait(false);
+            throw;
+        }
+        catch
+        {
+            // Cancelled while it waited for room: the queue never took it, so
+            // nothing else will let it go, and it holds its spool open.
+            await sealedBlob.DisposeAsync().ConfigureAwait(false);
             throw;
         }
     }
@@ -1381,6 +1394,16 @@ public sealed class ArchiveSession : IAsyncDisposable
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             // Secondary to the failure that brought the session here.
+        }
+
+        // Blobs still queued when every worker died were never read. Each
+        // holds its spool open and keeps its checkpoint until it is made
+        // durable, so it is let go here, spool and checkpoint with it: nothing
+        // uploaded it, and the next session would otherwise find a checkpoint
+        // over a file this one still holds.
+        while (_uploads.Reader.TryRead(out var unread))
+        {
+            await unread.DisposeAsync().ConfigureAwait(false);
         }
 
         if (_writer is not null)

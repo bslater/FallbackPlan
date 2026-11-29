@@ -12,6 +12,13 @@ namespace FallbackPlan.Repository.Packing;
 public sealed class SealedBlob : IAsyncDisposable
 {
     private readonly string _spoolPath;
+    private readonly Lock _durability = new();
+
+    // The spool as its writer left it, its bytes not yet forced to disk, and
+    // the checkpoint that goes once they are. Both null once the blob is
+    // durable.
+    private FileStream? _unflushed;
+    private string? _checkpointPath;
 
     internal SealedBlob(
         string spoolPath,
@@ -21,9 +28,13 @@ public sealed class SealedBlob : IAsyncDisposable
         long length,
         byte[] digest,
         byte[] merkleRoot,
-        IReadOnlyList<RecordTableEntry> recordTable)
+        IReadOnlyList<RecordTableEntry> recordTable,
+        FileStream unflushed,
+        string? checkpointPath)
     {
         _spoolPath = spoolPath;
+        _unflushed = unflushed;
+        _checkpointPath = checkpointPath;
         BlobId = blobId;
         BlobClass = blobClass;
         BlobCounter = blobCounter;
@@ -70,12 +81,47 @@ public sealed class SealedBlob : IAsyncDisposable
     public IReadOnlyList<RecordTableEntry> RecordTable { get; }
 
     /// <summary>
-    /// Opens the sealed bytes for upload. May be invoked as many times as a
-    /// provider's retry policy requires — each call re-opens the spool file.
+    /// Forces the sealed bytes to disk, closes the spool and lets its
+    /// checkpoint go (specification 05 §6), the first time it is called;
+    /// after that it does nothing.
+    /// </summary>
+    /// <remarks>
+    /// In that order: a checkpoint gone over bytes not yet on disk could be
+    /// brought back by a crash after the blob was uploaded, and a resume would
+    /// then seal different records under ordinals the uploaded blob already
+    /// used. It takes a lock because the fan-out opens one blob from several
+    /// uploads at once.
+    /// </remarks>
+    public void EnsureDurable()
+    {
+        lock (_durability)
+        {
+            if (_unflushed is null)
+            {
+                return;
+            }
+
+            _unflushed.Flush(flushToDisk: true);
+            _unflushed.Dispose();
+            _unflushed = null;
+
+            if (_checkpointPath is not null)
+            {
+                File.Delete(_checkpointPath);
+                _checkpointPath = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Opens the sealed bytes for upload, making them durable first. May be
+    /// invoked as many times as a provider's retry policy requires — each call
+    /// re-opens the spool file.
     /// </summary>
     public ValueTask<Stream> OpenContentAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        EnsureDurable();
 
         // FileShare.Delete matters on Windows: the multi-destination fan-out
         // opens several of these concurrently, and when one upload's failure
@@ -91,9 +137,35 @@ public sealed class SealedBlob : IAsyncDisposable
             useAsync: true));
     }
 
-    /// <summary>Deletes the spool file.</summary>
+    /// <summary>
+    /// Deletes the spool file, and its checkpoint if the blob was never made
+    /// durable: nothing has uploaded such a blob, so there is nothing to keep.
+    /// </summary>
     public ValueTask DisposeAsync()
     {
+        lock (_durability)
+        {
+            if (_unflushed is not null)
+            {
+                try
+                {
+                    _unflushed.Dispose();
+                }
+                catch (IOException)
+                {
+                    // Bytes the blob will never be uploaded with.
+                }
+
+                _unflushed = null;
+            }
+
+            if (_checkpointPath is not null)
+            {
+                File.Delete(_checkpointPath);
+                _checkpointPath = null;
+            }
+        }
+
         if (File.Exists(_spoolPath))
         {
             File.Delete(_spoolPath);

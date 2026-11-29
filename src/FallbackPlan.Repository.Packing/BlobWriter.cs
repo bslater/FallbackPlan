@@ -1218,6 +1218,25 @@ public sealed class BlobWriter : IAsyncDisposable
     /// </summary>
     public async ValueTask<SealedBlob> SealAsync(CancellationToken cancellationToken)
     {
+        var sealedBlob = await SealDeferringFlushAsync(cancellationToken).ConfigureAwait(false);
+        sealedBlob.EnsureDurable();
+        return sealedBlob;
+    }
+
+    /// <summary>
+    /// Seals the blob as <see cref="SealAsync"/> does, but leaves forcing its
+    /// bytes to disk to the sealed blob, which does it before it is first
+    /// opened, or when it is made durable.
+    /// </summary>
+    /// <remarks>
+    /// Until then the spool's checkpoint stays (05 §6): a crash before the
+    /// bytes are on disk leaves state a resume may take, which is safe because
+    /// nothing has uploaded it. The checkpoint goes only once they are, and only
+    /// then is the blob opened for a put, which is the order
+    /// <see cref="SealAsync"/> keeps on one thread.
+    /// </remarks>
+    public async ValueTask<SealedBlob> SealDeferringFlushAsync(CancellationToken cancellationToken)
+    {
         ThrowHelper.ThrowIfDisposed(_sealed, nameof(BlobWriter));
         _sealed = true;
 
@@ -1261,16 +1280,10 @@ public sealed class BlobWriter : IAsyncDisposable
         await _spool.WriteAsync(locatorBytes, cancellationToken).ConfigureAwait(false);
         CurrentLength += FooterLocator.Length;
 
-        _spool.Flush(flushToDisk: true);
-        await _spool.DisposeAsync().ConfigureAwait(false);
+        // The spool is the sealed blob's now, to force to disk and close; and
+        // its sidecar with it, which goes once the bytes are on disk.
         _spoolClosed = true;
         DisposeCiphers();
-
-        // A sealed blob is no longer resumable state; the sidecar goes.
-        if (_pinned is not null)
-        {
-            File.Delete(SpoolCheckpoint.PathFor(_spoolPath));
-        }
 
         Log.BlobSealed(
             _log, _envelope.BlobClass, _envelope.BlobId, _entries.Count, CurrentLength,
@@ -1278,7 +1291,7 @@ public sealed class BlobWriter : IAsyncDisposable
 
         return new SealedBlob(
             _spoolPath, _envelope.BlobId, _envelope.BlobClass, _envelope.BlobCounter, CurrentLength, digest,
-            merkleRoot, _entries);
+            merkleRoot, _entries, _spool, _pinned is not null ? SpoolCheckpoint.PathFor(_spoolPath) : null);
     }
 
     /// <summary>
