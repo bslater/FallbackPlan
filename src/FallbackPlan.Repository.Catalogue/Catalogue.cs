@@ -890,7 +890,8 @@ public sealed class Catalogue : IDisposable
     /// version: the cost of every snapshot's listing, paid only when damage
     /// is outstanding. The objects come from one read of every location, for
     /// the same reason and at the same time: no index keeps locations by blob
-    /// (ADR-0203).
+    /// (ADR-0203). The versions needing them come from one read of every
+    /// version's contents, which are kept by the version (ADR-0205).
     /// </para>
     /// </remarks>
     /// <param name="blobs">The damaged blobs.</param>
@@ -917,12 +918,13 @@ public sealed class Catalogue : IDisposable
         // neither traces is looked for among the snapshots' folders: a trace of
         // content alone makes no walk for trees.
         var maybeTrees = new HashSet<ObjectId>();
+        var needing = VersionsNeeding(reached);
         foreach (var objectId in reached)
         {
             var traced = false;
-            foreach (var version in VersionsNeeding(objectId))
+            if (needing.TryGetValue(objectId, out var needingIt))
             {
-                versions.Add(version);
+                versions.UnionWith(needingIt);
                 traced = true;
             }
 
@@ -1013,20 +1015,72 @@ public sealed class Catalogue : IDisposable
         return objects;
     }
 
-    private List<ObjectId> VersionsNeeding(ObjectId objectId)
+    /// <summary>The versions needing each of <paramref name="objects"/> that is one's content.</summary>
+    /// <remarks>
+    /// One read of every version's contents, whatever the number of objects:
+    /// they are kept by the version, as every other read of them asks
+    /// (ADR-0205), so a trace reads them back to the version as it reads
+    /// every location back to the blob (ADR-0203).
+    /// </remarks>
+    private Dictionary<ObjectId, List<ObjectId>> VersionsNeeding(HashSet<ObjectId> objects)
     {
-        using var command = _connection.CreateCommand();
-        command.CommandText = "SELECT version_id FROM version_contents WHERE object_id = $object;";
-        command.Parameters.AddWithValue("$object", objectId.ToArray());
-
-        var versions = new List<ObjectId>();
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        var needing = new Dictionary<ObjectId, List<ObjectId>>();
+        if (objects.Count == 0)
         {
-            versions.Add(ObjectId.FromBytes((byte[])reader.GetValue(0)));
+            return needing;
         }
 
-        return versions;
+        // Deferred, as PathsHolding's is: the only table written is the
+        // connection's own temporary one.
+        using var transaction = _connection.BeginTransaction(deferred: true);
+        using (var create = _connection.CreateCommand())
+        {
+            create.Transaction = transaction;
+            create.CommandText = """
+                CREATE TEMP TABLE IF NOT EXISTS reach_contents (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
+                DELETE FROM reach_contents;
+                """;
+            create.ExecuteNonQuery();
+        }
+
+        using (var insert = _connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = "INSERT OR IGNORE INTO reach_contents (object_id) VALUES ($object);";
+            var objectId = insert.Parameters.Add("$object", SqliteType.Blob);
+            foreach (var item in objects)
+            {
+                objectId.Value = item.ToArray();
+                insert.ExecuteNonQuery();
+            }
+        }
+
+        using (var query = _connection.CreateCommand())
+        {
+            query.Transaction = transaction;
+            query.CommandText = "SELECT object_id, version_id FROM version_contents WHERE object_id IN (SELECT object_id FROM reach_contents);";
+            using var reader = query.ExecuteReader();
+            while (reader.Read())
+            {
+                var objectId = ObjectId.FromBytes((byte[])reader.GetValue(0));
+                if (!needing.TryGetValue(objectId, out var versions))
+                {
+                    needing[objectId] = versions = [];
+                }
+
+                versions.Add(ObjectId.FromBytes((byte[])reader.GetValue(1)));
+            }
+        }
+
+        using (var clear = _connection.CreateCommand())
+        {
+            clear.Transaction = transaction;
+            clear.CommandText = "DELETE FROM reach_contents;";
+            clear.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+        return needing;
     }
 
     private bool IsFileVersion(ObjectId objectId)

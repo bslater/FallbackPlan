@@ -139,8 +139,14 @@ public static class CatalogueSchema
     /// walk, and a snapshot's closure takes a head's continuations from here
     /// (ADR-0204).
     /// </para>
+    /// <para>
+    /// v20 over v19: <c>version_contents</c> keyed by the version, then the
+    /// content. Every read of it but a damage trace's asks by the version, and
+    /// keyed by the content each read the whole table to answer for one; a
+    /// trace reads it once for every object it traces (ADR-0205).
+    /// </para>
     /// </remarks>
-    public const int Version = 19;
+    public const int Version = 20;
 
     /// <summary>The complete DDL.</summary>
     public const string Ddl = """
@@ -277,12 +283,14 @@ public static class CatalogueSchema
         ) WITHOUT ROWID;
 
         -- The content objects each file version needs — its segments and its
-        -- alternate streams' content — keyed by the object: the reverse of the
-        -- list the version's sealed manifest holds (FR-VER-005).
+        -- alternate streams' content — keyed by the version, as every read
+        -- but a damage trace's asks: the list the version's sealed manifest
+        -- holds, kept where a trace can read it back to the version
+        -- (FR-VER-005, ADR-0205).
         CREATE TABLE version_contents (
-            object_id  BLOB NOT NULL,
             version_id BLOB NOT NULL,
-            PRIMARY KEY (object_id, version_id)
+            object_id  BLOB NOT NULL,
+            PRIMARY KEY (version_id, object_id)
         ) WITHOUT ROWID;
 
         -- The records each snapshot is made of besides its files' own and its
