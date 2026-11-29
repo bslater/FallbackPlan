@@ -420,7 +420,10 @@ would then seal different records under ordinals the store's copy already used
   deletes the checkpoint, once and under a lock, before it is first opened for a
   put. The session's upload worker asks for that before the intent and the put.
 - A sealed blob dropped before it was made durable takes its checkpoint with its
-  spool. Nothing uploaded it, and the run that sealed it did not finish.
+  spool. Nothing uploaded it, and the run that sealed it did not finish. A
+  session whose upload workers all died drops the blobs still queued as it
+  ends, so none is held open against the session after it; a closed spool with
+  no checkpoint was what such a blob left before, for the next session to sweep.
 - Every other seal, the compactor's and the manifest builder's, seals and
   flushes on one thread as before.
 
@@ -433,8 +436,9 @@ resumes the first, and the sessions after it take the rest.
 `Repository.Tests/SealedBlobFlushTests` holds the order and the thread: with the
 one upload worker's first put held, the archive goes on sealing blobs into the
 queue, each with its checkpoint, and no blob is put while its checkpoint is beside
-it. `Repository.Tests/Packing/SpoolCheckpointTests` holds the sealed blob's side
-of it. Over the memory gate's 4 GiB at cdc-v1's defaults the archive went at 161
+it; and when that put fails instead, the session ends holding none of the blobs
+queued behind it open. `Repository.Tests/Packing/SpoolCheckpointTests` holds the
+sealed blob's side of it. Over the memory gate's 4 GiB at cdc-v1's defaults the archive went at 161
 and 162 MiB/s, where it went at 150 and 151 ([phase-2 benchmarks, sixth run](../phase-2-benchmarks.md#sixth-run--after-a-sealed-blob-was-forced-to-disk-by-its-upload)).
 
 ### 5. Progress is emitted, not inferred
