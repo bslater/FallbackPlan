@@ -323,6 +323,45 @@ public sealed class BlobWriterAndReaderTests : IDisposable
     }
 
     [TestMethod]
+    public async Task SealedBlob_RecordsFromAByteToBeyondALeaf_EachStateTheCommitmentsOfTheirOwnBytes()
+    {
+        // A session seals every record into one buffer and hands that buffer
+        // from each writer to the next. Each record has to be wholly in both
+        // commitments before the next is sealed over it, whatever its length
+        // and wherever a leaf's edge falls in it: lengths from a byte to past
+        // a leaf, small and large in turn, over two blobs in a row.
+        int[] lengths = [1, 3, (256 * 1024) - 1, 256 * 1024, 900_000, 2_600_000, 17, 1024 * 1024, 300_000, 5, 1_500_000];
+        using var deriver = new ObjectIdDeriver(ContentIdKey);
+        var shared = new RecordBuffer();
+
+        for (var blob = 0; blob < 2; blob++)
+        {
+            await using var writer = CreateWriter(counter: 42 + (ulong)blob);
+            writer.RecordBuffer = shared;
+            for (var i = 0; i < lengths.Length; i++)
+            {
+                var payload = new byte[lengths[i]];
+                new Random((blob * 100) + i).NextBytes(payload);
+                await writer.AppendRecordAsync(
+                    ObjectType.SegmentRecord, IdFor(payload, deriver), CompressionProfile.None,
+                    (ulong)payload.Length, payload, CancellationToken.None);
+            }
+
+            await using var sealedBlob = await writer.SealAsync(CancellationToken.None);
+            var bytes = new byte[sealedBlob.Length];
+            await using (var content = await sealedBlob.OpenContentAsync(CancellationToken.None))
+            {
+                await content.ReadExactlyAsync(bytes, CancellationToken.None);
+            }
+
+            var preimage = bytes.AsSpan(0, bytes.Length - FooterLocator.Length);
+            CollectionAssert.AreEqual(SHA256.HashData(preimage), sealedBlob.Digest.ToArray(), $"blob {blob}'s digest");
+            CollectionAssert.AreEqual(BlobMerkle.Root(preimage), sealedBlob.MerkleRoot.ToArray(), $"blob {blob}'s root");
+            Assert.IsGreaterThan(6, BlobMerkle.LeafCount(preimage.Length));
+        }
+    }
+
+    [TestMethod]
     public async Task BlobWriter_AbandonWhoseDurableFlushFails_StillReleasesTheSpoolHandle()
     {
         // Abandon is the unwind path — it runs while a failure is already
