@@ -1045,6 +1045,10 @@ public sealed class ArchiveSession : IAsyncDisposable
     {
         await using (sealedBlob.ConfigureAwait(false))
         {
+            // The sealed bytes on disk and the checkpoint gone, before anything
+            // can put them (05 §6).
+            sealedBlob.EnsureDurable();
+
             var storeBlobKey = _storeKeyDeriver.Derive(sealedBlob.BlobId);
             var storeKey = BlobStoreKeys.ForBlob(sealedBlob.BlobClass, storeBlobKey);
 
@@ -1323,7 +1327,9 @@ public sealed class ArchiveSession : IAsyncDisposable
 
     private async ValueTask SealAndQueueAsync(CancellationToken cancellationToken)
     {
-        var sealedBlob = await _writer!.SealAsync(cancellationToken).ConfigureAwait(false);
+        // Sealed, and left for its upload to force to disk: the flush of a
+        // whole blob is not this loop's to wait for (ADR-0029 Amendment 9).
+        var sealedBlob = await _writer!.SealDeferringFlushAsync(cancellationToken).ConfigureAwait(false);
         BackedUp.BlobSealed(sealedBlob.BlobId);
 
         await _writer.DisposeAsync().ConfigureAwait(false);
