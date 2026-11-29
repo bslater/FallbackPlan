@@ -87,7 +87,9 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
             source.AddFile($"docs/file-{i:d3}.bin", Incompressible(FileBytes, i));
         }
 
-        var store = new HeldUploadStore(CreateStore());
+        // The first blob's put reaches the store after the second's, as it
+        // may while its upload worker is still forcing it to disk.
+        var store = new HeldUploadStore(CreateStore(), laterPutFirst: true);
         using var keys = CreateKeys();
         using var credential = CreateCredential();
         var reporter = new RecordingReporter();
@@ -342,12 +344,15 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
     /// <summary>
     /// Holds every data blob's put until the test lets it through, in the
     /// order the puts arrived. Every other object passes straight through.
+    /// Asked to, it lets the first data blob's put arrive only after another
+    /// has.
     /// </summary>
-    private sealed class HeldUploadStore(IObjectStore inner) : IObjectStore
+    private sealed class HeldUploadStore(IObjectStore inner, bool laterPutFirst = false) : IObjectStore
     {
         private readonly List<TaskCompletionSource> _held = [];
         private int _released;
         private bool _open;
+        private int _arrived;
 
         public StoreCapabilities Capabilities => inner.Capabilities;
 
@@ -395,6 +400,11 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
         {
             if (key.Value.StartsWith("blobs/data/", StringComparison.Ordinal))
             {
+                if (laterPutFirst && Interlocked.Exchange(ref _arrived, 1) == 0)
+                {
+                    await WaitForHeldAsync(1, cancellationToken);
+                }
+
                 TaskCompletionSource? hold = null;
                 lock (_held)
                 {
