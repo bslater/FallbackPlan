@@ -517,6 +517,24 @@ it turns out to be the main term.
 > **1 043**. A tenth of the files changing per snapshot costs 1 048, and a
 > hundredth 1 133.
 
+> **Re-measured 2026-11 ([ADR-0206](adr/0206-a-versions-contents-are-kept-in-blocks.md)).** A version's contents are
+> kept in blocks of sixteen identifiers under the version, so a version of
+> five segments is one row stating its identifier once. At 100 000 versions:
+>
+> | Planes held | A row a content | Blocks |
+> |---|---:|---:|
+> | `version_contents` | 406 | 235 |
+> | **all four, at scale M's shape** | **1 043** | **873** |
+>
+> | Files changed per snapshot | A row a content | Blocks |
+> |---|---:|---:|
+> | 100% | 1 041 | 870 |
+> | 10% | 1 048 | 878 |
+> | 1% | 1 133 | 963 |
+>
+> The budget is missed by 2.2×, and scale M is ~8.7 GB. What is over it is
+> a segment's location, about 63 B, and its 47 B in the contents.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by

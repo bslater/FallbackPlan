@@ -145,8 +145,14 @@ public static class CatalogueSchema
     /// keyed by the content each read the whole table to answer for one; a
     /// trace reads it once for every object it traces (ADR-0205).
     /// </para>
+    /// <para>
+    /// v21 over v20: <c>version_contents</c> keeps a version's contents in
+    /// blocks, each a row of up to sixteen identifiers under the version and
+    /// the block's number, where it kept a row for each content stating the
+    /// version's identifier beside it (NFR-PERF-011, ADR-0206).
+    /// </para>
     /// </remarks>
-    public const int Version = 20;
+    public const int Version = 21;
 
     /// <summary>The complete DDL.</summary>
     public const string Ddl = """
@@ -286,11 +292,14 @@ public static class CatalogueSchema
         -- alternate streams' content — keyed by the version, as every read
         -- but a damage trace's asks: the list the version's sealed manifest
         -- holds, kept where a trace can read it back to the version
-        -- (FR-VER-005, ADR-0205).
+        -- (FR-VER-005, ADR-0205). They are kept in blocks, each its
+        -- identifiers end to end, sixteen or fewer, so the version's own
+        -- identifier is stated once a block and not once a content (ADR-0206).
         CREATE TABLE version_contents (
             version_id BLOB NOT NULL,
-            object_id  BLOB NOT NULL,
-            PRIMARY KEY (version_id, object_id)
+            block      INTEGER NOT NULL,
+            contents   BLOB NOT NULL,
+            PRIMARY KEY (version_id, block)
         ) WITHOUT ROWID;
 
         -- The records each snapshot is made of besides its files' own and its

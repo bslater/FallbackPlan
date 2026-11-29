@@ -271,6 +271,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0203](adr/0203-the-catalogue-keeps-no-index-of-locations-by-blob.md) | The catalogue keeps no index of locations by blob. Which blobs hold anything is read from the blob numbers, and a damage trace reads every location once, so at 100 000 versions the catalogue costs 638 B/version, not 928 |
 | [0204](adr/0204-a-snapshots-structure-names-only-its-own-records.md) | A snapshot's structure names only its own records. Its trees are reached from its root, and a chained folder's continuations are kept once under its head |
 | [0205](adr/0205-a-versions-contents-are-kept-under-the-version.md) | A version's contents are kept under the version, so each read by the version takes its own rows by key, and a damage trace reads every version's contents once |
+| [0206](adr/0206-a-versions-contents-are-kept-in-blocks.md) | A version's contents are kept in blocks of sixteen under the version, so a version states its identifier once a block rather than once a content |
 
 Template: [0000](adr/0000-template.md)
 
