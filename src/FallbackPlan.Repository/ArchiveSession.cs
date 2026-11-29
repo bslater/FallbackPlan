@@ -1355,6 +1355,13 @@ public sealed class ArchiveSession : IAsyncDisposable
             await DrainUploadsAsync().ConfigureAwait(false);
             throw;
         }
+        catch
+        {
+            // Cancelled while it waited for room: the queue never took it, so
+            // nothing else will let it go, and it holds its spool open.
+            await sealedBlob.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     /// <summary>Whether <paramref name="hole"/> may follow a hole that ended at <paramref name="previousEnd"/>: the scanner's contract.</summary>
