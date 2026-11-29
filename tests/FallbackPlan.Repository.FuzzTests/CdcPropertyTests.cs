@@ -8,7 +8,10 @@ namespace FallbackPlan.Repository.FuzzTests;
 /// cdc-v1 as properties over generated inputs (ADR-0023; specification
 /// 09 §3; FR-ARCH-014): for any input, segments are contiguous, cover the
 /// input exactly, obey the min/max bounds, and are a pure function of the
-/// content — never of how the stream doles bytes out.
+/// content — never of how the stream doles bytes out. And they fall where the
+/// definition puts them: a window rolled over every byte from the start of the
+/// stream, never reset, cutting at the first position past the minimum whose
+/// fingerprint meets the mask, or at the maximum.
 /// </summary>
 [TestClass]
 public sealed class CdcPropertyTests
@@ -86,6 +89,58 @@ public sealed class CdcPropertyTests
 
         using var again = new MemoryStream(data);
         SequenceAssert.AreEqual(expected, await SegmentAsync(again));
+
+        using var trickle = new TrickleStream(data, chunkSize: 1 + chunkSeed % 8192);
+        SequenceAssert.AreEqual(expected, await SegmentAsync(trickle));
+    }
+
+    /// <summary>
+    /// Specification 09 §3 as it reads: every byte pushed into one window
+    /// that starts as zeroes and is never reset, each position judged as it is
+    /// reached. Slow and plain on purpose; it is what the reader is held to.
+    /// </summary>
+    private static List<SegmentDescriptor> Definition(byte[] data)
+    {
+        var segments = new List<SegmentDescriptor>();
+        var window = new byte[RabinFingerprint.WindowSize];
+        var state = 0UL;
+        var start = 0L;
+
+        for (var position = 0; position < data.Length; position++)
+        {
+            var slot = position % RabinFingerprint.WindowSize;
+            state = RabinFingerprint.Advance(state, data[position], window[slot]);
+            window[slot] = data[position];
+
+            var length = position + 1 - start;
+            if (length == Parameters.MaxSize || (length >= Parameters.MinSize && (state & Parameters.Mask) == 0))
+            {
+                segments.Add(new SegmentDescriptor(segments.Count, start, (int)length));
+                start = position + 1;
+            }
+        }
+
+        if (start < data.Length)
+        {
+            segments.Add(new SegmentDescriptor(segments.Count, start, (int)(data.Length - start)));
+        }
+
+        return segments;
+    }
+
+    [TestMethod]
+    public void CdcSegmentation_AnyInput_CutsWhereTheDefinitionCuts() =>
+        PropertyCheck.Holds(this, maxTest: 30);
+
+    public static async Task CdcSegmentation_AnyInput_CutsWhereTheDefinitionCutsProperty(int seed, byte sizeSeed, ushort chunkSeed)
+    {
+        // Several minima's worth, so that most cases cut more than once.
+        var data = new byte[(Parameters.MinSize * 4) + (sizeSeed * 9001)];
+        new Random(seed).NextBytes(data);
+        var expected = Definition(data);
+
+        using var oneShot = new MemoryStream(data);
+        SequenceAssert.AreEqual(expected, await SegmentAsync(oneShot));
 
         using var trickle = new TrickleStream(data, chunkSize: 1 + chunkSeed % 8192);
         SequenceAssert.AreEqual(expected, await SegmentAsync(trickle));
