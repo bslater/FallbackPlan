@@ -11,6 +11,8 @@ namespace FallbackPlan.Repository.Tests.Segmentation;
 /// how the stream doles out bytes, and resynchronise after an insertion. A
 /// reader given a carry carries in it, so one carry serves each file in turn
 /// (NFR-PERF-001: a buffer of the maximum segment is not made for each file).
+/// It asks its source for a target's worth at a time, so what it carries past
+/// a cut is never more than one such read.
 /// </summary>
 [TestClass]
 public sealed class CdcSegmentReaderTests
@@ -216,6 +218,30 @@ public sealed class CdcSegmentReaderTests
     }
 
     [TestMethod]
+    public async Task CdcSegmentReader_AsksItsSourceForATargetAtATime_SoItCarriesNoMoreThanOneRead()
+    {
+        var data = RandomBytes(3_000_000, seed: 21);
+
+        using var own = new MemoryStream(data);
+        var expected = await SegmentAsync(own, Parameters);
+
+        await using var source = new AskingStream(data);
+        var carry = new byte[Parameters.MaxSize];
+        var reader = new CdcSegmentReader(source, Parameters, carry);
+        var buffer = new byte[Parameters.MaxSize];
+        var segments = new List<SegmentDescriptor>();
+        while (await reader.ReadNextAsync(buffer, CancellationToken.None) is { } segment)
+        {
+            segments.Add(segment);
+        }
+
+        SequenceAssert.AreEqual(expected, segments);
+        Assert.IsGreaterThan(0, source.LargestAsk);
+        Assert.IsLessThanOrEqualTo(
+            Parameters.TargetSize, source.LargestAsk, "the most the reader asked its source for at once");
+    }
+
+    [TestMethod]
     public void CdcSegmentReader_ParametersAreUnset_IsRefusedAtConstruction()
     {
         using var source = new MemoryStream([]);
@@ -248,6 +274,52 @@ public sealed class CdcSegmentReaderTests
     }
 
     /// <summary>A stream that returns at most <c>chunkSize</c> bytes per read.</summary>
+    /// <summary>A stream that answers every read in full and notes the most it was asked for at once.</summary>
+    private sealed class AskingStream(byte[] data) : Stream
+    {
+        private int _position;
+
+        public int LargestAsk { get; private set; }
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => data.Length;
+
+        public override long Position
+        {
+            get => _position;
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        public override int Read(Span<byte> buffer)
+        {
+            LargestAsk = Math.Max(LargestAsk, buffer.Length);
+            var take = Math.Min(buffer.Length, data.Length - _position);
+            data.AsSpan(_position, take).CopyTo(buffer);
+            _position += take;
+            return take;
+        }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Read(buffer.Span));
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     private sealed class TrickleStream(byte[] data, int chunkSize) : Stream
     {
         private int _position;

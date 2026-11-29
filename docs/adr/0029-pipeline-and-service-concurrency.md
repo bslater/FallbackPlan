@@ -590,6 +590,12 @@ takes them out in it — so the reorder buffer this ADR anticipated is the chann
 itself. The reader stays single-threaded, as §1 requires and `CdcSegmentReader`'s
 rolling window makes mandatory.
 
+> **2026-11-29.** Not the window: the fingerprint at a position is a function of
+> the 64 bytes ending there alone. What keeps the reader on one thread is the
+> cut, since each segment begins where the one before it ended. The reader now
+> rolls only from each segment's minimum, which no earlier position can end, and
+> scans half as fast again for it ([phase-2 benchmarks, fifth run](../phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)).
+
 Three things the implementation decided that the decision did not.
 
 **The second hash was the bigger serial cost, not the cipher.** §6 step 2 named
@@ -641,3 +647,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted (amended) | Amendment 7: a stopping queue answers each job it never started through its callback once its workers have ended; a backup's waiter is answered cancelled ("the service stopped before it started") and its row is left to ADR-0049's sweep; a pass the stop has answered starts no phase; a backup asked of a stopped queue is answered cancelled, not as already running. `Agent/JobScheduler`, `Agent/Scheduler`; `Hosts.Tests/JobSchedulerTests`, `Hosts.Tests/BackgroundWorkAtStopTests` |
 | 2026-11 | Accepted (amended) | Amendment 8: a queued job may carry a callback for the stop alone, which the stopping queue calls in place of the cancel-before-start record and a cancel command never calls; fan-out's answers a person's sync the stop never started cancelled, a stopped queue's refusal of a sync is no longer read as one already under way, and the backup's stop branch moved into its own. `Agent/JobScheduler`, `Agent/FanOut`, `Agent/Scheduler`; `Hosts.Tests/JobSchedulerTests`, `Hosts.Tests/BackgroundWorkAtStopTests` |
 | 2026-11 | Accepted (amended) | The last of the four is built: the **CPU limit** ([ADR-0200](0200-the-background-cpu-limit.md)), a share of the machine's processors held against the service's own processor time at the seams the byte limits pace, never a person; the arithmetic is proved over an injected meter and the real-machine figure stays unmeasured |
+| 2026-11 | Accepted | Implementation status: what keeps the reader on one thread is the cut, not the window, and the cdc-v1 reader rolls only from each segment's minimum ([phase-2 benchmarks, fifth run](../phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)) |

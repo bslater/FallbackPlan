@@ -97,6 +97,11 @@ manifest reference).
    favourable exchange for any workload with dedup to find, a pure loss for
    `media-unique`.
 
+   > **2026-11-29.** The reader now rolls only from each segment's minimum,
+   > since no position below it can end a segment, and timed alone it scans at
+   > 414–417 MiB/s where it scanned at 269–274, with the same boundaries
+   > ([phase-2 benchmarks, fifth run](phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)).
+
 ## Recommendation (not yet a decision)
 
 **cdc-v1 should become the default segmentation profile at the freeze
