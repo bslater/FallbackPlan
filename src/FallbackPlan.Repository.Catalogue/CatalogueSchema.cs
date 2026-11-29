@@ -126,8 +126,14 @@ public static class CatalogueSchema
     /// once. A snapshot reaches its own from its root tree (NFR-PERF-011,
     /// ADR-0151).
     /// </para>
+    /// <para>
+    /// v18 over v17: no <c>ix_locations_blob</c>. On a table without a rowid
+    /// an index holds the row's whole key, so each location stated its object
+    /// twice, for the one question of which blobs hold anything, which
+    /// <c>location_blobs</c> answers alone (NFR-PERF-011, ADR-0203).
+    /// </para>
     /// </remarks>
-    public const int Version = 17;
+    public const int Version = 18;
 
     /// <summary>The complete DDL.</summary>
     public const string Ddl = """
@@ -174,8 +180,6 @@ public static class CatalogueSchema
             sequence            INTEGER NOT NULL,
             PRIMARY KEY (object_id, generation, writer_ref, sequence, blob_ref)
         ) WITHOUT ROWID;
-
-        CREATE INDEX ix_locations_blob ON object_locations (blob_ref);
 
         CREATE VIEW located AS
             SELECT l.object_id, n.blob_id, l.physical_offset, l.stored_length, l.compression_profile,
