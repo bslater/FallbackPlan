@@ -3,6 +3,7 @@ using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Index;
+using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.TestSupport;
 using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
@@ -110,7 +111,7 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
         // counts, and nothing past it: whole files here, since each 4 KiB
         // file is one segment and segments never straddle a blob.
         await store.WaitForHeldAsync(2, timeout.Token);
-        store.ReleaseFirst();
+        store.ReleaseOldest();
         var partly = await reporter.WaitForAsync(report => report.BytesBackedUp > 0, timeout.Token);
         Assert.IsLessThan(100L * FileBytes, partly.BytesBackedUp!.Value, "the held blob's files must not count");
         Assert.AreEqual(0L, partly.BytesBackedUp.Value % FileBytes, "a one-segment file is counted whole or not at all");
@@ -342,15 +343,19 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
     }
 
     /// <summary>
-    /// Holds every data blob's put until the test lets it through, in the
-    /// order the puts arrived. Every other object passes straight through.
-    /// Asked to, it lets the first data blob's put arrive only after another
-    /// has.
+    /// Holds every data blob's put until the test lets it through. Every other
+    /// object passes straight through. Asked to, it lets the first data blob's
+    /// put arrive only after another has.
     /// </summary>
+    /// <remarks>
+    /// Puts arrive in whatever order the upload workers reach the store, and
+    /// what is backed up is counted only up to the oldest blob still
+    /// unacknowledged, so the blob let through first is the one sealed first,
+    /// by the counter its envelope carries, not the one that arrived first.
+    /// </remarks>
     private sealed class HeldUploadStore(IObjectStore inner, bool laterPutFirst = false) : IObjectStore
     {
-        private readonly List<TaskCompletionSource> _held = [];
-        private int _released;
+        private readonly List<(ulong Counter, TaskCompletionSource Hold)> _held = [];
         private bool _open;
         private int _arrived;
 
@@ -372,11 +377,11 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
             }
         }
 
-        public void ReleaseFirst()
+        public void ReleaseOldest()
         {
             lock (_held)
             {
-                _held[_released++].TrySetResult();
+                _held.Where(held => !held.Hold.Task.IsCompleted).MinBy(held => held.Counter).Hold.TrySetResult();
             }
         }
 
@@ -385,7 +390,7 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
             lock (_held)
             {
                 _open = true;
-                foreach (var hold in _held)
+                foreach (var (_, hold) in _held)
                 {
                     hold.TrySetResult();
                 }
@@ -405,13 +410,20 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
                     await WaitForHeldAsync(1, cancellationToken);
                 }
 
+                var head = new byte[BlobEnvelope.MaxLength];
+                await using (var content = await openContent(cancellationToken))
+                {
+                    await content.ReadExactlyAsync(head, cancellationToken);
+                }
+
+                var counter = BlobEnvelope.Parse(head).BlobCounter;
                 TaskCompletionSource? hold = null;
                 lock (_held)
                 {
                     if (!_open)
                     {
                         hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                        _held.Add(hold);
+                        _held.Add((counter, hold));
                     }
                 }
 
