@@ -37,10 +37,13 @@ namespace FallbackPlan.Repository.Tests.Catalogue;
 /// which is the set whose every file changes in every snapshot. A set where
 /// fewer change names each version in more snapshots. A folder's entries
 /// are kept once, under its tree (ADR-0151), so a snapshot pays for the
-/// folders it changed and nothing for those it left alone:
+/// folders it changed and nothing for the entries of those it left alone:
 /// <c>ASnapshotThatChangesNothing_CostsItsFilesNothing</c> and
 /// <c>ASnapshotPaysForTheFoldersItChanged_EachWhole_AndThoseAboveThem</c>
-/// pin both.
+/// pin both. Its structure still names every folder it holds, changed or
+/// not, at about 82 B a folder, and
+/// <c>ASnapshotThatChangesNothing_StillNamesEveryFolderItHolds_InItsStructure</c>
+/// pins that.
 /// </para>
 /// </remarks>
 [TestClass]
