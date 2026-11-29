@@ -22,7 +22,7 @@ public enum CataloguePlanes
     /// <summary><c>object_locations</c> and the applied-delta ledger.</summary>
     Locations = 4,
 
-    /// <summary><c>version_contents</c>: the content objects each version needs, a row for each segment reference.</summary>
+    /// <summary><c>version_contents</c>: the content objects each version needs, kept in blocks under the version.</summary>
     Contents = 8,
 
     /// <summary>Every plane a captured file version puts rows into.</summary>

@@ -755,28 +755,44 @@ public sealed class Catalogue : IDisposable
         transaction.Commit();
     }
 
+    /// <summary>How many content identifiers one block of a version's contents holds (ADR-0206).</summary>
+    /// <remarks>
+    /// Sixteen keeps a full block's row, about 550 bytes, inside what a page
+    /// of a table without a rowid holds in place, so no block spills to an
+    /// overflow page.
+    /// </remarks>
+    public const int ContentsPerBlock = 16;
+
+    /// <summary>
+    /// The slots of one block of a version's contents, as the common table
+    /// <c>content_slots</c>: a block holds a content at each slot its length
+    /// reaches, <see cref="ContentAtSlot"/> (ADR-0206).
+    /// </summary>
+    private static readonly string ContentSlots =
+        $"content_slots(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM content_slots WHERE i + 1 < {ContentsPerBlock})";
+
+    /// <summary>The join from a file entry <c>t</c> to each slot <c>s</c> of its version's blocks <c>vc</c>.</summary>
+    private static readonly string EachContent = $"""
+        JOIN version_contents vc ON vc.version_id = t.object_id
+        JOIN content_slots s ON s.i < length(vc.contents) / {ObjectId.Size}
+        """;
+
+    /// <summary>The content at slot <c>s</c> of block <c>vc</c>.</summary>
+    private static readonly string ContentAtSlot = $"substr(vc.contents, s.i * {ObjectId.Size} + 1, {ObjectId.Size})";
+
     /// <summary>
     /// Records the content objects <paramref name="versionId"/> needs — its
     /// segments and its alternate streams' content — so that damage to one
     /// can be traced to the version, and through it to the snapshots and
-    /// paths holding it (FR-VER-005).
+    /// paths holding it (FR-VER-005). Each is recorded once, however often it
+    /// is named, and one the version already needs is not recorded again.
     /// </summary>
     public void RecordVersionContents(ObjectId versionId, IEnumerable<ObjectId> contents)
     {
         ThrowHelper.ThrowIfNull(contents);
 
         using var transaction = _connection.BeginTransaction();
-        using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = "INSERT OR IGNORE INTO version_contents (object_id, version_id) VALUES ($object, $version);";
-        var content = command.Parameters.Add("$object", SqliteType.Blob);
-        command.Parameters.AddWithValue("$version", versionId.ToArray());
-        foreach (var objectId in contents)
-        {
-            content.Value = objectId.ToArray();
-            command.ExecuteNonQuery();
-        }
-
+        AppendVersionContents(transaction, versionId, contents);
         transaction.Commit();
     }
 
@@ -788,13 +804,90 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     public void RecordVersionContentsOf(ObjectId versionId, ObjectId sameContentAs)
     {
-        using var command = _connection.CreateCommand();
-        command.CommandText =
-            "INSERT OR IGNORE INTO version_contents (object_id, version_id) " +
-            "SELECT object_id, $version FROM version_contents WHERE version_id = $source;";
-        command.Parameters.AddWithValue("$version", versionId.ToArray());
-        command.Parameters.AddWithValue("$source", sameContentAs.ToArray());
-        command.ExecuteNonQuery();
+        using var transaction = _connection.BeginTransaction();
+        AppendVersionContents(transaction, versionId, ReadVersionContents(transaction, sameContentAs));
+        transaction.Commit();
+    }
+
+    /// <summary>Every content <paramref name="versionId"/> is recorded as needing, from its blocks.</summary>
+    private List<ObjectId> ReadVersionContents(SqliteTransaction transaction, ObjectId versionId)
+    {
+        using var read = _connection.CreateCommand();
+        read.Transaction = transaction;
+        read.CommandText = "SELECT contents FROM version_contents WHERE version_id = $version ORDER BY block;";
+        read.Parameters.AddWithValue("$version", versionId.ToArray());
+
+        var contents = new List<ObjectId>();
+        using var reader = read.ExecuteReader();
+        while (reader.Read())
+        {
+            var block = (byte[])reader.GetValue(0);
+            for (var offset = 0; offset + ObjectId.Size <= block.Length; offset += ObjectId.Size)
+            {
+                contents.Add(ObjectId.FromBytes(block.AsSpan(offset, ObjectId.Size)));
+            }
+        }
+
+        return contents;
+    }
+
+    /// <summary>
+    /// Appends to <paramref name="versionId"/>'s blocks each of
+    /// <paramref name="contents"/> it is not yet recorded as needing, in
+    /// blocks of <see cref="ContentsPerBlock"/> after its last.
+    /// </summary>
+    /// <remarks>
+    /// What the version already needs is read whole, to leave out what it
+    /// would state twice. A version's contents are what one manifest names,
+    /// so that is never more than a manifest's worth.
+    /// </remarks>
+    private void AppendVersionContents(SqliteTransaction transaction, ObjectId versionId, IEnumerable<ObjectId> contents)
+    {
+        var held = new HashSet<ObjectId>(ReadVersionContents(transaction, versionId));
+        long next;
+        using (var last = _connection.CreateCommand())
+        {
+            last.Transaction = transaction;
+            last.CommandText = "SELECT COALESCE(MAX(block) + 1, 0) FROM version_contents WHERE version_id = $version;";
+            last.Parameters.AddWithValue("$version", versionId.ToArray());
+            next = (long)last.ExecuteScalar()!;
+        }
+
+        using var insert = _connection.CreateCommand();
+        insert.Transaction = transaction;
+        insert.CommandText = "INSERT INTO version_contents (version_id, block, contents) VALUES ($version, $block, $contents);";
+        insert.Parameters.AddWithValue("$version", versionId.ToArray());
+        var number = insert.Parameters.Add("$block", SqliteType.Integer);
+        var packed = insert.Parameters.Add("$contents", SqliteType.Blob);
+
+        var block = new byte[ContentsPerBlock * ObjectId.Size];
+        var count = 0;
+        foreach (var objectId in contents)
+        {
+            if (!held.Add(objectId))
+            {
+                continue;
+            }
+
+            objectId.CopyTo(block.AsSpan(count * ObjectId.Size));
+            if (++count == ContentsPerBlock)
+            {
+                Write(count);
+                count = 0;
+            }
+        }
+
+        if (count > 0)
+        {
+            Write(count);
+        }
+
+        void Write(int filled)
+        {
+            number.Value = next++;
+            packed.Value = block.AsSpan(0, filled * ObjectId.Size).ToArray();
+            insert.ExecuteNonQuery();
+        }
     }
 
     /// <summary>
@@ -1020,7 +1113,8 @@ public sealed class Catalogue : IDisposable
     /// One read of every version's contents, whatever the number of objects:
     /// they are kept by the version, as every other read of them asks
     /// (ADR-0205), so a trace reads them back to the version as it reads
-    /// every location back to the blob (ADR-0203).
+    /// every location back to the blob (ADR-0203). Each block is unpacked
+    /// here, a content at a time (ADR-0206).
     /// </remarks>
     private Dictionary<ObjectId, List<ObjectId>> VersionsNeeding(HashSet<ObjectId> objects)
     {
@@ -1030,56 +1124,29 @@ public sealed class Catalogue : IDisposable
             return needing;
         }
 
-        // Deferred, as PathsHolding's is: the only table written is the
-        // connection's own temporary one.
-        using var transaction = _connection.BeginTransaction(deferred: true);
-        using (var create = _connection.CreateCommand())
+        using var query = _connection.CreateCommand();
+        query.CommandText = "SELECT version_id, contents FROM version_contents;";
+        using var reader = query.ExecuteReader();
+        while (reader.Read())
         {
-            create.Transaction = transaction;
-            create.CommandText = """
-                CREATE TEMP TABLE IF NOT EXISTS reach_contents (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
-                DELETE FROM reach_contents;
-                """;
-            create.ExecuteNonQuery();
-        }
-
-        using (var insert = _connection.CreateCommand())
-        {
-            insert.Transaction = transaction;
-            insert.CommandText = "INSERT OR IGNORE INTO reach_contents (object_id) VALUES ($object);";
-            var objectId = insert.Parameters.Add("$object", SqliteType.Blob);
-            foreach (var item in objects)
+            var block = (byte[])reader.GetValue(1);
+            for (var offset = 0; offset + ObjectId.Size <= block.Length; offset += ObjectId.Size)
             {
-                objectId.Value = item.ToArray();
-                insert.ExecuteNonQuery();
-            }
-        }
+                var objectId = ObjectId.FromBytes(block.AsSpan(offset, ObjectId.Size));
+                if (!objects.Contains(objectId))
+                {
+                    continue;
+                }
 
-        using (var query = _connection.CreateCommand())
-        {
-            query.Transaction = transaction;
-            query.CommandText = "SELECT object_id, version_id FROM version_contents WHERE object_id IN (SELECT object_id FROM reach_contents);";
-            using var reader = query.ExecuteReader();
-            while (reader.Read())
-            {
-                var objectId = ObjectId.FromBytes((byte[])reader.GetValue(0));
                 if (!needing.TryGetValue(objectId, out var versions))
                 {
                     needing[objectId] = versions = [];
                 }
 
-                versions.Add(ObjectId.FromBytes((byte[])reader.GetValue(1)));
+                versions.Add(ObjectId.FromBytes((byte[])reader.GetValue(0)));
             }
         }
 
-        using (var clear = _connection.CreateCommand())
-        {
-            clear.Transaction = transaction;
-            clear.CommandText = "DELETE FROM reach_contents;";
-            clear.ExecuteNonQuery();
-        }
-
-        transaction.Commit();
         return needing;
     }
 
@@ -1840,15 +1907,16 @@ public sealed class Catalogue : IDisposable
 
         using var missing = _connection.CreateCommand();
         missing.CommandText = $"""
-            {SnapshotFolders}
+            {SnapshotFolders},
+            {ContentSlots}
             SELECT COUNT(*) FROM (
                 SELECT DISTINCT d.prefix, t.name FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
-                JOIN version_contents c ON c.version_id = t.object_id
+                {EachContent}
                 WHERE t.entry_kind <> $directory
                   AND NOT EXISTS (
                       SELECT 1 FROM located l
                       LEFT JOIN blobs b ON b.blob_id = l.blob_id
-                      WHERE l.object_id = c.object_id
+                      WHERE l.object_id = {ContentAtSlot}
                         AND COALESCE(b.state, 1) <> 3
                         AND (l.writer_id <> $writer OR l.sequence <= $through)));
             """;
@@ -1884,12 +1952,13 @@ public sealed class Catalogue : IDisposable
     {
         using var command = _connection.CreateCommand();
         command.CommandText = $"""
-            {SnapshotFolders}
-            SELECT {ChildPath}, c.object_id, l.blob_id, b.store_blob_key, b.blob_class,
+            {SnapshotFolders},
+            {ContentSlots}
+            SELECT {ChildPath}, {ContentAtSlot}, l.blob_id, b.store_blob_key, b.blob_class,
                    l.generation, l.writer_id, l.sequence
             FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
-            JOIN version_contents c ON c.version_id = t.object_id
-            JOIN located l ON l.object_id = c.object_id
+            {EachContent}
+            JOIN located l ON l.object_id = {ContentAtSlot}
             LEFT JOIN blobs b ON b.blob_id = l.blob_id
             WHERE t.entry_kind <> $directory AND COALESCE(b.state, 1) <> 3;
             """;
@@ -1985,6 +2054,7 @@ public sealed class Catalogue : IDisposable
         using var command = _connection.CreateCommand();
         command.CommandText = $"""
             {SnapshotFolders},
+            {ContentSlots},
             needed(object_id) AS (
                 SELECT object_id FROM snapshots WHERE snapshot_id = $snapshot
                 UNION SELECT object_id FROM snapshot_structure WHERE snapshot_id = $snapshot
@@ -1992,8 +2062,8 @@ public sealed class Catalogue : IDisposable
                 UNION SELECT c.continuation_id FROM folders d CROSS JOIN tree_continuations c ON c.head_id = d.tree_id
                 UNION SELECT t.object_id FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
                     WHERE t.entry_kind <> $directory
-                UNION SELECT c.object_id FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
-                    JOIN version_contents c ON c.version_id = t.object_id
+                UNION SELECT {ContentAtSlot} FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
+                    {EachContent}
                     WHERE t.entry_kind <> $directory
             )
             SELECT n.object_id, l.blob_id, b.store_blob_key, l.generation, l.writer_id, l.sequence

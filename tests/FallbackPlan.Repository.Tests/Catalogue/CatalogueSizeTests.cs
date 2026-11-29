@@ -93,7 +93,7 @@ public sealed class CatalogueSizeTests
     [DataRow(CataloguePlanes.FileVersions, 165, 210, DisplayName = "file_versions and its identity index")]
     [DataRow(CataloguePlanes.TreeEntries, 125, 170, DisplayName = "folder_entries")]
     [DataRow(CataloguePlanes.Locations, 360, 460, DisplayName = "object_locations")]
-    [DataRow(CataloguePlanes.Contents, 190, 290, DisplayName = "version_contents")]
+    [DataRow(CataloguePlanes.Contents, 245, 315, DisplayName = "version_contents")]
     public void EachPlaneCostsWhatItsRowsAndIndexesCost(CataloguePlanes plane, int floor, int ceiling)
     {
         // Where the bytes are, which is what makes the headline actionable
