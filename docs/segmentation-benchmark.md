@@ -101,6 +101,9 @@ manifest reference).
    > since no position below it can end a segment, and timed alone it scans at
    > 414–417 MiB/s where it scanned at 269–274, with the same boundaries
    > ([phase-2 benchmarks, fifth run](phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)).
+   > It now takes its push lookups four bytes at a step, all four indexed from
+   > the state before them, and scans at 851–896 MiB/s where it scanned at
+   > 404–415, with the same boundaries ([phase-2 benchmarks, ninth run](phase-2-benchmarks.md#ninth-run--after-the-cdc-v1-scan-took-its-lookups-four-bytes-at-a-step)).
 
 ## Recommendation (not yet a decision)
 

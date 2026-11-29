@@ -644,6 +644,9 @@ rolling window makes mandatory.
 > cut, since each segment begins where the one before it ended. The reader now
 > rolls only from each segment's minimum, which no earlier position can end, and
 > scans half as fast again for it ([phase-2 benchmarks, fifth run](../phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)).
+> It now takes the rolling step's push lookups four bytes at a time, each
+> indexed from the state before the four, and scans twice as fast again; the
+> cut still holds it to one thread ([phase-2 benchmarks, ninth run](../phase-2-benchmarks.md#ninth-run--after-the-cdc-v1-scan-took-its-lookups-four-bytes-at-a-step)).
 
 Three things the implementation decided that the decision did not.
 
@@ -706,3 +709,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted | Implementation status: what keeps the reader on one thread is the cut, not the window, and the cdc-v1 reader rolls only from each segment's minimum ([phase-2 benchmarks, fifth run](../phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum)) |
 | 2026-11 | Accepted (amended) | Amendment 9: a sealed data blob is forced to disk by its upload, before the intent and the put, rather than by the ordering barrier that sealed it; the order on disk is unchanged |
 | 2026-11 | Accepted | Implementation status: the whole-file hash is fed at the barrier, in the reader's order, rather than on the reader's thread, so it runs beside the scan; held by `Repository.Tests/EndToEnd/WholeFileHashTests` |
+| 2026-11 | Accepted | Implementation status: the cdc-v1 scan takes its push lookups four bytes at a step, every one indexed from the state before the four, and scans twice as fast; held by `Repository.Tests/Segmentation/RabinFingerprintTests` and the conformance vectors |
