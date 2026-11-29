@@ -426,6 +426,26 @@ public sealed class CatalogueTests : IDisposable
     }
 
     [TestMethod]
+    public void ForgettingASnapshot_LetsGoOfTheContinuationsOfEachChainedFolderNoneOfTheRestReaches()
+    {
+        // A chained folder's continuations are kept once, under its head, as
+        // its entries are (ADR-0204), so they go when the last snapshot
+        // reaching that head does.
+        using var catalogue = Open();
+        var (first, second) = SnapshotsSharingDocs(catalogue);
+        var firstRoot = catalogue.LookupDirectory(first, "")!.TreeId;
+        catalogue.RecordTreeContinuations([(firstRoot, Object(0x60)), (Object(0x10), Object(0x61)), (Object(0x10), Object(0x62))]);
+
+        catalogue.ForgetSnapshot(first);
+
+        Assert.AreEqual(2L, Continuations(), "the first root's go, and docs's stay with the second");
+
+        catalogue.ForgetSnapshot(second);
+
+        Assert.AreEqual(0L, Continuations(), "nothing reaches either folder any more");
+    }
+
+    [TestMethod]
     public void ForgettingASnapshot_KeepsTheAccessTimeOfAnEmptyFolderAnotherStillReaches()
     {
         // An empty folder holds no entries of its own. It is reached through
@@ -528,6 +548,9 @@ public sealed class CatalogueTests : IDisposable
     /// <summary>How many folder access times the catalogue keeps, read beside the connection under test.</summary>
     private long AccessTimes() => Rows("directory_access_times");
 
+    /// <summary>How many chain continuations the catalogue keeps, read beside the connection under test.</summary>
+    private long Continuations() => Rows("tree_continuations");
+
     private long Rows(string table)
     {
         using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
@@ -592,6 +615,31 @@ public sealed class CatalogueTests : IDisposable
         CollectionAssert.AreEquivalent(
             new[] { Blob(0xB0), Blob(0xB1), Blob(0xB2), Blob(0xB3), Blob(0xB4), Blob(0xB5) },
             closure.Select(blob => blob.BlobId).ToList());
+    }
+
+    [TestMethod]
+    public void ClosureOf_NamesTheBlobOfEachContinuationOfAChainedFolder()
+    {
+        // A folder whose tree runs past one record is reached at its head.
+        // Its continuations are kept under that head (ADR-0204), and a
+        // snapshot's structure need not name them, so the closure takes them
+        // from there.
+        using var catalogue = Open();
+        var snapshot = Snapshot(0x3A);
+        var (record, root, head, version, continuation) = (Object(0x30), Object(0x31), Object(0x33), Object(0x34), Object(0x36));
+        catalogue.RecordSnapshot(
+            snapshot, new byte[16], new byte[16], record, root, publicationGeneration: 0,
+            captureStatus: 1, signatureState: 1);
+        CatalogueTrees.Record(
+            catalogue, [("big", EntryKind.DirectoryPlaceholder, head), ("big/a.txt", EntryKind.File, version)], root);
+        catalogue.RecordTreeContinuations([(head, continuation)]);
+        Place(
+            catalogue, sequence: 1, generation: 0,
+            (record, Blob(0xB0)), (root, Blob(0xB2)), (head, Blob(0xB3)), (version, Blob(0xB4)), (continuation, Blob(0xB6)));
+
+        var closure = catalogue.ClosureOf(snapshot).Select(blob => blob.BlobId).ToList();
+
+        Assert.Contains(Blob(0xB6), closure);
     }
 
     [TestMethod]
