@@ -25,6 +25,11 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// another repository. Every one of them restarts, because restart is the
 /// safe failure (05 §6.2) and is what keeps an ordinal from being re-used
 /// under a salt that already covered it.
+/// <para>
+/// A blob sealed for its upload to force to disk keeps its checkpoint until it
+/// is: a crash before then leaves resumable state that nothing has uploaded,
+/// and only bytes already on disk are ever opened for a put.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class SpoolCheckpointTests : IDisposable
@@ -450,6 +455,68 @@ public sealed class SpoolCheckpointTests : IDisposable
     }
 
     /// <inheritdoc />
+    [TestMethod]
+    public async Task ABlobSealedForItsUpload_KeepsItsCheckpointUntilItIsMadeDurable_AndThenHoldsWhatItSealed()
+    {
+        var directory = SpoolDirectory("deferred");
+        var writer = CreateWriter(directory, Pinned);
+        await AppendAsync(writer, 21);
+        await AppendAsync(writer, 22);
+
+        await using var sealedBlob = await writer.SealDeferringFlushAsync(CancellationToken.None);
+        await writer.DisposeAsync();
+        var spoolPath = Path.Combine(directory, $"blob-{sealedBlob.BlobId}.spool");
+
+        // Sealed, and not yet forced to disk: still state a resume may take.
+        Assert.IsTrue(File.Exists(SpoolCheckpoint.PathFor(spoolPath)), "the checkpoint before the blob is durable");
+
+        sealedBlob.EnsureDurable();
+        Assert.IsFalse(File.Exists(SpoolCheckpoint.PathFor(spoolPath)), "the checkpoint once the blob is durable");
+
+        // What is on disk is the blob its seal described.
+        var bytes = await File.ReadAllBytesAsync(spoolPath, CancellationToken.None);
+        Assert.AreEqual(sealedBlob.Length, bytes.LongLength);
+        CollectionAssert.AreEqual(
+            SHA256.HashData(bytes.AsSpan(0, bytes.Length - FooterLocator.Length)), sealedBlob.Digest.ToArray());
+
+        // Made durable again, it does nothing more.
+        sealedBlob.EnsureDurable();
+        Assert.IsTrue(File.Exists(spoolPath));
+    }
+
+    [TestMethod]
+    public async Task ABlobSealedForItsUpload_OpenedForAPut_IsMadeDurableFirst()
+    {
+        var directory = SpoolDirectory("deferred-open");
+        var writer = CreateWriter(directory, Pinned);
+        await AppendAsync(writer, 31);
+
+        await using var sealedBlob = await writer.SealDeferringFlushAsync(CancellationToken.None);
+        await writer.DisposeAsync();
+        var spoolPath = Path.Combine(directory, $"blob-{sealedBlob.BlobId}.spool");
+
+        await using (var content = await sealedBlob.OpenContentAsync(CancellationToken.None))
+        {
+            Assert.IsFalse(File.Exists(SpoolCheckpoint.PathFor(spoolPath)), "a blob opened for a put is durable");
+            Assert.AreEqual(sealedBlob.Length, content.Length);
+        }
+    }
+
+    [TestMethod]
+    public async Task ABlobSealedForItsUpload_DisposedBeforeItIsDurable_LeavesNothingToResume()
+    {
+        var directory = SpoolDirectory("deferred-dropped");
+        var writer = CreateWriter(directory, Pinned);
+        await AppendAsync(writer, 41);
+
+        var sealedBlob = await writer.SealDeferringFlushAsync(CancellationToken.None);
+        await writer.DisposeAsync();
+        await sealedBlob.DisposeAsync();
+
+        Assert.IsEmpty(Directory.GetFiles(directory), "neither the spool nor its checkpoint");
+        Assert.IsInstanceOfType<ResumeResult.NoSpool>(Resume(directory, Pinned));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root))
