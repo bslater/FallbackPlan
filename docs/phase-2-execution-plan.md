@@ -170,7 +170,11 @@ barrier before being kept.
 Two consequences worth naming. **cdc-v1 gains far less**, because
 `CdcSegmentReader`'s rolling window chains across boundaries and so the reader
 cannot be parallelised at all — under cdc-v1 more of the remaining work sits on
-the one thread that cannot move. And **`Concurrency = 1` is no longer strictly
+the one thread that cannot move. (2026-11-29: what holds it there is the cut,
+each segment beginning where the one before it ended; the window itself carries
+nothing past 64 bytes, and the reader now rolls only from each segment's
+minimum — [phase-2 benchmarks, fifth run](phase-2-benchmarks.md#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum).)
+And **`Concurrency = 1` is no longer strictly
 serial**: the channel holds `Concurrency + 1`, so one segment is prepared while
 the previous is appended. Everything the barrier protects still holds, but
 NFR-PERF-013's CPU cap should now be measured rather than inferred from the

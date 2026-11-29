@@ -195,6 +195,14 @@ the whole serial floor. Segmentation was measured at 6.4 GiB/s in isolation, so
 this is not the Rabin scan being slow — it is that under cdc-v1 more of the
 remaining work is on the one thread that cannot move.
 
+> **2026-11-29: two corrections to the paragraph above.** The 6.4 GiB/s is
+> fixed-v1's segmentation, as the section below says; timed alone, the cdc-v1
+> scan ran at 269 to 274 MiB/s, so it was the Rabin scan being slow. And the
+> window does not chain across boundaries in any way that holds the reader to
+> one thread: the fingerprint at a position is a function of the 64 bytes ending
+> there alone. What does is the cut, since each segment begins where the one
+> before it ended. See the [fifth run](#fifth-run--after-the-cdc-v1-reader-stopped-rolling-below-each-minimum).
+
 **Raising the setting past 2 buys little on this machine**, which is the honest
 reading of 360.8 at 2 against 356.9 at 4. Four logical cores, with a
 single-threaded reader and a single-threaded barrier both on them, is not many
@@ -214,6 +222,31 @@ laptop. That should be measured rather than inferred from the setting's name.
 is stated against that machine. The fixed-v1 rows here now pass 400 *MiB/s* at
 concurrency 8 on some sweeps, which is a different unit on a different machine
 and is not the same claim.
+
+## Fifth run — after the cdc-v1 reader stopped rolling below each minimum
+
+**2026-11-29.** The reader rolled its window over every byte. No position below
+a segment's minimum can end it, and the fingerprint at a position needs only the
+64 bytes ending there, so it now starts each segment's scan at the last byte of
+a minimum segment, with the fingerprint taken from the window ending there. It
+rolls each later byte out of the segment itself rather than from a ring beside
+it. And it asks its source for a target's worth at a time, where it asked for up
+to the maximum segment and carried the rest, about 6.75 MiB copied out and back
+for each segment at the default parameters. No boundary moves: the committed
+conformance vectors reproduce, and `Repository.FuzzTests/CdcPropertyTests` holds
+the reader to the definition rolled from the stream's start.
+
+Measured in the same kind of container, not this page's sweep: at 64 MiB a row
+its cdc-v1 rows moved within their own spread. So:
+
+| Measurement | before | after |
+|---|---|---|
+| The scan alone, 512 MiB of random bytes, default parameters, five runs | 269–274 MiB/s | 414–417 MiB/s |
+| The pipeline over the memory gate's 4 GiB of unique content, cdc-v1 defaults, two runs | 125, 125 MiB/s | 151, 154 MiB/s |
+
+Both sides cut the same segments (399 and 3,214). The scan is half as fast
+again. The pipeline is a fifth faster, which says how much of cdc-v1's serial
+thread the scan was.
 
 ## What this does and does not say
 
