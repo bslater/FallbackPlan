@@ -12,7 +12,9 @@ namespace FallbackPlan.Cli.Tests;
 /// exact prose of a message. A rebuild of the catalogue over a store that
 /// holds no repository refuses, and leaves no catalogue behind (FR-MAN-002).
 /// A write the platform refuses ends a verb with its words and no stack, as
-/// an I/O fault does (FR-RST-002; ADR-0180 Amendment 9).
+/// an I/O fault does (FR-RST-002; ADR-0180 Amendment 9). A forensic
+/// rebuild can be targeted at one path of a snapshot, and one whose target
+/// the repository does not hold says so and fails (FR-MAN-010).
 /// </summary>
 [TestClass]
 public sealed class CommandTests : IDisposable
@@ -271,6 +273,48 @@ public sealed class CommandTests : IDisposable
                 ? Directory.EnumerateFiles(_cli.StatePath, "*.db*", SearchOption.AllDirectories)
                 : [],
             rebuild.All);
+    }
+
+    [TestMethod]
+    public async Task RebuildIndex_ForensicTargetedAtOnePath_LocatesThatFile()
+    {
+        await _cli.InitAsync();
+        _cli.WriteFile("tree/one.txt", "first");
+        _cli.WriteFile("tree/nested/two.txt", "second");
+        await _cli.RunAsync("backup", Path.Combine(_cli.WorkPath, "tree"));
+        var snapshot = await FirstSnapshotIdAsync();
+
+        var rebuild = await _cli.RunAsync(
+            "rebuild-index", "--forensic", "--target-snapshot", snapshot, "--target-path", "nested/two.txt");
+
+        Assert.IsTrue(rebuild.ExitCode == 0, rebuild.All);
+        Assert.Contains("target satisfied: True", rebuild.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task RebuildIndex_ATargetPathTheSnapshotDoesNotHold_SaysSoAndFails()
+    {
+        await _cli.InitAsync();
+        _cli.WriteFile("tree/one.txt", "first");
+        await _cli.RunAsync("backup", Path.Combine(_cli.WorkPath, "tree"));
+        var snapshot = await FirstSnapshotIdAsync();
+
+        var rebuild = await _cli.RunAsync(
+            "rebuild-index", "--forensic", "--target-snapshot", snapshot, "--target-path", "nested/absent.txt");
+
+        Assert.AreEqual(1, rebuild.ExitCode, rebuild.All);
+        Assert.Contains("target not found", rebuild.All, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task RebuildIndex_ATargetPathWithoutATargetSnapshot_IsRefused()
+    {
+        await _cli.InitAsync();
+
+        var rebuild = await _cli.RunAsync("rebuild-index", "--forensic", "--target-path", "one.txt");
+
+        Assert.AreNotEqual(0, rebuild.ExitCode, rebuild.All);
+        Assert.Contains("--target-snapshot", rebuild.All, StringComparison.Ordinal);
     }
 
     [TestMethod]
