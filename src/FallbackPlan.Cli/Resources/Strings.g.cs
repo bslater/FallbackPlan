@@ -191,6 +191,16 @@ internal static class Strings
     internal static string CliApplication_SnapshotSTreeHoldsNo => Get(nameof(CliApplication_SnapshotSTreeHoldsNo));
 
     /// <summary>
+    /// --target-path names a path within a snapshot; give the snapshot with --target-snapshot.
+    /// </summary>
+    internal static string CliApplication_TargetPathRequiresTargetSnapshot => Get(nameof(CliApplication_TargetPathRequiresTargetSnapshot));
+
+    /// <summary>
+    /// target not found: the repository holds no such snapshot, or the snapshot holds no such path.
+    /// </summary>
+    internal static string CliApplication_ForensicTargetNotFound => Get(nameof(CliApplication_ForensicTargetNotFound));
+
+    /// <summary>
     /// --target-snapshot requires --forensic; the checkpoint-plus-delta rebuild is already bounded.
     /// </summary>
     internal static string CliApplication_TargetSnapshotRequiresForensicCheckpoint => Get(nameof(CliApplication_TargetSnapshotRequiresForensicCheckpoint));

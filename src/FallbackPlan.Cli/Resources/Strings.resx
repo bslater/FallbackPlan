@@ -109,6 +109,12 @@
   <data name="CliApplication_SnapshotSTreeHoldsNo" xml:space="preserve">
     <value>The snapshot's tree holds no file entry.</value>
   </data>
+  <data name="CliApplication_TargetPathRequiresTargetSnapshot" xml:space="preserve">
+    <value>--target-path names a path within a snapshot; give the snapshot with --target-snapshot.</value>
+  </data>
+  <data name="CliApplication_ForensicTargetNotFound" xml:space="preserve">
+    <value>target not found: the repository holds no such snapshot, or the snapshot holds no such path.</value>
+  </data>
   <data name="CliApplication_TargetSnapshotRequiresForensicCheckpoint" xml:space="preserve">
     <value>--target-snapshot requires --forensic; the checkpoint-plus-delta rebuild is already bounded.</value>
   </data>

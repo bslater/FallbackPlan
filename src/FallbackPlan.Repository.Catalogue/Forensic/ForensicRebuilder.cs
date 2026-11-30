@@ -25,6 +25,14 @@ public abstract record ForensicTarget
 
     /// <summary>One snapshot by its 16-byte identity.</summary>
     public sealed record Snapshot(ReadOnlyMemory<byte> SnapshotId) : ForensicTarget;
+
+    /// <summary>
+    /// One path of one snapshot, a file or a folder and everything beneath
+    /// it: the folders from the snapshot's root to it are read, and nothing
+    /// beside them (architecture 02 §8.2). Its separator is <c>/</c>, and an
+    /// empty path is the whole snapshot.
+    /// </summary>
+    public sealed record SnapshotPath(ReadOnlyMemory<byte> SnapshotId, string Path) : ForensicTarget;
 }
 
 /// <summary>The outcome of a forensic rebuild — a report, never a repair (07 §10).</summary>
@@ -33,7 +41,15 @@ public sealed record ForensicReport(
     int DataBlobsScanned,
     int RecordsIndexed,
     bool TargetSatisfied,
-    IReadOnlyList<DamageFinding> Findings);
+    IReadOnlyList<DamageFinding> Findings)
+{
+    /// <summary>
+    /// Whether the repository holds what the target names: the snapshot, and
+    /// the path within it. A target that is not there needs nothing, and is
+    /// not satisfied for that.
+    /// </summary>
+    public bool TargetFound { get; init; } = true;
+}
 
 /// <summary>
 /// Rebuilds the index-free way (specification 07 §10; E2/E3; FR-MAN-009,
@@ -114,7 +130,7 @@ public sealed class ForensicRebuilder : IDisposable
         }
 
         // Resolve the target's needed object identifiers from the graph.
-        var needed = await ResolveTargetAsync(target, scope, indexed, findings, cancellationToken).ConfigureAwait(false);
+        var (needed, found) = await ResolveTargetAsync(target, scope, indexed, findings, cancellationToken).ConfigureAwait(false);
         needed.ExceptWith(indexed.Keys);
 
         // Phase 2: data blobs — ordered scanning that stops the moment the
@@ -148,7 +164,10 @@ public sealed class ForensicRebuilder : IDisposable
 
         target.SetSource("forensic-rebuild");
 
-        return new ForensicReport(metadataBlobs, dataBlobs, recordsIndexed, needed.Count == 0, findings);
+        return new ForensicReport(metadataBlobs, dataBlobs, recordsIndexed, found && needed.Count == 0, findings)
+        {
+            TargetFound = found,
+        };
     }
 
     private async ValueTask<int> ScanBlobAsync(
@@ -232,7 +251,11 @@ public sealed class ForensicRebuilder : IDisposable
     /// trees → file versions → segments through the already-indexed metadata
     /// records.
     /// </summary>
-    private async ValueTask<HashSet<ObjectId>> ResolveTargetAsync(
+    /// <returns>
+    /// The identifiers, and whether the repository holds the snapshot and the
+    /// path the target names.
+    /// </returns>
+    private async ValueTask<(HashSet<ObjectId> Needed, bool Found)> ResolveTargetAsync(
         Catalogue catalogue,
         ForensicTarget scope,
         Dictionary<ObjectId, BlobId> indexed,
@@ -241,10 +264,23 @@ public sealed class ForensicRebuilder : IDisposable
     {
         if (scope is ForensicTarget.Objects objects)
         {
-            return [.. objects.Ids];
+            return ([.. objects.Ids], true);
         }
 
         var needed = new HashSet<ObjectId>();
+        ReadOnlyMemory<byte>? wanted = null;
+        PathTarget? confined = null;
+        if (scope is ForensicTarget.Snapshot snapshot)
+        {
+            wanted = snapshot.SnapshotId;
+        }
+        else if (scope is ForensicTarget.SnapshotPath target)
+        {
+            wanted = target.SnapshotId;
+            confined = new PathTarget(target.Path);
+        }
+
+        var matched = false;
 
         await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken)
             .ConfigureAwait(false))
@@ -294,11 +330,12 @@ public sealed class ForensicRebuilder : IDisposable
                 continue;
             }
 
-            if (scope is ForensicTarget.Snapshot snapshot &&
-                !decoded.Manifest.SnapshotId.Span.SequenceEqual(snapshot.SnapshotId.Span))
+            if (wanted is { } id && !decoded.Manifest.SnapshotId.Span.SequenceEqual(id.Span))
             {
                 continue;
             }
+
+            matched = true;
 
             // Project the snapshot row — with the signature's verdict — so
             // the rebuilt catalogue answers `snapshots` (schema v2).
@@ -342,7 +379,7 @@ public sealed class ForensicRebuilder : IDisposable
             List<(ObjectId Head, ObjectId Continuation)> continuations = [];
             await WalkTreeAsync(
                 folders, times, decoded.Manifest.RootTree, prefix: string.Empty,
-                indexed, needed, findings, catalogue, continuations, chain: null, cancellationToken)
+                indexed, needed, findings, catalogue, continuations, chain: null, confined, cancellationToken)
                 .ConfigureAwait(false);
             catalogue.RecordFolders(folders);
             catalogue.RecordDirectoryAccessTimes(times);
@@ -350,7 +387,39 @@ public sealed class ForensicRebuilder : IDisposable
             catalogue.RecordTreeContinuations(continuations);
         }
 
-        return needed;
+        return (needed, wanted is null || (matched && (confined is null || confined.Reached)));
+    }
+
+    /// <summary>
+    /// The path a walk is confined to, and whether the walk reached it. The
+    /// folders leading to it are read, and everything at or beneath it.
+    /// </summary>
+    private sealed class PathTarget(string path)
+    {
+        private readonly string _path = path.Trim('/');
+
+        public bool Reached { get; set; }
+
+        /// <summary>Whether <paramref name="entry"/> is the target or lies beneath it.</summary>
+        public bool Holds(string entry) =>
+            _path.Length == 0
+            || string.Equals(entry, _path, StringComparison.Ordinal)
+            || entry.StartsWith(_path + "/", StringComparison.Ordinal);
+
+        /// <summary>Whether <paramref name="folder"/> is a folder on the way to the target.</summary>
+        public bool Leads(string folder) => _path.StartsWith(folder + "/", StringComparison.Ordinal);
+
+        /// <summary>Notes the walk reaching <paramref name="entry"/>, if it is the target.</summary>
+        public void Note(string entry)
+        {
+            if (string.Equals(entry, _path, StringComparison.Ordinal))
+            {
+                Reached = true;
+            }
+        }
+
+        /// <summary>Whether the target is the root, which every walk reaches.</summary>
+        public bool IsRoot => _path.Length == 0;
     }
 
     private async ValueTask WalkTreeAsync(
@@ -364,8 +433,14 @@ public sealed class ForensicRebuilder : IDisposable
         Catalogue catalogue,
         List<(ObjectId Head, ObjectId Continuation)> continuations,
         (ObjectId Head, List<CatalogueFolderEntry> Entries)? chain,
+        PathTarget? target,
         CancellationToken cancellationToken)
     {
+        if (target is { IsRoot: true })
+        {
+            target.Reached = true;
+        }
+
         var plaintext = await ReadMetadataRecordAsync(treeId, indexed, cancellationToken).ConfigureAwait(false);
         if (plaintext is null)
         {
@@ -396,11 +471,21 @@ public sealed class ForensicRebuilder : IDisposable
             var path = prefix.Length == 0 ? name : prefix + "/" + name;
             own.Add(new CatalogueFolderEntry(name, entry.EntryKind, entry.ObjectId));
 
+            // Confined to a path, the walk records this folder whole, since a
+            // catalogue keeps a folder's entries once, and reads only what is
+            // on the way to the path or beneath it.
+            target?.Note(path);
+            var directory = entry.EntryKind == EntryKind.DirectoryPlaceholder;
+            if (target is not null && !target.Holds(path) && !(directory && target.Leads(path)))
+            {
+                continue;
+            }
+
             // A subdirectory entry names its child tree manifest
             // (ADR-0026 §Decision 6) — the walk descends it.
-            if (entry.EntryKind == EntryKind.DirectoryPlaceholder)
+            if (directory)
             {
-                await WalkTreeAsync(folders, times, entry.ObjectId, path, indexed, needed, findings, catalogue, continuations, chain: null, cancellationToken)
+                await WalkTreeAsync(folders, times, entry.ObjectId, path, indexed, needed, findings, catalogue, continuations, chain: null, target, cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
@@ -443,7 +528,7 @@ public sealed class ForensicRebuilder : IDisposable
             // Named before it is read, so a continuation that will not read is
             // still traced to the snapshots holding its head (ADR-0204).
             continuations.Add((head, continuation));
-            await WalkTreeAsync(folders, times, continuation, prefix, indexed, needed, findings, catalogue, continuations, (head, own), cancellationToken)
+            await WalkTreeAsync(folders, times, continuation, prefix, indexed, needed, findings, catalogue, continuations, (head, own), target, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
