@@ -67,6 +67,14 @@ caches to rebuild; a cache is never migrated.
 > The seeding records each folder's entries under its tree, through
 > `RecordFolder`.
 
+> **2026-11, at scale M**
+> ([phase-0 §4](phase-0-benchmarks.md#4-catalogue-lookups-cataloguebenchmarks--nfr-perf-004---010-at-1500-scale)).
+> `LookupPath` is now measured where NFR-PERF-004 states it, as a p99 in a
+> catalogue of a million files over ten snapshots, ten million versions,
+> each probe in a folder the last did not ask: 146 µs with the file in the
+> operating system's cache, and 357 µs with its pages evicted first,
+> against 10 ms.
+
 Segmentation-profile dedup numbers live in
 [segmentation-benchmark.md](segmentation-benchmark.md); phase-0 engine
 numbers in [phase-0-benchmarks.md](phase-0-benchmarks.md).

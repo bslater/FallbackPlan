@@ -92,7 +92,7 @@ Push 1 is complete; each criterion now names the test that proves it.
 | # | Exit criterion | Proven by |
 |---|----------------|-----------|
 | 1 | Cross-platform backup and point-in-time restore | `LocalTreeBackupTests`, `SnapshotPublicationTests`, `RestorePlanTests`, CLI `backup`/`restore` — cross-platform via the CI matrix |
-| 2 | Path and version lookups meet NFR-PERF-004 | `IncrementalBackupTests` + the `pathlookup` measurement ([phase-1-benchmarks.md](phase-1-benchmarks.md): ~29 µs lookup, ~0.28 ms listing at 100k files) |
+| 2 | Path and version lookups meet NFR-PERF-004 | `IncrementalBackupTests` + the `pathlookup` measurement ([phase-1-benchmarks.md](phase-1-benchmarks.md): ~29 µs lookup, ~0.28 ms listing at 100k files); *2026-11:* at scale M itself, a p99 of 357 µs read from disk, by the `catalogue-lookups` measurement, and `CatalogueLookupCostTests` ([phase-0 §4](phase-0-benchmarks.md#4-catalogue-lookups-cataloguebenchmarks--nfr-perf-004---010-at-1500-scale)) |
 | 3 | Interruption testing at every publication boundary | `TreeSnapshotInterruptionTests` (five kill points over `SnapshotJob`) + the phase-0 `PublicationInterruptionTests` matrix |
 | 4 | Complete rebuild without the local database | `IncrementalBackupTests.A_rebuilt_catalogue_answers_the_same_queries…` (E1 + `CatalogueProjector`), `ForensicRebuildTests` path tables |
 | 5 | Restore begins during partial rebuild | `RestorePlanTests.A_targeted_forensic_rebuild_is_enough_to_restore_that_snapshot` |
