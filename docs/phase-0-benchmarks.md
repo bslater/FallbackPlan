@@ -23,7 +23,8 @@ They are **not** verification of the NFR targets:
   here holds 100 000 locations and 100 000 dedup rows — **1/500 of scale M**.
   A B-tree lookup degrades roughly logarithmically, so the reduced-scale
   numbers are informative, but *the targets at scale M and L are not verified
-  by this document*.
+  by this document*. *2026-11:* both are now measured as p99s at scale M
+  itself, in [§4](#4-catalogue-lookups-cataloguebenchmarks--nfr-perf-004---010-at-1500-scale); scale L is still not.
 - **ShortRun is a coarse job.** Three warmup and three measurement iterations
   per benchmark; error bars are wide. The numbers below are order-of-magnitude
   evidence, not publication-grade statistics.
@@ -44,6 +45,7 @@ cd tests/FallbackPlan.PerformanceTests
 dotnet run -c Release -- --filter '*' --job short   # BenchmarkDotNet suite
 dotnet run -c Release -- membound 3                 # NFR-PERF-001 proof, 3 GiB
 dotnet run -c Release -- catalogue-size 100000      # NFR-PERF-011, by plane
+dotnet run -c Release -- catalogue-lookups          # NFR-PERF-004 / -010, p99s at scale M
 dotnet run -c Release -- rebuild-rate 4000          # NFR-PERF-012, timed
 ```
 
@@ -288,6 +290,52 @@ interference) is the number the target actually names.
 
 Targets for context, **not** verified at this scale: NFR-PERF-004 p99
 ≤ 10 ms at scale M; NFR-PERF-010 p99 ≤ 1 ms at scale M.
+
+> **2026-11, at scale M.** The targets are p99s at scale M, and the figures
+> above are means at a five-hundredth of it. The `catalogue-lookups` pass
+> measures them as the targets state them. It seeds a catalogue at scale M's
+> shape through the seeding the size measurement uses: a million files over
+> ten snapshots, every file changing in each, so ten million versions and
+> fifty million segment references, 8.2 GiB on disk. It then times each
+> lookup on its own, 20 000 probes drawn at random from the whole catalogue,
+> each path in a folder the last did not ask. Each operation runs on a
+> connection opened afresh, once with the file in the operating system's
+> cache and once with the file's pages evicted first, so that a cold probe
+> reads what it needs from this container's disk.
+>
+> | Lookup | Target | Warm p99 | Cold p50 | Cold p99 | Cold p99.9 | Cold p99 at 1 M versions |
+> |---|---|---:|---:|---:|---:|---:|
+> | `LookupPath`, a path in the newest snapshot | NFR-PERF-004, ≤ 10 ms | 146 µs | 176 µs | 357 µs | 644 µs | 372 µs |
+> | `FindReuseCandidate`, content held | NFR-PERF-010, ≤ 1 ms | 46 µs | 98 µs | 294 µs | 43.8 ms | 198 µs |
+> | `FindReuseCandidate`, new content | NFR-PERF-010, ≤ 1 ms | 38 µs | 86 µs | 170 µs | 443 µs | 177 µs |
+> | `ResolveLocation`, where a read finds an object | none of its own | 102 µs | 142 µs | 313 µs | 650 µs | 239 µs |
+>
+> **Both targets are met at scale M on this machine**, read from disk: a
+> path at 357 µs against 10 ms, and a reuse candidate at 294 µs against
+> 1 ms, 3 times inside it. Ten times the catalogue costs each lookup little,
+> because a lookup asks for the pages its key leads to and nothing else: 24
+> for a path, eight searches of about three pages, 9 for a reuse candidate
+> held, and 4 for new content. `Repository.Tests/CatalogueLookupCostTests`
+> asserts those counts are the same in a catalogue sixteen times another,
+> where a scan would ask for about sixteen times as many.
+>
+> Four things this does not say:
+>
+> - The machine is below reference, and its disk is a container's rather
+>   than NVMe, so the cold figures should be conservative on the reference
+>   machine.
+> - A spinning disk pays a seek of several milliseconds for each page a cold
+>   probe reads, which would put a cold reuse lookup outside NFR-PERF-010.
+> - One pass had a heavier tail. Cold, the slowest tenth of a percent of
+>   reuse lookups for content held took 43.8 ms to 57.7 ms, where every
+>   other pass at this scale held its p99.9 within 650 µs, and this one at a
+>   tenth of the scale within 457 µs. Twenty-odd lookups that slow are a
+>   pause of about a second, and a lookup for content held asks for nine
+>   pages, so this reads as a stall of this container's disk; the run does
+>   not prove it. Outside that pass, the slowest probes, up to 33.1 ms, are
+>   single events the p99.9 does not reach.
+> - Scale L, a hundred million versions, is not measured. Its catalogue
+>   would be about 82 GiB, more than this container's disk.
 
 
 ## 5. Catalogue size per file version (NFR-PERF-011)
