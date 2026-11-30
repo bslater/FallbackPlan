@@ -165,8 +165,7 @@ public static class CatalogueSeeding
                 }
             }
 
-            var snapshotId = SHA256.HashData(BitConverter.GetBytes(snapshot + 3_000_000)).AsSpan(0, 16).ToArray();
-            RecordSnapshot(catalogue, snapshotId, tree.Commit());
+            RecordSnapshot(catalogue, SnapshotIdOf(snapshot), tree.Commit());
         }
 
         Flush(catalogue, entries, ref sequence);
@@ -277,6 +276,14 @@ public static class CatalogueSeeding
         }
     }
 
+    /// <summary>The identifier <see cref="FillSnapshots"/> gives its <paramref name="snapshot"/>th snapshot, counting from zero.</summary>
+    public static byte[] SnapshotIdOf(int snapshot) =>
+        SHA256.HashData(BitConverter.GetBytes(snapshot + 3_000_000)).AsSpan(0, 16).ToArray();
+
+    /// <summary>The object a seeding records as version <paramref name="version"/>'s <paramref name="segment"/>th segment.</summary>
+    public static ObjectId SegmentOf(int version, int segment, int segmentsPerVersion = SegmentsPerVersionAtScaleM) =>
+        ObjectFrom(SegmentSeed(version, segmentsPerVersion, segment));
+
     /// <summary>The seed of version <paramref name="version"/>'s <paramref name="segment"/>th segment, distinct from every other object's.</summary>
     private static long SegmentSeed(int version, int segmentsPerVersion, int segment) =>
         1_000_000_000L + ((long)version * segmentsPerVersion) + segment;
@@ -310,7 +317,8 @@ public static class CatalogueSeeding
         catalogue.RecordSnapshotStructure(snapshotId, [manifest, ObjectFrom(5_000_000L)]);
     }
 
-    private static string PathOf(int file) =>
+    /// <summary>The path a seeding places file <paramref name="file"/> at: a hundred files to a folder.</summary>
+    public static string PathOf(int file) =>
         $"home/user/Documents/Projects/folder-{file / 100:D4}/report-{file:D7}.docx";
 
     private static ObjectId ObjectFrom(long seed) =>
