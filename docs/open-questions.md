@@ -370,6 +370,30 @@ Without a choice, NFR-PERF-011 stays retained and not met, and the measurements 
 
 ---
 
+## Q27 — What the index keeps of an object it no longer locates
+
+**Owner:** maintainer · **Blocks:** NFR-PERF-014 · **Related:** [Q26](#q26--what-the-catalogue-keeps-for-each-segment-reference)
+
+NFR-PERF-014 asks a repository's index for 80 B per distinct segment object after checkpoint compaction. An index as the product first writes it meets that: **69.8 B an object**, measured through the product's own publisher, checkpointer and retirer, with scale M's defaults of one-mebibyte segments in 64 MiB blobs (`Repository.Tests/IndexStoredSizeTests`). An entry is about 68 B of it. The rest is each blob's identifier, digest and root, shared among the 64 objects it holds. A checkpoint carries its deltas whole ([ADR-0097](adr/0097-format-5-a-checkpoint-carries-its-deltas.md)), and once each carried delta is retired ([ADR-0098](adr/0098-a-store-retires-what-its-own-checkpoints-carry.md)) the index holds what its deltas did: 69.8 B again, from 139.6 while both copies are kept.
+
+**What the index does not do is shrink.** Nothing removes an entry: a checkpoint restates nothing, so it keeps every entry of every delta it carries, and a checkpoint is never retired ([07 §7](../specifications/repository-format/07-index.md#7-delta-retirement)). So:
+- an object relocated by compaction keeps the entry that located it before. Once every object has been relocated once, the index stores **139.7 B an object**;
+- an object whose blob retention collected keeps its entry, though nothing holds the object any more.
+
+The index grows with every entry a repository was ever given, not with what it holds, and every full load reads all of it. How far that is from the budget depends on how much a set churns, which nothing here measures.
+
+The requirement's two clauses both name things the product does not have. No checkpoint compacts anything. And no reader resolves one file by shard: every full load reads every checkpoint ([ADR-0097](adr/0097-format-5-a-checkpoint-carries-its-deltas.md)).
+
+**(a) Revise the target** to what is built: 80 B for each entry the index was given, which holds. The index stays a history, and its growth is recorded rather than bounded.
+
+**(b) A checkpoint that restates only the entries that still win.** An entry cannot be dropped from a signed delta, so dropping one means restating the rest, each at its own rank, with the digests and roots of the blobs they name. ADR-0097 considered re-encoding entries this way and rejected it: every reader would rank a second schema, and every writer would have to reproduce it exactly. It is a format change. Dropping the entry of a collected blob also needs each store's writer to know the blob is gone there.
+
+**(c) Read the index by shard**, the requirement's second clause. A load would fetch only what it needs, which bounds what it reads but not what is stored.
+
+Without a choice, NFR-PERF-014 stays retained: met for an index as first written, and not for one that has been compacted or pruned. `IndexStoredSizeTests` keeps recording what it costs.
+
+---
+
 ## Closed
 
 | Question | Resolution |

@@ -126,6 +126,16 @@ Format 5 changes the checkpoint and nothing else. Its deltas are format 4's and 
   > **Amended 2026-10 ([ADR-0098](0098-a-store-retires-what-its-own-checkpoints-carry.md)).** Twice only until the
   > checkpoint's writer publishes again, everywhere but at a peer.
 - **A load still lists every delta.** It fetches only the uncovered ones, but the listing grows with the history, as before.
+
+  > **Recorded 2026-11 ([Q27](../open-questions.md#q27--what-the-index-keeps-of-an-object-it-no-longer-locates)).** A further
+  > consequence, measured: **nothing removes an entry.** A checkpoint keeps
+  > every entry of the deltas it carries and is never retired, so an entry
+  > that no longer locates anything stays. That is the entry a relocation
+  > superseded, and the entry of an object whose blob retention collected.
+  > An index as first written stores 69.8 B an object. Once every object has
+  > been relocated once, it stores 139.7
+  > (`Repository.Tests/IndexStoredSizeTests`). NFR-PERF-014 is met only for
+  > the first.
 - **The first backup after a service start reads every checkpoint,** to learn what they carry. Later backups read only new ones.
 - **An older reader of an upgraded repository reports each checkpoint as damage.** The descriptor of a repository upgraded to 5 still says what it was created at, so an older build opens it, refuses each checkpoint's key 10, and reports an index object it cannot read. It still reads every delta at its key, so it loses nothing but the speed. That is ADR-0066's stated price, as at format 4. A repository created at 5 is refused at the door.
 
@@ -154,6 +164,7 @@ Format 5 changes the checkpoint and nothing else. Its deltas are format 4's and 
 
 | Date | Status | Note |
 |---|---|---|
+| 2026-11 | Accepted; built (amended) | A consequence recorded, measured: nothing removes an entry, so the index grows with each relocation and collection, and NFR-PERF-014 holds only for an index as first written ([Q27](../open-questions.md#q27--what-the-index-keeps-of-an-object-it-no-longer-locates)) |
 | 2026-11 | Accepted; built (amended) | A repository is born at format 7 ([ADR-0197](0197-format-7-a-failure-says-what-stands-in-its-place.md)), whose index is this record's; a format-7 set checkpoints as a format-5 one does |
 | 2026-11 | Accepted; built (amended) | A repository is born at format 6 ([ADR-0184](0184-format-6-a-manifest-keeps-a-files-flags-and-a-links-form.md)), whose index is this record's; a format-6 set checkpoints as a format-5 one does |
 | 2026-10 | Accepted; built (amended) | A peer no longer keeps every delta: under a person's reclaim grant the hub judges the peer's replica over retrieval by ADR-0098 §1's rule and names what passes in the signed drop list ([ADR-0098 Amendment 1](0098-a-store-retires-what-its-own-checkpoints-carry.md#amendment-1-2026-10--a-peer-retires-under-a-persons-grant)) |
