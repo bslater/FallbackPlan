@@ -2593,6 +2593,19 @@ public sealed class Catalogue : IDisposable
         return (journalMode, (long)command.ExecuteScalar()!);
     }
 
+    /// <summary>
+    /// How many pages this connection has asked SQLite's pager for since it
+    /// opened, whether its cache held them or the file was read: what a
+    /// lookup costs, counted rather than timed, so a search by key is told
+    /// apart from a scan at any size.
+    /// </summary>
+    internal long PagesTouched()
+    {
+        _ = SQLitePCL.raw.sqlite3_db_status(_connection.Handle, SQLitePCL.raw.SQLITE_DBSTATUS_CACHE_HIT, out var hits, out _, 0);
+        _ = SQLitePCL.raw.sqlite3_db_status(_connection.Handle, SQLitePCL.raw.SQLITE_DBSTATUS_CACHE_MISS, out var misses, out _, 0);
+        return (long)hits + misses;
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

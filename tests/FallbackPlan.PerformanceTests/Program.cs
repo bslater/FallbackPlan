@@ -36,6 +36,16 @@ if (args.Length > 0 && string.Equals(args[0], "catalogue-size", StringComparison
     return CatalogueSizeBenchmark.Run(versions);
 }
 
+if (args.Length > 0 && string.Equals(args[0], "catalogue-lookups", StringComparison.OrdinalIgnoreCase))
+{
+    // NFR-PERF-004 and -010: each lookup timed on its own at scale M's
+    // shape, warm and with the file's pages evicted, for the p99 the
+    // requirements name. Defaults to scale M itself.
+    var files = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 1_000_000;
+    var snapshots = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 10;
+    return CatalogueLookupBenchmark.Run(files, snapshots);
+}
+
 if (args.Length > 0 && string.Equals(args[0], "rebuild-rate", StringComparison.OrdinalIgnoreCase))
 {
     // NFR-PERF-012: one end-to-end forensic rebuild, timed, with the reads it
