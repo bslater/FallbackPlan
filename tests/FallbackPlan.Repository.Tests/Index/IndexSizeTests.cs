@@ -10,8 +10,8 @@ using FallbackPlan.TestSupport;
 namespace FallbackPlan.Repository.Tests.Index;
 
 /// <summary>
-/// NFR-PERF-014: the repository-side index costs no more than 80 stored
-/// bytes per distinct object once a checkpoint has subsumed the deltas.
+/// NFR-PERF-014, for the checkpoint that states its own entries: it would
+/// cost no more than 80 stored bytes per distinct object.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -40,9 +40,11 @@ namespace FallbackPlan.Repository.Tests.Index;
 /// and it is flat.
 /// </para>
 /// <para>
-/// What this measures is a checkpoint's encoding, not a repository's index.
-/// Nothing in the product publishes a checkpoint, so a repository's index is
-/// its deltas (ADR-0008 Amendment 1). And the larger checkpoint here, about
+/// What this measures is the checkpoint the specification first defined,
+/// not a repository's index. The product has never published one: from
+/// format 5 a checkpoint carries its deltas whole (ADR-0097), and
+/// <c>IndexStoredSizeTests</c> measures the index that leaves a repository
+/// with. And the larger checkpoint here, about
 /// 38 MB, is over the 16 MiB a standalone record may be. The publisher
 /// refuses to put one (FR-MAN-008), so each checkpoint is signed and sealed
 /// in memory, exactly as the publisher would seal it, and measured there. A
