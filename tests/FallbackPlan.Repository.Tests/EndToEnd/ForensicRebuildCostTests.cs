@@ -45,7 +45,7 @@ public sealed class ForensicRebuildCostTests : ArchiveTestHarness
     [TestMethod]
     public async Task ARebuildListsEachPrefixExactlyOnce()
     {
-        var (counting, _) = await RebuildAsync(fileCount: 20);
+        var (counting, _, _) = await RebuildAsync(fileCount: 20);
 
         // Three listings, each opened once: the bounded metadata class, the
         // snapshot prefix the target is resolved from, and the data class
@@ -66,8 +66,8 @@ public sealed class ForensicRebuildCostTests : ArchiveTestHarness
         // should cost the one ranged read that fetches its bytes, not that
         // read plus a fresh three-read footer open of the blob the walk is
         // already standing in.
-        var (small, smallFiles) = await RebuildAsync(fileCount: 20);
-        var (large, largeFiles) = await RebuildAsync(fileCount: 40, reuseSource: false);
+        var (small, smallFiles, _) = await RebuildAsync(fileCount: 20);
+        var (large, largeFiles, _) = await RebuildAsync(fileCount: 40, reuseSource: false);
 
         var marginal = (large.Reads - small.Reads) / (double)(largeFiles - smallFiles);
 
@@ -79,7 +79,23 @@ public sealed class ForensicRebuildCostTests : ArchiveTestHarness
             $"{small.Reads} reads at {smallFiles} files, {large.Reads} at {largeFiles}: {marginal:F1} per file");
     }
 
-    private async Task<(Counting Store, int Files)> RebuildAsync(int fileCount, bool reuseSource = true)
+    [TestMethod]
+    public async Task AWalkedFile_PreparesNoCatalogueCommandOfItsOwn()
+    {
+        // A version's row and contents were four commands made and prepared
+        // for each file the walk recorded. Held and run again, twice the
+        // files prepare what half as many did.
+        var (_, smallFiles, smallPrepared) = await RebuildAsync(fileCount: 20);
+        var (_, largeFiles, largePrepared) = await RebuildAsync(fileCount: 40, reuseSource: false);
+
+        var marginal = (largePrepared - smallPrepared) / (double)(largeFiles - smallFiles);
+        Assert.IsLessThan(
+            0.1,
+            marginal,
+            $"{smallPrepared} commands prepared at {smallFiles} files, {largePrepared} at {largeFiles}: {marginal:F1} per file");
+    }
+
+    private async Task<(Counting Store, int Files, long Prepared)> RebuildAsync(int fileCount, bool reuseSource = true)
     {
         var root = reuseSource ? _sourceRoot : _sourceRoot + "-b";
         var spool = Path.Combine(SpoolDirectory, reuseSource ? "a" : "b");
@@ -141,7 +157,7 @@ public sealed class ForensicRebuildCostTests : ArchiveTestHarness
             CancellationToken.None);
 
         Assert.IsTrue(report.TargetSatisfied, string.Join("; ", report.Findings.Select(finding => finding.Detail)));
-        return (counting, fileCount);
+        return (counting, fileCount, catalogue.CommandsPrepared);
     }
 
     [TestCleanup]
