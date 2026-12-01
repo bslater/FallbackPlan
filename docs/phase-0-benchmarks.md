@@ -48,6 +48,7 @@ dotnet run -c Release -- catalogue-size 100000      # NFR-PERF-011, by plane
 dotnet run -c Release -- catalogue-lookups          # NFR-PERF-004 / -010, p99s at scale M
 dotnet run -c Release -- rebuild-rate 4000          # NFR-PERF-012, timed
 dotnet run -c Release -- rebuild-rate 4000 10       # the same files as ten snapshots
+dotnet run -c Release -- rebuild-rate 40000 10 changing # every file changed in each, scale M's shape
 dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 30 ms round trip
 ```
 
@@ -677,6 +678,29 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > where it found 117 to 131. The walk reads the same records, 4 074 and
 > 8 204 ranged reads at one snapshot and ten, and its times are within
 > what two runs of either build differ by.
+
+> **2026-12, at scale M's shape.** Scale M is ten versions of each file,
+> so `rebuild-rate` with `changing` rewrites every file before each of
+> ten snapshots. Each version is one 8 KB file of one segment, so the
+> records are about two a version:
+>
+> | Files | Versions | Records | Elapsed | records/s |
+> |---:|---:|---:|---:|---:|
+> | 2 000 | 20 000 | 40 350 | 4.84 s | 8 345 |
+> | 10 000 | 100 000 | 201 600 | 24.84 s | 8 116 |
+> | 20 000 | 200 000 | 403 160 | 57.34 s | 7 031 |
+> | 40 000 | 400 000 | 806 280 | 123.43 s | 6 532 |
+>
+> Every pass reads 0.50 ranged reads a record. **The rate falls as the
+> repository grows**, by 13 % from 200 000 records to 400 000 and by 7 %
+> from there to 800 000. Scale M is about sixty million records: ten
+> million versions and fifty million segment references. At 6 532
+> records/s that is 2.55 hours, so the two-hour clause is missed on this
+> machine even if the rate fell no further; if it falls as it has, four
+> to six hours. If a segment record cost nothing beside its version's,
+> ten million versions at this pass's 3 266 a second would take 0.85
+> hours. Which of those the requirement asks for depends on its unit,
+> which is [Q28](open-questions.md#q28--what-a-forensic-rebuilds-rate-is-stated-in).
 
 ---
 
