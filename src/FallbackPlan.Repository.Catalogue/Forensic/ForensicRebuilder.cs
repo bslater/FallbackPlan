@@ -92,10 +92,10 @@ public sealed class ForensicRebuilder : IDisposable
     // The walk reads each metadata record from where the scan found it, with
     // the framing of its blob: the keys and the decompressor its envelope
     // implies, which the scan kept as the footer it authenticated was read
-    // with (ADR-0214). Framing a blob reads nothing, and the blobs the walk
-    // framed last are held, most recent last, so that a folder whose files
-    // lie in several blobs frames each once.
-    private readonly List<(long Blob, BlobReader Reader)> _framings = [];
+    // with (ADR-0214). Framing a blob reads nothing. A walk holds the
+    // framings it used last, and lets go of them all as it ends: the scan's
+    // numbers name its blobs, and no other scan's.
+    private HeldFramings<BlobReader>? _framings;
 
     // The run the walk read last and the blob the scan numbered it in. Any
     // record of that blob it covers is read from it until the walk reads
@@ -212,7 +212,10 @@ public sealed class ForensicRebuilder : IDisposable
     }
 
     /// <summary>How many blobs the walks of this rebuilder have framed.</summary>
-    internal long FramingsOpened { get; private set; }
+    internal long FramingsOpened => _framings?.Opened ?? 0;
+
+    /// <summary>How many blobs' framings the rebuilder holds now: none but while it walks.</summary>
+    internal int FramingsInHand => _framings?.Count ?? 0;
 
     /// <summary>Creates a rebuilder over the write credential — footers and keys are all a scan needs (FR-MAN-007).</summary>
     public ForensicRebuilder(IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential)
@@ -292,13 +295,13 @@ public sealed class ForensicRebuilder : IDisposable
         {
             scan.BeginWalk(counted);
             findings.SettleAll();
+            _framings ??= new HeldFramings<BlobReader>(_framingsHeld);
             try
             {
                 found = await ResolveTargetAsync(target, scan, scope, findings, cancellationToken).ConfigureAwait(false);
             }
             finally
             {
-                // The scan's numbers name its blobs, and no other scan's.
                 ReleaseFramings();
             }
 
@@ -1050,49 +1053,24 @@ public sealed class ForensicRebuilder : IDisposable
     /// taken again for each record read, since a version's reference runs
     /// may frame other blobs between two of a folder's records.
     /// </summary>
-    private BlobReader Framing(long blob, ForensicScan scan)
-    {
-        for (var index = _framings.Count - 1; index >= 0; index--)
+    private BlobReader Framing(long blob, ForensicScan scan) =>
+        _framings!.Take(blob, number =>
         {
-            if (_framings[index].Blob == blob)
-            {
-                var held = _framings[index];
-                _framings.RemoveAt(index);
-                _framings.Add(held);
-                return held.Reader;
-            }
-        }
-
-        // A blob the scan found a record in is one it kept the framing of.
-        var framing = scan.FramingOf(blob)!.Value;
-        var reader = BlobReader.OpenFramingFrom(
-            _store,
-            BlobStoreKeys.ForBlob(BlobClass.Metadata, _storeKeyDeriver.Derive(framing.BlobId)),
-            framing.Length,
-            _repositoryId,
-            DeriveClassKey,
-            _objectIdDeriver,
-            framing.Envelope);
-        FramingsOpened++;
-
-        if (_framings.Count == _framingsHeld)
-        {
-            _framings[0].Reader.Dispose();
-            _framings.RemoveAt(0);
-        }
-
-        _framings.Add((blob, reader));
-        return reader;
-    }
+            // A blob the scan found a record in is one it kept the framing of.
+            var framing = scan.FramingOf(number)!.Value;
+            return BlobReader.OpenFramingFrom(
+                _store,
+                BlobStoreKeys.ForBlob(BlobClass.Metadata, _storeKeyDeriver.Derive(framing.BlobId)),
+                framing.Length,
+                _repositoryId,
+                DeriveClassKey,
+                _objectIdDeriver,
+                framing.Envelope);
+        });
 
     private void ReleaseFramings()
     {
-        foreach (var (_, reader) in _framings)
-        {
-            reader.Dispose();
-        }
-
-        _framings.Clear();
+        _framings?.Clear();
         _held = null;
     }
 

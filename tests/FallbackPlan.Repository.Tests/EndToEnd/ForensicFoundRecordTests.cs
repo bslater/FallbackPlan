@@ -112,6 +112,9 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
         Assert.IsTrue(report.TargetSatisfied);
         Assert.AreEqual(16, rebuilder.FramingsHeld);
         Assert.AreEqual((long)watched.Reads.Select(read => read.Key).Distinct().Count(), rebuilder.FramingsOpened);
+
+        // Once the walk ends it holds none.
+        Assert.AreEqual(0, rebuilder.FramingsInHand);
     }
 
     [TestMethod]
@@ -160,6 +163,32 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
         Assert.IsTrue(report.Findings.All(finding => finding.Kind == DamageKind.MissingIndexObject), report.Findings[0].Detail);
         Assert.IsTrue(
             report.Findings.Any(finding => finding.Detail.Contains(manifest.ToString(), StringComparison.Ordinal)),
+            string.Join("; ", report.Findings.Select(finding => finding.Detail)));
+    }
+
+    [TestMethod]
+    public async Task AMetadataBlobGoneBeforeTheScan_IsAFindingAgainstEachVersionTheWalkNeededOfIt()
+    {
+        var store = await PublishIncrementallyAsync();
+        using var credential = CreateCredential();
+        var records = await RecordsAsync(store);
+
+        // The blob holding the manifest of a file no backup changed. The
+        // later snapshots' folders lie in blobs of their own and name it, and
+        // the scan never finds it.
+        using var first = Open("first");
+        await RebuildAsync(store, credential, first);
+        var manifest = first.LookupPath(Snapshots[^1], PathOf(1))!.ObjectId;
+        var gone = records.First(record => record.ObjectId == manifest).Key;
+        Assert.AreNotEqual(gone, records.First(record => record.ObjectId == first.LookupPath(Snapshots[^1], "flat")!.ObjectId).Key);
+        File.Delete(Path.Combine(StoreRoot, gone.Replace('/', Path.DirectorySeparatorChar)));
+        using var catalogue = Open("gone-first");
+
+        var report = await RebuildAsync(store, credential, catalogue);
+
+        Assert.IsTrue(report.Findings.All(finding => finding.Kind is DamageKind.MissingIndexObject or DamageKind.MissingBlob), report.Findings[0].Detail);
+        Assert.IsTrue(
+            report.Findings.Any(finding => finding.Detail == $"File version {manifest} is not present in any metadata blob."),
             string.Join("; ", report.Findings.Select(finding => finding.Detail)));
     }
 
