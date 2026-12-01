@@ -342,6 +342,12 @@ Load the latest authenticated checkpoint, apply subsequent deltas per §7.2, val
 
 Used when index objects are lost, damaged, or distrusted. Enumerate sealed blobs, read and authenticate each recovery footer, reconstruct object-to-blob mappings, enumerate snapshot roots and metadata manifests, rebuild all lookup tables — **without relying on any global index**.
 
+> **2026-12.** A tree is named by its content, so a rebuild walks each
+> folder's tree once however many snapshots name it. Each snapshot is
+> still recorded with its root; the trees beneath a root already walked
+> are not read again. What it skips is what this rebuild walked, not what
+> the catalogue holds, which a path target leaves partly read.
+
 For this to be practical:
 
 - each blob recovery footer must be self-contained for physical record discovery;

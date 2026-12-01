@@ -2678,6 +2678,37 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
+    /// Forgets which trees a forensic rebuild walked on this connection, so
+    /// the next rebuild walks every tree it reaches at least once. The trees
+    /// are kept in a temporary table, which SQLite holds in its own pages
+    /// and spills to a file, so remembering them costs no memory that grows
+    /// with the repository (NFR-PERF-001).
+    /// </summary>
+    internal void ForgetWalkedTrees()
+    {
+        using var command = _connection.CreateCommand();
+        command.Transaction = _batch;
+        command.CommandText = """
+            CREATE TEMP TABLE IF NOT EXISTS walked_trees (tree_id BLOB PRIMARY KEY) WITHOUT ROWID;
+            DELETE FROM walked_trees;
+            """;
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Notes that a forensic rebuild has walked <paramref name="treeId"/>,
+    /// answering false when this rebuild already had.
+    /// </summary>
+    internal bool NoteWalked(ObjectId treeId)
+    {
+        using var command = _connection.CreateCommand();
+        command.Transaction = _batch;
+        command.CommandText = "INSERT OR IGNORE INTO walked_trees (tree_id) VALUES ($tree);";
+        command.Parameters.AddWithValue("$tree", treeId.ToArray());
+        return command.ExecuteNonQuery() == 1;
+    }
+
+    /// <summary>
     /// Counts the transactions this connection commits until disposed, an
     /// autocommitted statement's among them: what a batch saves, counted
     /// rather than timed.
