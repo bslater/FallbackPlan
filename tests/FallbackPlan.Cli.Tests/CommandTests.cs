@@ -1,7 +1,10 @@
 using System.Globalization;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
+using FallbackPlan.Repository.Catalogue.Forensic;
+using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.TestSupport;
+using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
 
 namespace FallbackPlan.Cli.Tests;
 
@@ -17,7 +20,9 @@ namespace FallbackPlan.Cli.Tests;
 /// rebuild can be targeted at one path of a snapshot, and one whose target
 /// the repository does not hold says so and fails (FR-MAN-010). One that
 /// meets more findings than it shows says how many it met and that the
-/// catalogue holds every one (FR-MAN-009).
+/// catalogue holds every one (FR-MAN-009). One run again after a rebuild
+/// into the same catalogue was cut short resumes it and says so, and one
+/// after a rebuild that finished does not (FR-MAN-009, ADR-0209).
 /// </summary>
 [TestClass]
 public sealed class CommandTests : IDisposable
@@ -329,6 +334,34 @@ public sealed class CommandTests : IDisposable
     }
 
     [TestMethod]
+    public async Task RebuildIndex_ForensicAfterOneCutShort_ResumesItAndSaysSo_AndOneAfterThatDoesNot()
+    {
+        await _cli.InitAsync();
+        _cli.WriteFile("tree/one.txt", "first");
+        _cli.WriteFile("tree/nested/two.txt", "second");
+        await _cli.RunAsync("backup", Path.Combine(_cli.WorkPath, "tree"));
+
+        // A rebuild into the catalogue the command rebuilds into, cut short
+        // as it reads the first snapshot.
+        using (var session = await _cli.OpenSessionAsync())
+        using (var catalogue = CatalogueDb.Open(session.CataloguePath, session.Repository.RepositoryId))
+        using (var rebuilder = new ForensicRebuilder(new CutAtTheFirstSnapshot(session.Store), session.Repository.RepositoryId, session.Repository.Credential))
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+        }
+
+        var resumed = await _cli.RunAsync("rebuild-index", "--forensic");
+        var after = await _cli.RunAsync("rebuild-index", "--forensic");
+
+        Assert.AreEqual(0, resumed.ExitCode, resumed.All);
+        Assert.Contains("forensic rebuild: resumed one cut short in this catalogue", resumed.Output, StringComparison.Ordinal);
+        Assert.Contains("target satisfied: True", resumed.Output, StringComparison.Ordinal);
+        Assert.AreEqual(0, after.ExitCode, after.All);
+        Assert.DoesNotContain("resumed", after.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task RebuildIndex_ATargetPathWithoutATargetSnapshot_IsRefused()
     {
         await _cli.InitAsync();
@@ -449,4 +482,28 @@ public sealed class CommandTests : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _cli.Dispose();
+
+    /// <summary>Passes everything through but the first read of a snapshot, which it cuts short.</summary>
+    private sealed class CutAtTheFirstSnapshot(IObjectStore inner) : IObjectStore
+    {
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            key.Value.StartsWith("snapshots/", StringComparison.Ordinal)
+                ? throw new OperationCanceledException("cut short")
+                : inner.OpenReadAsync(key, range, cancellationToken);
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key, Func<CancellationToken, ValueTask<Stream>> openContent, PutConditions conditions, CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken) =>
+            inner.ListAsync(prefix, options, cancellationToken);
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
+    }
 }

@@ -88,6 +88,13 @@ public sealed class CliHarness : IDisposable
         return new Invocation(exitCode, output.ToString(), error.ToString());
     }
 
+    /// <summary>
+    /// Opens the repository as the commands do, holding the writer role, so
+    /// a test can drive the engine against what a command would act on.
+    /// </summary>
+    public ValueTask<CliSession> OpenSessionAsync() =>
+        CliSession.OpenAsync(RepositoryPath, PassphraseVariable, StatePath, writerRole: true, CancellationToken.None);
+
     /// <summary>Runs a command that takes no --state option (init).</summary>
     public Task<Invocation> RunWithoutStateAsync(params string[] args)
     {
