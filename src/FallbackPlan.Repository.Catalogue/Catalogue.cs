@@ -180,6 +180,19 @@ public sealed record SnapshotContent(long Files, IReadOnlyList<ContentBlob> Blob
 /// </summary>
 public sealed class Catalogue : IDisposable
 {
+    // The commands run for each version a capture records or a rebuild
+    // walks, keyed by their text and held for the catalogue's life, so that
+    // SQLite prepares each statement once rather than at every call
+    // (ADR-0211).
+    private readonly Dictionary<string, SqliteCommand> _held = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// How many commands this catalogue has made. SQLite prepares a
+    /// command's statement when it first runs it, so this is how many
+    /// statements it has prepared, but for a held one run again.
+    /// </summary>
+    internal long CommandsPrepared { get; private set; }
+
     /// <summary>
     /// An entry's path, as a column of a query that joins the folder
     /// <c>d</c> a walk reached to the entry <c>t</c> its tree holds.
@@ -313,7 +326,7 @@ public sealed class Catalogue : IDisposable
     {
         get
         {
-            using var command = _connection.CreateCommand();
+            using var command = CreateCommand();
             command.CommandText = "SELECT EXISTS (SELECT 1 FROM catalogue_info WHERE key = 'rebuild_pending');";
             return (long)command.ExecuteScalar()! > 0;
         }
@@ -322,7 +335,7 @@ public sealed class Catalogue : IDisposable
     /// <summary>Records that a rebuild read every record it needed into this catalogue.</summary>
     public void MarkRebuilt()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "DELETE FROM catalogue_info WHERE key = 'rebuild_pending';";
         command.ExecuteNonQuery();
     }
@@ -335,7 +348,7 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     public void SetSource(string source)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             UPDATE catalogue_info SET value = $value WHERE key = 'source';
             DELETE FROM catalogue_info WHERE key = 'forensic_scan';
@@ -354,7 +367,7 @@ public sealed class Catalogue : IDisposable
         long length,
         ReadOnlySpan<byte> digest)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             INSERT INTO blobs (blob_id, store_blob_key, blob_class, key_generation, record_count, length, digest)
             VALUES ($id, $key, $class, $generation, $records, $length, $digest)
@@ -380,7 +393,7 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public void SetBlobState(BlobId blobId, BlobState state)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             INSERT INTO blobs (blob_id, store_blob_key, blob_class, key_generation, record_count, length, state)
             VALUES ($id, $id, 0, 0, 0, 0, $state)
@@ -401,7 +414,7 @@ public sealed class Catalogue : IDisposable
 
         using var transaction = _connection.BeginTransaction();
 
-        using (var ledger = _connection.CreateCommand())
+        using (var ledger = CreateCommand())
         {
             ledger.Transaction = transaction;
             ledger.CommandText = """
@@ -466,7 +479,7 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     public ReadOnlyMemory<byte>? SignedDigestOf(BlobId blobId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT digest FROM blobs WHERE blob_id = $id;";
         command.Parameters.AddWithValue("$id", blobId.ToArray());
 
@@ -495,7 +508,7 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public ReadOnlyMemory<byte>? SignedMerkleRootOf(BlobId blobId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT merkle_root FROM blobs WHERE blob_id = $id;";
         command.Parameters.AddWithValue("$id", blobId.ToArray());
 
@@ -549,7 +562,7 @@ public sealed class Catalogue : IDisposable
 
         using var transaction = _connection.BeginTransaction();
 
-        using (var ledger = _connection.CreateCommand())
+        using (var ledger = CreateCommand())
         {
             ledger.Transaction = transaction;
             ledger.CommandText = """
@@ -570,7 +583,7 @@ public sealed class Catalogue : IDisposable
 
         foreach (var watermark in checkpoint.WriterWatermarks)
         {
-            using var command = _connection.CreateCommand();
+            using var command = CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
                 INSERT OR IGNORE INTO checkpoint_watermarks (checkpoint_id, writer_id, highest_sequence)
@@ -607,22 +620,22 @@ public sealed class Catalogue : IDisposable
         ReadOnlyMemory<byte>? metadataDigest = null)
     {
         CommitAsTheBatchFills();
-        using var command = _connection.CreateCommand();
-        command.Transaction = _batch;
-        command.CommandText = """
+        var command = Held(
+            """
             INSERT OR REPLACE INTO file_versions
                 (object_id, logical_length, modified_at, identity_device, identity_file_id, has_alternate_streams,
                  metadata_digest)
             VALUES ($id, $length, $modified, $device, $fileid, $streams, $metadata);
-            """;
-        command.Parameters.AddWithValue("$id", objectId.ToArray());
-        command.Parameters.AddWithValue("$length", (long)logicalLength);
-        command.Parameters.AddWithValue("$modified", modifiedAt is { } m ? (long)m : DBNull.Value);
-        command.Parameters.AddWithValue("$device", identityDevice is { } d ? unchecked((long)d) : DBNull.Value);
-        command.Parameters.AddWithValue("$fileid", identityFileId is { } f ? unchecked((long)f) : DBNull.Value);
-        command.Parameters.AddWithValue("$streams", hasAlternateStreams ? 1 : 0);
-        command.Parameters.AddWithValue(
-            "$metadata", metadataDigest is { } digest ? digest.ToArray() : (object)DBNull.Value);
+            """,
+            _batch,
+            "$id", "$length", "$modified", "$device", "$fileid", "$streams", "$metadata");
+        command.Parameters["$id"].Value = objectId.ToArray();
+        command.Parameters["$length"].Value = (long)logicalLength;
+        command.Parameters["$modified"].Value = modifiedAt is { } m ? (long)m : DBNull.Value;
+        command.Parameters["$device"].Value = identityDevice is { } d ? unchecked((long)d) : DBNull.Value;
+        command.Parameters["$fileid"].Value = identityFileId is { } f ? unchecked((long)f) : DBNull.Value;
+        command.Parameters["$streams"].Value = hasAlternateStreams ? 1 : 0;
+        command.Parameters["$metadata"].Value = metadataDigest is { } digest ? digest.ToArray() : DBNull.Value;
         command.ExecuteNonQuery();
     }
 
@@ -671,12 +684,12 @@ public sealed class Catalogue : IDisposable
 
         using var own = _batch is null ? _connection.BeginTransaction() : null;
         var transaction = own ?? _batch;
-        using var held = _connection.CreateCommand();
+        using var held = CreateCommand();
         held.Transaction = transaction;
         held.CommandText = "SELECT EXISTS (SELECT 1 FROM folder_entries WHERE tree_id = $tree);";
         var heldTree = held.Parameters.Add("$tree", SqliteType.Blob);
 
-        using var insert = _connection.CreateCommand();
+        using var insert = CreateCommand();
         insert.Transaction = transaction;
         insert.CommandText = """
             INSERT OR IGNORE INTO folder_entries (tree_id, name, entry_kind, object_id)
@@ -722,16 +735,14 @@ public sealed class Catalogue : IDisposable
         _lastFolder = null;
 
         using var own = _batch is null ? _connection.BeginTransaction() : null;
-        using var insert = _connection.CreateCommand();
-        insert.Transaction = own ?? _batch;
-        insert.CommandText = """
-            INSERT OR IGNORE INTO folder_entries (tree_id, name, entry_kind, object_id)
-            VALUES ($tree, $name, $kind, $object);
-            """;
-        insert.Parameters.AddWithValue("$tree", treeId.ToArray());
-        var name = insert.Parameters.Add("$name", SqliteType.Text);
-        var kind = insert.Parameters.Add("$kind", SqliteType.Integer);
-        var named = insert.Parameters.Add("$object", SqliteType.Blob);
+        var insert = Held(
+            "INSERT OR IGNORE INTO folder_entries (tree_id, name, entry_kind, object_id) VALUES ($tree, $name, $kind, $object);",
+            own ?? _batch,
+            "$tree", "$name", "$kind", "$object");
+        insert.Parameters["$tree"].Value = treeId.ToArray();
+        var name = insert.Parameters["$name"];
+        var kind = insert.Parameters["$kind"];
+        var named = insert.Parameters["$object"];
         foreach (var entry in entries)
         {
             ThrowHelper.ThrowIfNullOrEmpty(entry.Name);
@@ -768,7 +779,7 @@ public sealed class Catalogue : IDisposable
             return last.Tree;
         }
 
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = $"""
             {FolderAt}
             SELECT tree_id FROM walk WHERE rest IS NULL;
@@ -794,13 +805,12 @@ public sealed class Catalogue : IDisposable
         ThrowHelper.ThrowIfNull(times);
 
         using var own = _batch is null ? _connection.BeginTransaction() : null;
-        using var command = _connection.CreateCommand();
-        command.Transaction = own ?? _batch;
-        command.CommandText = """
-            INSERT OR IGNORE INTO directory_access_times (object_id, accessed_at) VALUES ($object, $accessed);
-            """;
-        var tree = command.Parameters.Add("$object", SqliteType.Blob);
-        var accessed = command.Parameters.Add("$accessed", SqliteType.Integer);
+        var command = Held(
+            "INSERT OR IGNORE INTO directory_access_times (object_id, accessed_at) VALUES ($object, $accessed);",
+            own ?? _batch,
+            "$object", "$accessed");
+        var tree = command.Parameters["$object"];
+        var accessed = command.Parameters["$accessed"];
         foreach (var (treeId, accessedAt) in times)
         {
             tree.Value = treeId.ToArray();
@@ -880,10 +890,8 @@ public sealed class Catalogue : IDisposable
     /// <summary>Every content <paramref name="versionId"/> is recorded as needing, from its blocks.</summary>
     private List<ObjectId> ReadVersionContents(SqliteTransaction transaction, ObjectId versionId)
     {
-        using var read = _connection.CreateCommand();
-        read.Transaction = transaction;
-        read.CommandText = "SELECT contents FROM version_contents WHERE version_id = $version ORDER BY block;";
-        read.Parameters.AddWithValue("$version", versionId.ToArray());
+        var read = Held("SELECT contents FROM version_contents WHERE version_id = $version ORDER BY block;", transaction, "$version");
+        read.Parameters["$version"].Value = versionId.ToArray();
 
         var contents = new List<ObjectId>();
         using var reader = read.ExecuteReader();
@@ -912,21 +920,17 @@ public sealed class Catalogue : IDisposable
     private void AppendVersionContents(SqliteTransaction transaction, ObjectId versionId, IEnumerable<ObjectId> contents)
     {
         var held = new HashSet<ObjectId>(ReadVersionContents(transaction, versionId));
-        long next;
-        using (var last = _connection.CreateCommand())
-        {
-            last.Transaction = transaction;
-            last.CommandText = "SELECT COALESCE(MAX(block) + 1, 0) FROM version_contents WHERE version_id = $version;";
-            last.Parameters.AddWithValue("$version", versionId.ToArray());
-            next = (long)last.ExecuteScalar()!;
-        }
+        var last = Held("SELECT COALESCE(MAX(block) + 1, 0) FROM version_contents WHERE version_id = $version;", transaction, "$version");
+        last.Parameters["$version"].Value = versionId.ToArray();
+        var next = (long)last.ExecuteScalar()!;
 
-        using var insert = _connection.CreateCommand();
-        insert.Transaction = transaction;
-        insert.CommandText = "INSERT INTO version_contents (version_id, block, contents) VALUES ($version, $block, $contents);";
-        insert.Parameters.AddWithValue("$version", versionId.ToArray());
-        var number = insert.Parameters.Add("$block", SqliteType.Integer);
-        var packed = insert.Parameters.Add("$contents", SqliteType.Blob);
+        var insert = Held(
+            "INSERT INTO version_contents (version_id, block, contents) VALUES ($version, $block, $contents);",
+            transaction,
+            "$version", "$block", "$contents");
+        insert.Parameters["$version"].Value = versionId.ToArray();
+        var number = insert.Parameters["$block"];
+        var packed = insert.Parameters["$contents"];
 
         var block = new byte[ContentsPerBlock * ObjectId.Size];
         var count = 0;
@@ -972,7 +976,7 @@ public sealed class Catalogue : IDisposable
         ThrowHelper.ThrowIfNull(objectIds);
 
         using var transaction = _connection.BeginTransaction();
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "INSERT OR IGNORE INTO snapshot_structure (object_id, snapshot_id) VALUES ($object, $snapshot);";
         var record = command.Parameters.Add("$object", SqliteType.Blob);
@@ -996,11 +1000,12 @@ public sealed class Catalogue : IDisposable
         ThrowHelper.ThrowIfNull(continuations);
 
         using var own = _batch is null ? _connection.BeginTransaction() : null;
-        using var command = _connection.CreateCommand();
-        command.Transaction = own ?? _batch;
-        command.CommandText = "INSERT OR IGNORE INTO tree_continuations (head_id, continuation_id) VALUES ($head, $continuation);";
-        var head = command.Parameters.Add("$head", SqliteType.Blob);
-        var continuation = command.Parameters.Add("$continuation", SqliteType.Blob);
+        var command = Held(
+            "INSERT OR IGNORE INTO tree_continuations (head_id, continuation_id) VALUES ($head, $continuation);",
+            own ?? _batch,
+            "$head", "$continuation");
+        var head = command.Parameters["$head"];
+        var continuation = command.Parameters["$continuation"];
         foreach (var (headId, continuationId) in continuations)
         {
             head.Value = headId.ToArray();
@@ -1018,7 +1023,7 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public IReadOnlyList<BlobId> LocatedBlobs()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT blob_id FROM location_blobs;";
 
         var blobs = new List<BlobId>();
@@ -1141,7 +1146,7 @@ public sealed class Catalogue : IDisposable
     private List<ObjectId> ObjectsLocatedIn(IReadOnlyCollection<BlobId> blobs)
     {
         var numbers = new List<long>();
-        using (var numbering = _connection.CreateCommand())
+        using (var numbering = CreateCommand())
         {
             numbering.CommandText = "SELECT blob_ref FROM location_blobs WHERE blob_id = $blob;";
             var blobId = numbering.Parameters.Add("$blob", SqliteType.Blob);
@@ -1161,7 +1166,7 @@ public sealed class Catalogue : IDisposable
             return objects;
         }
 
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText =
             "SELECT DISTINCT object_id FROM object_locations WHERE blob_ref IN (" +
             string.Join(',', numbers.Select(number => number.ToString(System.Globalization.CultureInfo.InvariantCulture))) +
@@ -1192,7 +1197,7 @@ public sealed class Catalogue : IDisposable
             return needing;
         }
 
-        using var query = _connection.CreateCommand();
+        using var query = CreateCommand();
         query.CommandText = "SELECT version_id, contents FROM version_contents;";
         using var reader = query.ExecuteReader();
         while (reader.Read())
@@ -1220,7 +1225,7 @@ public sealed class Catalogue : IDisposable
 
     private bool IsFileVersion(ObjectId objectId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT EXISTS (SELECT 1 FROM file_versions WHERE object_id = $object);";
         command.Parameters.AddWithValue("$object", objectId.ToArray());
         return (long)command.ExecuteScalar()! > 0;
@@ -1242,7 +1247,7 @@ public sealed class Catalogue : IDisposable
         // Deferred, as PathsHolding's is: the only table written is the
         // connection's own temporary one.
         using var transaction = _connection.BeginTransaction(deferred: true);
-        using (var create = _connection.CreateCommand())
+        using (var create = CreateCommand())
         {
             create.Transaction = transaction;
             create.CommandText = """
@@ -1252,7 +1257,7 @@ public sealed class Catalogue : IDisposable
             create.ExecuteNonQuery();
         }
 
-        using (var insert = _connection.CreateCommand())
+        using (var insert = CreateCommand())
         {
             insert.Transaction = transaction;
             insert.CommandText = """
@@ -1268,7 +1273,7 @@ public sealed class Catalogue : IDisposable
             }
         }
 
-        using (var query = _connection.CreateCommand())
+        using (var query = CreateCommand())
         {
             query.Transaction = transaction;
             query.CommandText = $"""
@@ -1294,7 +1299,7 @@ public sealed class Catalogue : IDisposable
             }
         }
 
-        using (var clear = _connection.CreateCommand())
+        using (var clear = CreateCommand())
         {
             clear.Transaction = transaction;
             clear.CommandText = "DELETE FROM reach_trees;";
@@ -1307,7 +1312,7 @@ public sealed class Catalogue : IDisposable
 
     private List<string> SnapshotsBuiltOf(ObjectId objectId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT snapshot_id FROM snapshot_structure WHERE object_id = $object;";
         command.Parameters.AddWithValue("$object", objectId.ToArray());
 
@@ -1334,7 +1339,7 @@ public sealed class Catalogue : IDisposable
         // one, so the catalogue's write lock is never taken. An immediate
         // transaction would stall a status read behind a capture's writes.
         using var transaction = _connection.BeginTransaction(deferred: true);
-        using (var create = _connection.CreateCommand())
+        using (var create = CreateCommand())
         {
             create.Transaction = transaction;
             create.CommandText = """
@@ -1344,7 +1349,7 @@ public sealed class Catalogue : IDisposable
             create.ExecuteNonQuery();
         }
 
-        using (var insert = _connection.CreateCommand())
+        using (var insert = CreateCommand())
         {
             insert.Transaction = transaction;
             insert.CommandText = "INSERT OR IGNORE INTO reach_versions (id) VALUES ($id);";
@@ -1356,7 +1361,7 @@ public sealed class Catalogue : IDisposable
             }
         }
 
-        using (var query = _connection.CreateCommand())
+        using (var query = CreateCommand())
         {
             query.Transaction = transaction;
             query.CommandText = $"""
@@ -1378,7 +1383,7 @@ public sealed class Catalogue : IDisposable
             }
         }
 
-        using (var clear = _connection.CreateCommand())
+        using (var clear = CreateCommand())
         {
             clear.Transaction = transaction;
             clear.CommandText = "DELETE FROM reach_versions;";
@@ -1426,7 +1431,7 @@ public sealed class Catalogue : IDisposable
 
         _lastFolder = null;
         using var transaction = _connection.BeginTransaction();
-        using (var forget = _connection.CreateCommand())
+        using (var forget = CreateCommand())
         {
             forget.Transaction = transaction;
             forget.CommandText = """
@@ -1441,7 +1446,7 @@ public sealed class Catalogue : IDisposable
             }
         }
 
-        using (var release = _connection.CreateCommand())
+        using (var release = CreateCommand())
         {
             release.Transaction = transaction;
             release.CommandText = $"""
@@ -1477,7 +1482,7 @@ public sealed class Catalogue : IDisposable
     /// <summary>Every known snapshot, newest capture first.</summary>
     public IReadOnlyList<CatalogueSnapshot> EnumerateSnapshots()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             SELECT snapshot_id, device_id, backup_set_id, object_id, root_tree,
                    publication_generation, capture_status, signature_state, captured_at,
@@ -1516,7 +1521,7 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public ulong? LookupSnapshotCaptureTime(ReadOnlySpan<byte> snapshotId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT captured_at FROM snapshots WHERE snapshot_id = $snapshot LIMIT 1;";
         command.Parameters.AddWithValue("$snapshot", snapshotId.ToArray());
 
@@ -1538,7 +1543,7 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public bool HasIdentities(ReadOnlySpan<byte> snapshotId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = $"""
             {SnapshotFolders}
             SELECT 1
@@ -1588,7 +1593,7 @@ public sealed class Catalogue : IDisposable
         // A file no earlier version shares an identity with, which is every
         // new file, is answered from the identity index alone, before any
         // walk of the snapshot's folders.
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT EXISTS (SELECT 1 FROM file_versions WHERE identity_device = $device AND identity_file_id = $fileId);";
         command.Parameters.AddWithValue("$snapshot", snapshotId.ToArray());
         command.Parameters.AddWithValue("$device", (long)device);
@@ -1625,7 +1630,7 @@ public sealed class Catalogue : IDisposable
             && found.LastIndexOf('/') is var slash && slash != 0
             && FolderTree(snapshotId, slash < 0 ? string.Empty : found[..slash]) is { } folder)
         {
-            using var command = _connection.CreateCommand();
+            using var command = CreateCommand();
             command.CommandText = """
                 SELECT $path, t.entry_kind, t.object_id, f.logical_length, f.modified_at, f.identity_device, f.identity_file_id, f.has_alternate_streams, f.metadata_digest
                 FROM folder_entries t
@@ -1654,7 +1659,7 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     private string? FoldedPath(ReadOnlySpan<byte> snapshotId, string path)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT root_tree FROM snapshots WHERE snapshot_id = $snapshot;";
         command.Parameters.AddWithValue("$snapshot", snapshotId.ToArray());
         if (command.ExecuteScalar() is not byte[] root)
@@ -1710,7 +1715,7 @@ public sealed class Catalogue : IDisposable
             return null;
         }
 
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT accessed_at FROM directory_access_times WHERE object_id = $tree;";
         command.Parameters.AddWithValue("$tree", tree.ToArray());
         return new CatalogueDirectoryVersion(tree, command.ExecuteScalar() is long accessedAt ? unchecked((ulong)accessedAt) : null);
@@ -1768,7 +1773,7 @@ public sealed class Catalogue : IDisposable
         // Deferred, and only read: the catalogue's write lock is never taken.
         using var transaction = _connection.BeginTransaction(deferred: true);
         ObjectId head;
-        using (var find = _connection.CreateCommand())
+        using (var find = CreateCommand())
         {
             find.Transaction = transaction;
             find.CommandText = $"""
@@ -1784,7 +1789,7 @@ public sealed class Catalogue : IDisposable
             head = ObjectId.FromBytes(found);
         }
 
-        using (var read = _connection.CreateCommand())
+        using (var read = CreateCommand())
         {
             read.Transaction = transaction;
             read.CommandText = $"""
@@ -1869,7 +1874,7 @@ public sealed class Catalogue : IDisposable
             return entries;
         }
 
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             SELECT CASE $parent WHEN '' THEN t.name ELSE $parent || '/' || t.name END, t.entry_kind, t.object_id, f.logical_length, f.modified_at, f.identity_device, f.identity_file_id, f.has_alternate_streams, f.metadata_digest
             FROM folder_entries t
@@ -1895,7 +1900,7 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     public IReadOnlyList<CatalogueTreeEntry> EnumerateLeaves(ReadOnlySpan<byte> snapshotId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = $"""
             {SnapshotFolders}
             SELECT {ChildPath} AS path, t.entry_kind, t.object_id, f.logical_length, f.modified_at, f.identity_device, f.identity_file_id, f.has_alternate_streams, f.metadata_digest
@@ -1920,7 +1925,7 @@ public sealed class Catalogue : IDisposable
     /// <summary>How many non-directory entries one snapshot holds.</summary>
     public long CountFiles(ReadOnlySpan<byte> snapshotId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = $"""
             {SnapshotFolders}
             SELECT COUNT(*) FROM folders d CROSS JOIN folder_entries t ON t.tree_id = d.tree_id
@@ -1961,7 +1966,7 @@ public sealed class Catalogue : IDisposable
 
         var total = CountFiles(snapshotId);
         long through;
-        using (var bound = _connection.CreateCommand())
+        using (var bound = CreateCommand())
         {
             bound.CommandText = """
                 SELECT MIN(l.sequence) FROM snapshots s
@@ -1973,7 +1978,7 @@ public sealed class Catalogue : IDisposable
             through = bound.ExecuteScalar() is long sequence ? sequence : long.MaxValue;
         }
 
-        using var missing = _connection.CreateCommand();
+        using var missing = CreateCommand();
         missing.CommandText = $"""
             {SnapshotFolders},
             {ContentSlots}
@@ -1994,7 +1999,7 @@ public sealed class Catalogue : IDisposable
         missing.Parameters.AddWithValue("$through", through);
         var lacking = (long)(missing.ExecuteScalar() ?? 0L);
 
-        using var record = _connection.CreateCommand();
+        using var record = CreateCommand();
         record.CommandText = """
             SELECT EXISTS (
                 SELECT 1 FROM snapshots s
@@ -2018,7 +2023,7 @@ public sealed class Catalogue : IDisposable
     /// <param name="snapshotId">The snapshot, ordinarily the set's newest.</param>
     public SnapshotContent ContentOf(ReadOnlySpan<byte> snapshotId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = $"""
             {SnapshotFolders},
             {ContentSlots}
@@ -2119,7 +2124,7 @@ public sealed class Catalogue : IDisposable
     /// <param name="snapshotId">The snapshot, ordinarily the set's newest.</param>
     public IReadOnlyList<ClosureBlob> ClosureOf(ReadOnlySpan<byte> snapshotId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = $"""
             {SnapshotFolders},
             {ContentSlots},
@@ -2221,7 +2226,7 @@ public sealed class Catalogue : IDisposable
         long? observedClockSkewMs = null)
     {
         _lastFolder = null;
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             INSERT OR REPLACE INTO snapshots
                 (snapshot_id, device_id, backup_set_id, object_id, root_tree, publication_generation, capture_status, signature_state, captured_at, consistency_method, observed_clock_skew_ms)
@@ -2250,7 +2255,7 @@ public sealed class Catalogue : IDisposable
     {
         ThrowHelper.ThrowIfNull(finding);
 
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.Transaction = _batch;
         command.CommandText = """
             INSERT OR IGNORE INTO damage_findings (kind, object_id, blob_id, detail, fingerprint)
@@ -2293,7 +2298,7 @@ public sealed class Catalogue : IDisposable
     /// <summary>Every recorded finding, in insertion order.</summary>
     public IReadOnlyList<DamageFinding> Findings()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT kind, detail FROM damage_findings ORDER BY id;";
 
         var findings = new List<DamageFinding>();
@@ -2356,7 +2361,7 @@ public sealed class Catalogue : IDisposable
     public bool HasLocation(ObjectId objectId)
     {
         var started = Stopwatch.GetTimestamp();
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             SELECT EXISTS (
                 SELECT 1 FROM object_locations l
@@ -2384,7 +2389,7 @@ public sealed class Catalogue : IDisposable
     public bool HasLocationBy(ObjectId objectId, WriterId writerId)
     {
         var started = Stopwatch.GetTimestamp();
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             SELECT EXISTS (
                 SELECT 1 FROM object_locations l
@@ -2418,7 +2423,7 @@ public sealed class Catalogue : IDisposable
     public ReuseCandidate? FindReuseCandidate(ObjectId objectId)
     {
         var started = Stopwatch.GetTimestamp();
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             SELECT l.generation, (SELECT writer_id FROM location_writers WHERE writer_ref = l.writer_ref), l.sequence,
                    EXISTS (SELECT 1 FROM verified_objects v WHERE v.object_id = l.object_id)
@@ -2458,7 +2463,7 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public void RecordVerified(ObjectId objectId)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "INSERT OR IGNORE INTO verified_objects (object_id) VALUES ($object);";
         command.Parameters.AddWithValue("$object", objectId.ToArray());
         command.ExecuteNonQuery();
@@ -2467,7 +2472,7 @@ public sealed class Catalogue : IDisposable
     /// <summary>The number of applied deltas — the idempotence ledger's size.</summary>
     public long AppliedDeltaCount()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM index_deltas;";
         return (long)command.ExecuteScalar()!;
     }
@@ -2479,14 +2484,14 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     public ulong MaxIndexGeneration()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT COALESCE(MAX(index_generation), 0) FROM index_deltas;";
         return (ulong)(long)command.ExecuteScalar()!;
     }
 
     private ResolvedLocation? QueryWinner(ObjectId objectId, bool excludeDeleted)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = $"""
             SELECT n.blob_id,
                    CASE WHEN b.store_blob_key = b.blob_id THEN NULL ELSE b.store_blob_key END,
@@ -2537,9 +2542,8 @@ public sealed class Catalogue : IDisposable
         WriterId writerId,
         ulong sequence)
     {
-        using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
+        var command = Held(
+            """
             INSERT OR IGNORE INTO location_blobs (blob_id) VALUES ($blob);
             INSERT OR IGNORE INTO location_writers (writer_id) VALUES ($writer);
             INSERT OR IGNORE INTO object_locations
@@ -2548,17 +2552,19 @@ public sealed class Catalogue : IDisposable
             VALUES ($object, (SELECT blob_ref FROM location_blobs WHERE blob_id = $blob), $offset, $stored,
                     $compression, $encryption, $type, $generation,
                     (SELECT writer_ref FROM location_writers WHERE writer_id = $writer), $sequence);
-            """;
-        command.Parameters.AddWithValue("$object", entry.ObjectId.ToArray());
-        command.Parameters.AddWithValue("$blob", entry.BlobId.ToArray());
-        command.Parameters.AddWithValue("$offset", (long)entry.PhysicalOffset);
-        command.Parameters.AddWithValue("$stored", (long)entry.StoredLength);
-        command.Parameters.AddWithValue("$compression", entry.CompressionProfileValue);
-        command.Parameters.AddWithValue("$encryption", entry.EncryptionProfileValue);
-        command.Parameters.AddWithValue("$type", (int)entry.EntryType);
-        command.Parameters.AddWithValue("$generation", (long)generation);
-        command.Parameters.AddWithValue("$writer", writerId.ToArray());
-        command.Parameters.AddWithValue("$sequence", (long)sequence);
+            """,
+            transaction,
+            "$object", "$blob", "$offset", "$stored", "$compression", "$encryption", "$type", "$generation", "$writer", "$sequence");
+        command.Parameters["$object"].Value = entry.ObjectId.ToArray();
+        command.Parameters["$blob"].Value = entry.BlobId.ToArray();
+        command.Parameters["$offset"].Value = (long)entry.PhysicalOffset;
+        command.Parameters["$stored"].Value = (long)entry.StoredLength;
+        command.Parameters["$compression"].Value = entry.CompressionProfileValue;
+        command.Parameters["$encryption"].Value = entry.EncryptionProfileValue;
+        command.Parameters["$type"].Value = (int)entry.EntryType;
+        command.Parameters["$generation"].Value = (long)generation;
+        command.Parameters["$writer"].Value = writerId.ToArray();
+        command.Parameters["$sequence"].Value = (long)sequence;
         command.ExecuteNonQuery();
     }
 
@@ -2681,7 +2687,7 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     internal (string JournalMode, long Synchronous) Durability()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "PRAGMA journal_mode;";
         var journalMode = (string)command.ExecuteScalar()!;
 
@@ -2772,7 +2778,7 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     internal string? ForensicScanBinding()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = "SELECT value FROM catalogue_info WHERE key = 'forensic_scan';";
         return command.ExecuteScalar() as string;
     }
@@ -2780,7 +2786,7 @@ public sealed class Catalogue : IDisposable
     /// <summary>Names the forensic scan running into this catalogue, or, given none, names none.</summary>
     internal void BindForensicScan(string? binding)
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = binding is null
             ? "DELETE FROM catalogue_info WHERE key = 'forensic_scan';"
             : "INSERT OR REPLACE INTO catalogue_info (key, value) VALUES ('forensic_scan', $binding);";
@@ -2805,7 +2811,7 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     internal void Flush()
     {
-        using var command = _connection.CreateCommand();
+        using var command = CreateCommand();
         command.CommandText = """
             PRAGMA synchronous = FULL;
             UPDATE catalogue_info SET value = value WHERE key = 'forensic_scan';
@@ -2838,10 +2844,46 @@ public sealed class Catalogue : IDisposable
         public void Dispose() => SQLitePCL.raw.sqlite3_commit_hook(_handle, null, null);
     }
 
+    private SqliteCommand CreateCommand()
+    {
+        CommandsPrepared++;
+        return _connection.CreateCommand();
+    }
+
+    /// <summary>
+    /// The command held for <paramref name="sql"/>, made with
+    /// <paramref name="parameters"/> the first time it is asked for, and
+    /// joined to <paramref name="transaction"/> each time. A caller sets its
+    /// parameters' values and does not dispose it.
+    /// </summary>
+    private SqliteCommand Held(string sql, SqliteTransaction? transaction, params ReadOnlySpan<string> parameters)
+    {
+        if (!_held.TryGetValue(sql, out var command))
+        {
+            command = CreateCommand();
+            command.CommandText = sql;
+            foreach (var name in parameters)
+            {
+                command.Parameters.Add(new SqliteParameter { ParameterName = name });
+            }
+
+            _held.Add(sql, command);
+        }
+
+        command.Transaction = transaction;
+        return command;
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
         EndBatch();
+        foreach (var command in _held.Values)
+        {
+            command.Dispose();
+        }
+
+        _held.Clear();
 
         // Connection pooling keeps the file handle alive past Dispose, and
         // Windows cannot delete an open file — but a disposed catalogue
