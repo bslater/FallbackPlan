@@ -796,6 +796,30 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > 59 to 64 µs at 4 000 files and 134 at 80 000, a data record 19 to 22
 > and 44.
 
+> **2026-12, a footer's blob and writer numbered once.** Each location a
+> footer named ran three statements: numbering its blob, numbering its
+> writer, and the location, which looked both numbers up again. A
+> footer's locations share both. A delta now numbers its writer and each
+> blob once, and each location is one statement
+> ([ADR-0212](adr/0212-a-deltas-locations-name-their-blob-and-writer-once.md)).
+> A delta of 200 locations in one blob runs 207 statements where it ran
+> 603. `rebuild-rate 4000 10 changing`, two runs of each build,
+> alternately: the metadata footers take 0.60 and 0.51 s where they took
+> 0.71 and 0.73, the data footers 0.56 and 0.51 where they took 0.79 and
+> 0.73, and the pass runs at 23 565 and 23 463 records/s where it ran at
+> 19 766 and 20 872. At 80 000 files, in one run with nothing else on the
+> machine, 1 612 530 records took 152.73 s, 10 558 records/s:
+>
+> | Files | Metadata footers | a metadata record | Walk | a version | Data footers | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 14.35 s | 18 µs | 108.46 s | 136 µs | 29.92 s | 37 µs |
+>
+> Scale M at these costs is 0.94 hours: ten million versions walked at
+> 136 µs and their metadata records at 18 µs, and fifty million data
+> records at 37 µs. The data records are most of that, 31 of its 56
+> minutes, and their cost rose most with the repository: 13 to 14 µs at
+> 4 000 files, 37 at 80 000.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

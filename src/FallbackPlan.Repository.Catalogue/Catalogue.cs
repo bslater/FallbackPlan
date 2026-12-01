@@ -438,9 +438,22 @@ public sealed class Catalogue : IDisposable
             }
         }
 
+        // A delta's locations share its writer, and a footer's its blob, so
+        // each is numbered once a delta rather than once a location
+        // (ADR-0212). Numbered as a location first needs it, so a delta with
+        // none numbers nothing.
+        long? writerRef = null;
+        Dictionary<BlobId, long> blobRefs = [];
         foreach (var entry in delta.Entries)
         {
-            InsertLocation(transaction, entry, delta.RankGeneration, delta.WriterId, delta.Sequence);
+            writerRef ??= Numbered(transaction, "location_writers", "writer_ref", "writer_id", delta.WriterId.ToArray());
+            if (!blobRefs.TryGetValue(entry.BlobId, out var blobRef))
+            {
+                blobRef = Numbered(transaction, "location_blobs", "blob_ref", "blob_id", entry.BlobId.ToArray());
+                blobRefs.Add(entry.BlobId, blobRef);
+            }
+
+            InsertLocation(transaction, entry, blobRef, writerRef.Value, delta.RankGeneration, delta.Sequence);
         }
 
         // The signed blob digests ride the delta (07 §2.2) so that a catalogue
@@ -2535,35 +2548,47 @@ public sealed class Catalogue : IDisposable
         return winner;
     }
 
+    /// <summary>
+    /// The number <paramref name="table"/> gives <paramref name="id"/>, a
+    /// blob's or a writer's, numbering it first if it has none.
+    /// </summary>
+    private long Numbered(SqliteTransaction transaction, string table, string number, string column, byte[] id)
+    {
+        var insert = Held($"INSERT OR IGNORE INTO {table} ({column}) VALUES ($id);", transaction, "$id");
+        insert.Parameters["$id"].Value = id;
+        insert.ExecuteNonQuery();
+
+        var select = Held($"SELECT {number} FROM {table} WHERE {column} = $id;", transaction, "$id");
+        select.Parameters["$id"].Value = id;
+        return (long)select.ExecuteScalar()!;
+    }
+
     private void InsertLocation(
         SqliteTransaction transaction,
         IndexEntry entry,
+        long blobRef,
+        long writerRef,
         ulong generation,
-        WriterId writerId,
         ulong sequence)
     {
         var command = Held(
             """
-            INSERT OR IGNORE INTO location_blobs (blob_id) VALUES ($blob);
-            INSERT OR IGNORE INTO location_writers (writer_id) VALUES ($writer);
             INSERT OR IGNORE INTO object_locations
                 (object_id, blob_ref, physical_offset, stored_length, compression_profile,
                  encryption_profile, entry_type, generation, writer_ref, sequence)
-            VALUES ($object, (SELECT blob_ref FROM location_blobs WHERE blob_id = $blob), $offset, $stored,
-                    $compression, $encryption, $type, $generation,
-                    (SELECT writer_ref FROM location_writers WHERE writer_id = $writer), $sequence);
+            VALUES ($object, $blob, $offset, $stored, $compression, $encryption, $type, $generation, $writer, $sequence);
             """,
             transaction,
             "$object", "$blob", "$offset", "$stored", "$compression", "$encryption", "$type", "$generation", "$writer", "$sequence");
         command.Parameters["$object"].Value = entry.ObjectId.ToArray();
-        command.Parameters["$blob"].Value = entry.BlobId.ToArray();
+        command.Parameters["$blob"].Value = blobRef;
         command.Parameters["$offset"].Value = (long)entry.PhysicalOffset;
         command.Parameters["$stored"].Value = (long)entry.StoredLength;
         command.Parameters["$compression"].Value = entry.CompressionProfileValue;
         command.Parameters["$encryption"].Value = entry.EncryptionProfileValue;
         command.Parameters["$type"].Value = (int)entry.EntryType;
         command.Parameters["$generation"].Value = (long)generation;
-        command.Parameters["$writer"].Value = writerId.ToArray();
+        command.Parameters["$writer"].Value = writerRef;
         command.Parameters["$sequence"].Value = (long)sequence;
         command.ExecuteNonQuery();
     }
@@ -2826,6 +2851,29 @@ public sealed class Catalogue : IDisposable
     /// rather than timed.
     /// </summary>
     internal CommitCounter CountCommits() => new(_connection.Handle!);
+
+    /// <summary>
+    /// Counts the statements this catalogue runs while the counter is held,
+    /// through SQLite's trace, which is called as each begins to run.
+    /// </summary>
+    internal StatementCounter CountStatements() => new(_connection.Handle!);
+
+    /// <summary>The statements a connection ran while it was counted.</summary>
+    internal sealed class StatementCounter : IDisposable
+    {
+        private readonly SQLitePCL.sqlite3 _handle;
+        private long _statements;
+
+        public StatementCounter(SQLitePCL.sqlite3 handle)
+        {
+            _handle = handle;
+            SQLitePCL.raw.sqlite3_trace(handle, (SQLitePCL.strdelegate_trace)((_, _) => Interlocked.Increment(ref _statements)), null);
+        }
+
+        public long Statements => Interlocked.Read(ref _statements);
+
+        public void Dispose() => SQLitePCL.raw.sqlite3_trace(_handle, (SQLitePCL.strdelegate_trace?)null, null);
+    }
 
     /// <summary>The commits a connection made while it was counted.</summary>
     internal sealed class CommitCounter : IDisposable
