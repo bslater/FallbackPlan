@@ -512,7 +512,9 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task AScanFileAnEarlierBuildLaidOut_IsStartedOver()
+    [DataRow(0)]
+    [DataRow(1)]
+    public async Task AScanFileAnEarlierBuildLaidOut_IsStartedOver(int layout)
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
         using var _credential = credential;
@@ -520,7 +522,8 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
 
         // An earlier build kept where it found a record as its blob alone,
-        // and said nothing of its file's layout (ADR-0214).
+        // and said nothing of its file's layout (ADR-0214); the one after it
+        // kept no mark of the versions its walk had read (ADR-0215).
         using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = Path.Combine(SpoolDirectory, "cut.db.forensic"),
@@ -529,7 +532,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         {
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "PRAGMA user_version = 0;";
+            command.CommandText = string.Create(CultureInfo.InvariantCulture, $"PRAGMA user_version = {layout};");
             command.ExecuteNonQuery();
         }
 

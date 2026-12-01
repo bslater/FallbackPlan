@@ -38,9 +38,10 @@ internal sealed class ForensicScan : IDisposable
     /// How this build lays out a scan's file, which the file states. A file
     /// another layout wrote is started over rather than resumed: one an
     /// earlier build wrote says where a record is by its blob alone
-    /// (ADR-0214).
+    /// (ADR-0214), or keeps no mark of the versions its walk has recorded
+    /// (ADR-0215).
     /// </summary>
-    internal const int Layout = 1;
+    internal const int Layout = 2;
 
     private readonly SqliteConnection _connection;
     private readonly Catalogue _catalogue;
@@ -74,9 +75,10 @@ internal sealed class ForensicScan : IDisposable
 
     /// <summary>
     /// Where the scan found a record: the blob, by the number the scan gave
-    /// it, and the entry its footer's table holds for the record.
+    /// it, and the entry its footer's table holds for the record; and
+    /// whether the walk has recorded it, as a file version.
     /// </summary>
-    internal readonly record struct Found(long Blob, RecordTableEntry Entry);
+    internal readonly record struct Found(long Blob, RecordTableEntry Entry, bool Walked = false);
 
     /// <summary>
     /// What a record of a blob the scan found is read with but where it is:
@@ -173,6 +175,11 @@ internal sealed class ForensicScan : IDisposable
                     object_type     INTEGER NOT NULL,
                     compression     INTEGER NOT NULL,
                     encryption      INTEGER NOT NULL
+                ) WITHOUT ROWID;
+                CREATE TABLE walked_versions (
+                    blob            INTEGER NOT NULL,
+                    physical_offset INTEGER NOT NULL,
+                    PRIMARY KEY (blob, physical_offset)
                 ) WITHOUT ROWID;
                 CREATE TABLE scan_needed (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
                 INSERT INTO progress VALUES (1, $binding, $scope, 0, NULL, 0, 0, 0, 0, 0);
@@ -361,8 +368,9 @@ internal sealed class ForensicScan : IDisposable
     {
         var command = Held(
             """
-            SELECT blob, physical_offset, stored_length, ordinal, logical_length, object_type, compression, encryption
-            FROM scan_found WHERE object_id = $object;
+            SELECT f.blob, f.physical_offset, f.stored_length, f.ordinal, f.logical_length, f.object_type, f.compression, f.encryption,
+                EXISTS (SELECT 1 FROM walked_versions w WHERE w.blob = f.blob AND w.physical_offset = f.physical_offset)
+            FROM scan_found f WHERE f.object_id = $object;
             """,
             "$object");
         command.Parameters["$object"].Value = objectId.ToArray();
@@ -382,7 +390,24 @@ internal sealed class ForensicScan : IDisposable
                 (ulong)row.GetInt64(4),
                 (ushort)row.GetInt64(6),
                 (ushort)row.GetInt64(7),
-                (ObjectType)row.GetInt64(5)));
+                (ObjectType)row.GetInt64(5)),
+            row.GetInt64(8) != 0);
+    }
+
+    /// <summary>
+    /// Notes that the walk has recorded the file version the scan found at
+    /// <paramref name="versionAt"/> whole, and met no finding in it: its row,
+    /// its contents and what it needs are in the catalogue, if not yet
+    /// committed there. Committed with them, as a tree walked is.
+    /// </summary>
+    public void MarkVersionWalked(Found versionAt)
+    {
+        var command = Held("INSERT OR IGNORE INTO walked_versions (blob, physical_offset) VALUES ($blob, $offset);", "$blob", "$offset");
+        command.Parameters["$blob"].Value = versionAt.Blob;
+        command.Parameters["$offset"].Value = checked((long)versionAt.Entry.PhysicalOffset);
+        command.ExecuteNonQuery();
+        _writesSinceCommit++;
+        CommitIfLarge();
     }
 
     /// <summary>What a record of the blob the scan numbered <paramref name="blob"/> is read with.</summary>

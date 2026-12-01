@@ -907,6 +907,29 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > 15 µs, and fifty million data records at 31 µs. That is one run of each
 > build at 80 000 files.
 
+> **2026-12, each version read once.** The walk now marks a version it
+> recorded whole, by where the scan found it, and reads no version so
+> marked, however many folders name it
+> ([ADR-0215](adr/0215-a-forensic-walk-reads-each-file-version-once.md)).
+> With a hundredth of the files changed:
+>
+> | Files | Elapsed | Walk | a version | records/s | Ranged reads |
+> |---:|---:|---:|---:|---:|---:|
+> | 4 000 | 0.75 s, 0.74 s, where 1.45 and 1.39 | 0.57 s, 0.54 s | 130 µs, 125 µs, where 281 and 278 | 12 055, 12 261 | 803, where 1 498 |
+> | 40 000 | 5.66 s, where 14.18 | 4.71 s | 108 µs, where 297 | 15 983 | 7 282, where 14 219 |
+>
+> A version there costs the walk two and a half times what it costs
+> when every file changes, where it cost five or six times: a folder that
+> changed is still read and recorded whole. With every file changed, the
+> marks cost about 2 µs a version, alternately with the build before: the
+> walk took 50 and 52 µs a version at 4 000 files where it took 48 and
+> 50, and 73 at 20 000 files where it took 71. At 80 000 files, back to
+> back, the pass took 132.58 s where it took 131.93, and the walk 119 µs a
+> version where it took 118; a metadata record cost 15 µs and a data
+> record 32. Scale M at these costs is 0.82 hours, where the build
+> before's run beside it gives 0.81: the two runs of the build before at
+> 80 000 files, 129.24 s and 131.93 s, differ by more.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

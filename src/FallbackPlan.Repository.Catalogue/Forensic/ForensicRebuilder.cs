@@ -217,6 +217,9 @@ public sealed class ForensicRebuilder : IDisposable
     /// <summary>How many blobs' framings the rebuilder holds now: none but while it walks.</summary>
     internal int FramingsInHand => _framings?.Count ?? 0;
 
+    /// <summary>How many file versions' manifests the walks of this rebuilder have read and recorded.</summary>
+    internal long VersionsRead { get; private set; }
+
     /// <summary>Creates a rebuilder over the write credential — footers and keys are all a scan needs (FR-MAN-007).</summary>
     public ForensicRebuilder(IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential)
     {
@@ -839,11 +842,17 @@ public sealed class ForensicRebuilder : IDisposable
             }
             else if (scan.FoundIn(entry.ObjectId) is { } where)
             {
-                files.Add((entry.ObjectId, where));
+                // A version is named by its content, so one this rebuild has
+                // recorded whole holds nothing a second read would find, in
+                // whichever folder names it (ADR-0215).
+                if (!where.Walked)
+                {
+                    files.Add((entry.ObjectId, where));
+                }
             }
             else
             {
-                await RecordVersionAsync(entry.ObjectId, manifestBytes: null, findings, catalogue, scan, cancellationToken)
+                await RecordVersionAsync(entry.ObjectId, where: null, manifestBytes: null, findings, catalogue, scan, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -883,7 +892,7 @@ public sealed class ForensicRebuilder : IDisposable
             }
 
             var manifestBytes = await ReadFoundAsync(where, scan, cancellationToken).ConfigureAwait(false);
-            await RecordVersionAsync(version, manifestBytes, findings, catalogue, scan, cancellationToken).ConfigureAwait(false);
+            await RecordVersionAsync(version, where, manifestBytes, findings, catalogue, scan, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -936,6 +945,7 @@ public sealed class ForensicRebuilder : IDisposable
     /// </summary>
     private async ValueTask RecordVersionAsync(
         ObjectId versionId,
+        ForensicScan.Found? where,
         byte[]? manifestBytes,
         HeldFindings findings,
         Catalogue catalogue,
@@ -951,6 +961,8 @@ public sealed class ForensicRebuilder : IDisposable
             return;
         }
 
+        VersionsRead++;
+        var metAtEntry = findings.Recorded;
         var manifest = FileVersionManifestCodec.Decode(manifestBytes);
         catalogue.RecordFileVersion(
             versionId,
@@ -965,6 +977,13 @@ public sealed class ForensicRebuilder : IDisposable
 
         await WalkRunsAsync(versionId, manifest, findings, catalogue, scan, cancellationToken)
             .ConfigureAwait(false);
+
+        // One that met a finding is met again in each folder that names it,
+        // as a version that did not read is.
+        if (findings.Recorded == metAtEntry && where is { } found)
+        {
+            scan.MarkVersionWalked(found);
+        }
     }
 
     /// <summary>

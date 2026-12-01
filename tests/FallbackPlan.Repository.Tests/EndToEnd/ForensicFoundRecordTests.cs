@@ -5,6 +5,7 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Catalogue.Forensic;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
@@ -118,7 +119,7 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task FewerFramingsHeldThanBlobs_FrameABlobAgain_AndReadWhatTheyWould()
+    public async Task FewerFramingsHeldThanBlobs_LetEachGoAsTheWalkMovesOn_AndReadWhatTheyWould()
     {
         var store = await PublishIncrementallyAsync();
         using var credential = CreateCredential();
@@ -128,10 +129,139 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
 
         var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
 
+        // Which blobs it frames again depends on the order the walk meets
+        // them; HeldFramingsTests holds that order. Here, each framing let go
+        // of as the walk moves on leaves nothing it reads unread.
         Assert.IsTrue(report.TargetSatisfied);
         Assert.IsEmpty(report.Findings);
-        Assert.IsGreaterThan((long)watched.Reads.Select(read => read.Key).Distinct().Count(), rebuilder.FramingsOpened);
+        Assert.IsGreaterThanOrEqualTo((long)watched.Reads.Select(read => read.Key).Distinct().Count(), rebuilder.FramingsOpened);
+        Assert.AreEqual(0, rebuilder.FramingsInHand);
         AssertEachFileRecorded(catalogue);
+    }
+
+    [TestMethod]
+    public async Task EachVersion_IsReadOnce_HoweverManyFoldersNameIt()
+    {
+        var store = await PublishIncrementallyAsync();
+        using var credential = CreateCredential();
+        using var catalogue = Open("once");
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+
+        var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+
+        // Three folders of two hundred files name 220 versions: the first
+        // snapshot's two hundred and the twenty the later two rewrote. Each
+        // is read and recorded once, where each folder read all it named.
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.IsEmpty(report.Findings);
+        Assert.AreEqual(220L, rebuilder.VersionsRead);
+        AssertEachFileRecorded(catalogue);
+    }
+
+    [TestMethod]
+    public async Task AResumedWalk_ReadsNoVersionTheWalkBeforeTheCutHadRecorded()
+    {
+        var store = await PublishIncrementallyAsync();
+        using var credential = CreateCredential();
+        using var whole = Open("whole");
+        await RebuildAsync(store, credential, whole);
+
+        // Cut as the second snapshot is read, when the first has been walked
+        // whole and committed. Each snapshot names two hundred of the 220
+        // versions, so a walk that resumes has twenty left to read.
+        using (var cut = Open("cut"))
+        {
+            using var cutting = new ForensicRebuilder(new WalkWatch(store) { CutAtSnapshot = 2 }, Repo, credential);
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                cutting.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+        }
+
+        using var catalogue = Open("cut");
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+        var resumed = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsEmpty(resumed.Findings);
+        Assert.AreEqual(20L, rebuilder.VersionsRead);
+        AssertEachFileRecorded(catalogue);
+    }
+
+    [TestMethod]
+    public async Task AVersionThatWillNotRead_IsAFindingInEachFolderThatNamesIt()
+    {
+        var store = await PublishIncrementallyAsync();
+        using var credential = CreateCredential();
+        var records = await RecordsAsync(store);
+
+        // The manifest of a file no backup changed, which all three folders
+        // name, damaged where it lies.
+        using var first = Open("first");
+        await RebuildAsync(store, credential, first);
+        var manifest = first.LookupPath(Snapshots[0], PathOf(1))!.ObjectId;
+        var damaged = records.First(record => record.ObjectId == manifest);
+        var path = Path.Combine(StoreRoot, damaged.Key.Replace('/', Path.DirectorySeparatorChar));
+        var bytes = await File.ReadAllBytesAsync(path);
+        bytes[damaged.Offset + RecordHeader.Length + RecordNonce.AesGcmLength] ^= 0x01;
+        await File.WriteAllBytesAsync(path, bytes);
+        using var catalogue = Open("damaged");
+
+        var report = await RebuildAsync(store, credential, catalogue);
+
+        // A version that did not read is not one the walk has recorded, so
+        // each folder that names it meets it again; the catalogue holds the
+        // finding once.
+        Assert.HasCount(3, report.Findings);
+        Assert.IsTrue(report.Findings.All(finding => finding.Detail == $"File version {manifest} is not present in any metadata blob."));
+        Assert.ContainsSingle(catalogue.Findings());
+    }
+
+    [TestMethod]
+    public async Task TwoFoldersNamingOneVersion_ReadItOnce_AndRecordItAtBoth()
+    {
+        // Two files alike in name, content and what a manifest keeps of them,
+        // in two folders, are one version, which each folder names.
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var source = new FakeFileSystemSource();
+        source.AddFile("left/same.bin", [1, 2, 3, 4]);
+        source.AddFile("right/same.bin", [1, 2, 3, 4]);
+        var orchestrator = new PublicationOrchestrator(
+            SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
+            new WriterSequence(new FileSequenceStateStore(Path.Combine(SpoolDirectory, "sequence.txt"))),
+            SpoolDirectory,
+            FormatVersions.SealedDataPlane);
+        await orchestrator.PublishAsync(
+            new SnapshotJob
+            {
+                Source = source,
+                Roots = [new ScanRoot("/")],
+                DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+                BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+                SnapshotId = Snapshots[0],
+                NowUnixMilliseconds = 1_722_600_000_000,
+                DeclaredMaxDurationMs = 3_600_000,
+                ExpiryGeneration = 5,
+                ClientVersion = "forensic-found-record-tests/1.0",
+            },
+            CancellationToken.None);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(StoreRoot, "index"), "*", SearchOption.AllDirectories).ToList())
+        {
+            File.Delete(file);
+        }
+
+        using var catalogue = Open("same");
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+        var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.IsEmpty(report.Findings);
+        var left = catalogue.LookupPath(Snapshots[0], "left/same.bin");
+        var right = catalogue.LookupPath(Snapshots[0], "right/same.bin");
+        Assert.AreEqual(left!.ObjectId, right!.ObjectId);
+        Assert.AreEqual(4UL, left.LogicalLength);
+        Assert.AreEqual(4UL, right.LogicalLength);
+        Assert.AreEqual(1L, rebuilder.VersionsRead);
     }
 
     [TestMethod]
@@ -331,6 +461,11 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
 
         public string? GoneOnceWalking { get; init; }
 
+        /// <summary>The snapshot whose read cuts the rebuild short, counting from one.</summary>
+        public int? CutAtSnapshot { get; init; }
+
+        private int _snapshotsRead;
+
         public List<(string Key, long Offset, long Length)> Reads => [.. _reads];
 
         public int MetadataAsked => Volatile.Read(ref _metadataAsked);
@@ -350,6 +485,11 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
         public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
         {
             var name = key.ToString();
+            if (name.StartsWith("snapshots/", StringComparison.Ordinal) && Interlocked.Increment(ref _snapshotsRead) == CutAtSnapshot)
+            {
+                throw new OperationCanceledException("cut as a snapshot is read");
+            }
+
             if (Volatile.Read(ref _phase) == 1 && name.StartsWith("blobs/meta/", StringComparison.Ordinal))
             {
                 _reads.Enqueue(range is { } at ? (name, at.Offset, at.Length) : (name, 0, -1));

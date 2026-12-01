@@ -60,14 +60,17 @@ public abstract class ReferenceRunHarness : ArchiveTestHarness
     /// <paramref name="gapBeforeSecondRun"/> starts the second run a byte
     /// after the first ends, a run sound on its own that does not follow.
     /// <paramref name="repository"/> names the repository the keys are, the
-    /// harness's own by default.
+    /// harness's own by default. <paramref name="twoFolders"/> names the
+    /// version in two folders of the root, as <c>a/huge.bin</c> and
+    /// <c>b/copy.bin</c>, rather than as <c>huge.bin</c> in the root.
     /// </summary>
     protected async Task<Built> BuildAsync(
         LocalFileSystemObjectStore store,
         RepositoryKeySet keys,
         bool writeSecondRun = true,
         bool gapBeforeSecondRun = false,
-        RepositoryId? repository = null)
+        RepositoryId? repository = null,
+        bool twoFolders = false)
     {
         var repositoryId = repository ?? Repo;
         var first = Random(40_000, 1);
@@ -141,10 +144,37 @@ public abstract class ReferenceRunHarness : ArchiveTestHarness
             };
             var version = await builder.AppendManifestAsync(
                 ObjectType.FileVersionManifest, FileVersionManifestCodec.Encode(manifest), CancellationToken.None);
-            var tree = await builder.AppendManifestAsync(
-                ObjectType.TreeManifest,
-                TreeManifestCodec.Encode(new TreeManifest { Entries = [new TreeEntry("huge.bin"u8.ToArray(), version, EntryKind.File)] }),
-                CancellationToken.None);
+            ObjectId tree;
+            if (twoFolders)
+            {
+                var a = await builder.AppendManifestAsync(
+                    ObjectType.TreeManifest,
+                    TreeManifestCodec.Encode(new TreeManifest { Entries = [new TreeEntry("huge.bin"u8.ToArray(), version, EntryKind.File)] }),
+                    CancellationToken.None);
+                var b = await builder.AppendManifestAsync(
+                    ObjectType.TreeManifest,
+                    TreeManifestCodec.Encode(new TreeManifest { Entries = [new TreeEntry("copy.bin"u8.ToArray(), version, EntryKind.File)] }),
+                    CancellationToken.None);
+                tree = await builder.AppendManifestAsync(
+                    ObjectType.TreeManifest,
+                    TreeManifestCodec.Encode(new TreeManifest
+                    {
+                        Entries =
+                        [
+                            new TreeEntry("a"u8.ToArray(), a, EntryKind.DirectoryPlaceholder),
+                            new TreeEntry("b"u8.ToArray(), b, EntryKind.DirectoryPlaceholder),
+                        ],
+                    }),
+                    CancellationToken.None);
+            }
+            else
+            {
+                tree = await builder.AppendManifestAsync(
+                    ObjectType.TreeManifest,
+                    TreeManifestCodec.Encode(new TreeManifest { Entries = [new TreeEntry("huge.bin"u8.ToArray(), version, EntryKind.File)] }),
+                    CancellationToken.None);
+            }
+
             await builder.FlushAsync(CancellationToken.None);
 
             var snapshot = new SnapshotManifest
