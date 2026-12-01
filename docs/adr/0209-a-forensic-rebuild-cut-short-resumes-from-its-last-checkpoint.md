@@ -8,7 +8,7 @@
 **Built:**
 - The scan: `Repository.Catalogue/Forensic/ForensicScan` keeps the trees walked, what the scan found and what the walk needs, and how far the rebuild has got, in a file beside the catalogue, bound to it and to the target.
 - The catalogue: `Repository.Catalogue/Catalogue` names the scan running into it, stops naming it when its source is set, and makes its commits durable before a checkpoint.
-- The rebuild: `Repository.Catalogue/Forensic/ForensicRebuilder` resumes at the stage it was cut short in and checkpoints every 64 footers (`FootersPerCheckpoint`).
+- The rebuild: `Repository.Catalogue/Forensic/ForensicRebuilder` resumes at the stage it was cut short in and checkpoints every 64 footers (`FootersPerCheckpoint`), and as the catalogue commits each batch of a walk ([Amendment 1](#amendment-1-2026-12--a-walk-resumes-at-the-folders-it-had-not-committed)).
 - The tests: `Repository.Tests/ForensicResumeTests` — a rebuild cut short in its metadata footers, its walk or its data footers resumes where this record says and records, counts and reports missing what one never cut short does; a checkpoint every few footers resumes after the last; another target, a catalogue created since and one written since each start over; a rebuild that finished leaves nothing beside the catalogue
 
 ---
@@ -49,7 +49,7 @@ The scan's own commits need no flush. A lost one puts the rebuild back to an ear
 ### 3. Each stage resumes as its work allows
 
 - **Metadata and data footers** are listed again after the last key checkpointed ([ADR-0012 Amendment 5](0012-storage-provider-contract.md)), so a resumed scan reads at most 64 footers again.
-- **The walk** is walked again whole, from the first snapshot, without reading the metadata footers again. A walk notes a tree as walked when it reaches it, before what is beneath it is committed. So what a walk cut short noted cannot say which of its folders the catalogue holds, and resuming from it could skip a folder that was never recorded. The walk is about three quarters of a pass (phase-0 §6), so this is the stage that loses most. Resuming within it needs trees noted once committed, which is left for a later change.
+- **The walk** is walked again whole, from the first snapshot, without reading the metadata footers again. *(Since [Amendment 1](#amendment-1-2026-12--a-walk-resumes-at-the-folders-it-had-not-committed), it resumes at the folders it had not committed.)* A walk notes a tree as walked when it reaches it, before what is beneath it is committed. So what a walk cut short noted cannot say which of its folders the catalogue holds, and resuming from it could skip a folder that was never recorded. The walk is about three quarters of a pass (phase-0 §6), so this is the stage that loses most. Resuming within it needs trees noted once committed, which is left for a later change.
 - **What is reported missing** is reported again in full if a rebuild was cut short while reporting it, and the catalogue holds each once.
 
 ### 4. A scan resumes only into what it left
@@ -74,7 +74,7 @@ The counts in a resumed rebuild's report are the whole rebuild's: those checkpoi
 
 ## Consequences
 
-- A rebuild cut short in its footers loses at most 64 footers' work. One cut short in its walk loses the walk. Before, either lost everything.
+- A rebuild cut short in its footers loses at most 64 footers' work. One cut short in its walk loses the walk. Before, either lost everything. *(Since Amendment 1, one cut short in its walk loses what the catalogue had not committed, at most a batch of versions and the folders the walk was in.)*
 - The scan's tables are written to a file with a write-ahead log rather than to temporary tables, and are flushed at each checkpoint. Phase-0 §6 measures what that costs a pass.
 - The scan's file holds what the temporary tables held, at most the same pages, and goes when the rebuild finishes. A rebuild cut short and never resumed leaves it. The next rebuild into that catalogue resumes it or deletes it.
 - A scan resumed against another copy of the repository takes what it read from the first as read. The scan is bound to its catalogue and its target, not to a store.
@@ -87,8 +87,33 @@ The counts in a resumed rebuild's report are the whole rebuild's: those checkpoi
 - **Resume within the walk.** It needs the walk to note a tree once its folders are committed, and to commit the scan's notes in step with the catalogue's batches. The walk is the larger part of a pass, so this is worth doing, separately.
 - **Resume only on request.** A rebuild cut short is the rebuild a person runs again. Starting over is one deletion away, and a resume that was not wanted costs nothing it would not have redone.
 
+## Amendment 1 (2026-12) — a walk resumes at the folders it had not committed
+
+The walk was walked again whole when cut short, because it noted a tree as walked when it reached it, before the folders and versions beneath it were committed. The walk is about three quarters of a pass, so that was most of what a rebuild cut short lost.
+
+A tree is now noted as walked when the walk leaves it: once its folder, every folder beneath it, and every version they hold are recorded. The skip asks the same question it did, whether this rebuild has walked the tree whole, and a tree two snapshots share is still walked once. The walk notes trees after the catalogue has the rows that cover them, so the notes never run ahead of the rows in the order they are written.
+
+The notes must also not run ahead of what is committed. The catalogue's batch now says each time it commits (`Catalogue.Batch`), between its transactions. The scan checkpoints there, after the same flush as any checkpoint, and at no other time during the walk: its own commits wait for the catalogue's, which bounds them as the batch bounds the catalogue's. So what a scan cut short had committed covers only what the catalogue had committed. That holds for an exception, whose batch commits as it ends, and for a process killed with neither file's last transaction committed.
+
+A walk cut short resumes with what it had noted:
+
+- trees noted are not read again;
+- the snapshot rows and the trees not noted are recorded again, and nothing is recorded twice;
+- what a version needs, noted with it, stays noted.
+
+The findings a rebuild counts stay exact. A finding met in a tree noted as walked is not met again. The checkpoint therefore counts those findings, and the findings met before the walk. It does not count findings met in a folder the walk was still in, or met reading a snapshot, because the resumed walk meets those again.
+
+`Repository.Tests/ForensicResumeTests` holds it with three cases:
+
+- a walk cut a fifth of the way into a snapshot, with the scan allowed to commit every row;
+- a walk copied partway into its second snapshot, as a process killed there would leave each file;
+- a walk cut among findings.
+
+Each resumed walk reads less than a walk from the start, and records and counts what one never cut short does. `Repository.Tests/CatalogueBatchTests` holds that a batch says when it commits, once what it committed can be read.
+
 ## Status history
 
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | Built in one slice, tests first. A forensic rebuild keeps its scan's state in a file beside the catalogue, bound to it and its target, checkpoints every 64 footers after flushing the catalogue, and resumes its footers after the last key checkpointed; a walk cut short is walked again. Held by `Repository.Tests/ForensicResumeTests`. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-resumes-at-the-folders-it-had-not-committed): a tree is noted as walked once everything beneath it is recorded, and the scan commits what the walk noted only after each of the catalogue's batch commits, so a walk cut short resumes at the folders it had not committed, and counts its findings once. Set in `Repository.Catalogue/Forensic/ForensicRebuilder`, `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicResumeTests` and `Repository.Tests/CatalogueBatchTests`. |

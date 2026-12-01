@@ -15,7 +15,8 @@ namespace FallbackPlan.Repository.Catalogue.Forensic;
 /// <para>
 /// A checkpoint says how far the rebuild has got only once what it wrote to
 /// the catalogue would survive a power loss, so the scan never claims a
-/// footer the catalogue could lose. The scan's own commits need no such
+/// footer, or a tree walked, the catalogue could lose. A walk checkpoints
+/// as the catalogue commits each batch of what it records. The scan's own commits need no such
 /// care: one lost puts the rebuild back to an earlier checkpoint, and
 /// applying a footer again records nothing twice.
 /// </para>
@@ -203,16 +204,31 @@ internal sealed class ForensicScan : IDisposable
     }
 
     /// <summary>
-    /// Begins the walk, forgetting whatever a walk cut short had noted: it
-    /// cannot say which of its folders the catalogue committed, so a walk
-    /// cut short is walked again whole.
+    /// Begins the walk, or resumes one cut short: what that walk noted as
+    /// walked the catalogue had committed (ADR-0209 Amendment 1).
     /// </summary>
     public void BeginWalk(Counts counted)
     {
-        Execute("DELETE FROM walked_trees; DELETE FROM scan_needed;");
+        if (At == Stage.Walk)
+        {
+            return;
+        }
+
         At = Stage.Walk;
         ResumeAfter = null;
         Counted = counted;
+        Checkpoint();
+    }
+
+    /// <summary>
+    /// Checkpoints the walk once the catalogue has committed what it noted:
+    /// the trees noted as walked, what their versions need, and
+    /// <paramref name="findingsMet"/>, the findings met in those trees and
+    /// before the walk.
+    /// </summary>
+    public void WalkCommitted(long findingsMet)
+    {
+        Counted = Counted with { FindingsMet = findingsMet };
         Checkpoint();
     }
 
@@ -337,18 +353,26 @@ internal sealed class ForensicScan : IDisposable
         }
     }
 
+    /// <summary>Whether the walk has walked <paramref name="treeId"/> whole.</summary>
+    public bool IsWalked(ObjectId treeId)
+    {
+        using var command = Command("SELECT EXISTS (SELECT 1 FROM walked_trees WHERE tree_id = $tree);");
+        command.Parameters.AddWithValue("$tree", treeId.ToArray());
+        return (long)command.ExecuteScalar()! != 0;
+    }
+
     /// <summary>
-    /// Notes that the walk has reached <paramref name="treeId"/>, answering
-    /// false when it already had.
+    /// Notes that the walk has walked <paramref name="treeId"/> whole: its
+    /// folder, everything beneath it, and every version they hold are
+    /// recorded in the catalogue, if not yet committed there.
     /// </summary>
-    public bool NoteWalked(ObjectId treeId)
+    public void MarkWalked(ObjectId treeId)
     {
         using var command = Command("INSERT OR IGNORE INTO walked_trees (tree_id) VALUES ($tree);");
         command.Parameters.AddWithValue("$tree", treeId.ToArray());
-        var noted = command.ExecuteNonQuery() == 1;
+        command.ExecuteNonQuery();
         _writesSinceCommit++;
         CommitIfLarge();
-        return noted;
     }
 
     /// <summary>
@@ -397,7 +421,9 @@ internal sealed class ForensicScan : IDisposable
 
     private void CommitIfLarge()
     {
-        if (_writesSinceCommit >= _writesPerCommit)
+        // What a walk notes waits for the catalogue's commit, which bounds
+        // its transaction as the catalogue's batch bounds its own.
+        if (At != Stage.Walk && _writesSinceCommit >= _writesPerCommit)
         {
             Commit();
         }

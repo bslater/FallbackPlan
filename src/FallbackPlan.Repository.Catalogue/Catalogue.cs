@@ -240,6 +240,8 @@ public sealed class Catalogue : IDisposable
 
     private int _batchedVersions;
 
+    private Action? _batchCommitted;
+
     private Catalogue(SqliteConnection connection, ILogger? logger)
     {
         _connection = connection;
@@ -2672,8 +2674,14 @@ public sealed class Catalogue : IDisposable
     /// is what the same calls record one at a time. Nothing else may be
     /// recorded while it is open.
     /// </summary>
+    /// <param name="committed">
+    /// Called after each of the batch's commits, between its transactions,
+    /// once what it committed can be read: what a forensic walk waits for
+    /// before it says it has walked what that commit covers (ADR-0209
+    /// Amendment 1).
+    /// </param>
     /// <exception cref="InvalidOperationException">A batch is already open.</exception>
-    public IDisposable Batch()
+    public IDisposable Batch(Action? committed = null)
     {
         if (_batch is not null)
         {
@@ -2682,6 +2690,7 @@ public sealed class Catalogue : IDisposable
 
         _batch = _connection.BeginTransaction();
         _batchedVersions = 0;
+        _batchCommitted = committed;
         return new BatchScope(this);
     }
 
@@ -2694,6 +2703,8 @@ public sealed class Catalogue : IDisposable
 
         _batch.Commit();
         _batch.Dispose();
+        _batch = null;
+        _batchCommitted?.Invoke();
         _batch = _connection.BeginTransaction();
         _batchedVersions = 1;
     }
@@ -2705,6 +2716,9 @@ public sealed class Catalogue : IDisposable
             _batch = null;
             batch.Commit();
             batch.Dispose();
+            var committed = _batchCommitted;
+            _batchCommitted = null;
+            committed?.Invoke();
         }
     }
 

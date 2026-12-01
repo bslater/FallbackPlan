@@ -226,7 +226,7 @@ public sealed class ForensicRebuilder : IDisposable
         }
 
         // Resolve the target's needed object identifiers from the graph. A
-        // walk cut short is walked again whole.
+        // walk cut short resumes at the folders it had not committed.
         bool found;
         long needed;
         if (scan.At == ForensicScan.Stage.DataFooters)
@@ -237,6 +237,7 @@ public sealed class ForensicRebuilder : IDisposable
         else
         {
             scan.BeginWalk(counted);
+            findings.SettleAll();
             found = await ResolveTargetAsync(target, scan, scope, findings, cancellationToken).ConfigureAwait(false);
             needed = scan.BeginDataFooters(found, counted with { FindingsMet = findings.Recorded });
             counted = scan.Counted;
@@ -320,6 +321,17 @@ public sealed class ForensicRebuilder : IDisposable
         public IReadOnlyList<DamageFinding> Held => _held;
 
         public long Recorded { get; private set; } = alreadyMet;
+
+        /// <summary>
+        /// How many of <see cref="Recorded"/> a resumed walk would not meet
+        /// again: those met before the walk, and those met in a tree it has
+        /// walked whole.
+        /// </summary>
+        public long Settled { get; private set; } = alreadyMet;
+
+        public void SettleAll() => Settled = Recorded;
+
+        public void Settle(long count) => Settled += count;
 
         public void Add(DamageFinding finding)
         {
@@ -590,7 +602,7 @@ public sealed class ForensicRebuilder : IDisposable
             // the row and the folders that reach it (ADR-0151, ADR-0153).
             // Each version the walk reads is a row and its contents; in one
             // batch they commit every few thousand versions, not twice each.
-            using (catalogue.Batch())
+            using (catalogue.Batch(committed: () => scan.WalkCommitted(findings.Settled)))
             {
                 await WalkTreeAsync(decoded.Manifest.RootTree, prefix: string.Empty, findings, catalogue, scan, confined, cancellationToken)
                     .ConfigureAwait(false);
@@ -658,9 +670,24 @@ public sealed class ForensicRebuilder : IDisposable
         // versions and what they need are recorded, and so is any damage the
         // first walk met. A walk confined to a path reads only part of a
         // tree, so it neither skips one nor counts as having walked it.
-        if (target is null && !scan.NoteWalked(treeId))
+        if (target is null && scan.IsWalked(treeId))
         {
             return;
+        }
+
+        // Noted as walked once everything beneath it is recorded, and so
+        // committed with it, a tree a walk cut short had noted is one the
+        // catalogue holds whole, and the findings met in it are not met
+        // again (ADR-0209 Amendment 1).
+        var metAtEntry = findings.Recorded;
+        var settledAtEntry = findings.Settled;
+        void Walked()
+        {
+            if (target is null)
+            {
+                scan.MarkWalked(treeId);
+                findings.Settle(findings.Recorded - metAtEntry - (findings.Settled - settledAtEntry));
+            }
         }
 
         // A sharded folder's entries span its chain, and all are its head's.
@@ -704,6 +731,7 @@ public sealed class ForensicRebuilder : IDisposable
 
         if (chain.Count == 0)
         {
+            Walked();
             return;
         }
 
@@ -761,6 +789,8 @@ public sealed class ForensicRebuilder : IDisposable
             await WalkRunsAsync(entry.ObjectId, manifest, findings, catalogue, scan, cancellationToken)
                 .ConfigureAwait(false);
         }
+
+        Walked();
     }
 
     /// <summary>
