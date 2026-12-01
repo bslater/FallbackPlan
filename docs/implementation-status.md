@@ -262,6 +262,8 @@ The **placement hint** ([06 §10](../specifications/repository-format/06-manifes
 
 *2026-11:* that path now exists. A forensic rebuild can be targeted at one path of a snapshot (`rebuild-index --forensic --target-snapshot <id> --target-path <path>`, FR-MAN-010). It reads only the folders leading to the path, and then data blobs' footers in listing order until the path's content is located. The hint is what would order that scan, and it remains unbuilt (NFR-PERF-015).
 
+*2026-12:* the scan reads footers eight at a time, and measured through a store with a round trip and scaled to scale M, it meets NFR-PERF-015 without the hint: 9.2 minutes at worst through 60 ms ([phase-0 §7](phase-0-benchmarks.md#7-time-to-the-first-restored-file-nfr-perf-015)). The hint would bring the worst case down to the average, and nothing waits on it.
+
 ### 0008, 0017 — the deltas are built, format 5 checkpoints them, and two writers are ranked by id
 
 The index the product writes is deltas and, at format 5, checkpoints that
