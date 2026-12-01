@@ -62,7 +62,8 @@ if (args.Length > 0 && string.Equals(args[0], "rebuild-rate", StringComparison.O
     // cost beside the rate. Publishing and deleting an index plane is setup
     // far too heavy for a BenchmarkDotNet case.
     var files = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 2_000;
-    return await RebuildRateBenchmark.RunAsync(files);
+    var snapshots = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 1;
+    return await RebuildRateBenchmark.RunAsync(files, snapshots);
 }
 
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))

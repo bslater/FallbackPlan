@@ -139,6 +139,7 @@ public sealed class ForensicRebuilder : IDisposable
         var findings = new List<DamageFinding>();
         var indexed = new Dictionary<ObjectId, BlobId>();
         var recordsIndexed = 0;
+        target.ForgetWalkedTrees();
 
         // Phase 1: metadata blobs — the bounded class carrying the whole
         // graph. Always scanned in full; it is small by construction.
@@ -521,6 +522,16 @@ public sealed class ForensicRebuilder : IDisposable
         if (target is { IsRoot: true })
         {
             target.Reached = true;
+        }
+
+        // A tree is named by its content, so one this rebuild has walked
+        // whole holds nothing a second walk would find: its folder, its
+        // versions and what they need are recorded, and so is any damage the
+        // first walk met. A walk confined to a path reads only part of a
+        // tree, so it neither skips one nor counts as having walked it.
+        if (target is null && chain is null && !catalogue.NoteWalked(treeId))
+        {
+            return;
         }
 
         var plaintext = await ReadMetadataRecordAsync(treeId, indexed, cancellationToken).ConfigureAwait(false);

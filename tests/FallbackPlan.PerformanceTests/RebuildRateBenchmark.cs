@@ -38,7 +38,7 @@ public static class RebuildRateBenchmark
         WriterId.FromBytes(Convert.FromHexString("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"));
 
     /// <summary>Publishes, deletes the index plane, and times the rebuild.</summary>
-    public static async Task<int> RunAsync(int files)
+    public static async Task<int> RunAsync(int files, int snapshots = 1)
     {
         var root = Path.Combine(Path.GetTempPath(), "fbp-bench-rebuild", Guid.NewGuid().ToString("n"));
         var source = Path.Combine(root, "source");
@@ -70,21 +70,27 @@ public static class RebuildRateBenchmark
                 spool,
                 FormatVersions.SealedDataPlane);
 
+            // Each further snapshot is of the same tree, as a set whose files
+            // did not change between backups leaves it.
             var publish = Stopwatch.StartNew();
-            await orchestrator.PublishAsync(
-                new SnapshotJob
-                {
-                    Source = new LocalFileSystemSource(),
-                    Roots = [new ScanRoot(source)],
-                    DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
-                    BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
-                    SnapshotId = Enumerable.Repeat((byte)0x11, 16).ToArray(),
-                    NowUnixMilliseconds = 1_722_600_000_000,
-                    DeclaredMaxDurationMs = 3_600_000,
-                    ExpiryGeneration = 5,
-                    ClientVersion = "fallbackplan-bench/1.0",
-                },
-                CancellationToken.None);
+            for (var snapshot = 0; snapshot < snapshots; snapshot++)
+            {
+                await orchestrator.PublishAsync(
+                    new SnapshotJob
+                    {
+                        Source = new LocalFileSystemSource(),
+                        Roots = [new ScanRoot(source)],
+                        DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+                        BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+                        SnapshotId = Enumerable.Repeat((byte)(0x11 + snapshot), 16).ToArray(),
+                        NowUnixMilliseconds = 1_722_600_000_000 + (ulong)snapshot,
+                        DeclaredMaxDurationMs = 3_600_000,
+                        ExpiryGeneration = 5,
+                        ClientVersion = "fallbackplan-bench/1.0",
+                    },
+                    CancellationToken.None);
+            }
+
             publish.Stop();
 
             // The E2 premise: every index object is gone and the footers are
@@ -110,7 +116,7 @@ public static class RebuildRateBenchmark
 
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Forensic rebuild rate (NFR-PERF-012) — {files:N0} files, published in {publish.Elapsed.TotalSeconds:F1} s"));
+                $"Forensic rebuild rate (NFR-PERF-012) — {files:N0} files, {snapshots} snapshot(s), published in {publish.Elapsed.TotalSeconds:F1} s"));
             Console.WriteLine();
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
