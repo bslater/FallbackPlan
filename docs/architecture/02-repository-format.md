@@ -369,7 +369,10 @@ For this to be practical:
   > flushed what they wrote. A rebuild cut short in its footers lists them
   > again after the last checkpointed; one cut short in its walk walks
   > again without reading the metadata footers again
-  > ([ADR-0209](../adr/0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)).
+  > ([ADR-0209](../adr/0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)),
+  > and since its Amendment 1 resumes at the folders it had not committed:
+  > a tree is noted as walked once everything beneath it is recorded, and
+  > the note is committed only after the catalogue commits what it covers.
   >
   > **2026-12.** Bounded now holds of what the scan remembers too. What
   > it has found and what its walk still needs are kept in temporary

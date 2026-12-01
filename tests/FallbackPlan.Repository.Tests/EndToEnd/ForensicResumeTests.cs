@@ -157,35 +157,102 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task AResumedWalk_CountsTheFindingsItMetBeforeTheCutOnce()
+    public async Task AResumedWalk_CountsTheFindingsItMetBeforeTheCutOnce_WhereverItWasCut()
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
         using var _credential = credential;
 
         // A metadata blob whose footer will not read is a finding before the
         // walk, and each manifest in it a finding wherever the walk meets it:
-        // some in folders it had walked whole when it was cut, some in the
-        // folder it was in.
+        // in folders it had walked whole when it was cut, in the folder it
+        // was in, and in a folder of the first snapshot met again in the
+        // second.
         var corrupt = (await KeysAsync(store, "blobs/meta/"))[1];
         File.WriteAllBytes(Path.Combine(StoreRoot, corrupt), new byte[new FileInfo(Path.Combine(StoreRoot, corrupt)).Length]);
-        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
-        using var _whole = wholeCatalogue;
-        Assert.IsGreaterThan(0, whole.FindingsRecorded, "the scenario needs findings in the walk");
+        var wholeWatch = new ResumeWatch(store);
+        using var wholeCatalogue = Open("whole");
+        var whole = await RebuildAsync(wholeWatch, credential, wholeCatalogue);
+        Assert.IsGreaterThan(1, whole.FindingsRecorded, "the scenario needs findings in the walk");
 
-        var cutting = new ResumeWatch(store) { CutInWalkAt = 80 };
-        using (var cut = Open("cut"))
+        for (var cutAt = 15; cutAt < wholeWatch.WalkReads; cutAt += 37)
         {
-            using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1 };
-            await Assert.ThrowsAsync<OperationCanceledException>(() =>
-                rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+            var name = string.Create(CultureInfo.InvariantCulture, $"cut-{cutAt}");
+            var cutting = new ResumeWatch(store) { CutInWalkAt = cutAt };
+            using (var cut = Open(name))
+            {
+                using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1 };
+                await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                    rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+            }
+
+            using var catalogue = Open(name);
+            var resumed = await RebuildAsync(store, credential, catalogue);
+
+            Assert.IsTrue(resumed.Resumed);
+            Assert.AreEqual(whole.FindingsRecorded, resumed.FindingsRecorded, $"cut at the walk's read {cutAt}");
+            CollectionAssert.AreEquivalent(wholeCatalogue.Findings().ToList(), catalogue.Findings().ToList(), $"cut at the walk's read {cutAt}");
         }
+    }
 
-        using var catalogue = Open("cut");
-        var resumed = await RebuildAsync(store, credential, catalogue);
+    [TestMethod]
+    public async Task AFindingMetBeforeTheCut_IsCountedOnce_InTheFolderTheWalkWasIn_AndInOneItHadWalked()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        using var probe = Open("probe");
+        await RebuildAsync(store, credential, probe);
 
-        Assert.IsTrue(resumed.Resumed);
-        Assert.AreEqual(whole.FindingsRecorded, resumed.FindingsRecorded);
-        CollectionAssert.AreEquivalent(wholeCatalogue.Findings().ToList(), catalogue.Findings().ToList());
+        // A file in the middle of d3 whose manifest comes back garbled: one
+        // finding, met partway through the folder.
+        var file = Assert.ContainsSingle(entry => entry.Path == "d3/f147.bin", probe.ListDirectory(FirstSnapshot, "d3")).ObjectId;
+        var garble = await RecordAsync(store, file);
+        var wholeWatch = new ResumeWatch(store) { Garble = garble };
+        using var wholeCatalogue = Open("whole");
+        var whole = await RebuildAsync(wholeWatch, credential, wholeCatalogue);
+        Assert.AreEqual(1, whole.FindingsRecorded);
+
+        // Cut two reads later, still in d3; and in the second snapshot, with
+        // d3 and the first snapshot walked whole.
+        foreach (var cutAt in new[] { wholeWatch.GarbledAt + 2, wholeWatch.WalkReads - 20 })
+        {
+            var name = string.Create(CultureInfo.InvariantCulture, $"cut-{cutAt}");
+            using (var cut = Open(name))
+            {
+                using var rebuilder = new ForensicRebuilder(new ResumeWatch(store) { Garble = garble, CutInWalkAt = cutAt }, Repo, credential)
+                {
+                    FootersInFlight = 1,
+                    FootersPerCheckpoint = 1,
+                };
+                await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                    rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+            }
+
+            using var catalogue = Open(name);
+            var resumed = await RebuildAsync(new ResumeWatch(store) { Garble = garble }, credential, catalogue);
+
+            Assert.IsTrue(resumed.Resumed);
+            Assert.AreEqual(1, resumed.FindingsRecorded, $"cut at the walk's read {cutAt}");
+            Assert.ContainsSingle(catalogue.Findings());
+        }
+    }
+
+    [TestMethod]
+    public async Task AFolderBothSnapshotsHoldThatWillNotRead_IsOneFinding()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        using var probe = Open("probe");
+        await RebuildAsync(store, credential, probe);
+
+        // d1 is unchanged in the second snapshot, so both name its tree, and
+        // the walk's read of that tree's record comes back garbled.
+        var folder = Assert.ContainsSingle(entry => entry.Path == "d1", probe.ListDirectory(FirstSnapshot, string.Empty)).ObjectId;
+        var garbling = new ResumeWatch(store) { Garble = await RecordAsync(store, folder) };
+        using var catalogue = Open("unreadable");
+        var report = await RebuildAsync(garbling, credential, catalogue);
+
+        Assert.ContainsSingle(finding => finding.Detail.Contains(folder.ToString(), StringComparison.Ordinal), catalogue.Findings());
+        Assert.AreEqual(catalogue.Findings().Count, report.FindingsRecorded);
     }
 
     [TestMethod]
@@ -197,12 +264,14 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         using var wholeCatalogue = Open("whole");
         var whole = await RebuildAsync(wholeWatch, credential, wholeCatalogue);
 
-        // Partway into the second snapshot's walk, the catalogue and the scan
-        // are copied as a process killed there would leave them: what each
-        // had committed, and nothing of the transactions each had open.
+        // The second snapshot changed two folders, which its walk reads
+        // last. Partway into the second of them, with the first walked whole,
+        // the catalogue and the scan are copied as a process killed there
+        // would leave them: what each had committed, and nothing of the
+        // transactions each had open.
         var killing = new ResumeWatch(store)
         {
-            AtWalkRead = (wholeWatch.WalkReads * 4 / 5, () =>
+            AtWalkRead = (wholeWatch.WalkReads - 20, () =>
             {
                 foreach (var suffix in new[] { ".db", ".db-wal", ".db.forensic", ".db.forensic-wal" })
                 {
@@ -485,6 +554,24 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
             rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
     }
 
+    /// <summary>The key of the metadata blob whose footer names <paramref name="record"/>, and where the record starts.</summary>
+    private static async Task<(string Key, long Offset)> RecordAsync(LocalFileSystemObjectStore store, ObjectId record)
+    {
+        using var keys = CreateKeys();
+        using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
+        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("blobs/meta/"), ListOptions.Default, CancellationToken.None))
+        {
+            using var reader = await BlobReader.OpenAsync(
+                store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
+            foreach (var held in reader.RecordTable.Where(held => held.ObjectId.Equals(record)))
+            {
+                return (entry.Key.ToString(), (long)held.PhysicalOffset);
+            }
+        }
+
+        throw new InvalidOperationException($"no metadata blob holds {record}");
+    }
+
     private static async Task<List<string>> KeysAsync(LocalFileSystemObjectStore store, string prefix)
     {
         List<string> keys = [];
@@ -597,6 +684,12 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         /// <summary>Does something, once, at this read of a metadata blob once the snapshots are listed.</summary>
         public (int Read, Action Act)? AtWalkRead { get; init; }
 
+        /// <summary>A read the walk makes starting here in this object comes back with a byte flipped.</summary>
+        public (string Key, long Offset)? Garble { get; init; }
+
+        /// <summary>Which of the walk's reads came back garbled, the last if more than one.</summary>
+        public int GarbledAt { get; private set; }
+
         /// <summary>How many times a metadata blob was read once the snapshots were listed: what the walk read.</summary>
         public int WalkReads => Volatile.Read(ref _walkReads);
 
@@ -636,7 +729,23 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
                 throw new OperationCanceledException("cut short");
             }
 
+            if (Garble is { } garble && name == garble.Key && range?.Offset == garble.Offset && Listed("snapshots/"))
+            {
+                GarbledAt = WalkReads;
+                return GarbledAsync(key, range, cancellationToken);
+            }
+
             return inner.OpenReadAsync(key, range, cancellationToken);
+        }
+
+        private async ValueTask<OpenReadResult> GarbledAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
+        {
+            using var read = await inner.OpenReadAsync(key, range, cancellationToken);
+            using var bytes = new MemoryStream();
+            await read.Content!.CopyToAsync(bytes, cancellationToken);
+            var garbled = bytes.ToArray();
+            garbled[garbled.Length / 2] ^= 0xFF;
+            return new OpenReadResult(new MemoryStream(garbled));
         }
 
         public ValueTask<PutResult> PutAsync(
