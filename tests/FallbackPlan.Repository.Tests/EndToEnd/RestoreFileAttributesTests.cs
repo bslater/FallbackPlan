@@ -22,8 +22,12 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 [TestClass]
 public sealed class RestoreFileAttributesTests : ArchiveTestHarness
 {
-    private readonly string _sourceRoot =
-        Path.Combine(Path.GetTempPath(), "fbp-file-attributes-restore-tests", Guid.NewGuid().ToString("n"));
+    // The source, and a compressed restore's output, are on a volume that
+    // keeps compression, which the temp directory's need not be.
+    private readonly string _caseRoot = CompressingVolume.NewDirectory("fbp-file-attributes-restore-tests");
+    private readonly string _sourceRoot;
+
+    public RestoreFileAttributesTests() => _sourceRoot = Path.Combine(_caseRoot, "source");
 
     [TestMethod]
     public void Profile_ForThisPlatform_WritesAttributeBitsOnlyOnWindows()
@@ -67,7 +71,7 @@ public sealed class RestoreFileAttributesTests : ArchiveTestHarness
         var plan = RestorePlanner.Plan(db, Enumerable.Repeat((byte)0xD2, 16).ToArray(), string.Empty, target);
         Assert.DoesNotContain(degradation => degradation.Capability is "file-attributes" or "unset-file-attributes", plan.Degradations);
 
-        var output = Path.Combine(SpoolDirectory, "compressed-out");
+        var output = Path.Combine(_caseRoot, "compressed-out");
         var receipt = await RestoreAsync(store, keys, plan, target, output, ExistingDestinationPolicy.Preserve);
 
         Assert.IsTrue(File.GetAttributes(Path.Combine(output, "packed")).HasFlag(FileAttributes.Compressed));
@@ -126,10 +130,10 @@ public sealed class RestoreFileAttributesTests : ArchiveTestHarness
     /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
-        if (disposing && Directory.Exists(_sourceRoot))
+        if (disposing && Directory.Exists(_caseRoot))
         {
-            ClearBits(_sourceRoot);
-            Directory.Delete(_sourceRoot, recursive: true);
+            ClearBits(_caseRoot);
+            Directory.Delete(_caseRoot, recursive: true);
         }
 
         base.Dispose(disposing);
