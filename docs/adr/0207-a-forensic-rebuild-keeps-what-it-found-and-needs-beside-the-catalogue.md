@@ -10,7 +10,8 @@
 - The rebuild: `Repository.Catalogue/Forensic/ForensicRebuilder` notes each metadata footer's records as found, reads a walked record from the blob its scan found it in, notes what each version needs, and strikes each data footer's own records from what is needed.
 - The tests:
   - `Repository.Tests/ForensicRebuildMemoryTests` — five times the files hold under 48 bytes a file more live; 330 to 342 before
-  - `Repository.Tests/ForensicHeldCatalogueTests` — a data blob lost since an earlier rebuild located it is still reported missing, by a whole rebuild and by one targeted at a snapshot
+  - `Repository.Tests/ForensicHeldCatalogueTests` — a data blob lost since an earlier rebuild located it is still reported missing, by a whole rebuild and by one targeted at a snapshot, and what an earlier rebuild needed is not needed by the next
+  - `Repository.Tests/ForensicMissingTests` — each object needed and not found is reported missing: an alternate stream as a segment is, and more than a page of them
 
 ---
 
