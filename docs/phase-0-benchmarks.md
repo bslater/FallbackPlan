@@ -629,6 +629,17 @@ across the walk fixed it; `Repository.Tests/ForensicRebuildCostTests` is
 what keeps it fixed, and it asserts the **work** rather than the rate,
 because a rate target is unreachable on any disk if the scan re-reads.
 
+> **2026-12, re-measured.** The same pass at 4 000 files now takes 1.88 to
+> 1.94 s, 4 152 to 4 290 records/s. Half of that was the catalogue: each
+> version the walk recorded was two writes, each its own transaction. With
+> those writes taken out the pass took 0.8 to 1.1 s. A rebuild now records
+> them in a batch that commits every 4 096 versions, and the pass takes
+> 1.36 to 1.48 s, 5 441 to 5 928 records/s. A capture records its versions
+> the same way. On 200 files, a capture commits 10 times where it committed
+> at least 400, and a rebuild 11 (`Repository.Tests/CatalogueBatchUseTests`).
+> The unit the requirement states is still unsettled, and the two-hour
+> clause is still not measured at scale M.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
