@@ -15,10 +15,11 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 
 /// <summary>
 /// What a forensic rebuild holds in memory does not grow with the objects it
-/// locates (NFR-PERF-001, NFR-PERF-012). It keeps where each metadata record
-/// is, and which objects the walk needs and the scan has not yet located, on
-/// disk beside the catalogue, so a repository of any size rebuilds in the
-/// memory a small one does.
+/// locates, nor its walk with the files a snapshot holds (NFR-PERF-001,
+/// NFR-PERF-012). It keeps where each metadata record is, and which objects
+/// the walk needs and the scan has not yet located, on disk beside the
+/// catalogue, and its walk records each folder as it finishes it, so a
+/// repository of any size rebuilds in the memory a small one does.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -53,8 +54,8 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
     [TestMethod]
     public async Task FiveTimesTheFiles_HoldNoMoreThanAFewBytesAFileMore()
     {
-        var small = await PeakLiveSetAsync("small", files: 2_000);
-        var large = await PeakLiveSetAsync("large", files: 10_000);
+        var small = await PeakLiveSetAsync("small", files: 2_000, Sampled.DataFooters);
+        var large = await PeakLiveSetAsync("large", files: 10_000, Sampled.DataFooters);
 
         // Each object located was held at around a hundred bytes, and a file
         // is at least two: its manifest and its content. What is left is the
@@ -66,10 +67,37 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
             string.Create(CultureInfo.InvariantCulture, $"2 000 files read {small / 1024.0:f0} KiB live, 10 000 read {large / 1024.0:f0} KiB: {perFile:f0} B a file more."));
     }
 
+    [TestMethod]
+    public async Task FiveTimesTheFilesInOneSnapshot_WalkHoldingNoMoreThanAFewBytesAFileMore()
+    {
+        var small = await PeakLiveSetAsync("small-walk", files: 2_000, Sampled.Walk);
+        var large = await PeakLiveSetAsync("large-walk", files: 10_000, Sampled.Walk);
+
+        // A walk that held each folder's entries until the snapshot's end
+        // would hold every file's name and version, about a hundred bytes
+        // each. One that records each folder as it finishes it holds one
+        // folder's, a hundred files here at either size.
+        var perFile = (large - small) / 8_000.0;
+        Assert.IsLessThan(
+            48.0,
+            perFile,
+            string.Create(CultureInfo.InvariantCulture, $"walking 2 000 files read {small / 1024.0:f0} KiB live, 10 000 read {large / 1024.0:f0} KiB: {perFile:f0} B a file more."));
+    }
+
+    /// <summary>Where in a rebuild the live set is read.</summary>
+    private enum Sampled
+    {
+        /// <summary>At each data footer the scan reads.</summary>
+        DataFooters,
+
+        /// <summary>At every 250th record the walk reads.</summary>
+        Walk,
+    }
+
     /// <summary>
     /// Rebuilds a repository of <paramref name="files"/> small files with every
-    /// index object deleted, twice; answers the most the process held live as
-    /// the second rebuild read its data footers.
+    /// index object deleted, twice; answers the most the process held live
+    /// where <paramref name="sampled"/> says, in the second rebuild.
     /// </summary>
     /// <remarks>
     /// The reading is not taken net of one before the rebuild. The buffers a
@@ -79,7 +107,7 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
     /// as the second will, and two readings at the same point of the same
     /// work differ by what the work itself holds.
     /// </remarks>
-    private async Task<long> PeakLiveSetAsync(string name, int files)
+    private async Task<long> PeakLiveSetAsync(string name, int files, Sampled sampled)
     {
         using var credential = CreateCredential();
         var store = await PublishWithoutTheIndexAsync(name, files, credential);
@@ -88,11 +116,11 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
         foreach (var pass in new[] { "first", "second" })
         {
             using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, name + "-" + pass + ".db"), Repo);
-            var sampling = new LiveSetAtDataFooters(store);
+            var sampling = new LiveSetSampler(store, sampled);
             using var rebuilder = new ForensicRebuilder(sampling, Repo, credential) { FootersInFlight = 1 };
             var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
             Assert.IsTrue(report.TargetSatisfied);
-            Assert.IsGreaterThan(0, sampling.Samples, "the scan read no data footer");
+            Assert.IsGreaterThan(0, sampling.Samples, "nothing was read where the live set is sampled");
             peak = sampling.Peak;
         }
 
@@ -159,11 +187,16 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
     }
 
     /// <summary>
-    /// Passes everything through, and at each read of a data blob takes the
-    /// process's live set after a full collection, keeping the largest.
+    /// Passes everything through, and where <paramref name="sampled"/> says
+    /// takes the process's live set after a full collection, keeping the
+    /// largest. The walk is what reads metadata blobs between the listing of
+    /// snapshots and the listing of data blobs.
     /// </summary>
-    private sealed class LiveSetAtDataFooters(IObjectStore inner) : IObjectStore
+    private sealed class LiveSetSampler(IObjectStore inner, Sampled sampled) : IObjectStore
     {
+        private bool _walking;
+        private int _walkReads;
+
         public long Peak { get; private set; }
 
         public int Samples { get; private set; }
@@ -175,7 +208,13 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
 
         public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
         {
-            if (key.Value.StartsWith("blobs/data/", StringComparison.Ordinal))
+            var sample = sampled switch
+            {
+                Sampled.DataFooters => key.Value.StartsWith("blobs/data/", StringComparison.Ordinal),
+                _ => _walking && key.Value.StartsWith("blobs/meta/", StringComparison.Ordinal) && ++_walkReads % 250 == 0,
+            };
+
+            if (sample)
             {
                 Samples++;
                 Peak = Math.Max(Peak, LiveSet());
@@ -191,6 +230,13 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
         public async IAsyncEnumerable<ObjectEntry> ListAsync(
             ObjectPrefix prefix, ListOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
         {
+            _walking = prefix.Value switch
+            {
+                "snapshots/" => true,
+                "blobs/data/" => false,
+                _ => _walking,
+            };
+
             await foreach (var entry in inner.ListAsync(prefix, options, cancellationToken).ConfigureAwait(false))
             {
                 yield return entry;
