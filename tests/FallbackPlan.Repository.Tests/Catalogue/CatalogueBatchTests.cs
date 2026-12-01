@@ -11,7 +11,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// A catalogue records many file versions in one transaction
 /// (NFR-PERF-012; FR-MAN-002): inside a batch, each version's row, its
 /// contents and any finding join the batch's transaction, which commits
-/// every few thousand versions rather than twice for each.
+/// every few thousand versions rather than twice for each. A batch says
+/// each time it commits, once what it committed can be read, which is when
+/// a forensic walk may say it has walked what that commit covers
+/// (ADR-0209 Amendment 1).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -46,6 +49,24 @@ public sealed class CatalogueBatchTests : IDisposable
         {
             Directory.Delete(_root, recursive: true);
         }
+    }
+
+    [TestMethod]
+    public void ABatch_SaysEachTimeItCommits_OnceWhatItCommittedIsThereToRead()
+    {
+        var seen = new List<long>();
+        using (var catalogue = Open("told"))
+        using (catalogue.Batch(committed: () => seen.Add(CountRows("told", "file_versions"))))
+        {
+            for (var version = 0; version <= Catalogue.VersionsPerBatchCommit; version++)
+            {
+                Record(catalogue, version, finding: false);
+            }
+
+            Assert.HasCount(1, seen, "a batch that filled did not say so");
+        }
+
+        SequenceAssert.AreEqual([Catalogue.VersionsPerBatchCommit, Catalogue.VersionsPerBatchCommit + 1], seen);
     }
 
     [TestMethod]
@@ -151,6 +172,21 @@ public sealed class CatalogueBatchTests : IDisposable
     private static ObjectId Object(int ordinal) => ObjectId.FromBytes(SHA256.HashData(BitConverter.GetBytes(ordinal)));
 
     /// <summary>Every row of a table, rendered, read through a connection of its own.</summary>
+    private long CountRows(string name, string table)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(_root, name + ".db"),
+                Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT COUNT(*) FROM {table};";
+        return (long)command.ExecuteScalar()!;
+    }
+
     private List<string> Dump(string name, string tableAndOrder)
     {
         using var connection = new Microsoft.Data.Sqlite.SqliteConnection(

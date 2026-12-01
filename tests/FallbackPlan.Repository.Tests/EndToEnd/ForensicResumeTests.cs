@@ -31,8 +31,13 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// reports missing.
 /// </para>
 /// <para>
-/// A walk cut short partway through a snapshot is walked again whole, even
-/// where the scan had committed the trees it had reached.
+/// A walk cut short resumes too, at the folders it had not committed: a
+/// tree is noted as walked once its folders and versions are recorded, and
+/// the scan commits what it noted only after the catalogue has committed
+/// what that covers (ADR-0209 Amendment 1). So a walk cut partway through a
+/// snapshot, or killed with neither file's last transaction committed,
+/// records what one never cut short records, and reads less than a walk
+/// from the start.
 /// </para>
 /// <para>
 /// What it resumes is bound to the catalogue it was cut short in and to its
@@ -99,12 +104,13 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task ACutInTheWalk_WalksAgain_WithoutListingTheMetadataFootersAgain()
+    public async Task ACutInTheWalk_ResumesWithoutListingTheMetadataFootersOrReadingWhatItWalked()
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
         using var _credential = credential;
-        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
-        using var _whole = wholeCatalogue;
+        var wholeWatch = new ResumeWatch(store);
+        using var wholeCatalogue = Open("whole");
+        var whole = await RebuildAsync(wholeWatch, credential, wholeCatalogue);
 
         // The second snapshot read is the walk's second, so the first has
         // been walked whole and committed when it is cut.
@@ -117,24 +123,59 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         Assert.IsFalse(watched.Listed("blobs/meta/"), "the metadata footers were listed again");
         Assert.IsTrue(watched.Listed("snapshots/"));
         Assert.IsNull(watched.ResumedAfter("blobs/data/"));
+        Assert.IsLessThan(wholeWatch.WalkReads / 2, watched.WalkReads, "the walk read again what it had walked");
         AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
     }
 
     [TestMethod]
-    public async Task ACutWithinASnapshotsWalk_WalksItAgainWhole_ThoughTheScanHadCommittedTreesItReached()
+    public async Task ACutWithinASnapshotsWalk_ResumesAtTheFoldersItHadNotCommitted()
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
         using var _credential = credential;
-        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
-        using var _whole = wholeCatalogue;
+        var wholeWatch = new ResumeWatch(store);
+        using var wholeCatalogue = Open("whole");
+        var whole = await RebuildAsync(wholeWatch, credential, wholeCatalogue);
 
-        // Every row the scan writes is committed as it is written, so the
-        // trees the walk had reached are committed when it is cut, among them
-        // folders whose files the catalogue had not yet recorded.
-        var cutting = new ResumeWatch(store) { CutInWalkAt = 40 };
+        // Cut a fifth of the way into the first snapshot's walk, with every
+        // row the scan writes allowed a commit of its own: what the walk
+        // noted must still wait for the catalogue.
+        var cutting = new ResumeWatch(store) { CutInWalkAt = 80 };
         using (var cut = Open("cut"))
         {
             using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ScanWritesPerCommit = 1 };
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+        }
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsLessThan(wholeWatch.WalkReads, watched.WalkReads, "the walk read again every folder it had walked");
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+    }
+
+    [TestMethod]
+    public async Task AResumedWalk_CountsTheFindingsItMetBeforeTheCutOnce()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+
+        // A metadata blob whose footer will not read is a finding before the
+        // walk, and each manifest in it a finding wherever the walk meets it:
+        // some in folders it had walked whole when it was cut, some in the
+        // folder it was in.
+        var corrupt = (await KeysAsync(store, "blobs/meta/"))[1];
+        File.WriteAllBytes(Path.Combine(StoreRoot, corrupt), new byte[new FileInfo(Path.Combine(StoreRoot, corrupt)).Length]);
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+        Assert.IsGreaterThan(0, whole.FindingsRecorded, "the scenario needs findings in the walk");
+
+        var cutting = new ResumeWatch(store) { CutInWalkAt = 80 };
+        using (var cut = Open("cut"))
+        {
+            using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1 };
             await Assert.ThrowsAsync<OperationCanceledException>(() =>
                 rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
         }
@@ -143,6 +184,44 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         var resumed = await RebuildAsync(store, credential, catalogue);
 
         Assert.IsTrue(resumed.Resumed);
+        Assert.AreEqual(whole.FindingsRecorded, resumed.FindingsRecorded);
+        CollectionAssert.AreEquivalent(wholeCatalogue.Findings().ToList(), catalogue.Findings().ToList());
+    }
+
+    [TestMethod]
+    public async Task AWalkKilledPartway_ResumesFromWhatEachFileHadCommitted()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var wholeWatch = new ResumeWatch(store);
+        using var wholeCatalogue = Open("whole");
+        var whole = await RebuildAsync(wholeWatch, credential, wholeCatalogue);
+
+        // Partway into the second snapshot's walk, the catalogue and the scan
+        // are copied as a process killed there would leave them: what each
+        // had committed, and nothing of the transactions each had open.
+        var killing = new ResumeWatch(store)
+        {
+            AtWalkRead = (wholeWatch.WalkReads * 4 / 5, () =>
+            {
+                foreach (var suffix in new[] { ".db", ".db-wal", ".db.forensic", ".db.forensic-wal" })
+                {
+                    File.Copy(Path.Combine(SpoolDirectory, "running" + suffix), Path.Combine(SpoolDirectory, "killed" + suffix));
+                }
+            }),
+        };
+        using (var running = Open("running"))
+        {
+            using var rebuilder = new ForensicRebuilder(killing, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ScanWritesPerCommit = 1 };
+            await rebuilder.RebuildAsync(running, new ForensicTarget.Everything(), CancellationToken.None);
+        }
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("killed");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsLessThan(wholeWatch.WalkReads, watched.WalkReads, "the walk read again every folder it had walked");
         AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
     }
 
@@ -515,6 +594,12 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         /// <summary>Cuts the rebuild short at this read of a metadata blob once the snapshots are listed.</summary>
         public int? CutInWalkAt { get; init; }
 
+        /// <summary>Does something, once, at this read of a metadata blob once the snapshots are listed.</summary>
+        public (int Read, Action Act)? AtWalkRead { get; init; }
+
+        /// <summary>How many times a metadata blob was read once the snapshots were listed: what the walk read.</summary>
+        public int WalkReads => Volatile.Read(ref _walkReads);
+
         public StoreCapabilities Capabilities => inner.Capabilities;
 
         public bool Listed(string prefix) => _listed.ContainsKey(prefix);
@@ -529,12 +614,18 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
         {
             var name = key.ToString();
-            if (CutInWalkAt is { } walkCut
-                && Listed("snapshots/")
-                && name.StartsWith("blobs/meta/", StringComparison.Ordinal)
-                && Interlocked.Increment(ref _walkReads) == walkCut)
+            if (Listed("snapshots/") && name.StartsWith("blobs/meta/", StringComparison.Ordinal))
             {
-                throw new OperationCanceledException("cut short in the walk");
+                var read = Interlocked.Increment(ref _walkReads);
+                if (read == CutInWalkAt)
+                {
+                    throw new OperationCanceledException("cut short in the walk");
+                }
+
+                if (AtWalkRead is { } at && read == at.Read)
+                {
+                    at.Act();
+                }
             }
 
             if (_opened.TryAdd(name, true)
