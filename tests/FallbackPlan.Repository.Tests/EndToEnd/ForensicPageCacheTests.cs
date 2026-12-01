@@ -20,7 +20,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// <remarks>
 /// The size is a bound the rebuild is configured with, as the footers it
 /// reads at once are, and the catalogue keeps it only for the rebuild: a
-/// capture's memory is what it was.
+/// capture's memory is what it was. A scan resumed caches what it is given,
+/// as one begun does.
 /// </remarks>
 [TestClass]
 public sealed class ForensicPageCacheTests : ArchiveTestHarness
@@ -30,7 +31,7 @@ public sealed class ForensicPageCacheTests : ArchiveTestHarness
     private static readonly byte[] SnapshotId = [.. Enumerable.Repeat((byte)0x5c, 16)];
 
     [TestMethod]
-    public async Task ARebuild_GivesTheCatalogueItsPageCache_AndGivesTheCatalogueItsOwnBack()
+    public async Task ARebuild_GivesTheCatalogueAndTheScanItsPageCache_AndGivesTheCatalogueItsOwnBack()
     {
         var store = await PublishWithoutTheIndexAsync();
         using var credential = CreateCredential();
@@ -42,6 +43,7 @@ public sealed class ForensicPageCacheTests : ArchiveTestHarness
         {
             var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
             Assert.IsTrue(report.TargetSatisfied);
+            Assert.AreEqual(8 * Mebibyte, rebuilder.ScanPageCacheBytes);
         }
 
         Assert.AreEqual(8 * Mebibyte, watched.CachedAsTheWalkBegan);
@@ -56,6 +58,20 @@ public sealed class ForensicPageCacheTests : ArchiveTestHarness
         using var scan = ForensicScan.Begin(catalogue, "everything", footersPerCheckpoint: 64, writesPerCommit: 262_144, pageCacheBytes: 8 * Mebibyte);
 
         Assert.AreEqual(8 * Mebibyte, scan.PageCacheBytes);
+    }
+
+    [TestMethod]
+    public void AScanResumed_CachesWhatItIsGiven()
+    {
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "resumed.db"), Repo);
+        using (ForensicScan.Begin(catalogue, "everything", footersPerCheckpoint: 64, writesPerCommit: 262_144))
+        {
+        }
+
+        using var resumed = ForensicScan.Begin(catalogue, "everything", footersPerCheckpoint: 64, writesPerCommit: 262_144, pageCacheBytes: 8 * Mebibyte);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.AreEqual(8 * Mebibyte, resumed.PageCacheBytes);
     }
 
     [TestMethod]

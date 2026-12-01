@@ -820,6 +820,27 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > minutes, and their cost rose most with the repository: 13 to 14 µs at
 > 4 000 files, 37 at 80 000.
 
+> **2026-12, a page cache for the rebuild.** A rebuild inserts at random
+> places, keyed by content hashes, in tables that outgrow SQLite's
+> default page cache of about two mebibytes from the first footers. A
+> rebuild now gives its catalogue's connection and its scan's 32 MiB each
+> while it runs, and the catalogue caches what it did before once it ends
+> ([ADR-0213](adr/0213-a-forensic-rebuild-gives-its-connections-a-page-cache.md)).
+> `rebuild-rate 20000 10 changing`, two runs of each build, alternately:
+> the pass takes 21.08 and 21.23 s where it took 24.87 and 25.89, the
+> walk 75 and 76 µs a version where it took 86 and 92. At 80 000 files,
+> in one run with nothing else on the machine, 1 612 530 records took
+> 142.82 s where they took 152.73, 11 291 records/s:
+>
+> | Files | Metadata footers | a metadata record | Walk | a version | Data footers | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 10.64 s | 13 µs | 104.66 s | 131 µs | 27.52 s | 34 µs |
+>
+> The cache saves less here, 6 % of the pass where it saved 17 % at
+> 20 000 files: the tables outgrow 32 MiB further. Scale M at these costs
+> is 0.87 hours: ten million versions walked at 131 µs and their metadata
+> records at 13 µs, and fifty million data records at 34 µs.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

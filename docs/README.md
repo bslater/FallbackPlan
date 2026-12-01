@@ -278,6 +278,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0210](adr/0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md) | A forensic walk reads a file's manifest in a run with those of its folder's next files that lie within a mebibyte of it in the same blob, holds one run, and checks a record from a run as one read alone |
 | [0211](adr/0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md) | A catalogue and a forensic scan hold the commands they run for each version, record, folder piece and tree, so SQLite prepares each statement once rather than at every call |
 | [0212](adr/0212-a-deltas-locations-name-their-blob-and-writer-once.md) | A delta numbers its writer and each blob it names once, and records each location in one statement, where each location ran three |
+| [0213](adr/0213-a-forensic-rebuild-gives-its-connections-a-page-cache.md) | A forensic rebuild gives its catalogue's connection and its scan's a page cache of a configured size, 32 MiB each by default, and the catalogue caches what it did before once the rebuild ends |
 
 Template: [0000](adr/0000-template.md)
 
