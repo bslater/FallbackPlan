@@ -452,10 +452,17 @@ public sealed class ForensicRebuilder : IDisposable
             List<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> folders = [];
             List<(ObjectId TreeId, ulong AccessedAt)> times = [];
             List<(ObjectId Head, ObjectId Continuation)> continuations = [];
-            await WalkTreeAsync(
-                folders, times, decoded.Manifest.RootTree, prefix: string.Empty,
-                indexed, needed, findings, catalogue, continuations, chain: null, confined, cancellationToken)
-                .ConfigureAwait(false);
+
+            // Each version the walk reads is a row and its contents; in one
+            // batch they commit every few thousand versions, not twice each.
+            using (catalogue.Batch())
+            {
+                await WalkTreeAsync(
+                    folders, times, decoded.Manifest.RootTree, prefix: string.Empty,
+                    indexed, needed, findings, catalogue, continuations, chain: null, confined, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             catalogue.RecordFolders(folders);
             catalogue.RecordDirectoryAccessTimes(times);
             catalogue.RecordSnapshotStructure(decoded.Manifest.SnapshotId.Span, structure);
