@@ -4,6 +4,8 @@ using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Catalogue.Forensic;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Index;
+using FallbackPlan.Repository.Packing;
+using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
 
@@ -15,7 +17,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// named (FR-MAN-009). The catalogue a rebuild is run into is the one the
 /// index or an earlier scan left, and a location it holds may name a blob
 /// the store has since lost, which is the damage a forensic rebuild is run
-/// to find.
+/// to find. What the metadata footers hold is struck from what is needed
+/// before a data footer is read, so a target they hold is satisfied without
+/// one.
 /// </summary>
 [TestClass]
 public sealed class ForensicHeldCatalogueTests : ArchiveTestHarness
@@ -63,6 +67,36 @@ public sealed class ForensicHeldCatalogueTests : ArchiveTestHarness
         var report = await RebuildAsync(store, credential, catalogue, new ForensicTarget.Everything(), satisfied: true);
 
         Assert.DoesNotContain(finding => finding.Kind == DamageKind.MissingBlob, report.Findings);
+    }
+
+    [TestMethod]
+    public async Task ATargetTheMetadataFootersHold_IsSatisfiedWithoutADataBlob()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync("metadata");
+        using var _credential = credential;
+        DeleteDataBlobs("metadata");
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "metadata.db"), Repo);
+
+        var report = await RebuildAsync(
+            store, credential, catalogue, new ForensicTarget.Objects(new HashSet<ObjectId> { await AMetadataRecordAsync(store) }), satisfied: true);
+
+        Assert.AreEqual(0, report.DataBlobsScanned);
+        Assert.IsEmpty(report.Findings);
+    }
+
+    /// <summary>The first record of the first metadata blob the store lists.</summary>
+    private static async Task<ObjectId> AMetadataRecordAsync(LocalFileSystemObjectStore store)
+    {
+        using var keys = CreateKeys();
+        using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
+        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("blobs/meta/"), ListOptions.Default, CancellationToken.None))
+        {
+            using var reader = await BlobReader.OpenAsync(
+                store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
+            return reader.RecordTable[0].ObjectId;
+        }
+
+        throw new InvalidOperationException("no metadata blob was listed");
     }
 
     private static async Task<ForensicReport> RebuildAsync(

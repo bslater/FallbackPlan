@@ -63,6 +63,13 @@ public sealed record ForensicReport(
     }
 
     private readonly long? _findingsRecorded;
+
+    /// <summary>
+    /// Whether this rebuild resumed one cut short in the same catalogue for
+    /// the same target, from its last checkpoint (ADR-0209). Its counts are
+    /// the whole rebuild's; <see cref="Findings"/> holds those this run met.
+    /// </summary>
+    public bool Resumed { get; init; }
 }
 
 /// <summary>
@@ -101,6 +108,7 @@ public sealed class ForensicRebuilder : IDisposable
 
     private readonly int _footersInFlight = 8;
     private readonly int _findingsHeld = 1_000;
+    private readonly int _footersPerCheckpoint = 64;
 
     /// <summary>
     /// How many blobs' footers the scan reads at once (architecture 02 §8.2:
@@ -136,6 +144,29 @@ public sealed class ForensicRebuilder : IDisposable
         }
     }
 
+    /// <summary>
+    /// How many footers the scan applies between checkpoints, at each of
+    /// which what it applied is made durable in the catalogue and how far it
+    /// has got in its own file (ADR-0209). A rebuild cut short resumes from
+    /// the last, so it applies again at most this many.
+    /// </summary>
+    public int FootersPerCheckpoint
+    {
+        get => _footersPerCheckpoint;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _footersPerCheckpoint = value;
+        }
+    }
+
+    /// <summary>
+    /// How many rows the scan writes to its own file between commits, so
+    /// that a transaction there stays bounded. A test sets it low to see
+    /// what a scan cut short between checkpoints had committed.
+    /// </summary>
+    internal int ScanWritesPerCommit { get; init; } = 262_144;
+
     /// <summary>Creates a rebuilder over the write credential — footers and keys are all a scan needs (FR-MAN-007).</summary>
     public ForensicRebuilder(IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential)
     {
@@ -166,47 +197,74 @@ public sealed class ForensicRebuilder : IDisposable
         ThrowHelper.ThrowIfNull(target);
         ThrowHelper.ThrowIfNull(scope);
 
-        var findings = new HeldFindings(_findingsHeld);
-        var recordsIndexed = 0;
-
-        // Where each metadata record is, and what the walk needs and the scan
-        // has not yet found, are this rebuild's own: the catalogue it runs
-        // into may locate objects in blobs the store has since lost. They are
-        // kept beside the catalogue rather than in memory, because at scale M
-        // they are tens of millions of objects (NFR-PERF-001).
-        target.ForgetForensicScan();
+        // Where each metadata record is, what the walk needs and the scan has
+        // not yet found, and how far the scan has got are this rebuild's own:
+        // the catalogue it runs into may locate objects in blobs the store
+        // has since lost. They are kept in a file beside the catalogue rather
+        // than in memory, because at scale M they are tens of millions of
+        // objects (NFR-PERF-001), and so that a rebuild cut short resumes
+        // from its last checkpoint (ADR-0209).
+        using var scan = ForensicScan.Begin(target, ScopeOf(scope), _footersPerCheckpoint, ScanWritesPerCommit);
+        var counted = scan.Counted;
+        var findings = new HeldFindings(_findingsHeld, counted.FindingsMet);
 
         // Phase 1: metadata blobs — the bounded class carrying the whole
         // graph. Always scanned in full; it is small by construction.
-        var metadataBlobs = 0;
-        await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/meta/"), cancellationToken).ConfigureAwait(false))
+        if (scan.At == ForensicScan.Stage.MetadataFooters)
         {
-            metadataBlobs++;
-            recordsIndexed += Apply(target, footer, findings, (blobId, records) => target.NoteFound(blobId, records.Select(record => record.ObjectId)));
+            await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/meta/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
+            {
+                var records = Apply(target, footer, findings, (blobId, table) => scan.NoteFound(blobId, table.Select(record => record.ObjectId)));
+                counted = counted with
+                {
+                    MetadataBlobs = counted.MetadataBlobs + 1,
+                    RecordsIndexed = counted.RecordsIndexed + records,
+                    FindingsMet = findings.Recorded,
+                };
+                scan.FooterApplied(footer.Entry.ResumeToken, counted);
+            }
         }
 
-        // Resolve the target's needed object identifiers from the graph.
-        var found = await ResolveTargetAsync(target, scope, findings, cancellationToken).ConfigureAwait(false);
-        var needed = target.StrikeFound();
+        // Resolve the target's needed object identifiers from the graph. A
+        // walk cut short is walked again whole.
+        bool found;
+        long needed;
+        if (scan.At == ForensicScan.Stage.DataFooters)
+        {
+            found = scan.TargetFound;
+            needed = scan.Needed();
+        }
+        else
+        {
+            scan.BeginWalk(counted);
+            found = await ResolveTargetAsync(target, scan, scope, findings, cancellationToken).ConfigureAwait(false);
+            needed = scan.BeginDataFooters(found, counted with { FindingsMet = findings.Recorded });
+            counted = scan.Counted;
+        }
 
         // Phase 2: data blobs — ordered scanning that stops the moment the
         // target's dependency set is located (07 §10's targeting rule;
         // restore becomes possible without waiting for the full repository).
         // Each footer strikes only its own records from what is needed, so
         // what a footer costs does not grow with what the scan has found.
-        var dataBlobs = 0;
         if (scope is ForensicTarget.Everything || needed > 0)
         {
-            await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), cancellationToken).ConfigureAwait(false))
+            await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
             {
-                dataBlobs++;
-                recordsIndexed += Apply(target, footer, findings, (_, records) =>
+                var records = Apply(target, footer, findings, (_, table) =>
                 {
                     if (needed > 0)
                     {
-                        needed -= target.StrikeNeeded(records.Select(record => record.ObjectId));
+                        needed -= scan.StrikeNeeded(table.Select(record => record.ObjectId));
                     }
                 });
+                counted = counted with
+                {
+                    DataBlobs = counted.DataBlobs + 1,
+                    RecordsIndexed = counted.RecordsIndexed + records,
+                    FindingsMet = findings.Recorded,
+                };
+                scan.FooterApplied(footer.Entry.ResumeToken, counted);
 
                 if (scope is not ForensicTarget.Everything && needed == 0)
                 {
@@ -217,8 +275,9 @@ public sealed class ForensicRebuilder : IDisposable
 
         // Anything still needed after the scan is genuinely missing (01 §5:
         // a missing referenced object is a damage finding, never an inferred
-        // invalid reference).
-        foreach (var missing in target.EachNeeded())
+        // invalid reference). A rebuild cut short while it reported them
+        // reports them all again, and the catalogue holds each once.
+        foreach (var missing in scan.EachNeeded())
         {
             var finding = new DamageFinding(
                 DamageKind.MissingBlob,
@@ -228,22 +287,39 @@ public sealed class ForensicRebuilder : IDisposable
         }
 
         target.SetSource("forensic-rebuild");
+        scan.Complete();
 
-        return new ForensicReport(metadataBlobs, dataBlobs, recordsIndexed, found && needed == 0, findings.Held)
+        return new ForensicReport(
+            checked((int)counted.MetadataBlobs), checked((int)counted.DataBlobs), checked((int)counted.RecordsIndexed), found && needed == 0, findings.Held)
         {
             TargetFound = found,
             FindingsRecorded = findings.Recorded,
+            Resumed = scan.Resumed,
         };
     }
 
+    /// <summary>
+    /// What a scan is for, as its file records it, so that only a rebuild for
+    /// the same target resumes it.
+    /// </summary>
+    private static string ScopeOf(ForensicTarget scope) => scope switch
+    {
+        ForensicTarget.Everything => "everything",
+        ForensicTarget.Snapshot snapshot => "snapshot " + Convert.ToHexStringLower(snapshot.SnapshotId.Span),
+        ForensicTarget.SnapshotPath path => "path " + Convert.ToHexStringLower(path.SnapshotId.Span) + " " + path.Path,
+        ForensicTarget.Objects objects => "objects " + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+            [.. objects.Ids.Select(id => id.ToArray()).Order(Comparer<byte[]>.Create((x, y) => x.AsSpan().SequenceCompareTo(y))).SelectMany(id => id)])),
+        _ => throw new ArgumentOutOfRangeException(nameof(scope)),
+    };
+
     /// <summary>The first findings a rebuild meets, up to a bound, and how many it met.</summary>
-    private sealed class HeldFindings(int bound)
+    private sealed class HeldFindings(int bound, long alreadyMet)
     {
         private readonly List<DamageFinding> _held = [];
 
         public IReadOnlyList<DamageFinding> Held => _held;
 
-        public long Recorded { get; private set; }
+        public long Recorded { get; private set; } = alreadyMet;
 
         public void Add(DamageFinding finding)
         {
@@ -265,13 +341,13 @@ public sealed class ForensicRebuilder : IDisposable
     /// taken read and dropped, never applied.
     /// </summary>
     private async IAsyncEnumerable<OpenedFooter> OpenFootersAsync(
-        ObjectPrefix prefix, [EnumeratorCancellation] CancellationToken cancellationToken)
+        ObjectPrefix prefix, string? resumeAfter, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var pending = new Queue<Task<OpenedFooter>>();
         try
         {
-            await foreach (var entry in _store.ListAsync(prefix, ListOptions.Default, cancellationToken).ConfigureAwait(false))
+            await foreach (var entry in _store.ListAsync(prefix, new ListOptions { ResumeAfter = resumeAfter }, cancellationToken).ConfigureAwait(false))
             {
                 pending.Enqueue(OpenFooterAsync(entry, ahead.Token));
                 if (pending.Count == FootersInFlight)
@@ -395,13 +471,14 @@ public sealed class ForensicRebuilder : IDisposable
     /// </returns>
     private async ValueTask<bool> ResolveTargetAsync(
         Catalogue catalogue,
+        ForensicScan scan,
         ForensicTarget scope,
         HeldFindings findings,
         CancellationToken cancellationToken)
     {
         if (scope is ForensicTarget.Objects objects)
         {
-            catalogue.NoteNeeded(objects.Ids);
+            scan.NoteNeeded(objects.Ids);
             return true;
         }
 
@@ -515,7 +592,7 @@ public sealed class ForensicRebuilder : IDisposable
             // batch they commit every few thousand versions, not twice each.
             using (catalogue.Batch())
             {
-                await WalkTreeAsync(decoded.Manifest.RootTree, prefix: string.Empty, findings, catalogue, confined, cancellationToken)
+                await WalkTreeAsync(decoded.Manifest.RootTree, prefix: string.Empty, findings, catalogue, scan, confined, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -567,6 +644,7 @@ public sealed class ForensicRebuilder : IDisposable
         string prefix,
         HeldFindings findings,
         Catalogue catalogue,
+        ForensicScan scan,
         PathTarget? target,
         CancellationToken cancellationToken)
     {
@@ -580,7 +658,7 @@ public sealed class ForensicRebuilder : IDisposable
         // versions and what they need are recorded, and so is any damage the
         // first walk met. A walk confined to a path reads only part of a
         // tree, so it neither skips one nor counts as having walked it.
-        if (target is null && !catalogue.NoteWalked(treeId))
+        if (target is null && !scan.NoteWalked(treeId))
         {
             return;
         }
@@ -604,7 +682,7 @@ public sealed class ForensicRebuilder : IDisposable
                 continuations.Add(current);
             }
 
-            var plaintext = await ReadMetadataRecordAsync(current, catalogue, cancellationToken).ConfigureAwait(false);
+            var plaintext = await ReadMetadataRecordAsync(current, scan, cancellationToken).ConfigureAwait(false);
             if (plaintext is null)
             {
                 var finding = new DamageFinding(
@@ -653,12 +731,12 @@ public sealed class ForensicRebuilder : IDisposable
             // (ADR-0026 §Decision 6) — the walk descends it.
             if (directory)
             {
-                await WalkTreeAsync(entry.ObjectId, path, findings, catalogue, target, cancellationToken)
+                await WalkTreeAsync(entry.ObjectId, path, findings, catalogue, scan, target, cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
 
-            var manifestBytes = await ReadMetadataRecordAsync(entry.ObjectId, catalogue, cancellationToken).ConfigureAwait(false);
+            var manifestBytes = await ReadMetadataRecordAsync(entry.ObjectId, scan, cancellationToken).ConfigureAwait(false);
             if (manifestBytes is null)
             {
                 var finding = new DamageFinding(
@@ -677,10 +755,10 @@ public sealed class ForensicRebuilder : IDisposable
                 metadataDigest: FileVersionManifestCodec.MetadataDigest(manifest.Metadata, MetadataRules.FileFlagsOf(manifest.CaptureDiagnostics)));
             catalogue.RecordVersionContents(entry.ObjectId, manifest.ContentObjects());
 
-            catalogue.NoteNeeded(manifest.SegmentReferences.Select(reference => reference.ObjectId)
+            scan.NoteNeeded(manifest.SegmentReferences.Select(reference => reference.ObjectId)
                 .Concat(manifest.Metadata.AlternateStreams.Select(stream => stream.ObjectId)));
 
-            await WalkRunsAsync(entry.ObjectId, manifest, findings, catalogue, cancellationToken)
+            await WalkRunsAsync(entry.ObjectId, manifest, findings, catalogue, scan, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -696,15 +774,16 @@ public sealed class ForensicRebuilder : IDisposable
         FileVersionManifest manifest,
         HeldFindings findings,
         Catalogue catalogue,
+        ForensicScan scan,
         CancellationToken cancellationToken)
     {
         try
         {
             await foreach (var run in ReferenceRunReader.ReadAsync(
-                manifest, (runId, token) => ReadRunAsync(runId, catalogue, token), cancellationToken).ConfigureAwait(false))
+                manifest, (runId, token) => ReadRunAsync(runId, scan, token), cancellationToken).ConfigureAwait(false))
             {
                 catalogue.RecordVersionContents(versionId, run.SegmentReferences.Select(reference => reference.ObjectId));
-                catalogue.NoteNeeded(run.SegmentReferences.Select(reference => reference.ObjectId));
+                scan.NoteNeeded(run.SegmentReferences.Select(reference => reference.ObjectId));
             }
         }
         catch (ReferenceRunMissingException lost)
@@ -722,17 +801,17 @@ public sealed class ForensicRebuilder : IDisposable
     }
 
     private async ValueTask<ReadOnlyMemory<byte>?> ReadRunAsync(
-        ObjectId runId, Catalogue catalogue, CancellationToken cancellationToken) =>
-        await ReadMetadataRecordAsync(runId, catalogue, cancellationToken).ConfigureAwait(false) is { } plaintext
+        ObjectId runId, ForensicScan scan, CancellationToken cancellationToken) =>
+        await ReadMetadataRecordAsync(runId, scan, cancellationToken).ConfigureAwait(false) is { } plaintext
             ? new ReadOnlyMemory<byte>(plaintext)
             : default(ReadOnlyMemory<byte>?);
 
     private async ValueTask<byte[]?> ReadMetadataRecordAsync(
         ObjectId objectId,
-        Catalogue catalogue,
+        ForensicScan scan,
         CancellationToken cancellationToken)
     {
-        if (catalogue.FoundIn(objectId) is not { } blobId)
+        if (scan.FoundIn(objectId) is not { } blobId)
         {
             return null;
         }

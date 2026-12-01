@@ -325,11 +325,19 @@ public sealed class Catalogue : IDisposable
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Marks how this catalogue was produced: live, checkpoint-rebuild, or forensic-rebuild.</summary>
+    /// <summary>
+    /// Marks how this catalogue was produced: live, checkpoint-rebuild, or
+    /// forensic-rebuild. A catalogue so marked is no longer the one a
+    /// forensic scan cut short in it left, so it names that scan no more,
+    /// and the next forensic rebuild starts over (ADR-0209).
+    /// </summary>
     public void SetSource(string source)
     {
         using var command = _connection.CreateCommand();
-        command.CommandText = "UPDATE catalogue_info SET value = $value WHERE key = 'source';";
+        command.CommandText = """
+            UPDATE catalogue_info SET value = $value WHERE key = 'source';
+            DELETE FROM catalogue_info WHERE key = 'forensic_scan';
+            """;
         command.Parameters.AddWithValue("$value", source);
         command.ExecuteNonQuery();
     }
@@ -2705,163 +2713,55 @@ public sealed class Catalogue : IDisposable
         public void Dispose() => catalogue.EndBatch();
     }
 
+    /// <summary>The file this catalogue is kept in.</summary>
+    internal string FilePath => _connection.DataSource;
+
     /// <summary>
-    /// Forgets what a forensic rebuild on this connection walked, found and
-    /// needed, so the next rebuild takes nothing an earlier one did for its
-    /// own. A rebuild keeps all three in temporary tables, which SQLite holds
-    /// in pages of its own and spills to a file, so they cost no memory that
-    /// grows with the repository (NFR-PERF-001).
+    /// The token of the forensic scan this catalogue names, if a forensic
+    /// rebuild into it is under way or was cut short (ADR-0209).
     /// </summary>
-    internal void ForgetForensicScan()
+    internal string? ForensicScanBinding()
     {
         using var command = _connection.CreateCommand();
-        command.Transaction = _batch;
-        command.CommandText = """
-            CREATE TEMP TABLE IF NOT EXISTS walked_trees (tree_id BLOB PRIMARY KEY) WITHOUT ROWID;
-            CREATE TEMP TABLE IF NOT EXISTS scan_found (object_id BLOB PRIMARY KEY, blob_id BLOB NOT NULL) WITHOUT ROWID;
-            CREATE TEMP TABLE IF NOT EXISTS scan_needed (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
-            DELETE FROM walked_trees;
-            DELETE FROM scan_found;
-            DELETE FROM scan_needed;
-            """;
+        command.CommandText = "SELECT value FROM catalogue_info WHERE key = 'forensic_scan';";
+        return command.ExecuteScalar() as string;
+    }
+
+    /// <summary>Names the forensic scan running into this catalogue, or, given none, names none.</summary>
+    internal void BindForensicScan(string? binding)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = binding is null
+            ? "DELETE FROM catalogue_info WHERE key = 'forensic_scan';"
+            : "INSERT OR REPLACE INTO catalogue_info (key, value) VALUES ('forensic_scan', $binding);";
+        if (binding is not null)
+        {
+            command.Parameters.AddWithValue("$binding", binding);
+        }
+
         command.ExecuteNonQuery();
     }
 
     /// <summary>
-    /// Notes that a forensic rebuild's scan found each of
-    /// <paramref name="objectIds"/> in <paramref name="blobId"/>. An object
-    /// found in more than one blob is read from the first.
+    /// Makes every transaction this catalogue has committed durable, which a
+    /// commit alone is not (ADR-0010 Amendment 2): a transaction committed
+    /// with synchronous = FULL forces the write-ahead log to disk, and the
+    /// log holds every commit before it.
     /// </summary>
-    internal void NoteFound(BlobId blobId, IEnumerable<ObjectId> objectIds)
-    {
-        using var own = _batch is null ? _connection.BeginTransaction() : null;
-        using var command = _connection.CreateCommand();
-        command.Transaction = own ?? _batch;
-        command.CommandText = "INSERT OR IGNORE INTO scan_found (object_id, blob_id) VALUES ($object, $blob);";
-        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
-        command.Parameters.AddWithValue("$blob", blobId.ToArray());
-        foreach (var objectId in objectIds)
-        {
-            objectParameter.Value = objectId.ToArray();
-            command.ExecuteNonQuery();
-        }
-
-        own?.Commit();
-    }
-
-    /// <summary>The blob this rebuild's scan found <paramref name="objectId"/> in, if it has.</summary>
-    internal BlobId? FoundIn(ObjectId objectId)
+    /// <remarks>
+    /// A forensic scan checkpoints only once the footers it says it applied
+    /// would survive a power loss here (ADR-0209). The catalogue names that
+    /// scan while it runs, so there is always a row to write.
+    /// </remarks>
+    internal void Flush()
     {
         using var command = _connection.CreateCommand();
-        command.Transaction = _batch;
-        command.CommandText = "SELECT blob_id FROM scan_found WHERE object_id = $object;";
-        command.Parameters.AddWithValue("$object", objectId.ToArray());
-        return command.ExecuteScalar() is byte[] blob ? BlobId.FromBytes(blob) : null;
-    }
-
-    /// <summary>Notes that the rebuild needs each of <paramref name="objectIds"/> found.</summary>
-    internal void NoteNeeded(IEnumerable<ObjectId> objectIds)
-    {
-        using var own = _batch is null ? _connection.BeginTransaction() : null;
-        using var command = _connection.CreateCommand();
-        command.Transaction = own ?? _batch;
-        command.CommandText = "INSERT OR IGNORE INTO scan_needed (object_id) VALUES ($object);";
-        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
-        foreach (var objectId in objectIds)
-        {
-            objectParameter.Value = objectId.ToArray();
-            command.ExecuteNonQuery();
-        }
-
-        own?.Commit();
-    }
-
-    /// <summary>
-    /// Strikes from what the rebuild needs everything its scan has found so
-    /// far, answering how many are still needed.
-    /// </summary>
-    internal long StrikeFound()
-    {
-        using var command = _connection.CreateCommand();
-        command.Transaction = _batch;
         command.CommandText = """
-            DELETE FROM scan_needed WHERE object_id IN (SELECT object_id FROM scan_found);
-            SELECT COUNT(*) FROM scan_needed;
+            PRAGMA synchronous = FULL;
+            UPDATE catalogue_info SET value = value WHERE key = 'forensic_scan';
+            PRAGMA synchronous = NORMAL;
             """;
-        return (long)command.ExecuteScalar()!;
-    }
-
-    /// <summary>
-    /// Strikes each of <paramref name="objectIds"/>, which the scan has just
-    /// found, from what the rebuild needs, answering how many it struck.
-    /// </summary>
-    internal long StrikeNeeded(IEnumerable<ObjectId> objectIds)
-    {
-        using var own = _batch is null ? _connection.BeginTransaction() : null;
-        using var command = _connection.CreateCommand();
-        command.Transaction = own ?? _batch;
-        command.CommandText = "DELETE FROM scan_needed WHERE object_id = $object;";
-        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
-        var struck = 0L;
-        foreach (var objectId in objectIds)
-        {
-            objectParameter.Value = objectId.ToArray();
-            struck += command.ExecuteNonQuery();
-        }
-
-        own?.Commit();
-        return struck;
-    }
-
-    /// <summary>
-    /// What the rebuild still needs, in identifier order, read a page at a
-    /// time so that a caller may record as it goes.
-    /// </summary>
-    internal IEnumerable<ObjectId> EachNeeded()
-    {
-        const int Page = 4_096;
-        byte[] after = [];
-        while (true)
-        {
-            List<ObjectId> page = new(Page);
-            using (var command = _connection.CreateCommand())
-            {
-                command.Transaction = _batch;
-                command.CommandText = "SELECT object_id FROM scan_needed WHERE object_id > $after ORDER BY object_id LIMIT $page;";
-                command.Parameters.AddWithValue("$after", after);
-                command.Parameters.AddWithValue("$page", Page);
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
-                {
-                    page.Add(ObjectId.FromBytes((byte[])reader[0]));
-                }
-            }
-
-            foreach (var objectId in page)
-            {
-                yield return objectId;
-            }
-
-            if (page.Count < Page)
-            {
-                yield break;
-            }
-
-            after = page[^1].ToArray();
-        }
-    }
-
-    /// <summary>
-    /// Notes that a forensic rebuild has walked <paramref name="treeId"/>,
-    /// answering false when this rebuild already had.
-    /// </summary>
-    internal bool NoteWalked(ObjectId treeId)
-    {
-        using var command = _connection.CreateCommand();
-        command.Transaction = _batch;
-        command.CommandText = "INSERT OR IGNORE INTO walked_trees (tree_id) VALUES ($tree);";
-        command.Parameters.AddWithValue("$tree", treeId.ToArray());
-        return command.ExecuteNonQuery() == 1;
+        command.ExecuteNonQuery();
     }
 
     /// <summary>

@@ -31,10 +31,16 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// reports missing.
 /// </para>
 /// <para>
+/// A walk cut short partway through a snapshot is walked again whole, even
+/// where the scan had committed the trees it had reached.
+/// </para>
+/// <para>
 /// What it resumes is bound to the catalogue it was cut short in and to its
 /// target. A rebuild for another target, one into a catalogue created since,
-/// and one into a catalogue a backup or another rebuild has written since,
-/// each start over, and a rebuild that finishes leaves nothing to resume.
+/// one into a catalogue a backup or another rebuild has written since, and
+/// one into a catalogue that names another scan, each start over, as does
+/// one whose scan file will not read; a rebuild that finishes leaves nothing
+/// to resume.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -115,6 +121,32 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task ACutWithinASnapshotsWalk_WalksItAgainWhole_ThoughTheScanHadCommittedTreesItReached()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        // Every row the scan writes is committed as it is written, so the
+        // trees the walk had reached are committed when it is cut, among them
+        // folders whose files the catalogue had not yet recorded.
+        var cutting = new ResumeWatch(store) { CutInWalkAt = 40 };
+        using (var cut = Open("cut"))
+        {
+            using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ScanWritesPerCommit = 1 };
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+        }
+
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(store, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+    }
+
+    [TestMethod]
     public async Task AResumedRebuild_ReportsMissingWhatOneNeverCutShortReports()
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
@@ -124,6 +156,11 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         {
             await store.DeleteAsync(ObjectKey.Parse(lost), DeleteConditions.None, CancellationToken.None);
         }
+
+        // A blob whose footer will not read is a finding the scan meets
+        // before it is cut, and the resumed rebuild counts it too.
+        var corrupt = (await KeysAsync(store, "blobs/data/"))[1];
+        File.WriteAllBytes(Path.Combine(StoreRoot, corrupt), new byte[new FileInfo(Path.Combine(StoreRoot, corrupt)).Length]);
 
         var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
         using var _whole = wholeCatalogue;
@@ -135,6 +172,8 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
 
         Assert.IsTrue(resumed.Resumed);
         Assert.IsFalse(resumed.TargetSatisfied);
+        Assert.Contains(finding => finding.Kind == DamageKind.CorruptRecord, wholeCatalogue.Findings());
+        Assert.DoesNotContain(finding => finding.Kind == DamageKind.CorruptRecord, resumed.Findings);
         Assert.AreEqual(whole.FindingsRecorded, resumed.FindingsRecorded);
         SequenceAssert.AreEqual(wholeCatalogue.Findings(), catalogue.Findings());
     }
@@ -247,6 +286,52 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         Assert.IsTrue(rebuilt.TargetSatisfied);
     }
 
+    [TestMethod]
+    public async Task ACatalogueThatNamesAnotherScan_DoesNotResumeTheOneBesideIt()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+
+        // Two rebuilds cut short, each into a catalogue of its own; then the
+        // second catalogue takes the first's place, beside the first's scan.
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 3, name: "other");
+        foreach (var suffix in new[] { ".db-wal", ".db-shm" })
+        {
+            File.Delete(Path.Combine(SpoolDirectory, "cut" + suffix));
+        }
+
+        File.Copy(Path.Combine(SpoolDirectory, "other.db"), Path.Combine(SpoolDirectory, "cut.db"), overwrite: true);
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var rebuilt = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsFalse(rebuilt.Resumed);
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        Assert.IsTrue(rebuilt.TargetSatisfied);
+    }
+
+    [TestMethod]
+    public async Task AScanFileThatWillNotRead_IsStartedOver()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+        File.WriteAllText(Path.Combine(SpoolDirectory, "cut.db.forensic"), "not a database");
+        File.Delete(Path.Combine(SpoolDirectory, "cut.db.forensic-wal"));
+        File.Delete(Path.Combine(SpoolDirectory, "cut.db.forensic-shm"));
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var rebuilt = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsFalse(rebuilt.Resumed);
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        Assert.IsTrue(rebuilt.TargetSatisfied);
+    }
+
     private static void AssertSameRebuild(
         LocalFileSystemObjectStore store, ForensicReport whole, CatalogueDb wholeCatalogue, ForensicReport resumed, CatalogueDb catalogue)
     {
@@ -307,15 +392,15 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     /// <summary>
-    /// Rebuilds into the catalogue named "cut", reading one footer at a time,
+    /// Rebuilds into the catalogue <paramref name="name"/>, reading one footer at a time,
     /// and cuts the rebuild short as it opens the <paramref name="cutAt"/>th
     /// object under <paramref name="prefix"/>.
     /// </summary>
     private async Task CutShortAsync(
-        LocalFileSystemObjectStore store, RepositoryWriteCredential credential, string prefix, int cutAt, int footersPerCheckpoint = 1)
+        LocalFileSystemObjectStore store, RepositoryWriteCredential credential, string prefix, int cutAt, int footersPerCheckpoint = 1, string name = "cut")
     {
         var cutting = new ResumeWatch(store) { CutAt = (prefix, cutAt) };
-        using var catalogue = Open("cut");
+        using var catalogue = Open(name);
         using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = footersPerCheckpoint };
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
@@ -423,7 +508,12 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         private readonly ConcurrentDictionary<string, string?> _listed = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, bool> _opened = new(StringComparer.Ordinal);
 
+        private int _walkReads;
+
         public (string Prefix, int Count)? CutAt { get; init; }
+
+        /// <summary>Cuts the rebuild short at this read of a metadata blob once the snapshots are listed.</summary>
+        public int? CutInWalkAt { get; init; }
 
         public StoreCapabilities Capabilities => inner.Capabilities;
 
@@ -439,6 +529,14 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
         {
             var name = key.ToString();
+            if (CutInWalkAt is { } walkCut
+                && Listed("snapshots/")
+                && name.StartsWith("blobs/meta/", StringComparison.Ordinal)
+                && Interlocked.Increment(ref _walkReads) == walkCut)
+            {
+                throw new OperationCanceledException("cut short in the walk");
+            }
+
             if (_opened.TryAdd(name, true)
                 && CutAt is { } cut
                 && name.StartsWith(cut.Prefix, StringComparison.Ordinal)

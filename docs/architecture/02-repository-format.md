@@ -363,6 +363,14 @@ For this to be practical:
   > checkpointed are not: a scan cut short starts again from the first
   > blob.
   >
+  > **2026-12.** Resumable and locally checkpointed are built too. The
+  > scan keeps its state in a file beside the catalogue, bound to it and to
+  > its target, and checkpoints every 64 footers once the catalogue has
+  > flushed what they wrote. A rebuild cut short in its footers lists them
+  > again after the last checkpointed; one cut short in its walk walks
+  > again without reading the metadata footers again
+  > ([ADR-0209](../adr/0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)).
+  >
   > **2026-12.** Bounded now holds of what the scan remembers too. What
   > it has found and what its walk still needs are kept in temporary
   > tables beside the catalogue, the scan's own and not the catalogue's,
