@@ -35,6 +35,8 @@ Schema 18 has no `ix_locations_blob`. A catalogue of an older schema is replaced
 
 A blob is numbered in `location_blobs` only in the command that places a location in it, and no location is ever removed, so every blob numbered holds one. The question reads `location_blobs` alone.
 
+> **2026-12 ([ADR-0212](0212-a-deltas-locations-name-their-blob-and-writer-once.md)).** A blob is now numbered by a statement of its own, once a delta, as the first location in it is placed and in the same transaction. It is still numbered only where a location is placed, so every blob numbered still holds one.
+
 ### 3. A damage trace reads every location once
 
 A trace asks what each damaged blob holds. It now reads every location once for all the blobs it traces, where it looked each blob up in the index. The blobs' numbers go into the query as numbers, since the catalogue gives them and nothing else does.
@@ -66,3 +68,4 @@ A trace runs only while damage is outstanding, and already walks every snapshot'
 | Date | Status | Note |
 |------|--------|------|
 | 2026-11 | Accepted | Built in one slice, tests first. Catalogue schema 18 has no ix_locations_blob, which blobs hold anything is read from location_blobs, and a damage trace reads every location once for all its blobs. At 100 000 versions the catalogue falls from 928 B/version to 638 and the floor from 372 to 322. NFR-PERF-011 is still not met. |
+| 2026-12 | Accepted (noted) | §2: a blob is numbered once a delta, by a statement of its own in the transaction that places a location in it, so every blob numbered still holds one ([ADR-0212](0212-a-deltas-locations-name-their-blob-and-writer-once.md)). Set in `Repository.Catalogue/Catalogue`, held by `Repository.Tests/CatalogueDeltaStatementTests`. |

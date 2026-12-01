@@ -18,7 +18,7 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// Statements are counted through SQLite's trace, which is called as each
 /// begins to run, so what is asserted is the statements run, not a time.
 /// Each location still names the blob and the writer it was given, whichever
-/// delta first named them.
+/// delta first named them, and a delta with no locations numbers neither.
 /// </remarks>
 [TestClass]
 public sealed class CatalogueDeltaStatementTests : IDisposable
@@ -101,7 +101,42 @@ public sealed class CatalogueDeltaStatementTests : IDisposable
         CollectionAssert.AreEquivalent(new[] { Blob(1), Blob(2), Blob(3) }, catalogue.LocatedBlobs().ToList());
     }
 
+    [TestMethod]
+    public void ADeltaWithNoLocations_NumbersNoWriterAndNoBlob()
+    {
+        using (var catalogue = Open("empty"))
+        {
+            catalogue.ApplyDelta(Delta(1), new IndexDelta
+            {
+                WriterId = Writer(1),
+                Sequence = 1,
+                Generation = 0,
+                IndexGeneration = 1,
+                Entries = [],
+            });
+            Assert.IsEmpty(catalogue.LocatedBlobs());
+        }
+
+        Assert.AreEqual(0L, CountRows("empty", "location_writers"));
+    }
+
     private Catalogue Open(string name) => Catalogue.Open(Path.Combine(_root, name + ".db"), Repo);
+
+    /// <summary>A table's rows, read through a connection of its own.</summary>
+    private long CountRows(string name, string table)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(_root, name + ".db"),
+                Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT COUNT(*) FROM {table};";
+        return (long)command.ExecuteScalar()!;
+    }
 
     private static IndexEntry Entry(int ordinal, BlobId blob) =>
         new(Object(ordinal), blob, (ulong)(100 * ordinal), 64, 1, 1, IndexEntryType.Insertion);
