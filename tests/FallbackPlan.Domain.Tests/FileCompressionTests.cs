@@ -22,8 +22,8 @@ public sealed class FileCompressionTests : IDisposable
 
     private static readonly DateTime Modified = new(2024, 8, 3, 9, 41, 12, 125, DateTimeKind.Utc);
 
-    private readonly string _root =
-        System.IO.Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "fbp-file-compression-tests", Guid.NewGuid().ToString("n"))).FullName;
+    // On a volume that keeps compression, which the temp directory's need not be.
+    private readonly string _root = CompressingVolume.NewDirectory("fbp-file-compression-tests");
 
     [TestMethod]
     public void ThisPlatform_KeepsCompression_OnlyOnWindows() =>
