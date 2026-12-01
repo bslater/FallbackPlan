@@ -7,11 +7,13 @@
 
 **Built:**
 - The tables: `Repository.Catalogue/Catalogue` keeps a forensic rebuild's walked trees, what its scan found and what it still needs in temporary tables on its connection, cleared as each rebuild starts.
-- The rebuild: `Repository.Catalogue/Forensic/ForensicRebuilder` notes each metadata footer's records as found, reads a walked record from the blob its scan found it in, notes what each version needs, and strikes each data footer's own records from what is needed.
+- The rebuild: `Repository.Catalogue/Forensic/ForensicRebuilder` notes each metadata footer's records as found, reads a walked record from the blob its scan found it in, notes what each version needs, and strikes each data footer's own records from what is needed. Its walk records each folder as it reaches it ([Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it)).
 - The tests:
   - `Repository.Tests/ForensicRebuildMemoryTests` — five times the files hold under 48 bytes a file more live; 330 to 342 before
   - `Repository.Tests/ForensicHeldCatalogueTests` — a data blob lost since an earlier rebuild located it is still reported missing, by a whole rebuild and by one targeted at a snapshot, and what an earlier rebuild needed is not needed by the next
   - `Repository.Tests/ForensicMissingTests` — each object needed and not found is reported missing: an alternate stream as a segment is, and more than a page of them
+  - `Repository.Tests/ForensicWalkOrderTests` — each folder committed while the walk goes on is reached from its snapshot (Amendment 1)
+  - `Repository.Tests/ForensicBrokenChainTests` — a folder whose chain breaks keeps the entries that read (Amendment 1)
 
 ---
 
@@ -51,6 +53,8 @@ After the walk, everything the metadata footers found is struck from what is nee
 ## Consequences
 
 - A rebuild's memory is its configured footers in flight, the one blob it reads records from, one snapshot's folders as its walk records them, and the findings it reports. None grows with the repository's objects. The folders grow with the largest snapshot and the findings with the damage met, which are separate bounds.
+
+  > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it)).** The walk records each folder as it reaches it, so it holds the folders on its way down, not a snapshot's. The findings still grow with the damage met.
 - The tables cost disk: at scale M about ten million found records and fifty million needed objects, a few gigabytes in SQLite's temporary directory for the rebuild's length. The catalogue it rebuilds is larger.
 - Each record a metadata footer names is now a row written, and each record the walk reads a row looked up. At 4 000 files a rebuild takes about a twentieth longer than it did, over one snapshot or ten ([phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)).
 - NFR-PERF-015's time at scale M was measured by scaling round trips alone ([phase-0 §7](../phase-0-benchmarks.md#7-time-to-the-first-restored-file-nfr-perf-015)). Before this decision the pass over everything found was a further cost that grew with the repository, so the requirement was met from this decision on, not before it.
@@ -60,3 +64,20 @@ After the walk, everything the metadata footers found is struck from what is nee
 - **Keep them in memory, smaller.** A map by a short prefix of the identifier, or a filter, would cut the bytes an entry costs but not the growth with the repository. It is the bound NFR-PERF-001 states, not the constant.
 - **Read the catalogue's own locations.** Cheaper, since they are written anyway, but wrong: they may name lost blobs, and precedence may keep an earlier location over the scan's. A rebuild would report found what it never read.
 - **A spool file of the rebuild's own, as a capture keeps.** A capture has a session spool to put one in; a rebuild has no directory of its own, and a file beside the catalogue would outlive a rebuild cut short. Temporary tables need no path, go with the connection, and share the walk's batch transaction.
+
+## Amendment 1 (2026-12) — a walk records each folder as it reaches it
+
+A rebuild's walk gathered every folder of a snapshot, each with its entries' names, kinds and objects, and recorded them, their access times and their chains' continuations only once the whole snapshot was walked. So the walk held every file of the snapshot it was in: about 120 bytes a file in `Repository.Tests/ForensicRebuildMemoryTests`, and a snapshot at scale L holds ten million.
+
+The walk now reads a folder's whole chain, records the folder, its access time and its continuations, and only then reads what the folder holds, descending into each subfolder in its turn. The entries are read in the order they were. Only a chained folder's continuations are read before its entries rather than after them, and the records a walk reads are the same ones.
+
+Forgetting a snapshot lets go of every folder no recorded snapshot reaches ([ADR-0151](0151-the-catalogue-keeps-a-folders-entries-once-under-its-tree.md)), so a writer records what reaches a folder before the folder. Gathering a snapshot's folders recorded them together, after its row. The walk records each folder before anything beneath it, so each folder the catalogue holds is reached from the snapshot's row through folders it already holds, at each of the walk's batch commits as at its end. Recording a folder, its access times and its continuations joins the walk's batch when one is open, as recording a version does.
+
+What the walk holds is the folders on its way down, each a chain's worth of entries: the depth of the tree times its widest folder, not its files. The test now reads 3 to 11 bytes a file more at five times the files, where it read 117 to 131.
+
+## Status history
+
+| Date | Status | Note |
+|---|---|---|
+| 2026-12 | Accepted | Built, tests first: what a rebuild's scan found and what its walk still needs wait in temporary tables beside the catalogue, the rebuild's own, and each data footer strikes only its own records. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicHeldCatalogueTests` and `Repository.Tests/ForensicMissingTests`. A walk still held a snapshot's folders until its end. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it): the walk records each folder as it reaches it, before anything beneath it, so it holds the folders on its way down and not a snapshot's. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicWalkOrderTests` and `Repository.Tests/ForensicBrokenChainTests`. |

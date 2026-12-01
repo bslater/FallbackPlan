@@ -637,8 +637,8 @@ public sealed class Catalogue : IDisposable
 
     /// <summary>
     /// Records what each folder tree holds (schema v17 <c>folder_entries</c>;
-    /// ADR-0151), in one transaction, passing over a tree whose entries are
-    /// already recorded.
+    /// ADR-0151), in one transaction or in the open <see cref="Batch"/>,
+    /// passing over a tree whose entries are already recorded.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -659,7 +659,8 @@ public sealed class Catalogue : IDisposable
         ThrowHelper.ThrowIfNull(folders);
         _lastFolder = null;
 
-        using var transaction = _connection.BeginTransaction();
+        using var own = _batch is null ? _connection.BeginTransaction() : null;
+        var transaction = own ?? _batch;
         using var held = _connection.CreateCommand();
         held.Transaction = transaction;
         held.CommandText = "SELECT EXISTS (SELECT 1 FROM folder_entries WHERE tree_id = $tree);";
@@ -694,7 +695,7 @@ public sealed class Catalogue : IDisposable
             }
         }
 
-        transaction.Commit();
+        own?.Commit();
     }
 
     /// <summary>
@@ -746,9 +747,9 @@ public sealed class Catalogue : IDisposable
     {
         ThrowHelper.ThrowIfNull(times);
 
-        using var transaction = _connection.BeginTransaction();
+        using var own = _batch is null ? _connection.BeginTransaction() : null;
         using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
+        command.Transaction = own ?? _batch;
         command.CommandText = """
             INSERT OR IGNORE INTO directory_access_times (object_id, accessed_at) VALUES ($object, $accessed);
             """;
@@ -761,7 +762,7 @@ public sealed class Catalogue : IDisposable
             command.ExecuteNonQuery();
         }
 
-        transaction.Commit();
+        own?.Commit();
     }
 
     /// <summary>How many content identifiers one block of a version's contents holds (ADR-0206).</summary>
@@ -948,9 +949,9 @@ public sealed class Catalogue : IDisposable
     {
         ThrowHelper.ThrowIfNull(continuations);
 
-        using var transaction = _connection.BeginTransaction();
+        using var own = _batch is null ? _connection.BeginTransaction() : null;
         using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
+        command.Transaction = own ?? _batch;
         command.CommandText = "INSERT OR IGNORE INTO tree_continuations (head_id, continuation_id) VALUES ($head, $continuation);";
         var head = command.Parameters.Add("$head", SqliteType.Blob);
         var continuation = command.Parameters.Add("$continuation", SqliteType.Blob);
@@ -961,7 +962,7 @@ public sealed class Catalogue : IDisposable
             command.ExecuteNonQuery();
         }
 
-        transaction.Commit();
+        own?.Commit();
     }
 
     /// <summary>Every blob some object is located in, once each — what a store key names is matched against.</summary>

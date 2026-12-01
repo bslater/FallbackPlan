@@ -458,27 +458,18 @@ public sealed class ForensicRebuilder : IDisposable
             }
 
             // Walk root tree → subdirectories → file versions → segments
-            // through the metadata records the scan found, projecting the paths.
-            // Its folders and the access time each states go in after the
-            // row that reaches them (ADR-0151, ADR-0153).
-            List<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> folders = [];
-            List<(ObjectId TreeId, ulong AccessedAt)> times = [];
-            List<(ObjectId Head, ObjectId Continuation)> continuations = [];
-
+            // through the metadata records the scan found, projecting the
+            // paths. Each folder, and the access time it states, goes in after
+            // the row and the folders that reach it (ADR-0151, ADR-0153).
             // Each version the walk reads is a row and its contents; in one
             // batch they commit every few thousand versions, not twice each.
             using (catalogue.Batch())
             {
-                await WalkTreeAsync(
-                    folders, times, decoded.Manifest.RootTree, prefix: string.Empty,
-                    findings, catalogue, continuations, chain: null, confined, cancellationToken)
+                await WalkTreeAsync(decoded.Manifest.RootTree, prefix: string.Empty, findings, catalogue, confined, cancellationToken)
                     .ConfigureAwait(false);
             }
 
-            catalogue.RecordFolders(folders);
-            catalogue.RecordDirectoryAccessTimes(times);
             catalogue.RecordSnapshotStructure(decoded.Manifest.SnapshotId.Span, structure);
-            catalogue.RecordTreeContinuations(continuations);
         }
 
         return wanted is null || (matched && (confined is null || confined.Reached));
@@ -516,15 +507,16 @@ public sealed class ForensicRebuilder : IDisposable
         public bool IsRoot => _path.Length == 0;
     }
 
+    /// <summary>
+    /// Walks the folder whose head tree is <paramref name="treeId"/>: reads its
+    /// whole chain, records the folder, and then reads what it holds,
+    /// descending into each subfolder.
+    /// </summary>
     private async ValueTask WalkTreeAsync(
-        List<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> folders,
-        List<(ObjectId TreeId, ulong AccessedAt)> times,
         ObjectId treeId,
         string prefix,
         List<DamageFinding> findings,
         Catalogue catalogue,
-        List<(ObjectId Head, ObjectId Continuation)> continuations,
-        (ObjectId Head, List<CatalogueFolderEntry> Entries)? chain,
         PathTarget? target,
         CancellationToken cancellationToken)
     {
@@ -538,40 +530,64 @@ public sealed class ForensicRebuilder : IDisposable
         // versions and what they need are recorded, and so is any damage the
         // first walk met. A walk confined to a path reads only part of a
         // tree, so it neither skips one nor counts as having walked it.
-        if (target is null && chain is null && !catalogue.NoteWalked(treeId))
+        if (target is null && !catalogue.NoteWalked(treeId))
         {
             return;
-        }
-
-        var plaintext = await ReadMetadataRecordAsync(treeId, catalogue, cancellationToken).ConfigureAwait(false);
-        if (plaintext is null)
-        {
-            var finding = new DamageFinding(
-                DamageKind.MissingIndexObject, $"The tree manifest {treeId} is not present in any metadata blob.");
-            findings.Add(finding);
-            catalogue.RecordFinding(finding, treeId);
-            return;
-        }
-
-        var tree = TreeManifestCodec.Decode(plaintext);
-        if (tree.Metadata?.AccessedAt is { } accessedAt)
-        {
-            times.Add((treeId, accessedAt));
         }
 
         // A sharded folder's entries span its chain, and all are its head's.
-        var head = chain?.Head ?? treeId;
-        var own = chain?.Entries ?? [];
-        if (chain is null)
+        // The folder is recorded whole, and before anything beneath it, so
+        // each folder the catalogue holds is reached from the snapshot's row
+        // through folders it already holds, and the walk holds no more of a
+        // snapshot than the folders on its way down.
+        List<TreeManifest> chain = [];
+        List<ObjectId> continuations = [];
+        List<(ObjectId TreeId, ulong AccessedAt)> times = [];
+        ObjectId? next = treeId;
+        while (next is { } current)
         {
-            folders.Add((treeId, own));
+            if (chain.Count > 0)
+            {
+                // Named before it is read, so a continuation that will not
+                // read is still traced to the snapshots holding its head
+                // (ADR-0204).
+                continuations.Add(current);
+            }
+
+            var plaintext = await ReadMetadataRecordAsync(current, catalogue, cancellationToken).ConfigureAwait(false);
+            if (plaintext is null)
+            {
+                var finding = new DamageFinding(
+                    DamageKind.MissingIndexObject, $"The tree manifest {current} is not present in any metadata blob.");
+                findings.Add(finding);
+                catalogue.RecordFinding(finding, current);
+                break;
+            }
+
+            var tree = TreeManifestCodec.Decode(plaintext);
+            if (tree.Metadata?.AccessedAt is { } accessedAt)
+            {
+                times.Add((current, accessedAt));
+            }
+
+            chain.Add(tree);
+            next = tree.Continuation;
         }
 
-        foreach (var entry in tree.Entries)
+        if (chain.Count == 0)
+        {
+            return;
+        }
+
+        catalogue.RecordFolders([(treeId, chain.SelectMany(tree => tree.Entries).Select(entry =>
+            new CatalogueFolderEntry(System.Text.Encoding.UTF8.GetString(entry.Name.Span), entry.EntryKind, entry.ObjectId)))]);
+        catalogue.RecordDirectoryAccessTimes(times);
+        catalogue.RecordTreeContinuations(continuations.Select(continuation => (treeId, continuation)));
+
+        foreach (var entry in chain.SelectMany(tree => tree.Entries))
         {
             var name = System.Text.Encoding.UTF8.GetString(entry.Name.Span);
             var path = prefix.Length == 0 ? name : prefix + "/" + name;
-            own.Add(new CatalogueFolderEntry(name, entry.EntryKind, entry.ObjectId));
 
             // Confined to a path, the walk records this folder whole, since a
             // catalogue keeps a folder's entries once, and reads only what is
@@ -587,7 +603,7 @@ public sealed class ForensicRebuilder : IDisposable
             // (ADR-0026 §Decision 6) — the walk descends it.
             if (directory)
             {
-                await WalkTreeAsync(folders, times, entry.ObjectId, path, findings, catalogue, continuations, chain: null, target, cancellationToken)
+                await WalkTreeAsync(entry.ObjectId, path, findings, catalogue, target, cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
@@ -615,15 +631,6 @@ public sealed class ForensicRebuilder : IDisposable
                 .Concat(manifest.Metadata.AlternateStreams.Select(stream => stream.ObjectId)));
 
             await WalkRunsAsync(entry.ObjectId, manifest, findings, catalogue, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        if (tree.Continuation is { } continuation)
-        {
-            // Named before it is read, so a continuation that will not read is
-            // still traced to the snapshots holding its head (ADR-0204).
-            continuations.Add((head, continuation));
-            await WalkTreeAsync(folders, times, continuation, prefix, findings, catalogue, continuations, (head, own), target, cancellationToken)
                 .ConfigureAwait(false);
         }
     }

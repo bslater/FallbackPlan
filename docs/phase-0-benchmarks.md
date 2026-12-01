@@ -669,6 +669,14 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > tables cost a little time: `rebuild-rate 4000` takes 1.67 to 1.72 s
 > where it took 1.52 to 1.66, and `rebuild-rate 4000 10` 3.80 to 3.81 s
 > where it took 3.59 to 3.74.
+>
+> The walk also held a snapshot's folders until the snapshot's end,
+> about 120 bytes a file. It now records each folder as it reaches it
+> (ADR-0207 Amendment 1), and the same test, reading the live set as the
+> walk reads, finds 3 to 11 bytes a file more at five times the files
+> where it found 117 to 131. The walk reads the same records, 4 074 and
+> 8 204 ranged reads at one snapshot and ten, and its times are within
+> what two runs of either build differ by.
 
 ---
 
