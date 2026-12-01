@@ -62,8 +62,14 @@ internal sealed class ForensicScan : IDisposable
     /// <summary>What a rebuild has counted so far.</summary>
     internal readonly record struct Counts(long MetadataBlobs, long DataBlobs, long RecordsIndexed, long FindingsMet);
 
-    private ForensicScan(Catalogue catalogue, SqliteConnection connection, string path, int footersPerCheckpoint, int writesPerCommit, bool resumed)
+    private ForensicScan(
+        Catalogue catalogue, SqliteConnection connection, string path, int footersPerCheckpoint, int writesPerCommit, long pageCacheBytes, bool resumed)
     {
+        if (pageCacheBytes > 0)
+        {
+            SqlitePageCache.Set(connection, pageCacheBytes);
+        }
+
         _catalogue = catalogue;
         _connection = connection;
         _path = path;
@@ -94,11 +100,12 @@ internal sealed class ForensicScan : IDisposable
     /// commits what it writes every <paramref name="writesPerCommit"/> rows
     /// between checkpoints, so that one transaction stays bounded.
     /// </summary>
-    public static ForensicScan Begin(Catalogue catalogue, string scope, int footersPerCheckpoint, int writesPerCommit)
+    public static ForensicScan Begin(
+        Catalogue catalogue, string scope, int footersPerCheckpoint, int writesPerCommit, long pageCacheBytes = 0)
     {
         var path = catalogue.FilePath + Suffix;
         if (catalogue.ForensicScanBinding() is { } binding
-            && TryResume(catalogue, path, binding, scope, footersPerCheckpoint, writesPerCommit) is { } resumed)
+            && TryResume(catalogue, path, binding, scope, footersPerCheckpoint, writesPerCommit, pageCacheBytes) is { } resumed)
         {
             return resumed;
         }
@@ -136,11 +143,11 @@ internal sealed class ForensicScan : IDisposable
             create.ExecuteNonQuery();
         }
 
-        return new ForensicScan(catalogue, connection, path, footersPerCheckpoint, writesPerCommit, resumed: false);
+        return new ForensicScan(catalogue, connection, path, footersPerCheckpoint, writesPerCommit, pageCacheBytes, resumed: false);
     }
 
     private static ForensicScan? TryResume(
-        Catalogue catalogue, string path, string binding, string scope, int footersPerCheckpoint, int writesPerCommit)
+        Catalogue catalogue, string path, string binding, string scope, int footersPerCheckpoint, int writesPerCommit, long pageCacheBytes)
     {
         if (!File.Exists(path))
         {
@@ -177,7 +184,7 @@ internal sealed class ForensicScan : IDisposable
                 counted = new Counts(row.GetInt64(3), row.GetInt64(4), row.GetInt64(5), row.GetInt64(6));
             }
 
-            return new ForensicScan(catalogue, connection, path, footersPerCheckpoint, writesPerCommit, resumed: true)
+            return new ForensicScan(catalogue, connection, path, footersPerCheckpoint, writesPerCommit, pageCacheBytes, resumed: true)
             {
                 At = at,
                 ResumeAfter = resumeAfter,
@@ -452,6 +459,9 @@ internal sealed class ForensicScan : IDisposable
     /// prepared, but for a held one run again (ADR-0211).
     /// </summary>
     internal long CommandsPrepared { get; private set; }
+
+    /// <summary>How much of its file the scan's connection may cache, in bytes.</summary>
+    internal long PageCacheBytes => SqlitePageCache.Bytes(_connection);
 
     private SqliteCommand Command(string sql)
     {

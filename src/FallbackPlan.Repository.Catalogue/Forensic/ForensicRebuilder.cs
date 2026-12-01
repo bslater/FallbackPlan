@@ -119,6 +119,7 @@ public sealed class ForensicRebuilder : IDisposable
     private readonly int _footersInFlight = 8;
     private readonly int _findingsHeld = 1_000;
     private readonly int _footersPerCheckpoint = 64;
+    private readonly long _pageCacheBytes = 32 * 1024 * 1024;
 
     /// <summary>
     /// How many blobs' footers the scan reads at once (architecture 02 §8.2:
@@ -177,6 +178,28 @@ public sealed class ForensicRebuilder : IDisposable
     /// </summary>
     internal int ScanWritesPerCommit { get; init; } = 262_144;
 
+    /// <summary>What the last rebuild's scan cached, read from its connection as it began.</summary>
+    internal long? ScanPageCacheBytes { get; private set; }
+
+    /// <summary>
+    /// How much of its file each of the rebuild's two SQLite connections, the
+    /// catalogue's and the scan's, may cache while the rebuild runs
+    /// (ADR-0213). A rebuild inserts at random places in tables that grow
+    /// with the repository, and a page the cache holds is one it need not
+    /// read again; the bound is what keeps that memory to a configured limit
+    /// (NFR-PERF-001). The catalogue caches what it did before once the
+    /// rebuild ends. Nothing leaves each connection's own.
+    /// </summary>
+    public long PageCacheBytes
+    {
+        get => _pageCacheBytes;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            _pageCacheBytes = value;
+        }
+    }
+
     /// <summary>
     /// The most one run of a folder's file manifests reads, and so the most
     /// the walk holds of them at once (ADR-0210, NFR-PERF-001). A manifest
@@ -222,7 +245,9 @@ public sealed class ForensicRebuilder : IDisposable
         // than in memory, because at scale M they are tens of millions of
         // objects (NFR-PERF-001), and so that a rebuild cut short resumes
         // from its last checkpoint (ADR-0209).
-        using var scan = ForensicScan.Begin(target, ScopeOf(scope), _footersPerCheckpoint, ScanWritesPerCommit);
+        using var cached = _pageCacheBytes > 0 ? target.CachePages(_pageCacheBytes) : null;
+        using var scan = ForensicScan.Begin(target, ScopeOf(scope), _footersPerCheckpoint, ScanWritesPerCommit, _pageCacheBytes);
+        ScanPageCacheBytes = scan.PageCacheBytes;
         var counted = scan.Counted;
         var findings = new HeldFindings(_findingsHeld, counted.FindingsMet);
 

@@ -193,6 +193,28 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     internal long CommandsPrepared { get; private set; }
 
+    /// <summary>How much of its file this catalogue's connection may cache, in bytes.</summary>
+    internal long PageCacheBytes => SqlitePageCache.Bytes(_connection);
+
+    /// <summary>
+    /// Has this catalogue's connection cache up to <paramref name="bytes"/>
+    /// of its file until the answer is disposed, which gives back what it
+    /// cached before. A forensic rebuild asks it for the rebuild alone, so
+    /// that what any other user of the catalogue holds is as it was
+    /// (ADR-0213).
+    /// </summary>
+    internal IDisposable CachePages(long bytes)
+    {
+        var before = SqlitePageCache.Read(_connection);
+        SqlitePageCache.Set(_connection, bytes);
+        return new GiveBack(() => SqlitePageCache.Write(_connection, before));
+    }
+
+    private sealed class GiveBack(Action giveBack) : IDisposable
+    {
+        public void Dispose() => giveBack();
+    }
+
     /// <summary>
     /// An entry's path, as a column of a query that joins the folder
     /// <c>d</c> a walk reached to the entry <c>t</c> its tree holds.
