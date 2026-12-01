@@ -2678,21 +2678,149 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
-    /// Forgets which trees a forensic rebuild walked on this connection, so
-    /// the next rebuild walks every tree it reaches at least once. The trees
-    /// are kept in a temporary table, which SQLite holds in its own pages
-    /// and spills to a file, so remembering them costs no memory that grows
-    /// with the repository (NFR-PERF-001).
+    /// Forgets what a forensic rebuild on this connection walked, found and
+    /// needed, so the next rebuild takes nothing an earlier one did for its
+    /// own. A rebuild keeps all three in temporary tables, which SQLite holds
+    /// in pages of its own and spills to a file, so they cost no memory that
+    /// grows with the repository (NFR-PERF-001).
     /// </summary>
-    internal void ForgetWalkedTrees()
+    internal void ForgetForensicScan()
     {
         using var command = _connection.CreateCommand();
         command.Transaction = _batch;
         command.CommandText = """
             CREATE TEMP TABLE IF NOT EXISTS walked_trees (tree_id BLOB PRIMARY KEY) WITHOUT ROWID;
+            CREATE TEMP TABLE IF NOT EXISTS scan_found (object_id BLOB PRIMARY KEY, blob_id BLOB NOT NULL) WITHOUT ROWID;
+            CREATE TEMP TABLE IF NOT EXISTS scan_needed (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
             DELETE FROM walked_trees;
+            DELETE FROM scan_found;
+            DELETE FROM scan_needed;
             """;
         command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Notes that a forensic rebuild's scan found each of
+    /// <paramref name="objectIds"/> in <paramref name="blobId"/>. An object
+    /// found in more than one blob is read from the first.
+    /// </summary>
+    internal void NoteFound(BlobId blobId, IEnumerable<ObjectId> objectIds)
+    {
+        using var own = _batch is null ? _connection.BeginTransaction() : null;
+        using var command = _connection.CreateCommand();
+        command.Transaction = own ?? _batch;
+        command.CommandText = "INSERT OR IGNORE INTO scan_found (object_id, blob_id) VALUES ($object, $blob);";
+        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
+        command.Parameters.AddWithValue("$blob", blobId.ToArray());
+        foreach (var objectId in objectIds)
+        {
+            objectParameter.Value = objectId.ToArray();
+            command.ExecuteNonQuery();
+        }
+
+        own?.Commit();
+    }
+
+    /// <summary>The blob this rebuild's scan found <paramref name="objectId"/> in, if it has.</summary>
+    internal BlobId? FoundIn(ObjectId objectId)
+    {
+        using var command = _connection.CreateCommand();
+        command.Transaction = _batch;
+        command.CommandText = "SELECT blob_id FROM scan_found WHERE object_id = $object;";
+        command.Parameters.AddWithValue("$object", objectId.ToArray());
+        return command.ExecuteScalar() is byte[] blob ? BlobId.FromBytes(blob) : null;
+    }
+
+    /// <summary>Notes that the rebuild needs each of <paramref name="objectIds"/> found.</summary>
+    internal void NoteNeeded(IEnumerable<ObjectId> objectIds)
+    {
+        using var own = _batch is null ? _connection.BeginTransaction() : null;
+        using var command = _connection.CreateCommand();
+        command.Transaction = own ?? _batch;
+        command.CommandText = "INSERT OR IGNORE INTO scan_needed (object_id) VALUES ($object);";
+        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
+        foreach (var objectId in objectIds)
+        {
+            objectParameter.Value = objectId.ToArray();
+            command.ExecuteNonQuery();
+        }
+
+        own?.Commit();
+    }
+
+    /// <summary>
+    /// Strikes from what the rebuild needs everything its scan has found so
+    /// far, answering how many are still needed.
+    /// </summary>
+    internal long StrikeFound()
+    {
+        using var command = _connection.CreateCommand();
+        command.Transaction = _batch;
+        command.CommandText = """
+            DELETE FROM scan_needed WHERE object_id IN (SELECT object_id FROM scan_found);
+            SELECT COUNT(*) FROM scan_needed;
+            """;
+        return (long)command.ExecuteScalar()!;
+    }
+
+    /// <summary>
+    /// Strikes each of <paramref name="objectIds"/>, which the scan has just
+    /// found, from what the rebuild needs, answering how many it struck.
+    /// </summary>
+    internal long StrikeNeeded(IEnumerable<ObjectId> objectIds)
+    {
+        using var own = _batch is null ? _connection.BeginTransaction() : null;
+        using var command = _connection.CreateCommand();
+        command.Transaction = own ?? _batch;
+        command.CommandText = "DELETE FROM scan_needed WHERE object_id = $object;";
+        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
+        var struck = 0L;
+        foreach (var objectId in objectIds)
+        {
+            objectParameter.Value = objectId.ToArray();
+            struck += command.ExecuteNonQuery();
+        }
+
+        own?.Commit();
+        return struck;
+    }
+
+    /// <summary>
+    /// What the rebuild still needs, in identifier order, read a page at a
+    /// time so that a caller may record as it goes.
+    /// </summary>
+    internal IEnumerable<ObjectId> EachNeeded()
+    {
+        const int Page = 4_096;
+        byte[] after = [];
+        while (true)
+        {
+            List<ObjectId> page = new(Page);
+            using (var command = _connection.CreateCommand())
+            {
+                command.Transaction = _batch;
+                command.CommandText = "SELECT object_id FROM scan_needed WHERE object_id > $after ORDER BY object_id LIMIT $page;";
+                command.Parameters.AddWithValue("$after", after);
+                command.Parameters.AddWithValue("$page", Page);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    page.Add(ObjectId.FromBytes((byte[])reader[0]));
+                }
+            }
+
+            foreach (var objectId in page)
+            {
+                yield return objectId;
+            }
+
+            if (page.Count < Page)
+            {
+                yield break;
+            }
+
+            after = page[^1].ToArray();
+        }
     }
 
     /// <summary>
