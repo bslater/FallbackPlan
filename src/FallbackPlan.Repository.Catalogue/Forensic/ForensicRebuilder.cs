@@ -50,6 +50,19 @@ public sealed record ForensicReport(
     /// not satisfied for that.
     /// </summary>
     public bool TargetFound { get; init; } = true;
+
+    /// <summary>
+    /// How many findings the rebuild met and recorded in the catalogue.
+    /// <see cref="Findings"/> holds the first of them, up to
+    /// <see cref="ForensicRebuilder.FindingsHeld"/>.
+    /// </summary>
+    public long FindingsRecorded
+    {
+        get => _findingsRecorded ?? Findings.Count;
+        init => _findingsRecorded = value;
+    }
+
+    private readonly long? _findingsRecorded;
 }
 
 /// <summary>
@@ -87,6 +100,7 @@ public sealed class ForensicRebuilder : IDisposable
     private Dictionary<ObjectId, RecordTableEntry>? _cachedTable;
 
     private readonly int _footersInFlight = 8;
+    private readonly int _findingsHeld = 1_000;
 
     /// <summary>
     /// How many blobs' footers the scan reads at once (architecture 02 §8.2:
@@ -103,6 +117,22 @@ public sealed class ForensicRebuilder : IDisposable
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
             _footersInFlight = value;
+        }
+    }
+
+    /// <summary>
+    /// How many findings the report holds, the first the rebuild meets. Every
+    /// finding is recorded in the catalogue as it is met and the report counts
+    /// them all, so a repository damaged throughout costs a rebuild no more
+    /// memory than this many (NFR-PERF-001).
+    /// </summary>
+    public int FindingsHeld
+    {
+        get => _findingsHeld;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            _findingsHeld = value;
         }
     }
 
@@ -136,7 +166,7 @@ public sealed class ForensicRebuilder : IDisposable
         ThrowHelper.ThrowIfNull(target);
         ThrowHelper.ThrowIfNull(scope);
 
-        var findings = new List<DamageFinding>();
+        var findings = new HeldFindings(_findingsHeld);
         var recordsIndexed = 0;
 
         // Where each metadata record is, and what the walk needs and the scan
@@ -199,10 +229,30 @@ public sealed class ForensicRebuilder : IDisposable
 
         target.SetSource("forensic-rebuild");
 
-        return new ForensicReport(metadataBlobs, dataBlobs, recordsIndexed, found && needed == 0, findings)
+        return new ForensicReport(metadataBlobs, dataBlobs, recordsIndexed, found && needed == 0, findings.Held)
         {
             TargetFound = found,
+            FindingsRecorded = findings.Recorded,
         };
+    }
+
+    /// <summary>The first findings a rebuild meets, up to a bound, and how many it met.</summary>
+    private sealed class HeldFindings(int bound)
+    {
+        private readonly List<DamageFinding> _held = [];
+
+        public IReadOnlyList<DamageFinding> Held => _held;
+
+        public long Recorded { get; private set; }
+
+        public void Add(DamageFinding finding)
+        {
+            Recorded++;
+            if (_held.Count < bound)
+            {
+                _held.Add(finding);
+            }
+        }
     }
 
     /// <summary>A blob's footer as read, or why it could not be.</summary>
@@ -272,7 +322,7 @@ public sealed class ForensicRebuilder : IDisposable
     private int Apply(
         Catalogue target,
         OpenedFooter footer,
-        List<DamageFinding> findings,
+        HeldFindings findings,
         Action<BlobId, IReadOnlyList<RecordTableEntry>> found)
     {
         var (entry, reader, damage) = footer;
@@ -346,7 +396,7 @@ public sealed class ForensicRebuilder : IDisposable
     private async ValueTask<bool> ResolveTargetAsync(
         Catalogue catalogue,
         ForensicTarget scope,
-        List<DamageFinding> findings,
+        HeldFindings findings,
         CancellationToken cancellationToken)
     {
         if (scope is ForensicTarget.Objects objects)
@@ -515,7 +565,7 @@ public sealed class ForensicRebuilder : IDisposable
     private async ValueTask WalkTreeAsync(
         ObjectId treeId,
         string prefix,
-        List<DamageFinding> findings,
+        HeldFindings findings,
         Catalogue catalogue,
         PathTarget? target,
         CancellationToken cancellationToken)
@@ -644,7 +694,7 @@ public sealed class ForensicRebuilder : IDisposable
     private async ValueTask WalkRunsAsync(
         ObjectId versionId,
         FileVersionManifest manifest,
-        List<DamageFinding> findings,
+        HeldFindings findings,
         Catalogue catalogue,
         CancellationToken cancellationToken)
     {

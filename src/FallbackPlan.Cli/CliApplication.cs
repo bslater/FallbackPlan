@@ -869,6 +869,7 @@ public static class CliApplication
                 using var catalogue = Catalogue.Open(cataloguePath, session.Repository.RepositoryId, catalogueLogger);
 
                 IReadOnlyList<DamageFinding> findings;
+                long findingsRecorded;
                 var targetFound = true;
                 if (parse.GetValue(forensicOption))
                 {
@@ -886,6 +887,7 @@ public static class CliApplication
                     output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                         $"forensic rebuild: {report.RecordsIndexed} records from {report.MetadataBlobsScanned} metadata + {report.DataBlobsScanned} data blob(s); target satisfied: {report.TargetSatisfied}"));
                     findings = report.Findings;
+                    findingsRecorded = report.FindingsRecorded;
                     targetFound = report.TargetFound;
                 }
                 else
@@ -926,11 +928,18 @@ public static class CliApplication
                     output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                         $"rebuild: {report.DeltasApplied} delta(s) + {report.CheckpointsApplied} checkpoint(s) applied, {report.LocationsRecorded} location(s)"));
                     findings = report.Findings;
+                    findingsRecorded = findings.Count;
                 }
 
                 foreach (var finding in findings)
                 {
                     output.WriteLine($"finding: {finding.Kind}: {finding.Detail}");
+                }
+
+                if (findingsRecorded > findings.Count)
+                {
+                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                        $"findings: {findings.Count} shown of {findingsRecorded}; the catalogue holds every one"));
                 }
 
                 output.WriteLine($"catalogue: {cataloguePath}");
@@ -940,7 +949,7 @@ public static class CliApplication
                     return 1;
                 }
 
-                return findings.Count == 0 ? 0 : 2;
+                return findingsRecorded == 0 ? 0 : 2;
             }));
         }
 

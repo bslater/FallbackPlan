@@ -1,3 +1,4 @@
+using System.Globalization;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 using FallbackPlan.TestSupport;
@@ -14,7 +15,9 @@ namespace FallbackPlan.Cli.Tests;
 /// A write the platform refuses ends a verb with its words and no stack, as
 /// an I/O fault does (FR-RST-002; ADR-0180 Amendment 9). A forensic
 /// rebuild can be targeted at one path of a snapshot, and one whose target
-/// the repository does not hold says so and fails (FR-MAN-010).
+/// the repository does not hold says so and fails (FR-MAN-010). One that
+/// meets more findings than it shows says how many it met and that the
+/// catalogue holds every one (FR-MAN-009).
 /// </summary>
 [TestClass]
 public sealed class CommandTests : IDisposable
@@ -304,6 +307,25 @@ public sealed class CommandTests : IDisposable
 
         Assert.AreEqual(1, rebuild.ExitCode, rebuild.All);
         Assert.Contains("target not found", rebuild.All, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task RebuildIndex_ForensicMeetingMoreFindingsThanItShows_SaysHowManyTheCatalogueHolds()
+    {
+        await _cli.InitAsync();
+        for (var file = 0; file < 1_005; file++)
+        {
+            _cli.WriteFile(string.Create(CultureInfo.InvariantCulture, $"tree/f{file:D4}.txt"), string.Create(CultureInfo.InvariantCulture, $"content {file}"));
+        }
+
+        await _cli.RunAsync("backup", Path.Combine(_cli.WorkPath, "tree"));
+        Directory.Delete(Path.Combine(_cli.RepositoryPath, "blobs", "data"), recursive: true);
+
+        var rebuild = await _cli.RunAsync("rebuild-index", "--forensic");
+
+        Assert.AreEqual(2, rebuild.ExitCode, rebuild.All);
+        Assert.AreEqual(1_000, rebuild.Output.Split('\n').Count(line => line.StartsWith("finding: ", StringComparison.Ordinal)));
+        Assert.Contains("findings: 1000 shown of 1005; the catalogue holds every one", rebuild.Output, StringComparison.Ordinal);
     }
 
     [TestMethod]
