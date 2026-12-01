@@ -3,9 +3,11 @@ using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
+using FallbackPlan.Diagnostics;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.TestSupport;
+using Microsoft.Extensions.Logging;
 
 namespace FallbackPlan.Hosts.Tests;
 
@@ -737,17 +739,22 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // more, ends as it would have, and leaves the store behind saying
         // why; once the store takes uploads again the sync brings it current.
         // The refusal reaches the client a while after the store recorded
-        // it, so the snapshot waits on the client having been told.
+        // it, so the snapshot waits on the run having said it stopped
+        // sending: a run ended first cuts the upload short, and that says
+        // nothing of why.
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: true);
         WriteFiles();
         Store.FailFrom(servedFirst: 0, 403, RefusalCode, method: "PUT");
         Store.AnswerFaultsAfter(TimeSpan.FromSeconds(2));
+        using var logging = LoggingComposition.Create(new LoggingOptions { Default = LogLevel.Information, RingCapacity = 4096 });
 
-        await using var runtime = await StartAsync(replicaStoreDecorator: (name, store) => name == "vault"
-            ? new DeferringObjectStore(store, IsSnapshotKey, () => EventuallyAsync(() =>
-                Store.Requests.Any(request => request.Method == "PUT" && request.Status == 403)))
-            : store);
+        await using var runtime = await StartAsync(
+            replicaStoreDecorator: (name, store) => name == "vault"
+                ? new DeferringObjectStore(store, IsSnapshotKey, () => EventuallyAsync(() =>
+                    logging.Ring.Read(0, 4096, LogLevel.Information).Records.Any(record => record.EventId == WriteBehindStopped)))
+                : store,
+            logging: logging);
         await StoreCredentialAsync(runtime);
         var outcome = await RunAloneAsync(runtime);
 
@@ -2151,6 +2158,9 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         }
     }
 
+    /// <summary>The event a run logs when it stops sending a store its blobs as it goes.</summary>
+    private const int WriteBehindStopped = 3701;
+
     /// <summary>How long a test waits on another actor before it goes on without it.</summary>
     private static TimeSpan Patience => TimeSpan.FromSeconds(20);
 
@@ -2339,10 +2349,12 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     /// <param name="checkpointThreshold">How many deltas make a checkpoint due, when not the default.</param>
     /// <param name="replicaStoreDecorator">Wraps a local path's replica store, by the destination's name, when given.</param>
     /// <param name="changeJournal">The change journal backups are told what changed by, when not the platform's own.</param>
+    /// <param name="logging">Where the service's diagnostics go, when a test reads them; the test disposes it.</param>
     protected async Task<ServiceRuntime> StartAsync(
         int? checkpointThreshold = null,
         Func<string, IObjectStore, IObjectStore>? replicaStoreDecorator = null,
-        IChangeJournal? changeJournal = null)
+        IChangeJournal? changeJournal = null,
+        LoggingComposition? logging = null)
     {
         await Harness.SetupAsync();
 
@@ -2353,6 +2365,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
             VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,
             CheckpointThresholdOverride = checkpointThreshold,
             ReplicaStoreDecorator = replicaStoreDecorator,
+            Logging = logging,
         };
 
         return await ServiceRuntime.StartAsync(
