@@ -1,0 +1,466 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using FallbackPlan.Domain;
+using FallbackPlan.Domain.Configuration;
+using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Filesystem;
+using FallbackPlan.Repository.Catalogue.Forensic;
+using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Index;
+using FallbackPlan.Repository.Packing;
+using FallbackPlan.Storage.Abstractions;
+using FallbackPlan.Storage.Local;
+using FallbackPlan.TestSupport;
+using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
+
+namespace FallbackPlan.Repository.Tests.EndToEnd;
+
+/// <summary>
+/// A forensic rebuild cut short resumes where it last committed, rather than
+/// from the first blob (FR-MAN-009, NFR-PERF-012; architecture 02 §8.2:
+/// scanning must be resumable and locally checkpointed; ADR-0209).
+/// </summary>
+/// <remarks>
+/// <para>
+/// A rebuild cut short in its metadata footers lists them again after the
+/// last it checkpointed. One cut short in its walk walks again without
+/// reading the metadata footers again. One cut short in its data footers
+/// neither lists the metadata footers nor walks, and lists the data footers
+/// after the last it checkpointed. Each records what a rebuild never cut
+/// short records, counts what it counts, and reports missing what it
+/// reports missing.
+/// </para>
+/// <para>
+/// What it resumes is bound to the catalogue it was cut short in and to its
+/// target. A rebuild for another target, one into a catalogue created since,
+/// and one into a catalogue a backup or another rebuild has written since,
+/// each start over, and a rebuild that finishes leaves nothing to resume.
+/// </para>
+/// </remarks>
+[TestClass]
+public sealed class ForensicResumeTests : ArchiveTestHarness
+{
+    private static readonly byte[] FirstSnapshot = [.. Enumerable.Repeat((byte)0x71, 16)];
+    private static readonly byte[] SecondSnapshot = [.. Enumerable.Repeat((byte)0x72, 16)];
+
+    private static CapturePolicy ManyBlobsPolicy { get; } = SmallBlobPolicy with
+    {
+        BlobWriteProfile = SmallBlobPolicy.BlobWriteProfile with { TargetSizeBytes = 32 * 1024 },
+    };
+
+    [TestMethod]
+    public async Task ACutInTheDataFooters_ResumesAfterTheLastFooterApplied_NeitherListingTheMetadataNorWalking()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var data = await KeysAsync(store, "blobs/data/");
+        Assert.IsGreaterThan(8, data.Count, "the scenario needs several data blobs");
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsFalse(watched.Listed("blobs/meta/"), "the metadata footers were listed again");
+        Assert.IsFalse(watched.Listed("snapshots/"), "the snapshots were walked again");
+        Assert.AreEqual(data[4], watched.ResumedAfter("blobs/data/"), "the data footers resumed somewhere other than after the fifth");
+        Assert.AreEqual(data.Count - 5, watched.Opened("blobs/data/"));
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+    }
+
+    [TestMethod]
+    public async Task ACutInTheMetadataFooters_ResumesAfterTheLastFooterApplied()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var metadata = await KeysAsync(store, "blobs/meta/");
+        Assert.IsGreaterThan(3, metadata.Count, "the scenario needs several metadata blobs");
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        await CutShortAsync(store, credential, "blobs/meta/", cutAt: 3);
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.AreEqual(metadata[1], watched.ResumedAfter("blobs/meta/"));
+        Assert.IsNull(watched.ResumedAfter("blobs/data/"), "the data footers are read from the first");
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+    }
+
+    [TestMethod]
+    public async Task ACutInTheWalk_WalksAgain_WithoutListingTheMetadataFootersAgain()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        // The second snapshot read is the walk's second, so the first has
+        // been walked whole and committed when it is cut.
+        await CutShortAsync(store, credential, "snapshots/", cutAt: 2);
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsFalse(watched.Listed("blobs/meta/"), "the metadata footers were listed again");
+        Assert.IsTrue(watched.Listed("snapshots/"));
+        Assert.IsNull(watched.ResumedAfter("blobs/data/"));
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+    }
+
+    [TestMethod]
+    public async Task AResumedRebuild_ReportsMissingWhatOneNeverCutShortReports()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var data = await KeysAsync(store, "blobs/data/");
+        foreach (var lost in data.Where((_, index) => index % 3 == 0))
+        {
+            await store.DeleteAsync(ObjectKey.Parse(lost), DeleteConditions.None, CancellationToken.None);
+        }
+
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+        Assert.IsGreaterThan(0, whole.FindingsRecorded, "the scenario needs content reported missing");
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 4);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(store, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsFalse(resumed.TargetSatisfied);
+        Assert.AreEqual(whole.FindingsRecorded, resumed.FindingsRecorded);
+        SequenceAssert.AreEqual(wholeCatalogue.Findings(), catalogue.Findings());
+    }
+
+    [TestMethod]
+    public async Task AScanCheckpointsEveryFewFooters_AndResumesAfterTheLastCheckpoint()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var data = await KeysAsync(store, "blobs/data/");
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 7, footersPerCheckpoint: 4);
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        // Six were applied, and the fourth was the last checkpointed.
+        Assert.IsTrue(resumed.Resumed);
+        Assert.AreEqual(data[3], watched.ResumedAfter("blobs/data/"));
+        Assert.AreEqual(data.Count, resumed.DataBlobsScanned);
+    }
+
+    [TestMethod]
+    public void AScan_CheckpointsEverySixtyFourFooters_UnlessToldOtherwise_AndRefusesFewerThanOne()
+    {
+        using var credential = CreateCredential();
+        using var rebuilder = new ForensicRebuilder(CreateStore(), Repo, credential);
+        Assert.AreEqual(64, rebuilder.FootersPerCheckpoint);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new ForensicRebuilder(CreateStore(), Repo, credential) { FootersPerCheckpoint = 0 });
+    }
+
+    [TestMethod]
+    public async Task ARebuildForAnotherTarget_StartsOver()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        using var rebuilder = new ForensicRebuilder(watched, Repo, credential);
+        var targeted = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Snapshot(FirstSnapshot), CancellationToken.None);
+
+        Assert.IsFalse(targeted.Resumed);
+        Assert.IsTrue(watched.Listed("blobs/meta/"));
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        Assert.IsTrue(targeted.TargetSatisfied);
+    }
+
+    [TestMethod]
+    public async Task ARebuildThatFinished_LeavesNothingToResume_AndNothingBesideTheCatalogue()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        using var catalogue = Open("finished");
+
+        var first = await RebuildAsync(store, credential, catalogue);
+        var watched = new ResumeWatch(store);
+        var second = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsFalse(first.Resumed);
+        Assert.IsFalse(second.Resumed);
+        Assert.IsTrue(watched.Listed("blobs/meta/"));
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        SequenceAssert.AreEqual(
+            ["finished.db", "finished.db-shm", "finished.db-wal"],
+            Directory.EnumerateFiles(SpoolDirectory, "finished*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [TestMethod]
+    public async Task ACatalogueCreatedSinceTheCut_DoesNotResumeTheScanCutShortIntoTheOneBefore()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+        foreach (var file in new[] { "cut.db", "cut.db-wal", "cut.db-shm" })
+        {
+            File.Delete(Path.Combine(SpoolDirectory, file));
+        }
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var rebuilt = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsFalse(rebuilt.Resumed);
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        AssertSameRebuild(store, whole, wholeCatalogue, rebuilt, catalogue);
+    }
+
+    [TestMethod]
+    public async Task ACatalogueWrittenSinceTheCut_StartsTheScanOver()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+        using var catalogue = Open("cut");
+
+        // What a backup's publication, or a rebuild finishing, says of the
+        // catalogue it wrote.
+        catalogue.SetSource("live");
+        var watched = new ResumeWatch(store);
+        var rebuilt = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsFalse(rebuilt.Resumed);
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        Assert.IsTrue(rebuilt.TargetSatisfied);
+    }
+
+    private static void AssertSameRebuild(
+        LocalFileSystemObjectStore store, ForensicReport whole, CatalogueDb wholeCatalogue, ForensicReport resumed, CatalogueDb catalogue)
+    {
+        Assert.AreEqual(whole.MetadataBlobsScanned, resumed.MetadataBlobsScanned);
+        Assert.AreEqual(whole.DataBlobsScanned, resumed.DataBlobsScanned);
+        Assert.AreEqual(whole.RecordsIndexed, resumed.RecordsIndexed);
+        Assert.AreEqual(whole.TargetSatisfied, resumed.TargetSatisfied);
+        Assert.AreEqual(whole.FindingsRecorded, resumed.FindingsRecorded);
+
+        foreach (var objectId in EveryRecordAsync(store).GetAwaiter().GetResult())
+        {
+            Assert.AreEqual(
+                wholeCatalogue.ResolveLocation(objectId)?.BlobId,
+                catalogue.ResolveLocation(objectId)?.BlobId,
+                $"{objectId} is located differently");
+        }
+
+        foreach (var snapshot in new[] { FirstSnapshot, SecondSnapshot })
+        {
+            var expected = Listing(wholeCatalogue, snapshot);
+            Assert.IsNotEmpty(expected);
+            SequenceAssert.AreEqual(expected, Listing(catalogue, snapshot));
+        }
+    }
+
+    private static List<string> Listing(CatalogueDb catalogue, byte[] snapshot)
+    {
+        List<string> paths = [];
+        Queue<string> folders = new([string.Empty]);
+        while (folders.TryDequeue(out var folder))
+        {
+            foreach (var entry in catalogue.ListDirectory(snapshot, folder))
+            {
+                paths.Add(string.Create(CultureInfo.InvariantCulture, $"{entry.Path} {entry.ObjectId} {entry.LogicalLength}"));
+                if (entry.EntryKind == EntryKind.DirectoryPlaceholder)
+                {
+                    folders.Enqueue(entry.Path);
+                }
+            }
+        }
+
+        return paths;
+    }
+
+    private CatalogueDb Open(string name) => CatalogueDb.Open(Path.Combine(SpoolDirectory, name + ".db"), Repo);
+
+    private async Task<(ForensicReport Report, CatalogueDb Catalogue)> RebuildWholeAsync(
+        LocalFileSystemObjectStore store, RepositoryWriteCredential credential)
+    {
+        var catalogue = Open("whole");
+        return (await RebuildAsync(store, credential, catalogue), catalogue);
+    }
+
+    private static async Task<ForensicReport> RebuildAsync(IObjectStore store, RepositoryWriteCredential credential, CatalogueDb catalogue)
+    {
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1 };
+        return await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Rebuilds into the catalogue named "cut", reading one footer at a time,
+    /// and cuts the rebuild short as it opens the <paramref name="cutAt"/>th
+    /// object under <paramref name="prefix"/>.
+    /// </summary>
+    private async Task CutShortAsync(
+        LocalFileSystemObjectStore store, RepositoryWriteCredential credential, string prefix, int cutAt, int footersPerCheckpoint = 1)
+    {
+        var cutting = new ResumeWatch(store) { CutAt = (prefix, cutAt) };
+        using var catalogue = Open("cut");
+        using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = footersPerCheckpoint };
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+    }
+
+    private static async Task<List<string>> KeysAsync(LocalFileSystemObjectStore store, string prefix)
+    {
+        List<string> keys = [];
+        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse(prefix), ListOptions.Default, CancellationToken.None))
+        {
+            keys.Add(entry.Key.ToString());
+        }
+
+        return keys;
+    }
+
+    /// <summary>Every record every blob holds, read from the footers directly.</summary>
+    private static async Task<List<ObjectId>> EveryRecordAsync(LocalFileSystemObjectStore store)
+    {
+        using var keys = CreateKeys();
+        using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
+        var records = new List<ObjectId>();
+        foreach (var prefix in new[] { "blobs/meta/", "blobs/data/" })
+        {
+            await foreach (var entry in store.ListAsync(ObjectPrefix.Parse(prefix), ListOptions.Default, CancellationToken.None))
+            {
+                using var reader = await BlobReader.OpenAsync(
+                    store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
+                records.AddRange(reader.RecordTable.Select(record => record.ObjectId));
+            }
+        }
+
+        return records;
+    }
+
+    /// <summary>
+    /// Publishes two snapshots of three hundred files of a kibibyte each in
+    /// six folders, a third of the files changed in the second, into blobs
+    /// of 32 KiB, so that each plane is several blobs; then deletes every
+    /// index object.
+    /// </summary>
+    private async Task<(LocalFileSystemObjectStore Store, RepositoryWriteCredential Credential)> PublishWithoutTheIndexAsync()
+    {
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        var credential = CreateCredential();
+        var random = new Random(20261202);
+        var source = new FakeFileSystemSource();
+        for (var file = 0; file < 300; file++)
+        {
+            var bytes = new byte[1024];
+            random.NextBytes(bytes);
+            source.AddFile(string.Create(CultureInfo.InvariantCulture, $"d{file % 6}/f{file:D3}.bin"), bytes);
+        }
+
+        await PublishAsync(store, keys, credential, source, FirstSnapshot);
+        for (var file = 0; file < 300; file += 3)
+        {
+            var bytes = new byte[1024];
+            random.NextBytes(bytes);
+            source.AddFile(string.Create(CultureInfo.InvariantCulture, $"d{file % 6}/f{file:D3}.bin"), bytes);
+        }
+
+        await PublishAsync(store, keys, credential, source, SecondSnapshot);
+
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(StoreRoot, "index"), "*", SearchOption.AllDirectories).ToList())
+        {
+            File.Delete(file);
+        }
+
+        return (store, credential);
+    }
+
+    private async Task PublishAsync(
+        LocalFileSystemObjectStore store, RepositoryKeySet keys, RepositoryWriteCredential credential, FakeFileSystemSource source, byte[] snapshotId)
+    {
+        var orchestrator = new PublicationOrchestrator(
+            ManyBlobsPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
+            new WriterSequence(new FileSequenceStateStore(Path.Combine(SpoolDirectory, "sequence.txt"))),
+            SpoolDirectory,
+            FormatVersions.SealedDataPlane);
+        await orchestrator.PublishAsync(
+            new SnapshotJob
+            {
+                Source = source,
+                Roots = [new ScanRoot("/")],
+                DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+                BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+                SnapshotId = snapshotId,
+                NowUnixMilliseconds = 1_722_600_000_000,
+                DeclaredMaxDurationMs = 3_600_000,
+                ExpiryGeneration = 5,
+                ClientVersion = "forensic-resume-tests/1.0",
+            },
+            CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Passes everything through, and notes each prefix listed and the key it
+    /// was resumed after, and each object opened. Told to, it cuts a rebuild
+    /// short as it opens the nth object under a prefix.
+    /// </summary>
+    private sealed class ResumeWatch(IObjectStore inner) : IObjectStore
+    {
+        private readonly ConcurrentDictionary<string, string?> _listed = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, bool> _opened = new(StringComparer.Ordinal);
+
+        public (string Prefix, int Count)? CutAt { get; init; }
+
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        public bool Listed(string prefix) => _listed.ContainsKey(prefix);
+
+        public string? ResumedAfter(string prefix) => _listed.TryGetValue(prefix, out var after) ? after : null;
+
+        public int Opened(string prefix) => _opened.Keys.Count(key => key.StartsWith(prefix, StringComparison.Ordinal));
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
+        {
+            var name = key.ToString();
+            if (_opened.TryAdd(name, true)
+                && CutAt is { } cut
+                && name.StartsWith(cut.Prefix, StringComparison.Ordinal)
+                && Opened(cut.Prefix) == cut.Count)
+            {
+                throw new OperationCanceledException("cut short");
+            }
+
+            return inner.OpenReadAsync(key, range, cancellationToken);
+        }
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key, Func<CancellationToken, ValueTask<Stream>> openContent, PutConditions conditions, CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken)
+        {
+            _listed.TryAdd(prefix.Value, options.ResumeAfter);
+            return inner.ListAsync(prefix, options, cancellationToken);
+        }
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
+    }
+}
