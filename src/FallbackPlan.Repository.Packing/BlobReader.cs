@@ -547,7 +547,7 @@ public sealed class BlobReader : IDisposable
     public async ValueTask<SealedRecordReadResult> ReadSealedRecordAsync(
         RecordTableEntry entry, CancellationToken cancellationToken)
     {
-        var framed = await ReadFramedAsync(entry, cancellationToken).ConfigureAwait(false);
+        var framed = await ReadFramedAsync(entry, held: null, cancellationToken).ConfigureAwait(false);
         return framed.Bytes is { } bytes
             ? SealedRecordReadResult.Success(bytes[RecordHeader.Length..].ToArray())
             : SealedRecordReadResult.Failure(framed.Outcome, framed.Detail!);
@@ -561,10 +561,10 @@ public sealed class BlobReader : IDisposable
     /// record is.
     /// </summary>
     private async ValueTask<FramedRecord> ReadFramedAsync(
-        RecordTableEntry entry, CancellationToken cancellationToken)
+        RecordTableEntry entry, BlobRun? held, CancellationToken cancellationToken)
     {
         var framed = await ReadFramedAsync(
-            RecordSpan.From(entry), entry.LogicalLength, held: null, cancellationToken).ConfigureAwait(false);
+            RecordSpan.From(entry), entry.LogicalLength, held, cancellationToken).ConfigureAwait(false);
         if (framed.Header is not { } header)
         {
             return framed;
@@ -658,8 +658,26 @@ public sealed class BlobReader : IDisposable
     /// the 04 §6 sequence in order, step 7 included.
     /// </summary>
     public ValueTask<RecordReadResult> ReadRecordAsync(RecordTableEntry entry, CancellationToken cancellationToken) =>
+        ReadRecordAsync(entry, held: null, cancellationToken);
+
+    /// <summary>
+    /// The same read, served from a <see cref="BlobRun"/> the caller already
+    /// fetched when that run covers the record: a caller holding the footer
+    /// that reads several records lying together in one read (ADR-0210). A
+    /// run that does not cover it falls through to a read of its own.
+    /// </summary>
+    public ValueTask<RecordReadResult> ReadRecordAsync(
+        RecordTableEntry entry, BlobRun? held, CancellationToken cancellationToken) =>
         ReadRecordCoreAsync(
-            () => ReadFramedAsync(entry, cancellationToken), cancellationToken);
+            () => ReadFramedAsync(entry, held, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// The whole length of <paramref name="entry"/>'s record in this blob:
+    /// header, prefix, ciphertext and tag, which is what a read of it
+    /// fetches.
+    /// </summary>
+    public long RecordLength(RecordTableEntry entry) =>
+        RecordHeader.Length + _recordPrefixLength + (long)entry.StoredLength + RecordCipher.TagLength;
 
     /// <summary>
     /// Reads one record from a <see cref="RecordSpan"/> — a caller that knows

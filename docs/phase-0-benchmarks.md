@@ -739,6 +739,35 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > moved the estimate by under a minute. That is one more point, not a
 > curve, and scale M is twelve and a half times this pass's versions.
 
+> **2026-12, a folder's manifests read together.** The walk read each
+> file's manifest with a ranged read of its own. Timing its calls in
+> `rebuild-rate 4000 10 changing`, where it cost 175 µs a version, the
+> record read was 77 µs of that, the largest part. It now reads a manifest
+> in a run with those of the folder's next files that lie within a
+> mebibyte of it in the same blob
+> ([ADR-0210](adr/0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md)).
+> Two runs of each build, alternately:
+>
+> | Build | Elapsed | Walk | a version | records/s | Ranged reads |
+> |---|---:|---:|---:|---:|---:|
+> | Before | 9.72 s, 9.32 s | 7.26 s, 6.79 s | 181 µs, 170 µs | 8 298, 8 658 | 40 740 |
+> | After | 6.63 s, 6.30 s | 3.85 s, 3.74 s | 96 µs, 93 µs | 12 161, 12 807 | 1 370 |
+>
+> At 80 000 files, in one run with nothing else on the machine,
+> 1 612 530 records took 207.44 s where they took 280.06 s, 7 773
+> records/s, in 25 540 ranged reads:
+>
+> | Files | Metadata footers | a metadata record | Walk | a version | Data footers | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 32.37 s | 40 µs | 131.49 s | 164 µs | 43.58 s | 54 µs |
+>
+> The walk's cost a version fell by half at 4 000 files and by a third at
+> 80 000. What is left of it grows with the repository, from 93 to 96 µs
+> at 4 000 files to 164 at 80 000. Scale M at the
+> 80 000-file costs is 1.3 hours where it was 1.6: ten million versions
+> walked at 164 µs and their metadata records at 40 µs, and fifty million
+> data records at 54 µs.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

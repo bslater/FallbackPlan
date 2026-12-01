@@ -275,6 +275,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0207](adr/0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md) | A forensic rebuild keeps what its scan found and what its walk still needs beside the catalogue, its own and not the catalogue's, in a file of its own since Amendment 3, and each data footer strikes only its own records |
 | [0208](adr/0208-a-catalogue-holds-each-finding-once.md) | A catalogue holds each damage finding once, by a fingerprint of its kind, object, blob and detail, so a lookup or a rebuild that meets it again adds nothing a set's status counts |
 | [0209](adr/0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md) | A forensic rebuild keeps its scan's state in a file beside the catalogue, bound to it and its target, checkpoints every 64 footers once the catalogue has flushed, and resumes from its last checkpoint; since Amendment 1 a walk cut short resumes at the folders it had not committed |
+| [0210](adr/0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md) | A forensic walk reads a file's manifest in a run with those of its folder's next files that lie within a mebibyte of it in the same blob, holds one run, and checks a record from a run as one read alone |
 
 Template: [0000](adr/0000-template.md)
 

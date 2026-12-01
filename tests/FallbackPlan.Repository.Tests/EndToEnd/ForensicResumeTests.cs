@@ -47,6 +47,12 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// one whose scan file will not read; a rebuild that finishes leaves nothing
 /// to resume.
 /// </para>
+/// <para>
+/// The suite cuts a walk at one of its reads and garbles a record at the
+/// read of it, so the walk here reads each record alone. A run reads a
+/// folder's manifests together (ADR-0210), and a cut or a garbled record
+/// placed by reads would then be no finer than a folder.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class ForensicResumeTests : ArchiveTestHarness
@@ -142,7 +148,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         var cutting = new ResumeWatch(store) { CutInWalkAt = 80 };
         using (var cut = Open("cut"))
         {
-            using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ScanWritesPerCommit = 1 };
+            using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ScanWritesPerCommit = 1, ManifestRunBytes = 0 };
             await Assert.ThrowsAsync<OperationCanceledException>(() =>
                 rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
         }
@@ -180,7 +186,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
             var cutting = new ResumeWatch(store) { CutInWalkAt = cutAt };
             using (var cut = Open(name))
             {
-                using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1 };
+                using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ManifestRunBytes = 0 };
                 await Assert.ThrowsAsync<OperationCanceledException>(() =>
                     rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
             }
@@ -222,6 +228,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
                 {
                     FootersInFlight = 1,
                     FootersPerCheckpoint = 1,
+                    ManifestRunBytes = 0,
                 };
                 await Assert.ThrowsAsync<OperationCanceledException>(() =>
                     rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
@@ -281,7 +288,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         };
         using (var running = Open("running"))
         {
-            using var rebuilder = new ForensicRebuilder(killing, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ScanWritesPerCommit = 1 };
+            using var rebuilder = new ForensicRebuilder(killing, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ScanWritesPerCommit = 1, ManifestRunBytes = 0 };
             await rebuilder.RebuildAsync(running, new ForensicTarget.Everything(), CancellationToken.None);
         }
 
@@ -362,7 +369,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
         var watched = new ResumeWatch(store);
         using var catalogue = Open("cut");
-        using var rebuilder = new ForensicRebuilder(watched, Repo, credential);
+        using var rebuilder = new ForensicRebuilder(watched, Repo, credential) { ManifestRunBytes = 0 };
         var targeted = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Snapshot(FirstSnapshot), CancellationToken.None);
 
         Assert.IsFalse(targeted.Resumed);
@@ -535,7 +542,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
 
     private static async Task<ForensicReport> RebuildAsync(IObjectStore store, RepositoryWriteCredential credential, CatalogueDb catalogue)
     {
-        using var rebuilder = new ForensicRebuilder(store, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1 };
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = 1, ManifestRunBytes = 0 };
         return await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
     }
 
@@ -549,7 +556,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     {
         var cutting = new ResumeWatch(store) { CutAt = (prefix, cutAt) };
         using var catalogue = Open(name);
-        using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = footersPerCheckpoint };
+        using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = footersPerCheckpoint, ManifestRunBytes = 0 };
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
     }
