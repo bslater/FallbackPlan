@@ -1,4 +1,5 @@
 using FallbackPlan.Domain;
+using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Catalogue.Forensic;
 using FallbackPlan.Repository.Crypto;
@@ -10,10 +11,11 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 
 /// <summary>
 /// A forensic rebuild into a catalogue that already holds locations takes as
-/// located only what its own scan read (FR-MAN-009). The catalogue a rebuild
-/// is run into is the one the index or an earlier scan left, and a location
-/// it holds may name a blob the store has since lost, which is the damage a
-/// forensic rebuild is run to find.
+/// located only what its own scan read, and needs only what its own walk
+/// named (FR-MAN-009). The catalogue a rebuild is run into is the one the
+/// index or an earlier scan left, and a location it holds may name a blob
+/// the store has since lost, which is the damage a forensic rebuild is run
+/// to find.
 /// </summary>
 [TestClass]
 public sealed class ForensicHeldCatalogueTests : ArchiveTestHarness
@@ -47,6 +49,20 @@ public sealed class ForensicHeldCatalogueTests : ArchiveTestHarness
 
         Assert.IsTrue(report.TargetFound);
         Assert.Contains(finding => finding.Kind == DamageKind.MissingBlob, report.Findings);
+    }
+
+    [TestMethod]
+    public async Task ARebuildAfterOneThatNeededWhatItNeverFound_DoesNotNeedItToo()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync("inherited");
+        using var _credential = credential;
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "inherited.db"), Repo);
+        var nowhere = ObjectId.FromBytes([.. Enumerable.Repeat((byte)0xEE, ObjectId.Size)]);
+        await RebuildAsync(store, credential, catalogue, new ForensicTarget.Objects(new HashSet<ObjectId> { nowhere }), satisfied: false);
+
+        var report = await RebuildAsync(store, credential, catalogue, new ForensicTarget.Everything(), satisfied: true);
+
+        Assert.DoesNotContain(finding => finding.Kind == DamageKind.MissingBlob, report.Findings);
     }
 
     private static async Task<ForensicReport> RebuildAsync(
