@@ -654,6 +654,22 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > file, so its rebuild walks at least ten snapshots, and this is nearer
 > its shape than the single snapshot above.
 
+> **2026-12, memory.** A rebuild held two collections in memory for the
+> whole scan: a map from every object any footer named to the blob
+> holding it, and a set of everything its walk needed. Measured on the
+> rebuilder's own identifier types, the map costs 72 bytes an entry, so
+> at scale M's sixty million objects it alone is over four gigabytes
+> (NFR-PERF-001). Each data footer also struck the set by walking the
+> whole map, which over ten million entries, the metadata plane at scale
+> M, took about 340 ms a footer. Both now wait in temporary tables beside
+> the catalogue, and each data footer strikes only its own records
+> ([ADR-0207](adr/0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md)).
+> `Repository.Tests/ForensicRebuildMemoryTests` reads 9 to 19 bytes a
+> file more live at five times the files, where it read 330 to 342. The
+> tables cost a little time: `rebuild-rate 4000` takes 1.67 to 1.72 s
+> where it took 1.52 to 1.66, and `rebuild-rate 4000 10` 3.80 to 3.81 s
+> where it took 3.59 to 3.74.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
@@ -698,6 +714,18 @@ Three things this does not say:
   ([06 §10](../specifications/repository-format/06-manifests.md#10-placement-hint))
   would, and would make the worst case the average or better. It is not
   built, and on these figures the target does not wait on it.
+
+> **2026-12, corrected.** A fourth, which this should have said: until
+> [ADR-0207](adr/0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md), each
+> data footer the scan applied also walked every object found so far to
+> strike them from what it needed. The benchmark's metadata plane is
+> small, so here that cost nothing. At scale M the metadata plane alone is
+> about ten million records, a walk over them took about 340 ms (§6), and
+> a scan reading 12 000 data footers spent over an hour on it. So the
+> figures above were not met at scale M by the rebuilder they were
+> measured on. Each footer now strikes only its own records, about 128 at
+> scale M, so its cost no longer grows with the repository and the
+> scaling holds as stated. The target is met from that change on.
 
 ---
 

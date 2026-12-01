@@ -137,9 +137,14 @@ public sealed class ForensicRebuilder : IDisposable
         ThrowHelper.ThrowIfNull(scope);
 
         var findings = new List<DamageFinding>();
-        var indexed = new Dictionary<ObjectId, BlobId>();
         var recordsIndexed = 0;
-        target.ForgetWalkedTrees();
+
+        // Where each metadata record is, and what the walk needs and the scan
+        // has not yet found, are this rebuild's own: the catalogue it runs
+        // into may locate objects in blobs the store has since lost. They are
+        // kept beside the catalogue rather than in memory, because at scale M
+        // they are tens of millions of objects (NFR-PERF-001).
+        target.ForgetForensicScan();
 
         // Phase 1: metadata blobs — the bounded class carrying the whole
         // graph. Always scanned in full; it is small by construction.
@@ -147,25 +152,33 @@ public sealed class ForensicRebuilder : IDisposable
         await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/meta/"), cancellationToken).ConfigureAwait(false))
         {
             metadataBlobs++;
-            recordsIndexed += Apply(target, footer, indexed, findings);
+            recordsIndexed += Apply(target, footer, findings, (blobId, records) => target.NoteFound(blobId, records.Select(record => record.ObjectId)));
         }
 
         // Resolve the target's needed object identifiers from the graph.
-        var (needed, found) = await ResolveTargetAsync(target, scope, indexed, findings, cancellationToken).ConfigureAwait(false);
-        needed.ExceptWith(indexed.Keys);
+        var found = await ResolveTargetAsync(target, scope, findings, cancellationToken).ConfigureAwait(false);
+        var needed = target.StrikeFound();
 
         // Phase 2: data blobs — ordered scanning that stops the moment the
         // target's dependency set is located (07 §10's targeting rule;
         // restore becomes possible without waiting for the full repository).
+        // Each footer strikes only its own records from what is needed, so
+        // what a footer costs does not grow with what the scan has found.
         var dataBlobs = 0;
-        if (scope is ForensicTarget.Everything || needed.Count > 0)
+        if (scope is ForensicTarget.Everything || needed > 0)
         {
             await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), cancellationToken).ConfigureAwait(false))
             {
                 dataBlobs++;
-                recordsIndexed += Apply(target, footer, indexed, findings);
-                needed.ExceptWith(indexed.Keys);
-                if (scope is not ForensicTarget.Everything && needed.Count == 0)
+                recordsIndexed += Apply(target, footer, findings, (_, records) =>
+                {
+                    if (needed > 0)
+                    {
+                        needed -= target.StrikeNeeded(records.Select(record => record.ObjectId));
+                    }
+                });
+
+                if (scope is not ForensicTarget.Everything && needed == 0)
                 {
                     break;
                 }
@@ -175,7 +188,7 @@ public sealed class ForensicRebuilder : IDisposable
         // Anything still needed after the scan is genuinely missing (01 §5:
         // a missing referenced object is a damage finding, never an inferred
         // invalid reference).
-        foreach (var missing in needed)
+        foreach (var missing in target.EachNeeded())
         {
             var finding = new DamageFinding(
                 DamageKind.MissingBlob,
@@ -186,7 +199,7 @@ public sealed class ForensicRebuilder : IDisposable
 
         target.SetSource("forensic-rebuild");
 
-        return new ForensicReport(metadataBlobs, dataBlobs, recordsIndexed, found && needed.Count == 0, findings)
+        return new ForensicReport(metadataBlobs, dataBlobs, recordsIndexed, found && needed == 0, findings)
         {
             TargetFound = found,
         };
@@ -252,12 +265,15 @@ public sealed class ForensicRebuilder : IDisposable
         }
     }
 
-    /// <summary>Records one blob's footer into <paramref name="target"/>, answering how many records it holds.</summary>
+    /// <summary>
+    /// Records one blob's footer into <paramref name="target"/>, hands its
+    /// records to <paramref name="found"/>, and answers how many it holds.
+    /// </summary>
     private int Apply(
         Catalogue target,
         OpenedFooter footer,
-        Dictionary<ObjectId, BlobId> indexed,
-        List<DamageFinding> findings)
+        List<DamageFinding> findings,
+        Action<BlobId, IReadOnlyList<RecordTableEntry>> found)
     {
         var (entry, reader, damage) = footer;
         if (reader is null)
@@ -313,37 +329,32 @@ public sealed class ForensicRebuilder : IDisposable
                     ],
                 });
 
-            foreach (var record in reader.RecordTable)
-            {
-                indexed.TryAdd(record.ObjectId, reader.Envelope.BlobId);
-            }
-
+            found(reader.Envelope.BlobId, reader.RecordTable);
             return reader.RecordTable.Count;
         }
     }
 
     /// <summary>
     /// Resolves the object identifiers the target needs, walking snapshots →
-    /// trees → file versions → segments through the already-indexed metadata
-    /// records.
+    /// trees → file versions → segments through the metadata records the scan
+    /// found.
     /// </summary>
     /// <returns>
-    /// The identifiers, and whether the repository holds the snapshot and the
-    /// path the target names.
+    /// Whether the repository holds the snapshot and the path the target
+    /// names. The identifiers are noted in <paramref name="catalogue"/>.
     /// </returns>
-    private async ValueTask<(HashSet<ObjectId> Needed, bool Found)> ResolveTargetAsync(
+    private async ValueTask<bool> ResolveTargetAsync(
         Catalogue catalogue,
         ForensicTarget scope,
-        Dictionary<ObjectId, BlobId> indexed,
         List<DamageFinding> findings,
         CancellationToken cancellationToken)
     {
         if (scope is ForensicTarget.Objects objects)
         {
-            return ([.. objects.Ids], true);
+            catalogue.NoteNeeded(objects.Ids);
+            return true;
         }
 
-        var needed = new HashSet<ObjectId>();
         ReadOnlyMemory<byte>? wanted = null;
         PathTarget? confined = null;
         if (scope is ForensicTarget.Snapshot snapshot)
@@ -447,7 +458,7 @@ public sealed class ForensicRebuilder : IDisposable
             }
 
             // Walk root tree → subdirectories → file versions → segments
-            // through the indexed metadata records, projecting the paths.
+            // through the metadata records the scan found, projecting the paths.
             // Its folders and the access time each states go in after the
             // row that reaches them (ADR-0151, ADR-0153).
             List<(ObjectId TreeId, IEnumerable<CatalogueFolderEntry> Entries)> folders = [];
@@ -460,7 +471,7 @@ public sealed class ForensicRebuilder : IDisposable
             {
                 await WalkTreeAsync(
                     folders, times, decoded.Manifest.RootTree, prefix: string.Empty,
-                    indexed, needed, findings, catalogue, continuations, chain: null, confined, cancellationToken)
+                    findings, catalogue, continuations, chain: null, confined, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -470,7 +481,7 @@ public sealed class ForensicRebuilder : IDisposable
             catalogue.RecordTreeContinuations(continuations);
         }
 
-        return (needed, wanted is null || (matched && (confined is null || confined.Reached)));
+        return wanted is null || (matched && (confined is null || confined.Reached));
     }
 
     /// <summary>
@@ -510,8 +521,6 @@ public sealed class ForensicRebuilder : IDisposable
         List<(ObjectId TreeId, ulong AccessedAt)> times,
         ObjectId treeId,
         string prefix,
-        Dictionary<ObjectId, BlobId> indexed,
-        HashSet<ObjectId> needed,
         List<DamageFinding> findings,
         Catalogue catalogue,
         List<(ObjectId Head, ObjectId Continuation)> continuations,
@@ -534,7 +543,7 @@ public sealed class ForensicRebuilder : IDisposable
             return;
         }
 
-        var plaintext = await ReadMetadataRecordAsync(treeId, indexed, cancellationToken).ConfigureAwait(false);
+        var plaintext = await ReadMetadataRecordAsync(treeId, catalogue, cancellationToken).ConfigureAwait(false);
         if (plaintext is null)
         {
             var finding = new DamageFinding(
@@ -578,12 +587,12 @@ public sealed class ForensicRebuilder : IDisposable
             // (ADR-0026 §Decision 6) — the walk descends it.
             if (directory)
             {
-                await WalkTreeAsync(folders, times, entry.ObjectId, path, indexed, needed, findings, catalogue, continuations, chain: null, target, cancellationToken)
+                await WalkTreeAsync(folders, times, entry.ObjectId, path, findings, catalogue, continuations, chain: null, target, cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
 
-            var manifestBytes = await ReadMetadataRecordAsync(entry.ObjectId, indexed, cancellationToken).ConfigureAwait(false);
+            var manifestBytes = await ReadMetadataRecordAsync(entry.ObjectId, catalogue, cancellationToken).ConfigureAwait(false);
             if (manifestBytes is null)
             {
                 var finding = new DamageFinding(
@@ -602,17 +611,10 @@ public sealed class ForensicRebuilder : IDisposable
                 metadataDigest: FileVersionManifestCodec.MetadataDigest(manifest.Metadata, MetadataRules.FileFlagsOf(manifest.CaptureDiagnostics)));
             catalogue.RecordVersionContents(entry.ObjectId, manifest.ContentObjects());
 
-            foreach (var reference in manifest.SegmentReferences)
-            {
-                needed.Add(reference.ObjectId);
-            }
+            catalogue.NoteNeeded(manifest.SegmentReferences.Select(reference => reference.ObjectId)
+                .Concat(manifest.Metadata.AlternateStreams.Select(stream => stream.ObjectId)));
 
-            foreach (var stream in manifest.Metadata.AlternateStreams)
-            {
-                needed.Add(stream.ObjectId);
-            }
-
-            await WalkRunsAsync(entry.ObjectId, manifest, indexed, needed, findings, catalogue, cancellationToken)
+            await WalkRunsAsync(entry.ObjectId, manifest, findings, catalogue, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -621,7 +623,7 @@ public sealed class ForensicRebuilder : IDisposable
             // Named before it is read, so a continuation that will not read is
             // still traced to the snapshots holding its head (ADR-0204).
             continuations.Add((head, continuation));
-            await WalkTreeAsync(folders, times, continuation, prefix, indexed, needed, findings, catalogue, continuations, (head, own), target, cancellationToken)
+            await WalkTreeAsync(folders, times, continuation, prefix, findings, catalogue, continuations, (head, own), target, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -635,8 +637,6 @@ public sealed class ForensicRebuilder : IDisposable
     private async ValueTask WalkRunsAsync(
         ObjectId versionId,
         FileVersionManifest manifest,
-        Dictionary<ObjectId, BlobId> indexed,
-        HashSet<ObjectId> needed,
         List<DamageFinding> findings,
         Catalogue catalogue,
         CancellationToken cancellationToken)
@@ -644,13 +644,10 @@ public sealed class ForensicRebuilder : IDisposable
         try
         {
             await foreach (var run in ReferenceRunReader.ReadAsync(
-                manifest, (runId, token) => ReadRunAsync(runId, indexed, token), cancellationToken).ConfigureAwait(false))
+                manifest, (runId, token) => ReadRunAsync(runId, catalogue, token), cancellationToken).ConfigureAwait(false))
             {
                 catalogue.RecordVersionContents(versionId, run.SegmentReferences.Select(reference => reference.ObjectId));
-                foreach (var reference in run.SegmentReferences)
-                {
-                    needed.Add(reference.ObjectId);
-                }
+                catalogue.NoteNeeded(run.SegmentReferences.Select(reference => reference.ObjectId));
             }
         }
         catch (ReferenceRunMissingException lost)
@@ -668,17 +665,17 @@ public sealed class ForensicRebuilder : IDisposable
     }
 
     private async ValueTask<ReadOnlyMemory<byte>?> ReadRunAsync(
-        ObjectId runId, Dictionary<ObjectId, BlobId> indexed, CancellationToken cancellationToken) =>
-        await ReadMetadataRecordAsync(runId, indexed, cancellationToken).ConfigureAwait(false) is { } plaintext
+        ObjectId runId, Catalogue catalogue, CancellationToken cancellationToken) =>
+        await ReadMetadataRecordAsync(runId, catalogue, cancellationToken).ConfigureAwait(false) is { } plaintext
             ? new ReadOnlyMemory<byte>(plaintext)
             : default(ReadOnlyMemory<byte>?);
 
     private async ValueTask<byte[]?> ReadMetadataRecordAsync(
         ObjectId objectId,
-        Dictionary<ObjectId, BlobId> indexed,
+        Catalogue catalogue,
         CancellationToken cancellationToken)
     {
-        if (!indexed.TryGetValue(objectId, out var blobId))
+        if (catalogue.FoundIn(objectId) is not { } blobId)
         {
             return null;
         }

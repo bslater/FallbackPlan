@@ -362,6 +362,12 @@ For this to be practical:
   > once (`ForensicRebuilder.FootersInFlight`). Resumable and locally
   > checkpointed are not: a scan cut short starts again from the first
   > blob.
+  >
+  > **2026-12.** Bounded now holds of what the scan remembers too. What
+  > it has found and what its walk still needs are kept in temporary
+  > tables beside the catalogue, the scan's own and not the catalogue's,
+  > and each data footer strikes only its own records from what is needed
+  > ([ADR-0207](../adr/0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md)).
 - restore of a selected snapshot must become possible as soon as *its* dependency graph is known, without waiting for the full repository (FR-MAN-010);
 - scanning must accept a **target** — a snapshot, a path, or a set of object identifiers — and order blobs so the target's segments are located first. Without this, recovering one document from a damaged repository costs a whole-repository scan, which is the regression PT-10 identifies;
 
