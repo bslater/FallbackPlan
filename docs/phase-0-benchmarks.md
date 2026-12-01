@@ -720,6 +720,24 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > the walk, so the 0.85 to 2.55 hours above narrow: scale M at the
 > 40 000-file costs is 1.6 hours. The data footers' cost a record rose
 > the most with the repository, and scale M has fifty million.
+>
+> **2026-12, twice the files.** The same pass at 80 000 files, with a
+> rebuild's state in a file of its own beside the catalogue
+> ([ADR-0209](adr/0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)),
+> 1 612 530 records in 280.06 s, 5 758 records/s:
+>
+> | Files | Metadata footers | a metadata record | Walk | a version | Data footers | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|
+> | 40 000 | 14.20 s | 35 µs | 96.87 s | 242 µs | 23.15 s | 58 µs |
+> | 80 000 | 31.22 s | 38 µs | 203.29 s | 254 µs | 45.54 s | 57 µs |
+>
+> The data footers' cost a record, which had risen fastest, held: 57 µs
+> where it was 58. The walk's rose 5 %, and a metadata record's 10 %.
+> Scale M at the 80 000-file costs is 1.6 hours, as it was at 40 000:
+> ten million versions walked at 254 µs and their metadata records at
+> 38 µs, and fifty million data records at 57 µs. Twice the repository
+> moved the estimate by under a minute. That is one more point, not a
+> curve, and scale M is twelve and a half times this pass's versions.
 
 ---
 
