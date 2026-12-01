@@ -709,6 +709,42 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
+    /// Adds <paramref name="entries"/>, one piece of a folder's chain, to the
+    /// folder whose head tree is <paramref name="treeId"/>, keeping any it
+    /// holds. Unlike <see cref="RecordFolders"/>, it adds to a folder held
+    /// already, which is what a forensic walk recording a folder a piece at a
+    /// time needs when it resumes one a walk cut short recorded in part
+    /// (ADR-0207 Amendment 4).
+    /// </summary>
+    internal void RecordFolderPiece(ObjectId treeId, IEnumerable<CatalogueFolderEntry> entries)
+    {
+        ThrowHelper.ThrowIfNull(entries);
+        _lastFolder = null;
+
+        using var own = _batch is null ? _connection.BeginTransaction() : null;
+        using var insert = _connection.CreateCommand();
+        insert.Transaction = own ?? _batch;
+        insert.CommandText = """
+            INSERT OR IGNORE INTO folder_entries (tree_id, name, entry_kind, object_id)
+            VALUES ($tree, $name, $kind, $object);
+            """;
+        insert.Parameters.AddWithValue("$tree", treeId.ToArray());
+        var name = insert.Parameters.Add("$name", SqliteType.Text);
+        var kind = insert.Parameters.Add("$kind", SqliteType.Integer);
+        var named = insert.Parameters.Add("$object", SqliteType.Blob);
+        foreach (var entry in entries)
+        {
+            ThrowHelper.ThrowIfNullOrEmpty(entry.Name);
+            name.Value = entry.Name;
+            kind.Value = (int)entry.Kind;
+            named.Value = entry.ObjectId.ToArray();
+            insert.ExecuteNonQuery();
+        }
+
+        own?.Commit();
+    }
+
+    /// <summary>
     /// Binds the snapshot and the folder path a <see cref="FolderAt"/> walk
     /// follows. The root is the empty string.
     /// </summary>

@@ -691,22 +691,21 @@ public sealed class ForensicRebuilder : IDisposable
         }
 
         // A sharded folder's entries span its chain, and all are its head's.
-        // The folder is recorded whole, and before anything beneath it, so
-        // each folder the catalogue holds is reached from the snapshot's row
-        // through folders it already holds, and the walk holds no more of a
-        // snapshot than the folders on its way down.
-        List<TreeManifest> chain = [];
-        List<ObjectId> continuations = [];
-        List<(ObjectId TreeId, ulong AccessedAt)> times = [];
+        // Each piece is recorded, and what it names walked, before the next
+        // is read, so the walk holds a piece for each folder on its way down
+        // and not a folder's whole chain (ADR-0207 Amendment 4). Each is
+        // recorded before anything beneath it, so each folder the catalogue
+        // holds is reached from the snapshot's row through folders it holds.
         ObjectId? next = treeId;
+        var head = true;
         while (next is { } current)
         {
-            if (chain.Count > 0)
+            if (!head)
             {
                 // Named before it is read, so a continuation that will not
                 // read is still traced to the snapshots holding its head
                 // (ADR-0204).
-                continuations.Add(current);
+                catalogue.RecordTreeContinuations([(treeId, current)]);
             }
 
             var plaintext = await ReadMetadataRecordAsync(current, scan, cancellationToken).ConfigureAwait(false);
@@ -719,35 +718,43 @@ public sealed class ForensicRebuilder : IDisposable
                 break;
             }
 
-            var tree = TreeManifestCodec.Decode(plaintext);
-            if (tree.Metadata?.AccessedAt is { } accessedAt)
+            var piece = TreeManifestCodec.Decode(plaintext);
+            if (piece.Metadata?.AccessedAt is { } accessedAt)
             {
-                times.Add((current, accessedAt));
+                catalogue.RecordDirectoryAccessTimes([(current, accessedAt)]);
             }
 
-            chain.Add(tree);
-            next = tree.Continuation;
+            catalogue.RecordFolderPiece(treeId, piece.Entries.Select(entry =>
+                new CatalogueFolderEntry(System.Text.Encoding.UTF8.GetString(entry.Name.Span), entry.EntryKind, entry.ObjectId)));
+            head = false;
+            next = piece.Continuation;
+            await WalkEntriesAsync(piece, prefix, findings, catalogue, scan, target, cancellationToken).ConfigureAwait(false);
         }
 
-        if (chain.Count == 0)
-        {
-            Walked();
-            return;
-        }
+        Walked();
+    }
 
-        catalogue.RecordFolders([(treeId, chain.SelectMany(tree => tree.Entries).Select(entry =>
-            new CatalogueFolderEntry(System.Text.Encoding.UTF8.GetString(entry.Name.Span), entry.EntryKind, entry.ObjectId)))]);
-        catalogue.RecordDirectoryAccessTimes(times);
-        catalogue.RecordTreeContinuations(continuations.Select(continuation => (treeId, continuation)));
-
-        foreach (var entry in chain.SelectMany(tree => tree.Entries))
+    /// <summary>
+    /// Walks what one piece of a folder's chain names: descends into each
+    /// subfolder and records each file version.
+    /// </summary>
+    private async ValueTask WalkEntriesAsync(
+        TreeManifest piece,
+        string prefix,
+        HeldFindings findings,
+        Catalogue catalogue,
+        ForensicScan scan,
+        PathTarget? target,
+        CancellationToken cancellationToken)
+    {
+        foreach (var entry in piece.Entries)
         {
             var name = System.Text.Encoding.UTF8.GetString(entry.Name.Span);
             var path = prefix.Length == 0 ? name : prefix + "/" + name;
 
-            // Confined to a path, the walk records this folder whole, since a
-            // catalogue keeps a folder's entries once, and reads only what is
-            // on the way to the path or beneath it.
+            // Confined to a path, the walk records this folder whole, a piece
+            // at a time, and reads only what is on the way to the path or
+            // beneath it.
             target?.Note(path);
             var directory = entry.EntryKind == EntryKind.DirectoryPlaceholder;
             if (target is not null && !target.Holds(path) && !(directory && target.Leads(path)))
@@ -789,8 +796,6 @@ public sealed class ForensicRebuilder : IDisposable
             await WalkRunsAsync(entry.ObjectId, manifest, findings, catalogue, scan, cancellationToken)
                 .ConfigureAwait(false);
         }
-
-        Walked();
     }
 
     /// <summary>

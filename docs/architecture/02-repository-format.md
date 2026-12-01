@@ -380,7 +380,10 @@ For this to be practical:
   > and each data footer strikes only its own records from what is needed
   > ([ADR-0207](../adr/0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md)).
   > Its walk records each folder as it reaches it, before anything beneath
-  > it, so it holds the folders on its way down and not a snapshot's.
+  > it, so it holds the folders on its way down and not a snapshot's, and
+  > of each folder one piece of its chain at a time
+  > ([ADR-0207](../adr/0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md)
+  > Amendment 4).
 - restore of a selected snapshot must become possible as soon as *its* dependency graph is known, without waiting for the full repository (FR-MAN-010);
 - scanning must accept a **target** — a snapshot, a path, or a set of object identifiers — and order blobs so the target's segments are located first. Without this, recovering one document from a damaged repository costs a whole-repository scan, which is the regression PT-10 identifies;
 

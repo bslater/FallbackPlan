@@ -15,6 +15,7 @@
   - `Cli.Tests/CommandTests` — a forensic rebuild that meets more findings than it shows says how many it met (Amendment 2)
   - `Repository.Tests/ForensicWalkOrderTests` — each folder committed while the walk goes on is reached from its snapshot (Amendment 1)
   - `Repository.Tests/ForensicBrokenChainTests` — a folder whose chain breaks keeps the entries that read (Amendment 1)
+  - `Repository.Tests/ForensicWideFolderTests` — a wide folder's chain is walked a piece at a time, and a walk cut between its pieces resumes with the whole folder (Amendment 4)
 
 ---
 
@@ -78,6 +79,10 @@ Forgetting a snapshot lets go of every folder no recorded snapshot reaches ([ADR
 
 What the walk holds is the folders on its way down, each a chain's worth of entries: the depth of the tree times its widest folder, not its files. The test now reads 3 to 11 bytes a file more at five times the files, where it read 117 to 131.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--a-walk-holds-one-piece-of-a-folders-chain-at-a-time)).**
+> The walk now holds a piece of each folder's chain, not the chain: it
+> records and walks each piece before it reads the next.
+
 ## Amendment 2 (2026-12) — a rebuild holds the first thousand findings and counts the rest
 
 A rebuild recorded each finding in the catalogue as it met it, and also kept every one in the list its report returns, which `rebuild-index --forensic` printed a line at a time. A repository that has lost its data blobs at scale M has some fifty million segments missing, each a finding: gigabytes held by the rebuild and as many lines printed, when the rebuild most needs to finish and say what happened.
@@ -92,6 +97,18 @@ The three tables were temporary tables on the catalogue's connection, which go w
 
 What §1 decided still holds. The tables are the rebuild's own and not the catalogue's, they cost no memory that grows with the repository, and found still means found by this rebuild's scan, now one that may span runs. Clearing them as each rebuild starts becomes clearing them as each rebuild that does not resume starts: a rebuild for another target, or into a catalogue that does not name the scan, deletes the file first.
 
+## Amendment 4 (2026-12) — a walk holds one piece of a folder's chain at a time
+
+Amendment 1 left the walk holding a chain's worth of entries for each folder on its way down. A folder too wide for one tree manifest is a chain of them, each up to 15 MiB (06 §9), so a folder of a million entries is about ten pieces. The walk read all of them before it recorded or walked any, and held them all, decoded.
+
+The walk now records one piece's entries, then walks what that piece names, descending into each subfolder in its turn, and only then reads the next piece. It holds a piece for each folder on its way down, so what it holds is bounded by the format's piece and the depth of the tree, not by the widest folder. The entries are read in the order they were. A continuation is still named before it is read, now as it is reached, and a piece's access time is recorded with its entries.
+
+Each piece is recorded before anything it names, so Amendment 1's order holds piece by piece: each folder the catalogue holds at any of the walk's commits is reached from the snapshot's row through entries it already holds.
+
+A folder recorded a piece at a time is one a walk cut short may have recorded in part. `Catalogue.RecordFolders` records none of a folder the catalogue already holds, which is right for a writer that records a folder whole. So a walk resuming a folder through it would keep only the part a walk cut short had committed. The walk adds each piece's entries to what is held instead (`Catalogue.RecordFolderPiece`), and the entries a folder already holds are kept as they are.
+
+`Repository.Tests/ForensicWideFolderTests` holds it. A folder of 250 files is written as a chain of hundred-byte pieces. Read whole first, two tree manifests were read after the walk's first file. Read a piece at a time, more than two hundred are. A walk cut halfway through the folder resumes with every one of its entries, once.
+
 ## Status history
 
 | Date | Status | Note |
@@ -100,3 +117,4 @@ What §1 decided still holds. The tables are the rebuild's own and not the catal
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it): the walk records each folder as it reaches it, before anything beneath it, so it holds the folders on its way down and not a snapshot's. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicWalkOrderTests` and `Repository.Tests/ForensicBrokenChainTests`. |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-rebuild-holds-the-first-thousand-findings-and-counts-the-rest): a rebuild's report holds the first thousand findings and counts the rest, and the catalogue records every one; the command says how many it showed of how many. Held by `Repository.Tests/ForensicMissingTests` and `Cli.Tests/CommandTests`. |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--the-tables-are-kept-in-a-file-of-their-own): the tables move from temporary tables on the catalogue's connection to a file of the scan's own beside the catalogue, with a row of how far the rebuild has got, so that a rebuild cut short resumes ([ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicResumeTests`. |
+| 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-walk-holds-one-piece-of-a-folders-chain-at-a-time): the walk records and walks each piece of a folder's chain before it reads the next, so it holds a piece for each folder on its way down rather than the chain, and a folder recorded in part by a walk cut short is finished by the one that resumes it. Set in `Repository.Catalogue/Forensic/ForensicRebuilder` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicWideFolderTests`. |
