@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
@@ -85,6 +86,26 @@ public sealed class ForensicRebuilder : IDisposable
     private BlobReader? _cachedReader;
     private Dictionary<ObjectId, RecordTableEntry>? _cachedTable;
 
+    private readonly int _footersInFlight = 8;
+
+    /// <summary>
+    /// How many blobs' footers the scan reads at once (architecture 02 §8.2:
+    /// parallel and bounded). Each is a round trip or more to the store, and
+    /// each holds its record table until it is applied, which can be 16 MiB,
+    /// so the bound is what keeps the scan's memory to a configured limit
+    /// (NFR-PERF-001). Footers are applied one at a time in the order the
+    /// store lists them, whatever this is.
+    /// </summary>
+    public int FootersInFlight
+    {
+        get => _footersInFlight;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _footersInFlight = value;
+        }
+    }
+
     /// <summary>Creates a rebuilder over the write credential — footers and keys are all a scan needs (FR-MAN-007).</summary>
     public ForensicRebuilder(IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential)
     {
@@ -122,11 +143,10 @@ public sealed class ForensicRebuilder : IDisposable
         // Phase 1: metadata blobs — the bounded class carrying the whole
         // graph. Always scanned in full; it is small by construction.
         var metadataBlobs = 0;
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("blobs/meta/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/meta/"), cancellationToken).ConfigureAwait(false))
         {
             metadataBlobs++;
-            recordsIndexed += await ScanBlobAsync(target, entry, indexed, findings, cancellationToken).ConfigureAwait(false);
+            recordsIndexed += Apply(target, footer, indexed, findings);
         }
 
         // Resolve the target's needed object identifiers from the graph.
@@ -137,17 +157,18 @@ public sealed class ForensicRebuilder : IDisposable
         // target's dependency set is located (07 §10's targeting rule;
         // restore becomes possible without waiting for the full repository).
         var dataBlobs = 0;
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("blobs/data/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        if (scope is ForensicTarget.Everything || needed.Count > 0)
         {
-            if (scope is not ForensicTarget.Everything && needed.Count == 0)
+            await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), cancellationToken).ConfigureAwait(false))
             {
-                break;
+                dataBlobs++;
+                recordsIndexed += Apply(target, footer, indexed, findings);
+                needed.ExceptWith(indexed.Keys);
+                if (scope is not ForensicTarget.Everything && needed.Count == 0)
+                {
+                    break;
+                }
             }
-
-            dataBlobs++;
-            recordsIndexed += await ScanBlobAsync(target, entry, indexed, findings, cancellationToken).ConfigureAwait(false);
-            needed.ExceptWith(indexed.Keys);
         }
 
         // Anything still needed after the scan is genuinely missing (01 §5:
@@ -170,25 +191,79 @@ public sealed class ForensicRebuilder : IDisposable
         };
     }
 
-    private async ValueTask<int> ScanBlobAsync(
-        Catalogue target,
-        ObjectEntry entry,
-        Dictionary<ObjectId, BlobId> indexed,
-        List<DamageFinding> findings,
-        CancellationToken cancellationToken)
+    /// <summary>A blob's footer as read, or why it could not be.</summary>
+    private sealed record OpenedFooter(ObjectEntry Entry, BlobReader? Reader, BlobFormatException? Damage);
+
+    /// <summary>
+    /// The footers of every blob under <paramref name="prefix"/>, in the order
+    /// the store lists them, with up to <see cref="FootersInFlight"/> being
+    /// read at once. A consumer that stops early leaves those it had not
+    /// taken read and dropped, never applied.
+    /// </summary>
+    private async IAsyncEnumerable<OpenedFooter> OpenFootersAsync(
+        ObjectPrefix prefix, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        BlobReader reader;
+        using var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var pending = new Queue<Task<OpenedFooter>>();
         try
         {
-            reader = await BlobReader.OpenAsync(
+            await foreach (var entry in _store.ListAsync(prefix, ListOptions.Default, cancellationToken).ConfigureAwait(false))
+            {
+                pending.Enqueue(OpenFooterAsync(entry, ahead.Token));
+                if (pending.Count == FootersInFlight)
+                {
+                    yield return await pending.Dequeue().ConfigureAwait(false);
+                }
+            }
+
+            while (pending.Count > 0)
+            {
+                yield return await pending.Dequeue().ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            await ahead.CancelAsync().ConfigureAwait(false);
+            var dropped = pending.ToArray();
+            await ((Task)Task.WhenAll(dropped)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            foreach (var footer in dropped)
+            {
+                if (footer.IsCompletedSuccessfully)
+                {
+                    footer.Result.Reader?.Dispose();
+                }
+            }
+        }
+    }
+
+    private async Task<OpenedFooter> OpenFooterAsync(ObjectEntry entry, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var reader = await BlobReader.OpenAsync(
                 _store, entry.Key, entry.Length, _repositoryId, DeriveClassKey, _objectIdDeriver, cancellationToken)
                 .ConfigureAwait(false);
+            return new OpenedFooter(entry, reader, null);
         }
         catch (BlobFormatException exception)
         {
+            return new OpenedFooter(entry, null, exception);
+        }
+    }
+
+    /// <summary>Records one blob's footer into <paramref name="target"/>, answering how many records it holds.</summary>
+    private int Apply(
+        Catalogue target,
+        OpenedFooter footer,
+        Dictionary<ObjectId, BlobId> indexed,
+        List<DamageFinding> findings)
+    {
+        var (entry, reader, damage) = footer;
+        if (reader is null)
+        {
             // A damaged container is a finding, scoped to the blob — the
             // scan continues; corruption is local (04 §7).
-            var finding = new DamageFinding(DamageKind.CorruptRecord, $"Blob object '{entry.Key}': {exception.Message}");
+            var finding = new DamageFinding(DamageKind.CorruptRecord, $"Blob object '{entry.Key}': {damage!.Message}");
             findings.Add(finding);
             target.RecordFinding(finding);
             return 0;
