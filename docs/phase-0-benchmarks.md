@@ -870,6 +870,43 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > repository. The walk also reads again the manifest of every unchanged
 > file in a folder that changed.
 
+> **2026-12, a record read from where the scan found it.** The scan now
+> keeps each metadata record's entry from its blob's footer, and each
+> metadata blob's envelope. The walk frames a blob from those and opens
+> no footer, and it reads a folder's manifests a blob at a time
+> ([ADR-0214](adr/0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md)).
+> With a hundredth of the files changed:
+>
+> | Files | Elapsed | Walk | a version | records/s | Ranged reads |
+> |---:|---:|---:|---:|---:|---:|
+> | 4 000 | 1.53 s, 1.56 s, where 6.11 and 6.50 | 1.35 s, 1.34 s | 308 µs, 307 µs, where 1 358 and 1 449 | 5 918, 5 798 | 1 498, where 10 159 |
+> | 40 000 | 14.18 s, where 361.69 | 12.94 s | 297 µs, where 8 272 | 6 381 | 14 219, where 99 596 |
+>
+> A version now costs the walk the same at 40 000 files as at 4 000.
+> It still costs five or six times what it costs when every file
+> changes. The walk still reads 20 864 manifests for 4 360 versions at
+> 4 000 files, as counted on the build before: each changed folder's
+> unchanged files are read again and recorded again.
+>
+> With every file changed, measured back to back with the build before:
+>
+> | Files | Build | Elapsed | Metadata footers | Walk | a version | Data footers | Ranged reads |
+> |---:|---|---:|---:|---:|---:|---:|---:|
+> | 4 000 | before | 3.18 s, 2.98 s | 0.49 s, 0.43 s | 2.19 s, 2.11 s | 55 µs, 53 µs | 0.49 s, 0.44 s | 1 370 |
+> | 4 000 | this | 3.37 s, 3.07 s | 0.55 s, 0.57 s | 2.32 s, 2.01 s | 58 µs, 50 µs | 0.50 s, 0.49 s | 1 340 |
+> | 80 000 | before | 136.91 s | 11.20 s | 99.09 s | 124 µs | 26.62 s | 25 540 |
+> | 80 000 | this | 129.24 s | 12.52 s | 91.92 s | 115 µs | 24.79 s | 25 390 |
+>
+> At 4 000 files the two are within their own spread, with the metadata
+> footers a tenth of a second slower: each record's row in the scan's
+> file holds its place now. At 80 000 files the pass is 6 % faster, the
+> walk most of that: 115 µs a version where 124. A metadata record costs
+> 15 µs where it cost 14, and a data record 31 where it cost 33, though
+> the data footers do nothing differently. Scale M at these costs is 0.79 hours: ten
+> million versions walked at 115 µs and their metadata records at
+> 15 µs, and fifty million data records at 31 µs. That is one run of each
+> build at 80 000 files.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

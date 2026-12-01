@@ -1,13 +1,15 @@
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Packing;
 using Microsoft.Data.Sqlite;
 
 namespace FallbackPlan.Repository.Catalogue.Forensic;
 
 /// <summary>
 /// A forensic rebuild's own state: the trees its walk has walked, what its
-/// scan has found and what its walk still needs, and how far it has got. It
-/// is kept in a file beside the catalogue, so that a rebuild cut short
-/// resumes from its last checkpoint rather than from the first blob
+/// scan has found and where, what its walk still needs, and how far it has
+/// got. It is kept in a file beside the catalogue, so that a rebuild cut
+/// short resumes from its last checkpoint rather than from the first blob
 /// (ADR-0209), and so that none of it costs memory that grows with the
 /// repository (ADR-0207).
 /// </summary>
@@ -31,6 +33,14 @@ internal sealed class ForensicScan : IDisposable
 {
     /// <summary>The scan's file is the catalogue's with this after it.</summary>
     internal const string Suffix = ".forensic";
+
+    /// <summary>
+    /// How this build lays out a scan's file, which the file states. A file
+    /// another layout wrote is started over rather than resumed: one an
+    /// earlier build wrote says where a record is by its blob alone
+    /// (ADR-0214).
+    /// </summary>
+    internal const int Layout = 1;
 
     private readonly SqliteConnection _connection;
     private readonly Catalogue _catalogue;
@@ -61,6 +71,19 @@ internal sealed class ForensicScan : IDisposable
 
     /// <summary>What a rebuild has counted so far.</summary>
     internal readonly record struct Counts(long MetadataBlobs, long DataBlobs, long RecordsIndexed, long FindingsMet);
+
+    /// <summary>
+    /// Where the scan found a record: the blob, by the number the scan gave
+    /// it, and the entry its footer's table holds for the record.
+    /// </summary>
+    internal readonly record struct Found(long Blob, RecordTableEntry Entry);
+
+    /// <summary>
+    /// What a record of a blob the scan found is read with but where it is:
+    /// the blob's identity and length, and its envelope as the footer it
+    /// authenticated was read with.
+    /// </summary>
+    internal readonly record struct Framing(BlobId BlobId, long Length, byte[] Envelope);
 
     private ForensicScan(
         Catalogue catalogue, SqliteConnection connection, string path, int footersPerCheckpoint, int writesPerCommit, long pageCacheBytes, bool resumed)
@@ -134,10 +157,26 @@ internal sealed class ForensicScan : IDisposable
                     findings       INTEGER NOT NULL
                 );
                 CREATE TABLE walked_trees (tree_id BLOB PRIMARY KEY) WITHOUT ROWID;
-                CREATE TABLE scan_found (object_id BLOB PRIMARY KEY, blob_id BLOB NOT NULL) WITHOUT ROWID;
+                CREATE TABLE scan_blobs (
+                    number   INTEGER PRIMARY KEY,
+                    blob_id  BLOB NOT NULL UNIQUE,
+                    length   INTEGER NOT NULL,
+                    envelope BLOB NOT NULL
+                );
+                CREATE TABLE scan_found (
+                    object_id       BLOB PRIMARY KEY,
+                    blob            INTEGER NOT NULL,
+                    physical_offset INTEGER NOT NULL,
+                    stored_length   INTEGER NOT NULL,
+                    ordinal         INTEGER NOT NULL,
+                    logical_length  INTEGER NOT NULL,
+                    object_type     INTEGER NOT NULL,
+                    compression     INTEGER NOT NULL,
+                    encryption      INTEGER NOT NULL
+                ) WITHOUT ROWID;
                 CREATE TABLE scan_needed (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
                 INSERT INTO progress VALUES (1, $binding, $scope, 0, NULL, 0, 0, 0, 0, 0);
-                """;
+                """ + $"PRAGMA user_version = {Layout};";
             create.Parameters.AddWithValue("$binding", fresh);
             create.Parameters.AddWithValue("$scope", scope);
             create.ExecuteNonQuery();
@@ -158,6 +197,16 @@ internal sealed class ForensicScan : IDisposable
         try
         {
             connection = Connect(path);
+            using (var layout = connection.CreateCommand())
+            {
+                layout.CommandText = "PRAGMA user_version;";
+                if ((long)layout.ExecuteScalar()! != Layout)
+                {
+                    connection.Dispose();
+                    return null;
+                }
+            }
+
             using var read = connection.CreateCommand();
             read.CommandText = """
                 SELECT stage, resume_after, target_found, metadata_blobs, data_blobs, records, findings
@@ -266,18 +315,40 @@ internal sealed class ForensicScan : IDisposable
     }
 
     /// <summary>
-    /// Notes that the scan found each of <paramref name="objectIds"/> in
-    /// <paramref name="blobId"/>. An object found in more than one blob is
-    /// read from the first.
+    /// Notes that the scan found each of <paramref name="records"/> in the
+    /// blob <paramref name="blobId"/>, of <paramref name="length"/> bytes,
+    /// whose footer authenticated under <paramref name="envelope"/>. An
+    /// object found in more than one blob is read from the first.
     /// </summary>
-    public void NoteFound(BlobId blobId, IEnumerable<ObjectId> objectIds)
+    public void NoteFound(BlobId blobId, long length, byte[] envelope, IEnumerable<RecordTableEntry> records)
     {
-        var command = Held("INSERT OR IGNORE INTO scan_found (object_id, blob_id) VALUES ($object, $blob);", "$object", "$blob");
-        var objectParameter = command.Parameters["$object"];
-        command.Parameters["$blob"].Value = blobId.ToArray();
-        foreach (var objectId in objectIds)
+        var blob = Held("INSERT OR IGNORE INTO scan_blobs (blob_id, length, envelope) VALUES ($blob, $length, $envelope);", "$blob", "$length", "$envelope");
+        blob.Parameters["$blob"].Value = blobId.ToArray();
+        blob.Parameters["$length"].Value = length;
+        blob.Parameters["$envelope"].Value = envelope;
+        blob.ExecuteNonQuery();
+        var numbered = Held("SELECT number FROM scan_blobs WHERE blob_id = $blob;", "$blob");
+        numbered.Parameters["$blob"].Value = blobId.ToArray();
+        var number = (long)numbered.ExecuteScalar()!;
+
+        var command = Held(
+            """
+            INSERT OR IGNORE INTO scan_found
+                (object_id, blob, physical_offset, stored_length, ordinal, logical_length, object_type, compression, encryption)
+            VALUES ($object, $blob, $offset, $stored, $ordinal, $logical, $type, $compression, $encryption);
+            """,
+            "$object", "$blob", "$offset", "$stored", "$ordinal", "$logical", "$type", "$compression", "$encryption");
+        command.Parameters["$blob"].Value = number;
+        foreach (var record in records)
         {
-            objectParameter.Value = objectId.ToArray();
+            command.Parameters["$object"].Value = record.ObjectId.ToArray();
+            command.Parameters["$offset"].Value = checked((long)record.PhysicalOffset);
+            command.Parameters["$stored"].Value = record.StoredLength;
+            command.Parameters["$ordinal"].Value = record.Ordinal;
+            command.Parameters["$logical"].Value = checked((long)record.LogicalLength);
+            command.Parameters["$type"].Value = (int)record.ObjectType;
+            command.Parameters["$compression"].Value = record.CompressionProfileValue;
+            command.Parameters["$encryption"].Value = record.EncryptionProfileValue;
             command.ExecuteNonQuery();
             _writesSinceCommit++;
         }
@@ -285,12 +356,44 @@ internal sealed class ForensicScan : IDisposable
         CommitIfLarge();
     }
 
-    /// <summary>The blob the scan found <paramref name="objectId"/> in, if it has.</summary>
-    public BlobId? FoundIn(ObjectId objectId)
+    /// <summary>Where the scan found <paramref name="objectId"/>, if it has.</summary>
+    public Found? FoundIn(ObjectId objectId)
     {
-        var command = Held("SELECT blob_id FROM scan_found WHERE object_id = $object;", "$object");
+        var command = Held(
+            """
+            SELECT blob, physical_offset, stored_length, ordinal, logical_length, object_type, compression, encryption
+            FROM scan_found WHERE object_id = $object;
+            """,
+            "$object");
         command.Parameters["$object"].Value = objectId.ToArray();
-        return command.ExecuteScalar() is byte[] blob ? BlobId.FromBytes(blob) : null;
+        using var row = command.ExecuteReader();
+        if (!row.Read())
+        {
+            return null;
+        }
+
+        return new Found(
+            row.GetInt64(0),
+            new RecordTableEntry(
+                objectId,
+                (uint)row.GetInt64(3),
+                (ulong)row.GetInt64(1),
+                (uint)row.GetInt64(2),
+                (ulong)row.GetInt64(4),
+                (ushort)row.GetInt64(6),
+                (ushort)row.GetInt64(7),
+                (ObjectType)row.GetInt64(5)));
+    }
+
+    /// <summary>What a record of the blob the scan numbered <paramref name="blob"/> is read with.</summary>
+    public Framing? FramingOf(long blob)
+    {
+        var command = Held("SELECT blob_id, length, envelope FROM scan_blobs WHERE number = $number;", "$number");
+        command.Parameters["$number"].Value = blob;
+        using var row = command.ExecuteReader();
+        return row.Read()
+            ? new Framing(BlobId.FromBytes((byte[])row[0]), row.GetInt64(1), (byte[])row[2])
+            : null;
     }
 
     /// <summary>Notes that the rebuild needs each of <paramref name="objectIds"/> found.</summary>

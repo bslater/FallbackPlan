@@ -78,8 +78,10 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
 
         // Read in the order the folder names them, its files moved the walk
         // from one blob to another and back at each changed file. Read a
-        // blob at a time, each snapshot's folder costs a read for each blob
-        // its files' manifests lie in, which is three for the third.
+        // blob at a time, each snapshot's folder costs at most a read for
+        // each blob its files' manifests lie in, which is three for the
+        // third, and fewer where the run the walk holds from the folder
+        // before covers them; and each blob is read at least once.
         Assert.IsTrue(report.TargetSatisfied);
         var blobOf = new Dictionary<ObjectId, string>();
         foreach (var record in records)
@@ -91,7 +93,8 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
             .Select(file => blobOf[catalogue.LookupPath(snapshot, PathOf(file))!.ObjectId]).Distinct().Count()).ToList();
         Assert.AreEqual(3, perFolder[^1]);
         var reads = watched.Reads.Where(read => Covered(read, records).Count > 0).ToList();
-        Assert.AreEqual(perFolder.Sum(), reads.Count, string.Join(", ", perFolder));
+        Assert.IsLessThanOrEqualTo(perFolder.Sum(), reads.Count, string.Join(", ", perFolder));
+        Assert.IsGreaterThanOrEqualTo(perFolder[^1], reads.Count);
         AssertEachFileRecorded(catalogue);
     }
 
