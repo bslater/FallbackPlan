@@ -736,10 +736,13 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // path's snapshot waits until it has. The run sends the store nothing
         // more, ends as it would have, and leaves the store behind saying
         // why; once the store takes uploads again the sync brings it current.
+        // The refusal reaches the client a while after the store recorded
+        // it, so the snapshot waits on the client having been told.
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: true);
         WriteFiles();
         Store.FailFrom(servedFirst: 0, 403, RefusalCode, method: "PUT");
+        Store.AnswerFaultsAfter(TimeSpan.FromSeconds(2));
 
         await using var runtime = await StartAsync(replicaStoreDecorator: (name, store) => name == "vault"
             ? new DeferringObjectStore(store, IsSnapshotKey, () => EventuallyAsync(() =>

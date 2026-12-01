@@ -29,6 +29,7 @@ public abstract class ObjectStoreTestServer : IAsyncDisposable
     private Dictionary<string, HashSet<string>>? _listedAsOf;
     private string _lagUnder = string.Empty;
     private TaskCompletionSource? _putsHeld;
+    private TimeSpan _faultsAnsweredAfter;
     private readonly TaskCompletionSource _aPutHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Starts listening on an ephemeral loopback port.</summary>
@@ -199,6 +200,23 @@ public abstract class ObjectStoreTestServer : IAsyncDisposable
         lock (_gate)
         {
             _standing = new StandingFault(0, string.Empty, Drop: true, method, servedFirst, TargetContains: null);
+        }
+    }
+
+    /// <summary>
+    /// From now on, answers each error it serves as a fault
+    /// <paramref name="after"/> it has recorded the request: the request is
+    /// in <see cref="Requests"/>, with its status, while the client is still
+    /// waiting to be told. A test that acts on what the server recorded thus
+    /// acts before the client knows, as it may whenever the answer is slow
+    /// over the wire; only what the client itself says shows it was told.
+    /// </summary>
+    /// <param name="after">How long each fault's answer waits.</param>
+    public void AnswerFaultsAfter(TimeSpan after)
+    {
+        lock (_gate)
+        {
+            _faultsAnsweredAfter = after;
         }
     }
 
@@ -415,6 +433,11 @@ public abstract class ObjectStoreTestServer : IAsyncDisposable
                         ? Refusal(fault.Status, fault.Code, "Fault served by the test.")
                         : Handle(request);
                     Record(request, response.Status);
+                    if (fault is { Drop: false, Truncate: false } && FaultsAnsweredAfter() is var after && after > TimeSpan.Zero)
+                    {
+                        await Task.Delay(after, _stopping.Token).ConfigureAwait(false);
+                    }
+
                     await WriteAsync(stream, request, response, truncate: fault is { Truncate: true }).ConfigureAwait(false);
                     if (fault is { Truncate: true } || request.Header("connection") is "close")
                     {
@@ -441,6 +464,14 @@ public abstract class ObjectStoreTestServer : IAsyncDisposable
 
             _aPutHeld.TrySetResult();
             return held.Task;
+        }
+    }
+
+    private TimeSpan FaultsAnsweredAfter()
+    {
+        lock (_gate)
+        {
+            return _faultsAnsweredAfter;
         }
     }
 
