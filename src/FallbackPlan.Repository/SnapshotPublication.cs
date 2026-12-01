@@ -834,22 +834,25 @@ public sealed partial class PublicationOrchestrator
         // spool, where the walk wrote it as it published it (ADR-0201
         // Amendment 4). One taken unchanged was created by an earlier snapshot
         // and already has its rows.
-        session.CapturedFiles.ReadEach((file, contents) =>
+        using (_catalogue.Batch())
         {
-            _catalogue.RecordFileVersion(
-                file.ObjectId,
-                file.LogicalLength,
-                file.ModifiedAt,
-                file.IdentityDevice,
-                file.IdentityFileId,
-                file.HasAlternateStreams,
-                file.MetadataDigest);
-            _catalogue.RecordVersionContents(file.ObjectId, contents);
-            if (file.ContentsOf is { } rewrittenFrom)
+            session.CapturedFiles.ReadEach((file, contents) =>
             {
-                _catalogue.RecordVersionContentsOf(file.ObjectId, rewrittenFrom);
-            }
-        });
+                _catalogue.RecordFileVersion(
+                    file.ObjectId,
+                    file.LogicalLength,
+                    file.ModifiedAt,
+                    file.IdentityDevice,
+                    file.IdentityFileId,
+                    file.HasAlternateStreams,
+                    file.MetadataDigest);
+                _catalogue.RecordVersionContents(file.ObjectId, contents);
+                if (file.ContentsOf is { } rewrittenFrom)
+                {
+                    _catalogue.RecordVersionContentsOf(file.ObjectId, rewrittenFrom);
+                }
+            });
+        }
 
         _catalogue.SetSource("live");
     }

@@ -233,6 +233,13 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     private (byte[] Snapshot, string Folder, ObjectId? Tree)? _lastFolder;
 
+    /// <summary>How many file versions a batch records between commits, so that its write-ahead log stays bounded.</summary>
+    internal const int VersionsPerBatchCommit = 4_096;
+
+    private SqliteTransaction? _batch;
+
+    private int _batchedVersions;
+
     private Catalogue(SqliteConnection connection, ILogger? logger)
     {
         _connection = connection;
@@ -589,7 +596,9 @@ public sealed class Catalogue : IDisposable
         bool hasAlternateStreams = false,
         ReadOnlyMemory<byte>? metadataDigest = null)
     {
+        CommitAsTheBatchFills();
         using var command = _connection.CreateCommand();
+        command.Transaction = _batch;
         command.CommandText = """
             INSERT OR REPLACE INTO file_versions
                 (object_id, logical_length, modified_at, identity_device, identity_file_id, has_alternate_streams,
@@ -791,6 +800,12 @@ public sealed class Catalogue : IDisposable
     {
         ThrowHelper.ThrowIfNull(contents);
 
+        if (_batch is { } batch)
+        {
+            AppendVersionContents(batch, versionId, contents);
+            return;
+        }
+
         using var transaction = _connection.BeginTransaction();
         AppendVersionContents(transaction, versionId, contents);
         transaction.Commit();
@@ -804,6 +819,12 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     public void RecordVersionContentsOf(ObjectId versionId, ObjectId sameContentAs)
     {
+        if (_batch is { } batch)
+        {
+            AppendVersionContents(batch, versionId, ReadVersionContents(batch, sameContentAs));
+            return;
+        }
+
         using var transaction = _connection.BeginTransaction();
         AppendVersionContents(transaction, versionId, ReadVersionContents(transaction, sameContentAs));
         transaction.Commit();
@@ -2179,6 +2200,7 @@ public sealed class Catalogue : IDisposable
         ThrowHelper.ThrowIfNull(finding);
 
         using var command = _connection.CreateCommand();
+        command.Transaction = _batch;
         command.CommandText = """
             INSERT INTO damage_findings (kind, object_id, blob_id, detail) VALUES ($kind, $object, $blob, $detail);
             """;
@@ -2606,9 +2628,84 @@ public sealed class Catalogue : IDisposable
         return (long)hits + misses;
     }
 
+    /// <summary>
+    /// Opens a batch: until it is disposed, each file version's row, its
+    /// contents and each finding recorded join one transaction, which
+    /// commits every <see cref="VersionsPerBatchCommit"/> versions and as the
+    /// batch ends, rather than once or twice for each. What a batch records
+    /// is what the same calls record one at a time. Nothing else may be
+    /// recorded while it is open.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A batch is already open.</exception>
+    public IDisposable Batch()
+    {
+        if (_batch is not null)
+        {
+            throw new InvalidOperationException("A batch is already open on this catalogue.");
+        }
+
+        _batch = _connection.BeginTransaction();
+        _batchedVersions = 0;
+        return new BatchScope(this);
+    }
+
+    private void CommitAsTheBatchFills()
+    {
+        if (_batch is null || ++_batchedVersions <= VersionsPerBatchCommit)
+        {
+            return;
+        }
+
+        _batch.Commit();
+        _batch.Dispose();
+        _batch = _connection.BeginTransaction();
+        _batchedVersions = 1;
+    }
+
+    private void EndBatch()
+    {
+        if (_batch is { } batch)
+        {
+            _batch = null;
+            batch.Commit();
+            batch.Dispose();
+        }
+    }
+
+    private sealed class BatchScope(Catalogue catalogue) : IDisposable
+    {
+        public void Dispose() => catalogue.EndBatch();
+    }
+
+    /// <summary>
+    /// Counts the transactions this connection commits until disposed, an
+    /// autocommitted statement's among them: what a batch saves, counted
+    /// rather than timed.
+    /// </summary>
+    internal CommitCounter CountCommits() => new(_connection.Handle!);
+
+    /// <summary>The commits a connection made while it was counted.</summary>
+    internal sealed class CommitCounter : IDisposable
+    {
+        private readonly SQLitePCL.sqlite3 _handle;
+        private long _commits;
+
+        public CommitCounter(SQLitePCL.sqlite3 handle)
+        {
+            _handle = handle;
+            SQLitePCL.raw.sqlite3_commit_hook(handle, _ => { Interlocked.Increment(ref _commits); return 0; }, null);
+        }
+
+        public long Commits => Interlocked.Read(ref _commits);
+
+        public void Dispose() => SQLitePCL.raw.sqlite3_commit_hook(_handle, null, null);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
+        EndBatch();
+
         // Connection pooling keeps the file handle alive past Dispose, and
         // Windows cannot delete an open file — but a disposed catalogue
         // must be deletable: it is a cache, and drop-and-rebuild is its
