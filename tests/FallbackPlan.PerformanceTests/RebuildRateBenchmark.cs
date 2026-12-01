@@ -29,7 +29,8 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// from it, which is setup far too heavy for an iterated micro-benchmark,
 /// and the figure wanted is one end-to-end pass rather than a per-call
 /// mean. Run with <c>dotnet run -c Release -- rebuild-rate [files]
-/// [snapshots] [changing]</c>.
+/// [snapshots] [changing | percent=N]</c>: every file changed before each
+/// further snapshot, or N in each hundred of them.
 /// </remarks>
 public static class RebuildRateBenchmark
 {
@@ -40,7 +41,7 @@ public static class RebuildRateBenchmark
         WriterId.FromBytes(Convert.FromHexString("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"));
 
     /// <summary>Publishes, deletes the index plane, and times the rebuild.</summary>
-    public static async Task<int> RunAsync(int files, int snapshots = 1, bool changing = false)
+    public static async Task<int> RunAsync(int files, int snapshots = 1, int changedPercent = 0)
     {
         var root = Path.Combine(Path.GetTempPath(), "fbp-bench-rebuild", Guid.NewGuid().ToString("n"));
         var source = Path.Combine(root, "source");
@@ -66,21 +67,38 @@ public static class RebuildRateBenchmark
             using var authority = TestAuthority.Create();
             using var keys = RepositoryKeySet.FromWriteCredential(authority.Credential);
 
+            // A share of the files changed is published as the service
+            // publishes, each snapshot incremental against the one before
+            // through a catalogue, so a file not rewritten keeps its version
+            // and its segments and a folder holding one changed file names
+            // the others' versions from the snapshots that wrote them. The
+            // other shapes publish each snapshot whole, as their figures in
+            // phase-0 §6 were measured.
+            var incremental = changedPercent is > 0 and < 100;
+            using var published = incremental ? Catalogue.Open(Path.Combine(spool, "published.db"), Repo) : null;
             var orchestrator = new PublicationOrchestrator(
                 CapturePolicyFor(), Repo, Writer, KeyGeneration.Zero, keys, authority.Credential, objectStore,
                 new WriterSequence(new FileSequenceStateStore(Path.Combine(spool, "sequence.txt"))),
                 spool,
-                FormatVersions.SealedDataPlane);
+                FormatVersions.SealedDataPlane,
+                catalogue: published);
 
             // Each further snapshot is of the same tree, as a set whose files
-            // did not change between backups leaves it; or, changing, of every
-            // file rewritten, as scale M's ten versions of each file are.
+            // did not change between backups leaves it; or of every file
+            // rewritten, as scale M's ten versions of each file are; or of a
+            // share of them rewritten, as a set changes between backups, the
+            // rest left as they were so the capture keeps their versions.
+            var changed = changedPercent >= 100 ? files : Math.Max(changedPercent > 0 ? 1 : 0, files * changedPercent / 100);
             var publish = Stopwatch.StartNew();
             for (var snapshot = 0; snapshot < snapshots; snapshot++)
             {
-                if (changing && snapshot > 0)
+                if (changed > 0 && snapshot > 0)
                 {
-                    for (var index = 0; index < files; index++)
+                    var pick = new Random(1_000 + snapshot);
+                    var rewritten = changed == files
+                        ? Enumerable.Range(0, files)
+                        : Enumerable.Range(0, files).OrderBy(_ => pick.Next()).Take(changed).Order();
+                    foreach (var index in rewritten)
                     {
                         var content = new byte[8_000];
                         random.NextBytes(content);
@@ -96,6 +114,9 @@ public static class RebuildRateBenchmark
                         DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
                         BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
                         SnapshotId = Enumerable.Repeat((byte)(0x11 + snapshot), 16).ToArray(),
+                        PriorSnapshotId = incremental && snapshot > 0
+                            ? Enumerable.Repeat((byte)(0x11 + snapshot - 1), 16).ToArray()
+                            : null,
                         NowUnixMilliseconds = 1_722_600_000_000 + (ulong)snapshot,
                         DeclaredMaxDurationMs = 3_600_000,
                         ExpiryGeneration = 5,
@@ -131,7 +152,7 @@ public static class RebuildRateBenchmark
 
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Forensic rebuild rate (NFR-PERF-012) — {files:N0} files, {snapshots} snapshot(s){(changing ? " of every file changed" : string.Empty)}, published in {publish.Elapsed.TotalSeconds:F1} s"));
+                $"Forensic rebuild rate (NFR-PERF-012) — {files:N0} files, {snapshots} snapshot(s){(changed == files ? " of every file changed" : changed > 0 ? string.Create(CultureInfo.InvariantCulture, $" of {changedPercent} % of files changed") : string.Empty)}, published in {publish.Elapsed.TotalSeconds:F1} s"));
             Console.WriteLine();
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
@@ -142,7 +163,8 @@ public static class RebuildRateBenchmark
                 CultureInfo.InvariantCulture, $"  elapsed            {seconds:F2} s"));
             if (clock.Listed("snapshots/") is { } walkStart && clock.Listed("blobs/data/") is { } dataStart)
             {
-                var versions = (long)files * (changing ? snapshots : 1);
+                var versions = files + ((long)changed * (snapshots - 1));
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  versions           {versions:N0}"));
                 var walk = dataStart - walkStart;
                 Console.WriteLine(string.Create(
                     CultureInfo.InvariantCulture,

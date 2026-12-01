@@ -47,6 +47,8 @@ The run changes where a record's bytes come from, not how they are checked. The 
 - The walk holds a run of at most a mebibyte, besides a piece for each folder on its way down.
 - A run reads what lies between the manifests it reaches, up to the window. That is mostly what the walk reads next, but not always: a record the walk does not read, such as one in a tree it has already walked, is read and dropped.
 - A folder whose files' manifests lie in several blobs still moves between blobs as it reads them, and opens a blob's footer again each time it returns to one. A folder whose files mostly did not change since an earlier snapshot is like that. This is not changed here.
+
+  > **2026-12, measured.** `rebuild-rate 4000 10 percent=1` publishes ten snapshots incrementally, a hundredth of the files rewritten before each. Its walk opened a footer 2 486 times over 10 metadata blobs, and read 20 864 manifests for 4 360 versions, re-reading each unchanged file in a folder that changed. It cost 1 358 to 1 449 µs a version, where the every-file-changed shape cost about 50. At 40 000 files it cost 8 272 µs a version ([phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)).
 - `Repository.Tests/ForensicResumeTests` cuts a walk at one of its reads and garbles a record at the read of it, so it reads each record alone, with the window at nothing (`ForensicRebuilder.ManifestRunBytes`). `Repository.Tests/ForensicWalkOrderTests` and `Repository.Tests/ForensicRebuildMemoryTests` look at the catalogue and the live set at more of the walk's reads, because there are fewer.
 
 ## Alternatives considered
