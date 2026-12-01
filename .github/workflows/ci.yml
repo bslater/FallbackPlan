@@ -36,8 +36,14 @@ jobs:
     # the measured job plus a margin: two green runs took 25m40s and 25m34s,
     # and 45 minutes lets every assembly report while still stopping a hang.
     # If Hosts.Tests grows toward it, raise this rather than let a slow run
-    # read as cancelled. The others keep thirty, a hang guard for them.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 45 || 30 }}
+    # read as cancelled. macOS has grown toward thirty the same way: over
+    # forty runs its 35 green jobs took 11.0 to 29.1 minutes, most of them
+    # 23 to 29, and two were cancelled at the limit with assemblies still
+    # running. One had passed every assembly it finished, each in about
+    # twice the time the same commit's push run took. It takes
+    # the Windows limit for the same reason. Ubuntu keeps thirty, a hang
+    # guard for it.
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && 30 || 45 }}
     strategy:
       fail-fast: false
       matrix:
