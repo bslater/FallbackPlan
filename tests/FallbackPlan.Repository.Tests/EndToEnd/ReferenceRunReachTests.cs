@@ -234,6 +234,26 @@ public sealed class ReferenceRunReachTests : ReferenceRunHarness
     }
 
     [TestMethod]
+    public async Task AForensicRebuildOverARunThatWillNotRead_MeetsItInEachFolderThatNamesTheVersion()
+    {
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var built = await BuildAsync(store, keys, writeSecondRun: false, twoFolders: true);
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+        using var catalogue = OpenCatalogue("forensic-missing-run-twice");
+
+        var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+
+        // A version whose run will not read is not one the walk has recorded
+        // whole (ADR-0215), so the second folder that names it meets the run
+        // again; the catalogue holds the finding once.
+        var missing = report.Findings.Where(finding => finding.Detail.Contains(built.SecondRun.ToString(), StringComparison.Ordinal)).ToList();
+        Assert.HasCount(2, missing);
+        Assert.ContainsSingle(catalogue.Findings().Where(finding => finding.Detail.Contains(built.SecondRun.ToString(), StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public async Task AForensicRebuildOverARunThatDoesNotFollowTheOneBefore_RecordsTheVersionDamaged()
     {
         var store = CreateStore();

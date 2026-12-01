@@ -108,6 +108,8 @@ A walk cut short resumes with what it had noted:
 - the snapshot rows and the trees not noted are recorded again, and nothing is recorded twice;
 - what a version needs, noted with it, stays noted.
 
+> **2026-12, extended by [ADR-0215](0215-a-forensic-walk-reads-each-file-version-once.md).** The walk also marks each version it recorded whole, and the mark is committed as a tree's note is, so a version a walk cut short had marked is not read again. The scan's file is at layout 2.
+
 The findings a rebuild counts stay exact. A finding met in a tree noted as walked is not met again. The checkpoint therefore counts those findings, and the findings met before the walk. It does not count findings met in a folder the walk was still in, or met reading a snapshot, because the resumed walk meets those again.
 
 `Repository.Tests/ForensicResumeTests` holds it with three cases:
@@ -126,3 +128,4 @@ Each resumed walk reads less than a walk from the start, and records and counts 
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-resumes-at-the-folders-it-had-not-committed): a tree is noted as walked once everything beneath it is recorded, and the scan commits what the walk noted only after each of the catalogue's batch commits, so a walk cut short resumes at the folders it had not committed, and counts its findings once. Set in `Repository.Catalogue/Forensic/ForensicRebuilder`, `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicResumeTests` and `Repository.Tests/CatalogueBatchTests`. |
 | 2026-12 | Accepted (noted) | §5: `rebuild-index --forensic` prints that it resumed a rebuild cut short, and a rebuild after one that finished does not. Set in `Cli/CliApplication`, held by `Cli.Tests/CommandTests`. |
 | 2026-12 | Amended | §4: a scan's file states its layout, and one of another layout, as every file an earlier build wrote is, starts over ([ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md) §4). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicResumeTests`. |
+| 2026-12 | Accepted (noted) | Amendment 1: a version the walk recorded whole is marked, the mark committed as a tree's note is, and a resumed walk reads no version marked before the cut; the scan's file is at layout 2 ([ADR-0215](0215-a-forensic-walk-reads-each-file-version-once.md)). Set in `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicFoundRecordTests` and `Repository.Tests/ForensicResumeTests`. |

@@ -119,7 +119,7 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task FewerFramingsHeldThanBlobs_FrameABlobAgain_AndReadWhatTheyWould()
+    public async Task FewerFramingsHeldThanBlobs_LetEachGoAsTheWalkMovesOn_AndReadWhatTheyWould()
     {
         var store = await PublishIncrementallyAsync();
         using var credential = CreateCredential();
@@ -129,9 +129,13 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
 
         var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
 
+        // Which blobs it frames again depends on the order the walk meets
+        // them; HeldFramingsTests holds that order. Here, each framing let go
+        // of as the walk moves on leaves nothing it reads unread.
         Assert.IsTrue(report.TargetSatisfied);
         Assert.IsEmpty(report.Findings);
-        Assert.IsGreaterThan((long)watched.Reads.Select(read => read.Key).Distinct().Count(), rebuilder.FramingsOpened);
+        Assert.IsGreaterThanOrEqualTo((long)watched.Reads.Select(read => read.Key).Distinct().Count(), rebuilder.FramingsOpened);
+        Assert.AreEqual(0, rebuilder.FramingsInHand);
         AssertEachFileRecorded(catalogue);
     }
 
@@ -209,6 +213,55 @@ public sealed class ForensicFoundRecordTests : ArchiveTestHarness
         Assert.HasCount(3, report.Findings);
         Assert.IsTrue(report.Findings.All(finding => finding.Detail == $"File version {manifest} is not present in any metadata blob."));
         Assert.ContainsSingle(catalogue.Findings());
+    }
+
+    [TestMethod]
+    public async Task TwoFoldersNamingOneVersion_ReadItOnce_AndRecordItAtBoth()
+    {
+        // Two files alike in name, content and what a manifest keeps of them,
+        // in two folders, are one version, which each folder names.
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var source = new FakeFileSystemSource();
+        source.AddFile("left/same.bin", [1, 2, 3, 4]);
+        source.AddFile("right/same.bin", [1, 2, 3, 4]);
+        var orchestrator = new PublicationOrchestrator(
+            SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
+            new WriterSequence(new FileSequenceStateStore(Path.Combine(SpoolDirectory, "sequence.txt"))),
+            SpoolDirectory,
+            FormatVersions.SealedDataPlane);
+        await orchestrator.PublishAsync(
+            new SnapshotJob
+            {
+                Source = source,
+                Roots = [new ScanRoot("/")],
+                DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+                BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+                SnapshotId = Snapshots[0],
+                NowUnixMilliseconds = 1_722_600_000_000,
+                DeclaredMaxDurationMs = 3_600_000,
+                ExpiryGeneration = 5,
+                ClientVersion = "forensic-found-record-tests/1.0",
+            },
+            CancellationToken.None);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(StoreRoot, "index"), "*", SearchOption.AllDirectories).ToList())
+        {
+            File.Delete(file);
+        }
+
+        using var catalogue = Open("same");
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+        var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.IsEmpty(report.Findings);
+        var left = catalogue.LookupPath(Snapshots[0], "left/same.bin");
+        var right = catalogue.LookupPath(Snapshots[0], "right/same.bin");
+        Assert.AreEqual(left!.ObjectId, right!.ObjectId);
+        Assert.AreEqual(4UL, left.LogicalLength);
+        Assert.AreEqual(4UL, right.LogicalLength);
+        Assert.AreEqual(1L, rebuilder.VersionsRead);
     }
 
     [TestMethod]

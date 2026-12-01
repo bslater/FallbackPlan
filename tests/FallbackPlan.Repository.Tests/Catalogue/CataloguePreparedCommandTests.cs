@@ -78,11 +78,14 @@ public sealed class CataloguePreparedCommandTests : IDisposable
         Assert.AreEqual(65_536L, framing.Length);
         SequenceAssert.AreEqual(envelope, framing.Envelope);
         scan.NoteNeeded([Object(1_000)]);
+        scan.MarkVersionWalked(found);
+        Assert.IsTrue(scan.FoundIn(Object(0))!.Value.Walked);
         var afterOne = scan.CommandsPrepared;
         for (var version = 1; version < 200; version++)
         {
-            Assert.AreEqual(new ForensicScan.Found(found.Blob, Entry(version)), scan.FoundIn(Object(version)));
+            Assert.AreEqual(new ForensicScan.Found(found.Blob, Entry(version), Walked: false), scan.FoundIn(Object(version)));
             scan.NoteNeeded([Object(1_000 + version)]);
+            scan.MarkVersionWalked(new ForensicScan.Found(found.Blob, Entry(version)));
         }
 
         Assert.AreEqual(afterOne, scan.CommandsPrepared, "looking up a version prepared what looking up one had");
