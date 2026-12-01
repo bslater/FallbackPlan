@@ -46,6 +46,16 @@ if (args.Length > 0 && string.Equals(args[0], "catalogue-lookups", StringCompari
     return CatalogueLookupBenchmark.Run(files, snapshots);
 }
 
+if (args.Length > 0 && string.Equals(args[0], "forensic-first-file", StringComparison.OrdinalIgnoreCase))
+{
+    // NFR-PERF-015: a scan targeted at one record, timed through a store that
+    // holds every request a round trip, one footer at a time and eight, and
+    // scaled to scale M's data blobs.
+    var dataBlobs = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 1_600;
+    var roundTripMs = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 30;
+    return await ForensicFirstFileBenchmark.RunAsync(dataBlobs, roundTripMs);
+}
+
 if (args.Length > 0 && string.Equals(args[0], "rebuild-rate", StringComparison.OrdinalIgnoreCase))
 {
     // NFR-PERF-012: one end-to-end forensic rebuild, timed, with the reads it
