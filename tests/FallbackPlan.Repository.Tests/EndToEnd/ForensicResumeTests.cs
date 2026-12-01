@@ -11,6 +11,7 @@ using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 using FallbackPlan.TestSupport;
+using Microsoft.Data.Sqlite;
 using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
 
 namespace FallbackPlan.Repository.Tests.EndToEnd;
@@ -44,8 +45,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// target. A rebuild for another target, one into a catalogue created since,
 /// one into a catalogue a backup or another rebuild has written since, and
 /// one into a catalogue that names another scan, each start over, as does
-/// one whose scan file will not read; a rebuild that finishes leaves nothing
-/// to resume.
+/// one whose scan file will not read or was laid out by an earlier build; a
+/// rebuild that finishes leaves nothing to resume.
 /// </para>
 /// <para>
 /// The suite cuts a walk at one of its reads and garbles a record at the
@@ -334,6 +335,29 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task AMetadataFooterAppliedAgainOnResuming_RecordsWhatOneNeverCutShortRecords()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var metadata = await KeysAsync(store, "blobs/meta/");
+        Assert.IsGreaterThan(3, metadata.Count, "the scenario needs several metadata blobs");
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        // Two footers to a checkpoint, and the scan's writes committed as it
+        // makes them: what it found in the third footer is in its file, and
+        // resuming after the second applies the third again.
+        await CutShortAsync(store, credential, "blobs/meta/", cutAt: 4, footersPerCheckpoint: 2, scanWritesPerCommit: 1);
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.AreEqual(metadata[1], watched.ResumedAfter("blobs/meta/"));
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+    }
+
+    [TestMethod]
     public async Task AScanCheckpointsEveryFewFooters_AndResumesAfterTheLastCheckpoint()
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
@@ -487,6 +511,37 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         Assert.IsTrue(rebuilt.TargetSatisfied);
     }
 
+    [TestMethod]
+    public async Task AScanFileAnEarlierBuildLaidOut_IsStartedOver()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+
+        // An earlier build kept where it found a record as its blob alone,
+        // and said nothing of its file's layout (ADR-0214).
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(SpoolDirectory, "cut.db.forensic"),
+            Pooling = false,
+        }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 0;";
+            command.ExecuteNonQuery();
+        }
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var rebuilt = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsFalse(rebuilt.Resumed);
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        Assert.IsTrue(rebuilt.TargetSatisfied);
+    }
+
     private static void AssertSameRebuild(
         LocalFileSystemObjectStore store, ForensicReport whole, CatalogueDb wholeCatalogue, ForensicReport resumed, CatalogueDb catalogue)
     {
@@ -552,11 +607,14 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     /// object under <paramref name="prefix"/>.
     /// </summary>
     private async Task CutShortAsync(
-        LocalFileSystemObjectStore store, RepositoryWriteCredential credential, string prefix, int cutAt, int footersPerCheckpoint = 1, string name = "cut")
+        LocalFileSystemObjectStore store, RepositoryWriteCredential credential, string prefix, int cutAt, int footersPerCheckpoint = 1, string name = "cut", int scanWritesPerCommit = 262_144)
     {
         var cutting = new ResumeWatch(store) { CutAt = (prefix, cutAt) };
         using var catalogue = Open(name);
-        using var rebuilder = new ForensicRebuilder(cutting, Repo, credential) { FootersInFlight = 1, FootersPerCheckpoint = footersPerCheckpoint, ManifestRunBytes = 0 };
+        using var rebuilder = new ForensicRebuilder(cutting, Repo, credential)
+        {
+            FootersInFlight = 1, FootersPerCheckpoint = footersPerCheckpoint, ScanWritesPerCommit = scanWritesPerCommit, ManifestRunBytes = 0,
+        };
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
     }

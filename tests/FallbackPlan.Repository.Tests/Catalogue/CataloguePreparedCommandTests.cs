@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue.Forensic;
+using FallbackPlan.Repository.Packing;
+using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Repository.Tests.Catalogue;
 
@@ -62,15 +65,23 @@ public sealed class CataloguePreparedCommandTests : IDisposable
         using var catalogue = Open("scan");
         using var scan = ForensicScan.Begin(catalogue, "everything", footersPerCheckpoint: 64, writesPerCommit: 262_144);
         var blob = BlobId.FromBytes(SHA256.HashData([0xb1]).AsSpan(0, BlobId.Size));
-        scan.NoteFound(blob, Enumerable.Range(0, 200).Select(Object));
+        byte[] envelope = [.. Enumerable.Range(0, 88).Select(at => (byte)at)];
+        scan.NoteFound(blob, 65_536, envelope, Enumerable.Range(0, 200).Select(Entry));
         scan.BeginWalk(default);
 
-        Assert.AreEqual(blob, scan.FoundIn(Object(0)));
+        // Where each was found is what its footer's table said of it, and its
+        // blob is read with what the footer was read with.
+        var found = scan.FoundIn(Object(0))!.Value;
+        Assert.AreEqual(Entry(0), found.Entry);
+        var framing = scan.FramingOf(found.Blob)!.Value;
+        Assert.AreEqual(blob, framing.BlobId);
+        Assert.AreEqual(65_536L, framing.Length);
+        SequenceAssert.AreEqual(envelope, framing.Envelope);
         scan.NoteNeeded([Object(1_000)]);
         var afterOne = scan.CommandsPrepared;
         for (var version = 1; version < 200; version++)
         {
-            Assert.AreEqual(blob, scan.FoundIn(Object(version)));
+            Assert.AreEqual(new ForensicScan.Found(found.Blob, Entry(version)), scan.FoundIn(Object(version)));
             scan.NoteNeeded([Object(1_000 + version)]);
         }
 
@@ -88,4 +99,15 @@ public sealed class CataloguePreparedCommandTests : IDisposable
     }
 
     private static ObjectId Object(int ordinal) => ObjectId.FromBytes(SHA256.HashData(BitConverter.GetBytes(ordinal)));
+
+    /// <summary>A footer's table entry for <see cref="Object"/>, each field of it apart from the others.</summary>
+    private static RecordTableEntry Entry(int ordinal) => new(
+        Object(ordinal),
+        (uint)ordinal,
+        (ulong)(1_000 + (ordinal * 300)),
+        (uint)(200 + ordinal),
+        (ulong)(5_000 + ordinal),
+        3,
+        7,
+        ObjectType.FileVersionManifest);
 }

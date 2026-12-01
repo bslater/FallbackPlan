@@ -89,34 +89,22 @@ public sealed class ForensicRebuilder : IDisposable
     private readonly ObjectIdDeriver _objectIdDeriver;
     private readonly StoreBlobKeyDeriver _storeKeyDeriver;
 
-    // The target walk reads one metadata record at a time, and every read
-    // needs the containing blob's record table to find the record's offset.
-    // Opening a reader per record re-issues three range reads and re-decrypts
-    // and re-decodes a table that can hold 65 536 entries — so a walk over a
-    // blob's R records cost 4R range reads and O(R^2) table scanning, against
-    // NFR-PERF-012's rate and NFR-PERF-015's time to first restored file.
-    //
-    // One blob is cached rather than many, because a footer's table can reach
-    // 16 MiB and NFR-PERF-001 bounds memory by configured limits and not by
-    // repository size. One is enough: manifests written together land in the
-    // same blob and the walk descends the tree in the order it was written,
-    // so consecutive reads hit the same blob nearly always. The index beside
-    // it turns the table lookup from a scan into a probe.
-    private BlobId? _cachedBlobId;
-    private BlobReader? _cachedReader;
-    private Dictionary<ObjectId, RecordTableEntry>? _cachedTable;
+    // The walk reads each metadata record from where the scan found it, with
+    // the framing of its blob: the keys and the decompressor its envelope
+    // implies, which the scan kept as the footer it authenticated was read
+    // with (ADR-0214). Framing a blob reads nothing. A walk holds the
+    // framings it used last, and lets go of them all as it ends: the scan's
+    // numbers name its blobs, and no other scan's.
+    private HeldFramings<BlobReader>? _framings;
 
-    // The run of the cached blob the walk read last, which the manifests of
-    // a folder's next files are read from while it covers them (ADR-0210).
-    // One is held, and it is released before the next is read.
-    private BlobRun? _heldRun;
-
-    // How many of a piece's next files a run looks at to see whose manifests
-    // it can reach, so that a piece whose files lie in other blobs costs a
-    // run's planning no more than this.
-    private const int ManifestRunLookahead = 4_096;
+    // The run the walk read last and the blob the scan numbered it in. Any
+    // record of that blob it covers is read from it until the walk reads
+    // another (ADR-0210): a folder's file manifests, and a subfolder's
+    // records that the capture wrote between them.
+    private (long Blob, BlobRun Run)? _held;
 
     private readonly int _footersInFlight = 8;
+    private readonly int _framingsHeld = 16;
     private readonly int _findingsHeld = 1_000;
     private readonly int _footersPerCheckpoint = 64;
     private readonly long _pageCacheBytes = 32 * 1024 * 1024;
@@ -208,6 +196,27 @@ public sealed class ForensicRebuilder : IDisposable
     /// </summary>
     internal int ManifestRunBytes { get; init; } = 1024 * 1024;
 
+    /// <summary>
+    /// How many blobs' framings the walk holds, each a few keys and a
+    /// decompressor's context, so that what it holds is bounded and not the
+    /// repository's blobs (NFR-PERF-001).
+    /// </summary>
+    internal int FramingsHeld
+    {
+        get => _framingsHeld;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _framingsHeld = value;
+        }
+    }
+
+    /// <summary>How many blobs the walks of this rebuilder have framed.</summary>
+    internal long FramingsOpened => _framings?.Opened ?? 0;
+
+    /// <summary>How many blobs' framings the rebuilder holds now: none but while it walks.</summary>
+    internal int FramingsInHand => _framings?.Count ?? 0;
+
     /// <summary>Creates a rebuilder over the write credential — footers and keys are all a scan needs (FR-MAN-007).</summary>
     public ForensicRebuilder(IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential)
     {
@@ -257,7 +266,12 @@ public sealed class ForensicRebuilder : IDisposable
         {
             await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/meta/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
             {
-                var records = Apply(target, footer, findings, (blobId, table) => scan.NoteFound(blobId, table.Select(record => record.ObjectId)));
+                var records = Apply(target, footer, findings, reader =>
+                {
+                    var envelope = new byte[reader.Envelope.EnvelopeLength];
+                    reader.Envelope.WriteTo(envelope);
+                    scan.NoteFound(reader.Envelope.BlobId, footer.Entry.Length, envelope, reader.RecordTable);
+                });
                 counted = counted with
                 {
                     MetadataBlobs = counted.MetadataBlobs + 1,
@@ -281,7 +295,16 @@ public sealed class ForensicRebuilder : IDisposable
         {
             scan.BeginWalk(counted);
             findings.SettleAll();
-            found = await ResolveTargetAsync(target, scan, scope, findings, cancellationToken).ConfigureAwait(false);
+            _framings ??= new HeldFramings<BlobReader>(_framingsHeld);
+            try
+            {
+                found = await ResolveTargetAsync(target, scan, scope, findings, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                ReleaseFramings();
+            }
+
             needed = scan.BeginDataFooters(found, counted with { FindingsMet = findings.Recorded });
             counted = scan.Counted;
         }
@@ -295,11 +318,11 @@ public sealed class ForensicRebuilder : IDisposable
         {
             await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
             {
-                var records = Apply(target, footer, findings, (_, table) =>
+                var records = Apply(target, footer, findings, reader =>
                 {
                     if (needed > 0)
                     {
-                        needed -= scan.StrikeNeeded(table.Select(record => record.ObjectId));
+                        needed -= scan.StrikeNeeded(reader.RecordTable.Select(record => record.ObjectId));
                     }
                 });
                 counted = counted with
@@ -448,13 +471,13 @@ public sealed class ForensicRebuilder : IDisposable
 
     /// <summary>
     /// Records one blob's footer into <paramref name="target"/>, hands its
-    /// records to <paramref name="found"/>, and answers how many it holds.
+    /// reader to <paramref name="found"/>, and answers how many records it holds.
     /// </summary>
     private int Apply(
         Catalogue target,
         OpenedFooter footer,
         HeldFindings findings,
-        Action<BlobId, IReadOnlyList<RecordTableEntry>> found)
+        Action<BlobReader> found)
     {
         var (entry, reader, damage) = footer;
         if (reader is null)
@@ -510,7 +533,7 @@ public sealed class ForensicRebuilder : IDisposable
                     ],
                 });
 
-            found(reader.Envelope.BlobId, reader.RecordTable);
+            found(reader);
             return reader.RecordTable.Count;
         }
     }
@@ -751,7 +774,7 @@ public sealed class ForensicRebuilder : IDisposable
                 catalogue.RecordTreeContinuations([(treeId, current)]);
             }
 
-            var plaintext = await ReadMetadataRecordAsync(current, scan, following: null, cancellationToken).ConfigureAwait(false);
+            var plaintext = await ReadMetadataRecordAsync(current, scan, cancellationToken).ConfigureAwait(false);
             if (plaintext is null)
             {
                 var finding = new DamageFinding(
@@ -778,8 +801,8 @@ public sealed class ForensicRebuilder : IDisposable
     }
 
     /// <summary>
-    /// Walks what one piece of a folder's chain names: descends into each
-    /// subfolder and records each file version.
+    /// Walks what one piece of a folder's chain names: records each file
+    /// version, and then descends into each subfolder.
     /// </summary>
     private async ValueTask WalkEntriesAsync(
         TreeManifest piece,
@@ -790,20 +813,10 @@ public sealed class ForensicRebuilder : IDisposable
         PathTarget? target,
         CancellationToken cancellationToken)
     {
-        // The files of this piece whose manifests the walk reads, in the
-        // order it reads them, so that reading one can read those after it
-        // that lie beside it in the same blob (ADR-0210).
-        List<ObjectId> files = [];
-        foreach (var entry in piece.Entries)
-        {
-            if (entry.EntryKind != EntryKind.DirectoryPlaceholder &&
-                (target is null || target.Holds(PathOf(prefix, entry))))
-            {
-                files.Add(entry.ObjectId);
-            }
-        }
-
-        var next = 0;
+        // The versions of this piece the walk reads, where the scan found
+        // each, and the subfolders it descends into.
+        List<(ObjectId Version, ForensicScan.Found Where)> files = [];
+        List<(ObjectId Tree, string Path)> folders = [];
         foreach (var entry in piece.Entries)
         {
             var path = PathOf(prefix, entry);
@@ -822,38 +835,136 @@ public sealed class ForensicRebuilder : IDisposable
             // (ADR-0026 §Decision 6) — the walk descends it.
             if (directory)
             {
-                await WalkTreeAsync(entry.ObjectId, path, findings, catalogue, scan, target, cancellationToken)
-                    .ConfigureAwait(false);
-                continue;
+                folders.Add((entry.ObjectId, path));
             }
-
-            next++;
-            var manifestBytes = await ReadMetadataRecordAsync(
-                entry.ObjectId, scan, new Following(files, next), cancellationToken).ConfigureAwait(false);
-            if (manifestBytes is null)
+            else if (scan.FoundIn(entry.ObjectId) is { } where)
             {
-                var finding = new DamageFinding(
-                    DamageKind.MissingIndexObject, $"File version {entry.ObjectId} is not present in any metadata blob.");
-                findings.Add(finding);
-                catalogue.RecordFinding(finding, entry.ObjectId);
-                continue;
+                files.Add((entry.ObjectId, where));
+            }
+            else
+            {
+                await RecordVersionAsync(entry.ObjectId, manifestBytes: null, findings, catalogue, scan, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+
+        await ReadVersionsAsync(files, findings, catalogue, scan, cancellationToken).ConfigureAwait(false);
+
+        foreach (var (tree, path) in folders)
+        {
+            await WalkTreeAsync(tree, path, findings, catalogue, scan, target, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Reads and records the versions <paramref name="files"/> names, a blob
+    /// at a time and in the order each blob holds them, so that those lying
+    /// together are read in one run (ADR-0210, ADR-0214). A folder of a set
+    /// that changes a few files between backups names its others' versions
+    /// in the blobs of the snapshots that wrote them.
+    /// </summary>
+    private async ValueTask ReadVersionsAsync(
+        List<(ObjectId Version, ForensicScan.Found Where)> files,
+        HeldFindings findings,
+        Catalogue catalogue,
+        ForensicScan scan,
+        CancellationToken cancellationToken)
+    {
+        files.Sort((x, y) => x.Where.Blob != y.Where.Blob
+            ? x.Where.Blob.CompareTo(y.Where.Blob)
+            : x.Where.Entry.PhysicalOffset.CompareTo(y.Where.Entry.PhysicalOffset));
+
+        for (var index = 0; index < files.Count; index++)
+        {
+            var (version, where) = files[index];
+            if (!Holds(where, scan))
+            {
+                await HoldRunAsync(files, index, scan, cancellationToken).ConfigureAwait(false);
             }
 
-            var manifest = FileVersionManifestCodec.Decode(manifestBytes);
-            catalogue.RecordFileVersion(
-                entry.ObjectId,
-                manifest.LogicalLength,
-                manifest.Metadata.ModifiedAt,
-                hasAlternateStreams: manifest.Metadata.AlternateStreams.Count > 0,
-                metadataDigest: FileVersionManifestCodec.MetadataDigest(manifest.Metadata, MetadataRules.FileFlagsOf(manifest.CaptureDiagnostics)));
-            catalogue.RecordVersionContents(entry.ObjectId, manifest.ContentObjects());
-
-            scan.NoteNeeded(manifest.SegmentReferences.Select(reference => reference.ObjectId)
-                .Concat(manifest.Metadata.AlternateStreams.Select(stream => stream.ObjectId)));
-
-            await WalkRunsAsync(entry.ObjectId, manifest, findings, catalogue, scan, cancellationToken)
-                .ConfigureAwait(false);
+            var manifestBytes = await ReadFoundAsync(where, scan, cancellationToken).ConfigureAwait(false);
+            await RecordVersionAsync(version, manifestBytes, findings, catalogue, scan, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Whether the held run covers the record the scan found at <paramref name="where"/>.</summary>
+    private bool Holds(ForensicScan.Found where, ForensicScan scan) =>
+        _held is { } held &&
+        held.Blob == where.Blob &&
+        held.Run.TrySlice((long)where.Entry.PhysicalOffset, Framing(where.Blob, scan).RecordLength(where.Entry), out _);
+
+    /// <summary>
+    /// Holds a run of the blob <paramref name="files"/>[<paramref name="from"/>]
+    /// lies in: from that record to the end of the furthest after it in the
+    /// same blob that ends within <see cref="ManifestRunBytes"/> of it.
+    /// </summary>
+    private async ValueTask HoldRunAsync(
+        List<(ObjectId Version, ForensicScan.Found Where)> files, int from, ForensicScan scan, CancellationToken cancellationToken)
+    {
+        var blob = files[from].Where.Blob;
+        var framing = Framing(blob, scan);
+        var start = (long)files[from].Where.Entry.PhysicalOffset;
+        var end = start + framing.RecordLength(files[from].Where.Entry);
+        for (var next = from + 1; next < files.Count && files[next].Where.Blob == blob; next++)
+        {
+            var entry = files[next].Where.Entry;
+            var through = (long)entry.PhysicalOffset + framing.RecordLength(entry);
+            if (through - start > ManifestRunBytes)
+            {
+                break;
+            }
+
+            end = Math.Max(end, through);
+        }
+
+        _held = null;
+        try
+        {
+            _held = (blob, new BlobRun(
+                start, await BlobReader.ReadRangeAsync(_store, framing.StoreKey, start, end - start, cancellationToken).ConfigureAwait(false)));
+        }
+        catch (Exception exception) when (exception is BlobFormatException or IOException)
+        {
+            // A run that will not read leaves each record to be read alone,
+            // which says what is wrong with it, if anything is.
+        }
+    }
+
+    /// <summary>
+    /// Records the version <paramref name="versionId"/> from its manifest,
+    /// and needs what it names; a manifest that did not read is a finding.
+    /// </summary>
+    private async ValueTask RecordVersionAsync(
+        ObjectId versionId,
+        byte[]? manifestBytes,
+        HeldFindings findings,
+        Catalogue catalogue,
+        ForensicScan scan,
+        CancellationToken cancellationToken)
+    {
+        if (manifestBytes is null)
+        {
+            var finding = new DamageFinding(
+                DamageKind.MissingIndexObject, $"File version {versionId} is not present in any metadata blob.");
+            findings.Add(finding);
+            catalogue.RecordFinding(finding, versionId);
+            return;
+        }
+
+        var manifest = FileVersionManifestCodec.Decode(manifestBytes);
+        catalogue.RecordFileVersion(
+            versionId,
+            manifest.LogicalLength,
+            manifest.Metadata.ModifiedAt,
+            hasAlternateStreams: manifest.Metadata.AlternateStreams.Count > 0,
+            metadataDigest: FileVersionManifestCodec.MetadataDigest(manifest.Metadata, MetadataRules.FileFlagsOf(manifest.CaptureDiagnostics)));
+        catalogue.RecordVersionContents(versionId, manifest.ContentObjects());
+
+        scan.NoteNeeded(manifest.SegmentReferences.Select(reference => reference.ObjectId)
+            .Concat(manifest.Metadata.AlternateStreams.Select(stream => stream.ObjectId)));
+
+        await WalkRunsAsync(versionId, manifest, findings, catalogue, scan, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -895,7 +1006,7 @@ public sealed class ForensicRebuilder : IDisposable
 
     private async ValueTask<ReadOnlyMemory<byte>?> ReadRunAsync(
         ObjectId runId, ForensicScan scan, CancellationToken cancellationToken) =>
-        await ReadMetadataRecordAsync(runId, scan, following: null, cancellationToken).ConfigureAwait(false) is { } plaintext
+        await ReadMetadataRecordAsync(runId, scan, cancellationToken).ConfigureAwait(false) is { } plaintext
             ? new ReadOnlyMemory<byte>(plaintext)
             : default(ReadOnlyMemory<byte>?);
 
@@ -905,144 +1016,68 @@ public sealed class ForensicRebuilder : IDisposable
         return prefix.Length == 0 ? name : prefix + "/" + name;
     }
 
-    /// <summary>The files after the one being read whose manifests the walk reads next.</summary>
-    private readonly record struct Following(List<ObjectId> Files, int From);
-
-    /// <summary>
-    /// Reads the metadata record <paramref name="objectId"/> from the blob the
-    /// scan found it in. Given the files the walk reads next, a record the
-    /// held run does not cover is read in a run with theirs (ADR-0210).
-    /// </summary>
+    /// <summary>Reads the metadata record <paramref name="objectId"/> from where the scan found it.</summary>
     private async ValueTask<byte[]?> ReadMetadataRecordAsync(
         ObjectId objectId,
         ForensicScan scan,
-        Following? following,
-        CancellationToken cancellationToken)
-    {
-        if (scan.FoundIn(objectId) is not { } blobId)
-        {
-            return null;
-        }
-
-        if (!await EnsureCachedAsync(blobId, cancellationToken).ConfigureAwait(false))
-        {
-            return null;
-        }
-
-        if (!_cachedTable!.TryGetValue(objectId, out var entry))
-        {
-            return null;
-        }
-
-        if (following is { } next)
-        {
-            await HoldRunAsync(entry, next, cancellationToken).ConfigureAwait(false);
-        }
-
-        // From the held run when it covers the record, from a read of its own
-        // when not; checked the same either way.
-        var read = await _cachedReader!.ReadRecordAsync(entry, _heldRun, cancellationToken).ConfigureAwait(false);
-        return read.Outcome == RecordReadOutcome.Ok ? read.Plaintext : null;
-    }
+        CancellationToken cancellationToken) =>
+        scan.FoundIn(objectId) is { } where
+            ? await ReadFoundAsync(where, scan, cancellationToken).ConfigureAwait(false)
+            : null;
 
     /// <summary>
-    /// Holds a run of the cached blob that covers <paramref name="entry"/>,
-    /// reading one unless the held run does: from the record to the end of
-    /// the furthest of the next files' manifests in this blob that ends
-    /// within <see cref="ManifestRunBytes"/> of it.
+    /// Reads the record the scan found at <paramref name="where"/>, from the
+    /// held run when it covers the record and from a read of its own when
+    /// not; checked the same either way, against the entry the footer's
+    /// table holds for it.
     /// </summary>
-    private async ValueTask HoldRunAsync(RecordTableEntry entry, Following following, CancellationToken cancellationToken)
+    private async ValueTask<byte[]?> ReadFoundAsync(ForensicScan.Found where, ForensicScan scan, CancellationToken cancellationToken)
     {
-        var reader = _cachedReader!;
-        var start = (long)entry.PhysicalOffset;
-        var end = start + reader.RecordLength(entry);
-        if (_heldRun is { } held && held.TrySlice(start, end - start, out _))
-        {
-            return;
-        }
-
-        var last = Math.Min(following.Files.Count, following.From + ManifestRunLookahead);
-        for (var index = following.From; index < last; index++)
-        {
-            if (_cachedTable!.TryGetValue(following.Files[index], out var next) &&
-                (long)next.PhysicalOffset > start &&
-                (long)next.PhysicalOffset + reader.RecordLength(next) - start <= ManifestRunBytes)
-            {
-                end = Math.Max(end, (long)next.PhysicalOffset + reader.RecordLength(next));
-            }
-        }
-
-        _heldRun = null;
+        var run = _held is { } held && held.Blob == where.Blob ? held.Run : (BlobRun?)null;
         try
         {
-            _heldRun = new BlobRun(
-                start, await BlobReader.ReadRangeAsync(_store, reader.StoreKey, start, end - start, cancellationToken).ConfigureAwait(false));
+            var read = await Framing(where.Blob, scan).ReadRecordAsync(where.Entry, run, cancellationToken).ConfigureAwait(false);
+            return read.Outcome == RecordReadOutcome.Ok ? read.Plaintext : null;
         }
-        catch (Exception exception) when (exception is BlobFormatException or IOException)
+        catch (BlobFormatException)
         {
-            // A run that will not read leaves the record to be read alone,
-            // which says what is wrong with it, if anything is.
+            // The store no longer holds the record where the scan found it:
+            // the blob has gone, or is shorter than its footer said.
+            return null;
         }
     }
 
     /// <summary>
-    /// Makes <paramref name="blobId"/> the cached blob, answering false when
-    /// it cannot be opened. A blob that fails to open is not a finding here:
-    /// the scan has already opened every blob it listed and recorded whatever
-    /// damage it found, so a failure at this point means the object went away
-    /// under us and the record is simply unreachable.
+    /// The framing of the blob the scan numbered <paramref name="blob"/>,
+    /// framed from its envelope as the scan kept it unless it is held. It is
+    /// taken again for each record read, since a version's reference runs
+    /// may frame other blobs between two of a folder's records.
     /// </summary>
-    private async ValueTask<bool> EnsureCachedAsync(BlobId blobId, CancellationToken cancellationToken)
+    private BlobReader Framing(long blob, ForensicScan scan) =>
+        _framings!.Take(blob, number =>
+        {
+            // A blob the scan found a record in is one it kept the framing of.
+            var framing = scan.FramingOf(number)!.Value;
+            return BlobReader.OpenFramingFrom(
+                _store,
+                BlobStoreKeys.ForBlob(BlobClass.Metadata, _storeKeyDeriver.Derive(framing.BlobId)),
+                framing.Length,
+                _repositoryId,
+                DeriveClassKey,
+                _objectIdDeriver,
+                framing.Envelope);
+        });
+
+    private void ReleaseFramings()
     {
-        if (_cachedBlobId is { } cached && cached.Equals(blobId))
-        {
-            return true;
-        }
-
-        ReleaseCached();
-
-        var storeKey = BlobStoreKeys.ForBlob(BlobClass.Metadata, _storeKeyDeriver.Derive(blobId));
-
-        var metadata = await _store.GetMetadataAsync(storeKey, cancellationToken).ConfigureAwait(false);
-        if (!metadata.Found)
-        {
-            return false;
-        }
-
-        // A blob reached here was opened by the scan already, so a format
-        // failure now is not the local corruption ScanBlobAsync records as a
-        // finding — it is the object changing underneath a read-only pass.
-        // It propagates, as it did before this blob was held across records.
-        var reader = await BlobReader.OpenAsync(
-            _store, storeKey, metadata.Metadata!.Length, _repositoryId, DeriveClassKey, _objectIdDeriver,
-            cancellationToken)
-            .ConfigureAwait(false);
-
-        var table = new Dictionary<ObjectId, RecordTableEntry>(reader.RecordTable.Count);
-        foreach (var record in reader.RecordTable)
-        {
-            table.TryAdd(record.ObjectId, record);
-        }
-
-        _cachedBlobId = blobId;
-        _cachedReader = reader;
-        _cachedTable = table;
-        return true;
-    }
-
-    private void ReleaseCached()
-    {
-        _cachedReader?.Dispose();
-        _cachedBlobId = null;
-        _heldRun = null;
-        _cachedReader = null;
-        _cachedTable = null;
+        _framings?.Clear();
+        _held = null;
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        ReleaseCached();
+        ReleaseFramings();
         _objectIdDeriver.Dispose();
         _storeKeyDeriver.Dispose();
     }

@@ -30,6 +30,8 @@ When the walk reads a file's manifest and the run it holds does not cover it, it
 - A walk confined to a path reads only the files at or beneath it, and a run reaches only those.
 - A manifest larger than the window is read alone, as before.
 
+> **2026-12, changed by [ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md).** The walk reads a piece's file manifests in order of blob and offset, so a run reaches the furthest of the piece's manifests after it in the same blob that ends within the window, and no lookahead bounds its planning. A folder costs a run for each blob its manifests lie in, within each mebibyte.
+
 ### 2. One run is held
 
 The walk holds the run it read last, while it reads from the blob that holds it. The run is released before the next is read, and when the walk moves to another blob. Any record the walk reads from that blob is read from the run when the run covers it: a subfolder's file manifests, a tree manifest, a large file's reference runs. Only a file's manifest starts a run. A record the run does not cover is read alone.
@@ -48,6 +50,8 @@ The run changes where a record's bytes come from, not how they are checked. The 
 - A run reads what lies between the manifests it reaches, up to the window. That is mostly what the walk reads next, but not always: a record the walk does not read, such as one in a tree it has already walked, is read and dropped.
 - A folder whose files' manifests lie in several blobs still moves between blobs as it reads them, and opens a blob's footer again each time it returns to one. A folder whose files mostly did not change since an earlier snapshot is like that. This is not changed here.
 
+  > **2026-12, changed by [ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md).** The walk reads each record from where its scan found it, framing its blob from the envelope the scan kept, and opens no footer. It reads a piece's manifests a blob at a time.
+
   > **2026-12, measured.** `rebuild-rate 4000 10 percent=1` publishes ten snapshots incrementally, a hundredth of the files rewritten before each. Its walk opened a footer 2 486 times over 10 metadata blobs, and read 20 864 manifests for 4 360 versions, re-reading each unchanged file in a folder that changed. It cost 1 358 to 1 449 µs a version, where the every-file-changed shape cost about 50. At 40 000 files it cost 8 272 µs a version ([phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)).
 - `Repository.Tests/ForensicResumeTests` cuts a walk at one of its reads and garbles a record at the read of it, so it reads each record alone, with the window at nothing (`ForensicRebuilder.ManifestRunBytes`). `Repository.Tests/ForensicWalkOrderTests` and `Repository.Tests/ForensicRebuildMemoryTests` look at the catalogue and the live set at more of the walk's reads, because there are fewer.
 
@@ -63,3 +67,4 @@ The run changes where a record's bytes come from, not how they are checked. The 
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | Built in one slice, tests first. The walk reads a file's manifest in a run with its folder's next files' that lie within a mebibyte of it in the same blob, holds one run, and checks a record from a run as one read alone. Set in `Repository.Packing/BlobReader` and `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicManifestRunTests`. |
+| 2026-12 | Amended | [ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md): the walk reads each record from where its scan found it, with its blob's framing and no footer, and reads a piece's file manifests in order of blob and offset, so §1's runs are planned over the piece's manifests in each blob rather than over the next 4 096 in the order the piece names them. §2's held run is kept. Set in `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicFoundRecordTests` and `Repository.Tests/ForensicManifestRunTests`. |

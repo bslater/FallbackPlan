@@ -42,6 +42,8 @@ The rebuild keeps three temporary tables on the catalogue's connection:
 - each record its scan found, with the blob it was found in;
 - each object a walked version needs and the scan has not yet found.
 
+> **2026-12, changed by [ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md).** The scan keeps, with each metadata record, the entry its blob's footer holds for it, and for each metadata blob its length and envelope, so the walk reads a record from where the scan found it without opening the blob's footer.
+
 SQLite holds temporary tables in pages of its own, spilled to a file in its temporary directory, so what the rebuild remembers costs memory that does not grow with the repository. The tables are created on first use and cleared as each rebuild starts.
 
 ### 2. Found means found by this rebuild
@@ -121,3 +123,4 @@ A folder recorded a piece at a time is one a walk cut short may have recorded in
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--the-tables-are-kept-in-a-file-of-their-own): the tables move from temporary tables on the catalogue's connection to a file of the scan's own beside the catalogue, with a row of how far the rebuild has got, so that a rebuild cut short resumes ([ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicResumeTests`. |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-walk-holds-one-piece-of-a-folders-chain-at-a-time): the walk records and walks each piece of a folder's chain before it reads the next, so it holds a piece for each folder on its way down rather than the chain, and a folder recorded in part by a walk cut short is finished by the one that resumes it. Set in `Repository.Catalogue/Forensic/ForensicRebuilder` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicWideFolderTests`. |
 | 2026-12 | Accepted (noted) | Amendment 4: the walk also holds one run of a folder's file manifests, at most a mebibyte ([ADR-0210](0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md)). Set in `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicManifestRunTests`. |
+| 2026-12 | Accepted (noted) | §1: the scan keeps each metadata record's entry and each metadata blob's length and envelope, and the walk reads from them without a footer ([ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicFoundRecordTests`. |

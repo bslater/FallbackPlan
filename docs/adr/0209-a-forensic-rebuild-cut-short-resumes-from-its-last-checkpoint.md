@@ -68,6 +68,8 @@ Otherwise it deletes the file and starts over. So:
 
 The token is written to the catalogue before the scan's file is created. A file therefore never names a token that no catalogue gave it.
 
+> **2026-12, amended by [ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md) §4.** The scan's file also states its layout, and a rebuild resumes only a file of this build's layout. A file an earlier build wrote says only which blob holds each record, and is started over.
+
 ### 5. A resumed rebuild reports the whole rebuild
 
 The counts in a resumed rebuild's report are the whole rebuild's: those checkpointed, and this run's since. Its findings are counted the same way. The report holds the first findings this run met, and says that it resumed (`ForensicReport.Resumed`).
@@ -123,3 +125,4 @@ Each resumed walk reads less than a walk from the start, and records and counts 
 | 2026-12 | Accepted | Built in one slice, tests first. A forensic rebuild keeps its scan's state in a file beside the catalogue, bound to it and its target, checkpoints every 64 footers after flushing the catalogue, and resumes its footers after the last key checkpointed; a walk cut short is walked again. Held by `Repository.Tests/ForensicResumeTests`. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-resumes-at-the-folders-it-had-not-committed): a tree is noted as walked once everything beneath it is recorded, and the scan commits what the walk noted only after each of the catalogue's batch commits, so a walk cut short resumes at the folders it had not committed, and counts its findings once. Set in `Repository.Catalogue/Forensic/ForensicRebuilder`, `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicResumeTests` and `Repository.Tests/CatalogueBatchTests`. |
 | 2026-12 | Accepted (noted) | §5: `rebuild-index --forensic` prints that it resumed a rebuild cut short, and a rebuild after one that finished does not. Set in `Cli/CliApplication`, held by `Cli.Tests/CommandTests`. |
+| 2026-12 | Amended | §4: a scan's file states its layout, and one of another layout, as every file an earlier build wrote is, starts over ([ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md) §4). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicResumeTests`. |
