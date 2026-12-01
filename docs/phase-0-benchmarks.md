@@ -841,6 +841,35 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > is 0.87 hours: ten million versions walked at 131 µs and their metadata
 > records at 13 µs, and fifty million data records at 34 µs.
 
+> **2026-12, a hundredth of the files changed in each snapshot.** Every
+> figure above rewrites every file before each snapshot, scale M's ten
+> versions of each. A set between backups changes a few of its files.
+> `rebuild-rate` with `percent=1` rewrites a hundredth of them, chosen at
+> random, before each further snapshot, and publishes as the service
+> does: each snapshot incremental against the one before through a
+> catalogue, so a file not rewritten keeps its version and its segments,
+> and a folder holding a changed file names the others' versions from
+> the snapshots that wrote them. The shapes before publish each snapshot
+> whole, as they were measured.
+>
+> | Files | Versions | Records | Elapsed | Walk | a version | records/s | Ranged reads |
+> |---:|---:|---:|---:|---:|---:|---:|---:|
+> | 4 000 | 4 360 | 9 069 | 6.11 s, 6.50 s | 5.92 s, 6.32 s | 1 358 µs, 1 449 µs | 1 484, 1 395 | 10 159 |
+> | 40 000 | 43 600 | 90 501 | 361.69 s | 360.65 s | 8 272 µs | 250 | 99 596 |
+>
+> A version costs the walk 27 to 29 times what it costs in the
+> every-file-changed shape at 4 000 files, and about six times as much
+> again at 40 000, and the walk is nearly all of the pass. Counted once inside the 4 000-file pass,
+> the walk opened a footer 2 486 times over 10 metadata blobs, where the
+> every-file-changed pass opened each once, and read 20 864 manifests for
+> 4 360 versions. A folder with one changed file holds the rest at the
+> versions earlier snapshots wrote, in those snapshots' blobs, so its walk
+> moves between blobs, and the walk holds one blob's footer at a time
+> ([ADR-0210](adr/0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md)):
+> each return opens and decodes it again, and a footer grows with the
+> repository. The walk also reads again the manifest of every unchanged
+> file in a folder that changed.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
