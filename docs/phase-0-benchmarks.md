@@ -768,6 +768,34 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > walked at 164 µs and their metadata records at 40 µs, and fifty million
 > data records at 54 µs.
 
+> **2026-12, each statement prepared once.** The catalogue made a
+> command for each statement it ran, at each call, so SQLite prepared
+> each again: six for each version the walk recorded, and three for each
+> location a footer named. Timed inside the same pass, preparing a
+> version's row was 8 µs of the 22 its call took. The catalogue and the
+> scan now hold what they run for each version, record, folder and tree
+> ([ADR-0211](adr/0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md)).
+> `rebuild-rate 4000 10 changing`, two runs of each build, alternately:
+>
+> | Build | Elapsed | Metadata footers | Walk | a version | Data footers | records/s |
+> |---|---:|---:|---:|---:|---:|---:|
+> | Before | 6.69 s, 6.73 s | 1.59 s, 1.21 s | 3.90 s, 4.16 s | 98 µs, 104 µs | 1.20 s, 1.36 s | 12 055, 11 990 |
+> | After | 4.16 s, 3.80 s | 0.72 s, 0.71 s | 2.57 s, 2.34 s | 64 µs, 59 µs | 0.87 s, 0.75 s | 19 380, 21 232 |
+>
+> At 80 000 files, in one run with nothing else on the machine,
+> 1 612 530 records took 162.74 s where they took 207.44 s, 9 909
+> records/s:
+>
+> | Files | Metadata footers | a metadata record | Walk | a version | Data footers | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 19.66 s | 24 µs | 107.49 s | 134 µs | 35.58 s | 44 µs |
+>
+> Scale M at these costs is 1.05 hours: ten million versions walked at
+> 134 µs and their metadata records at 24 µs, and fifty million data
+> records at 44 µs. Each cost still rises with the repository: a version
+> 59 to 64 µs at 4 000 files and 134 at 80 000, a data record 19 to 22
+> and 44.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

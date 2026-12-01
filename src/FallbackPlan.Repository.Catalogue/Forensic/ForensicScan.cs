@@ -38,6 +38,10 @@ internal sealed class ForensicScan : IDisposable
     private readonly int _footersPerCheckpoint;
     private readonly int _writesPerCommit;
     private SqliteTransaction _open;
+
+    // The commands run for each version the walk reads or each record a
+    // footer names, held for the scan's life so each is prepared once.
+    private readonly Dictionary<string, SqliteCommand> _held = new(StringComparer.Ordinal);
     private int _footersSinceCheckpoint;
     private int _writesSinceCommit;
     private bool _completed;
@@ -261,9 +265,9 @@ internal sealed class ForensicScan : IDisposable
     /// </summary>
     public void NoteFound(BlobId blobId, IEnumerable<ObjectId> objectIds)
     {
-        using var command = Command("INSERT OR IGNORE INTO scan_found (object_id, blob_id) VALUES ($object, $blob);");
-        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
-        command.Parameters.AddWithValue("$blob", blobId.ToArray());
+        var command = Held("INSERT OR IGNORE INTO scan_found (object_id, blob_id) VALUES ($object, $blob);", "$object", "$blob");
+        var objectParameter = command.Parameters["$object"];
+        command.Parameters["$blob"].Value = blobId.ToArray();
         foreach (var objectId in objectIds)
         {
             objectParameter.Value = objectId.ToArray();
@@ -277,16 +281,16 @@ internal sealed class ForensicScan : IDisposable
     /// <summary>The blob the scan found <paramref name="objectId"/> in, if it has.</summary>
     public BlobId? FoundIn(ObjectId objectId)
     {
-        using var command = Command("SELECT blob_id FROM scan_found WHERE object_id = $object;");
-        command.Parameters.AddWithValue("$object", objectId.ToArray());
+        var command = Held("SELECT blob_id FROM scan_found WHERE object_id = $object;", "$object");
+        command.Parameters["$object"].Value = objectId.ToArray();
         return command.ExecuteScalar() is byte[] blob ? BlobId.FromBytes(blob) : null;
     }
 
     /// <summary>Notes that the rebuild needs each of <paramref name="objectIds"/> found.</summary>
     public void NoteNeeded(IEnumerable<ObjectId> objectIds)
     {
-        using var command = Command("INSERT OR IGNORE INTO scan_needed (object_id) VALUES ($object);");
-        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
+        var command = Held("INSERT OR IGNORE INTO scan_needed (object_id) VALUES ($object);", "$object");
+        var objectParameter = command.Parameters["$object"];
         foreach (var objectId in objectIds)
         {
             objectParameter.Value = objectId.ToArray();
@@ -303,8 +307,8 @@ internal sealed class ForensicScan : IDisposable
     /// </summary>
     public long StrikeNeeded(IEnumerable<ObjectId> objectIds)
     {
-        using var command = Command("DELETE FROM scan_needed WHERE object_id = $object;");
-        var objectParameter = command.Parameters.Add("$object", SqliteType.Blob);
+        var command = Held("DELETE FROM scan_needed WHERE object_id = $object;", "$object");
+        var objectParameter = command.Parameters["$object"];
         var struck = 0L;
         foreach (var objectId in objectIds)
         {
@@ -356,8 +360,8 @@ internal sealed class ForensicScan : IDisposable
     /// <summary>Whether the walk has walked <paramref name="treeId"/> whole.</summary>
     public bool IsWalked(ObjectId treeId)
     {
-        using var command = Command("SELECT EXISTS (SELECT 1 FROM walked_trees WHERE tree_id = $tree);");
-        command.Parameters.AddWithValue("$tree", treeId.ToArray());
+        var command = Held("SELECT EXISTS (SELECT 1 FROM walked_trees WHERE tree_id = $tree);", "$tree");
+        command.Parameters["$tree"].Value = treeId.ToArray();
         return (long)command.ExecuteScalar()! != 0;
     }
 
@@ -368,8 +372,8 @@ internal sealed class ForensicScan : IDisposable
     /// </summary>
     public void MarkWalked(ObjectId treeId)
     {
-        using var command = Command("INSERT OR IGNORE INTO walked_trees (tree_id) VALUES ($tree);");
-        command.Parameters.AddWithValue("$tree", treeId.ToArray());
+        var command = Held("INSERT OR IGNORE INTO walked_trees (tree_id) VALUES ($tree);", "$tree");
+        command.Parameters["$tree"].Value = treeId.ToArray();
         command.ExecuteNonQuery();
         _writesSinceCommit++;
         CommitIfLarge();
@@ -443,16 +447,52 @@ internal sealed class ForensicScan : IDisposable
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// How many commands this scan has made: the statements it has
+    /// prepared, but for a held one run again (ADR-0211).
+    /// </summary>
+    internal long CommandsPrepared { get; private set; }
+
     private SqliteCommand Command(string sql)
     {
+        CommandsPrepared++;
         var command = _connection.CreateCommand();
         command.Transaction = _open;
         command.CommandText = sql;
         return command;
     }
 
+    /// <summary>
+    /// The command held for <paramref name="sql"/>, made with a parameter
+    /// for each of <paramref name="parameters"/> the first time and joined
+    /// to the scan's open transaction each time. A caller sets its values
+    /// and does not dispose it.
+    /// </summary>
+    private SqliteCommand Held(string sql, params ReadOnlySpan<string> parameters)
+    {
+        if (!_held.TryGetValue(sql, out var command))
+        {
+            command = Command(sql);
+            foreach (var name in parameters)
+            {
+                command.Parameters.Add(new SqliteParameter { ParameterName = name });
+            }
+
+            _held.Add(sql, command);
+        }
+
+        command.Transaction = _open;
+        return command;
+    }
+
     private void Close()
     {
+        foreach (var command in _held.Values)
+        {
+            command.Dispose();
+        }
+
+        _held.Clear();
         _open.Dispose();
         _connection.Dispose();
     }
