@@ -63,7 +63,8 @@ if (args.Length > 0 && string.Equals(args[0], "rebuild-rate", StringComparison.O
     // far too heavy for a BenchmarkDotNet case.
     var files = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 2_000;
     var snapshots = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 1;
-    return await RebuildRateBenchmark.RunAsync(files, snapshots);
+    var changing = args.Length > 3 && string.Equals(args[3], "changing", StringComparison.OrdinalIgnoreCase);
+    return await RebuildRateBenchmark.RunAsync(files, snapshots, changing);
 }
 
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))

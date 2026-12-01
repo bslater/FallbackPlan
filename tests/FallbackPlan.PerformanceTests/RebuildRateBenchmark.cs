@@ -27,7 +27,8 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// Not a BenchmarkDotNet case. It publishes a repository and deletes files
 /// from it, which is setup far too heavy for an iterated micro-benchmark,
 /// and the figure wanted is one end-to-end pass rather than a per-call
-/// mean. Run with <c>dotnet run -c Release -- rebuild-rate [files]</c>.
+/// mean. Run with <c>dotnet run -c Release -- rebuild-rate [files]
+/// [snapshots] [changing]</c>.
 /// </remarks>
 public static class RebuildRateBenchmark
 {
@@ -38,7 +39,7 @@ public static class RebuildRateBenchmark
         WriterId.FromBytes(Convert.FromHexString("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"));
 
     /// <summary>Publishes, deletes the index plane, and times the rebuild.</summary>
-    public static async Task<int> RunAsync(int files, int snapshots = 1)
+    public static async Task<int> RunAsync(int files, int snapshots = 1, bool changing = false)
     {
         var root = Path.Combine(Path.GetTempPath(), "fbp-bench-rebuild", Guid.NewGuid().ToString("n"));
         var source = Path.Combine(root, "source");
@@ -71,10 +72,21 @@ public static class RebuildRateBenchmark
                 FormatVersions.SealedDataPlane);
 
             // Each further snapshot is of the same tree, as a set whose files
-            // did not change between backups leaves it.
+            // did not change between backups leaves it; or, changing, of every
+            // file rewritten, as scale M's ten versions of each file are.
             var publish = Stopwatch.StartNew();
             for (var snapshot = 0; snapshot < snapshots; snapshot++)
             {
+                if (changing && snapshot > 0)
+                {
+                    for (var index = 0; index < files; index++)
+                    {
+                        var content = new byte[8_000];
+                        random.NextBytes(content);
+                        await File.WriteAllBytesAsync(Path.Combine(source, $"dir-{index / 64:D4}", $"file-{index:D6}.bin"), content);
+                    }
+                }
+
                 await orchestrator.PublishAsync(
                     new SnapshotJob
                     {
@@ -116,7 +128,7 @@ public static class RebuildRateBenchmark
 
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Forensic rebuild rate (NFR-PERF-012) — {files:N0} files, {snapshots} snapshot(s), published in {publish.Elapsed.TotalSeconds:F1} s"));
+                $"Forensic rebuild rate (NFR-PERF-012) — {files:N0} files, {snapshots} snapshot(s){(changing ? " of every file changed" : string.Empty)}, published in {publish.Elapsed.TotalSeconds:F1} s"));
             Console.WriteLine();
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
