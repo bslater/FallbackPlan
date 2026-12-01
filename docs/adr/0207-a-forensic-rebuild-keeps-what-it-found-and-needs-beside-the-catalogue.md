@@ -6,7 +6,7 @@
 **Related:** [ADR-0010](0010-local-store-separation.md) (the catalogue is a cache, and the one a rebuild runs into may be stale), [ADR-0201](0201-a-snapshots-bookkeeping-waits-in-its-spool.md) (a capture's bookkeeping waits in its spool, the same bound on the capture's side), [architecture 02 §8.2](../architecture/02-repository-format.md#82-forensic-rebuild)
 
 **Built:**
-- The tables: `Repository.Catalogue/Catalogue` keeps a forensic rebuild's walked trees, what its scan found and what it still needs in temporary tables on its connection, cleared as each rebuild starts.
+- The tables: `Repository.Catalogue/Forensic/ForensicScan` keeps a forensic rebuild's walked trees, what its scan found and what it still needs in a file beside the catalogue, cleared as each rebuild that does not resume one starts ([Amendment 3](#amendment-3-2026-12--the-tables-are-kept-in-a-file-of-their-own)); `Repository.Catalogue/Catalogue` kept them in temporary tables on its connection until then.
 - The rebuild: `Repository.Catalogue/Forensic/ForensicRebuilder` notes each metadata footer's records as found, reads a walked record from the blob its scan found it in, notes what each version needs, and strikes each data footer's own records from what is needed. Its walk records each folder as it reaches it ([Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it)).
 - The tests:
   - `Repository.Tests/ForensicRebuildMemoryTests` — five times the files hold under 48 bytes a file more live; 330 to 342 before
@@ -86,6 +86,12 @@ The report now holds the first findings the rebuild meets, `ForensicRebuilder.Fi
 
 A thousand is enough to say what kind of damage a repository has and where it starts. Past that the catalogue is where the findings are read, as the health check reads them.
 
+## Amendment 3 (2026-12) — the tables are kept in a file of their own
+
+The three tables were temporary tables on the catalogue's connection, which go when it closes, so a rebuild cut short kept nothing to resume from. They now live in a SQLite file beside the catalogue, the catalogue's path with `.forensic` after it, written by a connection of the scan's own (`Repository.Catalogue/Forensic/ForensicScan`). Beside them is a row recording how far the rebuild has got. The rebuild deletes the file when it finishes. A rebuild cut short resumes from it ([ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)).
+
+What §1 decided still holds. The tables are the rebuild's own and not the catalogue's, they cost no memory that grows with the repository, and found still means found by this rebuild's scan, now one that may span runs. Clearing them as each rebuild starts becomes clearing them as each rebuild that does not resume starts: a rebuild for another target, or into a catalogue that does not name the scan, deletes the file first.
+
 ## Status history
 
 | Date | Status | Note |
@@ -93,3 +99,4 @@ A thousand is enough to say what kind of damage a repository has and where it st
 | 2026-12 | Accepted | Built, tests first: what a rebuild's scan found and what its walk still needs wait in temporary tables beside the catalogue, the rebuild's own, and each data footer strikes only its own records. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicHeldCatalogueTests` and `Repository.Tests/ForensicMissingTests`. A walk still held a snapshot's folders until its end. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it): the walk records each folder as it reaches it, before anything beneath it, so it holds the folders on its way down and not a snapshot's. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicWalkOrderTests` and `Repository.Tests/ForensicBrokenChainTests`. |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-rebuild-holds-the-first-thousand-findings-and-counts-the-rest): a rebuild's report holds the first thousand findings and counts the rest, and the catalogue records every one; the command says how many it showed of how many. Held by `Repository.Tests/ForensicMissingTests` and `Cli.Tests/CommandTests`. |
+| 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--the-tables-are-kept-in-a-file-of-their-own): the tables move from temporary tables on the catalogue's connection to a file of the scan's own beside the catalogue, with a row of how far the rebuild has got, so that a rebuild cut short resumes ([ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicResumeTests`. |
