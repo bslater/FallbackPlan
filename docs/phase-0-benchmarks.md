@@ -47,6 +47,7 @@ dotnet run -c Release -- membound 3                 # NFR-PERF-001 proof, 3 GiB
 dotnet run -c Release -- catalogue-size 100000      # NFR-PERF-011, by plane
 dotnet run -c Release -- catalogue-lookups          # NFR-PERF-004 / -010, p99s at scale M
 dotnet run -c Release -- rebuild-rate 4000          # NFR-PERF-012, timed
+dotnet run -c Release -- rebuild-rate 4000 10       # the same files as ten snapshots
 dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 30 ms round trip
 ```
 
@@ -639,6 +640,19 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > at least 400, and a rebuild 11 (`Repository.Tests/CatalogueBatchUseTests`).
 > The unit the requirement states is still unsettled, and the two-hour
 > clause is still not measured at scale M.
+
+> **2026-12, many snapshots.** A rebuild walked every snapshot from its
+> root, so a file that did not change was read again in every snapshot
+> that held it. A tree is named by its content, so a tree the rebuild has
+> already walked whole holds nothing a second walk would find, and the
+> walk now enters each tree once per rebuild. Every snapshot is still
+> recorded and still resolves every path it holds
+> (`Repository.Tests/ForensicWalkOnceTests`). `rebuild-rate 4000 10`
+> publishes the same 4 000 files as ten snapshots. It took 7.43 to 7.44 s
+> and 40 719 ranged reads, 0.50 per record; it now takes 3.54 to 3.55 s
+> and 8 204 reads, 0.10 per record. Scale M holds ten versions of each
+> file, so its rebuild walks at least ten snapshots, and this is nearer
+> its shape than the single snapshot above.
 
 ---
 
