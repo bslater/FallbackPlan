@@ -8,6 +8,7 @@ using FallbackPlan.Filesystem.Local;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Catalogue.Forensic;
 using FallbackPlan.Repository.Index;
+using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 using FallbackPlan.TestSupport;
 
@@ -114,11 +115,13 @@ public static class RebuildRateBenchmark
                 File.Delete(file);
             }
 
+            var rebuild = new Stopwatch();
             var counting = new CountingObjectStore(objectStore);
-            using var rebuilder = new ForensicRebuilder(counting, Repo, authority.Credential);
+            var clock = new ListingClock(counting, rebuild);
+            using var rebuilder = new ForensicRebuilder(clock, Repo, authority.Credential);
             using var catalogue = Catalogue.Open(Path.Combine(spool, "forensic.db"), Repo);
 
-            var rebuild = Stopwatch.StartNew();
+            rebuild.Start();
             var report = await rebuilder.RebuildAsync(
                 catalogue, new ForensicTarget.Everything(), CancellationToken.None);
             rebuild.Stop();
@@ -137,6 +140,14 @@ public static class RebuildRateBenchmark
                 CultureInfo.InvariantCulture, $"  records indexed    {report.RecordsIndexed:N0}"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  elapsed            {seconds:F2} s"));
+            if (clock.Listed("snapshots/") is { } walkStart && clock.Listed("blobs/data/") is { } dataStart)
+            {
+                var versions = (long)files * (changing ? snapshots : 1);
+                var walk = dataStart - walkStart;
+                Console.WriteLine(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"  phases             metadata footers {walkStart.TotalSeconds:F2} s, walk {walk.TotalSeconds:F2} s ({walk.TotalMicroseconds / versions:F0} µs a version), data footers {(rebuild.Elapsed - dataStart).TotalSeconds:F2} s"));
+            }
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  records/s          {report.RecordsIndexed / Math.Max(seconds, 1e-9):N0}"));
@@ -171,6 +182,39 @@ public static class RebuildRateBenchmark
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// Passes everything through, and notes when each prefix was first
+    /// listed: a rebuild lists the snapshots as its walk begins and the data
+    /// blobs as its walk ends, so the listings divide its phases.
+    /// </summary>
+    private sealed class ListingClock(IObjectStore inner, Stopwatch elapsed) : IObjectStore
+    {
+        private readonly Dictionary<string, TimeSpan> _listed = new(StringComparer.Ordinal);
+
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        public TimeSpan? Listed(string prefix) => _listed.TryGetValue(prefix, out var at) ? at : null;
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            inner.OpenReadAsync(key, range, cancellationToken);
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key, Func<CancellationToken, ValueTask<Stream>> openContent, PutConditions conditions, CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken)
+        {
+            _listed.TryAdd(prefix.Value, elapsed.Elapsed);
+            return inner.ListAsync(prefix, options, cancellationToken);
+        }
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
     }
 
     private static CapturePolicy CapturePolicyFor() =>

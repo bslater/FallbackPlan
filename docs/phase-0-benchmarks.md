@@ -701,6 +701,25 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > ten million versions at this pass's 3 266 a second would take 0.85
 > hours. Which of those the requirement asks for depends on its unit,
 > which is [Q28](open-questions.md#q28--what-a-forensic-rebuilds-rate-is-stated-in).
+>
+> `rebuild-rate` now divides a pass by the listings a rebuild makes: it
+> lists the snapshots as its walk begins and the data blobs as the walk
+> ends. Over ten changing snapshots, in runs up to a fifth slower than
+> the table above on the same container:
+>
+> | Files | Metadata footers | Walk | a version | Data footers | a data record |
+> |---:|---:|---:|---:|---:|---:|
+> | 10 000 | 3.66 s | 21.70 s | 217 µs | 4.18 s | 42 µs |
+> | 20 000 | 6.62 s | 42.81 s | 214 µs | 8.99 s | 45 µs |
+> | 40 000 | 14.20 s | 96.87 s | 242 µs | 23.15 s | 58 µs |
+>
+> The walk is three quarters of a pass. A version there is a record read
+> and opened, about 70 µs, and the catalogue's rows for it, about
+> 95 µs, measured once by timing those calls inside it. A segment's
+> record costs the data footers about a quarter of what a version costs
+> the walk, so the 0.85 to 2.55 hours above narrow: scale M at the
+> 40 000-file costs is 1.6 hours. The data footers' cost a record rose
+> the most with the repository, and scale M has fifty million.
 
 ---
 
