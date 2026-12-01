@@ -72,6 +72,11 @@ The token is written to the catalogue before the scan's file is created. A file 
 
 The counts in a resumed rebuild's report are the whole rebuild's: those checkpointed, and this run's since. Its findings are counted the same way. The report holds the first findings this run met, and says that it resumed (`ForensicReport.Resumed`).
 
+> **2026-12.** `rebuild-index --forensic` says so too: a rebuild that
+> resumed prints that it resumed one cut short in this catalogue and that
+> its counts are the whole rebuild's, before its summary. Set in
+> `Cli/CliApplication`, held by `Cli.Tests/CommandTests`.
+
 ## Consequences
 
 - A rebuild cut short in its footers loses at most 64 footers' work. One cut short in its walk loses the walk. Before, either lost everything. *(Since Amendment 1, one cut short in its walk loses what the catalogue had not committed, at most a batch of versions and the folders the walk was in.)*
@@ -117,3 +122,4 @@ Each resumed walk reads less than a walk from the start, and records and counts 
 |---|---|---|
 | 2026-12 | Accepted | Built in one slice, tests first. A forensic rebuild keeps its scan's state in a file beside the catalogue, bound to it and its target, checkpoints every 64 footers after flushing the catalogue, and resumes its footers after the last key checkpointed; a walk cut short is walked again. Held by `Repository.Tests/ForensicResumeTests`. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-resumes-at-the-folders-it-had-not-committed): a tree is noted as walked once everything beneath it is recorded, and the scan commits what the walk noted only after each of the catalogue's batch commits, so a walk cut short resumes at the folders it had not committed, and counts its findings once. Set in `Repository.Catalogue/Forensic/ForensicRebuilder`, `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicResumeTests` and `Repository.Tests/CatalogueBatchTests`. |
+| 2026-12 | Accepted (noted) | §5: `rebuild-index --forensic` prints that it resumed a rebuild cut short, and a rebuild after one that finished does not. Set in `Cli/CliApplication`, held by `Cli.Tests/CommandTests`. |

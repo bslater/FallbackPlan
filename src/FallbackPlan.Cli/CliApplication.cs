@@ -884,6 +884,11 @@ public static class CliApplication
                         session.Store, session.Repository.RepositoryId, session.Repository.Credential);
                     var report = await rebuilder.RebuildAsync(catalogue, target, cancellationToken).ConfigureAwait(false);
 
+                    if (report.Resumed)
+                    {
+                        output.WriteLine("forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's");
+                    }
+
                     output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                         $"forensic rebuild: {report.RecordsIndexed} records from {report.MetadataBlobsScanned} metadata + {report.DataBlobsScanned} data blob(s); target satisfied: {report.TargetSatisfied}"));
                     findings = report.Findings;
