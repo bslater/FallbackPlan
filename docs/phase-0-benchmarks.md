@@ -47,6 +47,7 @@ dotnet run -c Release -- membound 3                 # NFR-PERF-001 proof, 3 GiB
 dotnet run -c Release -- catalogue-size 100000      # NFR-PERF-011, by plane
 dotnet run -c Release -- catalogue-lookups          # NFR-PERF-004 / -010, p99s at scale M
 dotnet run -c Release -- rebuild-rate 4000          # NFR-PERF-012, timed
+dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 30 ms round trip
 ```
 
 `BenchmarkDotNet.Artifacts/` output is gitignored; the numbers in this file
@@ -627,6 +628,51 @@ added file cost 4.4 ranged reads where it now costs 1.1. Holding one blob
 across the walk fixed it; `Repository.Tests/ForensicRebuildCostTests` is
 what keeps it fixed, and it asserts the **work** rather than the rate,
 because a rate target is unreachable on any disk if the scan re-reads.
+
+---
+
+## 7. Time to the first restored file (NFR-PERF-015)
+
+*2026-12.* NFR-PERF-015 asks for the first restored file within ten minutes
+at scale M once every index object is lost. A targeted scan opens every
+metadata footer, then data footers in the order the store lists them until
+its target is located. Each footer is three ranged reads: the locator, the
+footer and the envelope (`Repository.Tests/ForensicScanWaitTests`). So its
+time is the number of footers before the target, times three round trips,
+divided by how many footers it reads at once.
+
+`ForensicFirstFileBenchmark` measures it. It publishes 1 600 small data
+blobs, deletes the index plane, and times a scan targeted at one record
+through a store that holds every request a fixed round trip. The record is
+in the middle data blob the store lists, the average case, then in the
+last, the worst. Each time is scaled to scale M's 24 000 data blobs (§6):
+
+| Round trip | Target | One footer at a time | Eight at a time |
+|---|---|---:|---:|
+| none (local files) | middle | 0.2 min | 0.1 min |
+| none (local files) | last | 0.3 min | 0.2 min |
+| 30 ms | middle | 19.3 min | **2.5 min** |
+| 30 ms | last | 38.5 min | **4.9 min** |
+| 60 ms | middle | 36.6 min | **4.7 min** |
+| 60 ms | last | 73.1 min | **9.2 min** |
+
+**Read eight at a time, the target is met at scale M through a round trip
+of up to 60 ms, and just: the worst case at 60 ms is 9.2 minutes.** Read
+one at a time, as the scan did until it was made parallel and bounded
+([02 §8.2](architecture/02-repository-format.md#82-forensic-rebuild)), it
+is missed by about two to seven times.
+
+Three things this does not say:
+- The scaling is linear in footers, which holds while a round trip
+  dominates a footer's cost. A footer at scale M holds about 128 records
+  to these four, so its bytes take longer to arrive. At a slow link that
+  adds to every case above.
+- A round trip past 60 ms, or a store that throttles eight requests at
+  once, misses the worst case.
+- Nothing orders the footers by the target. The placement hint
+  ([06 §10](../specifications/repository-format/06-manifests.md#10-placement-hint))
+  would, and would make the worst case the average or better. It is not
+  built, and on these figures the target does not wait on it.
 
 ---
 
