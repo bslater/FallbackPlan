@@ -410,6 +410,11 @@ What it does not do:
   > so in a notice until one reads everything. A delta that will not open was
   > never only in the log: the rebuild records it as the catalogue's damage,
   > which a set's status counts and a check names.
+  >
+  > **2026-12 ([ADR-0208](0208-a-catalogue-holds-each-finding-once.md)).**
+  > The catalogue holds each finding once, so the count is of distinct
+  > damage: a rebuild run again, or a lookup meeting a superseded winner
+  > again, adds nothing it holds.
 
 How it is held:
 
@@ -573,3 +578,4 @@ The 32-writer case stands as it was.
 | 2026-10 | Accepted (amended) | Amendment 8: a type that saves durable state through the atomic replace reads it through the same helper, which shares deletion with the save's rename. A read on Windows that meets a save therefore reads one whole version instead of failing. Fifteen reads in twelve stores, among them `Protocol/PeerGrantStore`, the grant store whose failed read showed it. Held by `ArchitectureTests/StateFileReadTests` and, on Windows, `Protocol.Tests/PeerGrantStoreTests`. |
 | 2026-10 | Accepted (amended) | Amendment 9: a store that renames a temporary of its own into place reads through the same helper too, which gains reads of bytes and of lines. The writer sequence, the write and installation credentials, the spool checkpoint and restore receipts read sharing deletion, and a receipt kept again is listed as it reads rather than as unreadable. Set in `Domain/AtomicFile`, held by `ArchitectureTests/StateFileReadTests` and, on Windows, `Repository.Tests/Index/FileSequenceStateStoreTests` and `Cli.Tests/RestoreReceiptsVerbTests`. |
 | 2026-10 | Accepted (amended) | Amendment 10: a replace refused on Windows for contention tries twelve times, each wait drawn at random from the upper half of a ceiling doubling from 2 ms to 128 ms, so it waits at least 383 ms and at most 766 ms in all, and writers that collided do not retry in step. `Domain/AtomicFile`; `Application.Tests/AtomicFileTests` |
+| 2026-12 | Accepted (amended) | [ADR-0208](0208-a-catalogue-holds-each-finding-once.md): the damage Amendment 7 says a set's status counts is held once a finding, so a rebuild run again or a lookup meeting the same superseded winner adds nothing. Set in `Repository.Catalogue/Catalogue`, held by `Repository.Tests/CatalogueFindingTests`. |

@@ -2,6 +2,7 @@ using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.TestSupport;
+using Microsoft.Extensions.Logging;
 
 namespace FallbackPlan.Repository.Tests.Catalogue;
 
@@ -13,8 +14,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// holds, so a finding held twice is damage counted twice. A lookup that
 /// meets a winning location naming a deleted blob records that once, however
 /// often the object is resolved, and a finding met again after the catalogue
-/// reopens is not held again. Findings that differ in their kind, object,
-/// blob or detail are each held, in the order they were first met.
+/// reopens is not held again, nor logged again. Findings that differ in
+/// their kind, object, blob or detail are each held, in the order they were
+/// first met, and a detail that spells out an identifier's bytes is not
+/// taken for a finding naming that identifier.
 /// </summary>
 [TestClass]
 public sealed class CatalogueFindingTests : IDisposable
@@ -54,6 +57,39 @@ public sealed class CatalogueFindingTests : IDisposable
         catalogue.RecordFinding(missing, Object(1), Blob(1));
 
         Assert.HasCount(7, catalogue.Findings());
+    }
+
+    [TestMethod]
+    public void ADetailSpellingAnIdentifiersBytes_IsNotTakenForAFindingNamingIt()
+    {
+        using var catalogue = Open();
+
+        // Blob(0x41) is sixteen bytes of 'A'.
+        catalogue.RecordFinding(new DamageFinding(DamageKind.MissingBlob, "x"), blobId: Blob(0x41));
+        catalogue.RecordFinding(new DamageFinding(DamageKind.MissingBlob, new string('A', 16) + "x"));
+
+        // Object(0x00) is thirty-two zero bytes, and naming no blob is a zero
+        // too, so unmarked the object would read as no object and a detail
+        // of zeros.
+        catalogue.RecordFinding(new DamageFinding(DamageKind.MissingBlob, "x"), Object(0x00));
+        catalogue.RecordFinding(new DamageFinding(DamageKind.MissingBlob, new string('\0', 32) + "x"));
+
+        Assert.HasCount(4, catalogue.Findings());
+    }
+
+    [TestMethod]
+    public void AFindingMetAgain_IsLoggedOnce()
+    {
+        var log = new RecordingLogger();
+        using var catalogue = Catalogue.Open(Path.Combine(_root, "logged.db"), Repo, log);
+        log.Clear();
+        var finding = new DamageFinding(DamageKind.CorruptRecord, "Blob object 'blobs/data/01': the footer did not authenticate.");
+
+        catalogue.RecordFinding(finding);
+        catalogue.RecordFinding(finding);
+
+        var logged = Assert.ContainsSingle(record => record.Level == LogLevel.Warning, log.Records);
+        Assert.Contains(finding.Detail, logged.Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
