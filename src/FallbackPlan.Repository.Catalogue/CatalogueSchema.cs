@@ -151,8 +151,13 @@ public static class CatalogueSchema
     /// the block's number, where it kept a row for each content stating the
     /// version's identifier beside it (NFR-PERF-011, ADR-0206).
     /// </para>
+    /// <para>
+    /// v22 over v21: <c>damage_findings</c> holds each finding once, by a
+    /// fingerprint of its kind, object, blob and detail, where it appended one
+    /// each time a finding was met (FR-MAN-012, ADR-0208).
+    /// </para>
     /// </remarks>
-    public const int Version = 21;
+    public const int Version = 22;
 
     /// <summary>The complete DDL.</summary>
     public const string Ddl = """
@@ -334,12 +339,19 @@ public static class CatalogueSchema
             object_id BLOB PRIMARY KEY
         ) WITHOUT ROWID;
 
+        -- A finding is held once however often it is met: a lookup meets
+        -- the same superseded winner each time it resolves the object, and a
+        -- rebuild run again meets every finding the last one recorded, and a
+        -- set's status counts what is held (ADR-0208). The fingerprint is a
+        -- digest of the other four columns; a unique key over them would not
+        -- do, since two absent identifiers do not collide.
         CREATE TABLE damage_findings (
-            id        INTEGER PRIMARY KEY,
-            kind      INTEGER NOT NULL,
-            object_id BLOB,
-            blob_id   BLOB,
-            detail    TEXT NOT NULL
+            id          INTEGER PRIMARY KEY,
+            kind        INTEGER NOT NULL,
+            object_id   BLOB,
+            blob_id     BLOB,
+            detail      TEXT NOT NULL,
+            fingerprint BLOB NOT NULL UNIQUE
         );
 
         CREATE TABLE writer_state (

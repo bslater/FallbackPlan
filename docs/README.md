@@ -273,6 +273,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0205](adr/0205-a-versions-contents-are-kept-under-the-version.md) | A version's contents are kept under the version, so each read by the version takes its own rows by key, and a damage trace reads every version's contents once |
 | [0206](adr/0206-a-versions-contents-are-kept-in-blocks.md) | A version's contents are kept in blocks of sixteen under the version, so a version states its identifier once a block rather than once a content |
 | [0207](adr/0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md) | A forensic rebuild keeps what its scan found and what its walk still needs in temporary tables beside the catalogue, its own and not the catalogue's, and each data footer strikes only its own records |
+| [0208](adr/0208-a-catalogue-holds-each-finding-once.md) | A catalogue holds each damage finding once, by a fingerprint of its kind, object, blob and detail, so a lookup or a rebuild that meets it again adds nothing a set's status counts |
 
 Template: [0000](adr/0000-template.md)
 

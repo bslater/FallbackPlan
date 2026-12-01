@@ -17,6 +17,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// there are. Every finding is recorded in the catalogue, and the report
 /// holds the first of them and counts the rest, so a rebuild of a badly
 /// damaged repository holds no more of its damage than that (NFR-PERF-001).
+/// A rebuild run again into the same catalogue meets the same damage and
+/// counts it, and the catalogue still holds each finding once (FR-MAN-012,
+/// ADR-0208).
 /// </summary>
 /// <remarks>
 /// What a rebuild still needs is kept beside the catalogue and read back a
@@ -81,6 +84,29 @@ public sealed class ForensicMissingTests : ArchiveTestHarness
         var recorded = catalogue.Findings();
         Assert.HasCount(30, recorded);
         SequenceAssert.AreEqual(recorded.Take(10), report.Findings);
+    }
+
+    [TestMethod]
+    public async Task ARebuildRunAgainIntoTheSameCatalogue_HoldsEachFindingOnce()
+    {
+        var source = new FakeFileSystemSource();
+        for (var file = 0; file < 30; file++)
+        {
+            source.AddFile(string.Create(CultureInfo.InvariantCulture, $"f{file:D2}.bin"), BitConverter.GetBytes(file));
+        }
+
+        var (store, credential) = await PublishWithoutTheDataAsync("again", source);
+        using var _credential = credential;
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "again.db"), Repo);
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+
+        var first = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+        var second = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+
+        Assert.AreEqual(30, first.FindingsRecorded);
+        Assert.AreEqual(30, second.FindingsRecorded);
+        SequenceAssert.AreEqual(first.Findings, second.Findings);
+        SequenceAssert.AreEqual(first.Findings, catalogue.Findings());
     }
 
     [TestMethod]

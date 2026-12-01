@@ -2195,26 +2195,53 @@ public sealed class Catalogue : IDisposable
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Appends a damage finding (FR-MAN-011).</summary>
-    public void RecordFinding(DamageFinding finding, ObjectId? objectId = null, BlobId? blobId = null)
+    /// <summary>
+    /// Records a damage finding (FR-MAN-011) unless the catalogue holds it
+    /// already, with the same kind, object, blob and detail (ADR-0208).
+    /// </summary>
+    /// <returns>Whether the catalogue did not already hold it.</returns>
+    public bool RecordFinding(DamageFinding finding, ObjectId? objectId = null, BlobId? blobId = null)
     {
         ThrowHelper.ThrowIfNull(finding);
 
         using var command = _connection.CreateCommand();
         command.Transaction = _batch;
         command.CommandText = """
-            INSERT INTO damage_findings (kind, object_id, blob_id, detail) VALUES ($kind, $object, $blob, $detail);
+            INSERT OR IGNORE INTO damage_findings (kind, object_id, blob_id, detail, fingerprint)
+            VALUES ($kind, $object, $blob, $detail, $fingerprint);
             """;
         command.Parameters.AddWithValue("$kind", (int)finding.Kind);
         command.Parameters.AddWithValue("$object", objectId is { } o ? o.ToArray() : DBNull.Value);
         command.Parameters.AddWithValue("$blob", blobId is { } b ? b.ToArray() : DBNull.Value);
         command.Parameters.AddWithValue("$detail", finding.Detail);
-        command.ExecuteNonQuery();
+        command.Parameters.AddWithValue("$fingerprint", FingerprintOf(finding, objectId, blobId));
+        if (command.ExecuteNonQuery() == 0)
+        {
+            return false;
+        }
 
         // Every finding funnels through here — live projection, checkpoint
         // rebuild and the forensic walk alike — so one call site covers all
         // three rather than three that can drift apart.
         Log.DamageFound(_log, finding.Kind, finding.Detail);
+        return true;
+    }
+
+    /// <summary>
+    /// What tells one finding from another: its kind, whether it names an
+    /// object and a blob and which, and its detail, each part framed so that
+    /// no two findings encode alike.
+    /// </summary>
+    private static byte[] FingerprintOf(DamageFinding finding, ObjectId? objectId, BlobId? blobId)
+    {
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        Span<byte> kind = stackalloc byte[4];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(kind, (int)finding.Kind);
+        hash.AppendData(kind);
+        hash.AppendData(objectId is { } o ? [1, .. o.ToArray()] : [0]);
+        hash.AppendData(blobId is { } b ? [1, .. b.ToArray()] : [0]);
+        hash.AppendData(System.Text.Encoding.UTF8.GetBytes(finding.Detail));
+        return hash.GetHashAndReset().AsSpan(0, 16).ToArray();
     }
 
     /// <summary>Every recorded finding, in insertion order.</summary>
