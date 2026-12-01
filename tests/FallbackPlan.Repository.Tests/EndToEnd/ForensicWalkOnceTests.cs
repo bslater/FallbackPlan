@@ -87,6 +87,33 @@ public sealed class ForensicWalkOnceTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task AFolderWhoseHeadChanged_StillListsWhatItsTailSharesWithAnEarlierOne()
+    {
+        // Each entry is a shard of its own, so every folder is a chain. The
+        // changed deep file changes the head of each folder above it, and a
+        // continuation states only its entries, so their tails are the
+        // earlier snapshot's own.
+        var (store, credential) = await PublishWithoutTheIndexAsync("chained", snapshots: 2, changeInLast: true, shardBudget: 100);
+        using var _credential = credential;
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "chained.db"), Repo);
+
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+        var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.AreNotEqual(
+            catalogue.LookupPath(Snapshots[0], "docs")!.ObjectId,
+            catalogue.LookupPath(Snapshots[1], "docs")!.ObjectId);
+        foreach (var snapshot in Snapshots.Take(2))
+        {
+            SequenceAssert.AreEqual(["docs", "other", "root.bin"], catalogue.ListDirectory(snapshot, string.Empty).Select(entry => entry.Path));
+            SequenceAssert.AreEqual(["docs/inner", "docs/top.bin"], catalogue.ListDirectory(snapshot, "docs").Select(entry => entry.Path));
+            Assert.AreEqual(3ul, catalogue.LookupPath(snapshot, "docs/top.bin")!.LogicalLength);
+            Assert.AreEqual(2ul, catalogue.LookupPath(snapshot, "root.bin")!.LogicalLength);
+        }
+    }
+
+    [TestMethod]
     public async Task ARebuildAfterAPathTarget_StillReadsWhatThePathTargetLeftUnread()
     {
         var (store, credential) = await PublishWithoutTheIndexAsync("after-path", snapshots: 2, changeInLast: false);
@@ -141,15 +168,21 @@ public sealed class ForensicWalkOnceTests : ArchiveTestHarness
     /// <summary>
     /// Publishes four files in three folders as each of
     /// <paramref name="snapshots"/> snapshots in turn, the deep file changed in
-    /// the last when <paramref name="changeInLast"/>; then deletes every
-    /// index object.
+    /// the last when <paramref name="changeInLast"/>, each folder's tree
+    /// sharded to <paramref name="shardBudget"/> when one is given; then
+    /// deletes every index object.
     /// </summary>
     private async Task<(LocalFileSystemObjectStore Store, RepositoryWriteCredential Credential)> PublishWithoutTheIndexAsync(
-        string name, int snapshots, bool changeInLast, RepositoryWriteCredential? credential = null)
+        string name, int snapshots, bool changeInLast, RepositoryWriteCredential? credential = null, int? shardBudget = null)
     {
         var store = new LocalFileSystemObjectStore(Path.Combine(SpoolDirectory, name + "-store"));
         using var keys = CreateKeys();
         credential ??= CreateCredential();
+        if (shardBudget is { } budget)
+        {
+            PublicationOrchestrator.TreeShardBudget = budget;
+        }
+
         for (var snapshot = 0; snapshot < snapshots; snapshot++)
         {
             var source = new FakeFileSystemSource();
