@@ -15,7 +15,9 @@ namespace FallbackPlan.Cli.Tests;
 /// A write the platform refuses ends a verb with its words and no stack, as
 /// an I/O fault does (FR-RST-002; ADR-0180 Amendment 9). A forensic
 /// rebuild can be targeted at one path of a snapshot, and one whose target
-/// the repository does not hold says so and fails (FR-MAN-010).
+/// the repository does not hold says so and fails (FR-MAN-010). One that
+/// meets more findings than it shows says how many it met and that the
+/// catalogue holds every one (FR-MAN-009).
 /// </summary>
 [TestClass]
 public sealed class CommandTests : IDisposable

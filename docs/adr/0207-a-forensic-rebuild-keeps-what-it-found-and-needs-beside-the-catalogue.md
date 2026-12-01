@@ -11,7 +11,8 @@
 - The tests:
   - `Repository.Tests/ForensicRebuildMemoryTests` — five times the files hold under 48 bytes a file more live; 330 to 342 before
   - `Repository.Tests/ForensicHeldCatalogueTests` — a data blob lost since an earlier rebuild located it is still reported missing, by a whole rebuild and by one targeted at a snapshot, and what an earlier rebuild needed is not needed by the next
-  - `Repository.Tests/ForensicMissingTests` — each object needed and not found is reported missing: an alternate stream as a segment is, and more than a page of them
+  - `Repository.Tests/ForensicMissingTests` — each object needed and not found is reported missing: an alternate stream as a segment is, and more than a page of them; a report holds the first findings it is told to and counts them all (Amendment 2)
+  - `Cli.Tests/CommandTests` — a forensic rebuild that meets more findings than it shows says how many it met (Amendment 2)
   - `Repository.Tests/ForensicWalkOrderTests` — each folder committed while the walk goes on is reached from its snapshot (Amendment 1)
   - `Repository.Tests/ForensicBrokenChainTests` — a folder whose chain breaks keeps the entries that read (Amendment 1)
 
@@ -55,6 +56,8 @@ After the walk, everything the metadata footers found is struck from what is nee
 - A rebuild's memory is its configured footers in flight, the one blob it reads records from, one snapshot's folders as its walk records them, and the findings it reports. None grows with the repository's objects. The folders grow with the largest snapshot and the findings with the damage met, which are separate bounds.
 
   > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it)).** The walk records each folder as it reaches it, so it holds the folders on its way down, not a snapshot's. The findings still grow with the damage met.
+  >
+  > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--a-rebuild-holds-the-first-thousand-findings-and-counts-the-rest)).** Nor do the findings: the report holds the first thousand and counts the rest, and the catalogue records every one.
 - The tables cost disk: at scale M about ten million found records and fifty million needed objects, a few gigabytes in SQLite's temporary directory for the rebuild's length. The catalogue it rebuilds is larger.
 - Each record a metadata footer names is now a row written, and each record the walk reads a row looked up. At 4 000 files a rebuild takes about a twentieth longer than it did, over one snapshot or ten ([phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)).
 - NFR-PERF-015's time at scale M was measured by scaling round trips alone ([phase-0 §7](../phase-0-benchmarks.md#7-time-to-the-first-restored-file-nfr-perf-015)). Before this decision the pass over everything found was a further cost that grew with the repository, so the requirement was met from this decision on, not before it.
@@ -75,9 +78,18 @@ Forgetting a snapshot lets go of every folder no recorded snapshot reaches ([ADR
 
 What the walk holds is the folders on its way down, each a chain's worth of entries: the depth of the tree times its widest folder, not its files. The test now reads 3 to 11 bytes a file more at five times the files, where it read 117 to 131.
 
+## Amendment 2 (2026-12) — a rebuild holds the first thousand findings and counts the rest
+
+A rebuild recorded each finding in the catalogue as it met it, and also kept every one in the list its report returns, which `rebuild-index --forensic` printed a line at a time. A repository that has lost its data blobs at scale M has some fifty million segments missing, each a finding: gigabytes held by the rebuild and as many lines printed, when the rebuild most needs to finish and say what happened.
+
+The report now holds the first findings the rebuild meets, `ForensicRebuilder.FindingsHeld` of them, a thousand unless set otherwise, and counts every one in `ForensicReport.FindingsRecorded`. Each is still recorded in the catalogue as it is met, so nothing a damaged repository shows is lost: only the copy the report carries is bounded. The command prints the findings the report holds and, when there were more, how many it showed of how many and that the catalogue holds every one. It exits 2 on any finding recorded.
+
+A thousand is enough to say what kind of damage a repository has and where it starts. Past that the catalogue is where the findings are read, as the health check reads them.
+
 ## Status history
 
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | Built, tests first: what a rebuild's scan found and what its walk still needs wait in temporary tables beside the catalogue, the rebuild's own, and each data footer strikes only its own records. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicHeldCatalogueTests` and `Repository.Tests/ForensicMissingTests`. A walk still held a snapshot's folders until its end. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it): the walk records each folder as it reaches it, before anything beneath it, so it holds the folders on its way down and not a snapshot's. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicWalkOrderTests` and `Repository.Tests/ForensicBrokenChainTests`. |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-rebuild-holds-the-first-thousand-findings-and-counts-the-rest): a rebuild's report holds the first thousand findings and counts the rest, and the catalogue records every one; the command says how many it showed of how many. Held by `Repository.Tests/ForensicMissingTests` and `Cli.Tests/CommandTests`. |
