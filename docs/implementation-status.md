@@ -260,6 +260,8 @@ A renamed file no longer pays for its move in reads either. `PriorManifestSource
 
 The **placement hint** ([06 §10](../specifications/repository-format/06-manifests.md#10-placement-hint)) is specified and not built. It is a `MAY`, and the thing it accelerates — single-file emergency recovery without an index — has no implementation to accelerate yet; it is worth writing alongside that path rather than before it.
 
+*2026-11:* that path now exists. A forensic rebuild can be targeted at one path of a snapshot (`rebuild-index --forensic --target-snapshot <id> --target-path <path>`, FR-MAN-010). It reads only the folders leading to the path, and then data blobs' footers in listing order until the path's content is located. The hint is what would order that scan, and it remains unbuilt (NFR-PERF-015).
+
 ### 0008, 0017 — the deltas are built, format 5 checkpoints them, and two writers are ranked by id
 
 The index the product writes is deltas and, at format 5, checkpoints that

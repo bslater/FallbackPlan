@@ -843,6 +843,10 @@ public static class CliApplication
             {
                 Description = "Forensic only: stop as soon as this snapshot id (hex) and its dependencies are located.",
             };
+            var targetPathOption = new Option<string?>("--target-path")
+            {
+                Description = "Forensic only: within --target-snapshot, a file or folder (separated by /), so that only the folders leading to it are read.",
+            };
             var catalogueOption = new Option<string?>("--catalogue")
             {
                 Description = "Catalogue database path. Defaults to the state directory's per-archive catalogue.",
@@ -850,20 +854,30 @@ public static class CliApplication
             var command = WithSession(new Command("rebuild-index", "Rebuild the local catalogue from the store."));
             command.Options.Add(forensicOption);
             command.Options.Add(targetSnapshotOption);
+            command.Options.Add(targetPathOption);
             command.Options.Add(catalogueOption);
 
             command.SetAction((parse, cancellationToken) => GuardAsync(async () =>
             {
+                if (parse.GetValue(targetPathOption) is not null && parse.GetValue(targetSnapshotOption) is null)
+                {
+                    throw new CliFailureException(Strings.CliApplication_TargetPathRequiresTargetSnapshot);
+                }
+
                 using var session = await OpenWritingSessionAsync(parse, "rebuild-index", cancellationToken).ConfigureAwait(false);
                 var cataloguePath = parse.GetValue(catalogueOption) ?? session.CataloguePath;
                 using var catalogue = Catalogue.Open(cataloguePath, session.Repository.RepositoryId, catalogueLogger);
 
                 IReadOnlyList<DamageFinding> findings;
+                var targetFound = true;
                 if (parse.GetValue(forensicOption))
                 {
-                    ForensicTarget target = parse.GetValue(targetSnapshotOption) is { } snapshotHex
-                        ? new ForensicTarget.Snapshot(Convert.FromHexString(snapshotHex))
-                        : new ForensicTarget.Everything();
+                    ForensicTarget target = (parse.GetValue(targetSnapshotOption), parse.GetValue(targetPathOption)) switch
+                    {
+                        ({ } snapshotHex, { } targetPath) => new ForensicTarget.SnapshotPath(Convert.FromHexString(snapshotHex), targetPath),
+                        ({ } snapshotHex, null) => new ForensicTarget.Snapshot(Convert.FromHexString(snapshotHex)),
+                        _ => new ForensicTarget.Everything(),
+                    };
 
                     using var rebuilder = new ForensicRebuilder(
                         session.Store, session.Repository.RepositoryId, session.Repository.Credential);
@@ -872,6 +886,7 @@ public static class CliApplication
                     output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                         $"forensic rebuild: {report.RecordsIndexed} records from {report.MetadataBlobsScanned} metadata + {report.DataBlobsScanned} data blob(s); target satisfied: {report.TargetSatisfied}"));
                     findings = report.Findings;
+                    targetFound = report.TargetFound;
                 }
                 else
                 {
@@ -919,6 +934,12 @@ public static class CliApplication
                 }
 
                 output.WriteLine($"catalogue: {cataloguePath}");
+                if (!targetFound)
+                {
+                    error.WriteLine(Strings.CliApplication_ForensicTargetNotFound);
+                    return 1;
+                }
+
                 return findings.Count == 0 ? 0 : 2;
             }));
         }
