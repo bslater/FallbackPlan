@@ -12,6 +12,8 @@
   - `Repository.Tests/ForensicRebuildMemoryTests` — five times the files hold under 48 bytes a file more live; 330 to 342 before
   - `Repository.Tests/ForensicHeldCatalogueTests` — a data blob lost since an earlier rebuild located it is still reported missing, by a whole rebuild and by one targeted at a snapshot, and what an earlier rebuild needed is not needed by the next
   - `Repository.Tests/ForensicMissingTests` — each object needed and not found is reported missing: an alternate stream as a segment is, and more than a page of them
+  - `Repository.Tests/ForensicWalkOrderTests` — each folder committed while the walk goes on is reached from its snapshot (Amendment 1)
+  - `Repository.Tests/ForensicBrokenChainTests` — a folder whose chain breaks keeps the entries that read (Amendment 1)
 
 ---
 
@@ -78,4 +80,4 @@ What the walk holds is the folders on its way down, each a chain's worth of entr
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | Built, tests first: what a rebuild's scan found and what its walk still needs wait in temporary tables beside the catalogue, the rebuild's own, and each data footer strikes only its own records. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicHeldCatalogueTests` and `Repository.Tests/ForensicMissingTests`. A walk still held a snapshot's folders until its end. |
-| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it): the walk records each folder as it reaches it, before anything beneath it, so it holds the folders on its way down and not a snapshot's. Held by `Repository.Tests/ForensicRebuildMemoryTests`. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-walk-records-each-folder-as-it-reaches-it): the walk records each folder as it reaches it, before anything beneath it, so it holds the folders on its way down and not a snapshot's. Held by `Repository.Tests/ForensicRebuildMemoryTests`, `Repository.Tests/ForensicWalkOrderTests` and `Repository.Tests/ForensicBrokenChainTests`. |
