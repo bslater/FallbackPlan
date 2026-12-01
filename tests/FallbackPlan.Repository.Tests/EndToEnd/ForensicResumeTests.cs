@@ -11,6 +11,7 @@ using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 using FallbackPlan.TestSupport;
+using Microsoft.Data.Sqlite;
 using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
 
 namespace FallbackPlan.Repository.Tests.EndToEnd;
@@ -44,8 +45,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// target. A rebuild for another target, one into a catalogue created since,
 /// one into a catalogue a backup or another rebuild has written since, and
 /// one into a catalogue that names another scan, each start over, as does
-/// one whose scan file will not read; a rebuild that finishes leaves nothing
-/// to resume.
+/// one whose scan file will not read or was laid out by an earlier build; a
+/// rebuild that finishes leaves nothing to resume.
 /// </para>
 /// <para>
 /// The suite cuts a walk at one of its reads and garbles a record at the
@@ -477,6 +478,37 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         File.WriteAllText(Path.Combine(SpoolDirectory, "cut.db.forensic"), "not a database");
         File.Delete(Path.Combine(SpoolDirectory, "cut.db.forensic-wal"));
         File.Delete(Path.Combine(SpoolDirectory, "cut.db.forensic-shm"));
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var rebuilt = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsFalse(rebuilt.Resumed);
+        Assert.IsNull(watched.ResumedAfter("blobs/meta/"));
+        Assert.IsTrue(rebuilt.TargetSatisfied);
+    }
+
+    [TestMethod]
+    public async Task AScanFileAnEarlierBuildLaidOut_IsStartedOver()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+
+        await CutShortAsync(store, credential, "blobs/data/", cutAt: 6);
+
+        // An earlier build kept where it found a record as its blob alone,
+        // and said nothing of its file's layout (ADR-0214).
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(SpoolDirectory, "cut.db.forensic"),
+            Pooling = false,
+        }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 0;";
+            command.ExecuteNonQuery();
+        }
 
         var watched = new ResumeWatch(store);
         using var catalogue = Open("cut");
