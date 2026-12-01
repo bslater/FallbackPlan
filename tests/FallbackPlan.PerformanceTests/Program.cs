@@ -67,7 +67,10 @@ if (args.Length > 0 && string.Equals(args[0], "rebuild-rate", StringComparison.O
         : string.Equals(args[3], "changing", StringComparison.OrdinalIgnoreCase) ? 100
         : args[3].StartsWith("percent=", StringComparison.OrdinalIgnoreCase) ? int.Parse(args[3]["percent=".Length..], CultureInfo.InvariantCulture)
         : 0;
-    return await RebuildRateBenchmark.RunAsync(files, snapshots, changedPercent);
+    long? cacheBytes = args.Skip(4).FirstOrDefault(arg => arg.StartsWith("cache=", StringComparison.OrdinalIgnoreCase)) is { } cache
+        ? long.Parse(cache["cache=".Length..], CultureInfo.InvariantCulture) * 1024 * 1024
+        : null;
+    return await RebuildRateBenchmark.RunAsync(files, snapshots, changedPercent, cacheBytes);
 }
 
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))

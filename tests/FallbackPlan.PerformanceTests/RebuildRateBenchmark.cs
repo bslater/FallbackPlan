@@ -29,8 +29,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// from it, which is setup far too heavy for an iterated micro-benchmark,
 /// and the figure wanted is one end-to-end pass rather than a per-call
 /// mean. Run with <c>dotnet run -c Release -- rebuild-rate [files]
-/// [snapshots] [changing | percent=N]</c>: every file changed before each
-/// further snapshot, or N in each hundred of them.
+/// [snapshots] [changing | percent=N] [cache=MiB]</c>: every file changed
+/// before each further snapshot, or N in each hundred of them; and the page
+/// cache each of the rebuild's connections is given, its default unless
+/// named (ADR-0213).
 /// </remarks>
 public static class RebuildRateBenchmark
 {
@@ -41,7 +43,7 @@ public static class RebuildRateBenchmark
         WriterId.FromBytes(Convert.FromHexString("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"));
 
     /// <summary>Publishes, deletes the index plane, and times the rebuild.</summary>
-    public static async Task<int> RunAsync(int files, int snapshots = 1, int changedPercent = 0)
+    public static async Task<int> RunAsync(int files, int snapshots = 1, int changedPercent = 0, long? pageCacheBytes = null)
     {
         var root = Path.Combine(Path.GetTempPath(), "fbp-bench-rebuild", Guid.NewGuid().ToString("n"));
         var source = Path.Combine(root, "source");
@@ -139,7 +141,9 @@ public static class RebuildRateBenchmark
             var rebuild = new Stopwatch();
             var counting = new CountingObjectStore(objectStore);
             var clock = new ListingClock(counting, rebuild);
-            using var rebuilder = new ForensicRebuilder(clock, Repo, authority.Credential);
+            using var rebuilder = pageCacheBytes is { } cache
+                ? new ForensicRebuilder(clock, Repo, authority.Credential) { PageCacheBytes = cache }
+                : new ForensicRebuilder(clock, Repo, authority.Credential);
             using var catalogue = Catalogue.Open(Path.Combine(spool, "forensic.db"), Repo);
 
             rebuild.Start();
@@ -159,6 +163,8 @@ public static class RebuildRateBenchmark
                 $"  blobs scanned      {blobs:N0} ({report.MetadataBlobsScanned:N0} metadata, {report.DataBlobsScanned:N0} data)"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  records indexed    {report.RecordsIndexed:N0}"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture, $"  page cache         {rebuilder.PageCacheBytes / (1024 * 1024):N0} MiB a connection"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  elapsed            {seconds:F2} s"));
             if (clock.Listed("snapshots/") is { } walkStart && clock.Listed("blobs/data/") is { } dataStart)

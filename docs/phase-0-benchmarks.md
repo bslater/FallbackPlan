@@ -930,6 +930,28 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > before's run beside it gives 0.81: the two runs of the build before at
 > 80 000 files, 129.24 s and 131.93 s, differ by more.
 
+> **2026-12, twice the files again.** The same pass at 160 000 files,
+> 1.6 million versions, 16 % of scale M's: 3 225 030 records, of which
+> 1 625 030 metadata and 1 600 000 data. `rebuild-rate` now takes
+> `cache=MiB`, the page cache each of the rebuild's two connections is
+> given ([ADR-0213](adr/0213-a-forensic-rebuild-gives-its-connections-a-page-cache.md)),
+> and the pass ran at the default and at four times it:
+>
+> | Files | Page cache | Elapsed | Metadata footers | a metadata record | Walk | a version | Data footers | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 32 MiB | 132.58 s | 11.84 s | 15 µs | 95.04 s | 119 µs | 25.70 s | 32 µs |
+> | 160 000 | 32 MiB | 337.49 s | 31.89 s | 20 µs | 239.16 s | 149 µs | 66.44 s | 42 µs |
+> | 160 000 | 128 MiB | 294.51 s | 25.40 s | 16 µs | 211.65 s | 132 µs | 57.46 s | 36 µs |
+>
+> Twice the repository raised every cost by a quarter to a third at the
+> default cache. Scale M at the 160 000-file costs is 1.05 hours: ten million
+> versions walked at 149 µs and their metadata records at 20 µs, and
+> fifty million data records at 42 µs. Scale M is six times this pass's
+> versions, and if each doubling still raised the costs a quarter it
+> would take near two hours. Four times the cache took back more than
+> half of the rise, and scale M at those costs is 0.91 hours. The rest of
+> the rise remained with it. One run each.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
