@@ -27,8 +27,10 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// <remarks>
 /// A bigger read changes where a record's bytes come from and nothing about
 /// how they are checked, so a damaged manifest in a run is a finding against
-/// it alone, and a walk confined to a path reads only the manifests it would
-/// have read one at a time.
+/// it alone, a run the store will not serve leaves each manifest to be read
+/// alone, a run is not read from once the walk has moved to another blob,
+/// and a walk confined to a path reads only the manifests it would have
+/// read one at a time.
 /// </remarks>
 [TestClass]
 public sealed class ForensicManifestRunTests : ArchiveTestHarness
@@ -36,6 +38,7 @@ public sealed class ForensicManifestRunTests : ArchiveTestHarness
     private const int Files = 200;
 
     private static readonly byte[] SnapshotId = [.. Enumerable.Repeat((byte)0x5a, 16)];
+    private static readonly byte[] SecondSnapshotId = [.. Enumerable.Repeat((byte)0x5b, 16)];
 
     [TestMethod]
     public async Task AFoldersFileManifests_AreReadInRunsRatherThanOneAtATime()
@@ -50,11 +53,29 @@ public sealed class ForensicManifestRunTests : ArchiveTestHarness
 
         // One at a time, the walk read the root, the folder and then each of
         // its two hundred files' manifests: 202 reads. A read covering many
-        // of the folder's manifests is what a run is.
+        // of the folder's manifests is what a run is, and each manifest is
+        // still read once.
         Assert.IsTrue(report.TargetSatisfied);
         var reads = RecordReads(watched, records);
         Assert.IsLessThan(10, reads.Count, $"{reads.Count} record reads in the walk");
         Assert.IsGreaterThan(Files / 2, reads.Max(read => Covered(read, records).Count));
+        Assert.AreEqual(Files, reads.Sum(read => Covered(read, records).Count));
+        AssertEachFileRecorded(catalogue, damaged: null);
+    }
+
+    [TestMethod]
+    public async Task ARunTheStoreWillNotServe_LeavesEachManifestToBeReadAlone()
+    {
+        var store = await PublishWithoutTheIndexAsync();
+        using var credential = CreateCredential();
+        var records = await RecordsAsync(store);
+        var watched = new WalkWatch(store) { RefuseRunsOf = records };
+        using var catalogue = Open("refused");
+
+        var report = await RebuildAsync(watched, credential, catalogue, new ForensicTarget.Everything());
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.IsEmpty(report.Findings);
         AssertEachFileRecorded(catalogue, damaged: null);
     }
 
@@ -108,6 +129,26 @@ public sealed class ForensicManifestRunTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task ASecondSnapshotsManifests_AreReadFromTheirOwnBlob()
+    {
+        // Every file changed, so the second snapshot's manifests are in a
+        // blob of its own publication's, laid out as the first's were: at
+        // offsets a run held over the first's covers.
+        var store = await PublishWithoutTheIndexAsync(snapshots: 2);
+        using var credential = CreateCredential();
+        var records = await RecordsAsync(store);
+        Assert.HasCount(2, records.Where(record => record.Type == ObjectType.FileVersionManifest).Select(record => record.Key).Distinct());
+        using var catalogue = Open("second");
+
+        var report = await RebuildAsync(store, credential, catalogue, new ForensicTarget.Everything());
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.IsEmpty(report.Findings);
+        AssertEachFileRecorded(catalogue, damaged: null);
+        AssertEachFileRecorded(catalogue, damaged: null, SecondSnapshotId);
+    }
+
+    [TestMethod]
     public async Task AWalkConfinedToAPath_ReadsNoManifestBesideItsOwn()
     {
         var store = await PublishWithoutTheIndexAsync();
@@ -129,11 +170,11 @@ public sealed class ForensicManifestRunTests : ArchiveTestHarness
         Assert.AreEqual(own!.ObjectId, Assert.ContainsSingle(read));
     }
 
-    private static void AssertEachFileRecorded(CatalogueDb catalogue, ObjectId? damaged)
+    private static void AssertEachFileRecorded(CatalogueDb catalogue, ObjectId? damaged, byte[]? snapshotId = null)
     {
         for (var file = 0; file < Files; file++)
         {
-            var entry = catalogue.LookupPath(SnapshotId, string.Create(CultureInfo.InvariantCulture, $"flat/f{file:D3}.bin"));
+            var entry = catalogue.LookupPath(snapshotId ?? SnapshotId, string.Create(CultureInfo.InvariantCulture, $"flat/f{file:D3}.bin"));
             Assert.IsNotNull(entry);
             Assert.AreEqual(entry.ObjectId == damaged ? null : 4UL, entry.LogicalLength, entry.Path);
         }
@@ -192,37 +233,45 @@ public sealed class ForensicManifestRunTests : ArchiveTestHarness
         return records;
     }
 
-    /// <summary>Publishes a folder of two hundred files, then deletes every index object.</summary>
-    private async Task<LocalFileSystemObjectStore> PublishWithoutTheIndexAsync()
+    /// <summary>
+    /// Publishes a folder of two hundred files, and with a second snapshot
+    /// the same folder with every file changed; then deletes every index
+    /// object.
+    /// </summary>
+    private async Task<LocalFileSystemObjectStore> PublishWithoutTheIndexAsync(int snapshots = 1)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
-        var source = new FakeFileSystemSource();
-        for (var file = 0; file < Files; file++)
-        {
-            source.AddFile(string.Create(CultureInfo.InvariantCulture, $"flat/f{file:D3}.bin"), BitConverter.GetBytes(file));
-        }
-
         var orchestrator = new PublicationOrchestrator(
             SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
             new WriterSequence(new FileSequenceStateStore(Path.Combine(SpoolDirectory, "sequence.txt"))),
             SpoolDirectory,
             FormatVersions.SealedDataPlane);
-        await orchestrator.PublishAsync(
-            new SnapshotJob
+        foreach (var (snapshot, snapshotId) in new[] { SnapshotId, SecondSnapshotId }.Take(snapshots).Select((id, index) => (index, id)))
+        {
+            var source = new FakeFileSystemSource();
+            for (var file = 0; file < Files; file++)
             {
-                Source = source,
-                Roots = [new ScanRoot("/")],
-                DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
-                BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
-                SnapshotId = SnapshotId,
-                NowUnixMilliseconds = 1_722_600_000_000,
-                DeclaredMaxDurationMs = 3_600_000,
-                ExpiryGeneration = 5,
-                ClientVersion = "forensic-manifest-run-tests/1.0",
-            },
-            CancellationToken.None);
+                source.AddFile(
+                    string.Create(CultureInfo.InvariantCulture, $"flat/f{file:D3}.bin"), BitConverter.GetBytes(file + (snapshot * Files)));
+            }
+
+            await orchestrator.PublishAsync(
+                new SnapshotJob
+                {
+                    Source = source,
+                    Roots = [new ScanRoot("/")],
+                    DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+                    BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+                    SnapshotId = snapshotId,
+                    NowUnixMilliseconds = 1_722_600_000_000 + (ulong)snapshot,
+                    DeclaredMaxDurationMs = 3_600_000,
+                    ExpiryGeneration = 5,
+                    ClientVersion = "forensic-manifest-run-tests/1.0",
+                },
+                CancellationToken.None);
+        }
 
         foreach (var file in Directory.EnumerateFiles(Path.Combine(StoreRoot, "index"), "*", SearchOption.AllDirectories).ToList())
         {
@@ -235,12 +284,15 @@ public sealed class ForensicManifestRunTests : ArchiveTestHarness
     /// <summary>
     /// Passes everything through, and notes each ranged read of a metadata
     /// blob the walk makes: after the snapshots are listed and before the
-    /// data blobs are.
+    /// data blobs are. Told to, it fails each of those that would cover more
+    /// than one file manifest, as a store failing a read would.
     /// </summary>
     private sealed class WalkWatch(IObjectStore inner) : IObjectStore
     {
         private readonly ConcurrentQueue<(string Key, long Offset, long Length)> _reads = new();
         private int _phase;
+
+        public IReadOnlyList<Record>? RefuseRunsOf { get; init; }
 
         public List<(string Key, long Offset, long Length)> Reads => [.. _reads];
 
@@ -254,6 +306,11 @@ public sealed class ForensicManifestRunTests : ArchiveTestHarness
             var name = key.ToString();
             if (Volatile.Read(ref _phase) == 1 && range is { } at && name.StartsWith("blobs/meta/", StringComparison.Ordinal))
             {
+                if (RefuseRunsOf is { } records && Covered((name, at.Offset, at.Length), records).Count > 1)
+                {
+                    throw new IOException("the store would not serve a run");
+                }
+
                 _reads.Enqueue((name, at.Offset, at.Length));
             }
 

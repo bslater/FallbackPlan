@@ -106,6 +106,16 @@ public sealed class ForensicRebuilder : IDisposable
     private BlobReader? _cachedReader;
     private Dictionary<ObjectId, RecordTableEntry>? _cachedTable;
 
+    // The run of the cached blob the walk read last, which the manifests of
+    // a folder's next files are read from while it covers them (ADR-0210).
+    // One is held, and it is released before the next is read.
+    private BlobRun? _heldRun;
+
+    // How many of a piece's next files a run looks at to see whose manifests
+    // it can reach, so that a piece whose files lie in other blobs costs a
+    // run's planning no more than this.
+    private const int ManifestRunLookahead = 4_096;
+
     private readonly int _footersInFlight = 8;
     private readonly int _findingsHeld = 1_000;
     private readonly int _footersPerCheckpoint = 64;
@@ -166,6 +176,14 @@ public sealed class ForensicRebuilder : IDisposable
     /// what a scan cut short between checkpoints had committed.
     /// </summary>
     internal int ScanWritesPerCommit { get; init; } = 262_144;
+
+    /// <summary>
+    /// The most one run of a folder's file manifests reads, and so the most
+    /// the walk holds of them at once (ADR-0210, NFR-PERF-001). A manifest
+    /// larger than this is read alone, and at nothing every record is: a
+    /// test that cuts a walk at one of its reads needs a read a record.
+    /// </summary>
+    internal int ManifestRunBytes { get; init; } = 1024 * 1024;
 
     /// <summary>Creates a rebuilder over the write credential — footers and keys are all a scan needs (FR-MAN-007).</summary>
     public ForensicRebuilder(IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential)
@@ -708,7 +726,7 @@ public sealed class ForensicRebuilder : IDisposable
                 catalogue.RecordTreeContinuations([(treeId, current)]);
             }
 
-            var plaintext = await ReadMetadataRecordAsync(current, scan, cancellationToken).ConfigureAwait(false);
+            var plaintext = await ReadMetadataRecordAsync(current, scan, following: null, cancellationToken).ConfigureAwait(false);
             if (plaintext is null)
             {
                 var finding = new DamageFinding(
@@ -747,10 +765,23 @@ public sealed class ForensicRebuilder : IDisposable
         PathTarget? target,
         CancellationToken cancellationToken)
     {
+        // The files of this piece whose manifests the walk reads, in the
+        // order it reads them, so that reading one can read those after it
+        // that lie beside it in the same blob (ADR-0210).
+        List<ObjectId> files = [];
         foreach (var entry in piece.Entries)
         {
-            var name = System.Text.Encoding.UTF8.GetString(entry.Name.Span);
-            var path = prefix.Length == 0 ? name : prefix + "/" + name;
+            if (entry.EntryKind != EntryKind.DirectoryPlaceholder &&
+                (target is null || target.Holds(PathOf(prefix, entry))))
+            {
+                files.Add(entry.ObjectId);
+            }
+        }
+
+        var next = 0;
+        foreach (var entry in piece.Entries)
+        {
+            var path = PathOf(prefix, entry);
 
             // Confined to a path, the walk records this folder whole, a piece
             // at a time, and reads only what is on the way to the path or
@@ -771,7 +802,9 @@ public sealed class ForensicRebuilder : IDisposable
                 continue;
             }
 
-            var manifestBytes = await ReadMetadataRecordAsync(entry.ObjectId, scan, cancellationToken).ConfigureAwait(false);
+            next++;
+            var manifestBytes = await ReadMetadataRecordAsync(
+                entry.ObjectId, scan, new Following(files, next), cancellationToken).ConfigureAwait(false);
             if (manifestBytes is null)
             {
                 var finding = new DamageFinding(
@@ -837,13 +870,28 @@ public sealed class ForensicRebuilder : IDisposable
 
     private async ValueTask<ReadOnlyMemory<byte>?> ReadRunAsync(
         ObjectId runId, ForensicScan scan, CancellationToken cancellationToken) =>
-        await ReadMetadataRecordAsync(runId, scan, cancellationToken).ConfigureAwait(false) is { } plaintext
+        await ReadMetadataRecordAsync(runId, scan, following: null, cancellationToken).ConfigureAwait(false) is { } plaintext
             ? new ReadOnlyMemory<byte>(plaintext)
             : default(ReadOnlyMemory<byte>?);
 
+    private static string PathOf(string prefix, TreeEntry entry)
+    {
+        var name = System.Text.Encoding.UTF8.GetString(entry.Name.Span);
+        return prefix.Length == 0 ? name : prefix + "/" + name;
+    }
+
+    /// <summary>The files after the one being read whose manifests the walk reads next.</summary>
+    private readonly record struct Following(List<ObjectId> Files, int From);
+
+    /// <summary>
+    /// Reads the metadata record <paramref name="objectId"/> from the blob the
+    /// scan found it in. Given the files the walk reads next, a record the
+    /// held run does not cover is read in a run with theirs (ADR-0210).
+    /// </summary>
     private async ValueTask<byte[]?> ReadMetadataRecordAsync(
         ObjectId objectId,
         ForensicScan scan,
+        Following? following,
         CancellationToken cancellationToken)
     {
         if (scan.FoundIn(objectId) is not { } blobId)
@@ -861,8 +909,55 @@ public sealed class ForensicRebuilder : IDisposable
             return null;
         }
 
-        var read = await _cachedReader!.ReadRecordAsync(entry, cancellationToken).ConfigureAwait(false);
+        if (following is { } next)
+        {
+            await HoldRunAsync(entry, next, cancellationToken).ConfigureAwait(false);
+        }
+
+        // From the held run when it covers the record, from a read of its own
+        // when not; checked the same either way.
+        var read = await _cachedReader!.ReadRecordAsync(entry, _heldRun, cancellationToken).ConfigureAwait(false);
         return read.Outcome == RecordReadOutcome.Ok ? read.Plaintext : null;
+    }
+
+    /// <summary>
+    /// Holds a run of the cached blob that covers <paramref name="entry"/>,
+    /// reading one unless the held run does: from the record to the end of
+    /// the furthest of the next files' manifests in this blob that ends
+    /// within <see cref="ManifestRunBytes"/> of it.
+    /// </summary>
+    private async ValueTask HoldRunAsync(RecordTableEntry entry, Following following, CancellationToken cancellationToken)
+    {
+        var reader = _cachedReader!;
+        var start = (long)entry.PhysicalOffset;
+        var end = start + reader.RecordLength(entry);
+        if (_heldRun is { } held && held.TrySlice(start, end - start, out _))
+        {
+            return;
+        }
+
+        var last = Math.Min(following.Files.Count, following.From + ManifestRunLookahead);
+        for (var index = following.From; index < last; index++)
+        {
+            if (_cachedTable!.TryGetValue(following.Files[index], out var next) &&
+                (long)next.PhysicalOffset > start &&
+                (long)next.PhysicalOffset + reader.RecordLength(next) - start <= ManifestRunBytes)
+            {
+                end = Math.Max(end, (long)next.PhysicalOffset + reader.RecordLength(next));
+            }
+        }
+
+        _heldRun = null;
+        try
+        {
+            _heldRun = new BlobRun(
+                start, await BlobReader.ReadRangeAsync(_store, reader.StoreKey, start, end - start, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception exception) when (exception is BlobFormatException or IOException)
+        {
+            // A run that will not read leaves the record to be read alone,
+            // which says what is wrong with it, if anything is.
+        }
     }
 
     /// <summary>
@@ -914,6 +1009,7 @@ public sealed class ForensicRebuilder : IDisposable
     {
         _cachedReader?.Dispose();
         _cachedBlobId = null;
+        _heldRun = null;
         _cachedReader = null;
         _cachedTable = null;
     }

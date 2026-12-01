@@ -90,7 +90,10 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
         /// <summary>At each data footer the scan reads.</summary>
         DataFooters,
 
-        /// <summary>At every 250th record the walk reads.</summary>
+        /// <summary>
+        /// At every tenth read the walk makes of a metadata blob: a few a
+        /// folder, as it reads a folder's manifests together (ADR-0210).
+        /// </summary>
         Walk,
     }
 
@@ -211,7 +214,7 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
             var sample = sampled switch
             {
                 Sampled.DataFooters => key.Value.StartsWith("blobs/data/", StringComparison.Ordinal),
-                _ => _walking && key.Value.StartsWith("blobs/meta/", StringComparison.Ordinal) && ++_walkReads % 250 == 0,
+                _ => _walking && key.Value.StartsWith("blobs/meta/", StringComparison.Ordinal) && ++_walkReads % 10 == 0,
             };
 
             if (sample)

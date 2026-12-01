@@ -77,15 +77,15 @@ public sealed class ForensicWalkOrderTests : ArchiveTestHarness
     }
 
     /// <summary>
-    /// Passes everything through, and at every 200th record the walk reads
-    /// counts, through a connection of its own, the folders committed and
-    /// those no recorded snapshot reaches.
+    /// Passes everything through, and at each read the walk makes of a
+    /// metadata blob counts, through a connection of its own, the folders
+    /// committed and those no recorded snapshot reaches. The walk reads a
+    /// folder's manifests together (ADR-0210), so it reads a few times a
+    /// folder.
     /// </summary>
     private sealed class CommittedFoldersDuringTheWalk(IObjectStore inner, string cataloguePath) : IObjectStore
     {
         private bool _walking;
-        private int _walkReads;
-
         public long MostCommitted { get; private set; }
 
         public long MostUnreached { get; private set; }
@@ -97,7 +97,7 @@ public sealed class ForensicWalkOrderTests : ArchiveTestHarness
 
         public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
         {
-            if (_walking && key.Value.StartsWith("blobs/meta/", StringComparison.Ordinal) && ++_walkReads % 200 == 0)
+            if (_walking && key.Value.StartsWith("blobs/meta/", StringComparison.Ordinal))
             {
                 Count();
             }
