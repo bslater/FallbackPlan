@@ -562,69 +562,68 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
-    /// Writes the locations a forensic scan kept, committing every
-    /// <paramref name="perCommit"/> of them and telling
-    /// <paramref name="committed"/> how many it has written so far
-    /// (ADR-0216). They come in the order of the locations table, so each of
-    /// its pages is filled once rather than read and written again for every
-    /// insert that lands on it. A location already held is held once.
+    /// Copies the locations <paramref name="scan"/> kept into the locations
+    /// table, from the scan's own file and in the table's order, a range of
+    /// <paramref name="perCommit"/> to a transaction, telling
+    /// <paramref name="committed"/> after each commit how many it has copied
+    /// (ADR-0216, ADR-0220). SQLite copies each range in one statement, so no
+    /// location is read out and written back a row at a time. A location
+    /// already held is held once.
     /// </summary>
-    internal void WriteForensicLocations(IEnumerable<StagedLocation> locations, int perCommit, Action<long>? committed)
+    internal void WriteForensicLocations(ForensicScan scan, int perCommit, Action<long>? committed)
     {
-        ThrowHelper.ThrowIfNull(locations);
+        ThrowHelper.ThrowIfNull(scan);
         ArgumentOutOfRangeException.ThrowIfLessThan(perCommit, 1);
         if (_batch is not null)
         {
             throw new InvalidOperationException("Forensic locations are written outside any batch.");
         }
 
-        const string Sql = """
-            INSERT OR IGNORE INTO object_locations
-                (object_id, blob_ref, physical_offset, stored_length, compression_profile,
-                 encryption_profile, entry_type, generation, writer_ref, sequence)
-            VALUES ($object, $blob, $offset, $stored, $compression, $encryption, $type, $generation, $writer, $sequence);
-            """;
-        var written = 0L;
-        var transaction = _connection.BeginTransaction();
+        var (path, count) = scan.OrderLocations();
+        using var command = CreateCommand();
+        command.CommandText = "ATTACH DATABASE $path AS scan;";
+        command.Parameters.AddWithValue("$path", path);
+        command.ExecuteNonQuery();
         try
         {
-            var command = Held(
-                Sql, transaction, "$object", "$blob", "$offset", "$stored", "$compression", "$encryption", "$type", "$generation", "$writer", "$sequence");
-            command.Parameters["$type"].Value = (int)IndexEntryType.Insertion;
-            var inTransaction = 0;
-            foreach (var location in locations)
+            // The scan keeps a write transaction open on its own file; a
+            // deferred transaction here reads it without asking for the
+            // write lock an immediate one takes on every attached file.
+            command.Parameters.Clear();
+            command.CommandText = """
+                INSERT OR IGNORE INTO object_locations
+                    (object_id, blob_ref, physical_offset, stored_length, compression_profile,
+                     encryption_profile, entry_type, generation, writer_ref, sequence)
+                SELECT object_id, blob_ref, physical_offset, stored_length, compression, encryption,
+                       $type, generation, writer_ref, sequence
+                FROM scan.scan_ordered WHERE rowid > $from AND rowid <= $through ORDER BY rowid;
+                """;
+            command.Parameters.AddWithValue("$type", (int)IndexEntryType.Insertion);
+            var from = command.Parameters.Add("$from", SqliteType.Integer);
+            var through = command.Parameters.Add("$through", SqliteType.Integer);
+            for (var written = 0L; written < count;)
             {
-                command.Parameters["$object"].Value = location.ObjectId;
-                command.Parameters["$blob"].Value = location.BlobRef;
-                command.Parameters["$offset"].Value = location.PhysicalOffset;
-                command.Parameters["$stored"].Value = location.StoredLength;
-                command.Parameters["$compression"].Value = location.Compression;
-                command.Parameters["$encryption"].Value = location.Encryption;
-                command.Parameters["$generation"].Value = location.Generation;
-                command.Parameters["$writer"].Value = location.WriterRef;
-                command.Parameters["$sequence"].Value = location.Sequence;
-                command.ExecuteNonQuery();
-                written++;
-                if (++inTransaction == perCommit)
+                var upTo = Math.Min(count, written + perCommit);
+                using (var transaction = _connection.BeginTransaction(deferred: true))
                 {
-                    transaction.Commit();
-                    transaction.Dispose();
-                    transaction = _connection.BeginTransaction();
                     command.Transaction = transaction;
-                    inTransaction = 0;
-                    committed?.Invoke(written);
+                    from.Value = written;
+                    through.Value = upTo;
+                    command.ExecuteNonQuery();
+                    transaction.Commit();
                 }
-            }
 
-            transaction.Commit();
-            if (inTransaction > 0)
-            {
+                command.Transaction = null;
+                written = upTo;
                 committed?.Invoke(written);
             }
         }
         finally
         {
-            transaction.Dispose();
+            command.Transaction = null;
+            command.Parameters.Clear();
+            command.CommandText = "DETACH DATABASE scan;";
+            command.ExecuteNonQuery();
         }
     }
 

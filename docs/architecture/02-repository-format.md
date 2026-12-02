@@ -417,6 +417,12 @@ For this to be practical:
   > is noted in the order the footers are read, and put in identifier
   > order, each object once as first noted, as the walk begins
   > ([ADR-0219](../adr/0219-a-forensic-scan-notes-what-it-found-unsorted.md)).
+  >
+  > **2026-12.** The catalogue copies those locations from the scan's file
+  > itself: the scan numbers them in the locations table's order, and the
+  > catalogue attaches its file and copies a range at a time, one statement
+  > a range, rather than having each read out and written back
+  > ([ADR-0220](../adr/0220-the-catalogue-copies-what-a-forensic-scan-located-from-its-file.md)).
 - restore of a selected snapshot must become possible as soon as *its* dependency graph is known, without waiting for the full repository (FR-MAN-010);
 - scanning must accept a **target** — a snapshot, a path, or a set of object identifiers — and order blobs so the target's segments are located first. Without this, recovering one document from a damaged repository costs a whole-repository scan, which is the regression PT-10 identifies;
 

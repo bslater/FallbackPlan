@@ -1107,6 +1107,37 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > 160 000-file costs is about 0.36 hours, where the build before's run
 > beside it gives 0.37.
 
+> **2026-12, locations copied by the catalogue.** The catalogue now
+> copies what the footers located from the scan's file in SQL. The scan
+> numbers the locations in the locations table's order, and the
+> catalogue attaches its file and copies them a range of 65 536 at a
+> time ([ADR-0220](adr/0220-the-catalogue-copies-what-a-forensic-scan-located-from-its-file.md)). Row by row,
+> each location was read out of the scan and inserted on its own: a
+> probe at 80 000 files put that at 10.21 s for 1.6 million locations,
+> and a single copying statement at 4.23. Back to back with the build
+> before:
+>
+> | Files | Build | Elapsed | Metadata footers | Walk | Data footers and the writing |
+> |---:|---|---:|---:|---:|---:|
+> | 80 000 | before | 59.80 s | 6.38 s | 27.99 s | 25.43 s |
+> | 80 000 | this | 57.99 s | 6.87 s | 30.25 s | 20.87 s |
+> | 160 000 | before | 121.55 s | 11.91 s | 58.55 s | 51.09 s |
+> | 160 000 | this | 118.25 s | 12.47 s | 62.13 s | 43.65 s |
+>
+> The last phase takes 4.6 s less at 80 000 files and 7.4 s less at
+> 160 000. A location now costs about 4.0 µs to write where it cost 6.3.
+> That is less than the single statement saved: numbering the locations
+> in order is a copy of its own, and the phase reads and writes a sixth
+> more for it. The walk is unchanged, and its 2 to 4 s are the runs' own
+> spread. Scale M at the 160 000-file costs is about 0.33 hours, where
+> the build before's run beside it gives 0.37. That is:
+> - ten million versions walked at 37 µs, and their metadata records at
+>   7.3;
+> - fifty million data records at 7.6, the strike of what was located
+>   included;
+> - sixty million locations written at 4.0;
+> - ten million versions written at 11.6.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
