@@ -46,3 +46,4 @@ The catalogue attaches the scan's file and copies the numbered locations into it
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | Built in one slice, tests first. The scan numbers what its footers located in the catalogue's order, and the catalogue attaches the scan's file and copies them a range at a time, in deferred transactions. Set in `Repository.Catalogue/Forensic/ForensicScan`, `Repository.Catalogue/Catalogue` and `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicLocationsCopyTests` and `Repository.Tests/ForensicResumeTests`. |
+| 2026-12 | Accepted (noted) | The versions' rows a forensic walk kept are copied the same way, through the same copy ([ADR-0221](0221-the-catalogue-copies-the-versions-a-forensic-walk-kept-from-its-scan.md)). Set in `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicVersionRowsTests`. |
