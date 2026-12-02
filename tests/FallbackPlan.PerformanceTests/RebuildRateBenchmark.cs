@@ -22,7 +22,8 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// the E2 premise, timed. Reports blobs per second against the stated
 /// >= 500 blobs/s, and beside it the ranged reads per blob and per record,
 /// which is what a rate is downstream of: a scan that re-reads cannot
-/// reach any rate, on any disk.
+/// reach any rate, on any disk. On Linux it also reports what each phase
+/// read and wrote, which is what the time a unit costs rises with.
 /// </summary>
 /// <remarks>
 /// Not a BenchmarkDotNet case. It publishes a repository and deletes files
@@ -146,10 +147,12 @@ public static class RebuildRateBenchmark
                 : new ForensicRebuilder(clock, Repo, authority.Credential);
             using var catalogue = Catalogue.Open(Path.Combine(spool, "forensic.db"), Repo);
 
+            var ioAtStart = ProcessIo.Read();
             rebuild.Start();
             var report = await rebuilder.RebuildAsync(
                 catalogue, new ForensicTarget.Everything(), CancellationToken.None);
             rebuild.Stop();
+            var ioAtEnd = ProcessIo.Read();
 
             var blobs = report.MetadataBlobsScanned + report.DataBlobsScanned;
             var seconds = rebuild.Elapsed.TotalSeconds;
@@ -175,6 +178,13 @@ public static class RebuildRateBenchmark
                 Console.WriteLine(string.Create(
                     CultureInfo.InvariantCulture,
                     $"  phases             metadata footers {walkStart.TotalSeconds:F2} s, walk {walk.TotalSeconds:F2} s ({walk.TotalMicroseconds / versions:F0} µs a version), data footers {(rebuild.Elapsed - dataStart).TotalSeconds:F2} s"));
+                if (ioAtStart is { } start && clock.IoAt("snapshots/") is { } atWalk && clock.IoAt("blobs/data/") is { } atData && ioAtEnd is { } end)
+                {
+                    var walkIo = atData - atWalk;
+                    Console.WriteLine(string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"  i/o by phase       metadata footers {atWalk - start}; walk {walkIo} ({walkIo.ReadBytes / 1024.0 / versions:F1} KiB read, {walkIo.WrittenBytes / 1024.0 / versions:F1} KiB written a version); data footers {end - atData}"));
+                }
             }
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
@@ -220,10 +230,13 @@ public static class RebuildRateBenchmark
     private sealed class ListingClock(IObjectStore inner, Stopwatch elapsed) : IObjectStore
     {
         private readonly Dictionary<string, TimeSpan> _listed = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, ProcessIo> _io = new(StringComparer.Ordinal);
 
         public StoreCapabilities Capabilities => inner.Capabilities;
 
         public TimeSpan? Listed(string prefix) => _listed.TryGetValue(prefix, out var at) ? at : null;
+
+        public ProcessIo? IoAt(string prefix) => _io.TryGetValue(prefix, out var io) ? io : null;
 
         public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
             inner.GetMetadataAsync(key, cancellationToken);
@@ -237,12 +250,54 @@ public static class RebuildRateBenchmark
 
         public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken)
         {
-            _listed.TryAdd(prefix.Value, elapsed.Elapsed);
+            if (_listed.TryAdd(prefix.Value, elapsed.Elapsed) && ProcessIo.Read() is { } io)
+            {
+                _io[prefix.Value] = io;
+            }
+
             return inner.ListAsync(prefix, options, cancellationToken);
         }
 
         public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
             inner.DeleteAsync(key, conditions, cancellationToken);
+    }
+
+    /// <summary>
+    /// What this process has read and written, by every means, as Linux
+    /// counts it in <c>/proc/self/io</c>: the catalogue's and the scan's
+    /// pages, their logs and checkpoints, and the store's ranged reads, which
+    /// in this benchmark are local files too. Bytes and calls at the
+    /// interface, whether or not the disk was touched. Elsewhere there is no
+    /// such count, and nothing is reported.
+    /// </summary>
+    /// <param name="ReadBytes">Bytes passed to read calls (<c>rchar</c>).</param>
+    /// <param name="WrittenBytes">Bytes passed to write calls (<c>wchar</c>).</param>
+    /// <param name="Reads">Read calls (<c>syscr</c>).</param>
+    /// <param name="Writes">Write calls (<c>syscw</c>).</param>
+    private readonly record struct ProcessIo(long ReadBytes, long WrittenBytes, long Reads, long Writes)
+    {
+        public static ProcessIo? Read()
+        {
+            if (!OperatingSystem.IsLinux())
+            {
+                return null;
+            }
+
+            var fields = File.ReadAllLines("/proc/self/io")
+                .Select(line => line.Split(':', 2))
+                .ToDictionary(pair => pair[0], pair => long.Parse(pair[1], CultureInfo.InvariantCulture), StringComparer.Ordinal);
+            return new ProcessIo(fields["rchar"], fields["wchar"], fields["syscr"], fields["syscw"]);
+        }
+
+        public static ProcessIo operator -(ProcessIo later, ProcessIo earlier) => new(
+            later.ReadBytes - earlier.ReadBytes,
+            later.WrittenBytes - earlier.WrittenBytes,
+            later.Reads - earlier.Reads,
+            later.Writes - earlier.Writes);
+
+        public override string ToString() => string.Create(
+            CultureInfo.InvariantCulture,
+            $"read {ReadBytes / (1024.0 * 1024):N0} MiB in {Reads:N0} calls, wrote {WrittenBytes / (1024.0 * 1024):N0} MiB in {Writes:N0}");
     }
 
     private static CapturePolicy CapturePolicyFor() =>
