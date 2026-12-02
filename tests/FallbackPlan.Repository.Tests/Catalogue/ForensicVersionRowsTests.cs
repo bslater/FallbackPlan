@@ -20,7 +20,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// the catalogue's that its cache had let go of, 161 352 pages read. What the catalogue holds
 /// once they are written is what recording each as the walk met it records,
 /// row for row: a version met twice is held once, and contents a run added
-/// after its manifest's follow them, each once.
+/// after its manifest's follow them, each once. The versions' rows are
+/// copied from the scan's file by the catalogue's own connection, a range
+/// to a statement (ADR-0221): written a row at a time, each was a statement
+/// of its own.
 /// </remarks>
 [TestClass]
 public sealed class ForensicVersionRowsTests : IDisposable
@@ -65,12 +68,34 @@ public sealed class ForensicVersionRowsTests : IDisposable
 
         using var cached = catalogue.CachePages(64 * 1024);
         var before = catalogue.PagesRead();
-        catalogue.WriteForensicVersions(scan.StagedVersions(), perCommit: 65_536, committed: null);
+        catalogue.WriteForensicVersions(scan, perCommit: 65_536, committed: null);
         catalogue.WriteForensicContents(scan.StagedContents(), perCommit: 65_536, committed: null);
 
         var read = catalogue.PagesRead() - before;
         Assert.IsLessThan(2_000L, read, $"writing {Versions} versions and their contents read {read} pages of the catalogue back");
         Assert.AreEqual((long)Versions, Rows("writing", "file_versions"));
+    }
+
+    [TestMethod]
+    public void WritingTheVersionsTheWalkKept_RunsAFewStatements_NotOneAVersion()
+    {
+        using var catalogue = Open("statements");
+        using var scan = ForensicScan.Begin(catalogue, "everything", footersPerCheckpoint: 64, writesPerCommit: 262_144);
+        scan.BeginWalk(default);
+        for (var version = 0; version < Versions; version++)
+        {
+            Keep(scan, version);
+        }
+
+        long statements;
+        using (var counting = catalogue.CountStatements())
+        {
+            catalogue.WriteForensicVersions(scan, perCommit: 65_536, committed: null);
+            statements = counting.Statements;
+        }
+
+        Assert.IsLessThan(100L, statements, $"writing {Versions} versions' rows ran {statements} statements");
+        Assert.AreEqual((long)Versions, Rows("statements", "file_versions"));
     }
 
     [TestMethod]
@@ -95,7 +120,7 @@ public sealed class ForensicVersionRowsTests : IDisposable
 
             // A few to a commit, so that a version's contents may span one.
             var committed = new List<long>();
-            written.WriteForensicVersions(scan.StagedVersions(), perCommit: 7, committed: committed.Add);
+            written.WriteForensicVersions(scan, perCommit: 7, committed: committed.Add);
             written.WriteForensicContents(scan.StagedContents(), perCommit: 7, committed: null);
             Assert.IsGreaterThan(1, committed.Count, "the premise: the versions were written over several commits");
         }
