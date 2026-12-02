@@ -1084,6 +1084,29 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > 6.0 at 160 000, as it looks up where the scan found each record. Its
 > time did not rise.
 
+> **2026-12, what the metadata footers found noted unsorted.** The scan
+> now notes each record a metadata footer names at the end of a table
+> kept in the order noted. It puts the notes in identifier order, each
+> object once as first noted, as the walk begins
+> ([ADR-0219](adr/0219-a-forensic-scan-notes-what-it-found-unsorted.md)). Back to back with the
+> build before:
+>
+> | Files | Build | Elapsed | Metadata footers | a record | Their reads | Walk | Data footers and the writing |
+> |---:|---|---:|---:|---:|---:|---:|---:|
+> | 80 000 | before | 59.88 s | 7.13 s | 8.8 µs | 776 MiB | 28.25 s | 24.50 s |
+> | 80 000 | this | 60.54 s | 6.52 s | 8.0 µs | 372 MiB | 28.90 s | 25.12 s |
+> | 160 000 | before | 127.09 s | 18.19 s | 11.2 µs | 4 027 MiB | 59.11 s | 49.80 s |
+> | 160 000 | this | 120.11 s | 11.55 s | 7.1 µs | 644 MiB | 58.55 s | 50.01 s |
+>
+> The metadata phase includes putting the notes in order. Where the
+> table still fitted the cache, at 80 000 files, the pass is within its
+> own spread. At 160 000 files a metadata record costs 7.1 µs, where it
+> cost 11.2, and the phase reads a sixth of what it did. A record cost
+> the build before 8.8 µs and then 11.2, and costs this one 8.0 and then
+> 7.1, so it no longer rises with the repository. Scale M at the
+> 160 000-file costs is about 0.36 hours, where the build before's run
+> beside it gives 0.37.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
