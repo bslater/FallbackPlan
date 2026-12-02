@@ -405,6 +405,13 @@ For this to be practical:
   > identifier order; a targeted rebuild strikes each footer's records as
   > it reads it, which is what stops it at the footer that satisfies it
   > ([ADR-0217](../adr/0217-a-forensic-walk-notes-what-it-needs-unsorted.md)).
+  >
+  > **2026-12.** Nor does the walk record a file version in the catalogue
+  > as it reads it. Each version's row and what it needs are kept in the
+  > scan's file in the order the walk reads them, and written into the
+  > catalogue in the order of their tables after the locations, so each
+  > page of those tables is filled once
+  > ([ADR-0218](../adr/0218-a-forensic-walk-keeps-each-versions-catalogue-rows-until-the-end.md)).
 - restore of a selected snapshot must become possible as soon as *its* dependency graph is known, without waiting for the full repository (FR-MAN-010);
 - scanning must accept a **target** — a snapshot, a path, or a set of object identifiers — and order blobs so the target's segments are located first. Without this, recovering one document from a damaged repository costs a whole-repository scan, which is the regression PT-10 identifies;
 

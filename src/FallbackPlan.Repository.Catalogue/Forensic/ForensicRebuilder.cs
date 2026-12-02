@@ -106,6 +106,7 @@ public sealed class ForensicRebuilder : IDisposable
     private readonly int _footersInFlight = 8;
     private readonly int _framingsHeld = 16;
     private readonly int _locationsPerCommit = 65_536;
+    private readonly int _versionsPerCommit = 65_536;
     private readonly int _findingsHeld = 1_000;
     private readonly int _footersPerCheckpoint = 64;
     private readonly long _pageCacheBytes = 32 * 1024 * 1024;
@@ -185,6 +186,25 @@ public sealed class ForensicRebuilder : IDisposable
 
     /// <summary>Told, as each commit of locations ends, how many the rebuild has written.</summary>
     internal Action<long>? LocationsCommitted { get; init; }
+
+    /// <summary>
+    /// How many file versions' rows, and then how many of what they need as
+    /// the walk kept it, the rebuild writes into the catalogue to a
+    /// transaction once its scan has read every footer it will (ADR-0218).
+    /// A test sets it low to cut a rebuild short partway through them.
+    /// </summary>
+    internal int VersionsPerCommit
+    {
+        get => _versionsPerCommit;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _versionsPerCommit = value;
+        }
+    }
+
+    /// <summary>Told, as each commit of file versions' rows ends, how many the rebuild has written.</summary>
+    internal Action<long>? VersionsCommitted { get; init; }
 
     /// <summary>What the last rebuild's scan cached, read from its connection as it began.</summary>
     internal long? ScanPageCacheBytes { get; private set; }
@@ -395,6 +415,8 @@ public sealed class ForensicRebuilder : IDisposable
 
         scan.NoteWritten(target.WriteForensicLedger(scan.StagedDeltas()));
         target.WriteForensicLocations(scan.StagedLocations(), _locationsPerCommit, LocationsCommitted);
+        target.WriteForensicVersions(scan.StagedVersions(), _versionsPerCommit, VersionsCommitted);
+        target.WriteForensicContents(scan.StagedContents(), _versionsPerCommit, committed: null);
 
         target.SetSource("forensic-rebuild");
         scan.Complete();
@@ -712,8 +734,9 @@ public sealed class ForensicRebuilder : IDisposable
             // through the metadata records the scan found, projecting the
             // paths. Each folder, and the access time it states, goes in after
             // the row and the folders that reach it (ADR-0151, ADR-0153).
-            // Each version the walk reads is a row and its contents; in one
-            // batch they commit every few thousand versions, not twice each.
+            // Each version the walk reads is a row and its contents, kept in
+            // the scan until the end (ADR-0218); the folders and findings go
+            // into one batch, which commits every few thousand versions.
             using (catalogue.Batch(committed: () => scan.WalkCommitted(findings.Settled)))
             {
                 await WalkTreeAsync(decoded.Manifest.RootTree, prefix: string.Empty, findings, catalogue, scan, confined, cancellationToken)
@@ -1007,13 +1030,18 @@ public sealed class ForensicRebuilder : IDisposable
         VersionsRead++;
         var metAtEntry = findings.Recorded;
         var manifest = FileVersionManifestCodec.Decode(manifestBytes);
-        catalogue.RecordFileVersion(
+        // The version's row and what it needs wait in the scan, and are
+        // written into the catalogue in key order once every footer is read
+        // (ADR-0218); written as the walk met them, each landed on leaves of
+        // the catalogue's own. The batch still commits as often as before.
+        scan.StageVersion(
             versionId,
             manifest.LogicalLength,
             manifest.Metadata.ModifiedAt,
             hasAlternateStreams: manifest.Metadata.AlternateStreams.Count > 0,
             metadataDigest: FileVersionManifestCodec.MetadataDigest(manifest.Metadata, MetadataRules.FileFlagsOf(manifest.CaptureDiagnostics)));
-        catalogue.RecordVersionContents(versionId, manifest.ContentObjects());
+        scan.StageContents(versionId, manifest.ContentObjects());
+        catalogue.CountBatchedVersion();
 
         scan.NoteNeeded(manifest.SegmentReferences.Select(reference => reference.ObjectId)
             .Concat(manifest.Metadata.AlternateStreams.Select(stream => stream.ObjectId)));
@@ -1048,7 +1076,7 @@ public sealed class ForensicRebuilder : IDisposable
             await foreach (var run in ReferenceRunReader.ReadAsync(
                 manifest, (runId, token) => ReadRunAsync(runId, scan, token), cancellationToken).ConfigureAwait(false))
             {
-                catalogue.RecordVersionContents(versionId, run.SegmentReferences.Select(reference => reference.ObjectId));
+                scan.StageContents(versionId, run.SegmentReferences.Select(reference => reference.ObjectId));
                 scan.NoteNeeded(run.SegmentReferences.Select(reference => reference.ObjectId));
             }
         }

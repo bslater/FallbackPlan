@@ -1048,6 +1048,42 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > looks up where the scan found each record and records each version in
 > the catalogue, both kept by identifier.
 
+> **2026-12, each version's catalogue rows kept until the end.** The
+> walk no longer records a file version in the catalogue as it reads it.
+> Each version's row and what it needs wait in the scan's file, and are
+> written into the catalogue in the order of their tables after the
+> locations ([ADR-0218](adr/0218-a-forensic-walk-keeps-each-versions-catalogue-rows-until-the-end.md)). A probe of
+> the build before at 80 000 files counted each connection's cache
+> misses: 1.53 million of the walk's were the catalogue's, 1.9 a
+> version, against 0.33 million in the scan's file. Back to back with
+> the build before:
+>
+> | Files | Build | Elapsed | Metadata footers | Walk | a version | Walk's reads, a version | Data footers and the writing | Their reads |
+> |---:|---|---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | before | 117.28 s | 8.69 s | 92.99 s | 116 µs | 30.3 KiB | 15.60 s | 670 MiB |
+> | 80 000 | this | 69.46 s | 7.65 s | 29.87 s | 37 µs | 4.6 KiB | 31.94 s | 1 040 MiB |
+> | 160 000 | before | 251.33 s | 19.01 s | 201.22 s | 126 µs | 40.5 KiB | 31.10 s | 1 350 MiB |
+> | 160 000 | this | 127.95 s | 18.94 s | 59.39 s | 37 µs | 6.0 KiB | 49.62 s | 2 090 MiB |
+>
+> At 160 000 files the pass takes about half as long. The walk costs
+> 37 µs a version at both sizes, where it cost 116 and 126, and writes
+> 1.4 KiB a version, where it wrote 20.6 and 25.2. The data footers'
+> phase now ends by writing the versions too. That takes 16.3 s more at
+> 80 000 files and 18.5 at 160 000, the runs' own spread among it: about
+> 12 µs a version for its row and its contents at the larger.
+>
+> Scale M at these costs is about 0.37 hours, where the build before's
+> run beside it gives 0.58. That is:
+> - ten million versions walked at 37 µs, and their metadata records at
+>   11.7;
+> - fifty million data records at 6.8;
+> - sixty million locations written at 6.3;
+> - ten million versions written at 12.
+>
+> The walk's reads still rise, from 4.6 KiB a version at 80 000 files to
+> 6.0 at 160 000, as it looks up where the scan found each record. Its
+> time did not rise.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

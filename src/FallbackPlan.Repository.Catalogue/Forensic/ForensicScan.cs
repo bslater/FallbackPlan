@@ -41,10 +41,12 @@ internal sealed class ForensicScan : IDisposable
     /// earlier build wrote says where a record is by its blob alone
     /// (ADR-0214), keeps no mark of the versions its walk has recorded
     /// (ADR-0215), keeps none of what its footers located, having written
-    /// each into the catalogue as it read it (ADR-0216), or keeps what its
-    /// walk needs by identifier as the walk notes it (ADR-0217).
+    /// each into the catalogue as it read it (ADR-0216), keeps what its
+    /// walk needs by identifier as the walk notes it (ADR-0217), or keeps
+    /// none of the file versions its walk read, having recorded each in the
+    /// catalogue as it read it (ADR-0218).
     /// </summary>
-    internal const int Layout = 4;
+    internal const int Layout = 5;
 
     private readonly SqliteConnection _connection;
     private readonly Catalogue _catalogue;
@@ -207,6 +209,17 @@ internal sealed class ForensicScan : IDisposable
                     stored_length   INTEGER NOT NULL,
                     compression     INTEGER NOT NULL,
                     encryption      INTEGER NOT NULL
+                );
+                CREATE TABLE scan_versions (
+                    object_id             BLOB NOT NULL,
+                    logical_length        INTEGER NOT NULL,
+                    modified_at           INTEGER,
+                    has_alternate_streams INTEGER NOT NULL,
+                    metadata_digest       BLOB
+                );
+                CREATE TABLE scan_contents (
+                    version_id BLOB NOT NULL,
+                    contents   BLOB NOT NULL
                 );
                 INSERT INTO progress VALUES (1, $binding, $scope, 0, NULL, 0, 0, 0, 0, 0);
                 """ + $"PRAGMA user_version = {Layout};";
@@ -534,6 +547,104 @@ internal sealed class ForensicScan : IDisposable
                 reader.GetInt64(6),
                 reader.GetInt64(7),
                 reader.GetInt64(8));
+        }
+    }
+
+    /// <summary>
+    /// Keeps a file version's row, which the walk has read, until the
+    /// rebuild writes what the walk kept into the catalogue (ADR-0218). Each
+    /// is kept at the end of what is kept, so keeping it touches no page but
+    /// the last, and is committed with the walk's notes.
+    /// </summary>
+    public void StageVersion(
+        ObjectId versionId, ulong logicalLength, ulong? modifiedAt, bool hasAlternateStreams, ReadOnlyMemory<byte>? metadataDigest)
+    {
+        var command = Held(
+            """
+            INSERT INTO scan_versions (object_id, logical_length, modified_at, has_alternate_streams, metadata_digest)
+            VALUES ($object, $length, $modified, $streams, $metadata);
+            """,
+            "$object", "$length", "$modified", "$streams", "$metadata");
+        command.Parameters["$object"].Value = versionId.ToArray();
+        command.Parameters["$length"].Value = (long)logicalLength;
+        command.Parameters["$modified"].Value = modifiedAt is { } modified ? (long)modified : DBNull.Value;
+        command.Parameters["$streams"].Value = hasAlternateStreams ? 1 : 0;
+        command.Parameters["$metadata"].Value = metadataDigest is { } digest ? digest.ToArray() : DBNull.Value;
+        command.ExecuteNonQuery();
+        _writesSinceCommit++;
+        CommitIfLarge();
+    }
+
+    /// <summary>
+    /// Keeps what a file version needs, as its manifest or one of its runs
+    /// names it, until the rebuild writes what the walk kept into the
+    /// catalogue (ADR-0218), at the end of what is kept, as
+    /// <see cref="StageVersion"/> keeps its row.
+    /// </summary>
+    public void StageContents(ObjectId versionId, IEnumerable<ObjectId> contents)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        var packed = new List<byte>();
+        foreach (var objectId in contents)
+        {
+            packed.AddRange(objectId.ToArray());
+        }
+
+        if (packed.Count == 0)
+        {
+            return;
+        }
+
+        var command = Held("INSERT INTO scan_contents (version_id, contents) VALUES ($version, $contents);", "$version", "$contents");
+        command.Parameters["$version"].Value = versionId.ToArray();
+        command.Parameters["$contents"].Value = packed.ToArray();
+        command.ExecuteNonQuery();
+        _writesSinceCommit++;
+        CommitIfLarge();
+    }
+
+    /// <summary>
+    /// Each file version's row the walk kept, in the order of the catalogue's
+    /// versions table and, for a version kept twice, in the order kept, so
+    /// that writing them fills each of its pages once.
+    /// </summary>
+    public IEnumerable<StagedVersion> StagedVersions()
+    {
+        using var command = Command(
+            """
+            SELECT object_id, logical_length, modified_at, has_alternate_streams, metadata_digest
+            FROM scan_versions ORDER BY object_id, rowid;
+            """);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            yield return new StagedVersion(
+                ObjectId.FromBytes((byte[])reader.GetValue(0)),
+                (ulong)reader.GetInt64(1),
+                reader.IsDBNull(2) ? null : (ulong)reader.GetInt64(2),
+                reader.GetInt64(3) != 0,
+                reader.IsDBNull(4) ? null : (byte[])reader.GetValue(4));
+        }
+    }
+
+    /// <summary>
+    /// What the walk kept each file version as needing, in the order of the
+    /// catalogue's contents table and, for each version, in the order kept.
+    /// </summary>
+    public IEnumerable<StagedContents> StagedContents()
+    {
+        using var command = Command("SELECT version_id, contents FROM scan_contents ORDER BY version_id, rowid;");
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var packed = (byte[])reader.GetValue(1);
+            var contents = new List<ObjectId>(packed.Length / ObjectId.Size);
+            for (var offset = 0; offset + ObjectId.Size <= packed.Length; offset += ObjectId.Size)
+            {
+                contents.Add(ObjectId.FromBytes(packed.AsSpan(offset, ObjectId.Size)));
+            }
+
+            yield return new StagedContents(ObjectId.FromBytes((byte[])reader.GetValue(0)), contents);
         }
     }
 
