@@ -20,7 +20,9 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// What is asserted is the work, not a time. A scan given a few pages of
 /// cache notes twenty thousand needed objects without reading a page of its
 /// file back: kept by identifier as they were noted, each landed on a leaf
-/// the cache had let go of. And what a rebuild still needs once its footers
+/// the cache had let go of. Nor does putting them in identifier order as
+/// the walk ends read a page back for each: unsorted, twenty thousand read
+/// 20 205; sorted, 589. And what a rebuild still needs once its footers
 /// are read is what the walk needed, less what the metadata footers found
 /// and what any footer located, each counted once.
 /// </remarks>
@@ -49,6 +51,24 @@ public sealed class ForensicNeededTests : IDisposable
         var read = scan.PagesRead() - before;
         Assert.IsLessThan(100L, read, $"noting 20 000 needed objects read {read} pages of the scan back");
         Assert.AreEqual(20_000L, scan.BeginDataFooters(targetFound: true, default));
+    }
+
+    [TestMethod]
+    public void EndingTheWalk_PutsWhatItNotedInIdentifierOrder_ReadingEachPageOnce()
+    {
+        using var catalogue = Open("ending");
+        using var scan = ForensicScan.Begin(catalogue, "everything", footersPerCheckpoint: 64, writesPerCommit: 262_144, pageCacheBytes: 64 * 1024);
+        scan.BeginWalk(default);
+        for (var version = 0; version < 20_000; version += 4)
+        {
+            scan.NoteNeeded(Enumerable.Range(version, 4).Select(Object));
+        }
+
+        var before = scan.PagesRead();
+        Assert.AreEqual(20_000L, scan.BeginDataFooters(targetFound: true, default));
+
+        var read = scan.PagesRead() - before;
+        Assert.IsLessThan(2_000L, read, $"putting 20 000 notes in order read {read} pages of the scan back");
     }
 
     [TestMethod]

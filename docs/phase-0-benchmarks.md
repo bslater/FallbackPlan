@@ -1017,6 +1017,37 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > at 10.0 µs, fifty million data records at 8.0, and sixty million
 > locations written at 6.3.
 
+> **2026-12, what the walk needs noted in the order it meets it.** The
+> walk now notes each object a version needs at the end of a table kept
+> in the order noted, and puts the notes in identifier order, each once,
+> as it ends. A whole rebuild strikes what its data footers located once,
+> after the last, rather than as it reads each
+> ([ADR-0217](adr/0217-a-forensic-walk-notes-what-it-needs-unsorted.md)).
+> Back to back with the build before:
+>
+> | Files | Build | Elapsed | Metadata footers | Walk | a version | Walk's reads, a version | Data footers and the writing | Their reads |
+> |---:|---|---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | before | 94.58 s | 5.99 s | 76.20 s | 95 µs | 34.4 KiB | 12.39 s | 707 MiB |
+> | 80 000 | this | 83.57 s | 5.80 s | 64.18 s | 80 µs | 30.4 KiB | 13.58 s | 734 MiB |
+> | 160 000 | before | 274.42 s | 17.19 s | 223.91 s | 140 µs | 46.0 KiB | 33.31 s | 4 014 MiB |
+> | 160 000 | this | 248.44 s | 18.37 s | 201.16 s | 126 µs | 40.4 KiB | 28.91 s | 1 479 MiB |
+>
+> The pass takes about a tenth less at both sizes. At 160 000 files a
+> version's walk writes 25.2 KiB where it wrote 31.6. The data footers'
+> phase reads under half what it did there. At 80 000 files it takes a
+> second longer: the table the footers struck from still fitted the
+> cache, and the one strike at the end costs about what those strikes
+> did. The metadata footers are unchanged and read and write what they
+> did to within 0.1 %, so their second at 160 000 files is the runs' own
+> spread. Scale M at these costs is about 0.56 hours, where the build
+> before's run beside it gives 0.64. That is ten million versions walked
+> at 126 µs and their metadata records at 11.3, fifty million data
+> records at 5.4, and sixty million locations written at the 6.3 µs
+> measured before. What still grows with the repository is the walk: it
+> reads 30.4 KiB a version at 80 000 files and 40.4 at 160 000, as it
+> looks up where the scan found each record and records each version in
+> the catalogue, both kept by identifier.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

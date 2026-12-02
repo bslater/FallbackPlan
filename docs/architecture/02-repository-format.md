@@ -397,6 +397,14 @@ For this to be practical:
   > order of their table's key, so each of its pages is filled once
   > rather than read and written again for every insert that lands on it
   > ([ADR-0216](../adr/0216-a-forensic-rebuild-writes-its-locations-in-key-order.md)).
+  >
+  > **2026-12.** What the walk needs is noted in the order it meets it,
+  > each time it is needed, and put in identifier order, each once, as the
+  > walk ends. A whole rebuild reads every data footer whatever it still
+  > needs, so it strikes what they located once, after the last, in
+  > identifier order; a targeted rebuild strikes each footer's records as
+  > it reads it, which is what stops it at the footer that satisfies it
+  > ([ADR-0217](../adr/0217-a-forensic-walk-notes-what-it-needs-unsorted.md)).
 - restore of a selected snapshot must become possible as soon as *its* dependency graph is known, without waiting for the full repository (FR-MAN-010);
 - scanning must accept a **target** — a snapshot, a path, or a set of object identifiers — and order blobs so the target's segments are located first. Without this, recovering one document from a damaged repository costs a whole-repository scan, which is the regression PT-10 identifies;
 

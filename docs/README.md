@@ -282,6 +282,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0214](adr/0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md) | A forensic walk reads each record from where its scan found it: the scan keeps each metadata record's entry and each metadata blob's envelope, and the walk frames a blob from them, opening no footer, and reads a folder's manifests a blob at a time |
 | [0215](adr/0215-a-forensic-walk-reads-each-file-version-once.md) | A forensic walk reads each file version once: it marks a version it recorded whole without a finding, the mark committed with the catalogue's batch, and reads no version so marked, however many folders name it |
 | [0216](adr/0216-a-forensic-rebuild-writes-its-locations-in-key-order.md) | A forensic rebuild writes its locations in key order: what each footer locates waits in the scan's file, and once every footer it will read is read the ledger's rows and then the locations are written into the catalogue, in the order of the locations table |
+| [0217](adr/0217-a-forensic-walk-notes-what-it-needs-unsorted.md) | A forensic walk notes what it needs unsorted: each object a version needs is noted at the end of what is noted and put in identifier order, each once, as the walk ends, and a whole rebuild strikes what its data footers located once, after the last, rather than as it reads each |
 
 Template: [0000](adr/0000-template.md)
 
