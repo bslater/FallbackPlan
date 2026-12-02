@@ -412,6 +412,11 @@ For this to be practical:
   > catalogue in the order of their tables after the locations, so each
   > page of those tables is filled once
   > ([ADR-0218](../adr/0218-a-forensic-walk-keeps-each-versions-catalogue-rows-until-the-end.md)).
+  >
+  > **2026-12.** Where the scan found each record a metadata footer names
+  > is noted in the order the footers are read, and put in identifier
+  > order, each object once as first noted, as the walk begins
+  > ([ADR-0219](../adr/0219-a-forensic-scan-notes-what-it-found-unsorted.md)).
 - restore of a selected snapshot must become possible as soon as *its* dependency graph is known, without waiting for the full repository (FR-MAN-010);
 - scanning must accept a **target** — a snapshot, a path, or a set of object identifiers — and order blobs so the target's segments are located first. Without this, recovering one document from a damaged repository costs a whole-repository scan, which is the regression PT-10 identifies;
 

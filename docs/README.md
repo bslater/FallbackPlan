@@ -284,6 +284,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0216](adr/0216-a-forensic-rebuild-writes-its-locations-in-key-order.md) | A forensic rebuild writes its locations in key order: what each footer locates waits in the scan's file, and once every footer it will read is read the ledger's rows and then the locations are written into the catalogue, in the order of the locations table |
 | [0217](adr/0217-a-forensic-walk-notes-what-it-needs-unsorted.md) | A forensic walk notes what it needs unsorted: each object a version needs is noted at the end of what is noted and put in identifier order, each once, as the walk ends, and a whole rebuild strikes what its data footers located once, after the last, rather than as it reads each |
 | [0218](adr/0218-a-forensic-walk-keeps-each-versions-catalogue-rows-until-the-end.md) | A forensic walk keeps each version's catalogue rows until the end: each file version's row and what it needs wait in the scan's file in the order the walk reads them, and are written into the catalogue in the order of their tables after the locations; the walk's batch still commits every 4 096 versions |
+| [0219](adr/0219-a-forensic-scan-notes-what-it-found-unsorted.md) | A forensic scan notes what it found unsorted: each record a metadata footer names is noted at the end of what is noted, and put in identifier order, each object once as first noted, as the walk begins |
 
 Template: [0000](adr/0000-template.md)
 

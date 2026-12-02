@@ -42,11 +42,12 @@ internal sealed class ForensicScan : IDisposable
     /// (ADR-0214), keeps no mark of the versions its walk has recorded
     /// (ADR-0215), keeps none of what its footers located, having written
     /// each into the catalogue as it read it (ADR-0216), keeps what its
-    /// walk needs by identifier as the walk notes it (ADR-0217), or keeps
-    /// none of the file versions its walk read, having recorded each in the
-    /// catalogue as it read it (ADR-0218).
+    /// walk needs by identifier as the walk notes it (ADR-0217), keeps none
+    /// of the file versions its walk read, having recorded each in the
+    /// catalogue as it read it (ADR-0218), or keeps what its metadata
+    /// footers found by identifier as each is read (ADR-0219).
     /// </summary>
-    internal const int Layout = 5;
+    internal const int Layout = 6;
 
     private readonly SqliteConnection _connection;
     private readonly Catalogue _catalogue;
@@ -184,6 +185,17 @@ internal sealed class ForensicScan : IDisposable
                     compression     INTEGER NOT NULL,
                     encryption      INTEGER NOT NULL
                 ) WITHOUT ROWID;
+                CREATE TABLE scan_seen (
+                    object_id       BLOB NOT NULL,
+                    blob            INTEGER NOT NULL,
+                    physical_offset INTEGER NOT NULL,
+                    stored_length   INTEGER NOT NULL,
+                    ordinal         INTEGER NOT NULL,
+                    logical_length  INTEGER NOT NULL,
+                    object_type     INTEGER NOT NULL,
+                    compression     INTEGER NOT NULL,
+                    encryption      INTEGER NOT NULL
+                );
                 CREATE TABLE walked_versions (
                     blob            INTEGER NOT NULL,
                     physical_offset INTEGER NOT NULL,
@@ -311,7 +323,9 @@ internal sealed class ForensicScan : IDisposable
 
     /// <summary>
     /// Begins the walk, or resumes one cut short: what that walk noted as
-    /// walked the catalogue had committed (ADR-0209 Amendment 1).
+    /// walked the catalogue had committed (ADR-0209 Amendment 1). Beginning
+    /// it puts what the metadata footers found in identifier order, each
+    /// object once, as the first footer that named it said (ADR-0219).
     /// </summary>
     public void BeginWalk(Counts counted)
     {
@@ -320,6 +334,14 @@ internal sealed class ForensicScan : IDisposable
             return;
         }
 
+        Execute(
+            """
+            INSERT OR IGNORE INTO scan_found
+                (object_id, blob, physical_offset, stored_length, ordinal, logical_length, object_type, compression, encryption)
+            SELECT object_id, blob, physical_offset, stored_length, ordinal, logical_length, object_type, compression, encryption
+            FROM scan_seen ORDER BY object_id, rowid;
+            DELETE FROM scan_seen;
+            """);
         At = Stage.Walk;
         ResumeAfter = null;
         Counted = counted;
@@ -367,7 +389,10 @@ internal sealed class ForensicScan : IDisposable
     /// Notes that the scan found each of <paramref name="records"/> in the
     /// blob <paramref name="blobId"/>, of <paramref name="length"/> bytes,
     /// whose footer authenticated under <paramref name="envelope"/>. An
-    /// object found in more than one blob is read from the first.
+    /// object found in more than one blob is read from the first. Each is
+    /// noted at the end of what is noted, in the order the footers are read,
+    /// so noting it touches no page but the last; the walk's beginning puts
+    /// them in identifier order (ADR-0219).
     /// </summary>
     public void NoteFound(BlobId blobId, long length, byte[] envelope, IEnumerable<RecordTableEntry> records)
     {
@@ -382,7 +407,7 @@ internal sealed class ForensicScan : IDisposable
 
         var command = Held(
             """
-            INSERT OR IGNORE INTO scan_found
+            INSERT INTO scan_seen
                 (object_id, blob, physical_offset, stored_length, ordinal, logical_length, object_type, compression, encryption)
             VALUES ($object, $blob, $offset, $stored, $ordinal, $logical, $type, $compression, $encryption);
             """,
