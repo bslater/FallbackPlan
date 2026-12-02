@@ -958,6 +958,35 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > scale M. One run at 1 GiB a connection took 340.61 s, as long as that
 > first run at 32 MiB: nothing here says a larger cache buys more.
 
+> **2026-12, what each phase reads and writes.** On Linux `rebuild-rate`
+> now reports, for each phase, what the process read and wrote, from
+> `/proc/self/io`: bytes and calls at the interface, whether or not a disk
+> was reached. That counts the store's reads too, since the store here is
+> local files, but they are few: the 160 000-file pass makes 50 730
+> ranged reads against 25.7 million read calls. The counts do not move
+> with the host: two runs at 80 000 files, either side of a restart onto a
+> slower one, agree within 0.1 %. At the default cache, each unit's share:
+>
+> | Files | Walk, a version: read, written | calls | Data footers, a record: read, written | calls | Metadata footers, a record: read, written |
+> |---:|---:|---:|---:|---:|---:|
+> | 10 000 | 5.5 KiB, 7.3 KiB | 3.7 | 1.6 KiB, 3.0 KiB | 1.5 | 0.4 KiB, 0.7 KiB |
+> | 20 000 | 9.5 KiB, 11.4 KiB | 6.5 | 2.3 KiB, 4.3 KiB | 2.2 | 0.4 KiB, 0.7 KiB |
+> | 40 000 | 20.8 KiB, 18.3 KiB | 12.9 | 3.8 KiB, 6.1 KiB | 3.2 | 0.5 KiB, 0.9 KiB |
+> | 80 000 | 34.4 KiB, 25.4 KiB | 19.8 | 10.5 KiB, 8.2 KiB | 6.5 | 1.9 KiB, 2.0 KiB |
+> | 160 000 | 46.0 KiB, 31.6 KiB | 25.6 | 14.9 KiB, 10.9 KiB | 8.8 | 5.2 KiB, 4.6 KiB |
+>
+> What rises with the repository is what each unit reads and writes:
+> from 10 000 files to 160 000, a version's walk reads eight times as much
+> and writes four times as much, and a data record reads nine times as
+> much. That reads as inserts into tables keyed by a hash outgrowing the
+> page cache: each insert lands on a leaf no other insert near it shares,
+> reads it if the cache has let it go, and dirties it, so the log and the
+> checkpoint each write a page for it. The time follows the calls. On one
+> host, from 10 000 files to 80 000, the walk took 61, 67, 81 and 97 µs a
+> version as it made 3.7 to 19.8 calls. Here every read is served from
+> memory, since the container's 15 GiB holds the files. Where a
+> catalogue outgrows memory, each of those reads is a read from disk.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
