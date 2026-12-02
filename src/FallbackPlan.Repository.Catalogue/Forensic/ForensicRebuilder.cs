@@ -415,7 +415,7 @@ public sealed class ForensicRebuilder : IDisposable
 
         scan.NoteWritten(target.WriteForensicLedger(scan.StagedDeltas()));
         target.WriteForensicLocations(scan, _locationsPerCommit, LocationsCommitted);
-        target.WriteForensicVersions(scan.StagedVersions(), _versionsPerCommit, VersionsCommitted);
+        target.WriteForensicVersions(scan, _versionsPerCommit, VersionsCommitted);
         target.WriteForensicContents(scan.StagedContents(), _versionsPerCommit, committed: null);
 
         target.SetSource("forensic-rebuild");

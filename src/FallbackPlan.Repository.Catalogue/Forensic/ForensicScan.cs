@@ -635,27 +635,33 @@ internal sealed class ForensicScan : IDisposable
     }
 
     /// <summary>
-    /// Each file version's row the walk kept, in the order of the catalogue's
-    /// versions table and, for a version kept twice, in the order kept, so
-    /// that writing them fills each of its pages once.
+    /// Puts each file version's row the walk kept in the order of the
+    /// catalogue's versions table and, for a version kept twice, in the
+    /// order kept, numbered from one in that order in a table of the scan's
+    /// own, and commits it, so that the catalogue may copy it a range at a
+    /// time (ADR-0221). Answers the scan's file and how many there are.
     /// </summary>
-    public IEnumerable<StagedVersion> StagedVersions()
+    internal (string Path, long Count) OrderVersions()
     {
-        using var command = Command(
+        Execute(
             """
+            DROP TABLE IF EXISTS scan_versions_ordered;
+            CREATE TABLE scan_versions_ordered (
+                number                INTEGER PRIMARY KEY,
+                object_id             BLOB NOT NULL,
+                logical_length        INTEGER NOT NULL,
+                modified_at           INTEGER,
+                has_alternate_streams INTEGER NOT NULL,
+                metadata_digest       BLOB
+            );
+            INSERT INTO scan_versions_ordered
+                (object_id, logical_length, modified_at, has_alternate_streams, metadata_digest)
             SELECT object_id, logical_length, modified_at, has_alternate_streams, metadata_digest
             FROM scan_versions ORDER BY object_id, rowid;
             """);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            yield return new StagedVersion(
-                ObjectId.FromBytes((byte[])reader.GetValue(0)),
-                (ulong)reader.GetInt64(1),
-                reader.IsDBNull(2) ? null : (ulong)reader.GetInt64(2),
-                reader.GetInt64(3) != 0,
-                reader.IsDBNull(4) ? null : (byte[])reader.GetValue(4));
-        }
+        Commit();
+        using var command = Command("SELECT COALESCE(MAX(number), 0) FROM scan_versions_ordered;");
+        return (_path, (long)command.ExecuteScalar()!);
     }
 
     /// <summary>

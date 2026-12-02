@@ -1138,6 +1138,23 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > - sixty million locations written at 4.0;
 > - ten million versions written at 11.6.
 
+> **2026-12, versions' rows copied by the catalogue.** The versions' rows
+> the walk kept are now copied from the scan's file as the locations are
+> ([ADR-0221](adr/0221-the-catalogue-copies-the-versions-a-forensic-walk-kept-from-its-scan.md)). Back to back with the
+> build before:
+>
+> | Files | Build | Elapsed | Metadata footers | Walk | Data footers and the writing |
+> |---:|---|---:|---:|---:|---:|
+> | 80 000 | before | 54.48 s | 6.97 s | 27.94 s | 19.57 s |
+> | 80 000 | this | 52.74 s | 6.64 s | 27.99 s | 18.11 s |
+> | 160 000 | before | 115.51 s | 12.24 s | 61.47 s | 41.80 s |
+> | 160 000 | this | 115.84 s | 13.00 s | 62.71 s | 40.13 s |
+>
+> The last phase takes 1.5 s less at 80 000 files and 1.7 s less at
+> 160 000, about 1 µs a version at the larger. The whole pass at 160 000
+> files is within the runs' own spread. Scale M at these costs moves by
+> about ten seconds, and stays about 0.33 hours.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

@@ -35,6 +35,8 @@ The catalogue's batch still holds what the walk records there: the folders, thei
 
 After the ledger and the locations ([ADR-0216](0216-a-forensic-rebuild-writes-its-locations-in-key-order.md)), the rebuild writes each version's row in the order of the versions table, the identity index's order with it, and then what each needs in the order of the contents table. Each is written 65 536 rows to a transaction. A version kept twice is written as kept last, and what a version is already recorded as needing is not recorded again. A rebuild cut short while it writes them resumes in the same stage and writes them all again; the catalogue holds each once.
 
+
+> **2026-12, changed by [ADR-0221](0221-the-catalogue-copies-the-versions-a-forensic-walk-kept-from-its-scan.md).** The versions' rows are no longer read out of the scan and written back a row at a time. The scan numbers them in the versions table's order in a table of its own, and the catalogue copies them from the scan's file a range at a time, as it copies the locations. What each version needs is still written as before.
 ### 4. The scan's file is at layout 5
 
 A scan file at another layout starts over, including one the build before wrote, which recorded each version in the catalogue as its walk read it.
@@ -58,3 +60,4 @@ A scan file at another layout starts over, including one the build before wrote,
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | Built in one slice, tests first. The walk keeps each file version's row and what it needs in the scan, the catalogue's batch still committing every 4 096 versions, and the rebuild writes them in key order after the locations; the scan's file is at layout 5. Set in `Repository.Catalogue/Forensic/ForensicScan`, `Repository.Catalogue/Forensic/ForensicRebuilder` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicVersionRowsTests` and `Repository.Tests/ForensicResumeTests`. |
+| 2026-12 | Accepted (noted) | §3: the catalogue copies the versions' rows from the scan's file a range at a time, in SQL ([ADR-0221](0221-the-catalogue-copies-the-versions-a-forensic-walk-kept-from-its-scan.md)). Set in `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/ForensicVersionRowsTests`. |

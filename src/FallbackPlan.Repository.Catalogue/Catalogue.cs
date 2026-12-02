@@ -573,16 +573,42 @@ public sealed class Catalogue : IDisposable
     internal void WriteForensicLocations(ForensicScan scan, int perCommit, Action<long>? committed)
     {
         ThrowHelper.ThrowIfNull(scan);
+        var (path, count) = scan.OrderLocations();
+        CopyFromScan(
+            path,
+            $"""
+            INSERT OR IGNORE INTO object_locations
+                (object_id, blob_ref, physical_offset, stored_length, compression_profile,
+                 encryption_profile, entry_type, generation, writer_ref, sequence)
+            SELECT object_id, blob_ref, physical_offset, stored_length, compression, encryption,
+                   {(int)IndexEntryType.Insertion}, generation, writer_ref, sequence
+            FROM scan.scan_ordered WHERE rowid > $from AND rowid <= $through ORDER BY rowid;
+            """,
+            count,
+            perCommit,
+            committed);
+    }
+
+    /// <summary>
+    /// Copies <paramref name="count"/> rows a forensic scan numbered in its
+    /// file at <paramref name="scanPath"/> into the catalogue with
+    /// <paramref name="insert"/>, which reads the range of numbers after
+    /// <c>$from</c> through <c>$through</c> from the attached file
+    /// <c>scan</c>: one statement and one transaction a range of
+    /// <paramref name="perCommit"/>, telling <paramref name="committed"/>
+    /// after each commit how many it has copied (ADR-0220).
+    /// </summary>
+    private void CopyFromScan(string scanPath, string insert, long count, int perCommit, Action<long>? committed)
+    {
         ArgumentOutOfRangeException.ThrowIfLessThan(perCommit, 1);
         if (_batch is not null)
         {
-            throw new InvalidOperationException("Forensic locations are written outside any batch.");
+            throw new InvalidOperationException("What a forensic scan kept is copied outside any batch.");
         }
 
-        var (path, count) = scan.OrderLocations();
         using var command = CreateCommand();
         command.CommandText = "ATTACH DATABASE $path AS scan;";
-        command.Parameters.AddWithValue("$path", path);
+        command.Parameters.AddWithValue("$path", scanPath);
         command.ExecuteNonQuery();
         try
         {
@@ -590,15 +616,7 @@ public sealed class Catalogue : IDisposable
             // deferred transaction here reads it without asking for the
             // write lock an immediate one takes on every attached file.
             command.Parameters.Clear();
-            command.CommandText = """
-                INSERT OR IGNORE INTO object_locations
-                    (object_id, blob_ref, physical_offset, stored_length, compression_profile,
-                     encryption_profile, entry_type, generation, writer_ref, sequence)
-                SELECT object_id, blob_ref, physical_offset, stored_length, compression, encryption,
-                       $type, generation, writer_ref, sequence
-                FROM scan.scan_ordered WHERE rowid > $from AND rowid <= $through ORDER BY rowid;
-                """;
-            command.Parameters.AddWithValue("$type", (int)IndexEntryType.Insertion);
+            command.CommandText = insert;
             var from = command.Parameters.Add("$from", SqliteType.Integer);
             var through = command.Parameters.Add("$through", SqliteType.Integer);
             for (var written = 0L; written < count;)
@@ -628,31 +646,31 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
-    /// Writes each file version's row a forensic walk kept in its scan
-    /// (ADR-0218), as <see cref="RecordFileVersion"/> records one, given in
-    /// the order of the versions table, <paramref name="perCommit"/> to a
-    /// transaction; <paramref name="committed"/> is told after each commit
-    /// how many it has written. A version given twice is held as given last.
+    /// Copies each file version's row a forensic walk kept in
+    /// <paramref name="scan"/> (ADR-0218) into the versions table, as
+    /// <see cref="RecordFileVersion"/> records one, from the scan's own file
+    /// and in the table's order, a range of <paramref name="perCommit"/> to
+    /// a statement and a transaction, telling <paramref name="committed"/>
+    /// after each commit how many it has copied (ADR-0221). A version kept
+    /// twice is held as kept last.
     /// </summary>
-    internal void WriteForensicVersions(IEnumerable<StagedVersion> versions, int perCommit, Action<long>? committed) =>
-        WriteForensicRows(versions, perCommit, committed, (transaction, version) =>
-        {
-            var command = Held(
-                """
-                INSERT OR REPLACE INTO file_versions
-                    (object_id, logical_length, modified_at, identity_device, identity_file_id, has_alternate_streams,
-                     metadata_digest)
-                VALUES ($id, $length, $modified, NULL, NULL, $streams, $metadata);
-                """,
-                transaction,
-                "$id", "$length", "$modified", "$streams", "$metadata");
-            command.Parameters["$id"].Value = version.ObjectId.ToArray();
-            command.Parameters["$length"].Value = (long)version.LogicalLength;
-            command.Parameters["$modified"].Value = version.ModifiedAt is { } modified ? (long)modified : DBNull.Value;
-            command.Parameters["$streams"].Value = version.HasAlternateStreams ? 1 : 0;
-            command.Parameters["$metadata"].Value = version.MetadataDigest is { } digest ? digest : DBNull.Value;
-            command.ExecuteNonQuery();
-        });
+    internal void WriteForensicVersions(ForensicScan scan, int perCommit, Action<long>? committed)
+    {
+        ThrowHelper.ThrowIfNull(scan);
+        var (path, count) = scan.OrderVersions();
+        CopyFromScan(
+            path,
+            """
+            INSERT OR REPLACE INTO file_versions
+                (object_id, logical_length, modified_at, identity_device, identity_file_id, has_alternate_streams,
+                 metadata_digest)
+            SELECT object_id, logical_length, modified_at, NULL, NULL, has_alternate_streams, metadata_digest
+            FROM scan.scan_versions_ordered WHERE number > $from AND number <= $through ORDER BY number;
+            """,
+            count,
+            perCommit,
+            committed);
+    }
 
     /// <summary>
     /// Writes what a forensic walk kept each file version as needing
