@@ -56,6 +56,12 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// listing nor walking again, and locates what one never cut short does.
 /// </para>
 /// <para>
+/// Nor does a walk record a file version in the catalogue: each version's
+/// row and its contents wait in the scan file as the walk records them, and
+/// are written into the catalogue in key order beside the locations
+/// (ADR-0218). One cut short while it writes them resumes there too.
+/// </para>
+/// <para>
 /// The suite cuts a walk at one of its reads and garbles a record at the
 /// read of it, so the walk here reads each record alone. A run reads a
 /// folder's manifests together (ADR-0210), and a cut or a garbled record
@@ -601,10 +607,97 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task TheWalk_RecordsNoFileVersionInTheCatalogue_UntilTheScanEnds_ThenEveryOneItWalked()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        long? versionsAsTheDataFootersBegan = null;
+        long? contentsAsTheDataFootersBegan = null;
+        var watched = new ResumeWatch(store)
+        {
+            OnListing = prefix =>
+            {
+                if (prefix == "blobs/data/")
+                {
+                    versionsAsTheDataFootersBegan = Rows("kept", "file_versions");
+                    contentsAsTheDataFootersBegan = Rows("kept", "version_contents");
+                }
+            },
+        };
+
+        using var catalogue = Open("kept");
+        var report = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.AreEqual(0L, versionsAsTheDataFootersBegan, "the walk recorded file versions in the catalogue as it read them");
+        Assert.AreEqual(0L, contentsAsTheDataFootersBegan, "the walk recorded versions' contents in the catalogue as it read them");
+        var versions = (await EveryRecordOfTypeAsync(store, ObjectType.FileVersionManifest))
+            .Select(id => id.ToString())
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.HasCount(400, versions, "the premise: three hundred files, a third of them changed, each version once however many blobs hold it");
+        SequenceAssert.AreEqual(versions, Column("kept", "SELECT object_id FROM file_versions"));
+        SequenceAssert.AreEqual(versions, Column("kept", "SELECT DISTINCT version_id FROM version_contents"));
+    }
+
+    [TestMethod]
+    public async Task ACutWhileItWritesItsFileVersions_ResumesThere_NeitherListingNorWalkingAgain()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        // Ten versions to a commit, and the rebuild cut short once it has
+        // committed twenty: the catalogue then holds some of them.
+        using (var cut = Open("cut"))
+        {
+            using var rebuilder = new ForensicRebuilder(store, Repo, credential)
+            {
+                FootersInFlight = 1,
+                FootersPerCheckpoint = 1,
+                ManifestRunBytes = 0,
+                VersionsPerCommit = 10,
+                VersionsCommitted = written =>
+                {
+                    if (written >= 20)
+                    {
+                        throw new OperationCanceledException("cut short writing file versions");
+                    }
+                },
+            };
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+        }
+
+        Assert.AreEqual(20L, Rows("cut", "file_versions"), "the premise: the cut came part of the way through the versions");
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsFalse(watched.Listed("blobs/meta/"), "the metadata footers were listed again");
+        Assert.IsFalse(watched.Listed("snapshots/"), "the snapshots were walked again");
+        Assert.IsFalse(watched.Listed("blobs/data/"), "the data footers were listed again");
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+        foreach (var query in new[]
+        {
+            "SELECT * FROM file_versions ORDER BY object_id",
+            "SELECT * FROM version_contents ORDER BY version_id, block",
+        })
+        {
+            CollectionAssert.AreEqual(Column("whole", query), Column("cut", query), query);
+        }
+    }
+
+    [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
     [DataRow(2)]
     [DataRow(3)]
+    [DataRow(4)]
     public async Task AScanFileAnEarlierBuildLaidOut_IsStartedOver(int layout)
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
@@ -618,7 +711,8 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         // one after that located each footer's records in the catalogue as it
         // read it, keeping none of them for the end (ADR-0216); and the one
         // after that kept what the walk needed by identifier as it noted it
-        // (ADR-0217).
+        // (ADR-0217); and the one after that recorded each file version in
+        // the catalogue as the walk read it (ADR-0218).
         using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = Path.Combine(SpoolDirectory, "cut.db.forensic"),
@@ -701,6 +795,47 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         return (long)command.ExecuteScalar()!;
     }
 
+    /// <summary>How many rows the catalogue <paramref name="name"/> has committed to <paramref name="table"/>, read beside its own connection.</summary>
+    private long Rows(string name, string table) =>
+        long.Parse(Column(name, $"SELECT COUNT(*) FROM {table}").Single(), CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// What <paramref name="query"/> reads from the catalogue
+    /// <paramref name="name"/> beside its own connection, a row a line, in
+    /// order: identifiers as object identifiers are written, other values as
+    /// they read.
+    /// </summary>
+    private List<string> Column(string name, string query)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(SpoolDirectory, name + ".db"),
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = query + ";";
+        using var reader = command.ExecuteReader();
+        List<string> rows = [];
+        while (reader.Read())
+        {
+            rows.Add(string.Join("|", Enumerable.Range(0, reader.FieldCount).Select(column => reader.GetValue(column) switch
+            {
+                byte[] { Length: ObjectId.Size } id => ObjectId.FromBytes(id).ToString(),
+                byte[] bytes => Convert.ToHexString(bytes),
+                var value => Convert.ToString(value, CultureInfo.InvariantCulture),
+            })));
+        }
+
+        if (!query.Contains("ORDER BY", StringComparison.Ordinal))
+        {
+            rows.Sort(StringComparer.Ordinal);
+        }
+
+        return rows;
+    }
+
     private async Task<(ForensicReport Report, CatalogueDb Catalogue)> RebuildWholeAsync(
         LocalFileSystemObjectStore store, RepositoryWriteCredential credential)
     {
@@ -775,6 +910,22 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
                     store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
                 records.AddRange(reader.RecordTable.Select(record => record.ObjectId));
             }
+        }
+
+        return records;
+    }
+
+    /// <summary>Every record of <paramref name="type"/> every metadata blob holds, read from the footers directly.</summary>
+    private static async Task<List<ObjectId>> EveryRecordOfTypeAsync(LocalFileSystemObjectStore store, ObjectType type)
+    {
+        using var keys = CreateKeys();
+        using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
+        var records = new List<ObjectId>();
+        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("blobs/meta/"), ListOptions.Default, CancellationToken.None))
+        {
+            using var reader = await BlobReader.OpenAsync(
+                store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
+            records.AddRange(reader.RecordTable.Where(record => record.ObjectType == type).Select(record => record.ObjectId));
         }
 
         return records;

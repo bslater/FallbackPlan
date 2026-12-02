@@ -629,6 +629,84 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
+    /// Writes each file version's row a forensic walk kept in its scan
+    /// (ADR-0218), as <see cref="RecordFileVersion"/> records one, given in
+    /// the order of the versions table, <paramref name="perCommit"/> to a
+    /// transaction; <paramref name="committed"/> is told after each commit
+    /// how many it has written. A version given twice is held as given last.
+    /// </summary>
+    internal void WriteForensicVersions(IEnumerable<StagedVersion> versions, int perCommit, Action<long>? committed) =>
+        WriteForensicRows(versions, perCommit, committed, (transaction, version) =>
+        {
+            var command = Held(
+                """
+                INSERT OR REPLACE INTO file_versions
+                    (object_id, logical_length, modified_at, identity_device, identity_file_id, has_alternate_streams,
+                     metadata_digest)
+                VALUES ($id, $length, $modified, NULL, NULL, $streams, $metadata);
+                """,
+                transaction,
+                "$id", "$length", "$modified", "$streams", "$metadata");
+            command.Parameters["$id"].Value = version.ObjectId.ToArray();
+            command.Parameters["$length"].Value = (long)version.LogicalLength;
+            command.Parameters["$modified"].Value = version.ModifiedAt is { } modified ? (long)modified : DBNull.Value;
+            command.Parameters["$streams"].Value = version.HasAlternateStreams ? 1 : 0;
+            command.Parameters["$metadata"].Value = version.MetadataDigest is { } digest ? digest : DBNull.Value;
+            command.ExecuteNonQuery();
+        });
+
+    /// <summary>
+    /// Writes what a forensic walk kept each file version as needing
+    /// (ADR-0218), as <see cref="RecordVersionContents"/> records it, given
+    /// in the order of the contents table, <paramref name="perCommit"/> to a
+    /// transaction; <paramref name="committed"/> is told after each commit
+    /// how many it has written. What a version is already recorded as
+    /// needing is not recorded twice, so writing them again records nothing.
+    /// </summary>
+    internal void WriteForensicContents(IEnumerable<StagedContents> contents, int perCommit, Action<long>? committed) =>
+        WriteForensicRows(contents, perCommit, committed, (transaction, kept) => AppendVersionContents(transaction, kept.VersionId, kept.Contents));
+
+    private void WriteForensicRows<T>(IEnumerable<T> rows, int perCommit, Action<long>? committed, Action<SqliteTransaction, T> write)
+    {
+        ThrowHelper.ThrowIfNull(rows);
+        ArgumentOutOfRangeException.ThrowIfLessThan(perCommit, 1);
+        if (_batch is not null)
+        {
+            throw new InvalidOperationException("What a forensic walk kept is written outside any batch.");
+        }
+
+        var written = 0L;
+        var transaction = _connection.BeginTransaction();
+        try
+        {
+            var inTransaction = 0;
+            foreach (var row in rows)
+            {
+                write(transaction, row);
+                written++;
+                if (++inTransaction == perCommit)
+                {
+                    transaction.Commit();
+                    transaction.Dispose();
+                    transaction = _connection.BeginTransaction();
+                    inTransaction = 0;
+                    committed?.Invoke(written);
+                }
+            }
+
+            transaction.Commit();
+            if (inTransaction > 0)
+            {
+                committed?.Invoke(written);
+            }
+        }
+        finally
+        {
+            transaction.Dispose();
+        }
+    }
+
+    /// <summary>
     /// The signed digest of a blob's sealed bytes, or <see langword="null"/>
     /// when none is on record. It reached the catalogue either from a delta
     /// this reader authenticated or from this writer's own seal — never from
@@ -2865,6 +2943,17 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
+    /// How many pages of its file this connection has read since it opened,
+    /// because its cache did not hold them: what writing a table costs,
+    /// counted rather than timed.
+    /// </summary>
+    internal long PagesRead()
+    {
+        _ = SQLitePCL.raw.sqlite3_db_status(_connection.Handle, SQLitePCL.raw.SQLITE_DBSTATUS_CACHE_MISS, out var misses, out _, 0);
+        return misses;
+    }
+
+    /// <summary>
     /// How many pages this connection has asked SQLite's pager for since it
     /// opened, whether its cache held them or the file was read: what a
     /// lookup costs, counted rather than timed, so a search by key is told
@@ -2904,6 +2993,15 @@ public sealed class Catalogue : IDisposable
         _batchCommitted = committed;
         return new BatchScope(this);
     }
+
+    /// <summary>
+    /// Counts toward the open batch's next commit a file version its caller
+    /// keeps elsewhere, so that the batch commits as often as it would had it
+    /// recorded the version: a forensic walk keeps each version's row in its
+    /// scan until the end (ADR-0218), and says it has walked what a commit
+    /// covers as each commit ends.
+    /// </summary>
+    internal void CountBatchedVersion() => CommitAsTheBatchFills();
 
     private void CommitAsTheBatchFills()
     {
