@@ -335,15 +335,16 @@ public sealed class ForensicRebuilder : IDisposable
         // Phase 2: data blobs — ordered scanning that stops the moment the
         // target's dependency set is located (07 §10's targeting rule;
         // restore becomes possible without waiting for the full repository).
-        // Each footer strikes only its own records from what is needed, so
-        // what a footer costs does not grow with what the scan has found.
+        // A targeted rebuild's footers each strike only their own records
+        // from what is needed, so it stops at the footer that satisfies it,
+        // and what a footer costs does not grow with what the scan has found.
         if (scan.At == ForensicScan.Stage.DataFooters && (scope is ForensicTarget.Everything || needed > 0))
         {
             await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
             {
                 var records = Apply(target, scan, footer, findings, reader =>
                 {
-                    if (needed > 0)
+                    if (needed > 0 && scope is not ForensicTarget.Everything)
                     {
                         needed -= scan.StrikeNeeded(reader.RecordTable.Select(record => record.ObjectId));
                     }
@@ -361,6 +362,14 @@ public sealed class ForensicRebuilder : IDisposable
                     break;
                 }
             }
+        }
+
+        // A whole rebuild reads every data footer whatever it still needs, so
+        // it strikes what they located from what is needed once, after the
+        // last, rather than as it reads each (ADR-0217).
+        if (scope is ForensicTarget.Everything && scan.At == ForensicScan.Stage.DataFooters)
+        {
+            needed = scan.StrikeLocated();
         }
 
         // Phase 3: what the footers located, kept in the scan's file as each

@@ -48,6 +48,8 @@ The rebuild keeps three temporary tables on the catalogue's connection:
 
 > **2026-12, changed by [ADR-0216](0216-a-forensic-rebuild-writes-its-locations-in-key-order.md).** The scan also keeps what each footer locates, its row of the delta ledger and its locations, in the order the footers are read; once every footer it will read is read, the rebuild writes them into the catalogue, the locations in key order.
 
+> **2026-12, changed by [ADR-0217](0217-a-forensic-walk-notes-what-it-needs-unsorted.md).** What each version needs is noted in the order the walk meets it, each time it is needed, and put in identifier order, each once, as the walk ends; nothing looks an object up by its identifier while the walk notes it.
+
 SQLite holds temporary tables in pages of its own, spilled to a file in its temporary directory, so what the rebuild remembers costs memory that does not grow with the repository. The tables are created on first use and cleared as each rebuild starts.
 
 ### 2. Found means found by this rebuild
@@ -57,6 +59,8 @@ A record is found when this rebuild's own scan has read the footer naming it. Th
 ### 3. Each data footer strikes only its own records
 
 After the walk, everything the metadata footers found is struck from what is needed in one statement. Each data footer then strikes each of its own records, and only while something is still needed. What a footer costs is its records, not everything found before it. A whole rebuild still strikes as it goes, and what is left once the last footer is read is missing.
+
+> **2026-12, changed by [ADR-0217](0217-a-forensic-walk-notes-what-it-needs-unsorted.md).** A whole rebuild strikes nothing as it reads its data footers. Once the last is read, what every footer located is struck in one pass, in identifier order, and what is left is missing. A targeted rebuild strikes each footer's records as it reads it, as above, since that is what stops it at the footer that satisfies its target.
 
 ## Consequences
 
@@ -130,3 +134,4 @@ A folder recorded a piece at a time is one a walk cut short may have recorded in
 | 2026-12 | Accepted (noted) | §1: the scan keeps each metadata record's entry and each metadata blob's length and envelope, and the walk reads from them without a footer ([ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicFoundRecordTests`. |
 | 2026-12 | Accepted (noted) | §1: a version the walk recorded whole is marked by where the scan found it, and read once however many folders name it ([ADR-0215](0215-a-forensic-walk-reads-each-file-version-once.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicFoundRecordTests`. |
 | 2026-12 | Accepted (noted) | §1: the scan keeps what each footer locates until every footer it will read is read, and the rebuild then writes it into the catalogue in key order ([ADR-0216](0216-a-forensic-rebuild-writes-its-locations-in-key-order.md)). Set in `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicResumeTests`. |
+| 2026-12 | Accepted (noted) | §1 and §3: the walk notes what each version needs in the order it meets it and puts it in identifier order as it ends, and a whole rebuild strikes what its footers located once, after the last ([ADR-0217](0217-a-forensic-walk-notes-what-it-needs-unsorted.md)). Set in `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicNeededTests`. |

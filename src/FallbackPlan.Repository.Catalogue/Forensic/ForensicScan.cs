@@ -40,10 +40,11 @@ internal sealed class ForensicScan : IDisposable
     /// another layout wrote is started over rather than resumed: one an
     /// earlier build wrote says where a record is by its blob alone
     /// (ADR-0214), keeps no mark of the versions its walk has recorded
-    /// (ADR-0215), or keeps none of what its footers located, having
-    /// written each into the catalogue as it read it (ADR-0216).
+    /// (ADR-0215), keeps none of what its footers located, having written
+    /// each into the catalogue as it read it (ADR-0216), or keeps what its
+    /// walk needs by identifier as the walk notes it (ADR-0217).
     /// </summary>
-    internal const int Layout = 3;
+    internal const int Layout = 4;
 
     private readonly SqliteConnection _connection;
     private readonly Catalogue _catalogue;
@@ -187,6 +188,7 @@ internal sealed class ForensicScan : IDisposable
                     PRIMARY KEY (blob, physical_offset)
                 ) WITHOUT ROWID;
                 CREATE TABLE scan_needed (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
+                CREATE TABLE scan_wanted (object_id BLOB NOT NULL);
                 CREATE TABLE scan_deltas (
                     number     INTEGER PRIMARY KEY,
                     delta_id   BLOB NOT NULL UNIQUE,
@@ -324,11 +326,14 @@ internal sealed class ForensicScan : IDisposable
     }
 
     /// <summary>
-    /// Ends the walk: strikes from what it needs everything the scan found,
-    /// and answers how many are still needed.
+    /// Ends the walk: puts what it noted it needs in identifier order, each
+    /// once, strikes from it everything the scan found, and answers how many
+    /// are still needed (ADR-0217).
     /// </summary>
     public long BeginDataFooters(bool targetFound, Counts counted)
     {
+        Execute("INSERT OR IGNORE INTO scan_needed (object_id) SELECT object_id FROM scan_wanted ORDER BY object_id;");
+        Execute("DELETE FROM scan_wanted;");
         Execute("DELETE FROM scan_needed WHERE object_id IN (SELECT object_id FROM scan_found);");
         At = Stage.DataFooters;
         ResumeAfter = null;
@@ -590,10 +595,15 @@ internal sealed class ForensicScan : IDisposable
             : null;
     }
 
-    /// <summary>Notes that the rebuild needs each of <paramref name="objectIds"/> found.</summary>
+    /// <summary>
+    /// Notes that the rebuild needs each of <paramref name="objectIds"/>
+    /// found. Each is noted at the end of what is noted, in the order noted,
+    /// so noting one touches no page but the last; the walk's end puts them
+    /// in identifier order, each once (ADR-0217).
+    /// </summary>
     public void NoteNeeded(IEnumerable<ObjectId> objectIds)
     {
-        var command = Held("INSERT OR IGNORE INTO scan_needed (object_id) VALUES ($object);", "$object");
+        var command = Held("INSERT INTO scan_wanted (object_id) VALUES ($object);", "$object");
         var objectParameter = command.Parameters["$object"];
         foreach (var objectId in objectIds)
         {
@@ -623,6 +633,29 @@ internal sealed class ForensicScan : IDisposable
 
         CommitIfLarge();
         return struck;
+    }
+
+    /// <summary>
+    /// Strikes from what the rebuild needs everything its footers located,
+    /// in one pass once the last is read, and answers how many are still
+    /// needed (ADR-0217). A whole rebuild reads every footer whatever it
+    /// still needs, so it need not strike a footer's records as it reads
+    /// them, each a lookup by identifier.
+    /// </summary>
+    public long StrikeLocated()
+    {
+        // What the footers located is put in identifier order first: an IN
+        // over the kept locations themselves would index them as they come,
+        // each insert a leaf of its own, as the needed table once was. The
+        // table is the connection's own and goes with it; struck again, it
+        // holds nothing the locations do not.
+        Execute(
+            """
+            CREATE TEMP TABLE IF NOT EXISTS struck (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
+            INSERT OR IGNORE INTO struck (object_id) SELECT object_id FROM scan_locations ORDER BY object_id;
+            DELETE FROM scan_needed WHERE object_id IN struck;
+            """);
+        return Needed();
     }
 
     /// <summary>
@@ -759,6 +792,17 @@ internal sealed class ForensicScan : IDisposable
 
     /// <summary>How much of its file the scan's connection may cache, in bytes.</summary>
     internal long PageCacheBytes => SqlitePageCache.Bytes(_connection);
+
+    /// <summary>
+    /// How many pages of its file the scan's connection has read since it
+    /// opened, because its cache did not hold them: what keeping its tables
+    /// costs, counted rather than timed.
+    /// </summary>
+    internal long PagesRead()
+    {
+        _ = SQLitePCL.raw.sqlite3_db_status(_connection.Handle, SQLitePCL.raw.SQLITE_DBSTATUS_CACHE_MISS, out var misses, out _, 0);
+        return misses;
+    }
 
     private SqliteCommand Command(string sql)
     {
