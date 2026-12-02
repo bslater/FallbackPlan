@@ -604,6 +604,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     [DataRow(0)]
     [DataRow(1)]
     [DataRow(2)]
+    [DataRow(3)]
     public async Task AScanFileAnEarlierBuildLaidOut_IsStartedOver(int layout)
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
@@ -615,7 +616,9 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         // and said nothing of its file's layout (ADR-0214); the one after it
         // kept no mark of the versions its walk had read (ADR-0215); and the
         // one after that located each footer's records in the catalogue as it
-        // read it, keeping none of them for the end (ADR-0216).
+        // read it, keeping none of them for the end (ADR-0216); and the one
+        // after that kept what the walk needed by identifier as it noted it
+        // (ADR-0217).
         using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = Path.Combine(SpoolDirectory, "cut.db.forensic"),
