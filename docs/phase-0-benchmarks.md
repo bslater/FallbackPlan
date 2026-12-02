@@ -930,6 +930,34 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > before's run beside it gives 0.81: the two runs of the build before at
 > 80 000 files, 129.24 s and 131.93 s, differ by more.
 
+> **2026-12, twice the files again.** The same pass at 160 000 files,
+> 1.6 million versions, 16 % of scale M's: 3 225 030 records, of which
+> 1 625 030 metadata and 1 600 000 data. `rebuild-rate` now takes
+> `cache=MiB`, the page cache each of the rebuild's two connections is
+> given ([ADR-0213](adr/0213-a-forensic-rebuild-gives-its-connections-a-page-cache.md)).
+> At this scale one run of each misleads. The first run at 160 000 files
+> took 337.49 s, 15 % longer than the slowest of four later runs of the
+> same build and shape, and a first pair at the two caches made the larger look
+> twice as good as it is. These runs were taken one after another,
+> alternating what they compare:
+>
+> | Files | Page cache | Runs | Elapsed | a metadata record | a version | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 32 MiB | 2 | 128.37 s, 125.69 s | 14 µs, 14 µs | 116 µs, 113 µs | 30 µs, 30 µs |
+> | 160 000 | 32 MiB | 4 | 285.53 s to 292.85 s | 16 µs to 17 µs | 127 µs to 131 µs | 35 µs to 36 µs |
+> | 160 000 | 128 MiB | 2 | 256.91 s, 285.29 s | 13 µs, 16 µs | 116 µs, 129 µs | 31 µs, 34 µs |
+>
+> At the default cache, twice the repository took 2.28 times as long:
+> a version cost about an eighth more and a record about a fifth more.
+> Scale M at the 160 000-file costs is 0.90 hours: ten million versions
+> walked at 129 µs and their metadata records at 17 µs, and fifty
+> million data records at 35 µs. The 80 000-file runs beside them give
+> 0.77. Scale M is six times this pass's versions. If each doubling still
+> raised the costs by a sixth, as this one did, scale M would take about
+> 1.3 hours. Four times the cache took 3 to 10 % less, 0.83 hours at
+> scale M. One run at 1 GiB a connection took 340.61 s, as long as that
+> first run at 32 MiB: nothing here says a larger cache buys more.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
