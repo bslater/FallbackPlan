@@ -49,6 +49,13 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// rebuild that finishes leaves nothing to resume.
 /// </para>
 /// <para>
+/// A rebuild locates nothing in the catalogue while it scans: what each
+/// footer locates waits in its scan file, and is written into the
+/// catalogue in key order once the scan has read every footer it will
+/// (ADR-0216). One cut short while it writes them resumes there, neither
+/// listing nor walking again, and locates what one never cut short does.
+/// </para>
+/// <para>
 /// The suite cuts a walk at one of its reads and garbles a record at the
 /// read of it, so the walk here reads each record alone. A run reads a
 /// folder's manifests together (ADR-0210), and a cut or a garbled record
@@ -512,8 +519,93 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task TheFooters_LocateNothingInTheCatalogue_UntilTheScanEnds_ThenEveryRecordByItsBlob()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        long? locatedAsTheWalkBegan = null;
+        long? locatedAsTheDataFootersBegan = null;
+        var watched = new ResumeWatch(store)
+        {
+            OnListing = prefix =>
+            {
+                if (prefix == "snapshots/")
+                {
+                    locatedAsTheWalkBegan = Located("ordered");
+                }
+                else if (prefix == "blobs/data/")
+                {
+                    locatedAsTheDataFootersBegan = Located("ordered");
+                }
+            },
+        };
+
+        using var catalogue = Open("ordered");
+        var report = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.AreEqual(0L, locatedAsTheWalkBegan, "the metadata footers located records in the catalogue as they were read");
+        Assert.AreEqual(0L, locatedAsTheDataFootersBegan, "the scan located records in the catalogue before it read the data footers");
+        var held = await EveryRecordByBlobAsync(store);
+        Assert.IsGreaterThan(100, held.Count, "the scenario needs a few hundred records");
+        foreach (var (record, blob) in held)
+        {
+            Assert.AreEqual(blob, catalogue.ResolveLocation(record)?.BlobId, $"{record} is not located by the blob that holds it");
+        }
+
+        Assert.AreEqual(held.Count, Located("ordered"), "the catalogue holds a location no footer names, or one twice");
+    }
+
+    [TestMethod]
+    public async Task ACutWhileItWritesItsLocations_ResumesThere_NeitherListingNorWalkingAgain()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync();
+        using var _credential = credential;
+        var records = (await EveryRecordAsync(store)).Count;
+        var (whole, wholeCatalogue) = await RebuildWholeAsync(store, credential);
+        using var _whole = wholeCatalogue;
+
+        // A hundred locations to a commit, and the rebuild cut short once it
+        // has committed two hundred: the catalogue then holds some of them.
+        using (var cut = Open("cut"))
+        {
+            using var rebuilder = new ForensicRebuilder(store, Repo, credential)
+            {
+                FootersInFlight = 1,
+                FootersPerCheckpoint = 1,
+                ManifestRunBytes = 0,
+                LocationsPerCommit = 100,
+                LocationsCommitted = written =>
+                {
+                    if (written >= 200)
+                    {
+                        throw new OperationCanceledException("cut short writing locations");
+                    }
+                },
+            };
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                rebuilder.RebuildAsync(cut, new ForensicTarget.Everything(), CancellationToken.None).AsTask());
+        }
+
+        Assert.AreEqual(200L, Located("cut"), "the premise: the cut came part of the way through the locations");
+        Assert.IsGreaterThan(200, records, "the premise: there were more locations to write");
+
+        var watched = new ResumeWatch(store);
+        using var catalogue = Open("cut");
+        var resumed = await RebuildAsync(watched, credential, catalogue);
+
+        Assert.IsTrue(resumed.Resumed);
+        Assert.IsFalse(watched.Listed("blobs/meta/"), "the metadata footers were listed again");
+        Assert.IsFalse(watched.Listed("snapshots/"), "the snapshots were walked again");
+        Assert.IsFalse(watched.Listed("blobs/data/"), "the data footers were listed again");
+        AssertSameRebuild(store, whole, wholeCatalogue, resumed, catalogue);
+        Assert.AreEqual(Located("whole"), Located("cut"));
+    }
+
+    [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
+    [DataRow(2)]
     public async Task AScanFileAnEarlierBuildLaidOut_IsStartedOver(int layout)
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
@@ -523,7 +615,9 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
 
         // An earlier build kept where it found a record as its blob alone,
         // and said nothing of its file's layout (ADR-0214); the one after it
-        // kept no mark of the versions its walk had read (ADR-0215).
+        // kept no mark of the versions its walk had read (ADR-0215); and the
+        // one after that located each footer's records in the catalogue as it
+        // read it, keeping none of them for the end (ADR-0216).
         using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = Path.Combine(SpoolDirectory, "cut.db.forensic"),
@@ -590,6 +684,21 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
     }
 
     private CatalogueDb Open(string name) => CatalogueDb.Open(Path.Combine(SpoolDirectory, name + ".db"), Repo);
+
+    /// <summary>How many locations the catalogue <paramref name="name"/> has committed, read beside its own connection.</summary>
+    private long Located(string name)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(SpoolDirectory, name + ".db"),
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM object_locations;";
+        return (long)command.ExecuteScalar()!;
+    }
 
     private async Task<(ForensicReport Report, CatalogueDb Catalogue)> RebuildWholeAsync(
         LocalFileSystemObjectStore store, RepositoryWriteCredential credential)
@@ -664,6 +773,25 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
                 using var reader = await BlobReader.OpenAsync(
                     store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
                 records.AddRange(reader.RecordTable.Select(record => record.ObjectId));
+            }
+        }
+
+        return records;
+    }
+
+    /// <summary>Every record every blob holds, and the blob, read from the footers directly.</summary>
+    private static async Task<List<(ObjectId Record, BlobId Blob)>> EveryRecordByBlobAsync(LocalFileSystemObjectStore store)
+    {
+        using var keys = CreateKeys();
+        using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
+        var records = new List<(ObjectId, BlobId)>();
+        foreach (var prefix in new[] { "blobs/meta/", "blobs/data/" })
+        {
+            await foreach (var entry in store.ListAsync(ObjectPrefix.Parse(prefix), ListOptions.Default, CancellationToken.None))
+            {
+                using var reader = await BlobReader.OpenAsync(
+                    store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
+                records.AddRange(reader.RecordTable.Select(record => (record.ObjectId, reader.Envelope.BlobId)));
             }
         }
 
@@ -752,6 +880,9 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         /// <summary>Does something, once, at this read of a metadata blob once the snapshots are listed.</summary>
         public (int Read, Action Act)? AtWalkRead { get; init; }
 
+        /// <summary>Does something as each prefix is first listed, before the listing begins.</summary>
+        public Action<string>? OnListing { get; init; }
+
         /// <summary>A read the walk makes starting here in this object comes back with a byte flipped.</summary>
         public (string Key, long Offset)? Garble { get; init; }
 
@@ -822,7 +953,11 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
 
         public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken)
         {
-            _listed.TryAdd(prefix.Value, options.ResumeAfter);
+            if (_listed.TryAdd(prefix.Value, options.ResumeAfter))
+            {
+                OnListing?.Invoke(prefix.Value);
+            }
+
             return inner.ListAsync(prefix, options, cancellationToken);
         }
 
