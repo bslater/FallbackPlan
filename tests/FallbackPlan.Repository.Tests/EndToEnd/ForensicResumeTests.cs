@@ -546,14 +546,12 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         Assert.IsTrue(report.TargetSatisfied);
         Assert.AreEqual(0L, locatedAsTheWalkBegan, "the metadata footers located records in the catalogue as they were read");
         Assert.AreEqual(0L, locatedAsTheDataFootersBegan, "the scan located records in the catalogue before it read the data footers");
-        var held = await EveryRecordByBlobAsync(store);
-        Assert.IsGreaterThan(100, held.Count, "the scenario needs a few hundred records");
-        foreach (var (record, blob) in held)
-        {
-            Assert.AreEqual(blob, catalogue.ResolveLocation(record)?.BlobId, $"{record} is not located by the blob that holds it");
-        }
-
-        Assert.AreEqual(held.Count, Located("ordered"), "the catalogue holds a location no footer names, or one twice");
+        var named = (await EveryRecordByBlobAsync(store))
+            .Select(pair => $"{pair.Record} {pair.Blob}")
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.IsGreaterThan(100, named.Count, "the scenario needs a few hundred records");
+        SequenceAssert.AreEqual(named, LocatedPairs("ordered"));
     }
 
     [TestMethod]
@@ -777,6 +775,32 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         }
 
         return records;
+    }
+
+    /// <summary>
+    /// Each record the catalogue <paramref name="name"/> locates and the blob
+    /// it locates it in, one line a location, in order.
+    /// </summary>
+    private List<string> LocatedPairs(string name)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(SpoolDirectory, name + ".db"),
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT object_id, blob_id FROM located;";
+        using var reader = command.ExecuteReader();
+        List<string> pairs = [];
+        while (reader.Read())
+        {
+            pairs.Add($"{ObjectId.FromBytes((byte[])reader.GetValue(0))} {BlobId.FromBytes((byte[])reader.GetValue(1))}");
+        }
+
+        pairs.Sort(StringComparer.Ordinal);
+        return pairs;
     }
 
     /// <summary>Every record every blob holds, and the blob, read from the footers directly.</summary>

@@ -390,6 +390,13 @@ For this to be practical:
   > lie within a mebibyte of it in the same blob, and the walk holds one
   > such run. A record from a run is checked as one read alone
   > ([ADR-0210](../adr/0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md)).
+  >
+  > **2026-12.** What the footers locate is kept in the scan's file as
+  > each is read, and written into the catalogue once every footer the
+  > scan will read is read: the ledger's rows, then the locations in the
+  > order of their table's key, so each of its pages is filled once
+  > rather than read and written again for every insert that lands on it
+  > ([ADR-0216](../adr/0216-a-forensic-rebuild-writes-its-locations-in-key-order.md)).
 - restore of a selected snapshot must become possible as soon as *its* dependency graph is known, without waiting for the full repository (FR-MAN-010);
 - scanning must accept a **target** — a snapshot, a path, or a set of object identifiers — and order blobs so the target's segments are located first. Without this, recovering one document from a damaged repository costs a whole-repository scan, which is the regression PT-10 identifies;
 

@@ -105,6 +105,7 @@ public sealed class ForensicRebuilder : IDisposable
 
     private readonly int _footersInFlight = 8;
     private readonly int _framingsHeld = 16;
+    private readonly int _locationsPerCommit = 65_536;
     private readonly int _findingsHeld = 1_000;
     private readonly int _footersPerCheckpoint = 64;
     private readonly long _pageCacheBytes = 32 * 1024 * 1024;
@@ -165,6 +166,25 @@ public sealed class ForensicRebuilder : IDisposable
     /// what a scan cut short between checkpoints had committed.
     /// </summary>
     internal int ScanWritesPerCommit { get; init; } = 262_144;
+
+    /// <summary>
+    /// How many locations the rebuild writes into the catalogue to a
+    /// transaction once its scan has read every footer it will (ADR-0216),
+    /// so that the catalogue's log stays bounded. A test sets it low to cut
+    /// a rebuild short partway through them.
+    /// </summary>
+    internal int LocationsPerCommit
+    {
+        get => _locationsPerCommit;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _locationsPerCommit = value;
+        }
+    }
+
+    /// <summary>Told, as each commit of locations ends, how many the rebuild has written.</summary>
+    internal Action<long>? LocationsCommitted { get; init; }
 
     /// <summary>What the last rebuild's scan cached, read from its connection as it began.</summary>
     internal long? ScanPageCacheBytes { get; private set; }
@@ -269,7 +289,7 @@ public sealed class ForensicRebuilder : IDisposable
         {
             await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/meta/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
             {
-                var records = Apply(target, footer, findings, reader =>
+                var records = Apply(target, scan, footer, findings, reader =>
                 {
                     var envelope = new byte[reader.Envelope.EnvelopeLength];
                     reader.Envelope.WriteTo(envelope);
@@ -289,7 +309,7 @@ public sealed class ForensicRebuilder : IDisposable
         // walk cut short resumes at the folders it had not committed.
         bool found;
         long needed;
-        if (scan.At == ForensicScan.Stage.DataFooters)
+        if (scan.At >= ForensicScan.Stage.DataFooters)
         {
             found = scan.TargetFound;
             needed = scan.Needed();
@@ -317,11 +337,11 @@ public sealed class ForensicRebuilder : IDisposable
         // restore becomes possible without waiting for the full repository).
         // Each footer strikes only its own records from what is needed, so
         // what a footer costs does not grow with what the scan has found.
-        if (scope is ForensicTarget.Everything || needed > 0)
+        if (scan.At == ForensicScan.Stage.DataFooters && (scope is ForensicTarget.Everything || needed > 0))
         {
             await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
             {
-                var records = Apply(target, footer, findings, reader =>
+                var records = Apply(target, scan, footer, findings, reader =>
                 {
                     if (needed > 0)
                     {
@@ -343,10 +363,18 @@ public sealed class ForensicRebuilder : IDisposable
             }
         }
 
+        // Phase 3: what the footers located, kept in the scan's file as each
+        // was read, written into the catalogue in key order now that every
+        // footer the scan will read is read (ADR-0216). Inserted as the
+        // footers came, each location landed on a page of its own once the
+        // catalogue outgrew its cache; in key order each page is filled
+        // once. A rebuild cut short from here resumes here.
+        scan.BeginLocations(counted);
+
         // Anything still needed after the scan is genuinely missing (01 §5:
         // a missing referenced object is a damage finding, never an inferred
-        // invalid reference). A rebuild cut short while it reported them
-        // reports them all again, and the catalogue holds each once.
+        // invalid reference). A rebuild cut short while it reported them, or
+        // after, reports them all again, and the catalogue holds each once.
         foreach (var missing in scan.EachNeeded())
         {
             var finding = new DamageFinding(
@@ -355,6 +383,9 @@ public sealed class ForensicRebuilder : IDisposable
             findings.Add(finding);
             target.RecordFinding(finding, missing);
         }
+
+        scan.NoteWritten(target.WriteForensicLedger(scan.StagedDeltas()));
+        target.WriteForensicLocations(scan.StagedLocations(), _locationsPerCommit, LocationsCommitted);
 
         target.SetSource("forensic-rebuild");
         scan.Complete();
@@ -473,11 +504,14 @@ public sealed class ForensicRebuilder : IDisposable
     }
 
     /// <summary>
-    /// Records one blob's footer into <paramref name="target"/>, hands its
-    /// reader to <paramref name="found"/>, and answers how many records it holds.
+    /// Records one blob's footer into <paramref name="target"/>, keeps what
+    /// it locates in <paramref name="scan"/> until the scan ends (ADR-0216),
+    /// hands its reader to <paramref name="found"/>, and answers how many
+    /// records it holds.
     /// </summary>
     private int Apply(
         Catalogue target,
+        ForensicScan scan,
         OpenedFooter footer,
         HeldFindings findings,
         Action<BlobReader> found)
@@ -515,7 +549,7 @@ public sealed class ForensicRebuilder : IDisposable
             // per record would be taken for a re-application of the first
             // and every record after it would be dropped — a rebuild that
             // reported a complete index holding one record per blob.
-            target.ApplyDelta(
+            scan.StageLocations(
                 DeltaId.FromBytes(System.Security.Cryptography.SHA256.HashData(
                     reader.Envelope.BlobId.ToArray()).AsSpan(0, 16)),
                 new IndexDelta

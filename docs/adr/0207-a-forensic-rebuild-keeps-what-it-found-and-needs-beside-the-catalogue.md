@@ -46,6 +46,8 @@ The rebuild keeps three temporary tables on the catalogue's connection:
 
 > **2026-12, changed by [ADR-0215](0215-a-forensic-walk-reads-each-file-version-once.md).** A version the walk has recorded whole is marked by where the scan found it, so it is read once however many folders name it, as a tree is walked once however many snapshots name it.
 
+> **2026-12, changed by [ADR-0216](0216-a-forensic-rebuild-writes-its-locations-in-key-order.md).** The scan also keeps what each footer locates, its row of the delta ledger and its locations, in the order the footers are read; once every footer it will read is read, the rebuild writes them into the catalogue, the locations in key order.
+
 SQLite holds temporary tables in pages of its own, spilled to a file in its temporary directory, so what the rebuild remembers costs memory that does not grow with the repository. The tables are created on first use and cleared as each rebuild starts.
 
 ### 2. Found means found by this rebuild
@@ -127,3 +129,4 @@ A folder recorded a piece at a time is one a walk cut short may have recorded in
 | 2026-12 | Accepted (noted) | Amendment 4: the walk also holds one run of a folder's file manifests, at most a mebibyte ([ADR-0210](0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md)). Set in `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicManifestRunTests`. |
 | 2026-12 | Accepted (noted) | §1: the scan keeps each metadata record's entry and each metadata blob's length and envelope, and the walk reads from them without a footer ([ADR-0214](0214-a-forensic-walk-reads-each-record-from-where-its-scan-found-it.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicFoundRecordTests`. |
 | 2026-12 | Accepted (noted) | §1: a version the walk recorded whole is marked by where the scan found it, and read once however many folders name it ([ADR-0215](0215-a-forensic-walk-reads-each-file-version-once.md)). Set in `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/ForensicFoundRecordTests`. |
+| 2026-12 | Accepted (noted) | §1: the scan keeps what each footer locates until every footer it will read is read, and the rebuild then writes it into the catalogue in key order ([ADR-0216](0216-a-forensic-rebuild-writes-its-locations-in-key-order.md)). Set in `Repository.Catalogue/Forensic/ForensicScan` and `Repository.Catalogue/Forensic/ForensicRebuilder`, held by `Repository.Tests/ForensicResumeTests`. |

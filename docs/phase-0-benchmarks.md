@@ -987,6 +987,36 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > memory, since the container's 15 GiB holds the files. Where a
 > catalogue outgrows memory, each of those reads is a read from disk.
 
+> **2026-12, locations written in key order.** What each footer locates
+> now waits in the scan's file as the footer is read, and is written into
+> the catalogue once every footer the scan will read is read, the
+> locations in the order of their table's key
+> ([ADR-0216](adr/0216-a-forensic-rebuild-writes-its-locations-in-key-order.md)).
+> The data footers' phase now ends with that writing. Back to back with
+> the build before:
+>
+> | Files | Build | Elapsed | Metadata footers | Walk | Data footers and the writing | Footers' reads |
+> |---:|---|---:|---:|---:|---:|---:|
+> | 80 000 | before | 119.55 s | 11.40 s | 86.24 s | 21.91 s | 9.5 GiB |
+> | 80 000 | this | 107.77 s | 6.77 s | 87.00 s | 14.00 s | 1.4 GiB |
+> | 160 000 | before | 271.80 s | 24.64 s | 191.54 s | 55.63 s | 30.9 GiB |
+> | 160 000 | this | 253.87 s | 16.29 s | 203.97 s | 33.61 s | 7.9 GiB |
+>
+> The walk is unchanged, and reads and writes what it did to within
+> 0.1 %; its 12 s at 160 000 files are the runs' own spread. One run
+> that timed the writing apart puts it at 9.92 s for 1 612 530 locations
+> and 20.21 s for 3 225 030, 6.2 and 6.3 µs a location with the scan's
+> sort of them, so it does not grow with the repository. What does is
+> left in the scan's own file. A metadata record costs 8.3 µs at
+> 80 000 files and 10.0 at 160 000, chiefly as the scan notes where it
+> found it, by its identifier. A data record costs the scan 5.5 µs and
+> 8.0, chiefly as it strikes its identifier from what the walk needs.
+> With the walk at the build before's 120 µs a version, scale M at
+> these costs is about 0.58 hours, where the build before's run beside
+> it gives 0.86: ten million versions walked and their metadata records
+> at 10.0 µs, fifty million data records at 8.0, and sixty million
+> locations written at 6.3.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

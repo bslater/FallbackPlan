@@ -1,6 +1,7 @@
 using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Catalogue.Forensic;
 using FallbackPlan.Repository.Index;
 using System.Diagnostics;
 using System.Text;
@@ -504,6 +505,127 @@ public sealed class Catalogue : IDisposable
         }
 
         transaction.Commit();
+    }
+
+    /// <summary>
+    /// Writes the delta ledger's row for each footer a forensic scan kept, in
+    /// the order the footers were read, in one transaction; and answers, for
+    /// each the ledger holds whose footer holds records, the numbers it gave
+    /// the blob and the writer, numbered in that order as
+    /// <see cref="ApplyDelta"/> would number them (ADR-0216). A delta the
+    /// ledger holds under its own identity is held, as one written before a
+    /// rebuild was cut short is. One whose writer and sequence the ledger
+    /// holds under another identity is not, and locates nothing, as
+    /// <see cref="ApplyDelta"/> would have it.
+    /// </summary>
+    internal List<WrittenDelta> WriteForensicLedger(IReadOnlyList<StagedDelta> deltas)
+    {
+        ThrowHelper.ThrowIfNull(deltas);
+        if (_batch is not null)
+        {
+            throw new InvalidOperationException("A forensic ledger is written outside any batch.");
+        }
+
+        using var transaction = _connection.BeginTransaction();
+        var ledger = Held(
+            """
+            INSERT OR IGNORE INTO index_deltas
+                (delta_id, writer_id, sequence, generation, predecessor_delta_id, is_void, index_generation)
+            VALUES ($id, $writer, $sequence, $generation, NULL, 0, NULL);
+            """,
+            transaction,
+            "$id", "$writer", "$sequence", "$generation");
+        var held = Held("SELECT COUNT(*) FROM index_deltas WHERE delta_id = $id;", transaction, "$id");
+        List<WrittenDelta> written = [];
+        foreach (var delta in deltas)
+        {
+            var id = delta.DeltaId.ToArray();
+            ledger.Parameters["$id"].Value = id;
+            ledger.Parameters["$writer"].Value = delta.WriterId.ToArray();
+            ledger.Parameters["$sequence"].Value = (long)delta.Sequence;
+            ledger.Parameters["$generation"].Value = (long)delta.Generation;
+            ledger.ExecuteNonQuery();
+
+            held.Parameters["$id"].Value = id;
+            if (delta.Blob is not { } blob || (long)held.ExecuteScalar()! == 0)
+            {
+                continue;
+            }
+
+            var writerRef = Numbered(transaction, "location_writers", "writer_ref", "writer_id", delta.WriterId.ToArray());
+            var blobRef = Numbered(transaction, "location_blobs", "blob_ref", "blob_id", blob.ToArray());
+            written.Add(new WrittenDelta(delta.Number, blobRef, writerRef));
+        }
+
+        transaction.Commit();
+        return written;
+    }
+
+    /// <summary>
+    /// Writes the locations a forensic scan kept, committing every
+    /// <paramref name="perCommit"/> of them and telling
+    /// <paramref name="committed"/> how many it has written so far
+    /// (ADR-0216). They come in the order of the locations table, so each of
+    /// its pages is filled once rather than read and written again for every
+    /// insert that lands on it. A location already held is held once.
+    /// </summary>
+    internal void WriteForensicLocations(IEnumerable<StagedLocation> locations, int perCommit, Action<long>? committed)
+    {
+        ThrowHelper.ThrowIfNull(locations);
+        ArgumentOutOfRangeException.ThrowIfLessThan(perCommit, 1);
+        if (_batch is not null)
+        {
+            throw new InvalidOperationException("Forensic locations are written outside any batch.");
+        }
+
+        const string Sql = """
+            INSERT OR IGNORE INTO object_locations
+                (object_id, blob_ref, physical_offset, stored_length, compression_profile,
+                 encryption_profile, entry_type, generation, writer_ref, sequence)
+            VALUES ($object, $blob, $offset, $stored, $compression, $encryption, $type, $generation, $writer, $sequence);
+            """;
+        var written = 0L;
+        var transaction = _connection.BeginTransaction();
+        try
+        {
+            var command = Held(
+                Sql, transaction, "$object", "$blob", "$offset", "$stored", "$compression", "$encryption", "$type", "$generation", "$writer", "$sequence");
+            command.Parameters["$type"].Value = (int)IndexEntryType.Insertion;
+            var inTransaction = 0;
+            foreach (var location in locations)
+            {
+                command.Parameters["$object"].Value = location.ObjectId;
+                command.Parameters["$blob"].Value = location.BlobRef;
+                command.Parameters["$offset"].Value = location.PhysicalOffset;
+                command.Parameters["$stored"].Value = location.StoredLength;
+                command.Parameters["$compression"].Value = location.Compression;
+                command.Parameters["$encryption"].Value = location.Encryption;
+                command.Parameters["$generation"].Value = location.Generation;
+                command.Parameters["$writer"].Value = location.WriterRef;
+                command.Parameters["$sequence"].Value = location.Sequence;
+                command.ExecuteNonQuery();
+                written++;
+                if (++inTransaction == perCommit)
+                {
+                    transaction.Commit();
+                    transaction.Dispose();
+                    transaction = _connection.BeginTransaction();
+                    command.Transaction = transaction;
+                    inTransaction = 0;
+                    committed?.Invoke(written);
+                }
+            }
+
+            transaction.Commit();
+            if (inTransaction > 0)
+            {
+                committed?.Invoke(written);
+            }
+        }
+        finally
+        {
+            transaction.Dispose();
+        }
     }
 
     /// <summary>

@@ -84,6 +84,48 @@ public sealed class ForensicHeldCatalogueTests : ArchiveTestHarness
         Assert.IsEmpty(report.Findings);
     }
 
+    [TestMethod]
+    public async Task AFooterWhoseWriterAndCounterTheLedgerHoldsAsAnotherDelta_LocatesNothing_AndTheRestAreLocated()
+    {
+        // The ledger takes a delta once for each writer and sequence, and a
+        // footer is applied as its writer and its blob's counter; a catalogue
+        // whose ledger holds those as another delta took them from
+        // elsewhere, and the footer's records are not located by it.
+        var (store, credential) = await PublishWithoutTheIndexAsync("ledger");
+        using var _credential = credential;
+        var (blob, writer, counter, records) = await ADataBlobAsync(store);
+        var metadata = await AMetadataRecordAsync(store);
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "ledger.db"), Repo);
+        catalogue.ApplyDelta(
+            DeltaId.FromBytes([.. Enumerable.Repeat((byte)0xEE, 16)]),
+            new IndexDelta { WriterId = writer, Sequence = counter, Generation = 0, Entries = [] });
+
+        await RebuildAsync(store, credential, catalogue, new ForensicTarget.Everything(), satisfied: true);
+
+        Assert.IsNotEmpty(records);
+        foreach (var record in records)
+        {
+            Assert.AreNotEqual(blob, catalogue.ResolveLocation(record)?.BlobId, $"{record} is located by a footer the ledger held as another delta");
+        }
+
+        Assert.IsNotNull(catalogue.ResolveLocation(metadata), "a footer the ledger did not hold located nothing");
+    }
+
+    /// <summary>The first data blob the store lists: its identity, writer, counter and records.</summary>
+    private static async Task<(BlobId Blob, WriterId Writer, ulong Counter, List<ObjectId> Records)> ADataBlobAsync(LocalFileSystemObjectStore store)
+    {
+        using var keys = CreateKeys();
+        using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
+        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("blobs/data/"), ListOptions.Default, CancellationToken.None))
+        {
+            using var reader = await BlobReader.OpenAsync(
+                store, entry.Key, entry.Length, Repo, keys.DeriveClassKey, deriver, CancellationToken.None);
+            return (reader.Envelope.BlobId, reader.Envelope.WriterId, reader.Envelope.BlobCounter, [.. reader.RecordTable.Select(record => record.ObjectId)]);
+        }
+
+        throw new InvalidOperationException("no data blob was listed");
+    }
+
     /// <summary>The first record of the first metadata blob the store lists.</summary>
     private static async Task<ObjectId> AMetadataRecordAsync(LocalFileSystemObjectStore store)
     {

@@ -1,5 +1,6 @@
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Packing;
 using Microsoft.Data.Sqlite;
 
@@ -7,8 +8,8 @@ namespace FallbackPlan.Repository.Catalogue.Forensic;
 
 /// <summary>
 /// A forensic rebuild's own state: the trees its walk has walked, what its
-/// scan has found and where, what its walk still needs, and how far it has
-/// got. It is kept in a file beside the catalogue, so that a rebuild cut
+/// scan has found and where, what its walk still needs, what its footers
+/// locate until it writes them into the catalogue, and how far it has got. It is kept in a file beside the catalogue, so that a rebuild cut
 /// short resumes from its last checkpoint rather than from the first blob
 /// (ADR-0209), and so that none of it costs memory that grows with the
 /// repository (ADR-0207).
@@ -38,10 +39,11 @@ internal sealed class ForensicScan : IDisposable
     /// How this build lays out a scan's file, which the file states. A file
     /// another layout wrote is started over rather than resumed: one an
     /// earlier build wrote says where a record is by its blob alone
-    /// (ADR-0214), or keeps no mark of the versions its walk has recorded
-    /// (ADR-0215).
+    /// (ADR-0214), keeps no mark of the versions its walk has recorded
+    /// (ADR-0215), or keeps none of what its footers located, having
+    /// written each into the catalogue as it read it (ADR-0216).
     /// </summary>
-    internal const int Layout = 2;
+    internal const int Layout = 3;
 
     private readonly SqliteConnection _connection;
     private readonly Catalogue _catalogue;
@@ -68,6 +70,9 @@ internal sealed class ForensicScan : IDisposable
 
         /// <summary>Reading the data blobs' footers.</summary>
         DataFooters = 2,
+
+        /// <summary>Writing what every footer read located into the catalogue, in key order.</summary>
+        Locations = 3,
     }
 
     /// <summary>What a rebuild has counted so far.</summary>
@@ -182,6 +187,25 @@ internal sealed class ForensicScan : IDisposable
                     PRIMARY KEY (blob, physical_offset)
                 ) WITHOUT ROWID;
                 CREATE TABLE scan_needed (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
+                CREATE TABLE scan_deltas (
+                    number     INTEGER PRIMARY KEY,
+                    delta_id   BLOB NOT NULL UNIQUE,
+                    writer_id  BLOB NOT NULL,
+                    sequence   INTEGER NOT NULL,
+                    generation INTEGER NOT NULL,
+                    rank       INTEGER NOT NULL,
+                    blob_id    BLOB,
+                    blob_ref   INTEGER,
+                    writer_ref INTEGER
+                );
+                CREATE TABLE scan_locations (
+                    delta           INTEGER NOT NULL,
+                    object_id       BLOB NOT NULL,
+                    physical_offset INTEGER NOT NULL,
+                    stored_length   INTEGER NOT NULL,
+                    compression     INTEGER NOT NULL,
+                    encryption      INTEGER NOT NULL
+                );
                 INSERT INTO progress VALUES (1, $binding, $scope, 0, NULL, 0, 0, 0, 0, 0);
                 """ + $"PRAGMA user_version = {Layout};";
             create.Parameters.AddWithValue("$binding", fresh);
@@ -361,6 +385,151 @@ internal sealed class ForensicScan : IDisposable
         }
 
         CommitIfLarge();
+    }
+
+    /// <summary>
+    /// Keeps what one footer locates, as <paramref name="delta"/>, until the
+    /// rebuild writes every footer's into the catalogue (ADR-0216). Each is
+    /// kept in the order it was read, at the end of what is kept, so keeping
+    /// it touches no page but the last; a footer applied again on resuming
+    /// keeps nothing twice.
+    /// </summary>
+    public void StageLocations(DeltaId deltaId, IndexDelta delta)
+    {
+        ArgumentNullException.ThrowIfNull(delta);
+        BlobId? blob = delta.Entries.Count > 0 ? delta.Entries[0].BlobId : null;
+        if (delta.Entries.Any(entry => !entry.BlobId.Equals(blob)))
+        {
+            throw new ArgumentException("A footer's locations name its own blob and no other.", nameof(delta));
+        }
+
+        var staged = Held(
+            """
+            INSERT OR IGNORE INTO scan_deltas (delta_id, writer_id, sequence, generation, rank, blob_id)
+            VALUES ($id, $writer, $sequence, $generation, $rank, $blob)
+            RETURNING number;
+            """,
+            "$id", "$writer", "$sequence", "$generation", "$rank", "$blob");
+        staged.Parameters["$id"].Value = deltaId.ToArray();
+        staged.Parameters["$writer"].Value = delta.WriterId.ToArray();
+        staged.Parameters["$sequence"].Value = (long)delta.Sequence;
+        staged.Parameters["$generation"].Value = (long)delta.Generation;
+        staged.Parameters["$rank"].Value = (long)delta.RankGeneration;
+        staged.Parameters["$blob"].Value = blob is { } id ? id.ToArray() : DBNull.Value;
+        if (staged.ExecuteScalar() is not long number)
+        {
+            return;
+        }
+
+        var location = Held(
+            """
+            INSERT INTO scan_locations (delta, object_id, physical_offset, stored_length, compression, encryption)
+            VALUES ($delta, $object, $offset, $stored, $compression, $encryption);
+            """,
+            "$delta", "$object", "$offset", "$stored", "$compression", "$encryption");
+        location.Parameters["$delta"].Value = number;
+        foreach (var entry in delta.Entries)
+        {
+            location.Parameters["$object"].Value = entry.ObjectId.ToArray();
+            location.Parameters["$offset"].Value = checked((long)entry.PhysicalOffset);
+            location.Parameters["$stored"].Value = (long)entry.StoredLength;
+            location.Parameters["$compression"].Value = (long)entry.CompressionProfileValue;
+            location.Parameters["$encryption"].Value = (long)entry.EncryptionProfileValue;
+            location.ExecuteNonQuery();
+            _writesSinceCommit++;
+        }
+
+        CommitIfLarge();
+    }
+
+    /// <summary>
+    /// Ends the footers: from here the rebuild writes what they located into
+    /// the catalogue, and a rebuild cut short resumes here, neither listing
+    /// nor walking again.
+    /// </summary>
+    public void BeginLocations(Counts counted)
+    {
+        if (At == Stage.Locations)
+        {
+            return;
+        }
+
+        At = Stage.Locations;
+        ResumeAfter = null;
+        Counted = counted;
+        Checkpoint();
+    }
+
+    /// <summary>Every footer's ledger row the scan kept, in the order the footers were read.</summary>
+    public List<StagedDelta> StagedDeltas()
+    {
+        using var command = Command("SELECT number, delta_id, writer_id, sequence, generation, blob_id FROM scan_deltas ORDER BY number;");
+        using var reader = command.ExecuteReader();
+        List<StagedDelta> deltas = [];
+        while (reader.Read())
+        {
+            deltas.Add(new StagedDelta(
+                reader.GetInt64(0),
+                DeltaId.FromBytes((byte[])reader.GetValue(1)),
+                WriterId.FromBytes((byte[])reader.GetValue(2)),
+                (ulong)reader.GetInt64(3),
+                (ulong)reader.GetInt64(4),
+                reader.IsDBNull(5) ? null : BlobId.FromBytes((byte[])reader.GetValue(5))));
+        }
+
+        return deltas;
+    }
+
+    /// <summary>
+    /// Notes the numbers the catalogue gave the blob and writer of each
+    /// delta it took, and forgets them for every other: a delta the ledger
+    /// already held another way locates nothing.
+    /// </summary>
+    public void NoteWritten(IReadOnlyList<WrittenDelta> written)
+    {
+        ArgumentNullException.ThrowIfNull(written);
+        Execute("UPDATE scan_deltas SET blob_ref = NULL, writer_ref = NULL;");
+        var command = Held("UPDATE scan_deltas SET blob_ref = $blob, writer_ref = $writer WHERE number = $number;", "$blob", "$writer", "$number");
+        foreach (var delta in written)
+        {
+            command.Parameters["$blob"].Value = delta.BlobRef;
+            command.Parameters["$writer"].Value = delta.WriterRef;
+            command.Parameters["$number"].Value = delta.Number;
+            command.ExecuteNonQuery();
+        }
+
+        Commit();
+    }
+
+    /// <summary>
+    /// What the kept footers locate, for each delta the catalogue took, in
+    /// the order of the catalogue's locations table, so that writing them
+    /// fills each of its pages once.
+    /// </summary>
+    public IEnumerable<StagedLocation> StagedLocations()
+    {
+        using var command = Command(
+            """
+            SELECT l.object_id, d.blob_ref, l.physical_offset, l.stored_length, l.compression, l.encryption,
+                   d.rank, d.writer_ref, d.sequence
+            FROM scan_locations l JOIN scan_deltas d ON d.number = l.delta
+            WHERE d.blob_ref IS NOT NULL
+            ORDER BY l.object_id, d.rank, d.writer_ref, d.sequence, d.blob_ref;
+            """);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            yield return new StagedLocation(
+                (byte[])reader.GetValue(0),
+                reader.GetInt64(1),
+                reader.GetInt64(2),
+                reader.GetInt64(3),
+                reader.GetInt64(4),
+                reader.GetInt64(5),
+                reader.GetInt64(6),
+                reader.GetInt64(7),
+                reader.GetInt64(8));
+        }
     }
 
     /// <summary>Where the scan found <paramref name="objectId"/>, if it has.</summary>
