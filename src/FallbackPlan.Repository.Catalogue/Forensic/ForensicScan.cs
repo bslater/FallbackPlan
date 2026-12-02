@@ -545,34 +545,40 @@ internal sealed class ForensicScan : IDisposable
     }
 
     /// <summary>
-    /// What the kept footers locate, for each delta the catalogue took, in
-    /// the order of the catalogue's locations table, so that writing them
-    /// fills each of its pages once.
+    /// Puts what the kept footers locate, for each delta the catalogue took,
+    /// in the order of the catalogue's locations table, numbered from one in
+    /// that order in a table of the scan's own, and commits it, so that the
+    /// catalogue may copy it a range at a time (ADR-0220). Answers the scan's
+    /// file and how many there are.
     /// </summary>
-    public IEnumerable<StagedLocation> StagedLocations()
+    internal (string Path, long Count) OrderLocations()
     {
-        using var command = Command(
+        Execute(
             """
+            DROP TABLE IF EXISTS scan_ordered;
+            CREATE TABLE scan_ordered (
+                number          INTEGER PRIMARY KEY,
+                object_id       BLOB NOT NULL,
+                blob_ref        INTEGER NOT NULL,
+                physical_offset INTEGER NOT NULL,
+                stored_length   INTEGER NOT NULL,
+                compression     INTEGER NOT NULL,
+                encryption      INTEGER NOT NULL,
+                generation      INTEGER NOT NULL,
+                writer_ref      INTEGER NOT NULL,
+                sequence        INTEGER NOT NULL
+            );
+            INSERT INTO scan_ordered
+                (object_id, blob_ref, physical_offset, stored_length, compression, encryption, generation, writer_ref, sequence)
             SELECT l.object_id, d.blob_ref, l.physical_offset, l.stored_length, l.compression, l.encryption,
                    d.rank, d.writer_ref, d.sequence
-            FROM scan_locations l JOIN scan_deltas d ON d.number = l.delta
+            FROM scan_locations l CROSS JOIN scan_deltas d ON d.number = l.delta
             WHERE d.blob_ref IS NOT NULL
             ORDER BY l.object_id, d.rank, d.writer_ref, d.sequence, d.blob_ref;
             """);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            yield return new StagedLocation(
-                (byte[])reader.GetValue(0),
-                reader.GetInt64(1),
-                reader.GetInt64(2),
-                reader.GetInt64(3),
-                reader.GetInt64(4),
-                reader.GetInt64(5),
-                reader.GetInt64(6),
-                reader.GetInt64(7),
-                reader.GetInt64(8));
-        }
+        Commit();
+        using var command = Command("SELECT COALESCE(MAX(number), 0) FROM scan_ordered;");
+        return (_path, (long)command.ExecuteScalar()!);
     }
 
     /// <summary>
