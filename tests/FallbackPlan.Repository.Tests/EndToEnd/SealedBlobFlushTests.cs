@@ -11,13 +11,15 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 
 /// <summary>
 /// Where a sealed data blob is forced to disk (specification 05 §6;
-/// ADR-0029 Amendment 9; NFR-PERF-007, NFR-REL-001): by the upload that will
-/// put it, not by the archive loop that sealed it. The loop seals a blob and
-/// goes on to the next while the blob waits for an upload worker with its
-/// spool checkpoint still beside it, so a crash then leaves state a resume may
-/// take and nothing uploaded; and no blob is put while its checkpoint remains.
-/// A session whose uploads died with blobs still queued lets each of them go
-/// as it ends, so nothing it sealed is held open against the session after it.
+/// ADR-0029 Amendment 9; NFR-REL-001): by the upload that will put it, not by
+/// the archive loop that sealed it. The loop seals a blob and goes on to the
+/// next while the blob waits for an upload worker with its spool checkpoint
+/// still beside it, so a crash then leaves state a resume may take and nothing
+/// uploaded; and no blob is put while its checkpoint remains. A session whose
+/// uploads died with blobs still queued lets each of them go as it ends, so
+/// nothing it sealed is held open against the session after it. The flush
+/// moved for capture's throughput, but this suite does not establish
+/// NFR-PERF-007: only a measurement on the reference machine can.
 /// </summary>
 [TestClass]
 public sealed class SealedBlobFlushTests : ArchiveTestHarness
