@@ -39,7 +39,7 @@ A forensic rebuild gives each of its two connections a page cache of `ForensicRe
 
 - At 80 000 files the pass took 142.82 s, where it took 152.73: 6 %, where at 20 000 files it was 17 %. The tables outgrow 32 MiB further there, and a larger cache would buy more at the price of more memory. [Phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012) has each phase's figures.
 
-  > **2026-12, measured at 160 000 files.** At the default the pass took 337.49 s, and every cost had risen by a quarter to a third from 80 000 files. Given 128 MiB a connection it took 294.51 s, and the costs took back more than half of that rise: a version 132 µs where 149, a metadata record 16 where 20, a data record 36 where 42. The default stays; what a larger one buys, and costs, is [Q28](../open-questions.md#q28--what-a-forensic-rebuilds-rate-is-stated-in)'s to weigh.
+  > **2026-12, measured at 160 000 files.** Alternating, two runs at each, 128 MiB a connection took 256.91 s and 285.29 s where the default took 285.53 s and 292.85 s: 3 to 10 % less, a version 116 and 129 µs where 127 and 131. One run at 1 GiB took 340.61 s, no less than the default's slowest. The default stays; what a larger one buys, and costs, is [Q28](../open-questions.md#q28--what-a-forensic-rebuilds-rate-is-stated-in)'s to weigh.
 - A rebuild may hold up to 64 MiB more than it did, by default, while it runs. That memory is a setting, not something that grows with the repository.
 
 ## Alternatives considered

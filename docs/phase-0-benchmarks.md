@@ -934,23 +934,29 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > 1.6 million versions, 16 % of scale M's: 3 225 030 records, of which
 > 1 625 030 metadata and 1 600 000 data. `rebuild-rate` now takes
 > `cache=MiB`, the page cache each of the rebuild's two connections is
-> given ([ADR-0213](adr/0213-a-forensic-rebuild-gives-its-connections-a-page-cache.md)),
-> and the pass ran at the default and at four times it:
+> given ([ADR-0213](adr/0213-a-forensic-rebuild-gives-its-connections-a-page-cache.md)).
+> At this scale one run of each misleads. The first run at 160 000 files
+> took 337.49 s, 15 % longer than the slowest of four later runs of the
+> same build and shape, and a first pair at the two caches made the larger look
+> twice as good as it is. These runs were taken one after another,
+> alternating what they compare:
 >
-> | Files | Page cache | Elapsed | Metadata footers | a metadata record | Walk | a version | Data footers | a data record |
-> |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-> | 80 000 | 32 MiB | 132.58 s | 11.84 s | 15 µs | 95.04 s | 119 µs | 25.70 s | 32 µs |
-> | 160 000 | 32 MiB | 337.49 s | 31.89 s | 20 µs | 239.16 s | 149 µs | 66.44 s | 42 µs |
-> | 160 000 | 128 MiB | 294.51 s | 25.40 s | 16 µs | 211.65 s | 132 µs | 57.46 s | 36 µs |
+> | Files | Page cache | Runs | Elapsed | a metadata record | a version | a data record |
+> |---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 32 MiB | 2 | 128.37 s, 125.69 s | 14 µs, 14 µs | 116 µs, 113 µs | 30 µs, 30 µs |
+> | 160 000 | 32 MiB | 4 | 285.53 s to 292.85 s | 16 µs to 17 µs | 127 µs to 131 µs | 35 µs to 36 µs |
+> | 160 000 | 128 MiB | 2 | 256.91 s, 285.29 s | 13 µs, 16 µs | 116 µs, 129 µs | 31 µs, 34 µs |
 >
-> Twice the repository raised every cost by a quarter to a third at the
-> default cache. Scale M at the 160 000-file costs is 1.05 hours: ten million
-> versions walked at 149 µs and their metadata records at 20 µs, and
-> fifty million data records at 42 µs. Scale M is six times this pass's
-> versions, and if each doubling still raised the costs a quarter it
-> would take near two hours. Four times the cache took back more than
-> half of the rise, and scale M at those costs is 0.91 hours. The rest of
-> the rise remained with it. One run each.
+> At the default cache, twice the repository took 2.28 times as long:
+> a version cost about an eighth more and a record about a fifth more.
+> Scale M at the 160 000-file costs is 0.90 hours: ten million versions
+> walked at 129 µs and their metadata records at 17 µs, and fifty
+> million data records at 35 µs. The 80 000-file runs beside them give
+> 0.77. Scale M is six times this pass's versions. If each doubling still
+> raised the costs by a sixth, as this one did, scale M would take about
+> 1.3 hours. Four times the cache took 3 to 10 % less, 0.83 hours at
+> scale M. One run at 1 GiB a connection took 340.61 s, as long as that
+> first run at 32 MiB: nothing here says a larger cache buys more.
 
 ---
 
