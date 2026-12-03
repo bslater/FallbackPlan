@@ -9,8 +9,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// shipped apphost, run as it would be by systemd or launchd, shuts down cleanly
 /// on <c>SIGTERM</c> — exit 0 — and releases the writer lock so the next start
 /// can take it. This is the load-bearing proof that the manager's stop is
-/// graceful rather than a kill; the Windows SCM stop path is verified manually
-/// (it needs a live Service Control Manager, which CI has no way to provide).
+/// graceful rather than a kill. The Windows SCM's stop is held by
+/// <see cref="AgentWindowsServiceTests"/>, on CI's Windows runner.
 /// </summary>
 [TestClass]
 public sealed class AgentServiceLifetimeTests : IDisposable
@@ -26,7 +26,7 @@ public sealed class AgentServiceLifetimeTests : IDisposable
 
     [TestMethod]
     [PlatformCondition(TestPlatforms.Posix,
-        "SIGTERM is a POSIX signal; the Windows SCM stop path is verified manually (ADR-0033).")]
+        "SIGTERM is a POSIX signal; the Windows SCM's stop is AgentWindowsServiceTests' (ADR-0033).")]
     public async Task Run_OnSigterm_ShutsDownCleanlyAndFreesTheWriterLock()
     {
         await _harness.CreateRepositoryAsync();

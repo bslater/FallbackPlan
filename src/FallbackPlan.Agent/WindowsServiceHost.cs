@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.Versioning;
 using System.ServiceProcess;
 
@@ -10,28 +11,46 @@ namespace FallbackPlan.Agent;
 /// for the agent to unwind and release the writer lock before the process exits.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The agent's verb and options come from the service's own image path (the
 /// command line the registration recorded), so <see cref="OnStart"/>'s
 /// start-parameter <c>args</c> are deliberately ignored. If the agent exits on
-/// its own — a startup failure such as a missing passphrase, or a
+/// its own — a startup failure such as a refused writer role, or a
 /// <c>--once</c> pass — the service transitions to stopped rather than lingering
 /// as "running" over a process that has gone.
+/// </para>
+/// <para>
+/// The SCM records a service's exit code, not its process's, so an agent that
+/// ends on its own sets it to its own exit code first (ADR-0033 Amendment 1):
+/// left at 0, the SCM recorded every failure as a clean stop.
+/// </para>
 /// </remarks>
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsServiceHost : ServiceBase
 {
+    /// <summary>The exit code for an agent that threw rather than return one.</summary>
+    private const int Threw = 1;
+
+    /// <summary>How long an agent that ended on its own waits for the SCM to have reported its start.</summary>
+    private static readonly TimeSpan StartReported = TimeSpan.FromSeconds(30);
+
     private readonly string[] _arguments;
     private readonly TextWriter _output;
     private readonly TextWriter _error;
     private readonly CancellationTokenSource _stopping = new();
+    private readonly ManualResetEventSlim _started = new();
     private Task<int>? _run;
+    private bool _refusedAtStart;
 
     private WindowsServiceHost(string[] arguments, TextWriter output, TextWriter error)
     {
         _arguments = arguments;
         _output = output;
         _error = error;
-        ServiceName = "FallbackPlan";
+
+        // No name is set: a process that runs one service is told its name by
+        // the SCM as it starts, and an agent that ends on its own asks the SCM
+        // by that name whether its start has been reported.
         CanShutdown = true;
     }
 
@@ -42,7 +61,16 @@ internal sealed class WindowsServiceHost : ServiceBase
     public static int Run(string[] arguments, TextWriter output, TextWriter error)
     {
         using var host = new WindowsServiceHost(arguments, output, error);
-        Run(host);
+        try
+        {
+            Run(host);
+        }
+        catch (InvalidOperationException) when (host._refusedAtStart)
+        {
+            // The start's own failure, which the SCM was told with the agent's
+            // exit code; ServiceBase throws it again once its dispatcher returns.
+        }
+
         return host._run?.GetAwaiter().GetResult() ?? 0;
     }
 
@@ -61,21 +89,21 @@ internal sealed class WindowsServiceHost : ServiceBase
     {
         _run = AgentHost.RunAsync(_arguments, _output, _error, _stopping.Token);
 
-        // If the agent stops on its own, tell the SCM rather than leaving the
-        // service reported as running over a finished process.
-        _run.ContinueWith(
-            _ =>
-            {
-                try
-                {
-                    Stop();
-                }
-                catch (InvalidOperationException)
-                {
-                    // The SCM is already stopping us; nothing to do.
-                }
-            },
-            TaskScheduler.Default);
+        // A run that ended with an error before this returns failed the start
+        // itself. Throwing is how ServiceBase reports a start that failed, and
+        // it reports the exit code set first. Stopping instead would race the
+        // running state ServiceBase reports once this returns, which it does
+        // without asking whether the service has stopped since.
+        if (_run.IsCompleted && ExitCodeOf(_run) != 0)
+        {
+            ExitCode = ExitCodeOf(_run);
+            _refusedAtStart = true;
+            throw new InvalidOperationException(
+                $"The agent refused to start, with exit code {ExitCode}; its log says why.");
+        }
+
+        _run.ContinueWith(EndedOnItsOwn, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        _started.Set();
     }
 
     /// <inheritdoc/>
@@ -83,6 +111,64 @@ internal sealed class WindowsServiceHost : ServiceBase
 
     /// <inheritdoc/>
     protected override void OnShutdown() => StopAndWait();
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _stopping.Dispose();
+            _started.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private static int ExitCodeOf(Task<int> run) => run.IsCompletedSuccessfully ? run.Result : Threw;
+
+    /// <summary>
+    /// Stops the service under an agent that ended without being asked to,
+    /// saying how it ended.
+    /// </summary>
+    private void EndedOnItsOwn(Task<int> run)
+    {
+        if (_stopping.IsCancellationRequested)
+        {
+            // The SCM's stop or shutdown ended it, and OnStop reports that.
+            return;
+        }
+
+        ExitCode = ExitCodeOf(run);
+
+        // ServiceBase reports the start after OnStart returns, outside the lock
+        // its stop takes, so a stop it had already reported would be overwritten
+        // by it. Stop once the SCM holds the start.
+        _started.Wait();
+        WaitUntilStartReported();
+
+        try
+        {
+            Stop();
+        }
+        catch (InvalidOperationException)
+        {
+            // The SCM is already stopping us; nothing to do.
+        }
+    }
+
+    private void WaitUntilStartReported()
+    {
+        try
+        {
+            using var self = new ServiceController(ServiceName);
+            self.WaitForStatus(ServiceControllerStatus.Running, StartReported);
+        }
+        catch (Exception exception) when (exception
+            is InvalidOperationException or System.ServiceProcess.TimeoutException or Win32Exception)
+        {
+            // The SCM cannot be asked, or never reported the start: stop all the same.
+        }
+    }
 
     private void StopAndWait()
     {
@@ -95,16 +181,5 @@ internal sealed class WindowsServiceHost : ServiceBase
         {
             // The clean-shutdown path; not a failure.
         }
-    }
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _stopping.Dispose();
-        }
-
-        base.Dispose(disposing);
     }
 }
