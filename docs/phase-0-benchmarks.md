@@ -1155,6 +1155,24 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > files is within the runs' own spread. Scale M at these costs moves by
 > about ten seconds, and stays about 0.33 hours.
 
+> **2026-12, the unit settled.** [Q28](open-questions.md#q28--what-a-forensic-rebuilds-rate-is-stated-in) is
+> settled as records per second: NFR-PERF-012 asks for at least 8 333 a
+> second, sustained to scale M's catalogue, which is sixty million records
+> in two hours. On the costs above at 160 000 files, scale M takes about
+> 0.33 hours at its own shape, about 50 000 records/s, six times what the
+> row asks. The pass itself, two records a version, ran at 27 841
+> records/s at 160 000 files, and with a hundredth of the files rewritten
+> at 15 983 at 40 000 files.
+>
+> No pass has run at scale M. The largest is 16 % of its versions.
+> Between 80 000 and 160 000 files a version's walk rose from 35 to 39 µs
+> and the last phase's cost a version from 22.6 to 25.1 µs, about a
+> tenth, and a metadata record's held at about 8 µs. If every cost rose
+> by a fifth at each of the 2.6 doublings still to come, scale M would
+> take about 0.53 hours, about 31 000 records/s. These are this
+> container's figures, with the store's reads served from memory, and not
+> the reference machine's ([Q8](open-questions.md#q8--reference-machine-definition)).
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
@@ -1229,3 +1247,4 @@ forced the question.
 | 2026-10 | NFR-PERF-011 | contradicted, with a structural floor of ~1 175 B | **still missed, by 2.4×, and no longer structural.** It measured 942 B, with the floor at 395 B, inside the budget ([ADR-0148](adr/0148-a-tree-entry-is-keyed-by-its-folder-and-name.md)) | §5. A version with no segments now fits, so what is over the budget is the ~110 B each segment reference costs in `object_locations`, five of them at scale M's shape. A replacement number is still a location-schema or segmentation-target decision. |
 | 2026-10 | NFR-PERF-011 | still missed, by 2.4×, and no longer structural | **missed by more than the headline says, by a term the target does not state.** 2 005 B/version where a tenth of the files change per snapshot, and 12 590 where a hundredth do | §5. The headline names each version in one snapshot, but a set lists every file in every snapshot it keeps, at ~131 B a file. A replacement number needs a stated number of snapshots, and a decision on what a kept snapshot costs. |
 | 2026-10 | NFR-PERF-011 | missed by more than the headline says | **missed by 2.3× at the headline and by 2.3× to 3.6× across the snapshot shapes.** 919 B/version, 930 where a tenth of the files change per snapshot, and 1 428 where a hundredth do ([ADR-0151](adr/0151-the-catalogue-keeps-a-folders-entries-once-under-its-tree.md)) | §5. A folder's entries are kept once, under its tree, so what a snapshot costs is the folders it changed. A replacement number is still a location-schema or segmentation-target decision. |
+| 2026-12 | NFR-PERF-012 | internally inconsistent, and in the wrong unit | **≥ 8 333 records/s sustained to scale M's catalogue, so scale M in ≤ 2 hours; met.** About 50 000 records/s at scale M's shape on the 160 000-file costs, scale M in about 0.33 hours | §6. The maintainer chose the record as the unit ([Q28](open-questions.md#q28--what-a-forensic-rebuilds-rate-is-stated-in), option (a)), and the blob rate is withdrawn. Measured in a container to 16 % of scale M's versions and scaled, not on the reference machine. |
