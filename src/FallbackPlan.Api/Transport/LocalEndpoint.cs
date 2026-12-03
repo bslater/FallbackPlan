@@ -1,7 +1,10 @@
 using Bodu;
 using System.Globalization;
+using System.IO.Pipes;
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using FallbackPlan.Api.Resources;
 
@@ -203,6 +206,71 @@ public static partial class LocalEndpoint
             return true;
         }
     }
+
+    /// <summary>
+    /// Who a service's pipe admits on Windows (ADR-0222): the account the
+    /// service runs as, which holds the pipe, and the local administrators,
+    /// who may connect. A logon over the network is refused outright, so the
+    /// pipe is local whatever an administrator's account could reach.
+    /// </summary>
+    /// <remarks>
+    /// The service and the person at a console are often different accounts,
+    /// as T-16 of the threat model expects: a service registered as
+    /// <c>install</c> prints it runs as its own account. An administrator
+    /// already reaches everything that account holds, so admitting one adds
+    /// no reach, and the person still signs in to the service on the
+    /// connection (ADR-0045).
+    /// </remarks>
+    /// <param name="serviceAccount">The account the service runs as.</param>
+    [SupportedOSPlatform("windows")]
+    public static PipeSecurity PipeSecurityFor(SecurityIdentifier serviceAccount)
+    {
+        ThrowHelper.ThrowIfNull(serviceAccount);
+
+        var security = new PipeSecurity();
+        security.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
+        security.AddAccessRule(new PipeAccessRule(serviceAccount, PipeAccessRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            PipeAccessRights.ReadWrite,
+            AccessControlType.Allow));
+        return security;
+    }
+
+    /// <summary>
+    /// Whether a pipe owned by <paramref name="pipeOwner"/> may be the service
+    /// a client running as <paramref name="user"/> asks for (ADR-0222).
+    /// </summary>
+    /// <remarks>
+    /// The owner is whoever created the pipe first. A service's own owner is
+    /// the client itself, the system, LocalService or NetworkService, a
+    /// service's own account (<c>NT SERVICE\&lt;name&gt;</c>, under S-1-5-80),
+    /// or the administrators, who own what an elevated process creates. A pipe
+    /// any other account owns was created by a process no more privileged than
+    /// a standard user's, which could take a person's sign-in if a client took
+    /// it for the service.
+    /// </remarks>
+    /// <param name="pipeOwner">The pipe's owner.</param>
+    /// <param name="user">The client's account.</param>
+    /// <param name="tokenOwner">The owner the client's own token gives what it creates, if any.</param>
+    [SupportedOSPlatform("windows")]
+    public static bool MayBeTheService(SecurityIdentifier pipeOwner, SecurityIdentifier user, SecurityIdentifier? tokenOwner)
+    {
+        ThrowHelper.ThrowIfNull(pipeOwner);
+        ThrowHelper.ThrowIfNull(user);
+
+        return pipeOwner.Equals(user)
+            || (tokenOwner is not null && pipeOwner.Equals(tokenOwner))
+            || pipeOwner.IsWellKnown(WellKnownSidType.LocalSystemSid)
+            || pipeOwner.IsWellKnown(WellKnownSidType.LocalServiceSid)
+            || pipeOwner.IsWellKnown(WellKnownSidType.NetworkServiceSid)
+            || pipeOwner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
+            || pipeOwner.Value.StartsWith(ServiceAccountAuthority, StringComparison.Ordinal);
+    }
+
+    /// <summary>The prefix of every service's own account, <c>NT SERVICE\&lt;name&gt;</c>.</summary>
+    private const string ServiceAccountAuthority = "S-1-5-80-";
 
     private static string ShortHash(string value)
     {

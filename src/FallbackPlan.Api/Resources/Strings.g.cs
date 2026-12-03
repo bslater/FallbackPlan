@@ -104,6 +104,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, LocalServiceClient_NoServiceListening, arg0);
 
     /// <summary>
+    /// The pipe '{0}' belongs to {1}, which is not this account, an administrator, the system or a service's own account, so it was not taken for the service.
+    /// </summary>
+    private static string LocalServiceClient_NotTheService => Get(nameof(LocalServiceClient_NotTheService));
+
+    /// <summary>
+    /// The pipe '{0}' belongs to {1}, which is not this account, an administrator, the system or a service's own account, so it was not taken for the service.
+    /// </summary>
+    internal static string FormatLocalServiceClient_NotTheService(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LocalServiceClient_NotTheService, arg0, arg1);
+
+    /// <summary>
     /// The service answered request {0} while {1} was outstanding.
     /// </summary>
     private static string LocalServiceClient_ServiceAnsweredRequestWhileOutstanding => Get(nameof(LocalServiceClient_ServiceAnsweredRequestWhileOutstanding));

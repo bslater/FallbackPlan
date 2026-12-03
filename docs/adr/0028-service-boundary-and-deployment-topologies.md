@@ -181,6 +181,13 @@ operating system's: filesystem permissions decide who may connect, and the
 service reads peer credentials to identify the caller. No password, no token
 file, no port. Topologies 1 and 2 use nothing else.
 
+> **Amended 2026-12 ([ADR-0222](0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md)).**
+> On Windows the pipe's own access list decides who may connect: the
+> service's account and the local administrators, and nobody over the
+> network. A client takes for the service only a pipe a privileged account or
+> itself owns. The service and the person at the console are often different
+> accounts there, as the threat model's T-16 expects.
+
 Loopback TCP is rejected *for the local binding*, on the prior art. One
 widely-deployed desktop client authenticates to its own service with a token
 file, and a stale or unreadable token is among its most familiar failure modes
@@ -596,3 +603,4 @@ keystore unlock, which is what lets the boot-started service self-unlock.
 | 2026-09 | Conformance fix | §3's rule — "the CLI connects to the service when one is running" — did not hold for the verb it matters most for. The backup verb, given a set name, demanded --repo, which means direct mode, which that same running service refuses because it holds the writer role; --connect reached only a *remote* service. So asking your own service to run your own configured set had no route, and the console's run_backup had no CLI equal. The machinery was already there: the read verbs route through `OperationGateway.OpenServiceOnlyAsync`, and backup now takes the same branch when no repository is named. An ad-hoc root with a service running is refused by name rather than by missing flag, and with nothing listening the refusal states both ways forward, as §4 requires |
 | 2026-09 | Amended (kit withdrawn) | The recovery tool reads the repository plus the passphrase, and key export is gone with the kit ([ADR-0060](0060-the-passphrase-is-the-recovery-credential.md)); the boundary rule survives as "not sufficient to derive any read authority" |
 | 2026-09 | Conformance fix | §3's direct mode cost every command two seconds on Windows before it began. A named pipe that does not exist raises no error of its own, so `LocalServiceClient` waited out its whole connect timeout for a pipe nothing would create: 2.01 s on the Windows CI runner for the call that takes 0.02 s on Linux, paid once per CLI command on a machine with no service. The client now lists the pipe namespace first and answers at once when no pipe of that name exists, as a missing Unix socket always has; the bounded wait remains for a pipe that exists with no free instance (NFR-OPS-009) |
+| 2026-12 | Amended | §5 on Windows: [ADR-0222](0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md) — the pipe admits the service's account and the administrators and refuses the network, and a client takes for the service only a pipe a privileged account or itself owns, so a person can reach a service running as another account |
