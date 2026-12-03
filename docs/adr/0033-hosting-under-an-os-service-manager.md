@@ -46,6 +46,8 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 **Negative**
 
 - The Windows SCM lifecycle and the launchd lifecycle cannot run on this project's Linux CI. Their *testable* parts — the artifact generation, and on Windows the adapter's cancel-on-stop path — are unit-tested; the live Start/Stop handshake through a real Service Control Manager and a real launchd is verified manually. This is stated rather than hidden: a green CI run does not claim to have exercised the Windows or macOS service lifecycle.
+
+  > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so)).** CI's Windows runner has a live SCM and runs elevated, so the Windows lifecycle is now tested there: started and stopped through the SCM, as `install` prints its registration. The launchd lifecycle is still verified by hand.
 - Service-context detection on Windows uses `Environment.UserInteractive`, the same signal the framework's own helper falls back to. If a deployment ever defeats it, the sturdier parent-process check is the documented replacement.
 - Self-contained/single-file publishing and signed installers are still ahead (roadmap Phase 4); the generated artifacts reference whatever executable path is deployed, framework-dependent or not.
 
@@ -55,3 +57,41 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 |------|--------|------|
 | 2026-08 | Accepted | The agent hosts under systemd, launchd and the Windows SCM over the existing cancellation token; `install` generates the registration artifact for each. ADR-0028 stopped at the boundary; this carries the process across it. |
 | 2026-09 | Amended | The out-of-band provisioning step is `setup`, not `unlock`; the printed guidance names it |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so): the Windows SCM lifecycle is tested on CI's Windows runner, and an agent that ends on its own sets the exit code the SCM records, so a failure is no longer recorded as a clean stop. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
+
+## Amendment 1 (2026-12) — the SCM lifecycle is tested, and a failure says so
+
+**Requirements:** FR-SVC-008 (amended: a service under the SCM records how its agent ended), FR-SVC-002
+
+### Context
+
+The Negative consequences said the Windows SCM lifecycle could not run on this project's Linux CI. CI has since gained a Windows runner. It has a live SCM and runs elevated, as the local destination's FAT32 and exFAT contract tests already rely on.
+
+Reading `WindowsServiceHost` to write those tests found that it never set `ServiceBase.ExitCode`. The SCM records a service's exit code, not its process's, so every stop was recorded as clean, exit code 0, however the agent ended. That includes an agent refused at start by a log level nobody recognises, and a second service refused the writer role another holds. Nothing told the operator but the agent's own log, and a recovery action set on non-crash failures could not see one.
+
+There was also a race behind it. ServiceBase reports the running state once `OnStart` returns, without asking whether the service has stopped since. An agent that ended before then and stopped the service at once could have its stop overwritten by a running state the process no longer backed.
+
+### Decision
+
+- **An agent that ends on its own sets the exit code first.** The code is the agent's own: 0 for a clean end, such as a `--once` pass, and the code it returned otherwise. It is 1 when the agent threw instead of returning one. The SCM reads the code as a Win32 error, so its event-log text is Windows' wording for that number, not the agent's; the agent's log says why.
+- **An agent that ended before `OnStart` returns fails the start.** `OnStart` throws, which is how ServiceBase reports a failed start, and it reports the exit code set first. `Run` takes back the exception ServiceBase throws again once its dispatcher returns.
+- **An agent that ends after the start waits for the SCM to hold it.** It waits until the SCM reports the service running, for up to 30 seconds, then stops the service. To ask the SCM, the host no longer names itself: a process that runs one service is told its name by the SCM as it starts.
+- **The lifecycle is tested on CI's Windows runner.** `Hosts.Tests/AgentWindowsServiceTests` registers the agent by the `sc.exe` commands `install` prints, run verbatim, and drives it through the SCM. Its tests skip anywhere else.
+
+### Consequences
+
+- An agent refused at start, or refused the writer role, is a stopped service with exit code 1 in `sc query` and a failure in the event log, where it read as a clean stop.
+- The SCM's own stop is unchanged: exit code 0, and the writer role and the pipe are free for the next start.
+- The launchd lifecycle is still verified by hand.
+
+### What this does not do
+
+- **Set a recovery action.** The printed registration still sets none, as this record decided. An operator who sets one on non-crash failures now has failures for it to act on.
+- **Give the SCM the agent's reason.** The exit code says that the agent failed, not why; its log says why.
+
+**Built:** `Agent/WindowsServiceHost`:
+
+- `Hosts.Tests/AgentWindowsServiceTests`, on CI's Windows runner, elevated:
+  - registered as `install` prints it, the service starts and listens, the SCM's stop is clean with exit code 0, the pipe goes, and a second start listens again;
+  - a run refused as it starts is a stopped service with exit code 1;
+  - a second service on a state directory another holds is a stopped service with exit code 1, and the first runs on.
