@@ -535,6 +535,8 @@ Not built, and honestly so: the Windows SCM and launchd *lifecycles* cannot run 
 
 > **2026-12 ([ADR-0033 Amendment 2](adr/0033-hosting-under-an-os-service-manager.md#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent)).** The agent no longer takes a window station that is not interactive for the SCM. It asks which process started it, and hands itself to ServiceBase only when that is the SCM's own, in session 0. An agent a scheduled task or a remote shell starts used to print that a service cannot start from the command line and exit 0 having done nothing. It now runs its verb.
 
+> **2026-12 ([ADR-0033 Amendment 3](adr/0033-hosting-under-an-os-service-manager.md#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account)).** `install` registers a Windows service named no account as its own virtual account, `NT SERVICE\<name>`, which needs no password, where the SCM ran it as LocalSystem. The printed commands grant it the state directory and the archives root before it starts, and an administrator reaches it ([ADR-0222](adr/0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md)).
+
 ### 0034 — the hub fans out, ages and trims
 
 > **Scope note:** this section describes the staging architecture — capture locally, fan out, age, trim. A set flagged `direct_ship` ([ADR-0046](adr/0046-direct-to-destination-publication.md), [see 0046 below](#0046--the-set-that-never-stages)) replaces the WRITE path: publication ships straight to the destinations and the agent keeps a metadata store, while the fan-out below remains its catch-up pump and the retention machinery reads through the sink.

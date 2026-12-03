@@ -7,9 +7,11 @@ namespace FallbackPlan.Agent;
 /// <param name="ArchivesRoot">The root holding one staging archive per backup set (<c>--archives</c>, ADR-0034).</param>
 /// <param name="StateDirectory">The state directory it holds the writer role for (<c>--state</c>).</param>
 /// <param name="Account">
-/// The account the service runs as, or null for the platform default. The
-/// write credential <c>setup</c> stores is readable by this account, so it is
-/// the account the operator must run <c>setup</c> as (ADR-0042 §5, ADR-0044).
+/// The account the service runs as, or null for the platform default: root
+/// for systemd and launchd, and on Windows the service's own virtual account,
+/// <c>NT SERVICE\&lt;name&gt;</c> (ADR-0033 Amendment 3). The write credential
+/// <c>setup</c> stores must be readable by this account (ADR-0042 §5,
+/// ADR-0044).
 /// </param>
 /// <param name="ServiceName">The service's name for systemd and the Windows SCM.</param>
 /// <param name="LaunchdLabel">The reverse-DNS label for the launchd job.</param>
@@ -140,20 +142,27 @@ public static class ServiceUnit
             new[] { options.ExecutablePath }.Concat(RunArguments(options)).Select(WindowsInnerQuote));
         var binPath = inner.Replace("\"", "\\\"");
 
-        var create = $"sc.exe create {options.ServiceName} binPath= \"{binPath}\" start= auto";
-        if (options.Account is not null)
-        {
-            create += $" obj= \"{options.Account}\"";
-        }
+        // The service's own virtual account where no other is named: it has no
+        // password, and holds nothing but what it is granted, so the state
+        // directory and the archives root are granted to it once it exists,
+        // before it starts (ADR-0033 Amendment 3).
+        var account = options.Account ?? $"NT SERVICE\\{options.ServiceName}";
+        var create = $"sc.exe create {options.ServiceName} binPath= \"{binPath}\" start= auto obj= \"{account}\"";
 
         var lines = new[]
         {
             create,
             $"sc.exe description {options.ServiceName} \"{Description}\"",
+            Grant(options.StateDirectory, account),
+            Grant(options.ArchivesRoot, account),
             $"sc.exe start {options.ServiceName}",
         };
         return string.Join('\n', lines) + '\n';
     }
+
+    /// <summary>Modify on a directory, inherited by what it holds and will hold.</summary>
+    private static string Grant(string directory, string account) =>
+        $"icacls \"{directory}\" /grant \"{account}:(OI)(CI)M\"";
 
     private static string SystemdQuote(string value) =>
         $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";

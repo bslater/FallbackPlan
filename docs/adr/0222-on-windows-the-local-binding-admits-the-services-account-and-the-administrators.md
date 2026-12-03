@@ -70,6 +70,8 @@ POSIX keeps ADR-0028's owner-only socket. The remote binding is unchanged. The s
 ## What this record does not do
 
 - **Change the account the service runs as.** `install` still registers LocalSystem by default, and running the service as its own virtual account is the next record's.
+
+  > **2026-12: done ([ADR-0033 Amendment 3](0033-hosting-under-an-os-service-manager.md#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account)).** `install` registers a Windows service as its own virtual account and grants it its directories.
 - **Change POSIX.** The socket stays owner-only.
 
 ## Status history
@@ -77,3 +79,4 @@ POSIX keeps ADR-0028's owner-only socket. The remote binding is unchanged. The s
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | On Windows the pipe admits the service's account and the administrators and refuses the network, and a client takes for the service only a pipe a privileged account or itself owns. `Api/Transport/LocalEndpoint`; `Api/Transport/LocalServiceListener`; `Api/Transport/LocalServiceClient` |
+| 2026-12 | Amended (related) | [ADR-0033 Amendment 3](0033-hosting-under-an-os-service-manager.md#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account): the service's account, where none is named, is its own virtual account, `NT SERVICE\<name>`, which an administrator now reaches |

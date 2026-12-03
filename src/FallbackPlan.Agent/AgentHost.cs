@@ -1865,9 +1865,12 @@ public static class AgentHost
         }
 
         error.WriteLine($"# To apply: {apply}");
-        error.WriteLine(
-            "# First, run `setup` once as the SAME account the service runs as, so the write credential it "
-            + "stores is readable at boot with nobody present (ADR-0042 §5, ADR-0044):");
+        error.WriteLine(resolved == "windows"
+            ? "# First, from an elevated prompt, run `setup` once. The commands above then grant the service's "
+                + "account the state directory and the archives root, so the write credential setup stores is "
+                + "readable at boot with nobody present (ADR-0033 Amendment 3, ADR-0044):"
+            : "# First, run `setup` once as the SAME account the service runs as, so the write credential it "
+                + "stores is readable at boot with nobody present (ADR-0042 §5, ADR-0044):");
         error.WriteLine(
             $"#   \"{executablePath}\" setup --archives \"{options.ArchivesRoot}\" "
             + $"--state \"{options.StateDirectory}\" --passphrase-env <VAR> --acknowledge-loss "
