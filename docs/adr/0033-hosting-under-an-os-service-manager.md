@@ -49,6 +49,8 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 
   > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so)).** CI's Windows runner has a live SCM and runs elevated, so the Windows lifecycle is now tested there: started and stopped through the SCM, as `install` prints its registration. The launchd lifecycle is still verified by hand.
 - Service-context detection on Windows uses `Environment.UserInteractive`, the same signal the framework's own helper falls back to. If a deployment ever defeats it, the sturdier parent-process check is the documented replacement.
+
+  > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent)).** It was defeated by every headless launch: a scheduled task's, a remote shell's and any other window station without a desktop is no more interactive than a service's. The parent-process check replaced it.
 - Self-contained/single-file publishing and signed installers are still ahead (roadmap Phase 4); the generated artifacts reference whatever executable path is deployed, framework-dependent or not.
 
 ## Status history
@@ -58,6 +60,7 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 | 2026-08 | Accepted | The agent hosts under systemd, launchd and the Windows SCM over the existing cancellation token; `install` generates the registration artifact for each. ADR-0028 stopped at the boundary; this carries the process across it. |
 | 2026-09 | Amended | The out-of-band provisioning step is `setup`, not `unlock`; the printed guidance names it |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so): the Windows SCM lifecycle is tested on CI's Windows runner, and an agent that ends on its own sets the exit code the SCM records, so a failure is no longer recorded as a clean stop. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent): the SCM is told apart by being the process's parent, in session 0, not by a window station that is not interactive, so an agent started headless by anything else runs its verb as at a console. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
 
 ## Amendment 1 (2026-12) — the SCM lifecycle is tested, and a failure says so
 
@@ -95,3 +98,27 @@ There was also a race behind it. ServiceBase reports the running state once `OnS
   - registered as `install` prints it, the service starts and listens, the SCM's stop is clean with exit code 0, the pipe goes, and a second start listens again;
   - a run refused as it starts is a stopped service with exit code 1;
   - a second service on a state directory another holds is a stopped service with exit code 1, and the first runs on.
+
+## Amendment 2 (2026-12) — the SCM is told apart by being the parent
+
+**Requirements:** FR-SVC-008 (amended: a service-only installation can be provisioned headless)
+
+### Context
+
+The agent decided the Service Control Manager had started it when `Environment.UserInteractive` was false, and handed itself to `ServiceBase`. The Negative consequences named that as the weaker check, with the parent process as the replacement.
+
+It was weaker in a way that mattered. A service's window station is not interactive, but nor is a scheduled task's, a remote shell's over SSH or WinRM, or that of anything else started without a desktop. Started that way, every verb went to `ServiceBase.Run`. Its dispatcher could not reach an SCM that never started it, so `ServiceBase` printed that a service cannot be started from the command line, and the agent exited 0 having done nothing. `setup` and `install`, run over a remote shell to provision a service-only machine, said nothing and did nothing.
+
+### Decision
+
+**The SCM is the process's parent.** The agent asks Windows which process started it. It hands itself to `ServiceBase` only when that is `services`, the SCM's own process, in session 0. Every other start takes the console path, whatever its window station. A parent that has exited, or cannot be asked, is not the SCM, which outlives every service it starts.
+
+### Consequences
+
+- An agent started headless by anything but the SCM runs its verb, prints what it prints, and exits with its own code.
+- An agent the SCM starts is handed to `ServiceBase` as before.
+- The Agent project allows unsafe code, for the one call that asks Windows for the parent.
+
+**Built:** `Agent/WindowsServiceHost`:
+
+- `Hosts.Tests/AgentWindowsServiceTests`, on CI's elevated Windows runner: `install` run by a scheduled task as LocalSystem in session 0 prints the registration and exits 0. The SCM-started tests of Amendment 1 hold that a service is still told apart.

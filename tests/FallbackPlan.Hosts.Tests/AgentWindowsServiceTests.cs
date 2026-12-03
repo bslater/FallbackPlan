@@ -16,7 +16,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// lock and the pipe are free for the next start. An agent that ends on its
 /// own with an error is a failure the SCM records with the agent's exit code,
 /// where it was recorded as a clean stop: one refused as it starts, and a
-/// second service refused the writer role another holds.
+/// second service refused the writer role another holds. And an agent started
+/// headless by anything but the SCM, as a scheduled task or a remote shell
+/// starts one, runs its verb as it would at a console (ADR-0033 Amendment 2).
 /// </summary>
 /// <remarks>
 /// The service runs as LocalSystem, the generated registration's default
@@ -33,6 +35,7 @@ public sealed class AgentWindowsServiceTests : IDisposable
 
     private readonly HostHarness _harness = new();
     private readonly List<string> _registered = [];
+    private readonly List<string> _scheduled = [];
 
     [TestMethod]
     [PrivilegedPlatformCondition(TestPlatforms.Windows, Elevated)]
@@ -129,8 +132,41 @@ public sealed class AgentWindowsServiceTests : IDisposable
         Assert.IsTrue(LocalEndpoint.Exists(_harness.StateDirectory), "and still listens");
     }
 
+    [TestMethod]
+    [PrivilegedPlatformCondition(TestPlatforms.Windows, Elevated)]
+    public async Task StartedHeadlessByAScheduledTask_NotByTheScm_AVerbRunsAsAtAConsole()
+    {
+        // A scheduled task runs as LocalSystem in session 0, whose window
+        // station is no more interactive than a service's, as a remote shell's
+        // is not either. Its parent is the task scheduler, not the SCM.
+        var work = Directory.CreateDirectory(Path.Combine(_harness.WorkPath, "headless")).FullName;
+        var printed = Path.Combine(work, "printed.txt");
+        var exitCode = Path.Combine(work, "exit-code.txt");
+        var script = Path.Combine(work, "install.cmd");
+        await File.WriteAllTextAsync(script, string.Join("\r\n",
+            $"@\"{Apphost()}\" install --archives \"{_harness.ArchivesRoot}\" --state \"{_harness.StateDirectory}\" > \"{printed}\" 2>&1",
+            $"@> \"{exitCode}\" echo %ERRORLEVEL%",
+            string.Empty));
+
+        var task = NewServiceName();
+        _scheduled.Add(task);
+        RunScheduler("/create", "/tn", task, "/tr", $"\"{script}\"", "/sc", "once", "/st", "23:59", "/ru", "SYSTEM", "/f");
+        RunScheduler("/run", "/tn", task);
+        await UntilAsync(
+            () => File.Exists(exitCode) && new FileInfo(exitCode).Length > 0, "the scheduled task never finished its verb");
+
+        var output = await File.ReadAllTextAsync(printed);
+        Assert.Contains("sc.exe create", output, StringComparison.Ordinal, $"install printed no registration: {output}");
+        Assert.AreEqual("0", (await File.ReadAllTextAsync(exitCode)).Trim(), output);
+    }
+
     public void Dispose()
     {
+        foreach (var task in _scheduled)
+        {
+            _ = Run("schtasks.exe", ["/delete", "/tn", task, "/f"]);
+        }
+
         foreach (var name in _registered)
         {
             try
@@ -198,6 +234,12 @@ public sealed class AgentWindowsServiceTests : IDisposable
         };
         var (exitCode, output) = Run(info);
         Assert.AreEqual(0, exitCode, $"`{line}` failed: {output}");
+    }
+
+    private static void RunScheduler(params string[] arguments)
+    {
+        var (exitCode, output) = Run("schtasks.exe", arguments);
+        Assert.AreEqual(0, exitCode, $"schtasks.exe {string.Join(' ', arguments)} failed: {output}");
     }
 
     private static void RunScExe(params string[] arguments)
