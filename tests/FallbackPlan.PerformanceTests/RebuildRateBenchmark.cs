@@ -83,7 +83,8 @@ public static class RebuildRateBenchmark
                 CapturePolicyFor(), Repo, Writer, KeyGeneration.Zero, keys, authority.Credential, objectStore,
                 new WriterSequence(new FileSequenceStateStore(Path.Combine(spool, "sequence.txt"))),
                 spool,
-                FormatVersions.SealedDataPlane,
+                // The format this build creates, so what is rebuilt is what a backup writes.
+                FormatLimits.FormatVersion,
                 catalogue: published);
 
             // Each further snapshot is of the same tree, as a set whose files
