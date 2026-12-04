@@ -211,6 +211,29 @@ one compressed record, and every record read by its span alone — no footer —
 with its length taken from what it holds and equal to the footer's.
 Regeneration is no more byte-identical than format 3's.
 
+## fixture-repository-v10
+
+The same objects, written at **format 10**
+([ADR-0224](../../../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md))
+under the passphrase `fallbackplan-fixture-v10-passphrase`. Format 10 pads
+every record a writer frames: each is stored under `zstd-padme-v1`, a
+skippable frame of zeroes and then one Zstandard frame stating its content
+size, at the frame's Padmé length ([10 §4.2](../../10-compression.md#42-padded-records-zstd-padme-v1)).
+The metadata records are compressed as format 9's are and then padded;
+`fixture.bin`'s last segment, 3 392 bytes that do not compress, is framed
+raw and padded to 3 456; its three full 64 KiB segments are left as they
+are, under `none`, since every full segment is that length already. The
+blobs are stamped **9**, as format 9's are, and the descriptor declares
+format 10 and lists `padded-records` beside the seven features before it as
+**required**.
+
+`FixtureRepositoryV10Tests` holds the read contract on these bytes: what
+`FixtureRepositoryV9Tests` holds, the descriptor naming format 10 and its
+eight features, every padded record at a Padmé length, exactly the three
+full segments left as they are, the last segment padded, and every record
+read by its span alone with its length taken from its frame past its
+padding. Regeneration is no more byte-identical than format 3's.
+
 A format-1 fixture (`fixture-repository-v1`, with a key object and a
 byte-identical regeneration) and its committed recovery kit lived here while
 format v1 did. Both were withdrawn with the format, before any freeze; the

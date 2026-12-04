@@ -9,7 +9,9 @@
 - The wire (decisions 1 to 5 and the first step of 6): `Domain/FormatVersions` defines format 10 (`PaddedRecords`), whose containers are format 9's, and `Domain/FormatLimits` reads and writes it while still creating format 9. `Domain/Profiles/CompressionProfile` adds `zstd-padme-v1`. `Repository.Format/Compression/RecordPadding` computes a Padmé length and a frame's padded length, frames content raw, writes padding, and finds a padded payload's frame or says why it refuses one. `Repository.Format/Records/RecordHeader` refuses the profile in a container whose headers state their lengths. `Repository.Packing/BlobWriter` pads every record when its repository is at format 10, leaving a full segment as it is, and goes on padding after resuming a spool. `Repository.Packing/RecordFraming` and `Repository.Packing/BlobReader` read a padded record by its footer, by its span and before its envelope. `Repository/ArchiveSession` and `Repository/ManifestBuilder` pad at format 10. `Repository.Format/Descriptor/RepositoryDescriptorCodec` adds feature `0x000A`, `padded-records`, and `Repository/RepositoryLifecycle` lists it at format 10.
 - The tests: `Repository.Tests/Format/RecordPaddingTests` (Padmé's values, and that it is monotonic, idempotent and adds at most 12 %; the padded-length rule, its room for a skippable header and its 64 MiB bound; raw frames that state their size and decompress; padding refused when it is not zero, under another magic, longer than the payload, or not the frame's padded length) and `Repository.Tests/Packing/PaddedRecordTests` (a padding writer stores each record at its frame's padded length under the profile; reads by footer, by span and before the envelope; records of nearby lengths share a stored length; a full segment is left as it is and a shorter power of two is padded; a writer that does not pad writes as format 9 did; a metadata record is padded; an interrupted spool resumes and goes on padding; damaged padding is refused by footer and by span; a padded record moves between format-9 containers; a padding writer is refused an earlier container). Also `Repository.Tests/EndToEnd/RecordHeaderLengthTests` (at format 10, a file of one segment shows only a padded length, the same as a file of a nearby size, whether it compressed or not), `Repository.Tests/Format/RecordHeaderTests`, `Repository.Tests/Format/RepositoryDescriptorCodecTests`, `Repository.Tests/EndToEnd/RepositoryLifecycleTests`, `Domain.Tests/FormatVersionsTests` and `Domain.Tests/ProfileTests`.
 
-Format 10 as the default, its committed fixture, a conformance vector and a fuzz seed (the second step of decision 6) are not built.
+- Format 10 as the default (the second step of decision 6): `Domain/FormatLimits` creates at 10, and the service's upgrade verb moves a set to it. The committed `fixture-repository-v10` is format 9's repository written at 10: its metadata records compressed and padded, `fixture.bin`'s last segment framed raw and padded, its three full segments left as they are. `specifications/repository-format/conformance/vectors/records-v10.json` derives Padmé, the padded-length rule, raw frames and padded payloads from the specification alone. Their tests: `Repository.ConformanceTests/FixtureRepositoryV10Tests` (the descriptor names format 10 and its eight features; every blob is stamped 9; every record is padded to a Padmé length but exactly the three full segments; every record reads by its span alone through its padding; every file restores byte for byte), `Repository.ConformanceTests/RecordFramingV10ConformanceTests`, `Hosts.Tests/CreatedFormatTests` (a set the service creates is format 10 listing `0x000A`) and `Domain.Tests/FormatVersionsTests`. `Repository.FuzzTests/ParserFuzzTests` fuzzes a padded payload and a padded header from seeds of each.
+
+Every decision is built.
 
 ---
 
@@ -78,7 +80,7 @@ The reuse key is a segment's content identifier, logical length and segmentation
   - About 1 to 2 KiB a file: at most 0.044 % of scale M, about 1.2 % on files of one record, and never more than 12 % of a record.
   - A padded record costs one copy of its payload, where its ciphertext goes, sealed there in place.
   - A record that does not compress, other than a full segment, is framed raw: a few bytes and that copy.
-  - The CPU cost has not been measured at scale. The memory gate runs at the creation default, format 9, until the second step.
+  - The CPU cost has not been measured at scale. The memory gate runs at the creation default, format 9, until the second step. **(2026-12)** From the second step it runs at format 10, so the padded writer is what CI's gate now holds to its bound.
 - **What it does not hide:**
   - a larger file's record count, which gives its size to within a segment;
   - the timing and volume channels T-11 names;
@@ -98,10 +100,11 @@ The reuse key is a segment's content identifier, logical length and segmentation
 
 ## What this record does not do
 
-It changes no standalone record. It does not pad records written before an upgrade. It does not make format 10 the default; that is decision 6's second step.
+It changes no standalone record. It does not pad records written before an upgrade.
 
 ## Status history
 
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | The maintainer chose Q10 (b). The wire is built, tests first: `Domain/FormatVersions`, `Domain/FormatLimits`, `Domain/Profiles/CompressionProfile`, `Repository.Format/Compression/RecordPadding`, `Repository.Format/Records/RecordHeader`, `Repository.Packing/BlobWriter`, `Repository.Packing/BlobReader`, `Repository.Packing/RecordFraming`, `Repository/ArchiveSession`, `Repository/ManifestBuilder`, `Repository.Format/Descriptor/RepositoryDescriptorCodec` and `Repository/RepositoryLifecycle`, held by `Repository.Tests/Format/RecordPaddingTests`, `Repository.Tests/Packing/PaddedRecordTests` and the tests the Built list names. Format 10 is read and written; this build still creates at 9 until the second step. |
+| 2026-12 | Accepted | Format 10 is the format this build creates and upgrades a set to, tests first: `Domain/FormatLimits`, with the committed `fixture-repository-v10`, `records-v10.json` from the specification's generator and fuzz seeds for a padded payload and header. Held by `Repository.ConformanceTests/FixtureRepositoryV10Tests`, `Repository.ConformanceTests/RecordFramingV10ConformanceTests`, `Hosts.Tests/CreatedFormatTests`, `Domain.Tests/FormatVersionsTests` and `Repository.FuzzTests/ParserFuzzTests`. Every decision is built, and Q10 is closed. |
