@@ -57,6 +57,8 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
   > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent)).** It was defeated by every headless launch: a scheduled task's, a remote shell's and any other window station without a desktop is no more interactive than a service's. The parent-process check replaced it.
 - Self-contained/single-file publishing and signed installers are still ahead (roadmap Phase 4); the generated artifacts reference whatever executable path is deployed, framework-dependent or not.
 
+  > **Amended 2026-12 ([Amendment 6](#amendment-6-2026-12--a-definition-runs-the-agent-not-the-host-that-loaded-it)).** "Whatever executable path is deployed" was taken from the process that ran `install`. When that process was the dotnet host, the definition started the host and not the agent. It names the agent now.
+
 ## Status history
 
 | Date | Status | Note |
@@ -68,6 +70,7 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account): `install` registers a Windows service named no account as its own virtual account, which has no password, and grants it the state directory and the archives root before it starts; `setup` is run elevated first. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentWindowsServiceTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit): the systemd lifecycle is tested on CI's Linux runner, as root, from the unit install prints; a path's dollar and percent signs are written as their literals, where systemd expanded them and ran the agent on another directory. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentSystemdServiceTests` |
 | 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--the-launchd-lifecycle-is-tested-and-the-definition-names-the-runtime): the launchd lifecycle is tested on CI's macOS runner, as root, from the LaunchDaemon install prints; a definition for this platform names the shared runtime the agent runs on, which a service did not find unless it was where the apphost looks unaided. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentInstallVerbTests`; `Hosts.Tests/AgentLaunchdServiceTests` |
+| 2026-12 | Amended | [Amendment 6](#amendment-6-2026-12--a-definition-runs-the-agent-not-the-host-that-loaded-it): a definition names the agent's own apphost where one sits beside its assembly, else the host that loaded it running the agent's assembly, where it named whatever process ran install, the dotnet host's own run among them. `Agent/ServiceUnit`; `Agent/AgentHost`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentInstallVerbTests` |
 
 ## Amendment 1 (2026-12) — the SCM lifecycle is tested, and a failure says so
 
@@ -247,3 +250,32 @@ A systemd unit starts the same way. CI's Linux runner happens to keep its runtim
   - `launchctl bootout` frees the socket.
   - An agent refused as it starts is recorded as last exit code 1.
   - A second job on a state directory another holds is recorded as last exit code 1, and the first answers a client, never restarted.
+
+## Amendment 6 (2026-12) — a definition runs the agent, not the host that loaded it
+
+**Requirements:** FR-SVC-008 (amended: the definition `install` prints runs the agent, however `install` itself was started)
+
+### Context
+
+`install` wrote the path of the process it ran in into every definition, and into its reminder to run `setup`. That process is the agent only when the agent's own apphost started it. An operator who ran `dotnet FallbackPlan.Agent.dll install` got a systemd unit whose command was `ExecStart="/usr/share/dotnet/dotnet" "run" "--archives" …`. That runs the dotnet CLI's own `run` command and never reaches the agent. The reminder named `dotnet setup`, which is no command at all. The launchd job and the Windows commands named the same host.
+
+### Decision
+
+- **The definition names the agent's apphost wherever one sits beside the agent's assembly,** whatever host loaded the agent. On Windows it is the `.exe` of the same name. A build produces the apphost by default, so this is the usual case.
+- **Without an apphost, it names the host that loaded the agent, followed by the agent's assembly.** systemd's command line, launchd's program arguments and Windows' binPath all carry both words.
+- **With neither beside it, it names the process itself,** as a single-file agent's is.
+- **The `setup` reminder names the same command.**
+
+### Consequences
+
+- `dotnet FallbackPlan.Agent.dll install` prints a definition that starts the agent, as running the apphost does.
+- An agent deployed without its apphost is still started by its host, given its assembly.
+
+**Built:** `Agent/ServiceUnit` (`AgentCommand`, `ServiceUnitOptions.AgentAssembly`) and `Agent/AgentHost`'s `install`:
+
+- `Hosts.Tests/ServiceUnitTests`:
+  - the agent's command is its apphost where one sits beside its assembly, whatever host loaded it, and an `.exe` on Windows;
+  - without an apphost, it is the host running the agent's assembly;
+  - with neither, it is the process itself;
+  - given the assembly, all three definitions run it through the host named.
+- `Hosts.Tests/AgentInstallVerbTests`: `install` run in process, where the host is the test runner's, names the agent's apphost in the job and in the `setup` reminder alike.

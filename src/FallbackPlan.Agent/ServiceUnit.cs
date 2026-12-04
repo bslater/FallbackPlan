@@ -25,6 +25,10 @@ namespace FallbackPlan.Agent;
 /// environment, so a runtime the apphost found only through that variable is
 /// not found under the service manager unless the definition names it.
 /// </param>
+/// <param name="AgentAssembly">
+/// The agent's assembly, when <paramref name="ExecutablePath"/> is the host that
+/// loads it rather than the agent's own apphost, or null (ADR-0033 Amendment 6).
+/// </param>
 public sealed record ServiceUnitOptions(
     string ExecutablePath,
     string ArchivesRoot,
@@ -34,7 +38,13 @@ public sealed record ServiceUnitOptions(
     string LaunchdLabel,
     string? RemoteInterface,
     string? RemotePort,
-    string? RuntimeRoot = null);
+    string? RuntimeRoot = null,
+    string? AgentAssembly = null);
+
+/// <summary>The command that starts the agent: an executable, and the agent's assembly when that executable is only its host.</summary>
+/// <param name="Executable">The executable to run: the agent's apphost, or the host that loads its assembly.</param>
+/// <param name="Assembly">The agent's assembly for <paramref name="Executable"/> to run, or null when it is the agent.</param>
+internal sealed record AgentLaunch(string Executable, string? Assembly);
 
 /// <summary>
 /// Generates the artifact that registers the agent with an operating system's
@@ -48,6 +58,36 @@ public sealed record ServiceUnitOptions(
 public static class ServiceUnit
 {
     private const string Description = "FallbackPlan backup service";
+
+    /// <summary>
+    /// The command that starts this agent, whatever host loaded it: its apphost
+    /// where one sits beside its assembly; else the host that loaded it,
+    /// running the agent's assembly; else, with neither beside it, the process
+    /// itself, as a single-file agent is (ADR-0033 Amendment 6).
+    /// </summary>
+    /// <param name="baseDirectory">The directory the agent's assembly was loaded from.</param>
+    /// <param name="assemblyName">The agent's assembly name, which its apphost is named after.</param>
+    /// <param name="processPath">The executable this process was started from, or null where it cannot say.</param>
+    /// <param name="windows">Whether an apphost here carries the <c>.exe</c> extension.</param>
+    /// <param name="exists">Whether a file exists.</param>
+    /// <returns>The command, or null when nothing can name it.</returns>
+    internal static AgentLaunch? AgentCommand(
+        string baseDirectory, string assemblyName, string? processPath, bool windows, Func<string, bool> exists)
+    {
+        var apphost = Path.Combine(baseDirectory, windows ? $"{assemblyName}.exe" : assemblyName);
+        if (exists(apphost))
+        {
+            return new AgentLaunch(apphost, Assembly: null);
+        }
+
+        if (processPath is null)
+        {
+            return null;
+        }
+
+        var assembly = Path.Combine(baseDirectory, $"{assemblyName}.dll");
+        return exists(assembly) ? new AgentLaunch(processPath, assembly) : new AgentLaunch(processPath, Assembly: null);
+    }
 
     /// <summary>
     /// The root of the shared .NET runtime this process runs on, or null when
@@ -68,6 +108,21 @@ public static class ServiceUnit
     }
 
     /// <summary>The run arguments common to every target, in order.</summary>
+    /// <summary>Every word of the command line that runs the agent, the executable first.</summary>
+    private static IEnumerable<string> CommandWords(ServiceUnitOptions options)
+    {
+        yield return options.ExecutablePath;
+        if (options.AgentAssembly is not null)
+        {
+            yield return options.AgentAssembly;
+        }
+
+        foreach (var argument in RunArguments(options))
+        {
+            yield return argument;
+        }
+    }
+
     private static IEnumerable<string> RunArguments(ServiceUnitOptions options)
     {
         yield return "run";
@@ -96,7 +151,7 @@ public static class ServiceUnit
         // written as its literal, or the agent runs on another directory
         // (ADR-0033 Amendment 4).
         var command = string.Join(' ',
-            new[] { options.ExecutablePath }.Concat(RunArguments(options)).Select(SystemdQuote));
+            CommandWords(options).Select(SystemdQuote));
 
         var lines = new List<string>
         {
@@ -147,7 +202,7 @@ public static class ServiceUnit
             "    <array>",
         };
 
-        foreach (var argument in new[] { options.ExecutablePath }.Concat(RunArguments(options)))
+        foreach (var argument in CommandWords(options))
         {
             lines.Add($"        <string>{Xml(argument)}</string>");
         }
@@ -185,7 +240,7 @@ public static class ServiceUnit
         // sc.exe wants the whole command as one quoted binPath value, with the
         // inner quotes that protect the exe path and each argument escaped.
         var inner = string.Join(' ',
-            new[] { options.ExecutablePath }.Concat(RunArguments(options)).Select(WindowsInnerQuote));
+            CommandWords(options).Select(WindowsInnerQuote));
         var binPath = inner.Replace("\"", "\\\"");
 
         // The service's own virtual account where no other is named: it has no

@@ -10,6 +10,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// the pre-seed reminder go to standard error. A definition for this platform
 /// names the shared runtime the agent runs on, which a service would not
 /// otherwise find where its operator put it (ADR-0033 Amendment 5; FR-SVC-008).
+/// And it names the agent's own executable, not the host that loaded it
+/// (ADR-0033 Amendment 6).
 /// </summary>
 [TestClass]
 public sealed class AgentInstallVerbTests
@@ -80,6 +82,24 @@ public sealed class AgentInstallVerbTests
 
         Assert.AreEqual(0, result.ExitCode, result.Error);
         Assert.DoesNotContain("DOTNET_ROOT", result.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task Install_NamesTheAgentsOwnExecutable_NotTheHostThatLoadedIt()
+    {
+        // In process, the host is the test runner's, as it is the dotnet
+        // host's when an operator runs `dotnet FallbackPlan.Agent.dll install`.
+        // The agent's apphost sits beside its assembly in this directory.
+        var apphost = Path.Combine(
+            AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "FallbackPlan.Agent.exe" : "FallbackPlan.Agent");
+
+        var result = await HostHarness.RunAsync(
+            AgentHost.RunAsync,
+            "install", "--archives", "/srv/archives", "--state", "/var/lib/fallbackplan", "--target", "launchd");
+
+        Assert.AreEqual(0, result.ExitCode, result.Error);
+        Assert.Contains($"<string>{apphost}</string>\n        <string>run</string>", result.Output, StringComparison.Ordinal);
+        Assert.Contains($"\"{apphost}\" setup --archives", result.Error, StringComparison.Ordinal);
     }
 
     [TestMethod]

@@ -179,16 +179,26 @@ public sealed class PeerWireTests : IDisposable
         });
 
         // Mallory: accept the console, dial the service, pump bytes both ways.
+        // The relay lasts as long as the service's side does, then closes the
+        // console's, as a relay's would. Waiting for both directions left the
+        // console on an open connection until the test's own deadline whenever
+        // the refusal it would have read was lost to the reset Windows sends
+        // when a socket closes with unread input. The service's side is the one
+        // awaited because its refusal is the one asserted exactly: it reads all
+        // the console sent before the relay closes anything.
         var relay = Task.Run(async () =>
         {
-            await using var fromConsole = await PeerTlsConnection.AcceptAsync(
-                await AcceptRawAsync(malloryFront), Now, Cancellation);
-            await using var toService = await PeerTlsConnection.DialAsync(
-                serviceEndpoint.Address.ToString(), serviceEndpoint.Port, Now, Cancellation);
+            Task fromConsoleSide;
+            await using (var fromConsole = await PeerTlsConnection.AcceptAsync(
+                await AcceptRawAsync(malloryFront), Now, Cancellation))
+            await using (var toService = await PeerTlsConnection.DialAsync(
+                serviceEndpoint.Address.ToString(), serviceEndpoint.Port, Now, Cancellation))
+            {
+                fromConsoleSide = Pump(fromConsole.Stream, toService.Stream);
+                await Pump(toService.Stream, fromConsole.Stream);
+            }
 
-            var forward = Pump(fromConsole.Stream, toService.Stream);
-            var backward = Pump(toService.Stream, fromConsole.Stream);
-            await Task.WhenAll(forward, backward);
+            await fromConsoleSide;
         });
 
         // Both real ends refuse: the proof each received was signed against the
