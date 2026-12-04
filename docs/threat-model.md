@@ -104,6 +104,7 @@ An honest-but-curious store learns from what it is legitimately given:
 | Channel | Leaks |
 |---------|-------|
 | Stored record lengths | Compressed sizes, which fingerprint file types and sometimes individual files |
+| Record headers | Each record's plaintext length, type and compression profile, in cleartext: the exact size of every file no larger than one segment, and the length of each segment of a larger one, which `cdc-v1` draws from content |
 | Blob arrival timing and volume | When a device is active and roughly how much changed |
 | Record boundaries within a blob | Segment-size distribution |
 | Object count growth | Approximate repository scale |
@@ -111,6 +112,8 @@ An honest-but-curious store learns from what it is legitimately given:
 Compressing before encrypting is correct for efficiency and is what creates the length channel — a deliberate trade, stated rather than hidden.
 **Mitigation:** an optional record-padding policy (padding stored lengths to size buckets) for high-sensitivity backup sets, at a storage cost.
 **Residual:** padding narrows the length channel; it does not close the timing or volume channels. A store always learns *when* you back up and *roughly how much*.
+
+> **Amended 2026-12 ([Q29](open-questions.md#q29--should-a-records-header-state-its-plaintext-length)).** The table understated the length channel. A record's header is cleartext so that a recovery scan can walk a blob before choosing a key, and among its fields is `logical_length`, the plaintext length of what the record holds ([spec 04 §2](../specifications/repository-format/04-record.md#2-framing)). A file no larger than one segment is one record, so a store reads its exact size without any key, whether it compressed or not (`Repository.Tests/RecordHeaderLengthTests`). Two consequences. Padding the stored lengths, the mitigation above, would leave the plaintext length stated beside them. And turning compression off does not remove the channel, as specification 10 said it would: the stored length then states the plaintext length too. Whether the header should stop stating it, which changes the format, is Q29.
 The policy manifest records the set's root paths, name and schedule since ADR-0061; it sits in the metadata plane, so a store or peer sees ciphertext, while the structure plane a write-credential holder can read (FR-WOR-003) now names *where on the source disk* a root sat as well as what its tree is called.
 
 ### T-12 Dedup confirmation by a repository member
