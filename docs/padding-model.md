@@ -1,6 +1,6 @@
 # Padding model — what each scheme costs, and what a stored length still says
 
-**Status:** published · **Informs:** [Q10](open-questions.md#q10--padding-policy) · **Decides nothing:** the choice is the maintainer's
+**Status:** published · **Informs:** [Q10](open-questions.md#q10--padding-policy), decided as (b) and built as format 10 ([ADR-0224](adr/0224-format-10-a-records-stored-length-is-padded.md)) · **Decides nothing:** the choice was the maintainer's
 
 ---
 

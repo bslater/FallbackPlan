@@ -94,6 +94,8 @@ A segment is stored uncompressed when compression saves less than a configured f
 
 Compressing before encrypting is correct for efficiency and it is also what creates a length side channel: stored record lengths reveal compressed sizes, which fingerprint file types and sometimes individual files. That trade is stated deliberately, and the optional mitigation is in [`../threat-model.md`](../threat-model.md#t-11-metadata-side-channels).
 
+From format 10 the mitigation is the format's: a writer stores every record it frames under compression profile `zstd-padme-v1`, its stored length padded to a Padmé length, so a stored length says a record's length only to within that ([ADR-0224](../adr/0224-format-10-a-records-stored-length-is-padded.md), [spec 10 §4.2](../../specifications/repository-format/10-compression.md#42-padded-records-zstd-padme-v1)). A full segment is left as it is. This build reads and writes format 10 and still creates format 9.
+
 ## 5. Blobs
 
 ### 5.1 Purpose and sizing
