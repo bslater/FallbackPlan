@@ -13,6 +13,13 @@
     <PackageReference Include="System.Formats.Cbor" />
   </ItemGroup>
 
+  <!-- The establishment deadline's test hook (ADR-0225): a test shortens it
+       for its own flow, as the agent's hooks are shortened. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FallbackPlan.Protocol.Tests" />
+    <InternalsVisibleTo Include="FallbackPlan.Hosts.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

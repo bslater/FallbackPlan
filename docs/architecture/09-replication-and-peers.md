@@ -123,6 +123,8 @@ A consequence worth stating where an architect will look for it: **a completed h
 
 The converse holds as well: **a handshake that does not complete is a transport failure and nothing more.** Since no trust decision rides on the handshake, its failure cannot mean the peer was refused. Each end raises it as an I/O failure that says the handshake did not complete, naming the platform's own reason, whatever that platform's TLS stack called it. So a dialler names the peer unreachable, and a listener ends that one connection, logs why, and stops cleanly later.
 
+**A handshake that never ends is the same failure.** An address can accept a connection and never answer. Each step of establishment, the dial with its TLS, the TLS accept, the authenticated hello and a listener's wait for the opening frame, is given up after thirty seconds as an I/O failure naming the deadline ([02 §4.1](../../specifications/peer-protocol/02-session.md#41-establishment-deadline), [ADR-0225](../adr/0225-a-peer-connection-not-established-within-thirty-seconds-is-not-reachable.md)). Without it a sync to such an address waited until the service stopped, its pair's later syncs folded into it and its row still saying what it last said.
+
 ### 2.1 Version skew
 
 Paired peers may run different agent versions. The protocol negotiates a common feature set at connection time; a peer that cannot satisfy the other's **required** features refuses the connection with a clear reason rather than proceeding into an undefined state mid-transfer (NFR-COMP-006).
