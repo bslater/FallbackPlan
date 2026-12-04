@@ -30,6 +30,7 @@ import hmac
 import json
 import pathlib
 import re
+import struct
 import sys
 
 VECTORS = pathlib.Path(__file__).parent / "vectors"
@@ -889,6 +890,156 @@ def records_v9_vectors() -> dict:
         "length_bound": 64 * 1024 * 1024,
         "length_bound_comment": "Whatever states a record's length is held to 1 byte to this before a "
                                 "reader allocates for it (specification 00 section 8).",
+    }
+
+
+def padme(length: int) -> int:
+    """Padme (Nikitin et al., PETS 2019): keep a length's top
+    floor(log2(floor(log2 L))) + 1 bits and round the rest up."""
+    if length <= 2:
+        return length
+    exponent = length.bit_length() - 1
+    kept = (exponent.bit_length() - 1) + 1
+    mask = (1 << (exponent - kept)) - 1
+    return (length + mask) & ~mask
+
+
+def padded_length(frame_length: int):
+    """Specification 10 section 4.2: a frame on a Padme length is its own
+    stored length; any other is padded to the Padme length of itself and a
+    skippable frame's eight-byte header. None past 64 MiB."""
+    limit = 64 * 1024 * 1024
+    if frame_length <= 0 or frame_length > limit:
+        return None
+    padded = padme(frame_length)
+    if padded != frame_length:
+        padded = padme(frame_length + 8)
+    return padded if padded <= limit else None
+
+
+def raw_frame(content: bytes) -> bytes:
+    """One single-segment Zstandard frame of raw blocks of at most 128 KiB,
+    stating its content size in the smallest field (RFC 8878 section 3.1.1)."""
+    n = len(content)
+    if n <= 255:
+        flag, field = 0, bytes([n])
+    elif n <= 65791:
+        flag, field = 1, struct.pack("<H", n - 256)
+    else:
+        flag, field = 2, struct.pack("<I", n)
+    out = bytes([0x28, 0xB5, 0x2F, 0xFD, (flag << 6) | 0x20]) + field
+    offset = 0
+    while True:
+        block = content[offset:offset + 128 * 1024]
+        last = 1 if offset + len(block) == n else 0
+        out += struct.pack("<I", (len(block) << 3) | last)[:3] + block
+        offset += len(block)
+        if last:
+            return out
+
+
+def padded_payload(frame: bytes) -> bytes:
+    stored = padded_length(len(frame))
+    padding = stored - len(frame)
+    if padding == 0:
+        return frame
+    return struct.pack("<II", 0x184D2A50, padding - 8) + bytes(padding - 8) + frame
+
+
+def records_v10_vectors() -> dict:
+    """Format-10 records (specification 10 section 4.2, 04 section 2.1;
+    ADR-0224): every record a writer frames is stored under zstd-padme-v1,
+    a skippable frame of zero padding and then one frame stating its content
+    size, at the frame's Padme length. Padme, the padded-length rule, raw
+    frames and padded payloads are derived here from the specification's
+    words alone, and the refusals are mutations of a conforming payload."""
+    pattern = lambda n: bytes(i % 256 for i in range(n))
+    hello = b"hello world"
+    three_thousand = pattern(3000)
+    frame = raw_frame(three_thousand)
+    payload = padded_payload(frame)
+    assert len(frame) == 3010 and len(payload) == 3072
+
+    tree = write_only_tree()
+    content_id = hashlib.sha256(hello).digest()
+    object_id = hmac.new(
+        tree["content_id_key"], bytes([OBJECT_TYPE_SEGMENT]) + content_id, hashlib.sha256
+    ).digest()
+    padded_profile, encryption_aes = 0x0002, 0x0001
+
+    def header(logical: int, stored: int) -> bytes:
+        return (
+            bytes([0x52, OBJECT_TYPE_SEGMENT]) + u16(padded_profile) + u16(encryption_aes)
+            + u32(7) + u64(logical) + u32(stored) + object_id
+        )
+
+    limit = 64 * 1024 * 1024
+    return {
+        "description": (
+            "Format-10 records: compression profile zstd-padme-v1, a skippable frame of zero "
+            "padding and then one frame stating its content size, at the frame's Padme length "
+            "(specification 10 section 4.2, 04 section 2.1)."
+        ),
+        "independently_derived": True,
+        "compression_profile": padded_profile,
+        "skippable_magic": "0x184D2A50",
+        "padme": [
+            {"length": n, "padme": padme(n)}
+            for n in [1, 2, 3, 9, 129, 1000, 1025, 3000, 65535, 65536, 65537, 1048577, limit - 1]
+        ],
+        "padded_length": [
+            {"frame_length": f, "stored_length": padded_length(f)}
+            for f in [9, 20, 1000, 1020, 1024, 3010, 65546, limit - 100, limit - 4, limit, limit + 1]
+        ],
+        "raw_frames": [
+            {
+                "content": {"length": len(hello), "hex": hello.hex()},
+                "frame": raw_frame(hello).hex(),
+            },
+            {
+                "content": {"length": 300, "rule": "byte i is i mod 256"},
+                "frame_length": len(raw_frame(pattern(300))),
+                "frame_header": raw_frame(pattern(300))[:10].hex(),
+                "frame_sha256": hashlib.sha256(raw_frame(pattern(300))).hexdigest(),
+            },
+            {
+                "content": {"length": 131073, "rule": "byte i is i mod 256"},
+                "frame_length": len(raw_frame(pattern(131073))),
+                "frame_header": raw_frame(pattern(131073))[:12].hex(),
+                "second_block_header": raw_frame(pattern(131073))[9 + 3 + 131072:9 + 3 + 131072 + 3].hex(),
+                "frame_sha256": hashlib.sha256(raw_frame(pattern(131073))).hexdigest(),
+            },
+        ],
+        "padded_payload": {
+            "content": {"length": 3000, "rule": "byte i is i mod 256"},
+            "frame_length": len(frame),
+            "stored_length": len(payload),
+            "padding_header": payload[:8].hex(),
+            "payload_sha256": hashlib.sha256(payload).hexdigest(),
+        },
+        "unpadded_payload": {
+            "comment": "A frame already on its Padme length is its own payload.",
+            "content": {"length": len(hello), "hex": hello.hex()},
+            "payload": padded_payload(raw_frame(hello)).hex(),
+        },
+        "refusals": [
+            {"mutation": "set_byte", "offset": 20, "value": 1,
+             "why": "padding that is not all zero"},
+            {"mutation": "set_byte", "offset": 0, "value": 0x51,
+             "why": "a skippable magic other than 0x184D2A50"},
+            {"mutation": "set_size", "value": len(payload),
+             "why": "padding that states more than the payload holds"},
+            {"mutation": "frame_alone",
+             "why": "no padding where the rule gives some"},
+            {"mutation": "pad_to", "value": 4096,
+             "why": "more padding than the rule gives"},
+        ],
+        "header": {
+            "comment": "A padded record's header in a format-9 container states no length; the "
+                       "same header stating one is refused in a format-3 container.",
+            "container_9": header(0, len(payload)).hex(),
+            "refused_container_3": header(len(three_thousand), len(payload)).hex(),
+        },
     }
 
 
@@ -2005,6 +2156,7 @@ GROUPS = {
     "records.json": aad_vectors,
     "records-v3.json": records_v3_vectors,
     "records-v9.json": records_v9_vectors,
+    "records-v10.json": records_v10_vectors,
     "merkle.json": merkle_vectors,
     "segmentation.json": segmentation_vectors,
     "compression.json": compression_vectors,

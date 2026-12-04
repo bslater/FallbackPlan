@@ -256,6 +256,18 @@ internal static class FuzzCorpus
             // size rather than throw, whatever the bytes are.
             new("zstd-frame-content-size", BuildZstdFrame(),
                 bytes => _ = ZstdSegmentDecompressor.FrameContentSize(bytes)),
+
+            // Format 10's padded payload (10 §4.2, ADR-0224): a skippable
+            // frame of zeroes and a raw frame, at the frame's Padmé length.
+            // Whatever the bytes, the padding is found or refused by name,
+            // never thrown on.
+            new("zstd-padme-payload", BuildPaddedPayload(),
+                bytes => _ = RecordPadding.TryFindFrame(bytes, out _, out _)),
+
+            // A padded record's header, parsed under the format-9 container
+            // rule that allows its profile.
+            new("record-header-padded", BuildPaddedHeader(),
+                bytes => RecordHeader.Parse(bytes, FormatVersions.UnstatedRecordLengths)),
         };
 
         return seeds;
@@ -267,6 +279,31 @@ internal static class FuzzCorpus
         new RecordHeader(
             ObjectType.SegmentRecord, CompressionProfile.ZstdV1, EncryptionProfile.Aes256GcmV1, 47, 65_536, 31_000,
             Object32(0x47)).WithoutLogicalLength().WriteTo(bytes);
+        return bytes;
+    }
+
+    private static byte[] BuildPaddedPayload()
+    {
+        var content = Enumerable.Range(0, 3_000).Select(value => (byte)value).ToArray();
+        var frame = new byte[RecordPadding.RawFrameLength(content.Length)];
+        RecordPadding.WriteRawFrame(content, frame);
+        if (!RecordPadding.TryPaddedLength(frame.Length, out var stored))
+        {
+            throw new InvalidOperationException("the seed frame cannot be padded");
+        }
+
+        var payload = new byte[stored];
+        RecordPadding.WritePadding(payload.AsSpan(0, payload.Length - frame.Length));
+        frame.CopyTo(payload.AsSpan(payload.Length - frame.Length));
+        return payload;
+    }
+
+    private static byte[] BuildPaddedHeader()
+    {
+        var bytes = new byte[RecordHeader.Length];
+        new RecordHeader(
+            ObjectType.SegmentRecord, CompressionProfile.ZstdPadmeV1, EncryptionProfile.Aes256GcmV1, 7, 3_000, 3_072,
+            Object32(0x48)).WithoutLogicalLength().WriteTo(bytes);
         return bytes;
     }
 

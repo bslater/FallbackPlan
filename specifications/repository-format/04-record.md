@@ -123,7 +123,7 @@ blob is an ordinary blob; no reader treats it specially.
 5. Encrypt the compressed bytes under `blob_key` with the nonce from §3 and the AAD from §4.
 6. Write header, ciphertext, tag.
 
-Steps 3 → 5 are ordered: **compression happens before encryption**. Reversing them would produce incompressible input and defeat the purpose. It also creates a length side channel — stored lengths reveal compressed sizes, which fingerprint file types — a trade recorded rather than hidden. → [T-11](../../docs/threat-model.md#t-11-metadata-side-channels)
+Steps 3 → 5 are ordered: **compression happens before encryption**. Reversing them would produce incompressible input and defeat the purpose. It also creates a length side channel — stored lengths reveal compressed sizes, which fingerprint file types — a trade recorded rather than hidden. From format 10 a writer pads every record's stored length to a Padmé length, which narrows that channel to the length's top few bits ([10 §4.2](10-compression.md#42-padded-records-zstd-padme-v1)). → [T-11](../../docs/threat-model.md#t-11-metadata-side-channels)
 
 ## 6 Reading a record
 

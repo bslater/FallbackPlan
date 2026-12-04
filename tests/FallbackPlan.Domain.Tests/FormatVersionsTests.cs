@@ -217,13 +217,13 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_CreatesFormatNine_WhileItReadsAndWritesTen()
+    public void ThisBuild_CreatesFormatTen_TheLatestItReads()
     {
-        // Format 10 lands in two steps, as format 9 did: this build reads and
-        // writes it and still creates at 9, so no repository is made at a
-        // format the build before cannot read (ADR-0224 §6).
-        Assert.AreEqual(FormatVersions.UnstatedRecordLengths, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatVersions.PaddedRecords, FormatLimits.LatestFormatVersion);
+        // A product that can read a format creates at it, or the format
+        // reaches nobody; format 10 reached its default in its second step
+        // (ADR-0224 §6).
+        Assert.AreEqual(FormatVersions.PaddedRecords, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
     }
 
     [TestMethod]

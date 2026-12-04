@@ -28,6 +28,8 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// before held (06 §8.1 key 4). From format 9 every record's header states
 /// no plaintext length and the metadata records are compressed where it
 /// saves; the file's segments do not compress and are stored as they are.
+/// From format 10 every record is padded to its frame's Padmé length but the
+/// file's full segments, and its last segment is framed raw to be padded.
 /// </summary>
 /// <remarks>
 /// One generator, one identity per fixture. It exists parameterised rather
@@ -162,6 +164,11 @@ internal static class FixtureRepositoryBuilder
             features.Add(RepositoryDescriptorCodec.FeatureUnstatedRecordLengths);
         }
 
+        if (FormatVersions.HasPaddedRecords(formatVersion))
+        {
+            features.Add(RepositoryDescriptorCodec.FeaturePaddedRecords);
+        }
+
         return [.. features];
     }
 
@@ -216,7 +223,8 @@ internal static class FixtureRepositoryBuilder
             var dataWriter = BlobWriter.CreateSealed(
                 identity.Repo, identity.Writer, KeyGeneration.Zero, structureKey, keys.SealingPublicKey, blobCounter: 2,
                 EncryptionProfile.Aes256GcmV1, BlobWriteProfile.LocalDefault, spool,
-                FormatVersions.ContainerVersion(identity.FormatVersion, dataClass: true), Salt(0xE1));
+                FormatVersions.ContainerVersion(identity.FormatVersion, dataClass: true), Salt(0xE1),
+                padRecords: FormatVersions.HasPaddedRecords(identity.FormatVersion));
 
             for (var offset = 0; offset < content.Length; offset += 64 * 1024)
             {
@@ -238,7 +246,8 @@ internal static class FixtureRepositoryBuilder
             var metaWriter = BlobWriter.Create(
                 identity.Repo, identity.Writer, KeyGeneration.Zero, BlobClass.Metadata, metadataKey, blobCounter: 3,
                 EncryptionProfile.Aes256GcmV1, BlobWriteProfile.LocalDefault, spool,
-                FormatVersions.ContainerVersion(identity.FormatVersion, dataClass: false), Salt(0xE2));
+                FormatVersions.ContainerVersion(identity.FormatVersion, dataClass: false), Salt(0xE2),
+                padRecords: FormatVersions.HasPaddedRecords(identity.FormatVersion));
 
             var fileVersion = new FileVersionManifest
             {
