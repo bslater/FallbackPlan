@@ -237,7 +237,8 @@ public static class MemoryBoundProof
             store,
             new MonotonicBlobCounterAllocator(1),
             spool,
-            FormatVersions.SealedDataPlane);
+            // The format this build creates, so what is measured is what a backup writes.
+            FormatLimits.FormatVersion);
 
         // What the process holds before a byte is archived: the runtime, the
         // pipeline's construction and nothing else. NFR-PERF-001 bounds what

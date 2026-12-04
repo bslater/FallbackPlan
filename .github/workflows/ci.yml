@@ -305,7 +305,8 @@ jobs:
   # which is 80.6 s over 32 GiB: too short. Over 64 GiB a run stays long
   # enough to judge up to about 770 MiB/s. The 2 TiB the requirement names
   # is out of reach. What processing adds over idle is judged against the
-  # requirement's own 256 MB.
+  # requirement's own 256 MB. It archives at the format this build creates,
+  # so what it bounds is what a backup writes.
   memory-bound:
     name: Memory stays bounded over a 64 GiB file
     runs-on: ubuntu-latest

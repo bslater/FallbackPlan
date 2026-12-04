@@ -413,6 +413,29 @@ the container's four cores are busy, and the upload workers spend most of theirs
 forcing each blob to disk and unlinking it after the put. This is still container
 measurement, and says nothing of NFR-PERF-007 on the reference machine.
 
+## Twelfth run — the gate and the writer benchmarks at the format this build creates
+
+**2026-12-04.** The memory gate (`MemoryBoundProof`), `ThroughputBenchmarks` and `PipelineBenchmarks` had archived at format 2 since the archiver first took a format, while a backup has been written at each newer format as it became the default, format 10 today. They now archive at the format this build creates. Every run on this page before this one was measured at format 2.
+
+| Measurement | format 2 | format 10 |
+|---|---|---|
+| The memory gate's 64 GiB, `cdc-v1` defaults | 462 MiB/s, passing in 141.7 s | 458 MiB/s, passing in 143.0 s |
+| Live set: warm-up; judged halves | 91.9; 95.5, 95.7 MiB | 92.0; 93.3, 95.7 MiB |
+| Left live | 7.1 MiB | 7.1 MiB |
+| Over idle | 146.2 MiB (153 MB) | 146.6 MiB (154 MB) |
+| Stored ÷ logical; blobs | 1.0001; 1,008 | 1.0116; 1,020 |
+| `throughput` over 64 MiB, `fixed-v1` concurrency 2, two runs | 367.8, 428.3 MiB/s | 369.1, 386.2 MiB/s |
+| `throughput`, `cdc-v1` concurrency 4, two runs | 225.7, 326.6 MiB/s | 327.8, 285.7 MiB/s |
+| `throughput`, `fixed-v1` without compression, two runs | 400.9, 425.6 MiB/s | 533.6, 570.3 MiB/s |
+
+**Memory is unchanged.** Format 10 frames and pads each segment that does not compress, assembling the padded payload where its ciphertext goes, and the gate shows no cost for it: the same live set, the same working set over idle to the megabyte, the same left live.
+
+**Time is too.** The gate's rates differ by under 1 %. `throughput`'s 64 MiB runs last about a sixth of a second each, and two runs of one configuration differ by up to 45 %, more than any difference between the formats: the widest, 30 % without compression, runs format 10's way, which padding cannot explain.
+
+**Bytes are what padding costs, as measured before.** The gate's 52,426 `cdc-v1` segments are each framed raw and padded, which stores 1.16 % more, inside the 1.2 to 1.3 % that `PaddingCostBenchmark` measured for segments framed raw ([padding model](padding-model.md#what-it-costs-the-writer-measured)).
+
+`RebuildRateBenchmark` and `ForensicFirstFileBenchmark` still build their repositories at format 2, which is what NFR-PERF-012's and NFR-PERF-015's figures were measured on.
+
 ## What this does and does not say
 
 **The concurrency rows still mean very little, and the table is left in so that

@@ -185,6 +185,8 @@ Two runs in this four-core container, at the default concurrency of 2:
 
 All three are within the band figures the model gives for those lengths.
 
+The memory gate agrees over a larger run. Since it archives at the format this build creates ([phase-2 benchmarks, twelfth run](phase-2-benchmarks.md#twelfth-run--the-gate-and-the-writer-benchmarks-at-the-format-this-build-creates)), its 64 GiB of unique content at `cdc-v1`'s defaults is stored at 1.0116 of its length at format 10, where format 2 stored it at 1.0001, in 1,020 blobs where format 2 needed 1,008.
+
 ## What this does not settle
 
 Which scheme to use, if any, at what scope, and whether it is on by default are Q10's to decide. The model does not measure a real corpus. The CPU cost of padding, which it left open, is measured above.
