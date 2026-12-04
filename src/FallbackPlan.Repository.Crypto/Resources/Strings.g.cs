@@ -134,6 +134,16 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ContentSealing_SealedExactlyBytes, arg0);
 
     /// <summary>
+    /// The prepared share was made for another recipient's public key, so what it sealed would not open with this one's.
+    /// </summary>
+    internal static string ContentSealing_ShareForAnotherRecipient => Get(nameof(ContentSealing_ShareForAnotherRecipient));
+
+    /// <summary>
+    /// A prepared sealing share seals one key, once, and this one is spent: a second seal would reuse its key and nonce.
+    /// </summary>
+    internal static string PreparedSealingShare_Spent => Get(nameof(PreparedSealingShare_Spent));
+
+    /// <summary>
     /// A serialised write credential is exactly {0} bytes with its magic intact.
     /// </summary>
     private static string RepositoryWriteCredential_SerialisedExactlyBytes => Get(nameof(RepositoryWriteCredential_SerialisedExactlyBytes));

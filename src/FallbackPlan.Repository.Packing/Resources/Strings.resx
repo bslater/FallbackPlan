@@ -127,6 +127,9 @@
   <data name="BlobWriter_FormatVersionAdmitsOneRecord" xml:space="preserve">
     <value>Format version 1 admits one record AEAD, aes-256-gcm-v1 (specification 03 §6); any other profile is refused, not guessed.</value>
   </data>
+  <data name="BlobWriter_SharesForAnotherKey" xml:space="preserve">
+    <value>The sealing shares were prepared for another public key than this writer seals to; records sealed with them would not open under this repository's grant.</value>
+  </data>
   <data name="BlobWriter_RecordDoesNotFitBlob" xml:space="preserve">
     <value>The record does not fit this blob; seal and start a new one — records are never split (specification 04 §8).</value>
   </data>

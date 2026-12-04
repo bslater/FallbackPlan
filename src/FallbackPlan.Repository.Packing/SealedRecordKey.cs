@@ -44,6 +44,28 @@ public static class SealedRecordKey
         return ContentSealing.Seal(sealingPublicKey, contentKey, aad);
     }
 
+    /// <summary>
+    /// Seals a content key for one record with a share prepared ahead
+    /// ([ADR-0226](../../docs/adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md)),
+    /// into the record's share field: the same bytes
+    /// <see cref="Seal(ReadOnlySpan{byte}, ReadOnlySpan{byte}, RepositoryId, ObjectId)"/>
+    /// writes, opened the same way.
+    /// </summary>
+    /// <exception cref="ArgumentException">A length is wrong, or the share was prepared for another key.</exception>
+    /// <exception cref="InvalidOperationException">The share is spent.</exception>
+    public static void Seal(
+        PreparedSealingShare share,
+        ReadOnlySpan<byte> sealingPublicKey,
+        ReadOnlySpan<byte> contentKey,
+        RepositoryId repositoryId,
+        ObjectId objectId,
+        Span<byte> destination)
+    {
+        Span<byte> aad = stackalloc byte[AadLength];
+        WriteAad(repositoryId, objectId, aad);
+        ContentSealing.Seal(share, sealingPublicKey, contentKey, aad, destination);
+    }
+
     /// <summary>Opens one record's sealed content key with the derived scalar.</summary>
     /// <exception cref="SealedContentException">The share does not open.</exception>
     public static byte[] Open(

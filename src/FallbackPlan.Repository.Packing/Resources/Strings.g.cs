@@ -251,6 +251,11 @@ internal static class Strings
     internal static string BlobWriter_FormatVersionAdmitsOneRecord => Get(nameof(BlobWriter_FormatVersionAdmitsOneRecord));
 
     /// <summary>
+    /// The sealing shares were prepared for another public key than this writer seals to; records sealed with them would not open under this repository's grant.
+    /// </summary>
+    internal static string BlobWriter_SharesForAnotherKey => Get(nameof(BlobWriter_SharesForAnotherKey));
+
+    /// <summary>
     /// The record does not fit this blob; seal and start a new one — records are never split (specification 04 §8).
     /// </summary>
     internal static string BlobWriter_RecordDoesNotFitBlob => Get(nameof(BlobWriter_RecordDoesNotFitBlob));
