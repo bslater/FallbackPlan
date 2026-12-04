@@ -91,6 +91,30 @@ Repository-server mode is described as an ownership model but its administrative
 
 **Checked (2026-12): it can pad, and padding alone would not hide what it is for.** A compression profile can carry padding without a version bump: profiles exist so that options can be added without a format break, and a reader refuses a profile it does not know ([00 §3](../specifications/repository-format/00-conventions.md#3-profiles)). But every record's cleartext header states `logical_length`, the plaintext length of what it holds ([04 §2](../specifications/repository-format/04-record.md#2-framing)), and a padding profile would pad the stored bytes beside it, leaving the exact length stated. Padding is worth deciding only once [Q29](#q29--should-a-records-header-state-its-plaintext-length) is. **(2026-12)** Q29 is decided, (b): from format 9 the header states no length. What padding would now hide is the stored length, which for a compressed record is its compressed size, and for a record stored uncompressed — anything the threshold judged incompressible — is its exact plaintext length. A file of one segment that does not compress shows a store its size through that alone.
 
+**Modelled (2026-12): what each scheme costs and what it leaves.** The [padding model](padding-model.md) puts five schemes against none: power of two, Padmé, a 4 KiB granule, a 64 KiB granule, and every record padded to the segment size. It runs them over each band of lengths and over scale M's million files, with every record taken as stored uncompressed. File sizes there are log-normal with scale M's mean and a median of 4, 16 or 64 KiB, which is an assumption. Unpadded, 13 to 23 % of the files of one record show a store a stored length no other file in the repository has. Every scheme leaves none of them alone, and the schemes differ in the crowd and the cost:
+
+- **Padmé** adds 1.0 to 2.2 KiB a file, at most 0.044 % of scale M and about 1.2 % on files of one record. It never adds more than 12 % to any record, and the median file of one record shares its stored length with 3 433 to 4 267 files.
+- **Power of two** costs about 40 % on files of one record, for a crowd of 59 840 to 79 465.
+- **Padding to the segment size** hides every file of one record among all of them, at 17 to 19 % of scale M and 6.7 to 17 times those files' own bytes.
+
+No scheme hides a larger file's record count, which leaves 0.06 to 1.1 % of files alone under every scheme.
+
+Building any scheme meets four constraints:
+
+1. It needs a compression profile of its own, a zstd frame stating its size followed by a skippable frame of padding, which `zstd-v1` forbids.
+2. It has to leave a full segment under `none`. That profile's framing would carry every full segment into the next stored length: 3.1 % of most of the repository's bytes under Padmé.
+3. It holds per set only if the padding joins the reuse key. The key holds no compression profile ([09 §5](../specifications/repository-format/09-segmentation.md#5-deduplication-domain)), so a padded set reuses what an unpadded one stored. Per repository it holds without that.
+4. It pads nothing written before it was turned on, because the compactor never opens a record.
+
+The options:
+
+- **(a)** Pad nothing, and record the residual in T-11 as accepted.
+- **(b)** Padmé for every set in a repository.
+- **(c)** Padmé for the sets that ask, with the padding in the reuse key.
+- **(d)** Every record padded to the segment size for the sets that ask, with the padding in the reuse key.
+
+Whether (b) is the default for a new repository is part of choosing it.
+
 ---
 
 ## Q11 — Physical hints in segment references
