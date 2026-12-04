@@ -552,7 +552,7 @@ public sealed class DirectShipTests : IDisposable
         Assert.IsInstanceOfType<ConfigurationChangeResult>(await handler.ExecuteAsync(
             new UpsertBackupSetCommand(new BackupSetDescriptor(
                 set.Id, set.Name, _harness.SourceRoot, set.Schedule, [], [], ["vault-a", "vault-b"])),
-            Timeout));
+            Timeout), out var edited);
 
         // The edit preserved what it did not carry.
         var saved = ClientConfiguration.Load(Path.Combine(_harness.StateDirectory, "config.json"))
@@ -565,11 +565,19 @@ public sealed class DirectShipTests : IDisposable
             "an upsert must never silently erase a reference's priority");
 
         // The gained pair is owed its seed, and the queued seed delivers it.
-        Assert.IsTrue(runtime.DestinationSync.Find(set.Id, "vault-b")?.NeedsFull ?? false);
+        // The upsert's answer is what says it was owed: the ledger's flag is
+        // cleared by the very seed the upsert queued, which may already have
+        // run by the time the ledger is read.
+        Assert.Contains(
+            line => line.StartsWith(
+                "Destination 'vault-b' is newly referenced; seeding its full copy was queued", StringComparison.Ordinal),
+            edited.Lines);
         await WaitForAsync(() => !runtime.Queue.IsActive(FanOut.JobIdFor(set.Id, "vault-b")), Timeout);
         var replicaB = Assert.ContainsSingle(Directory.GetDirectories(VaultB));
         await AssertOpensAloneAsync(replicaB);
-        Assert.IsNotNull(runtime.DestinationSync.Find(set.Id, "vault-b")?.BaselineCompletedAt);
+        var seeded = runtime.DestinationSync.Find(set.Id, "vault-b");
+        Assert.IsNotNull(seeded?.BaselineCompletedAt);
+        Assert.IsFalse(seeded.NeedsFull, "the seed that established the baseline paid what the pair was owed");
 
         // And the next capture ships to vault-b directly.
         _harness.WriteSourceFile("docs/second.txt", "lands at both directly");

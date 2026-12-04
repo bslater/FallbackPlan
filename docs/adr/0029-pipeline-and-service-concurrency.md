@@ -115,6 +115,12 @@ compress ─┘
 > seal's key agreement no longer runs here. It is made ahead, on a producer of
 > the session's own, and the barrier is left with the key derivation and the
 > AEAD, which need the blob only the barrier chooses.
+>
+> **Amended 2026-12 ([Amendment 12](#amendment-12-2026-12-a-file-of-at-most-one-segment-is-not-staged)).**
+> A file of one segment or none is not staged. There is nothing to overlap, so
+> its segment runs the same stages in the same order on the task archiving the
+> file, which is then the only thread touching the writer. The stages and their
+> order are the diagram's; only the tasks between them are gone.
 
 Encryption sits **below** the barrier, not above it, because it consumes the
 ordinal it is nonced with. A design that encrypted concurrently would have to
@@ -532,6 +538,57 @@ defaults, alternated four times with the tree before, the archive went at 473 to
 A trace after the change puts the barrier at about a third of the wall time and
 the reader at about two thirds, so neither is now saturated.
 
+#### Amendment 12 (2026-12): a file of at most one segment is not staged
+
+§1 stages a file so that one segment's hashing, reuse test and compression run
+while the barrier appends the segment before. A file of one segment has nothing
+to overlap, but it still paid for the staging: a task for the barrier, a channel,
+a yield to the thread pool before its one preparation, and the wakeups between
+them, with the reader waiting on the barrier at the end. Most files are that
+small. Timed with scratch probes on `restore-rate`'s publish of 80 000 files of
+8 000 bytes, one file after another, the archive cost 143 µs a file: about 47
+preparing the segment, 51 appending it, and most of the rest in the staging and
+the waits between its tasks.
+
+So the first two segments are read before anything is staged:
+
+- **None or one:** the segment, if there is one, is prepared and appended on the
+  task archiving the file, through the same preparation and the same
+  hash-and-append the barrier runs, in the same order. Nothing yields, and no
+  barrier task or channel is made.
+- **Two or more:** both are handed to the pipeline, in order, and it reads on
+  from the third, as before.
+
+What §1 requires still holds. Ordinals are still assigned, and each record
+encrypted and appended, by one thread at a time: the barrier for a staged file,
+the file's own task for an unstaged one, and a session archives one file at a
+time. Reuse from the prior version, by position and by content, and the dedup
+gate's answer are the preparation's own, so they decide as they did. Two
+segments are held before the pipeline starts, which it would have held in
+flight anyway, so the bound §3's setting states is unchanged.
+
+`Repository.Tests/EndToEnd/OneSegmentFileTests` holds it at fixed-v1 and
+cdc-v1, through a count the session keeps of the files it staged:
+
+- files of none, one byte, a thousand bytes and exactly one segment are not
+  staged, hash as their bytes, write one record each, and read back as their
+  bytes;
+- a file of more than one segment is staged once and hashes as its bytes;
+- an unchanged file of one segment, archived in a second session against its
+  prior version, reuses its segment from that version without staging.
+
+The same publish, alternated with the build before on memory-backed storage six
+times at each format ([phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)):
+
+- **Format 2:** 14.3 to 15.6 s where it took 16.1 to 19.9, medians 15.25 and
+  17.0 s, about 22 µs a file and a tenth of the publish. Every run after was
+  faster than every run before.
+- **Format 10:** 13.7 to 19.5 s against 14.5 to 27.2. The container spread
+  those runs too far for the ranges to separate; the medians were 16.2 and
+  19.65 s.
+
+The restore that follows did not move.
+
 ### 5. Progress is emitted, not inferred
 
 The client contract needs per-job progress that nothing currently produces.
@@ -811,3 +868,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted | Implementation status: the cdc-v1 scan takes its push lookups four bytes at a step, every one indexed from the state before the four, and scans twice as fast; held by `Repository.Tests/Segmentation/RabinFingerprintTests` and the conformance vectors |
 | 2026-11 | Accepted (amended) | Amendment 11: for a record or segment of 256 KiB or more, the barrier's three hashes and the record's spool write run beside each other, and the barrier waits for all of them before it moves on; what §1 orders stays ordered; held by `Repository.Tests/EndToEnd/WholeFileHashTests` and `Repository.Tests/Packing/BlobWriterAndReaderTests` |
 | 2026-12 | Accepted (related) | [ADR-0226](0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md): the key agreement that seals a format-3 data record's key is made ahead, off the ordering barrier, which keeps the key derivation and the AEAD; §1's order is unchanged |
+| 2026-12 | Accepted (amended) | Amendment 12: a file of at most one segment is not staged; its segment is prepared and appended on the task archiving it, through the same stages in the same order, and a file of two segments or more is staged as before; held by `Repository.Tests/EndToEnd/OneSegmentFileTests` |
