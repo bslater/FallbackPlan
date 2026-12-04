@@ -87,5 +87,12 @@ if (args.Length > 0 && string.Equals(args[0], "hash-throughput", StringCompariso
     return HashThroughputBenchmark.Run();
 }
 
+if (args.Length > 0 && string.Equals(args[0], "padding-model", StringComparison.OrdinalIgnoreCase))
+{
+    // Q10: what each padding scheme adds to a store's bytes, and what a
+    // record's stored length still tells a store once it is padded.
+    return PaddingModelBenchmark.Run();
+}
+
 BenchmarkSwitcher.FromAssembly(typeof(MemoryBoundProof).Assembly).Run(args);
 return 0;
