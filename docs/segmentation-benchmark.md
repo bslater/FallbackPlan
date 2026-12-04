@@ -86,7 +86,7 @@ manifest reference).
    table (cdc-256KiB on `db-inplace`, 4 811 segments) costs ~1.1 MiB of
    format overhead against ~400 MiB of storage saved: a 1:350 exchange.
    The real cost of smaller segments is catalogue/index row count
-   (NFR-PERF-011's 400 B/version budget), which quadruples between 1 MiB
+   (NFR-PERF-011's budget, first 400 B/version and since Q26 900 at scale M), which quadruples between 1 MiB
    and 256 KiB targets — that is the trade a real-corpus run must price.
 5. **CPU cost is the price of admission.** The Rabin roll runs ~100–130 MiB/s
    here against fixed's ~350 MiB/s (both single-threaded, sub-reference

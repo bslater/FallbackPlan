@@ -18,8 +18,12 @@ namespace FallbackPlan.PerformanceTests;
 /// </remarks>
 public static class CatalogueSizeBenchmark
 {
-    /// <summary>The requirement's target, for the report to state alongside what it measured.</summary>
-    private const int BudgetBytesPerVersion = 400;
+    /// <summary>
+    /// The requirement's target, for the report to state alongside what it
+    /// measured: what this schema costs at scale M's own shape, as Q26
+    /// restated it, where it was first 400 B/version.
+    /// </summary>
+    private const int BudgetBytesPerVersion = 900;
 
     /// <summary>What one file version costs, whole and by plane.</summary>
     public static int Run(int versions)
@@ -63,7 +67,7 @@ public static class CatalogueSizeBenchmark
         Console.WriteLine();
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
-            $"Budget: {BudgetBytesPerVersion} B/version at scale M — 10 M versions in 4 GB, 100 M in 40 GB."));
+            $"Budget: {BudgetBytesPerVersion} B/version at scale M — 10 M versions in 9 GB, 100 M in 90 GB."));
         return 0;
     }
 

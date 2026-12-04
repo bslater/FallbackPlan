@@ -593,6 +593,14 @@ it turns out to be the main term.
 > [Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference)
 > sets out the choice and models each option.
 
+> **2026-12: the decision is made.** The maintainer chose Q26's option (a),
+> and NFR-PERF-011 now asks for at most **900 B/version at scale M's own
+> shape**: scale M under about 9 GB, scale L under about 90 GB. The
+> measurement above meets it, 873 B/version at 100 000 versions. A tenth of
+> the files changing per snapshot costs 878, and a hundredth 963, which the
+> row records beside its target. Smaller catalogues cost slightly more,
+> their trees less full: 904 B/version at 3 000 versions.
+
 Every segment reference here is a **distinct** object, which is the no-dedup
 upper bound on `object_locations`; a corpus with cross-version dedup holds
 fewer rows there for the same reference count. The floor is unaffected by
@@ -1248,3 +1256,5 @@ forced the question.
 | 2026-10 | NFR-PERF-011 | still missed, by 2.4×, and no longer structural | **missed by more than the headline says, by a term the target does not state.** 2 005 B/version where a tenth of the files change per snapshot, and 12 590 where a hundredth do | §5. The headline names each version in one snapshot, but a set lists every file in every snapshot it keeps, at ~131 B a file. A replacement number needs a stated number of snapshots, and a decision on what a kept snapshot costs. |
 | 2026-10 | NFR-PERF-011 | missed by more than the headline says | **missed by 2.3× at the headline and by 2.3× to 3.6× across the snapshot shapes.** 919 B/version, 930 where a tenth of the files change per snapshot, and 1 428 where a hundredth do ([ADR-0151](adr/0151-the-catalogue-keeps-a-folders-entries-once-under-its-tree.md)) | §5. A folder's entries are kept once, under its tree, so what a snapshot costs is the folders it changed. A replacement number is still a location-schema or segmentation-target decision. |
 | 2026-12 | NFR-PERF-012 | internally inconsistent, and in the wrong unit | **≥ 8 333 records/s sustained to scale M's catalogue, so scale M in ≤ 2 hours; met.** About 50 000 records/s at scale M's shape on the 160 000-file costs, scale M in about 0.33 hours | §6. The maintainer chose the record as the unit ([Q28](open-questions.md#q28--what-a-forensic-rebuilds-rate-is-stated-in), option (a)), and the blob rate is withdrawn. Measured in a container to 16 % of scale M's versions and scaled, not on the reference machine. |
+| 2026-12 | NFR-PERF-011 | ≤ 400 B/file version at scale M, missed by 2.2× | **≤ 900 B/file version at scale M's own shape; met.** 873 B/version at 100 000 versions, scale M under ~9 GB and scale L under ~90 GB | §5. No change to what the catalogue keeps meets 400 B alone, each modelled; the maintainer chose to revise the target to what the schema costs ([Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference), option (a)). |
+| 2026-12 | NFR-PERF-014 | ≤ 80 B per distinct segment object after checkpoint compaction, and a reader fetching only one file's shards | **≤ 80 B for each entry the index was given; met.** 69.8 B an entry, published, carried and retired, and the same per entry once every object is relocated. The shard clause is withdrawn | `Repository.Tests/IndexStoredSizeTests`. Nothing removes an entry, so per object the index grows with every relocation and collection; the maintainer chose to record that growth rather than bound it ([Q27](open-questions.md#q27--what-the-index-keeps-of-an-object-it-no-longer-locates), option (a)). |
