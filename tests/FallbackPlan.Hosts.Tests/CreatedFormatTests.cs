@@ -16,8 +16,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// opt-in was the CLI's <c>--format-version</c>, and the service created at
 /// format 2, so no installation published a Merkle commitment and no peer
 /// could be challenged by chunk. A product that can read a format creates at
-/// it, and that is format 9 now, whose records' headers state no plaintext
-/// length ([ADR-0223](../../docs/adr/0223-format-9-a-records-header-states-no-plaintext-length.md)).
+/// it, and that is format 10 now, whose records' stored lengths are padded
+/// to a Padmé length
+/// ([ADR-0224](../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md)).
 /// </summary>
 /// <remarks>
 /// These assert the <b>literal</b> version rather than
@@ -43,8 +44,8 @@ public sealed class CreatedFormatTests : IDisposable
             new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
 
         Assert.AreEqual(
-            FormatVersions.UnstatedRecordLengths, descriptor.FormatVersion,
-            "a set created today is a format-9 repository, or every file of one segment shows a store its size");
+            FormatVersions.PaddedRecords, descriptor.FormatVersion,
+            "a set created today is a format-10 repository, or a file of one segment that does not compress shows a store its size");
         Assert.Contains(
             RepositoryDescriptorCodec.FeatureRelocatableRecords,
             descriptor.RequiredFeatures,
@@ -73,20 +74,19 @@ public sealed class CreatedFormatTests : IDisposable
             RepositoryDescriptorCodec.FeatureUnstatedRecordLengths,
             descriptor.RequiredFeatures,
             "and this one makes a reader that would take a header stating no length for damage refuse by name (ADR-0223)");
+        Assert.Contains(
+            RepositoryDescriptorCodec.FeaturePaddedRecords,
+            descriptor.RequiredFeatures,
+            "and this one makes a reader that does not know a padded record's profile refuse by name (ADR-0224)");
     }
 
     [TestMethod]
-    public void TheCreationDefault_IsFormatNine_WhileThisBuildReadsAndWritesTen()
-    {
+    public void TheCreationDefault_IsTheLatestThisBuildCanRead() =>
         // The two constants say different things: one what a reader accepts,
-        // the other what a writer creates. They diverge here by decision, as
-        // they did for format 9's first step: this build reads and writes
-        // format 10 and creates 9, so no repository is made at a format the
-        // build before cannot read, and they agree again when format 10
-        // becomes the default (ADR-0224 §6).
-        Assert.AreEqual(FormatVersions.UnstatedRecordLengths, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatVersions.PaddedRecords, FormatLimits.LatestFormatVersion);
-    }
+        // the other what a writer creates. They agree again since format 10
+        // became the default (ADR-0224 §6), and the day they diverge again is
+        // a decision somebody must take deliberately rather than inherit.
+        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
 
     public void Dispose()
     {

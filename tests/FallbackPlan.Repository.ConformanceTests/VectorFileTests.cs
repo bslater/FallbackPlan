@@ -36,6 +36,7 @@ public sealed class VectorFileTests
         ["records.json"] = true,
         ["records-v3.json"] = true,
         ["records-v9.json"] = true,
+        ["records-v10.json"] = true,
         ["merkle.json"] = true,
         ["segmentation.json"] = true,
         ["compression.json"] = true,
