@@ -31,9 +31,11 @@ namespace FallbackPlan.Repository.Tests.Index;
 /// restates nothing and is never retired, so nothing drops an entry: an
 /// object relocated by compaction keeps the entry that located it before,
 /// and, by the same rule, an object whose blob retention collected keeps
-/// its entry once nothing holds it. So the bytes per distinct object are the
-/// requirement's figure for a repository as first written, and grow with
-/// each relocation and collection after.
+/// its entry once nothing holds it. So the bytes per distinct object grow
+/// with each relocation and collection after a repository is first written,
+/// and the requirement bounds the bytes per entry the index was given
+/// instead, recording that growth rather than bounding it (Q27, settled as
+/// option (a)).
 /// </para>
 /// <para>
 /// The entries are shaped as at scale M's defaults: one-mebibyte segments
@@ -50,7 +52,12 @@ public sealed class IndexStoredSizeTests : IDisposable
 
     private const int Deltas = 64;
 
-    private const int BytesPerObjectBound = 80;
+    /// <summary>
+    /// NFR-PERF-014's bound, now per entry the index was given (Q27, settled
+    /// as option (a)): per distinct object while each object has one entry,
+    /// as an index first written does.
+    /// </summary>
+    private const int BytesPerEntryBound = 80;
 
     private static readonly RepositoryId Repo =
         RepositoryId.FromBytes(Convert.FromHexString("0102030405060708090a0b0c0d0e0f10"));
@@ -89,7 +96,7 @@ public sealed class IndexStoredSizeTests : IDisposable
         // Measured 69.8: an entry of about 68 bytes, and a sixty-fourth of
         // its blob's identifier, digest and root, which come to 85.
         Assert.IsInRange(69.0, 72.0, stored, "an entry, and its share of its blob's identifier, digest and root");
-        Assert.IsLessThanOrEqualTo(BytesPerObjectBound, stored);
+        Assert.IsLessThanOrEqualTo(BytesPerEntryBound, stored);
     }
 
     [TestMethod]
@@ -110,7 +117,7 @@ public sealed class IndexStoredSizeTests : IDisposable
         // carried, 69.8 retired.
         Assert.IsInRange(published * 1.95, published * 2.05, carried, $"carried {carried:F1} against {published:F1} published");
         Assert.IsInRange(published, published * 1.01, retired, $"retired {retired:F1} against {published:F1} published");
-        Assert.IsLessThanOrEqualTo(BytesPerObjectBound, retired);
+        Assert.IsLessThanOrEqualTo(BytesPerEntryBound, retired);
     }
 
     [TestMethod]
@@ -134,10 +141,13 @@ public sealed class IndexStoredSizeTests : IDisposable
             state.Resolved.Values.All(entry => entry.Entry.EntryType == IndexEntryType.Supersession),
             "each resolves to where it was relocated");
 
-        // Measured 139.7, from 69.8: the requirement's figure holds for an
-        // index as first written, not for one that has been compacted.
+        // Measured 139.7 an object, from 69.8: per distinct object the index
+        // grows with every relocation, and that growth is recorded rather than
+        // bounded. Per entry it is given it holds the bound (Q27, settled as
+        // option (a)).
         Assert.IsInRange(once * 1.95, once * 2.05, relocated, $"relocated {relocated:F1} against {once:F1}");
-        Assert.IsGreaterThan(BytesPerObjectBound, relocated);
+        Assert.IsGreaterThan(BytesPerEntryBound, relocated, "per distinct object it is over the bound");
+        Assert.IsLessThanOrEqualTo(BytesPerEntryBound, relocated / 2, "and per entry within it");
     }
 
     private enum Placement

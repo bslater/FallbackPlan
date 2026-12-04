@@ -22,8 +22,10 @@ namespace FallbackPlan.Repository.Tests.Catalogue;
 /// fill, so the small measurement is the conservative one.
 /// </para>
 /// <para>
-/// The ceilings are measured figures, not the requirement's target, which
-/// the catalogue still misses. Until ADR-0148 it was <b>missed by the schema
+/// The ceilings are measured figures, not the requirement's target. The
+/// target was 400 B/version until Q26 restated it as what this schema costs
+/// at scale M's own shape, 900 B/version, which 100 000 versions measure 873
+/// against. Until ADR-0148 the first target was <b>missed by the schema
 /// itself</b>: the floor — a version, the one path that reaches it and its
 /// own manifest's location, with no segment anywhere — cost more than 400 B,
 /// so no corpus and no dedup ratio could bring a real catalogue inside the
@@ -58,8 +60,14 @@ namespace FallbackPlan.Repository.Tests.Catalogue;
 [TestClass]
 public sealed class CatalogueSizeTests
 {
-    /// <summary>NFR-PERF-011's target, which the measurements below are read against.</summary>
-    private const int BudgetBytesPerVersion = 400;
+    /// <summary>
+    /// NFR-PERF-011's target as first written, which the floor alone once
+    /// exceeded. The requirement now holds the catalogue to what its schema
+    /// costs at scale M's own shape (Q26, settled as option (a)), which
+    /// <c>PerformanceTests/CatalogueSizeBenchmark</c> measures at a size where
+    /// the trees are as full as scale M's are.
+    /// </summary>
+    private const int FirstBudgetBytesPerVersion = 400;
 
     /// <summary>
     /// Enough versions for the B-trees to reach several levels and for one
@@ -85,7 +93,9 @@ public sealed class CatalogueSizeTests
         // moves it by only about 5%, which is inside any band a different
         // page size or fill factor could also move it by. What guards the
         // schema is the per-plane case below, where the same change shows up
-        // five times as large.
+        // five times as large. NFR-PERF-011 holds scale M to 900 B/version
+        // (Q26, settled as option (a)); this size, whose trees are less full,
+        // measures a little over it, and 100 000 versions measure 873.
         Assert.IsGreaterThan(800, perVersion, $"{perVersion:F0} B/version");
         Assert.IsLessThan(1_000, perVersion, $"{perVersion:F0} B/version");
     }
@@ -131,9 +141,9 @@ public sealed class CatalogueSizeTests
         // floor is inside the budget at every size this measures. What a
         // catalogue is over the budget by is its segment references.
         Assert.IsLessThan(
-            BudgetBytesPerVersion,
+            FirstBudgetBytesPerVersion,
             floor,
-            $"the floor is {floor:F0} B/version against a {BudgetBytesPerVersion} B budget");
+            $"the floor is {floor:F0} B/version against the {FirstBudgetBytesPerVersion} B first budgeted");
     }
 
     [TestMethod]
