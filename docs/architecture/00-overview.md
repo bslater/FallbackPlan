@@ -196,6 +196,8 @@ explicitly enabled**, and remote clients are paired with pinned device identity
 rather than given a password, reusing the mechanism [`09-replication-and-peers.md` §3](09-replication-and-peers.md#3-pairing)
 already defines for peers.
 
+> **2026-12 ([ADR-0222](../adr/0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md)).** On Windows the pipe admits the service's account and the local administrators and refuses the network, so a person can reach a service that runs as another account, LocalSystem by default, by elevating.
+
 A console administers machines it cannot read: control and status cross a remote
 binding, file content does not unless separately and explicitly enabled. That
 restraint is what makes fleet administration compatible with the promise in

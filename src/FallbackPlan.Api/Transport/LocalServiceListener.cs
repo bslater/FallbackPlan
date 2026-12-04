@@ -176,12 +176,18 @@ public sealed class LocalServiceListener : IAsyncDisposable
     {
         while (!_stopping.IsCancellationRequested)
         {
-            var pipe = new NamedPipeServerStream(
+            // The service's account and the administrators, and nobody over
+            // the network (ADR-0222). The same-user flag this replaces left a
+            // service that runs as its own account unreachable to any person.
+            var pipe = NamedPipeServerStreamAcl.Create(
                 _address,
                 PipeDirection.InOut,
                 NamedPipeServerStream.MaxAllowedServerInstances,
                 PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                PipeOptions.Asynchronous,
+                inBufferSize: 0,
+                outBufferSize: 0,
+                PipeSecurity());
 
             try
             {
@@ -195,6 +201,13 @@ public sealed class LocalServiceListener : IAsyncDisposable
 
             Track(ServeAsync(pipe, PeerCredentials.Read(pipe)));
         }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static PipeSecurity PipeSecurity()
+    {
+        using var self = System.Security.Principal.WindowsIdentity.GetCurrent();
+        return LocalEndpoint.PipeSecurityFor(self.User!);
     }
 
     private void Track(Task connection)

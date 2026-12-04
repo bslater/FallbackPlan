@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.IO.Pipes;
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.ServiceProcess;
 using FallbackPlan.Agent;
 using FallbackPlan.Api.Transport;
@@ -19,11 +22,15 @@ namespace FallbackPlan.Hosts.Tests;
 /// second service refused the writer role another holds. And an agent started
 /// headless by anything but the SCM, as a scheduled task or a remote shell
 /// starts one, runs its verb as it would at a console (ADR-0033 Amendment 2).
+/// A service running as another account is reached by an elevated client, and
+/// its pipe admits the service's account and the administrators and no one
+/// else (ADR-0222; FR-SVC-003).
 /// </summary>
 /// <remarks>
-/// The service runs as LocalSystem, the generated registration's default
-/// account. Its pipe admits only that account, so these tests watch the
-/// pipe's name appear and go rather than connect to it.
+/// The services run as LocalSystem, the generated registration's default
+/// account, which is not the test's. Most of these tests watch the pipe's
+/// name appear and go; the one that connects does so as the elevated
+/// administrator the test runs as.
 /// </remarks>
 [TestClass]
 [SupportedOSPlatform("windows")]
@@ -158,6 +165,60 @@ public sealed class AgentWindowsServiceTests : IDisposable
         var output = await File.ReadAllTextAsync(printed);
         Assert.Contains("sc.exe create", output, StringComparison.Ordinal, $"install printed no registration: {output}");
         Assert.AreEqual("0", (await File.ReadAllTextAsync(exitCode)).Trim(), output);
+    }
+
+    [TestMethod]
+    [PrivilegedPlatformCondition(TestPlatforms.Windows, Elevated)]
+    public async Task AServiceRunningAsAnotherAccount_AnElevatedClientReachesIt_AndItsPipeAdmitsNoOneElse()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteSourceFile("notes.txt", "hello");
+        _harness.WriteConfiguration("every 1h");
+
+        // LocalSystem, not the administrator this test runs as.
+        var name = NewServiceName();
+        _registered.Add(name);
+        RunScExe(
+            "create", name,
+            "binPath=", Quoted(Apphost(), "run", "--archives", _harness.ArchivesRoot, "--state", _harness.StateDirectory),
+            "start=", "demand");
+        using var service = new ServiceController(name);
+        service.Start();
+        service.WaitForStatus(ServiceControllerStatus.Running, Wait);
+        await UntilAsync(() => LocalEndpoint.Exists(_harness.StateDirectory), "the service never listened");
+
+        using var timeout = new CancellationTokenSource(Wait);
+        await using (var client = await LocalServiceClient.ConnectAsync(
+            _harness.StateDirectory, "windows-service-test", timeout.Token))
+        {
+            Assert.IsInstanceOfType<Api.ServiceDescriptionResult>(
+                await client.ExecuteAsync(new Api.DescribeServiceCommand(), timeout.Token));
+        }
+
+        // Who else it admits, read from the pipe itself.
+        using var pipe = new NamedPipeClientStream(
+            ".", LocalEndpoint.AddressFor(_harness.StateDirectory), PipeAccessRights.ReadWrite,
+            PipeOptions.None, TokenImpersonationLevel.None, HandleInheritability.None);
+        pipe.Connect((int)Wait.TotalMilliseconds);
+        var rules = pipe.GetAccessControl()
+            .GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
+            .Cast<PipeAccessRule>()
+            .ToList();
+        var allowed = rules.Where(rule => rule.AccessControlType == AccessControlType.Allow)
+            .Select(rule => rule.IdentityReference)
+            .ToList();
+        CollectionAssert.AreEquivalent(
+            new IdentityReference[]
+            {
+                new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            },
+            allowed,
+            "the service's own account and the administrators, and no one else");
+        Assert.IsTrue(
+            rules.Any(rule => rule.AccessControlType == AccessControlType.Deny
+                && rule.IdentityReference.Equals(new SecurityIdentifier(WellKnownSidType.NetworkSid, null))),
+            "and nobody over the network");
     }
 
     public void Dispose()

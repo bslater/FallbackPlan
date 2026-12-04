@@ -299,6 +299,24 @@ public sealed class LocalServiceClient : IFallbackPlanClient
     /// </remarks>
     private const int WindowsConnectTimeoutMilliseconds = 2_000;
 
+    /// <summary>
+    /// The owner of a connected pipe that cannot be the service, or null where
+    /// it may be (ADR-0222).
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static string? OwnerUnlessTheService(NamedPipeClientStream pipe)
+    {
+        var owner = pipe.GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier))
+            as System.Security.Principal.SecurityIdentifier;
+        using var self = System.Security.Principal.WindowsIdentity.GetCurrent();
+        if (owner is not null && LocalEndpoint.MayBeTheService(owner, self.User!, self.Owner))
+        {
+            return null;
+        }
+
+        return owner?.Value ?? "no one";
+    }
+
     private static async ValueTask<Stream> OpenAsync(string address, CancellationToken cancellationToken)
     {
         if (OperatingSystem.IsWindows())
@@ -308,18 +326,30 @@ public sealed class LocalServiceClient : IFallbackPlanClient
                 throw new ServiceConnectionException(Strings.FormatLocalServiceClient_NoServiceListening(address));
             }
 
+            // Read and write, and the right to read who owns the pipe, which
+            // is how the service is told apart from a pipe another account
+            // created first (ADR-0222). The impersonation level is the one a
+            // pipe client always gave, so the service still reads who called.
             var pipe = new NamedPipeClientStream(
-                ".", address, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                ".", address, PipeAccessRights.ReadWrite, PipeOptions.Asynchronous,
+                System.Security.Principal.TokenImpersonationLevel.None, HandleInheritability.None);
             try
             {
                 await pipe.ConnectAsync(WindowsConnectTimeoutMilliseconds, cancellationToken).ConfigureAwait(false);
-                return pipe;
             }
             catch (Exception exception) when (exception is IOException or TimeoutException or UnauthorizedAccessException)
             {
                 await pipe.DisposeAsync().ConfigureAwait(false);
                 throw new ServiceConnectionException(Strings.FormatLocalServiceClient_NoServiceListening(address), exception);
             }
+
+            if (OwnerUnlessTheService(pipe) is { } owner)
+            {
+                await pipe.DisposeAsync().ConfigureAwait(false);
+                throw new ServiceConnectionException(Strings.FormatLocalServiceClient_NotTheService(address, owner));
+            }
+
+            return pipe;
         }
 
         var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);

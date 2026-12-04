@@ -287,6 +287,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0219](adr/0219-a-forensic-scan-notes-what-it-found-unsorted.md) | A forensic scan notes what it found unsorted: each record a metadata footer names is noted at the end of what is noted, and put in identifier order, each object once as first noted, as the walk begins |
 | [0220](adr/0220-the-catalogue-copies-what-a-forensic-scan-located-from-its-file.md) | The catalogue copies what a forensic scan located from its file: the scan numbers the locations in the locations table's order, and the catalogue attaches the scan's file and copies them a range at a time, in deferred transactions |
 | [0221](adr/0221-the-catalogue-copies-the-versions-a-forensic-walk-kept-from-its-scan.md) | The catalogue copies the versions a forensic walk kept from its scan: the scan numbers the versions' rows in the versions table's order, and the catalogue copies them from the scan's file a range at a time, as it copies the locations |
+| [0222](adr/0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md) | On Windows the local binding admits the service's account and the administrators: the pipe names those two and refuses a logon over the network, and a client takes for the service only a pipe a privileged account or itself owns |
 
 Template: [0000](adr/0000-template.md)
 

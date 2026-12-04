@@ -82,6 +82,9 @@
   <data name="LocalServiceClient_NoServiceListening" xml:space="preserve">
     <value>No service is listening on '{0}'.</value>
   </data>
+  <data name="LocalServiceClient_NotTheService" xml:space="preserve">
+    <value>The pipe '{0}' belongs to {1}, which is not this account, an administrator, the system or a service's own account, so it was not taken for the service.</value>
+  </data>
   <data name="LocalServiceClient_ServiceAnsweredRequestWhileOutstanding" xml:space="preserve">
     <value>The service answered request {0} while {1} was outstanding.</value>
   </data>
