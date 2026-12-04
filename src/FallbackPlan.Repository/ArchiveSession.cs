@@ -134,6 +134,13 @@ public sealed class ArchiveSession : IAsyncDisposable
     // Every record this session has written, in memory until its blob is
     // uploaded and in the spool after (ADR-0201).
     private readonly WrittenSet _written = new();
+
+    // One append at a time, whichever file asks (ADR-0229 §4). A record's
+    // ordinal is its nonce and comes from the blob's record count; the record
+    // buffer holds one record; the upload channel has a single writer; the
+    // sealing-share pool is made on first use. Held across a blob's open, a
+    // record's append and a blob's seal, and nothing longer.
+    private readonly SemaphoreSlim _appending = new(1, 1);
     private BlobWriter? _writer;
     private bool _resumeAttempted;
 
@@ -390,10 +397,11 @@ public sealed class ArchiveSession : IAsyncDisposable
                 SingleWriter = true,
             });
 
-        // The barrier runs on its own task and is the only thread that touches
-        // the blob writer, the counter allocator, the ordinal sequence and the
-        // whole-file hash while the file is staged. An unstaged file's own
-        // task touches them instead, and a session archives one file at a time.
+        // The barrier runs on its own task and is the only thread that feeds
+        // the whole-file hash and appends this file's segments, in order,
+        // while the file is staged; an unstaged file's own task does instead.
+        // The blob writer and what is behind it are shared with every file in
+        // flight, and each append takes them under _appending (ADR-0229 §4).
         Interlocked.Increment(ref _filesStaged);
         var barrier = Task.Run(
             () => DrainPreparedAsync(prepared.Reader, references, contentIds, wholeFile, cancellationToken),
@@ -653,12 +661,13 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// digest — strictly in the order the reader produced the segments.
     /// </summary>
     /// <remarks>
-    /// Single-threaded by construction, which is what every invariant below it
-    /// rests on. <see cref="BlobWriter.AppendRecordAsync"/> takes its ordinal
+    /// Single-threaded within the file, which is what keeps its segments in
+    /// order. <see cref="BlobWriter.AppendRecordAsync"/> takes its ordinal
     /// from the record count and is not re-entrant; the ordinal is the AEAD
     /// nonce, so two callers racing to one ordinal is the failure specification
-    /// 05 §6.1 calls catastrophic. The blob counter allocator and the upload
-    /// channel's <c>SingleWriter</c> both depend on this too.
+    /// 05 §6.1 calls catastrophic. Across the files in flight, that and the
+    /// upload channel's <c>SingleWriter</c> rest on <see cref="_appending"/>,
+    /// which each record's append takes (ADR-0229 §4).
     /// </remarks>
     private async Task DrainPreparedAsync(
         ChannelReader<Task<PreparedSegment>> reader,
@@ -765,30 +774,9 @@ public sealed class ArchiveSession : IAsyncDisposable
                 ? segment.Plaintext.AsMemory(0, segment.Length)
                 : segment.Compressed.AsMemory(0, segment.PayloadLength);
 
-            if (_writer is not null && !_writer.CanAppend(payload.Length))
-            {
-                await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            _writer ??= OpenWriter();
-
-            await _writer.AppendRecordAsync(
-                ObjectType.SegmentRecord,
-                segment.ObjectId,
-                segment.Profile,
-                (ulong)segment.Length,
-                payload,
-                cancellationToken).ConfigureAwait(false);
-
-            _written.MarkAppended(segment.ObjectId);
-            BackedUp.RecordAppended(segment.ObjectId, segment.Length);
-            EngineDiagnostics.ArchiveSegments.Add(1, new KeyValuePair<string, object?>("reused", "false"));
-            EngineDiagnostics.ArchiveBytesStored.Add(payload.Length);
-
-            if (_writer.ShouldSeal)
-            {
-                await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await AppendToBlobAsync(
+                segment.ObjectId, segment.Profile, segment.Length, payload, segment.Length, cancellationToken)
+                .ConfigureAwait(false);
         }
         else
         {
@@ -1122,9 +1110,17 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// </remarks>
     public async ValueTask FlushAsync(CancellationToken cancellationToken)
     {
-        if (_writer is not null)
+        await _appending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
+            if (_writer is not null)
+            {
+                await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _appending.Release();
         }
 
         await DrainUploadsAsync().ConfigureAwait(false);
@@ -1315,31 +1311,8 @@ public sealed class ArchiveSession : IAsyncDisposable
             ReturnCodec(codec);
             codec = null;
 
-            if (_writer is not null && !_writer.CanAppend(payload.Length))
-            {
-                await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            _writer ??= OpenWriter();
-
-            await _writer.AppendRecordAsync(
-                ObjectType.SegmentRecord,
-                objectId,
-                profile,
-                (ulong)plaintext.Length,
-                payload,
-                cancellationToken).ConfigureAwait(false);
-
-            _written.MarkAppended(objectId);
-            BackedUp.RecordAppended(objectId, plannedLength);
-            EngineDiagnostics.ArchiveSegments.Add(1, new KeyValuePair<string, object?>("reused", "false"));
-            EngineDiagnostics.ArchiveBytesStored.Add(payload.Length);
-
-            if (_writer.ShouldSeal)
-            {
-                await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
-            }
-
+            await AppendToBlobAsync(objectId, profile, plaintext.Length, payload, plannedLength, cancellationToken)
+                .ConfigureAwait(false);
             return objectId;
         }
         finally
@@ -1353,6 +1326,59 @@ public sealed class ArchiveSession : IAsyncDisposable
     }
 
     /// <summary>
+    /// Appends one segment's record to the open data blob, under
+    /// <see cref="_appending"/>: the blob that cannot take it is sealed first,
+    /// one is opened if none is, and the blob is sealed once it is full.
+    /// </summary>
+    /// <param name="objectId">The segment's object.</param>
+    /// <param name="profile">How <paramref name="payload"/> is compressed.</param>
+    /// <param name="plaintextLength">The segment's length.</param>
+    /// <param name="payload">What the record carries.</param>
+    /// <param name="countedLength">What progress counts the record as.</param>
+    /// <param name="cancellationToken">Cancels the wait, the append and a seal.</param>
+    private async ValueTask AppendToBlobAsync(
+        ObjectId objectId,
+        CompressionProfile profile,
+        int plaintextLength,
+        ReadOnlyMemory<byte> payload,
+        long countedLength,
+        CancellationToken cancellationToken)
+    {
+        await _appending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_writer is not null && !_writer.CanAppend(payload.Length))
+            {
+                await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            _writer ??= OpenWriter();
+
+            await _writer.AppendRecordAsync(
+                ObjectType.SegmentRecord,
+                objectId,
+                profile,
+                (ulong)plaintextLength,
+                payload,
+                cancellationToken).ConfigureAwait(false);
+
+            _written.MarkAppended(objectId);
+            BackedUp.RecordAppended(objectId, countedLength);
+            EngineDiagnostics.ArchiveSegments.Add(1, new KeyValuePair<string, object?>("reused", "false"));
+            EngineDiagnostics.ArchiveBytesStored.Add(payload.Length);
+
+            if (_writer.ShouldSeal)
+            {
+                await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _appending.Release();
+        }
+    }
+
+    /// <summary>
     /// Opens the blob to append to: the spool an interrupted run left behind
     /// if it can be resumed, otherwise a new blob.
     /// </summary>
@@ -1361,8 +1387,9 @@ public sealed class ArchiveSession : IAsyncDisposable
         var writer = OpenAnyWriter();
 
         // One buffer for every record of the session: its writers are
-        // appended to one at a time, and a record a segment long is a large
-        // object the collector takes back only in a full collection.
+        // appended to one at a time, under _appending, and a record a segment
+        // long is a large object the collector takes back only in a full
+        // collection.
         writer.RecordBuffer = _recordBuffer;
         return writer;
     }
@@ -1592,6 +1619,7 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         _objectIdDeriver.Dispose();
         _storeKeyDeriver.Dispose();
+        _appending.Dispose();
 
         // Each holds a native compressor context, so they are disposed rather
         // than dropped. The bag is only reachable here once every prepared

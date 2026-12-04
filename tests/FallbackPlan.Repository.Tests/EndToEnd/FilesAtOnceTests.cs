@@ -50,6 +50,7 @@ public sealed class FilesAtOnceTests : ArchiveTestHarness
             })));
             await session.FlushAsync(CancellationToken.None);
 
+            Assert.IsGreaterThan(1, session.Blobs.Count, "the files fill several blobs, so seals meet appends");
             Assert.AreEqual(
                 archived.Sum(result => result.SegmentReferences.Count),
                 session.Blobs.Sum(blob => blob.RecordCount),

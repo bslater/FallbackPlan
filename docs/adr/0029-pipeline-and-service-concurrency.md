@@ -121,6 +121,13 @@ compress ─┘
 > its segment runs the same stages in the same order on the task archiving the
 > file, which is then the only thread touching the writer. The stages and their
 > order are the diagram's; only the tasks between them are gone.
+>
+> **Related 2026-12 ([ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §4).**
+> "Single-threaded per blob writer" now holds across files as well as within
+> one. Each writer takes one append at a time under a lock, whichever file
+> asks, held across a blob's open, a record's append and a blob's seal. The
+> barrier still orders one file's segments; the lock orders the files'
+> appends against each other.
 
 Encryption sits **below** the barrier, not above it, because it consumes the
 ordinal it is nonced with. A design that encrypted concurrently would have to
@@ -878,3 +885,4 @@ cost is no longer a question worth asking.
 | 2026-12 | Accepted (related) | [ADR-0226](0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md): the key agreement that seals a format-3 data record's key is made ahead, off the ordering barrier, which keeps the key derivation and the AEAD; §1's order is unchanged |
 | 2026-12 | Accepted (amended) | Amendment 12: a file of at most one segment is not staged; its segment is prepared and appended on the task archiving it, through the same stages in the same order, and a file of two segments or more is staged as before; held by `Repository.Tests/EndToEnd/OneSegmentFileTests` |
 | 2026-12 | Accepted (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) revisits the rejected alternative of per-file parallelism for small files only. At most the concurrency setting of them are in flight, recorded in walk order, with one appender per blob writer under a lock. Specified only |
+| 2026-12 | Accepted (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §4 is built: each blob writer takes one append at a time under a lock, across files as within one; held by `Repository.Tests/EndToEnd/FilesAtOnceTests` |
