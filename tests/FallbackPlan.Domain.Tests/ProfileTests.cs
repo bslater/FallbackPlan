@@ -31,6 +31,10 @@ public sealed class ProfileTests
         Assert.AreSame(CompressionProfile.None, none);
         Assert.IsTrue(CompressionProfile.TryFromValue(0x0001, out var zstd));
         Assert.AreSame(CompressionProfile.ZstdV1, zstd);
+        Assert.IsTrue(CompressionProfile.TryFromValue(0x0002, out var padme));
+        Assert.AreSame(CompressionProfile.ZstdPadmeV1, padme);
+        Assert.AreEqual("zstd-padme-v1", padme!.Name);
+        Assert.IsFalse(CompressionProfile.TryFromValue(0x0003, out _));
     }
 
     [TestMethod]

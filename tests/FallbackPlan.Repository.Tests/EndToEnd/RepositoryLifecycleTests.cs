@@ -81,6 +81,35 @@ public sealed class RepositoryLifecycleTests : IDisposable
             Assert.IsTrue(
                 reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureUnstatedRecordLengths),
                 "a format-9 descriptor must list unstated-record-lengths (01 §3.2)");
+            Assert.IsFalse(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeaturePaddedRecords),
+                "a format-9 descriptor must not list padded-records (01 §3.2)");
+        }
+    }
+
+    [TestMethod]
+    public async Task Repository_CreatedAsFormat10_DeclaresPaddedRecords()
+    {
+        // Format 10 is read and written before it is the default (ADR-0224
+        // §6), and its descriptor lists padded-records beside format 9's.
+        var store = CreateStore();
+        using var passphrase = Passphrase.Create("correct horse battery staple");
+        var (repository, createdAuthority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
+            store, passphrase, Settings with { FormatVersion = FormatVersions.PaddedRecords },
+            createdAtUnixMilliseconds: 1, CancellationToken.None);
+        repository.Dispose();
+        createdAuthority.Dispose();
+
+        var (reopened, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, CancellationToken.None);
+        using (reopened)
+        using (authority)
+        {
+            Assert.AreEqual(FormatVersions.PaddedRecords, reopened.Descriptor.FormatVersion);
+            Assert.IsTrue(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureUnstatedRecordLengths));
+            Assert.IsTrue(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeaturePaddedRecords),
+                "a format-10 descriptor must list padded-records (01 §3.2)");
         }
     }
 

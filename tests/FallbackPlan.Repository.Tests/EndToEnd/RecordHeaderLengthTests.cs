@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Profiles;
+using FallbackPlan.Repository.Format.Compression;
 using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.TestSupport;
@@ -23,6 +24,11 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// compresses shows only its compressed size. One that does not compress is
 /// stored as it is, so its stored length is still its size: format 9 closes
 /// the header's channel and leaves that one to padding (Q10).
+/// </para>
+/// <para>
+/// From format 10 every record a writer frames is padded to a Padmé length
+/// (ADR-0224), so a file of one segment shows a store a length it shares with
+/// every file near its size, whether it compressed or not.
 /// </para>
 /// </summary>
 /// <remarks>
@@ -81,6 +87,33 @@ public sealed class RecordHeaderLengthTests : ArchiveTestHarness
         Assert.IsFalse(header.StatesLogicalLength);
         Assert.AreEqual(CompressionProfile.None, header.CompressionProfile);
         Assert.AreEqual((uint)FileSize, header.StoredLength, "the size, read from the stored length");
+    }
+
+    [TestMethod]
+    public async Task AtFormatTen_AFileOfOneSegment_ThatDoesNotCompress_ShowsOnlyItsPaddedLength()
+    {
+        var header = await HeaderOfOnlyRecordAsync(
+            RandomNumberGenerator.GetBytes(FileSize), FormatVersions.PaddedRecords);
+
+        Assert.IsFalse(header.StatesLogicalLength);
+        Assert.AreEqual(CompressionProfile.ZstdPadmeV1, header.CompressionProfile);
+        Assert.AreNotEqual((uint)FileSize, header.StoredLength, "the size is no longer its stored length");
+        Assert.AreEqual(header.StoredLength, (uint)RecordPadding.Padme(header.StoredLength), "a Padmé length");
+
+        var near = await HeaderOfOnlyRecordAsync(
+            RandomNumberGenerator.GetBytes(FileSize + 200), FormatVersions.PaddedRecords);
+        Assert.AreEqual(header.StoredLength, near.StoredLength, "and a file of a nearby size shows the same one");
+    }
+
+    [TestMethod]
+    public async Task AtFormatTen_AFileOfOneSegment_ThatCompresses_ShowsOnlyItsPaddedCompressedLength()
+    {
+        var header = await HeaderOfOnlyRecordAsync(new byte[FileSize], FormatVersions.PaddedRecords);
+
+        Assert.IsFalse(header.StatesLogicalLength);
+        Assert.AreEqual(CompressionProfile.ZstdPadmeV1, header.CompressionProfile);
+        Assert.IsLessThan((uint)FileSize, header.StoredLength, "it compressed");
+        Assert.AreEqual(header.StoredLength, (uint)RecordPadding.Padme(header.StoredLength), "a Padmé length");
     }
 
     private async Task<RecordHeader> HeaderOfOnlyRecordAsync(

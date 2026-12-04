@@ -169,6 +169,29 @@ public sealed class RecordHeaderTests
     }
 
     [TestMethod]
+    public void APaddedRecordsHeader_ParsesInAFormatNineContainer_AndIsRefusedInOneThatStatesLengths()
+    {
+        // zstd-padme-v1 (ADR-0224): a padded record's length is stated only
+        // inside its ciphertext, which a format-9 container's rule allows and
+        // an earlier one's does not (04 §2.1).
+        var padded = new RecordHeader(
+            ObjectType.SegmentRecord, CompressionProfile.ZstdPadmeV1, EncryptionProfile.Aes256GcmV1,
+            ordinal: 3, logicalLength: 3_000, storedLength: 3_072, SomeId);
+
+        var unstated = new byte[RecordHeader.Length];
+        padded.WithoutLogicalLength().WriteTo(unstated);
+        var parsed = RecordHeader.Parse(unstated, FormatVersions.UnstatedRecordLengths);
+        Assert.AreEqual(CompressionProfile.ZstdPadmeV1, parsed.CompressionProfile);
+        Assert.AreEqual(3_072u, parsed.StoredLength);
+
+        var stated = new byte[RecordHeader.Length];
+        padded.WriteTo(stated);
+        var exception = Assert.ThrowsExactly<RecordFormatException>(
+            () => RecordHeader.Parse(stated, FormatVersions.RelocatableRecords));
+        Assert.Contains("zstd-padme-v1", exception.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void FormatNineHeader_StatingALength_IsADamageFinding()
     {
         // A conforming format-9 writer states none, so one that does was not
