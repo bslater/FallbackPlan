@@ -183,6 +183,34 @@ features, and the runs file: its manifest lists two runs, the first full,
 the second ending at its length, and it restores byte for byte through them.
 Regeneration is no more byte-identical than format 3's.
 
+## fixture-repository-v9
+
+The same objects, written at **format 9**
+([ADR-0223](../../../../docs/adr/0223-format-9-a-records-header-states-no-plaintext-length.md))
+under the passphrase `fallbackplan-fixture-v9-passphrase`. Format 9 stops a
+record's header stating its plaintext length, so every blob is stamped **9**
+and every record header holds zero in `logical_length`; the tree, its runs
+file, the failure, the manifests and the index are format 8's. The
+descriptor declares format 9 and lists `unstated-record-lengths` beside the
+six features before it as **required**.
+
+Unlike every fixture before it, its metadata records are compressed where
+the storage threshold says it saves, as the product's are (10 §6), and its
+policy manifest says `zstd-v1` at 50 permille. That is what gives a format-9
+reader something to do: a compressed record's plaintext length is stated
+only by the footer's record table and by its own frame, and the fixture's
+first run, about 1.8 MB of holes, compresses to a few kilobytes, which is
+why this fixture is a fifth the size of format 8's. `fixture.bin`'s segments
+are SHA-256 output, do not compress, and are stored as they are, so their
+stored length is their size — the channel format 9 leaves to padding.
+
+`FixtureRepositoryV9Tests` holds the read contract on these bytes: what
+`FixtureRepositoryV8Tests` holds, the descriptor naming format 9 and its
+seven features, every blob stamped 9, no header stating a length, at least
+one compressed record, and every record read by its span alone — no footer —
+with its length taken from what it holds and equal to the footer's.
+Regeneration is no more byte-identical than format 3's.
+
 A format-1 fixture (`fixture-repository-v1`, with a key object and a
 byte-identical regeneration) and its committed recovery kit lived here while
 format v1 did. Both were withdrawn with the format, before any freeze; the

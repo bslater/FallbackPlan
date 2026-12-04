@@ -524,8 +524,10 @@ public static class CliApplication
             var formatVersionOption = new Option<int>("--format-version")
             {
                 Description = "The on-disk format to create, fixed for the repository's life. "
-                    + $"{FormatLimits.FormatVersion} is the default, the format a file too large for one manifest "
-                    + $"needs, its references in reference runs (ADR-0202); {FormatVersions.StandInFailures}'s capture "
+                    + $"{FormatLimits.FormatVersion} is the default, whose records' headers state no plaintext "
+                    + $"length (ADR-0223); {FormatVersions.ReferenceRuns} states it, and is the first format a file "
+                    + "too large for one manifest can be backed up in, its references in reference runs (ADR-0202); "
+                    + $"{FormatVersions.StandInFailures}'s capture "
                     + "failures may say what stands in their place (ADR-0197); "
                     + $"{FormatVersions.FileFlagsAndLinkForms} keeps a file's flags and a link's "
                     + $"form without them (ADR-0184); {FormatVersions.RelocatableRecords} writes relocatable records "

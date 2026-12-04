@@ -187,12 +187,13 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_CreatesFormatEight_UntilFormatNineIsTheDefault()
+    public void ThisBuild_CreatesFormatNine_TheLatestItReads()
     {
-        // Format 9 is read and written here and made nowhere: the step that
-        // makes it the format a repository is created at, and a set upgraded
-        // to, is its own (ADR-0223 §7).
-        Assert.AreEqual(FormatVersions.ReferenceRuns, FormatLimits.FormatVersion);
+        // A product that can read a format creates at it, or the format
+        // reaches nobody; format 9 reached its default in its second step
+        // (ADR-0223 §7).
+        Assert.AreEqual(FormatVersions.UnstatedRecordLengths, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
     }
 
     [TestMethod]

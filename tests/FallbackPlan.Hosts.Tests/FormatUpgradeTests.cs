@@ -282,7 +282,8 @@ public sealed class FormatUpgradeTests : IDisposable
 
         var after = await DataBlobVersionsAsync(replica);
         Assert.IsNotEmpty(
-            after.Where(version => version == FormatVersions.RelocatableRecords).ToList(),
+            after.Where(version => version == FormatVersions.ContainerVersion(FormatLimits.FormatVersion, dataClass: true))
+                .ToList(),
             "the next backup still sealed the older format, so the upgrade reached nothing");
     }
 

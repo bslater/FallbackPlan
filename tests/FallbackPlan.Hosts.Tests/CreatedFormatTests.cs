@@ -16,9 +16,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// opt-in was the CLI's <c>--format-version</c>, and the service created at
 /// format 2, so no installation published a Merkle commitment and no peer
 /// could be challenged by chunk. A product that can read a format creates at
-/// it, as a rule. Format 9 is the one exception, taken deliberately: this
-/// build reads and writes it and creates format 8 until format 9's fixture is
-/// committed (ADR-0223 §7).
+/// it, and that is format 9 now, whose records' headers state no plaintext
+/// length ([ADR-0223](../../docs/adr/0223-format-9-a-records-header-states-no-plaintext-length.md)).
 /// </summary>
 /// <remarks>
 /// These assert the <b>literal</b> version rather than
@@ -44,8 +43,8 @@ public sealed class CreatedFormatTests : IDisposable
             new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
 
         Assert.AreEqual(
-            FormatVersions.ReferenceRuns, descriptor.FormatVersion,
-            "a set created today is a format-8 repository, or a file too large for one manifest has nowhere to be backed up");
+            FormatVersions.UnstatedRecordLengths, descriptor.FormatVersion,
+            "a set created today is a format-9 repository, or every file of one segment shows a store its size");
         Assert.Contains(
             RepositoryDescriptorCodec.FeatureRelocatableRecords,
             descriptor.RequiredFeatures,
@@ -70,17 +69,19 @@ public sealed class CreatedFormatTests : IDisposable
             RepositoryDescriptorCodec.FeatureReferenceRuns,
             descriptor.RequiredFeatures,
             "and this one makes a reader that cannot follow a large file's reference runs refuse by name (ADR-0202)");
+        Assert.Contains(
+            RepositoryDescriptorCodec.FeatureUnstatedRecordLengths,
+            descriptor.RequiredFeatures,
+            "and this one makes a reader that would take a header stating no length for damage refuse by name (ADR-0223)");
     }
 
     [TestMethod]
-    public void TheCreationDefault_IsOneBelowTheLatestThisBuildCanRead_UntilFormatNinesFixtureIsCommitted()
-    {
+    public void TheCreationDefault_IsTheLatestThisBuildCanRead() =>
         // The two constants say different things: one what a reader accepts,
-        // the other what a writer creates. They diverged here by decision
-        // (ADR-0223 §7), and agree again once format 9 is the default.
-        Assert.AreEqual((ushort)8, FormatLimits.FormatVersion);
-        Assert.AreEqual((ushort)9, FormatLimits.LatestFormatVersion);
-    }
+        // the other what a writer creates. They agree again since format 9
+        // became the default (ADR-0223 §7), and the day they diverge again is
+        // a decision somebody must take deliberately rather than inherit.
+        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
 
     public void Dispose()
     {

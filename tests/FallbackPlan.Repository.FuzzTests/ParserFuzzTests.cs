@@ -25,6 +25,7 @@ public sealed class ParserFuzzTests
     [
         ("canonical-cbor", bytes => CanonicalCbor.Validate(bytes)),
         ("record-header", bytes => RecordHeader.Parse(bytes)),
+        ("record-header-v9", bytes => RecordHeader.Parse(bytes, Domain.FormatVersions.UnstatedRecordLengths)),
         ("blob-envelope", bytes => BlobEnvelope.Parse(bytes)),
         ("footer-locator", bytes => FooterLocator.Parse(
             bytes.Length >= FooterLocator.Length ? bytes.AsSpan(0, FooterLocator.Length) : bytes,

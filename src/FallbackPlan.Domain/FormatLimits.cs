@@ -10,28 +10,25 @@ public static class FormatLimits
 {
     /// <summary>
     /// The repository format version a new repository is created with unless
-    /// told otherwise: format 8, whose records are format 3's, whose index is
-    /// format 5's, whose manifests are format 6's, whose capture failures are
-    /// format 7's, and whose large files' references may be written in
-    /// reference runs
-    /// ([ADR-0202](../../docs/adr/0202-format-8-a-large-files-references-are-written-in-runs.md)).
-    /// The descriptor carries it.
+    /// told otherwise, and the one the service's upgrade verb moves a set to:
+    /// format 9, whose records' headers state no plaintext length
+    /// ([ADR-0223](../../docs/adr/0223-format-9-a-records-header-states-no-plaintext-length.md)),
+    /// whose large files' references may be written in reference runs (format
+    /// 8), whose capture failures are format 7's, whose manifests are format
+    /// 6's and whose index is format 5's. The descriptor carries it.
     /// </summary>
     /// <remarks>
-    /// It equals <see cref="LatestFormatVersion"/> as a rule rather than a
-    /// coincidence: a product that can read a format creates at it, or the
-    /// format reaches nobody. The two constants stay separate because they
-    /// answer different questions — what a reader accepts, and what a writer
-    /// makes — and a build that ever needs them to differ is taking a
-    /// decision, not inheriting one. This build is one: it reads and writes
-    /// format 9 and still creates format 8, because format 9 lands in two
-    /// steps, its wire and then its default (ADR-0223 §7). Until the second,
-    /// nothing in this build makes a format-9 repository: it creates at 8,
-    /// and the service's upgrade verb moves a set to 8.
-    /// An existing repository is not migrated by this: its version is fixed
-    /// at creation and moves only under a signed upgrade record.
+    /// It equals <see cref="LatestFormatVersion"/>, and that is the rule
+    /// rather than a coincidence: a product that can read a format creates at
+    /// it, or the format reaches nobody. The two constants stay separate
+    /// because they answer different questions — what a reader accepts, and
+    /// what a writer makes — and a build that ever needs them to differ is
+    /// taking a decision, not inheriting one, as the build that brought format
+    /// 9's wire before its default did (ADR-0223 §7). An existing repository
+    /// is not migrated by this: its version is fixed at creation and moves
+    /// only under a signed upgrade record.
     /// </remarks>
-    public const ushort FormatVersion = FormatVersions.ReferenceRuns;
+    public const ushort FormatVersion = FormatVersions.UnstatedRecordLengths;
 
     /// <summary>
     /// The newest repository format this implementation reads: format 9.
