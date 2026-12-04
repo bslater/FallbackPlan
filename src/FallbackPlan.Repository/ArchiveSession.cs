@@ -53,6 +53,7 @@ public sealed class ArchiveSession : IAsyncDisposable
     // per record, so a session that writes no data makes none, and kept for
     // every blob after, since the recipient never changes in a session.
     private SealingSharePool? _sealingShares;
+    private int _filesStaged;
 
     // Enough ready that a run of small records finds one waiting while the
     // producer catches up; a share held is under a hundred bytes.
@@ -201,6 +202,9 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// <summary>How much of the run's counted plan this session has backed up (ADR-0088).</summary>
     internal BackedUpTally BackedUp { get; } = new();
 
+    /// <summary>How many files this session archived through the staged pipeline (ADR-0029 §1).</summary>
+    internal int FilesStaged => Volatile.Read(ref _filesStaged);
+
     /// <summary>Every blob sealed and uploaded by this session so far.</summary>
     /// <remarks>
     /// A snapshot, not a view. Upload workers append to the underlying list
@@ -328,6 +332,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         // The barrier runs on its own task and is the only thread that touches
         // the blob writer, the counter allocator, the ordinal sequence and the
         // whole-file hash.
+        Interlocked.Increment(ref _filesStaged);
         var barrier = Task.Run(
             () => DrainPreparedAsync(prepared.Reader, references, contentIds, wholeFile, cancellationToken),
             CancellationToken.None);
