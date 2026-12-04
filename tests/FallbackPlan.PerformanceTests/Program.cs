@@ -73,6 +73,15 @@ if (args.Length > 0 && string.Equals(args[0], "rebuild-rate", StringComparison.O
     return await RebuildRateBenchmark.RunAsync(files, snapshots, changedPercent, cacheBytes);
 }
 
+if (args.Length > 0 && string.Equals(args[0], "restore-rate", StringComparison.OrdinalIgnoreCase))
+{
+    // A whole snapshot of many small files restored, timed: what a format's
+    // per-record work costs a restore. One end-to-end pass, as rebuild-rate is.
+    var files = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 8_000;
+    var format = args.Length > 2 ? ushort.Parse(args[2], CultureInfo.InvariantCulture) : FallbackPlan.Domain.FormatLimits.FormatVersion;
+    return await RestoreRateBenchmark.RunAsync(files, format);
+}
+
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))
 {
     // Q4's encoding-size half: what canonical CBOR costs against the two
