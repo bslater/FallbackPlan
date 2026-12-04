@@ -1816,8 +1816,14 @@ public static class AgentHost
             return 1;
         }
 
-        var executablePath = Environment.ProcessPath;
-        if (executablePath is null)
+        // The agent itself, never merely the host that loaded it: run as
+        // `dotnet FallbackPlan.Agent.dll install`, the process is the dotnet
+        // host, whose own `run` the definition would otherwise start
+        // (ADR-0033 Amendment 6).
+        var launch = ServiceUnit.AgentCommand(
+            AppContext.BaseDirectory, typeof(AgentHost).Assembly.GetName().Name!, Environment.ProcessPath,
+            OperatingSystem.IsWindows(), File.Exists);
+        if (launch is null)
         {
             error.WriteLine("error: could not determine this executable's path to write into the service definition.");
             return 1;
@@ -1834,7 +1840,7 @@ public static class AgentHost
         var statePath = forThisPlatform ? Path.GetFullPath(stateDirectory) : stateDirectory;
 
         var options = new ServiceUnitOptions(
-            executablePath,
+            launch.Executable,
             archivesPath,
             statePath,
             account,
@@ -1844,7 +1850,8 @@ public static class AgentHost
             remotePort,
             // Only this machine's runtime is known here, and only a definition
             // applied here runs on it (ADR-0033 Amendment 5).
-            forThisPlatform ? ServiceUnit.SharedRuntimeRoot() : null);
+            forThisPlatform ? ServiceUnit.SharedRuntimeRoot() : null,
+            launch.Assembly);
 
         var (artifact, apply) = resolved switch
         {
@@ -1875,7 +1882,8 @@ public static class AgentHost
             : "# First, run `setup` once as the SAME account the service runs as, so the write credential it "
                 + "stores is readable at boot with nobody present (ADR-0042 §5, ADR-0044):");
         error.WriteLine(
-            $"#   \"{executablePath}\" setup --archives \"{options.ArchivesRoot}\" "
+            $"#   {string.Join(' ', new[] { launch.Executable, launch.Assembly }.OfType<string>().Select(word => $"\"{word}\""))} "
+            + $"setup --archives \"{options.ArchivesRoot}\" "
             + $"--state \"{options.StateDirectory}\" --passphrase-env <VAR> --acknowledge-loss "
             + "--user <name> --password-env <VAR>");
         return 0;
