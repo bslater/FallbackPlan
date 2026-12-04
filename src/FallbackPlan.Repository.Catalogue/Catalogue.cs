@@ -2640,8 +2640,8 @@ public sealed class Catalogue : IDisposable
     public bool HasLocationBy(ObjectId objectId, WriterId writerId)
     {
         var started = Stopwatch.GetTimestamp();
-        using var command = CreateCommand();
-        command.CommandText = """
+        var command = Held(
+            """
             SELECT EXISTS (
                 SELECT 1 FROM object_locations l
                 JOIN location_blobs n ON n.blob_ref = l.blob_ref
@@ -2650,9 +2650,12 @@ public sealed class Catalogue : IDisposable
                   AND l.writer_ref = (SELECT writer_ref FROM location_writers WHERE writer_id = $writer)
                   AND COALESCE(b.state, 1) <> 3
             );
-            """;
-        command.Parameters.AddWithValue("$object", objectId.ToArray());
-        command.Parameters.AddWithValue("$writer", writerId.ToArray());
+            """,
+            _batch,
+            "$object",
+            "$writer");
+        command.Parameters["$object"].Value = objectId.ToArray();
+        command.Parameters["$writer"].Value = writerId.ToArray();
         var exists = (long)command.ExecuteScalar()! > 0;
         EngineDiagnostics.CatalogueLookupDuration.Record(Stopwatch.GetElapsedTime(started).TotalMicroseconds);
         return exists;
@@ -2667,23 +2670,26 @@ public sealed class Catalogue : IDisposable
     /// <remarks>
     /// The winner is chosen by the 07 §3 precedence order, the same order
     /// <see cref="ResolveLocation"/> uses, so the writer reported here is the
-    /// writer of the entry a read would resolve to. One query rather than
-    /// <see cref="ResolveLocation"/>'s two, and no damage finding: this runs
-    /// once per segment on the NFR-PERF-010 path.
+    /// writer of the entry a read would resolve to. No damage finding, and
+    /// the query is held for the catalogue's life: a publish asks this for
+    /// every segment and manifest it writes, on the NFR-PERF-010 path
+    /// (ADR-0211 Amendment 1).
     /// </remarks>
     public ReuseCandidate? FindReuseCandidate(ObjectId objectId)
     {
         var started = Stopwatch.GetTimestamp();
-        using var command = CreateCommand();
-        command.CommandText = """
+        var command = Held(
+            """
             SELECT l.generation, (SELECT writer_id FROM location_writers WHERE writer_ref = l.writer_ref), l.sequence,
                    EXISTS (SELECT 1 FROM verified_objects v WHERE v.object_id = l.object_id)
             FROM object_locations l
             JOIN location_blobs n ON n.blob_ref = l.blob_ref
             LEFT JOIN blobs b ON b.blob_id = n.blob_id
             WHERE l.object_id = $object AND COALESCE(b.state, 1) <> 3;
-            """;
-        command.Parameters.AddWithValue("$object", objectId.ToArray());
+            """,
+            _batch,
+            "$object");
+        command.Parameters["$object"].Value = objectId.ToArray();
 
         // Ranked here, by the 07 §3 order: an ORDER BY on the writer's id,
         // which a location holds by number, sorts on every lookup.
@@ -2714,9 +2720,8 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public void RecordVerified(ObjectId objectId)
     {
-        using var command = CreateCommand();
-        command.CommandText = "INSERT OR IGNORE INTO verified_objects (object_id) VALUES ($object);";
-        command.Parameters.AddWithValue("$object", objectId.ToArray());
+        var command = Held("INSERT OR IGNORE INTO verified_objects (object_id) VALUES ($object);", _batch, "$object");
+        command.Parameters["$object"].Value = objectId.ToArray();
         command.ExecuteNonQuery();
     }
 
