@@ -135,12 +135,24 @@ public static class RepositoryDescriptorCodec
     /// </summary>
     public const ushort FeatureUnstatedRecordLengths = 0x0009;
 
+    /// <summary>
+    /// <c>padded-records</c>: a writer stores every record it frames under
+    /// compression profile <c>zstd-padme-v1</c>, padded to a Padmé length
+    /// (10 §4.2)
+    /// ([ADR-0224](../../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md)):
+    /// a format-10 repository names it in <c>required_features</c>, beside
+    /// <c>unstated-record-lengths</c>, and no earlier format may. A reader
+    /// that predates format 10 refuses the repository by that name rather
+    /// than meeting a compression profile it does not know in every record.
+    /// </summary>
+    public const ushort FeaturePaddedRecords = 0x000A;
+
     /// <summary>The feature identifiers this implementation understands.</summary>
     private static readonly HashSet<ushort> Implemented =
     [
         FeatureSealedDataPlane, FeatureReclaimAuthority, FeatureRelocatableRecords, FeatureIndexGenerations,
         FeatureDeltaCheckpoints, FeatureFileFlagsAndLinkForms, FeatureStandInFailures, FeatureReferenceRuns,
-        FeatureUnstatedRecordLengths,
+        FeatureUnstatedRecordLengths, FeaturePaddedRecords,
     ];
 
     /// <summary>Serialises a descriptor to its store bytes.</summary>
@@ -434,8 +446,9 @@ public static class RepositoryDescriptorCodec
     /// format 4 and later list index-generations, format 5 and later list
     /// delta-checkpoints, format 6 and later list file-flags-and-link-forms,
     /// format 7 and later list stand-in-failures, format 8 and later list
-    /// reference-runs, format 9 and later list unstated-record-lengths, and
-    /// an earlier format lists none of the seven.
+    /// reference-runs, format 9 and later list unstated-record-lengths,
+    /// format 10 and later list padded-records, and an earlier format lists
+    /// none of the eight.
     /// </summary>
     private static string? FeatureVersionDisagreement(ushort formatVersion, IReadOnlyList<ushort> required) =>
         FeatureDisagreement(
@@ -458,7 +471,10 @@ public static class RepositoryDescriptorCodec
             FormatVersions.HasReferenceRuns(formatVersion))
         ?? FeatureDisagreement(
             formatVersion, required, FeatureUnstatedRecordLengths, "unstated-record-lengths",
-            FormatVersions.HasUnstatedRecordLengths(formatVersion));
+            FormatVersions.HasUnstatedRecordLengths(formatVersion))
+        ?? FeatureDisagreement(
+            formatVersion, required, FeaturePaddedRecords, "padded-records",
+            FormatVersions.HasPaddedRecords(formatVersion));
 
     private static string? FeatureDisagreement(
         ushort formatVersion, IReadOnlyList<ushort> required, ushort feature, string name, bool implied)

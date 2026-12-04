@@ -171,7 +171,36 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_ReadsFormatsTwoToNine_AndNothingAfter()
+    public void FormatTen_PadsRecords_AndNoEarlierFormatDoes()
+    {
+        Assert.AreEqual((ushort)10, FormatVersions.PaddedRecords);
+        Assert.IsTrue(FormatVersions.HasPaddedRecords(FormatVersions.PaddedRecords));
+        Assert.IsFalse(FormatVersions.HasPaddedRecords(FormatVersions.UnstatedRecordLengths));
+        Assert.IsFalse(FormatVersions.HasPaddedRecords(FormatVersions.RelocatableRecords));
+        Assert.IsFalse(FormatVersions.HasPaddedRecords(FormatVersions.Symmetric));
+    }
+
+    [TestMethod]
+    public void FormatTen_KeepsFormatNinesContainers_AndEverythingElseItWrote()
+    {
+        // Format 10 changes what a writer puts in a record, not how a reader
+        // frames one: a padded record says so by its compression profile, so
+        // its container is format 9's and a read before the envelope frames
+        // it as it frames any other (ADR-0224).
+        Assert.IsTrue(FormatVersions.HasUnstatedRecordLengths(FormatVersions.PaddedRecords));
+        Assert.IsTrue(FormatVersions.HasReferenceRuns(FormatVersions.PaddedRecords));
+        Assert.IsTrue(FormatVersions.HasRelocatableRecords(FormatVersions.PaddedRecords));
+        Assert.IsTrue(FormatVersions.SealsContentPerRecord(FormatVersions.PaddedRecords, dataClass: true));
+        Assert.AreEqual(
+            FormatVersions.UnstatedRecordLengths,
+            FormatVersions.ContainerVersion(FormatVersions.PaddedRecords, dataClass: true));
+        Assert.AreEqual(
+            FormatVersions.UnstatedRecordLengths,
+            FormatVersions.ContainerVersion(FormatVersions.PaddedRecords, dataClass: false));
+    }
+
+    [TestMethod]
+    public void ThisBuild_ReadsFormatsTwoToTen_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsReadable(1));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.SealedDataPlane));
@@ -182,22 +211,23 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.StandInFailures));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.ReferenceRuns));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.UnstatedRecordLengths));
-        Assert.IsFalse(FormatVersions.IsReadable(10));
-        Assert.AreEqual((ushort)9, FormatLimits.LatestFormatVersion);
+        Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.PaddedRecords));
+        Assert.IsFalse(FormatVersions.IsReadable(11));
+        Assert.AreEqual((ushort)10, FormatLimits.LatestFormatVersion);
     }
 
     [TestMethod]
-    public void ThisBuild_CreatesFormatNine_TheLatestItReads()
+    public void ThisBuild_CreatesFormatNine_WhileItReadsAndWritesTen()
     {
-        // A product that can read a format creates at it, or the format
-        // reaches nobody; format 9 reached its default in its second step
-        // (ADR-0223 §7).
+        // Format 10 lands in two steps, as format 9 did: this build reads and
+        // writes it and still creates at 9, so no repository is made at a
+        // format the build before cannot read (ADR-0224 §6).
         Assert.AreEqual(FormatVersions.UnstatedRecordLengths, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatVersions.PaddedRecords, FormatLimits.LatestFormatVersion);
     }
 
     [TestMethod]
-    public void ThisBuild_WritesFormatsTwoToNine_AndNothingAfter()
+    public void ThisBuild_WritesFormatsTwoToTen_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsWritable(FormatVersions.Symmetric));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.SealedDataPlane));
@@ -208,6 +238,7 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.StandInFailures));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.ReferenceRuns));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.UnstatedRecordLengths));
+        Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.PaddedRecords));
         Assert.IsTrue(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion));
         Assert.IsFalse(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion + 1));
     }
@@ -215,7 +246,7 @@ public sealed class FormatVersionsTests
     [TestMethod]
     public void ContainerVersion_OfAFormatThisBuildDoesNotKnow_IsRefused()
     {
-        // Answering 9 for a format-10 repository, as every version from 3 up
+        // Answering 9 for a format-11 repository, as every version from 3 up
         // once answered 3, would stamp a container this build cannot vouch
         // for into a repository whose rules it has never seen.
         const ushort unknown = FormatLimits.LatestFormatVersion + 1;

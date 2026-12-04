@@ -115,6 +115,8 @@ The options:
 
 Whether (b) is the default for a new repository is part of choosing it.
 
+**Decided (2026-12): (b), Padmé for every set in a repository** — on by default for a new repository, and taken up by an existing one when it is upgraded. It is a format version, 10, because it is the repository's and not a set's ([ADR-0224](adr/0224-format-10-a-records-stored-length-is-padded.md)). A format-10 writer stores every record it frames, data and metadata alike, under compression profile `zstd-padme-v1`: one zstd frame stating its size, framed raw where the content did not compress, after one skippable frame of zero padding, at the frame's Padmé length ([10 §4.2](../specifications/repository-format/10-compression.md#42-padded-records-zstd-padme-v1)). A full segment is left as it is. The wire is built, tests first. This build reads and writes format 10 and still creates format 9; making 10 the default, with its committed fixture, is the next step, and closes this question.
+
 ---
 
 ## Q11 — Physical hints in segment references

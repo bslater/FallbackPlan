@@ -592,6 +592,39 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, RecordHeader_LogicalLengthStated, arg0, arg1);
 
     /// <summary>
+    /// The record header names compression profile zstd-padme-v1 in a format-{0} container; a padded record states its length only inside its ciphertext, which only a container stamped 9 or later allows — a damage finding (specification 04 §2.1, 10 §4.2).
+    /// </summary>
+    private static string RecordHeader_PaddedProfileInStatedContainer => Get(nameof(RecordHeader_PaddedProfileInStatedContainer));
+
+    /// <summary>
+    /// The record header names compression profile zstd-padme-v1 in a format-{0} container; a padded record states its length only inside its ciphertext, which only a container stamped 9 or later allows — a damage finding (specification 04 §2.1, 10 §4.2).
+    /// </summary>
+    internal static string FormatRecordHeader_PaddedProfileInStatedContainer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecordHeader_PaddedProfileInStatedContainer, arg0);
+
+    /// <summary>
+    /// The destination holds {0} bytes and a raw frame of {1} content bytes needs {2} (specification 10 §4.2).
+    /// </summary>
+    private static string RecordPadding_DestinationTooShort => Get(nameof(RecordPadding_DestinationTooShort));
+
+    /// <summary>
+    /// The destination holds {0} bytes and a raw frame of {1} content bytes needs {2} (specification 10 §4.2).
+    /// </summary>
+    internal static string FormatRecordPadding_DestinationTooShort(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecordPadding_DestinationTooShort, arg0, arg1, arg2);
+
+    /// <summary>
+    /// A skippable frame of padding needs at least 8 bytes; {0} were given (specification 10 §4.2).
+    /// </summary>
+    private static string RecordPadding_PaddingTooShort => Get(nameof(RecordPadding_PaddingTooShort));
+
+    /// <summary>
+    /// A skippable frame of padding needs at least 8 bytes; {0} were given (specification 10 §4.2).
+    /// </summary>
+    internal static string FormatRecordPadding_PaddingTooShort(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecordPadding_PaddingTooShort, arg0);
+
+    /// <summary>
     /// logical_length is zero — a damage finding: zero-length files produce no records (specification 04 §2.1).
     /// </summary>
     internal static string RecordHeader_LogicalLengthZero => Get(nameof(RecordHeader_LogicalLengthZero));

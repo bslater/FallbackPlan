@@ -1287,7 +1287,8 @@ public sealed class ArchiveSession : IAsyncDisposable
                 _spoolDirectory,
                 pinned: _pinned,
                 logger: _logger,
-                formatVersion: containerVersion)
+                formatVersion: containerVersion,
+                padRecords: FormatVersions.HasPaddedRecords(_repositoryFormatVersion))
             : BlobWriter.CreateSealed(
                 _repositoryId,
                 _writerId,
@@ -1300,7 +1301,8 @@ public sealed class ArchiveSession : IAsyncDisposable
                 _spoolDirectory,
                 pinned: _pinned,
                 logger: _logger,
-                formatVersion: containerVersion);
+                formatVersion: containerVersion,
+                padRecords: FormatVersions.HasPaddedRecords(_repositoryFormatVersion));
     }
 
     /// <summary>
@@ -1326,7 +1328,8 @@ public sealed class ArchiveSession : IAsyncDisposable
             // so a resumed writer needs the public key to go on doing that;
             // a format-2 one carries its one key in the envelope and ignores
             // this (05 §2.2).
-            _sealingPublicKey ?? default(ReadOnlySpan<byte>));
+            _sealingPublicKey ?? default(ReadOnlySpan<byte>),
+            FormatVersions.HasPaddedRecords(_repositoryFormatVersion));
 
         if (result is not ResumeResult.Resumed resumed)
         {

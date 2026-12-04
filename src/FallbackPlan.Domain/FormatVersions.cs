@@ -78,6 +78,16 @@ public static class FormatVersions
     /// </summary>
     public const ushort UnstatedRecordLengths = 9;
 
+    /// <summary>
+    /// Format 10: a writer stores every record it frames in a blob under
+    /// <c>zstd-padme-v1</c>, its stored length padded to a Padmé length, so
+    /// that records of nearby lengths show a store one length (10 §4.2;
+    /// ADR-0224). Its containers are format 9's: a padded record says so by
+    /// its compression profile, and a reader frames it as any other.
+    /// Everything else is format 9's.
+    /// </summary>
+    public const ushort PaddedRecords = 10;
+
     /// <summary>Whether a descriptor's version is one this implementation reads.</summary>
     public static bool IsReadable(ushort formatVersion) =>
         formatVersion is >= SealedDataPlane and <= FormatLimits.LatestFormatVersion;
@@ -163,6 +173,14 @@ public static class FormatVersions
     /// still holds format-3 containers, whose headers state theirs.
     /// </summary>
     public static bool HasUnstatedRecordLengths(ushort containerVersion) => containerVersion >= UnstatedRecordLengths;
+
+    /// <summary>
+    /// Whether a writer for a repository at this version pads every record it
+    /// frames (10 §4.2). Asked of a repository's version, not a container's
+    /// stamp: format 10's containers are stamped 9, and a repository upgraded
+    /// to 10 keeps the records it wrote before unpadded.
+    /// </summary>
+    public static bool HasPaddedRecords(ushort formatVersion) => formatVersion >= PaddedRecords;
 
     /// <summary>
     /// The version a blob of this class is stamped with inside a repository

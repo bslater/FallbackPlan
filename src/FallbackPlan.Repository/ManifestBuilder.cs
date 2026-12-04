@@ -31,6 +31,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
     private readonly string _spoolDirectory;
     private readonly BlobWriteProfile _blobProfile;
     private readonly ushort _containerVersion;
+    private readonly bool _padsRecords;
     private readonly ObjectIdDeriver _objectIdDeriver;
     private readonly StoreBlobKeyDeriver _storeKeyDeriver;
     private readonly byte[] _metadataClassKey;
@@ -72,6 +73,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
         // are symmetric containers stamped 1 (ADR-0014 Amendment 1), and a
         // format-3 archive's are stamped 3.
         _containerVersion = FormatVersions.ContainerVersion(repositoryFormatVersion, dataClass: false);
+        _padsRecords = FormatVersions.HasPaddedRecords(repositoryFormatVersion);
         _repositoryId = repositoryId;
         _writerId = writerId;
         _generation = generation;
@@ -190,7 +192,8 @@ public sealed class ManifestBuilder : IAsyncDisposable
             _blobProfile,
             _spoolDirectory,
             logger: _logger,
-            formatVersion: _containerVersion);
+            formatVersion: _containerVersion,
+            padRecords: _padsRecords);
 
         await _writer.AppendRecordAsync(
             objectType,

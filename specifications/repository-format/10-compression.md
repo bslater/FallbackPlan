@@ -10,6 +10,7 @@
 |---------|-------|-------|
 | `none` | `0x0000` | Stored uncompressed |
 | `zstd-v1` | `0x0001` | Zstandard, [RFC 8878](https://www.rfc-editor.org/rfc/rfc8878) frame format |
+| `zstd-padme-v1` | `0x0002` | One Zstandard frame after a skippable frame of zero padding, its stored length padded to a Padmé length (§4.2) |
 
 The profile is recorded **per record** ([04 §2](04-record.md#2-framing)), not per repository or per file. A single blob may hold records under both, and a reader never has to guess.
 
@@ -64,6 +65,35 @@ A writer MUST emit a single standard Zstandard frame per record. It MUST NOT use
 A reader MUST enforce a decompressed-size limit equal to the record's `logical_length` and MUST refuse a frame that attempts to exceed it. A decompressor that trusts the frame's declared content size is a decompression-bomb vulnerability, and repository objects come from parties this format does not trust. → [00 §8](00-conventions.md#8-lengths-and-limits), [T-7](../../docs/threat-model.md#t-7-malicious-or-malformed-protocol-input)
 
 A writer MUST state the frame's content size (the frame header's `Frame_Content_Size`, RFC 8878 §3.1.1.1). A format-9 record's header states no plaintext length ([04 §2.1](04-record.md#21-field-constraints)), and a reader holding only the record's span takes the limit from the frame instead, once the AEAD has opened it — so the frame's declared size is then the writer's word, authenticated, rather than an attacker's. Such a reader MUST refuse a frame that states no content size, MUST check the stated size against the 64 MiB limit before allocating, and MUST still refuse a frame that produces any other number of bytes. A reader holding the footer uses the record table's `logical_length` ([05 §3.1](05-blob.md#31-record-table)) as before.
+
+### 4.2 Padded records (`zstd-padme-v1`)
+
+A format-10 writer ([00 §5](00-conventions.md#5-versioning-and-feature-negotiation)) stores every record it frames in a blob — of either class — under `zstd-padme-v1`, so that a store reading a record's stored length learns its length only to within a Padmé length ([ADR-0224](../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md); [T-11](../../docs/threat-model.md#t-11-metadata-side-channels)). Its payload is:
+
+```
+[ skippable frame: magic 0x184D2A50 (u32 LE) | size (u32 LE) | size zero bytes ]   — absent when no padding is needed
+[ one Zstandard frame, stating its content size ]
+```
+
+**The frame.** A record whose content the storage threshold (§3) stores compressed keeps the frame §4.1 describes. One whose content is stored as it is is framed **raw**: one single-segment frame (`Single_Segment_flag` set, no checksum, no dictionary), whose `Frame_Content_Size` field is the smallest that states the length — one byte to 255, two to 65 791, four beyond — followed by `Raw_Block`s of at most 128 KiB, the last flagged. Either way the frame states its content size, which is where a read by span takes the record's length (§4.1).
+
+**Padmé.** The Padmé length of `L` keeps its top ⌊log₂ ⌊log₂ L⌋⌋ + 1 bits and rounds the rest up (`L` ≤ 2 is its own):
+
+```
+E = ⌊log₂ L⌋;  S = ⌊log₂ E⌋ + 1;  mask = 2^(E − S) − 1;  Padmé(L) = (L + mask) AND NOT mask
+```
+
+**The stored length** of a frame of `f` bytes is `f` when `Padmé(f) = f`, and otherwise `Padmé(f + 8)`, which leaves room for a skippable frame's eight-byte header. The padding is one skippable frame filling the difference, with magic `0x184D2A50` and every byte after its header zero. A record whose stored length would pass 64 MiB ([00 §8](00-conventions.md#8-lengths-and-limits)) is not padded and is stored as §4.1 or `none` would store it.
+
+**What stays as it is.** A record whose content is stored as it is and whose length is a power of two of at least 64 KiB — every full `fixed-v1` segment ([09 §2.2](09-segmentation.md#22-parameters)) — is stored under `none`: every such record already has that length, and framing would carry it to the next Padmé length. Standalone records ([04](04-record.md)) are not padded.
+
+A reader of a `zstd-padme-v1` record:
+
+1. MUST refuse a payload that begins with a skippable frame whose magic is not `0x184D2A50`, whose size runs past the payload, or whose padding is not all zero;
+2. MUST refuse a payload whose length is not the stored length the rule above gives for the frame that follows its padding — padding where the rule gives none, none where it gives some, or any other amount;
+3. decompresses the frame as §4.1 requires, taking the record's length from the footer or, by span, from the frame's content size.
+
+A conforming writer has one answer for each frame, so a payload that differs from it was not written by one. Padding is inside the ciphertext, so a store sees only the padded length; the compression profile in the cleartext header says that a record is padded, not how long it is.
 
 ## 5 Codec version pinning
 

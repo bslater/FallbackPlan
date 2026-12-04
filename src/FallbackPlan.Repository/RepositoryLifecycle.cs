@@ -318,6 +318,11 @@ public static class RepositoryLifecycle
             features.Add(RepositoryDescriptorCodec.FeatureUnstatedRecordLengths);
         }
 
+        if (FormatVersions.HasPaddedRecords(formatVersion))
+        {
+            features.Add(RepositoryDescriptorCodec.FeaturePaddedRecords);
+        }
+
         return [.. features];
     }
 

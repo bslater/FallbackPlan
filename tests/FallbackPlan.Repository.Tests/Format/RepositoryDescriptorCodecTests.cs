@@ -557,17 +557,64 @@ public sealed class RepositoryDescriptorCodecTests
         Assert.Contains("must not list", violation.Message, StringComparison.Ordinal);
     }
 
+    private static RepositoryDescriptor SampleV10() => Sample() with
+    {
+        FormatVersion = FallbackPlan.Domain.FormatVersions.PaddedRecords,
+        RequiredFeatures = [.. SampleV9().RequiredFeatures, RepositoryDescriptorCodec.FeaturePaddedRecords],
+    };
+
+    [TestMethod]
+    public void RepositoryDescriptorV10_EncodedAndDecoded_RoundTrips()
+    {
+        // A format-10 descriptor (ADR-0224): format 10 keeps format 9's
+        // objects and pads every record a writer frames, so it lists all
+        // eight.
+        Assert.AreEqual((ushort)0x000A, RepositoryDescriptorCodec.FeaturePaddedRecords);
+        var bytes = RepositoryDescriptorCodec.Serialize(SampleV10());
+
+        Assert.IsInstanceOfType<DescriptorParseResult.Ok>(RepositoryDescriptorCodec.Parse(bytes), out var ok);
+        Assert.AreEqual(FallbackPlan.Domain.FormatVersions.PaddedRecords, ok.Descriptor.FormatVersion);
+        SequenceAssert.AreEqual(SampleV10().RequiredFeatures, ok.Descriptor.RequiredFeatures);
+    }
+
+    [TestMethod]
+    public void RepositoryDescriptorV10_WithoutThePaddedRecordsFeature_IsAFormatViolation()
+    {
+        // 01 §3.2: a format-10 descriptor MUST list 0x000A, so a reader that
+        // predates format 10 refuses the repository by that name rather than
+        // meeting a compression profile it does not know in every record.
+        Assert.ThrowsExactly<ArgumentException>(
+            () => RepositoryDescriptorCodec.Serialize(SampleV10() with { RequiredFeatures = SampleV9().RequiredFeatures }));
+
+        var bytes = Restamped(SampleV9(), version: 10);
+        Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
+        Assert.Contains("0x000a", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("must list", violation.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void RepositoryDescriptorV9_NamingThePaddedRecordsFeature_IsAFormatViolation()
+    {
+        Assert.ThrowsExactly<ArgumentException>(
+            () => RepositoryDescriptorCodec.Serialize(SampleV9() with { RequiredFeatures = SampleV10().RequiredFeatures }));
+
+        var bytes = Restamped(SampleV10(), version: 9);
+        Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
+        Assert.Contains("0x000a", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("must not list", violation.Message, StringComparison.Ordinal);
+    }
+
     [TestMethod]
     public void RepositoryDescriptor_AFormatNewerThanThisBuildReads_IsRefusedNamingTheRange()
     {
         // A version above the newest this build reads is the earlier fact
         // and is named first — before any feature it might also list — with
         // the remedy: update, not re-seed, because nothing is withdrawn.
-        var bytes = Restamped(SampleV9(), version: 10);
+        var bytes = Restamped(SampleV10(), version: 11);
 
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("format 10", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("2 to 9", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("format 11", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("2 to 10", violation.Message, StringComparison.Ordinal);
         Assert.Contains("Update", violation.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("withdrawn", violation.Message, StringComparison.Ordinal);
     }
