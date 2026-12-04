@@ -736,6 +736,14 @@ concurrently into one blob writer. Rejected: it puts concurrent callers straight
 onto the non-re-entrant `AppendRecordAsync`, which is the catastrophic race, and
 solves nothing that §1 does not solve more safely.
 
+> **Revisited 2026-12 ([ADR-0229](0229-small-files-are-archived-several-at-a-time.md)).**
+> For small files it solves what §1 cannot: a file of one segment has nothing
+> for §1 to overlap. ADR-0229 archives small files several at a time, at most
+> the concurrency setting of them. The race this paragraph names is still
+> excluded: each blob writer takes one append at a time across files, behind a
+> lock held for the append and nothing longer. Large files are still captured
+> alone.
+
 **A blob writer per worker.** Gives each worker its own ordinal space and salt,
 which is legal — `N` concurrent writers must produce pairwise-distinct salts, and
 NFR-SEC-003 already anticipates exactly that. Not chosen *now* because it
@@ -869,3 +877,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted (amended) | Amendment 11: for a record or segment of 256 KiB or more, the barrier's three hashes and the record's spool write run beside each other, and the barrier waits for all of them before it moves on; what §1 orders stays ordered; held by `Repository.Tests/EndToEnd/WholeFileHashTests` and `Repository.Tests/Packing/BlobWriterAndReaderTests` |
 | 2026-12 | Accepted (related) | [ADR-0226](0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md): the key agreement that seals a format-3 data record's key is made ahead, off the ordering barrier, which keeps the key derivation and the AEAD; §1's order is unchanged |
 | 2026-12 | Accepted (amended) | Amendment 12: a file of at most one segment is not staged; its segment is prepared and appended on the task archiving it, through the same stages in the same order, and a file of two segments or more is staged as before; held by `Repository.Tests/EndToEnd/OneSegmentFileTests` |
+| 2026-12 | Accepted (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) revisits the rejected alternative of per-file parallelism for small files only. At most the concurrency setting of them are in flight, recorded in walk order, with one appender per blob writer under a lock. Specified only |

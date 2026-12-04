@@ -1287,6 +1287,22 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > 22 µs a file. At format 10 the container spread the runs too far for the
 > ranges to separate, so only the medians compare. The restore did not move.
 
+> **2026-12-04, later still: what the publish leaves of the processor.**
+> `restore-rate` now prints the publish's processor time beside its elapsed
+> time. Over the same 80 000 files, after the two changes above:
+>
+> | Format | Elapsed | Processor | Cores busy of 4 |
+> |---:|---:|---:|---:|
+> | 10 | 16.8 s, 18.6 s | 34.4 s, 38.2 s | 2.05 |
+> | 2 | 18.1 s, 17.6 s | 25.0 s, 24.3 s | 1.38 |
+>
+> What is left on the publish's serial path is spread across many costs,
+> each a tenth of a file or less. What remains is the processor the publish
+> does not use, since it still takes one file after another.
+> [ADR-0229](adr/0229-small-files-are-archived-several-at-a-time.md) takes
+> its headroom from these figures: at most about half the time at format 10,
+> and about two thirds at format 2, unless what a file costs falls too.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

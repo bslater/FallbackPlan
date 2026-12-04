@@ -1,0 +1,155 @@
+# ADR-0229 — Small files are archived several at a time
+
+**Status:** Accepted
+**Date:** 2026-12
+**Requirements:** NFR-PERF-002 (the pipeline parallelises its work while preserving deterministic order; this record extends that across files), NFR-PERF-001 (what files in flight hold is bounded by the concurrency setting), NFR-PERF-013 and NFR-OPS-004 (the setting stays the one bound on processor and memory, and its default stays modest)
+**Related:** [ADR-0029](0029-pipeline-and-service-concurrency.md) §1 (one appender per blob writer), §3 (one concurrency setting), Alternatives considered (per-file parallelism, rejected then) and Amendment 12 (a file of one segment is not staged), [ADR-0047](0047-backup-pool-and-priorities.md) Amendment 1 (a run parks at a file boundary), [ADR-0185](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md) Amendment 7 (a provider that failed is asked for nothing more), [ADR-0201](0201-a-snapshots-bookkeeping-waits-in-its-spool.md) (what the walk writes to its spool), [phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)
+
+**Built:** nothing yet. The order of the slices that build it is under [Building it](#building-it).
+
+---
+
+## Context
+
+A tree snapshot publishes one file after another. The walk takes a file and decides what it needs. It reads and archives the file, appends the file's manifest, and records the tree entry. Only then does it take the next file. [ADR-0029](0029-pipeline-and-service-concurrency.md) made a single file's segments concurrent. It rejected archiving several files at once into one blob writer, because the writer's append assigns the record's ordinal and is not re-entrant. It also judged then that per-file parallelism "solves nothing that §1 does not solve more safely".
+
+For small files it solves what §1 cannot. A file of one segment has nothing for §1 to overlap. The work since then has cut what a small file costs. The share that seals its key is made ahead ([ADR-0226](0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md)), the dedup lookup is held ([ADR-0211](0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md) Amendment 1), and a one-segment file is not staged ([ADR-0029](0029-pipeline-and-service-concurrency.md) Amendment 12). Yet the publish still does one file at a time. `restore-rate` publishing 80 000 files of 8 000 bytes on four cores showed this:
+
+| Format | Elapsed | Processor | Cores busy |
+|---:|---:|---:|---:|
+| 10 | 16.8 s, 18.6 s | 34.4 s, 38.2 s | 2.05 |
+| 2 | 18.1 s, 17.6 s | 25.0 s, 24.3 s | 1.38 |
+
+Scratch probes split one file's 190 µs. About 47 µs is preparing its segment and 51 appending it, 19 appending its manifest, and about 10 recording it. The rest is reading, revalidating and the walk.
+
+What a file's publish shares with the next was inventoried before this record was written. Most of it is safe to share already:
+- the catalogue gate;
+- the targeted reader;
+- the dedup gate;
+- the written set's claims;
+- the counter allocator;
+- the codec pool;
+- the spill;
+- the processor and byte-rate limiters.
+
+What is not:
+
+- **The two blob writers.** The session's data writer and the manifest builder's metadata writer each assign ordinals from their record count. Each has a record buffer used one record at a time and a single sealer feeding a single-writer upload channel.
+- **The walk's own state.** This is the frame a tree entry joins, the last archive, the file count and the failures. It is also the first provider to fail, the captured-file log and the hint set. Some of it is order-sensitive, and none of it is thread-safe. Tree entries must be in raw-byte order, and every file of a folder must be published before the folder's tree. Which provider failed first decides what is fetched after it. The error manifest's bytes follow the order failures were recorded.
+- **The progress tally.** It holds one current file's budget and queues each file's end in archive order. When a file ends, it also takes any segment still waiting for its claimant to be that file's own.
+- **A claim reused while its claimant is in flight.** Nothing releases a claim. A file that reused a segment another file claimed would name a record that is never written if the claimant failed first. Today a file sees another's claims only once that file has finished.
+- **The pause gate.** It is checked between scan events, and a paused run parks with the walk's whole state held.
+
+## Decision
+
+### 1. Which files may be in flight together
+
+A **small file** is one the scan measured at no more than the shortest segment its policy can cut:
+- the segment size, under fixed-v1;
+- the minimum segment, under cdc-v1.
+
+It must also be read from the local source, and must not be online-only. It is one segment or none however it is read, unless it grows between the scan and the read.
+
+Small files may be archived several at a time. Every other file is captured alone, once every file in flight has been recorded, as it is now:
+- a larger file;
+- an online-only file, whose fetch the first failed provider must be able to stop ([ADR-0185](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md) Amendment 7);
+- a file inherited from the snapshot before.
+
+### 2. How many
+
+At most **the concurrency setting** of files are in flight at once ([ADR-0029](0029-pipeline-and-service-concurrency.md) §3). One setting still bounds the processor and the memory a capture uses, and its default stays modest. At the default of 2, two small files are in flight. A person who raises the setting raises this with it.
+
+### 3. What a file in flight does, and what the walk keeps
+
+A file in flight does only its own work:
+- opens and reads its content and revalidates it;
+- archives it;
+- appends its reference runs and its manifest.
+
+It returns what the walk needs to record it, and changes nothing of the walk's.
+
+The walk keeps everything that depends on order, on its own task:
+- **Before it starts a file:** the prior version, the unchanged short-circuit, the include rules and the online-only rules.
+- **After a file finishes:** the tree entry, the version's facts in the captured-file log, its hint, any failure, the counters and the file's end in the progress tally.
+
+A file is **recorded in walk order**. Its outcome is applied only once every file started before it has been recorded, whichever finished first. A folder closes only once every file started inside it has been recorded. So the tree's entries are in the order the scanner gave them, each tree is appended after the manifests it names, and the error manifest lists failures in walk order. All of these are the same as a run that captured one file at a time.
+
+### 4. One appender per writer, across files
+
+[ADR-0029](0029-pipeline-and-service-concurrency.md) §1's barrier is one appender per blob writer. Across files in flight it becomes a lock that each writer holds while it appends a record, seals a blob or opens one.
+
+- **The session's data writer.** The lock is taken by:
+  - a file of one segment, around its append;
+  - a staged file's barrier, per record;
+  - the alternate-stream and sparse paths, per record.
+
+  The record buffer, the upload channel's single writer and the sealing-share pool's first creation stay behind it.
+- **The manifest builder's metadata writer.** It has a lock of its own, so data appends and manifest appends overlap.
+
+Each lock is held for an append and nothing longer. The prepare stage, the reuse test and compression stay outside it. The append is about 44 µs of a small file's work. At format 10 the processor floor on four cores is about 108 µs a file (34.4 s over 80 000 files, spread across four cores). So the lock does not bind before the processor does.
+
+### 5. A reuse waits for its claimant
+
+A file that reuses a segment another file in flight has claimed, but not yet appended, is recorded only once that claimant has appended it. A claimant that fails releases the claims it never appended. A file that waited on one of them is captured again, alone, after the window drains. No manifest ever names a record nobody wrote.
+
+A file waits only on another file's append, never on another file being recorded. Appends do not wait on recording, so a file and its claimant cannot wait on each other.
+
+### 6. Progress counts each file in flight
+
+The progress tally keeps a budget for each file in flight, not one current budget. A segment's append or reuse is charged to its own file. A file's end is queued when it is recorded, in walk order, so the ends the tally counts backed up in order never go backwards. A segment waiting for a claimant is counted when that claimant appends it or fails, not when some other file ends.
+
+### 7. Memory
+
+A small file in flight rents its buffers at the small-file bound of §1, not at the policy's largest segment. That is the fixed-v1 segment size, or the cdc-v1 minimum, which is 256 KiB at cdc-v1's defaults where the largest segment is 8 MiB. Files in flight therefore hold at most the setting × 2 × that bound: plaintext and compressed for each.
+
+A small file that turns out larger when read is a file that grew after it was scanned. It stops, releases what it claimed, and is captured again alone after the window drains. So the bound NFR-PERF-001 states remains a product of the setting, the segment size and a small constant.
+
+### 8. Pausing, and the limits
+
+The pause gate stops the walk starting files. A pause asked while files are in flight lets them finish, at most the concurrency setting of them, and records them before the run parks. So it still parks at a file boundary ([ADR-0047](0047-backup-pool-and-priorities.md) Amendment 1), the boundary after the last file started.
+
+The processor limit ([ADR-0200](0200-the-background-cpu-limit.md)) and the byte-rate limit ([ADR-0074](0074-background-byte-rate-limits.md)) are already shared and charge each read and look as it happens. Files in flight share one budget, which is what they are for.
+
+### 9. Failures
+
+A file's own failure is recorded as it is now, as the file is recorded, in walk order. A failure of a shared writer's own spool or upload is no one file's: it fails the run, however it surfaces. Upload failures already do. The writers' own I/O failures are classified the same way.
+
+## Consequences
+
+**Positive**
+- A small file's archive, append and manifest overlap those of the files beside it, up to the setting. How much that buys is bounded by the processor the publish spends:
+  - at format 10, 2.05 of 4 cores are already busy, so at most about half the time can go;
+  - at format 2, 1.38 are busy, so at most about two thirds.
+
+  The build measures it at the default of 2 and at 4.
+- A large file, the alternate-stream and sparse paths, and every order-sensitive effect behave as they do now. A snapshot's trees, error manifest and catalogue rows are byte for byte what one file at a time produces.
+
+**Negative**
+- The walk gains a window of files in flight and a recording order kept separate from finishing order. The two writers gain a lock each. The progress tally holds a budget per file in flight.
+- "The file being backed up now", which progress shows, becomes one of several.
+- A pause waits for the files in flight before it parks.
+
+## Alternatives considered
+
+- **A blob writer per worker.** [ADR-0029](0029-pipeline-and-service-concurrency.md) named it the natural next step "if measurement shows the barrier is the constraint". It does not show that: the append is about 44 µs of a file against a processor floor of about 108 µs on four cores. A writer per worker would also multiply open spools, partly filled blobs (NFR-PERF-008) and salts, for no gain the processor would allow.
+- **Overlap only the next file's read with this file's append.** This is the window at a depth of two, without the generality. The setting already says how deep to go.
+- **Every file, not only small ones.** Each large file in flight holds up to twice the setting plus six segment buffers. Files in flight would multiply that, and the memory bound would stop being a statement about the setting.
+- **Walk sibling folders at once.** The scanner is one depth-first walk, and its order is what the tree encoding needs. Files within a folder are where small files are.
+
+## Building it
+
+1. **Shared state made safe for files in flight, still one file at a time:**
+   - the two writers' locks;
+   - per-file progress budgets;
+   - each file's own archive result in place of the walk's last one;
+   - claims released by a claimant that fails, and a reuse that waits for its claimant.
+
+   The tests archive several files at once through one session and hold the records, manifests and tallies to what one at a time gives.
+2. **The walk starts small files up to the setting and records them in walk order.** A folder closes after its files, and a pause waits for those in flight. The tests hold a snapshot's trees, error manifest and catalogue rows byte for byte to a run of one at a time.
+3. **Measured.** `restore-rate` at the default of 2 and at 4, at formats 10 and 2, against the build before. This record is then amended with what it bought.
+
+## Status history
+
+| Date | Status | Note |
+|---|---|---|
+| 2026-12 | Accepted | The maintainer chose to archive files concurrently (2026-12-04). This record is the design within that choice: small files only, at most the concurrency setting of them, recorded in walk order, one appender per writer under a lock, a reuse waiting for its claimant, progress per file, buffers at the small-file bound, and a pause waiting for the files in flight. Specified only; [Building it](#building-it) orders the slices. |
