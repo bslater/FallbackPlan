@@ -1245,6 +1245,30 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > rebuild that follows did not move: 4.70 to 5.19 s against 4.76 to 4.81
 > at 8 000 files, and 48.02 s against 51.83 at 80 000.
 
+> **2026-12-04, later still: the reuse lookup prepared once**
+> ([ADR-0211](adr/0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md)
+> Amendment 1). `rebuild-rate` publishes every file changed without a
+> catalogue, as its figures above were measured, so it asks no reuse
+> lookup. The service publishes through one, and so does `restore-rate`
+> ([§8](#8-a-whole-snapshot-restore-of-many-small-files)). For every
+> segment and manifest, the dedup gate asked that catalogue for a reuse
+> candidate (NFR-PERF-010) through a command made anew, so SQLite prepared
+> the statement again every time. That is two lookups a small file, each on
+> the path of a publish that writes one file after another. A sampled
+> profile of 20 000 files put 1 058 samples in the lookup, about seven in
+> ten of them preparing. The catalogue now holds the lookup, and the
+> gate's other two. `restore-rate`'s publish of 80 000 files of 8 000 bytes
+> as one snapshot, the builds alternating on memory-backed storage:
+>
+> | Format | Before | After |
+> |---:|---:|---:|
+> | 10 | 25.3 s, 25.8 s | 18.1 s, 19.8 s |
+> | 2 | 21.8 s, 21.9 s | 15.8 s, 18.2 s |
+>
+> About a quarter of the publish went, 60 to 80 µs a file for its two
+> lookups. The restore that follows did not move: 14.5 to 16.5 s at
+> format 10 and 13.2 to 13.7 s at format 2, before and after.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
