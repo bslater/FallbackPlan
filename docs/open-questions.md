@@ -89,6 +89,8 @@ Repository-server mode is described as an ownership model but its administrative
 
 [`threat-model.md` T-11](threat-model.md#t-11-metadata-side-channels) proposes optional record padding for high-sensitivity backup sets. Bucket granularity, storage cost, and whether it is per-set or per-repository are undecided. It is optional in v1, so this can wait — but the format should be checked to confirm it can express padding without a version bump.
 
+**Checked (2026-12): it can pad, and padding alone would not hide what it is for.** A compression profile can carry padding without a version bump: profiles exist so that options can be added without a format break, and a reader refuses a profile it does not know ([00 §3](../specifications/repository-format/00-conventions.md#3-profiles)). But every record's cleartext header states `logical_length`, the plaintext length of what it holds ([04 §2](../specifications/repository-format/04-record.md#2-framing)), and a padding profile would pad the stored bytes beside it, leaving the exact length stated. Padding is worth deciding only once [Q29](#q29--should-a-records-header-state-its-plaintext-length) is.
+
 ---
 
 ## Q11 — Physical hints in segment references
@@ -416,10 +418,29 @@ Without a choice, NFR-PERF-012 stays as it is, neither met nor missed, and `rebu
 
 ---
 
+## Q29 — Should a record's header state its plaintext length?
+
+**Owner:** maintainer, with security review · **Blocks:** the format freeze · **Related:** [Q10](#q10--padding-policy), [T-11](threat-model.md#t-11-metadata-side-channels)
+
+A record's header is cleartext, because a recovery scan must walk a blob before it knows which key to use ([04 §2](../specifications/repository-format/04-record.md#2-framing)). Among its fields is `logical_length`, the plaintext length of what the record holds. A file no larger than one segment is one record, so a store reads the exact size of every such file without any key, whether it compressed or not, and the length of each segment of a larger file: under `fixed-v1` that is the file's size past its last whole segment, and under `cdc-v1` every boundary its content drew (`Repository.Tests/RecordHeaderLengthTests`). The threat model's length channel named compressed sizes and missed this. Specification 10 said disabling compression would close the channel, and it does not. NFR-SEC-001 asks that metadata be encrypted before it leaves the trust boundary. Its acceptance names paths and content hashes; a plaintext length is neither, but it is metadata about content, carried in the clear.
+
+The header does not need the length to walk a blob: `stored_length` is what frames the next record. A blob's encrypted footer already states each record's logical length ([05 §3.1](../specifications/repository-format/05-blob.md#31-record-table)), and a reader already checks the header's against it. A standalone record, an index delta or a snapshot, has no footer.
+
+**(a) Keep it, and record it.** The channel stays, stated in T-11 and in specification 04, with no format change.
+
+**(b) A header states no plaintext length,** from a new format version. The field stays in place and holds zero. A reader takes a blob's lengths from its footer, and a standalone record's from inside its ciphertext. A reader keeps the present rule for every earlier version. What a store still reads is the stored length: the compressed size, the channel Q10's padding addresses.
+
+**(c) A header states the length rounded up to a bucket,** from a new format version, with the exact length inside the ciphertext. It narrows the channel rather than closing it, and costs what (b) costs.
+
+Both (b) and (c) are format changes, cheaper before the freeze than after it. Without a choice the channel stays as (a) describes it, recorded rather than hidden.
+
+---
+
 ## Closed
 
 | Question | Resolution |
 |----------|-----------|
+| Q14 — minimum passphrase length, and the globalization dependency | Decided with [ADR-0044](adr/0044-first-run-setup.md) §6: a floor with a small documented strength estimate, enforced where a passphrase is chosen and never where one is used, now sixteen characters with composition rules; and invariant globalization stays off, because normalisation needs ICU. Its section above says how each half was answered |
 | Q27 — what the index keeps of an object it no longer locates | The target revised to what is built, option (a). NFR-PERF-014 asks for at most 80 B for each entry the index was given, which holds: 69.8 B as published, carried and retired, and per entry the same once every object has been relocated. The index is a history whose growth is recorded rather than bounded, and the clause asking a reader to fetch only one file's shards is withdrawn |
 | Q26 — what the catalogue keeps for each segment reference | The target revised to what the schema costs, option (a). NFR-PERF-011 asks for at most 900 B a file version at scale M's own shape, scale M under about 9 GB and scale L under about 90 GB. It is met at 873 B/version at 100 000 versions; the catalogue is unchanged ([phase-0 §5](phase-0-benchmarks.md#5-catalogue-size-per-file-version-nfr-perf-011)) |
 | Q28 — what a forensic rebuild's rate is stated in | Records per second, option (a). NFR-PERF-012 asks for at least 8 333 sustained to scale M's catalogue, which is sixty million records in two hours, and the blob rate is withdrawn. It is met on this container's measurements to 160 000 files, scaled to scale M's shape: about 50 000 records/s, scale M in about 0.33 hours, and about 31 000 if every cost rose by a fifth at each doubling still to come ([phase-0 §6](phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)) |

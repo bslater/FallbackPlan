@@ -21,7 +21,9 @@ Encrypted output is indistinguishable from random, so compressing after encrypti
 
 It has a consequence worth stating plainly rather than burying: because stored lengths reflect compressed sizes, they leak information about content. Compressed size fingerprints file types and, for some inputs, individual files. A store operator sees this legitimately — it is not a leak through a mistake, it is the price of compressing at all. → [T-11](../../docs/threat-model.md#t-11-metadata-side-channels)
 
-An optional record-padding policy for high-sensitivity backup sets is under consideration ([Q10](../../docs/open-questions.md#q10--padding-policy)); it is not part of the format. Where padding matters more than storage, the honest answer today is to disable compression for that backup set, which removes the channel entirely at a cost in space.
+An optional record-padding policy for high-sensitivity backup sets is under consideration ([Q10](../../docs/open-questions.md#q10--padding-policy)); it is not part of the format.
+
+> **Corrected 2026-12.** This paragraph said that disabling compression for a backup set removes the length channel entirely. It does not. A record's cleartext header states the plaintext length of what it holds ([04 §2](04-record.md#2-framing)), and with compression off the stored length equals it, so a store reads each segment's exact plaintext length either way. Disabling compression removes only what compressed sizes add to that: which segments compressed, and by how much. Whether the header should stop stating the length is [Q29](../../docs/open-questions.md#q29--should-a-records-header-state-its-plaintext-length).
 
 ## 3 The storage threshold
 
