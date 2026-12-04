@@ -11,7 +11,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// its own virtual account, which needs no password, and the commands grant it
 /// the state directory and the archives root (ADR-0033 Amendment 3; FR-SVC-008).
 /// A systemd unit and a launchd job given the root of the runtime the agent runs
-/// on tell the agent where it is (ADR-0033 Amendment 5).
+/// on tell the agent where it is (ADR-0033 Amendment 5). Each runs the agent
+/// itself, never merely the host that loaded it: its apphost where one sits
+/// beside it, else that host running the agent's assembly (ADR-0033 Amendment 6).
 /// </summary>
 [TestClass]
 public sealed class ServiceUnitTests
@@ -119,6 +121,72 @@ public sealed class ServiceUnitTests
     {
         Assert.DoesNotContain("Environment=", ServiceUnit.Systemd(Options()), StringComparison.Ordinal);
         Assert.DoesNotContain("EnvironmentVariables", ServiceUnit.Launchd(Options()), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void WithTheAgentsAssembly_EveryDefinitionRunsItThroughTheHostNamed()
+    {
+        var options = Options() with
+        {
+            ExecutablePath = "/usr/share/dotnet/dotnet",
+            AgentAssembly = "/opt/fbp/FallbackPlan.Agent.dll",
+        };
+
+        Assert.Contains(
+            "ExecStart=\"/usr/share/dotnet/dotnet\" \"/opt/fbp/FallbackPlan.Agent.dll\" \"run\"",
+            ServiceUnit.Systemd(options),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<string>/usr/share/dotnet/dotnet</string>\n        <string>/opt/fbp/FallbackPlan.Agent.dll</string>\n"
+                + "        <string>run</string>",
+            ServiceUnit.Launchd(options),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "binPath= \"\\\"/usr/share/dotnet/dotnet\\\" \\\"/opt/fbp/FallbackPlan.Agent.dll\\\" \\\"run\\\"",
+            ServiceUnit.Windows(options),
+            StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void TheAgentsCommand_IsItsApphost_WhereOneSitsBesideIt_WhateverHostLoadedIt()
+    {
+        var apphost = Path.Combine("/opt/fbp", "FallbackPlan.Agent");
+
+        var launch = ServiceUnit.AgentCommand(
+            "/opt/fbp", "FallbackPlan.Agent", "/usr/share/dotnet/dotnet", windows: false, path => path == apphost);
+
+        Assert.AreEqual(new AgentLaunch(apphost, Assembly: null), launch);
+    }
+
+    [TestMethod]
+    public void TheAgentsCommand_OnWindows_IsItsExe()
+    {
+        var apphost = Path.Combine("C:\\fbp", "FallbackPlan.Agent.exe");
+
+        var launch = ServiceUnit.AgentCommand(
+            "C:\\fbp", "FallbackPlan.Agent", "C:\\Program Files\\dotnet\\dotnet.exe", windows: true, path => path == apphost);
+
+        Assert.AreEqual(new AgentLaunch(apphost, Assembly: null), launch);
+    }
+
+    [TestMethod]
+    public void TheAgentsCommand_WithoutAnApphost_IsTheHostThatLoadedIt_RunningTheAgentsAssembly()
+    {
+        var assembly = Path.Combine("/opt/fbp", "FallbackPlan.Agent.dll");
+
+        var launch = ServiceUnit.AgentCommand(
+            "/opt/fbp", "FallbackPlan.Agent", "/usr/share/dotnet/dotnet", windows: false, path => path == assembly);
+
+        Assert.AreEqual(new AgentLaunch("/usr/share/dotnet/dotnet", assembly), launch);
+    }
+
+    [TestMethod]
+    public void TheAgentsCommand_WithNeitherBesideIt_IsTheProcessItself_AsASingleFileAgentIs()
+    {
+        var launch = ServiceUnit.AgentCommand(
+            "/opt/fbp", "FallbackPlan.Agent", "/opt/fbp/fallbackplan-agent", windows: false, _ => false);
+
+        Assert.AreEqual(new AgentLaunch("/opt/fbp/fallbackplan-agent", Assembly: null), launch);
     }
 
     [TestMethod]
