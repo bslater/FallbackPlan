@@ -33,6 +33,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// administrator the test runs as.
 /// </remarks>
 [TestClass]
+[TestCategory("ServiceManager")]
 [SupportedOSPlatform("windows")]
 public sealed class AgentWindowsServiceTests : IDisposable
 {

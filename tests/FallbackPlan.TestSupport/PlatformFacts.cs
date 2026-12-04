@@ -176,6 +176,50 @@ public sealed class PrivilegedPlatformConditionAttribute : ConditionBaseAttribut
 }
 
 /// <summary>
+/// Restricts a test to a privileged run on a platform whose own service
+/// manager runs this machine — systemd on Linux, launchd on macOS — because
+/// only a privileged process may register a service with it. CI's Linux and
+/// macOS runners do not run tests as root, so CI runs the tests carrying this
+/// again in a step of their own that does (ADR-0033 Amendment 4); a
+/// container runs as root but its first process is not systemd. Either is
+/// skipped with its reason rather than reported as passed, for the same
+/// reason as <see cref="PlatformConditionAttribute"/>.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
+public sealed class ServiceManagerConditionAttribute : ConditionBaseAttribute
+{
+    private readonly string? _skipReason;
+
+    /// <summary>Restricts the test to privileged runs on <paramref name="platforms"/> under their own service manager.</summary>
+    /// <param name="platforms">The platforms whose service manager the test registers with.</param>
+    /// <param name="because">Why the subject is platform-specific.</param>
+    public ServiceManagerConditionAttribute(TestPlatforms platforms, string because)
+        : base(ConditionMode.Include)
+    {
+        Platforms = platforms;
+        _skipReason = TestPlatform.SkipReason(platforms, because)
+            ?? (!Environment.IsPrivilegedProcess
+                ? "Requires a privileged process — only one may register a service with the service manager."
+                : OperatingSystem.IsLinux() && !Directory.Exists("/run/systemd/system")
+                    ? "Requires systemd to be this machine's service manager; /run/systemd/system is absent, "
+                        + "as it is in a container."
+                    : null);
+    }
+
+    /// <summary>The platforms this test applies to.</summary>
+    public TestPlatforms Platforms { get; }
+
+    /// <inheritdoc />
+    public override bool ShouldRun => _skipReason is null;
+
+    /// <inheritdoc />
+    public override string? IgnoreMessage => _skipReason;
+
+    /// <inheritdoc />
+    public override string GroupName => "Platform";
+}
+
+/// <summary>
 /// Records the platform a test targets so a run can be filtered to one
 /// platform's surface (<c>--filter TestCategory=Posix</c>) rather than by
 /// guessing at test names.

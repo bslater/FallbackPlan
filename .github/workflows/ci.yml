@@ -104,6 +104,15 @@ jobs:
       # codebase. The merge job below unions them.
       - name: Test
         run: dotnet test FallbackPlan.slnx -c Release --no-build --collect:"XPlat Code Coverage" --logger trx --results-directory coverage
+      # Registering a unit with systemd needs root, and the step above runs as
+      # the runner's own account, where the classes that register one report
+      # as skipped. They run again here, alone, as root (ADR-0033 Amendment 4);
+      # the Windows runner is elevated already, and runs its own in the step
+      # above. sudo -E keeps the runtime's location, and PATH is passed
+      # through because sudo replaces it with a path of its own.
+      - name: Test under the service manager (Linux)
+        if: runner.os == 'Linux'
+        run: sudo -E env "PATH=$PATH" dotnet test tests/FallbackPlan.Hosts.Tests/FallbackPlan.Hosts.Tests.csproj -c Release --no-build --filter TestCategory=ServiceManager --logger trx --results-directory coverage/service-manager
       - name: Upload coverage
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
