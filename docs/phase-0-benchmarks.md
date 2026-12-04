@@ -50,6 +50,7 @@ dotnet run -c Release -- rebuild-rate 4000          # NFR-PERF-012, timed
 dotnet run -c Release -- rebuild-rate 4000 10       # the same files as ten snapshots
 dotnet run -c Release -- rebuild-rate 40000 10 changing # every file changed in each, scale M's shape
 dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 30 ms round trip
+TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 # a whole snapshot of small files restored, at format 10
 ```
 
 `BenchmarkDotNet.Artifacts/` output is gitignored; the numbers in this file
@@ -1308,6 +1309,54 @@ Three things this does not say:
 > data blob in 9.89 s at both, about 2.5 minutes at scale M, and one in
 > the last in 19.44 and 19.46 s, about 4.9 minutes. A footer is read in
 > one round trip at either format, and the round trips are the time.
+
+---
+
+## 8. A whole-snapshot restore of many small files
+
+*2026-12-04.* No requirement states how fast a snapshot of many small files
+restores. This was measured because format 3 gave every data record a sealed
+key of its own, and opening one is an X25519 agreement. The publish side paid
+for its seal on the archive session's ordered stage, and it was found and taken
+off that stage ([§6](#6-forensic-rebuild-rate-nfr-perf-012), [ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md)).
+The question was whether the read side pays the same.
+
+`RestoreRateBenchmark` publishes files of 8 000 bytes as one snapshot through a
+catalogue. It then plans a restore of the whole snapshot from that catalogue,
+runs it through the restore executor into an empty folder, and reports the
+restore's elapsed and processor time. Each file is one data record and one
+manifest.
+
+**On this container's disk the format cannot be seen.** Run in the order
+2, 10, 10, 2, 80 000 files took 22.9, 43.4, 48.7 and 46.3 s. Each run was
+slower than the one before, whatever its format, and 8 000 files spread from
+3.9 to 6.8 s the same way. The disk holds back a burst of small writes, so
+what grew was the disk.
+
+**With everything on memory-backed storage** (`TMPDIR=/dev/shm/...`), the
+formats alternated and every run agreed with its twins:
+
+| Files | Format | Elapsed | Processor | Per file |
+|---:|---:|---:|---:|---:|
+| 8 000 | 2 | 2.85 s, 2.82 s, 2.80 s | 4.95 s, 5.04 s, 4.89 s | 353 µs |
+| 8 000 | 10 | 4.74 s, 3.93 s, 4.23 s | 7.17 s, 5.78 s, 6.96 s | 529 µs |
+| 80 000 | 2 | 23.10 s, 22.88 s, 24.19 s | 35.04 s, 34.14 s, 36.51 s | 289 µs |
+| 80 000 | 10 | 32.28 s, 31.32 s, 31.53 s | 44.22 s, 42.58 s, 42.81 s | 394 µs |
+
+The per-file column is the median run's. At 80 000 files format 10 restores in
+1.37 times format 2's time, about 105 µs a file more, and its processor time
+is about 97 µs a file more. A probe around the record-key open counted 80 000
+opens taking 7.81 and 8.37 s in all, 98 to 105 µs each. That is the whole of
+the difference. The opens sit on the restore's serial path: each file's record
+is read, its key opened and its content decrypted before the next file's turn.
+A format-2 blob has one key, opened once for all its records.
+
+So a restore of many small files spends about a quarter of its time at format 10
+in the agreement that opens each record's key. Where the store is a disk or a
+network, the restore's I/O hides some of it. The reader is unchanged by
+[ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md);
+taking this off the serial path is the restore's counterpart to it, and is not
+yet done.
 
 ---
 
