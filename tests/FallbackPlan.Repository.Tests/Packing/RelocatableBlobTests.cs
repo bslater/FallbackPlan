@@ -76,7 +76,10 @@ public sealed class RelocatableBlobTests : IDisposable
         formatVersion: FormatVersions.RelocatableRecords);
 
     private BlobWriter CreateDataWriter(
-        RepositoryReadAuthority authority, ulong counter, SpoolPinnedConfiguration? pinned = null)
+        RepositoryReadAuthority authority,
+        ulong counter,
+        SpoolPinnedConfiguration? pinned = null,
+        SealingSharePool? sealingShares = null)
     {
         var structureKey = authority.Credential.DeriveMetadataKey(KeyGeneration.Zero);
         try
@@ -92,7 +95,8 @@ public sealed class RelocatableBlobTests : IDisposable
                 BlobWriteProfile.LocalDefault,
                 SpoolDirectory,
                 pinned: pinned,
-                formatVersion: FormatVersions.RelocatableRecords);
+                formatVersion: FormatVersions.RelocatableRecords,
+                sealingShares: sealingShares);
         }
         finally
         {
@@ -225,6 +229,62 @@ public sealed class RelocatableBlobTests : IDisposable
         Assert.HasCount(1, structural.RecordTable);
         var refusal = await structural.ReadRecordAsync(structural.RecordTable[0], CancellationToken.None);
         Assert.AreEqual(RecordReadOutcome.ContentSealed, refusal.Outcome);
+    }
+
+    [TestMethod]
+    public async Task DataBlob_SealedWithSharesPreparedAhead_ReadsUnderAGrantAndRefusesHonestlyWithout()
+    {
+        var store = CreateStore();
+        using var authority = DeriveAuthority();
+        using var deriver = new ObjectIdDeriver(ContentIdKey);
+        using var shares = new SealingSharePool(authority.Credential.SealingPublicKey, depth: 4);
+        var payloads = Enumerable.Range(0, 3).Select(index => Enumerable.Repeat((byte)(0x50 + index), 700 + index).ToArray()).ToArray();
+
+        await using var writer = CreateDataWriter(authority, counter: 4, sealingShares: shares);
+        foreach (var payload in payloads)
+        {
+            await AppendAsync(writer, payload, deriver);
+        }
+
+        await using var blob = await writer.SealAsync(CancellationToken.None);
+        var (key, length) = await UploadAsync(store, blob);
+
+        // Every record's share came from the pool, ready or made at the take.
+        Assert.AreEqual(3, shares.Taken);
+
+        using var readDeriver = new ObjectIdDeriver(ContentIdKey);
+        using var grant = new SealedContentKeyOpener(authority.SealingPrivateKey, Repo);
+        using var granted = await BlobReader.OpenAsync(
+            store, key, length, Repo, StructureKeys(authority.Credential), readDeriver, CancellationToken.None,
+            grant);
+        Assert.HasCount(3, granted.RecordTable);
+        foreach (var (entry, expected) in granted.RecordTable.Zip(payloads))
+        {
+            var read = await granted.ReadRecordAsync(entry, CancellationToken.None);
+            Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome);
+            SequenceAssert.AreEqual(expected, read.Plaintext);
+        }
+
+        using var structural = await BlobReader.OpenAsync(
+            store, key, length, Repo, StructureKeys(authority.Credential), readDeriver, CancellationToken.None);
+        var refusal = await structural.ReadRecordAsync(structural.RecordTable[0], CancellationToken.None);
+        Assert.AreEqual(RecordReadOutcome.ContentSealed, refusal.Outcome);
+    }
+
+    [TestMethod]
+    public void ADataWriter_GivenSharesPreparedForAnotherRecipient_IsRefusedAtCreation()
+    {
+        // A share made for another key would seal records nobody holding
+        // this repository's grant could open; the writer refuses the pool
+        // before it writes anything, rather than at its first record.
+        using var authority = DeriveAuthority();
+        using var stranger = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x78, 32).ToArray());
+        using var shares = new SealingSharePool(stranger.Credential.SealingPublicKey, depth: 0);
+
+        var refusal = Assert.ThrowsExactly<ArgumentException>(() =>
+            CreateDataWriter(authority, counter: 5, sealingShares: shares));
+        Assert.AreEqual("sealingShares", refusal.ParamName);
+        Assert.IsFalse(Directory.Exists(SpoolDirectory) && Directory.EnumerateFiles(SpoolDirectory).Any());
     }
 
     [TestMethod]
@@ -467,12 +527,16 @@ public sealed class RelocatableBlobTests : IDisposable
         // The seed is the whole resume state: the nonces were random and are
         // not recomputable, so a walk that could not re-derive each record's
         // key would have to restart (05 §6.2).
-        Assert.IsInstanceOfType<ResumeResult.Resumed>(Resume(authority), out var outcome);
+        // The resumed writer seals its further records with shares prepared
+        // ahead, as the session that resumes it gives it.
+        using var shares = new SealingSharePool(authority.Credential.SealingPublicKey, depth: 2);
+        Assert.IsInstanceOfType<ResumeResult.Resumed>(Resume(authority, shares), out var outcome);
         await using var resumed = outcome.Writer;
         Assert.AreEqual(2, resumed.RecordCount);
 
         var third = Enumerable.Repeat((byte)0x56, 700).ToArray();
         await AppendAsync(resumed, third, deriver);
+        Assert.AreEqual(1, shares.Taken);
 
         var store = CreateStore();
         await using var blob = await resumed.SealAsync(CancellationToken.None);
@@ -562,7 +626,7 @@ public sealed class RelocatableBlobTests : IDisposable
         Assert.IsTrue(File.Exists(Directory.GetFiles(SpoolDirectory, "blob-*.spool").Single()));
     }
 
-    private ResumeResult Resume(RepositoryReadAuthority authority)
+    private ResumeResult Resume(RepositoryReadAuthority authority, SealingSharePool? sealingShares = null)
     {
         var structureKey = authority.Credential.DeriveMetadataKey(KeyGeneration.Zero);
         try
@@ -571,7 +635,8 @@ public sealed class RelocatableBlobTests : IDisposable
                 SpoolDirectory, Repo, Writer, KeyGeneration.Zero, BlobClass.Data, structureKey,
                 EncryptionProfile.Aes256GcmV1, BlobWriteProfile.LocalDefault, Pinned,
                 expectedFormatVersion: FormatVersions.RelocatableRecords,
-                sealingPublicKey: authority.Credential.SealingPublicKey);
+                sealingPublicKey: authority.Credential.SealingPublicKey,
+                sealingShares: sealingShares);
         }
         finally
         {

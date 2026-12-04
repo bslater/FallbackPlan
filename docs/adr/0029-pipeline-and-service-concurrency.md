@@ -109,6 +109,12 @@ compress ─┘
 > Merkle leaves and the spool write run beside the flat digest, and the
 > whole-file hash beside the append. The barrier waits for all of them before
 > the next record.
+>
+> **Related 2026-12 ([ADR-0226](0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md)).**
+> The encrypt step of a format-3 data record seals the record's key, and that
+> seal's key agreement no longer runs here. It is made ahead, on a producer of
+> the session's own, and the barrier is left with the key derivation and the
+> AEAD, which need the blob only the barrier chooses.
 
 Encryption sits **below** the barrier, not above it, because it consumes the
 ordinal it is nonced with. A design that encrypted concurrently would have to
@@ -804,3 +810,4 @@ cost is no longer a question worth asking.
 | 2026-11 | Accepted | Implementation status: the whole-file hash is fed at the barrier, in the reader's order, rather than on the reader's thread, so it runs beside the scan; held by `Repository.Tests/EndToEnd/WholeFileHashTests` |
 | 2026-11 | Accepted | Implementation status: the cdc-v1 scan takes its push lookups four bytes at a step, every one indexed from the state before the four, and scans twice as fast; held by `Repository.Tests/Segmentation/RabinFingerprintTests` and the conformance vectors |
 | 2026-11 | Accepted (amended) | Amendment 11: for a record or segment of 256 KiB or more, the barrier's three hashes and the record's spool write run beside each other, and the barrier waits for all of them before it moves on; what §1 orders stays ordered; held by `Repository.Tests/EndToEnd/WholeFileHashTests` and `Repository.Tests/Packing/BlobWriterAndReaderTests` |
+| 2026-12 | Accepted (related) | [ADR-0226](0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md): the key agreement that seals a format-3 data record's key is made ahead, off the ordering barrier, which keeps the key derivation and the AEAD; §1's order is unchanged |

@@ -56,21 +56,11 @@ public static class ContentSealing
     public static byte[] Seal(
         ReadOnlySpan<byte> recipientPublicKey, ReadOnlySpan<byte> contentKey, ReadOnlySpan<byte> associatedData)
     {
-        if (recipientPublicKey.Length != KeyLength)
-        {
-            throw new ArgumentException(Strings.FormatContentSealing_KeyExactlyBytes(KeyLength), nameof(recipientPublicKey));
-        }
+        ThrowIfUnsealableRecipient(recipientPublicKey, nameof(recipientPublicKey));
 
         if (contentKey.Length != 32)
         {
             throw new ArgumentException(Strings.FormatContentSealing_ContentKeyExactlyBytes(32), nameof(contentKey));
-        }
-
-        // Sealing TO a low-order point yields an attacker-known secret — the
-        // mirror of the guard Open applies to the ephemeral share.
-        if (X25519.IsLowOrderPoint(recipientPublicKey))
-        {
-            throw new ArgumentException(Strings.ContentSealing_LowOrderRecipient, nameof(recipientPublicKey));
         }
 
         using var exchange = X25519.Create();
@@ -95,9 +85,97 @@ public static class ContentSealing
         }
     }
 
+    /// <summary>
+    /// Seals <paramref name="contentKey"/> with a share whose key agreement
+    /// was made ahead (ADR-0226), into <paramref name="destination"/>. The
+    /// bytes are the construction <see cref="Seal(ReadOnlySpan{byte}, ReadOnlySpan{byte}, ReadOnlySpan{byte})"/>
+    /// writes, and <see cref="Open"/> opens them; what differs is only when
+    /// the ephemeral key was made. The share is spent, whatever the outcome
+    /// past its checks.
+    /// </summary>
+    /// <param name="share">A share prepared for <paramref name="recipientPublicKey"/> and not yet spent.</param>
+    /// <param name="recipientPublicKey">The repository's sealing public key.</param>
+    /// <param name="contentKey">The 32-byte content key.</param>
+    /// <param name="associatedData">The context that pins this share to what it keys.</param>
+    /// <param name="destination">Exactly <see cref="SealedLength"/> bytes.</param>
+    /// <exception cref="ArgumentException">A length is wrong, or the share was prepared for another recipient.</exception>
+    /// <exception cref="InvalidOperationException">The share is spent or disposed.</exception>
+    public static void Seal(
+        PreparedSealingShare share,
+        ReadOnlySpan<byte> recipientPublicKey,
+        ReadOnlySpan<byte> contentKey,
+        ReadOnlySpan<byte> associatedData,
+        Span<byte> destination)
+    {
+        ArgumentNullException.ThrowIfNull(share);
+
+        if (recipientPublicKey.Length != KeyLength)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_KeyExactlyBytes(KeyLength), nameof(recipientPublicKey));
+        }
+
+        if (contentKey.Length != 32)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_ContentKeyExactlyBytes(32), nameof(contentKey));
+        }
+
+        if (destination.Length != SealedLength)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_SealedExactlyBytes(SealedLength), nameof(destination));
+        }
+
+        // The agreement was made with the key the share names; sealed under
+        // any other, the content key would open for nobody holding that one.
+        if (!share.IsFor(recipientPublicKey))
+        {
+            throw new ArgumentException(Strings.ContentSealing_ShareForAnotherRecipient, nameof(share));
+        }
+
+        share.Spend();
+        byte[]? aeadKey = null;
+        try
+        {
+            aeadKey = DeriveAeadKey(share.SharedSecret, share.EphemeralPublicKey, recipientPublicKey);
+            share.EphemeralPublicKey.CopyTo(destination);
+            using var aead = new AesGcm(aeadKey, tagSizeInBytes: 16);
+            aead.Encrypt(
+                ZeroNonce, contentKey, destination.Slice(KeyLength, 32), destination.Slice(KeyLength + 32, 16),
+                associatedData);
+        }
+        finally
+        {
+            if (aeadKey is not null)
+            {
+                CryptographicOperations.ZeroMemory(aeadKey);
+            }
+
+            share.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Refuses a recipient no seal may be made to: the wrong length, or a
+    /// low-order point, which would make the shared secret one an attacker
+    /// knows. Sealing to one is refused wherever a seal's agreement is made,
+    /// at once or ahead.
+    /// </summary>
+    internal static void ThrowIfUnsealableRecipient(ReadOnlySpan<byte> recipientPublicKey, string parameterName)
+    {
+        if (recipientPublicKey.Length != KeyLength)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_KeyExactlyBytes(KeyLength), parameterName);
+        }
+
+        // The mirror of the guard Open applies to the ephemeral share.
+        if (X25519.IsLowOrderPoint(recipientPublicKey))
+        {
+            throw new ArgumentException(Strings.ContentSealing_LowOrderRecipient, parameterName);
+        }
+    }
+
     /// <summary>Opens a sealed content key with the derived private scalar.</summary>
     /// <param name="sealingPrivateKey">The repository's derived X25519 scalar.</param>
-    /// <param name="sealedBytes">The sealed share as written by <see cref="Seal"/>.</param>
+    /// <param name="sealedBytes">The sealed share as written by <see cref="Seal(ReadOnlySpan{byte}, ReadOnlySpan{byte}, ReadOnlySpan{byte})"/>.</param>
     /// <param name="associatedData">The same context the seal was pinned to.</param>
     /// <exception cref="ArgumentException">A length is wrong, or the ephemeral share is a low-order point.</exception>
     /// <exception cref="SealedContentException">
@@ -159,22 +237,14 @@ public static class ContentSealing
     /// <summary>
     /// Seals an arbitrary small payload to a recipient public key — the
     /// provisioning and restore-grant envelopes (ADR-0042 §4). The same
-    /// construction as <see cref="Seal"/> with a payload-length ciphertext
+    /// construction as <see cref="Seal(ReadOnlySpan{byte}, ReadOnlySpan{byte}, ReadOnlySpan{byte})"/> with a payload-length ciphertext
     /// and its own HKDF info, so a content-key share and an envelope can
     /// never be confused for one another.
     /// </summary>
     public static byte[] SealPayload(
         ReadOnlySpan<byte> recipientPublicKey, ReadOnlySpan<byte> payload, ReadOnlySpan<byte> associatedData)
     {
-        if (recipientPublicKey.Length != KeyLength)
-        {
-            throw new ArgumentException(Strings.FormatContentSealing_KeyExactlyBytes(KeyLength), nameof(recipientPublicKey));
-        }
-
-        if (X25519.IsLowOrderPoint(recipientPublicKey))
-        {
-            throw new ArgumentException(Strings.ContentSealing_LowOrderRecipient, nameof(recipientPublicKey));
-        }
+        ThrowIfUnsealableRecipient(recipientPublicKey, nameof(recipientPublicKey));
 
         using var exchange = X25519.Create();
         exchange.GenerateKey();

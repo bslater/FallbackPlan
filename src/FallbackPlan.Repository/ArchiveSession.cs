@@ -47,6 +47,17 @@ public sealed class ArchiveSession : IAsyncDisposable
     private readonly IIntentScope? _intentScope;
     private readonly byte[] _classKey;
     private readonly byte[]? _sealingPublicKey;
+
+    // Each sealed data record's key agreement, made ahead off the ordered
+    // stage (ADR-0226). Opened with the session's first writer that seals
+    // per record, so a session that writes no data makes none, and kept for
+    // every blob after, since the recipient never changes in a session.
+    private SealingSharePool? _sealingShares;
+
+    // Enough ready that a run of small records finds one waiting while the
+    // producer catches up; a share held is under a hundred bytes.
+    private const int SealingShareDepth = 64;
+
     private readonly ObjectIdDeriver _objectIdDeriver;
     private readonly StoreBlobKeyDeriver _storeKeyDeriver;
     private readonly ILogger? _logger;
@@ -1273,6 +1284,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         }
 
         var containerVersion = FormatVersions.ContainerVersion(_repositoryFormatVersion, dataClass: true);
+        var sealingShares = SealingSharesFor(containerVersion);
 
         return _sealingPublicKey is null
             ? BlobWriter.Create(
@@ -1302,8 +1314,19 @@ public sealed class ArchiveSession : IAsyncDisposable
                 pinned: _pinned,
                 logger: _logger,
                 formatVersion: containerVersion,
-                padRecords: FormatVersions.HasPaddedRecords(_repositoryFormatVersion));
+                padRecords: FormatVersions.HasPaddedRecords(_repositoryFormatVersion),
+                sealingShares: sealingShares);
     }
+
+    /// <summary>
+    /// The session's pool of sealing shares, opened on first use, or
+    /// <see langword="null"/> where no record seals a key of its own: a
+    /// format-2 data blob seals one key, in its envelope (05 §2.2).
+    /// </summary>
+    private SealingSharePool? SealingSharesFor(ushort containerVersion) =>
+        _sealingPublicKey is null || !FormatVersions.HasRelocatableRecords(containerVersion)
+            ? null
+            : _sealingShares ??= new SealingSharePool(_sealingPublicKey, SealingShareDepth);
 
     /// <summary>
     /// Resumes the spool an interrupted run left, or <see langword="null"/>
@@ -1329,7 +1352,8 @@ public sealed class ArchiveSession : IAsyncDisposable
             // a format-2 one carries its one key in the envelope and ignores
             // this (05 §2.2).
             _sealingPublicKey ?? default(ReadOnlySpan<byte>),
-            FormatVersions.HasPaddedRecords(_repositoryFormatVersion));
+            FormatVersions.HasPaddedRecords(_repositoryFormatVersion),
+            SealingSharesFor(FormatVersions.ContainerVersion(_repositoryFormatVersion, dataClass: true)));
 
         if (result is not ResumeResult.Resumed resumed)
         {
@@ -1451,6 +1475,10 @@ public sealed class ArchiveSession : IAsyncDisposable
             await _writer.AbandonAsync().ConfigureAwait(false);
             _writer = null;
         }
+
+        // After the writer: it takes from the pool until it is abandoned.
+        _sealingShares?.Dispose();
+        _sealingShares = null;
 
         CryptographicOperations.ZeroMemory(_classKey);
 

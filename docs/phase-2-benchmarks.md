@@ -437,6 +437,8 @@ measurement, and says nothing of NFR-PERF-007 on the reference machine.
 `RebuildRateBenchmark` and `ForensicFirstFileBenchmark` still build their repositories at format 2, which is what NFR-PERF-012's and NFR-PERF-015's figures were measured on.
 
 > **2026-12-04, later:** they build at format 10 too, and a rebuild and a first restored file cost the same there ([phase-0 §6](phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012), [§7](phase-0-benchmarks.md#7-time-to-the-first-restored-file-nfr-perf-015)). Publishing their many small files takes 1.39 to 1.47 times as long at format 10, which is not yet attributed.
+>
+> **2026-12-04, later still:** it was the key agreement in the seal format 3 gives every data record, on the ordered stage. Made ahead since [ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md), 80 000 small files publish in 294.5 s against 412.2, where format 2 took 286.1 ([phase-0 §6](phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)).
 
 ## What this does and does not say
 

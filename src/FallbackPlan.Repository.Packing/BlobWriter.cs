@@ -61,6 +61,12 @@ public sealed class BlobWriter : IAsyncDisposable
     private readonly byte[]? _recordClassKey;
     private readonly byte[]? _recordSealingPublicKey;
 
+    // Where a sealed data record's share comes from when its key agreement
+    // was made ahead (ADR-0226); null makes each one at its seal. The writer
+    // only takes from it: the pool belongs to whoever opened the writer, and
+    // outlives it.
+    private readonly SealingSharePool? _sealingShares;
+
     // One key schedule per blob rather than per record. The keys do not
     // change for the writer's life, and AesGcm is not safe for concurrent use —
     // which is fine, because record sealing sits inside the ordered stage
@@ -108,7 +114,8 @@ public sealed class BlobWriter : IAsyncDisposable
         IncrementalHash? digest = null,
         BlobMerkleAccumulator? merkle = null,
         byte[]? recordClassKey = null,
-        byte[]? recordSealingPublicKey = null)
+        byte[]? recordSealingPublicKey = null,
+        SealingSharePool? sealingShares = null)
     {
         _log = logger ?? NullLogger.Instance;
         _envelope = envelope;
@@ -119,6 +126,7 @@ public sealed class BlobWriter : IAsyncDisposable
         _contentKey = contentKey;
         _recordClassKey = recordClassKey;
         _recordSealingPublicKey = recordSealingPublicKey;
+        _sealingShares = recordSealingPublicKey is null ? null : sealingShares;
 
         // The question the envelope answers, not the caller: a format-3 blob
         // keys per record, so there is no blob-wide record cipher to build,
@@ -309,12 +317,14 @@ public sealed class BlobWriter : IAsyncDisposable
         ReadOnlySpan<byte> blobSalt = default,
         SpoolPinnedConfiguration? pinned = null,
         ILogger? logger = null,
-        bool padRecords = false)
+        bool padRecords = false,
+        SealingSharePool? sealingShares = null)
     {
         ThrowHelper.ThrowIfNull(encryptionProfile);
         ThrowHelper.ThrowIfNull(profile);
         ThrowHelper.ThrowIfNullOrWhiteSpace(spoolDirectory);
         ThrowIfPaddingUnframeable(padRecords, formatVersion);
+        ThrowIfSharesForAnotherKey(sealingShares, sealingPublicKey);
 
         if (encryptionProfile != EncryptionProfile.Aes256GcmV1)
         {
@@ -394,12 +404,26 @@ public sealed class BlobWriter : IAsyncDisposable
 
         var writer = new BlobWriter(
             envelope, profile, encryptionProfile, repositoryId, blobKey, spoolPath, spool, pinned, contentKey, logger,
-            recordSealingPublicKey: relocatable ? sealingPublicKey.ToArray() : null)
+            recordSealingPublicKey: relocatable ? sealingPublicKey.ToArray() : null,
+            sealingShares: sealingShares)
         {
             _padsRecords = padRecords,
         };
         WriteEnvelopeAndCheckpoint(writer, envelope, pinned);
         return writer;
+    }
+
+    /// <summary>
+    /// Shares prepared for another key would seal records that nobody holding
+    /// this repository's grant could open, so a writer refuses them before it
+    /// writes anything (ADR-0226).
+    /// </summary>
+    private static void ThrowIfSharesForAnotherKey(SealingSharePool? sealingShares, ReadOnlySpan<byte> sealingPublicKey)
+    {
+        if (sealingShares is not null && !sealingShares.IsFor(sealingPublicKey))
+        {
+            throw new ArgumentException(Strings.BlobWriter_SharesForAnotherKey, nameof(sealingShares));
+        }
     }
 
     /// <summary>
@@ -527,10 +551,12 @@ public sealed class BlobWriter : IAsyncDisposable
         ushort expectedFormatVersion = FormatLimits.SymmetricFormatVersion,
         ILogger? logger = null,
         ReadOnlySpan<byte> sealingPublicKey = default,
-        bool padRecords = false)
+        bool padRecords = false,
+        SealingSharePool? sealingShares = null)
     {
         logger ??= NullLogger.Instance;
         ThrowIfPaddingUnframeable(padRecords, expectedFormatVersion);
+        ThrowIfSharesForAnotherKey(sealingShares, sealingPublicKey);
 
         ThrowHelper.ThrowIfNull(encryptionProfile);
         ThrowHelper.ThrowIfNull(profile);
@@ -932,7 +958,8 @@ public sealed class BlobWriter : IAsyncDisposable
             digest,
             merkle,
             recordClassKey,
-            relocatable && sealedContent ? sealingPublicKey.ToArray() : null)
+            relocatable && sealedContent ? sealingPublicKey.ToArray() : null,
+            sealingShares)
         {
             _padsRecords = padRecords,
         };
@@ -1138,9 +1165,20 @@ public sealed class BlobWriter : IAsyncDisposable
 
                 if (_recordSealingPublicKey is not null)
                 {
-                    SealedRecordKey.Seal(_recordSealingPublicKey, recordKey, _repositoryId, objectId)
-                        .CopyTo(record.Span.Slice(
-                            RecordHeader.Length + RecordFraming.SealedKeyOffset, SealedRecordKey.SealedLength));
+                    var share = record.Span.Slice(
+                        RecordHeader.Length + RecordFraming.SealedKeyOffset, SealedRecordKey.SealedLength);
+                    if (_sealingShares is not null)
+                    {
+                        // The key agreement was made off this ordered stage;
+                        // what is left here is the derivation and the AEAD.
+                        using var prepared = _sealingShares.Take();
+                        SealedRecordKey.Seal(
+                            prepared, _recordSealingPublicKey, recordKey, _repositoryId, objectId, share);
+                    }
+                    else
+                    {
+                        SealedRecordKey.Seal(_recordSealingPublicKey, recordKey, _repositoryId, objectId).CopyTo(share);
+                    }
                 }
 
                 RecordCipher.Seal(recordKey, nonce, aad, payload, ciphertext, tag);
