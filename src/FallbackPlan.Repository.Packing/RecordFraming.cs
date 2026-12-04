@@ -1,4 +1,6 @@
 using FallbackPlan.Domain;
+using FallbackPlan.Domain.Profiles;
+using FallbackPlan.Repository.Format.Compression;
 using FallbackPlan.Repository.Format.Records;
 
 namespace FallbackPlan.Repository.Packing;
@@ -54,4 +56,17 @@ public static class RecordFraming
     /// <summary>A record's whole size in a container of this version and class: header, prefix, ciphertext, tag.</summary>
     public static long RecordLength(ushort formatVersion, BlobClass blobClass, uint storedLength) =>
         RecordHeader.Length + PrefixLength(formatVersion, blobClass) + storedLength + Crypto.RecordCipher.TagLength;
+
+    /// <summary>
+    /// The plaintext length a record's opened payload states, where its
+    /// header states none (04 §2.1, 10 §4.1; ADR-0223): the stored length of
+    /// a record stored as it is, the content size of a compressed record's
+    /// frame, and null when that frame states none. Asked only once the tag
+    /// has opened the payload, so the answer is the writer's; the writer and
+    /// every reader ask it here so that none of them disagrees about it.
+    /// </summary>
+    /// <param name="profile">The record's compression profile.</param>
+    /// <param name="opened">The record's stored payload, decrypted.</param>
+    public static ulong? PlaintextLengthOf(CompressionProfile profile, ReadOnlySpan<byte> opened) =>
+        profile == CompressionProfile.ZstdV1 ? ZstdSegmentDecompressor.FrameContentSize(opened) : (ulong)opened.Length;
 }

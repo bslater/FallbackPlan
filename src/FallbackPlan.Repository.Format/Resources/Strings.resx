@@ -271,6 +271,9 @@
   <data name="RecordHeader_EncryptionProfileXUnknownRefused" xml:space="preserve">
     <value>Encryption profile 0x{0:x4} is unknown; refused, not guessed (specification 00 §3).</value>
   </data>
+  <data name="RecordHeader_LogicalLengthStated" xml:space="preserve">
+    <value>The record header states a plaintext length of {0} in a format-{1} container; from format 9 a header states none, so this one was not written by a conforming writer — a damage finding (specification 04 §2.1).</value>
+  </data>
   <data name="RecordHeader_LogicalLengthZero" xml:space="preserve">
     <value>logical_length is zero — a damage finding: zero-length files produce no records (specification 04 §2.1).</value>
   </data>

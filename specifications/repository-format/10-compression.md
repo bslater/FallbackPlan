@@ -24,6 +24,8 @@ It has a consequence worth stating plainly rather than burying: because stored l
 An optional record-padding policy for high-sensitivity backup sets is under consideration ([Q10](../../docs/open-questions.md#q10--padding-policy)); it is not part of the format.
 
 > **Corrected 2026-12.** This paragraph said that disabling compression for a backup set removes the length channel entirely. It does not. A record's cleartext header states the plaintext length of what it holds ([04 §2](04-record.md#2-framing)), and with compression off the stored length equals it, so a store reads each segment's exact plaintext length either way. Disabling compression removes only what compressed sizes add to that: which segments compressed, and by how much. Whether the header should stop stating the length is [Q29](../../docs/open-questions.md#q29--should-a-records-header-state-its-plaintext-length).
+>
+> **Format 9 (2026-12).** From format 9 a record's header states no plaintext length ([ADR-0223](../../docs/adr/0223-format-9-a-records-header-states-no-plaintext-length.md)), so a store reads only stored lengths: a compressed record's compressed size, and an uncompressed record's plaintext length, which its stored length is. Disabling compression at format 9 therefore states every segment's plaintext length again, through the stored length; it does not hide it.
 
 ## 3 The storage threshold
 
@@ -60,6 +62,8 @@ Dictionaries are excluded from v1. They would improve the ratio on many small si
 A writer MUST emit a single standard Zstandard frame per record. It MUST NOT use skippable frames, multi-frame concatenation, or the raw block format.
 
 A reader MUST enforce a decompressed-size limit equal to the record's `logical_length` and MUST refuse a frame that attempts to exceed it. A decompressor that trusts the frame's declared content size is a decompression-bomb vulnerability, and repository objects come from parties this format does not trust. → [00 §8](00-conventions.md#8-lengths-and-limits), [T-7](../../docs/threat-model.md#t-7-malicious-or-malformed-protocol-input)
+
+A writer MUST state the frame's content size (the frame header's `Frame_Content_Size`, RFC 8878 §3.1.1.1). A format-9 record's header states no plaintext length ([04 §2.1](04-record.md#21-field-constraints)), and a reader holding only the record's span takes the limit from the frame instead, once the AEAD has opened it — so the frame's declared size is then the writer's word, authenticated, rather than an attacker's. Such a reader MUST refuse a frame that states no content size, MUST check the stated size against the 64 MiB limit before allocating, and MUST still refuse a frame that produces any other number of bytes. A reader holding the footer uses the record table's `logical_length` ([05 §3.1](05-blob.md#31-record-table)) as before.
 
 ## 5 Codec version pinning
 

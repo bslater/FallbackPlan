@@ -610,7 +610,7 @@ public sealed partial class ServiceCommandHandler
             return new ServiceError(
                 ServiceErrorReason.Refused,
                 $"Backup set '{set.Name}' already writes repository format version {effective}; this build "
-                + $"writes {FormatLimits.FormatVersion}, so there is nothing to move it to.");
+                + $"moves a set to {FormatLimits.FormatVersion}, so there is nothing to move it to.");
         }
 
         ushort from;

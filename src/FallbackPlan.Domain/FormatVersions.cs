@@ -67,6 +67,17 @@ public static class FormatVersions
     /// </summary>
     public const ushort ReferenceRuns = 8;
 
+    /// <summary>
+    /// Format 9: a record's cleartext header states no plaintext length — its
+    /// <c>logical_length</c> is zero — and a read takes the length from what
+    /// an authenticated source states: the footer's sealed record table, or
+    /// the content size of the zstd frame the record holds (04 §2.1, 10
+    /// §4.1; ADR-0223). Its containers are stamped 9, because the stamp is
+    /// associated data and the header rule follows it. Everything else is
+    /// format 8's.
+    /// </summary>
+    public const ushort UnstatedRecordLengths = 9;
+
     /// <summary>Whether a descriptor's version is one this implementation reads.</summary>
     public static bool IsReadable(ushort formatVersion) =>
         formatVersion is >= SealedDataPlane and <= FormatLimits.LatestFormatVersion;
@@ -146,6 +157,14 @@ public static class FormatVersions
     public static bool HasReferenceRuns(ushort formatVersion) => formatVersion >= ReferenceRuns;
 
     /// <summary>
+    /// Whether a container of this stamp frames its records with a header
+    /// that states no plaintext length (04 §2.1). Asked of a container's stamp
+    /// and not a repository's version: a repository upgraded to format 9
+    /// still holds format-3 containers, whose headers state theirs.
+    /// </summary>
+    public static bool HasUnstatedRecordLengths(ushort containerVersion) => containerVersion >= UnstatedRecordLengths;
+
+    /// <summary>
     /// The version a blob of this class is stamped with inside a repository
     /// of <paramref name="repositoryFormatVersion"/> — which is not the same
     /// number, and the one place that says so.
@@ -157,10 +176,14 @@ public static class FormatVersions
     /// byte (ADR-0014 Amendment 1); a format-3 repository writes
     /// <see cref="RelocatableRecords"/> for both, and so do format-4 and
     /// format-5 ones, whose changes are to the index alone, format-6
-    /// ones, whose changes are to what a manifest may say, and format-7 ones,
-    /// whose change is to what a failure may say. The stamp is AAD input, so
-    /// answering this wrongly does not produce a warning — it produces a blob
-    /// whose own repository cannot open it.
+    /// ones, whose changes are to what a manifest may say, format-7 ones,
+    /// whose change is to what a failure may say, and format-8 ones, whose
+    /// change is an object. A format-9 repository writes
+    /// <see cref="UnstatedRecordLengths"/>, because its change is to the
+    /// record's header, which a reader must know to parse before it holds
+    /// any key. The stamp is AAD input, so answering this wrongly does not
+    /// produce a warning — it produces a blob whose own repository cannot
+    /// open it.
     /// </remarks>
     /// <param name="repositoryFormatVersion">The descriptor's format version.</param>
     /// <param name="dataClass">Whether the blob is a data blob.</param>
@@ -170,6 +193,11 @@ public static class FormatVersions
     public static ushort ContainerVersion(ushort repositoryFormatVersion, bool dataClass)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(repositoryFormatVersion, FormatLimits.LatestFormatVersion);
+
+        if (HasUnstatedRecordLengths(repositoryFormatVersion))
+        {
+            return UnstatedRecordLengths;
+        }
 
         if (HasRelocatableRecords(repositoryFormatVersion))
         {

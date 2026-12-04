@@ -1352,7 +1352,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 Notices.Raise(
                     newerKey,
                     $"Set '{setId}' is at repository format {repository.EffectiveFormatVersion}, which a newer "
-                    + $"build wrote; this build writes up to format {FormatLimits.FormatVersion}. Its snapshots "
+                    + $"build wrote; this build writes up to format {FormatLimits.LatestFormatVersion}. Its snapshots "
                     + "can still be browsed, restored, verified and copied to its destinations, but this build "
                     + "writes nothing to it: no backup, retention, compaction or deletion runs, and no "
                     + "destination is trimmed to its policy. Run a build that writes format "
@@ -1369,8 +1369,9 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 Notices.Raise(
                     $"format-upgradable:{setId}",
                     $"Set '{setId}' writes repository format {repository.EffectiveFormatVersion}; this build "
-                    + $"writes {FormatLimits.FormatVersion}. Upgrading appends a signed record and takes effect "
-                    + "at the set's next backup: blobs already sealed are left exactly as they are, and nothing "
+                    + $"creates {FormatLimits.FormatVersion} and can move it there. Upgrading appends a signed "
+                    + "record and takes effect at the set's next backup: blobs already sealed are left exactly as "
+                    + "they are, and nothing "
                     + "undoes it — a build older than this one would read what the set writes next as damage "
                     + "(ADR-0066).",
                     (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());

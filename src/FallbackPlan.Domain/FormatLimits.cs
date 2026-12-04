@@ -18,19 +18,23 @@ public static class FormatLimits
     /// The descriptor carries it.
     /// </summary>
     /// <remarks>
-    /// It equals <see cref="LatestFormatVersion"/>, and that is the rule
-    /// rather than a coincidence: a product that can read a format creates at
-    /// it, or the format reaches nobody. The two constants stay separate
-    /// because they answer different questions — what a reader accepts, and
-    /// what a writer makes — and a build that ever needs them to differ is
-    /// taking a decision, not inheriting one. An existing repository is not
-    /// migrated by this: its version is fixed at creation and moves only
-    /// under a signed upgrade record.
+    /// It equals <see cref="LatestFormatVersion"/> as a rule rather than a
+    /// coincidence: a product that can read a format creates at it, or the
+    /// format reaches nobody. The two constants stay separate because they
+    /// answer different questions — what a reader accepts, and what a writer
+    /// makes — and a build that ever needs them to differ is taking a
+    /// decision, not inheriting one. This build is one: it reads and writes
+    /// format 9 and still creates format 8, because format 9 lands in two
+    /// steps, its wire and then its default (ADR-0223 §7). Until the second,
+    /// nothing in this build makes a format-9 repository: it creates at 8,
+    /// and the service's upgrade verb moves a set to 8.
+    /// An existing repository is not migrated by this: its version is fixed
+    /// at creation and moves only under a signed upgrade record.
     /// </remarks>
     public const ushort FormatVersion = FormatVersions.ReferenceRuns;
 
     /// <summary>
-    /// The newest repository format this implementation reads: format 8.
+    /// The newest repository format this implementation reads: format 9.
     /// Readers accept every version from <see cref="FormatVersions.SealedDataPlane"/>
     /// to this one (<see cref="FormatVersions.IsReadable"/>), so a format-2
     /// repository written before the default moved is read in place and never
@@ -38,7 +42,7 @@ public static class FormatLimits
     /// not renumbered, because they are bound into every descriptor and every
     /// sealed blob's AAD already on disk.
     /// </summary>
-    public const ushort LatestFormatVersion = FormatVersions.ReferenceRuns;
+    public const ushort LatestFormatVersion = FormatVersions.UnstatedRecordLengths;
 
     /// <summary>
     /// The version stamped on a <b>symmetric</b> container — a metadata blob

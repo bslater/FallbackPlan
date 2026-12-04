@@ -8,7 +8,10 @@ namespace FallbackPlan.Repository.Tests.Format;
 
 /// <summary>
 /// Exercises the 54-byte record header byte-exactly against specification
-/// 04 §2–§2.1: round-trip, and a named refusal for every field rule.
+/// 04 §2–§2.1: round-trip, and a named refusal for every field rule. A
+/// format-9 container's header states no plaintext length: its
+/// <c>logical_length</c> is zero, a stated one is damage, and an earlier
+/// container's header stating none is damage as it always was (ADR-0223).
 /// </summary>
 [TestClass]
 public sealed class RecordHeaderTests
@@ -141,5 +144,93 @@ public sealed class RecordHeaderTests
         Assert.ThrowsExactly<ArgumentException>(() => new RecordHeader(
             ObjectType.SegmentRecord, CompressionProfile.None, EncryptionProfile.Aes256GcmV1,
             0, 100, 99, SomeId));
+    }
+
+    [TestMethod]
+    public void FormatNineHeader_StatesNoLength_AndEveryOtherFieldIsWhereItWas()
+    {
+        var bytes = new byte[RecordHeader.Length];
+        Sample().WithoutLogicalLength().WriteTo(bytes);
+
+        // logical_length: zero, so the cleartext says nothing of what the
+        // record holds. Every other byte is the header format 3 writes.
+        SequenceAssert.AreEqual(new byte[8], bytes[10..18]);
+        SequenceAssert.AreEqual(SampleBytes()[..10], bytes[..10]);
+        SequenceAssert.AreEqual(SampleBytes()[18..], bytes[18..]);
+
+        var parsed = RecordHeader.Parse(bytes, FormatVersions.UnstatedRecordLengths);
+        Assert.IsFalse(parsed.StatesLogicalLength);
+        Assert.AreEqual(0UL, parsed.LogicalLength);
+        Assert.AreEqual(ObjectType.SegmentRecord, parsed.ObjectType);
+        Assert.AreEqual(CompressionProfile.ZstdV1, parsed.CompressionProfile);
+        Assert.AreEqual(47u, parsed.Ordinal);
+        Assert.AreEqual(31_000u, parsed.StoredLength);
+        Assert.AreEqual(SomeId, parsed.ObjectId);
+    }
+
+    [TestMethod]
+    public void FormatNineHeader_StatingALength_IsADamageFinding()
+    {
+        // A conforming format-9 writer states none, so one that does was not
+        // written by one, and reading it would trust a length the cleartext
+        // was meant never to carry.
+        var exception = Assert.ThrowsExactly<RecordFormatException>(
+            () => RecordHeader.Parse(SampleBytes(), FormatVersions.UnstatedRecordLengths));
+
+        Assert.Contains("damage", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("format 9", exception.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void FormatNineHeader_StoredUncompressed_IsHeldToNoLengthItDoesNotState()
+    {
+        var bytes = new byte[RecordHeader.Length];
+        new RecordHeader(
+            ObjectType.SegmentRecord,
+            CompressionProfile.None,
+            EncryptionProfile.Aes256GcmV1,
+            ordinal: 3,
+            logicalLength: 1_000,
+            storedLength: 1_000,
+            SomeId).WithoutLogicalLength().WriteTo(bytes);
+
+        var parsed = RecordHeader.Parse(bytes, FormatVersions.UnstatedRecordLengths);
+
+        Assert.AreEqual(CompressionProfile.None, parsed.CompressionProfile);
+        Assert.AreEqual(1_000u, parsed.StoredLength);
+        Assert.IsFalse(parsed.StatesLogicalLength);
+    }
+
+    [TestMethod]
+    public void AnEarlierContainersHeader_StatingNoLength_IsStillADamageFinding()
+    {
+        var bytes = new byte[RecordHeader.Length];
+        Sample().WithoutLogicalLength().WriteTo(bytes);
+
+        foreach (var container in new[]
+                 {
+                     FormatVersions.Symmetric, FormatVersions.SealedDataPlane, FormatVersions.RelocatableRecords,
+                 })
+        {
+            var exception = Assert.ThrowsExactly<RecordFormatException>(() => RecordHeader.Parse(bytes, container));
+            Assert.Contains("damage", exception.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.ThrowsExactly<RecordFormatException>(() => RecordHeader.Parse(bytes));
+    }
+
+    [TestMethod]
+    public void FormatNineHeader_KeepsEveryOtherFieldRule()
+    {
+        var bytes = new byte[RecordHeader.Length];
+        Sample().WithoutLogicalLength().WriteTo(bytes);
+        bytes[0] = 0x00;
+        Assert.ThrowsExactly<RecordFormatException>(
+            () => RecordHeader.Parse(bytes, FormatVersions.UnstatedRecordLengths));
+
+        Sample().WithoutLogicalLength().WriteTo(bytes);
+        bytes.AsSpan(18, 4).Fill(0xFF);
+        Assert.ThrowsExactly<RecordFormatException>(
+            () => RecordHeader.Parse(bytes, FormatVersions.UnstatedRecordLengths));
     }
 }

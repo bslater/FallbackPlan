@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Profiles;
 using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Repository.Tests.EndToEnd;
 
@@ -11,10 +13,17 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// names identifiers and not lengths: it pins a channel that requirement
 /// leaves open. A record's header is cleartext so
 /// that a recovery scan can walk a blob before choosing a key
-/// (spec 04 §2), and it states the plaintext length of what the record
-/// holds. A file no larger than one segment is one record, so a store learns
-/// its exact size, compressed or not; with compression off the stored length
-/// says the same again. Padding the stored bytes alone could not hide it.
+/// (spec 04 §2), and up to format 8 it states the plaintext length of what
+/// the record holds. A file no larger than one segment is one record, so a
+/// store learns its exact size, compressed or not; with compression off the
+/// stored length says the same again. Padding the stored bytes alone could
+/// not hide it.
+/// <para>
+/// From format 9 the header states none (ADR-0223), and a file that
+/// compresses shows only its compressed size. One that does not compress is
+/// stored as it is, so its stored length is still its size: format 9 closes
+/// the header's channel and leaves that one to padding (Q10).
+/// </para>
 /// </summary>
 /// <remarks>
 /// The record is located through the index, which the test holds the keys
@@ -48,12 +57,44 @@ public sealed class RecordHeaderLengthTests : ArchiveTestHarness
         Assert.AreEqual((uint)FileSize, header.StoredLength, "so the stored length states it too");
     }
 
-    private async Task<RecordHeader> HeaderOfOnlyRecordAsync(byte[] content)
+    [TestMethod]
+    public async Task AtFormatNine_AFileOfOneSegment_ThatCompresses_StatesNoSizeInItsRecordsCleartextHeader()
+    {
+        var content = new byte[FileSize];
+
+        var header = await HeaderOfOnlyRecordAsync(content, FormatVersions.UnstatedRecordLengths);
+
+        Assert.IsFalse(header.StatesLogicalLength, "nothing in the cleartext states the file's size");
+        Assert.AreEqual(0UL, header.LogicalLength);
+        Assert.AreNotEqual(CompressionProfile.None, header.CompressionProfile, "it compressed");
+        Assert.IsLessThan((uint)FileSize, header.StoredLength, "so all a store sees is its compressed size");
+    }
+
+    [TestMethod]
+    public async Task AtFormatNine_AFileOfOneSegment_ThatDoesNotCompress_ShowsItsSizeAsItsStoredLength()
+    {
+        // The channel format 9 leaves open, pinned so that it stays stated:
+        // stored as it is, the record's stored length is the file's size.
+        var header = await HeaderOfOnlyRecordAsync(
+            RandomNumberGenerator.GetBytes(FileSize), FormatVersions.UnstatedRecordLengths);
+
+        Assert.IsFalse(header.StatesLogicalLength);
+        Assert.AreEqual(CompressionProfile.None, header.CompressionProfile);
+        Assert.AreEqual((uint)FileSize, header.StoredLength, "the size, read from the stored length");
+    }
+
+    private async Task<RecordHeader> HeaderOfOnlyRecordAsync(
+        byte[] content, ushort repositoryFormatVersion = FormatVersions.SealedDataPlane)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
-        using var source = new MemoryStream(content);
-        var archived = await CreateArchiver(store, keys).ArchiveAsync(source, CancellationToken.None);
+        ArchiveResult archived;
+        using (var source = new MemoryStream(content))
+        {
+            archived = await CreateArchiver(store, keys, SmallBlobPolicy, firstCounter: 1, repositoryFormatVersion)
+                .ArchiveAsync(source, CancellationToken.None);
+        }
+
         var segment = Assert.ContainsSingle(archived.SegmentReferences);
 
         RecordTableEntry entry;
@@ -63,10 +104,20 @@ public sealed class RecordHeaderLengthTests : ArchiveTestHarness
             await probe.LoadBlobsAsync(CancellationToken.None);
             Assert.IsTrue(probe.TryLocateRecord(segment.ObjectId, out var blobStoreKey, out entry));
             blobFile = Path.Combine(StoreRoot, blobStoreKey.Value.Replace('/', Path.DirectorySeparatorChar));
+
+            // And what the header no longer states, the footer still does:
+            // the file restores whole.
+            Assert.AreEqual((ulong)content.Length, entry.LogicalLength);
+            using var restored = new MemoryStream();
+            var restore = await probe.RestoreAsync(archived.SegmentReferences, restored, CancellationToken.None);
+            Assert.IsTrue(restore.Success, restore.FailureDetail);
+            SequenceAssert.AreEqual(content, restored.ToArray());
         }
 
         // Only the stored bytes from here: no key, no index, no catalogue.
         var stored = await File.ReadAllBytesAsync(blobFile, CancellationToken.None);
-        return RecordHeader.Parse(stored.AsSpan((int)entry.PhysicalOffset, RecordHeader.Length));
+        return RecordHeader.Parse(
+            stored.AsSpan((int)entry.PhysicalOffset, RecordHeader.Length),
+            FormatVersions.ContainerVersion(repositoryFormatVersion, dataClass: true));
     }
 }

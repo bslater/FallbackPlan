@@ -141,7 +141,7 @@ public sealed class FormatUpgradeTests : IDisposable
         Assert.IsTrue(
             File.Exists(Path.Combine(
                 replica,
-                FormatUpgradeRecordCodec.KeyFor(FormatLimits.LatestFormatVersion).Replace('/', Path.DirectorySeparatorChar))),
+                FormatUpgradeRecordCodec.KeyFor(FormatLimits.FormatVersion).Replace('/', Path.DirectorySeparatorChar))),
             "the upgrade record waits for the reconciling pass");
     }
 
@@ -313,8 +313,8 @@ public sealed class FormatUpgradeTests : IDisposable
         Assert.IsTrue(
             File.Exists(Path.Combine(
                 MetadataRoot,
-                FormatUpgradeRecordCodec.KeyFor(FormatLimits.LatestFormatVersion).Replace('/', Path.DirectorySeparatorChar))),
-            "the upgrade wrote no record for the latest format, which carries index generations");
+                FormatUpgradeRecordCodec.KeyFor(FormatLimits.FormatVersion).Replace('/', Path.DirectorySeparatorChar))),
+            "the upgrade wrote no record for the format this build creates, which carries index generations");
 
         _harness.WriteSourceFile("docs/after.txt", "written after the upgrade");
         await RunOnAsync(runtime, set);

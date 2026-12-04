@@ -352,15 +352,26 @@ internal static class Strings
     internal static string BlobWriter_DataBlobSealsPerRecord => Get(nameof(BlobWriter_DataBlobSealsPerRecord));
 
     /// <summary>
-    /// This writer emits format {0} and format {1} containers; {2} is neither.
+    /// This writer emits format {0}, format {1} and format {2} containers; {3} is none of them.
     /// </summary>
     private static string BlobWriter_FormatVersionNotWritable => Get(nameof(BlobWriter_FormatVersionNotWritable));
 
     /// <summary>
-    /// This writer emits format {0} and format {1} containers; {2} is neither.
+    /// This writer emits format {0}, format {1} and format {2} containers; {3} is none of them.
     /// </summary>
-    internal static string FormatBlobWriter_FormatVersionNotWritable(object? arg0, object? arg1, object? arg2) =>
-        string.Format(CultureInfo.CurrentCulture, BlobWriter_FormatVersionNotWritable, arg0, arg1, arg2);
+    internal static string FormatBlobWriter_FormatVersionNotWritable(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriter_FormatVersionNotWritable, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// A record sealed in a format {0} container does not open in a format {1} one: its associated data names the container it was sealed in, so it is copied only between containers of that stamp (specification 04 §4, ADR-0223).
+    /// </summary>
+    private static string BlobWriter_RelocatedAcrossStamps => Get(nameof(BlobWriter_RelocatedAcrossStamps));
+
+    /// <summary>
+    /// A record sealed in a format {0} container does not open in a format {1} one: its associated data names the container it was sealed in, so it is copied only between containers of that stamp (specification 04 §4, ADR-0223).
+    /// </summary>
+    internal static string FormatBlobWriter_RelocatedAcrossStamps(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriter_RelocatedAcrossStamps, arg0, arg1);
 
     /// <summary>
     /// A sealed record is copied between blobs only in format 3, where its key and nonce travel with it (ADR-0052 Amendment 1).

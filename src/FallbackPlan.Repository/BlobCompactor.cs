@@ -172,8 +172,13 @@ public sealed class BlobCompactor : IDisposable
         }
 
         var produced = new List<CompactedBlob>();
-        BlobWriter? writer = null;
-        var drained = new List<BlobId>();
+
+        // One open destination per container stamp. A record's associated
+        // data names the stamp of the container it was sealed in, so in a
+        // repository upgraded to format 9 a format-3 record moves into a
+        // format-3 blob and a format-9 record into a format-9 one: copied
+        // into the other, it would never open again (04 §4, ADR-0223).
+        var open = new Dictionary<ushort, Destination>();
 
         try
         {
@@ -185,6 +190,7 @@ public sealed class BlobCompactor : IDisposable
                 }
 
                 using var reader = await OpenSourceAsync(candidate, cancellationToken).ConfigureAwait(false);
+                var stamp = DestinationStamp(reader.Envelope.FormatVersion);
 
                 foreach (var entry in candidate.Live)
                 {
@@ -199,39 +205,59 @@ public sealed class BlobCompactor : IDisposable
                             candidate.StoreKey, entry.ObjectId, read.Detail ?? read.Outcome.ToString()));
                     }
 
-                    if (writer is not null && !writer.CanAppend((int)entry.StoredLength))
+                    if (open.TryGetValue(stamp, out var full) && !full.Writer.CanAppend((int)entry.StoredLength))
                     {
-                        produced.Add(await SealAsync(writer, drained, cancellationToken).ConfigureAwait(false));
-                        writer = null;
-                        drained = [];
+                        open.Remove(stamp);
+                        produced.Add(await SealAsync(full.Writer, full.Drained, cancellationToken).ConfigureAwait(false));
                     }
 
-                    writer ??= CreateWriter();
-                    await writer.AppendSealedRecordAsync(entry, sealedRecord, cancellationToken).ConfigureAwait(false);
+                    if (!open.TryGetValue(stamp, out var destination))
+                    {
+                        destination = new Destination(CreateWriter(stamp), []);
+                        open[stamp] = destination;
+                    }
+
+                    await destination.Writer.AppendSealedRecordAsync(
+                        entry, reader.Envelope.FormatVersion, sealedRecord, cancellationToken).ConfigureAwait(false);
                 }
 
+                var drained = open[stamp].Drained;
                 if (!drained.Contains(candidate.BlobId))
                 {
                     drained.Add(candidate.BlobId);
                 }
             }
 
-            if (writer is not null)
+            foreach (var stamp in open.Keys.Order().ToList())
             {
-                produced.Add(await SealAsync(writer, drained, cancellationToken).ConfigureAwait(false));
-                writer = null;
+                var destination = open[stamp];
+                open.Remove(stamp);
+                produced.Add(await SealAsync(destination.Writer, destination.Drained, cancellationToken).ConfigureAwait(false));
             }
         }
         finally
         {
-            if (writer is not null)
+            foreach (var destination in open.Values)
             {
-                await writer.DisposeAsync().ConfigureAwait(false);
+                await destination.Writer.DisposeAsync().ConfigureAwait(false);
             }
         }
 
         return produced;
     }
+
+    /// <summary>
+    /// The stamp of the blob a source's records are carried into: the
+    /// source's own where this repository writes containers of it, and this
+    /// repository's otherwise — where the copy is then refused by name,
+    /// because a record moves only between containers of one stamp.
+    /// </summary>
+    private ushort DestinationStamp(ushort sourceStamp) =>
+        FormatVersions.HasRelocatableRecords(sourceStamp) && sourceStamp <= _containerVersion
+            ? sourceStamp
+            : _containerVersion;
+
+    private sealed record Destination(BlobWriter Writer, List<BlobId> Drained);
 
     private async ValueTask<BlobReader> OpenSourceAsync(
         CompactionSource candidate, CancellationToken cancellationToken)
@@ -256,7 +282,7 @@ public sealed class BlobCompactor : IDisposable
             logger: _logger).ConfigureAwait(false);
     }
 
-    private BlobWriter CreateWriter() => BlobWriter.CreateSealed(
+    private BlobWriter CreateWriter(ushort containerVersion) => BlobWriter.CreateSealed(
         _repositoryId,
         _writerId,
         _generation,
@@ -267,7 +293,7 @@ public sealed class BlobCompactor : IDisposable
         _policy.BlobWriteProfile,
         _spoolDirectory,
         logger: _logger,
-        formatVersion: _containerVersion);
+        formatVersion: containerVersion);
 
     /// <summary>Releases the content-identifier deriver this compactor owns.</summary>
     /// <summary>

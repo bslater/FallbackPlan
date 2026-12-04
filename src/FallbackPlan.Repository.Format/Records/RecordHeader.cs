@@ -16,11 +16,15 @@ namespace FallbackPlan.Repository.Format.Records;
 /// </summary>
 /// <remarks>
 /// Construction enforces every field rule of 04 §2.1, so an invalid header is
-/// unrepresentable on the write side; <see cref="Parse"/> enforces the same
-/// rules against untrusted bytes, checking <c>stored_length</c> against the
-/// 64 MiB limit before any caller could allocate for it. A
-/// <c>logical_length</c> of zero is a damage finding: zero-length files
-/// produce no records at all (04 §2.1, 09 §2.1).
+/// unrepresentable on the write side; <see cref="Parse(ReadOnlySpan{byte}, ushort)"/>
+/// enforces the same rules against untrusted bytes, checking
+/// <c>stored_length</c> against the 64 MiB limit before any caller could
+/// allocate for it. Which rule <c>logical_length</c> answers to is the
+/// container's: up to format 8 a header states the plaintext length and zero
+/// is a damage finding, because zero-length files produce no records at all
+/// (04 §2.1, 09 §2.1); from format 9 it states none, zero is the only value,
+/// and the length is what the footer's sealed table or the record's own
+/// frame states (ADR-0223).
 /// </remarks>
 public readonly struct RecordHeader
 {
@@ -72,6 +76,19 @@ public readonly struct RecordHeader
         ObjectId = objectId;
     }
 
+    // The one way to a header that states no length: from a valid one, so
+    // every other field has already passed its rule.
+    private RecordHeader(RecordHeader stated)
+    {
+        ObjectType = stated.ObjectType;
+        CompressionProfile = stated.CompressionProfile;
+        EncryptionProfile = stated.EncryptionProfile;
+        Ordinal = stated.Ordinal;
+        LogicalLength = 0;
+        StoredLength = stated.StoredLength;
+        ObjectId = stated.ObjectId;
+    }
+
     /// <summary>The record's object type.</summary>
     public ObjectType ObjectType { get; }
 
@@ -84,14 +101,26 @@ public readonly struct RecordHeader
     /// <summary>The record's zero-based position in its blob.</summary>
     public uint Ordinal { get; }
 
-    /// <summary>The plaintext length before compression; always at least 1.</summary>
+    /// <summary>
+    /// The plaintext length before compression, at least 1 where the header
+    /// states it; zero in a format-9 header, which states none.
+    /// </summary>
     public ulong LogicalLength { get; }
+
+    /// <summary>Whether this header states its record's plaintext length, as every header before format 9 does.</summary>
+    public bool StatesLogicalLength => LogicalLength != 0;
 
     /// <summary>The ciphertext length; at most 64 MiB.</summary>
     public uint StoredLength { get; }
 
     /// <summary>The record's object identifier.</summary>
     public ObjectId ObjectId { get; }
+
+    /// <summary>
+    /// This header as a format-9 container frames it: every field as it is,
+    /// and <c>logical_length</c> stated as zero (04 §2.1, ADR-0223).
+    /// </summary>
+    public RecordHeader WithoutLogicalLength() => new(this);
 
     /// <summary>Writes the 54 header bytes.</summary>
     /// <exception cref="ArgumentException">The destination is not exactly 54 bytes.</exception>
@@ -113,11 +142,24 @@ public readonly struct RecordHeader
     }
 
     /// <summary>
-    /// Parses a header from untrusted bytes, refusing every violation of
-    /// 04 §2.1 with a message naming it.
+    /// Parses a header that states its plaintext length, as every container
+    /// before format 9 and every standalone record frames one, refusing every
+    /// violation of 04 §2.1 with a message naming it.
     /// </summary>
     /// <exception cref="RecordFormatException">The bytes violate the framing rules.</exception>
-    public static RecordHeader Parse(ReadOnlySpan<byte> data)
+    public static RecordHeader Parse(ReadOnlySpan<byte> data) => Parse(data, FormatVersions.RelocatableRecords);
+
+    /// <summary>
+    /// Parses a header from a container of <paramref name="containerVersion"/>,
+    /// refusing every violation of 04 §2.1 with a message naming it. A
+    /// format-9 container's header states no plaintext length, so one that
+    /// states any is damage; an earlier container's states one, so one that
+    /// states zero is.
+    /// </summary>
+    /// <param name="data">The header's bytes.</param>
+    /// <param name="containerVersion">The stamp of the container the header frames a record in.</param>
+    /// <exception cref="RecordFormatException">The bytes violate the framing rules.</exception>
+    public static RecordHeader Parse(ReadOnlySpan<byte> data, ushort containerVersion)
     {
         if (data.Length < Length)
         {
@@ -152,8 +194,14 @@ public readonly struct RecordHeader
             throw new RecordFormatException(Strings.FormatRecordHeader_OrdinalExceeds(ordinal, MaxOrdinal));
         }
 
+        var unstated = FormatVersions.HasUnstatedRecordLengths(containerVersion);
         var logicalLength = BinaryPrimitives.ReadUInt64BigEndian(data[10..]);
-        if (logicalLength == 0)
+        if (unstated && logicalLength != 0)
+        {
+            throw new RecordFormatException(Strings.FormatRecordHeader_LogicalLengthStated(logicalLength, containerVersion));
+        }
+
+        if (!unstated && logicalLength == 0)
         {
             throw new RecordFormatException(Strings.RecordHeader_LogicalLengthZero);
         }
@@ -164,18 +212,34 @@ public readonly struct RecordHeader
             throw new RecordFormatException(Strings.FormatRecordHeader_StoredLengthExceedsMiBRecord(storedLength));
         }
 
-        if (compressionProfile == CompressionProfile.None && storedLength != logicalLength)
+        if (compressionProfile == CompressionProfile.None)
         {
-            throw new RecordFormatException(Strings.RecordHeader_WithCompressionProfileNoneStored2);
+            // Stored as it is, a record's stored length is its plaintext
+            // length, stated or not, and zero-length plaintext has no record.
+            if (unstated && storedLength == 0)
+            {
+                throw new RecordFormatException(Strings.RecordHeader_LogicalLengthZero);
+            }
+
+            if (!unstated && storedLength != logicalLength)
+            {
+                throw new RecordFormatException(Strings.RecordHeader_WithCompressionProfileNoneStored2);
+            }
         }
 
-        return new RecordHeader(
+        // Built as a stated header and then unstated, so construction's own
+        // rules hold for every other field either way. The length a format-9
+        // header is built with is a placeholder no caller sees: the stored
+        // length where that is the plaintext's, which construction checks,
+        // and otherwise one.
+        var header = new RecordHeader(
             objectType,
             compressionProfile!,
             encryptionProfile!,
             ordinal,
-            logicalLength,
+            !unstated ? logicalLength : compressionProfile == CompressionProfile.None ? storedLength : 1UL,
             storedLength,
             ObjectId.FromBytes(data.Slice(22, ObjectId.Size)));
+        return unstated ? header.WithoutLogicalLength() : header;
     }
 }
