@@ -264,14 +264,23 @@ public sealed class InvitePairingTests : IDisposable
 
         // Mallory terminates TLS on both legs and relays frames verbatim —
         // the shape channel binding exists to kill (02 §3.2, here 01 §2.7).
+        // The relay lasts as long as the service's side does, whose refusal is
+        // the one asserted exactly, then closes the laptop's, as a relay's
+        // would, so the laptop never waits on a connection whose other half
+        // has gone.
         var relay = Task.Run(async () =>
         {
-            await using var fromLaptop = await PeerTlsConnection.AcceptAsync(
-                await malloryFront.AcceptAsync(Cancellation), Now, Cancellation);
-            await using var toService = await PeerTlsConnection.DialAsync(
-                serviceEndpoint.Address.ToString(), serviceEndpoint.Port, Now, Cancellation);
-            await Task.WhenAll(
-                PumpAsync(fromLaptop.Stream, toService.Stream), PumpAsync(toService.Stream, fromLaptop.Stream));
+            Task fromLaptopSide;
+            await using (var fromLaptop = await PeerTlsConnection.AcceptAsync(
+                await malloryFront.AcceptAsync(Cancellation), Now, Cancellation))
+            await using (var toService = await PeerTlsConnection.DialAsync(
+                serviceEndpoint.Address.ToString(), serviceEndpoint.Port, Now, Cancellation))
+            {
+                fromLaptopSide = PumpAsync(fromLaptop.Stream, toService.Stream);
+                await PumpAsync(toService.Stream, fromLaptop.Stream);
+            }
+
+            await fromLaptopSide;
         });
 
         var serviceResult = await serviceSide;
