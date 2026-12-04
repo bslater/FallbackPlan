@@ -102,13 +102,16 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
             await ReadUntilClosedAsync(new NetworkStream(stranger, ownsSocket: false));
         }
 
-        await WaitForEndingAsync(log);
+        await WaitForEndingAsync(log, "TLS handshake did not complete: nothing answered within 1 s");
     }
 
     [TestMethod]
     public async Task TheListener_ADiallerThatFinishesTlsAndFallsSilent_IsEndedAtTheDeadline_AndSaysWhy()
     {
-        PeerTlsConnection.EstablishmentDeadline = Deadline;
+        // The listener's TLS accept must complete under the same deadline as
+        // the wait after it, so the deadline is one a handshake on a loaded
+        // runner meets, certificate and all: a second has not always been.
+        PeerTlsConnection.EstablishmentDeadline = TimeSpan.FromSeconds(5);
         using var keypair = PeerKeypairStore.Open(_peerState);
         var log = new RecordingLogger();
         await using var listener = RemoteServiceListener.Start(
@@ -116,13 +119,16 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
             "fallbackplan-agent/test", log, replicationStateDirectory: _peerState);
         listener.Bind(new UnusedService());
 
+        // The dial is this test's own: the listener kept the deadline its
+        // flow had when it started, and the dialler gets the ordinary one.
+        PeerTlsConnection.EstablishmentDeadline = TimeSpan.FromSeconds(30);
         await using (var connection = await PeerTlsConnection.DialAsync(
             listener.Endpoint.Address.ToString(), listener.Endpoint.Port, DateTimeOffset.UtcNow, Timeout))
         {
             await ReadUntilClosedAsync(connection.Stream);
         }
 
-        await WaitForEndingAsync(log);
+        await WaitForEndingAsync(log, "sent nothing within 5 s of its TLS handshake");
     }
 
     /// <summary>Reads until the far end closes; a close with bytes unread is a reset on some platforms, and the same end.</summary>
@@ -140,13 +146,17 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
         }
     }
 
-    /// <summary>The listener logs the ending once its connection's task has run; wait for it rather than race it.</summary>
-    private async Task WaitForEndingAsync(RecordingLogger log)
+    /// <summary>
+    /// The listener logs the ending once its connection's task has run; wait
+    /// for it rather than race it. The reason names the step, so a TLS accept
+    /// that ran out of time cannot pass for the wait after it.
+    /// </summary>
+    private async Task WaitForEndingAsync(RecordingLogger log, string reasonSays)
     {
         while (!log.Records.Any(record =>
             string.Equals(record.EventName, "RemoteEnded", StringComparison.Ordinal)
             && record.Value("Reason") is string reason
-            && reason.Contains("within 1 s", StringComparison.Ordinal)))
+            && reason.Contains(reasonSays, StringComparison.Ordinal)))
         {
             await Task.Delay(50, Timeout);
         }
