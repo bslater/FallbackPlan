@@ -87,6 +87,15 @@ if (args.Length > 0 && string.Equals(args[0], "hash-throughput", StringCompariso
     return HashThroughputBenchmark.Run();
 }
 
+if (args.Length > 0 && string.Equals(args[0], "padding-cost", StringComparison.OrdinalIgnoreCase))
+{
+    // ADR-0224: what format 10's padding costs the writer, format 9 against
+    // format 10 on the same data, interleaved.
+    var mebibytes = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 64;
+    var rounds = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 5;
+    return await PaddingCostBenchmark.RunAsync(mebibytes, rounds);
+}
+
 if (args.Length > 0 && string.Equals(args[0], "padding-model", StringComparison.OrdinalIgnoreCase))
 {
     // Q10: what each padding scheme adds to a store's bytes, and what a

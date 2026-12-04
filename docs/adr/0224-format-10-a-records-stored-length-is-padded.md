@@ -80,7 +80,7 @@ The reuse key is a segment's content identifier, logical length and segmentation
   - About 1 to 2 KiB a file: at most 0.044 % of scale M, about 1.2 % on files of one record, and never more than 12 % of a record.
   - A padded record costs one copy of its payload, where its ciphertext goes, sealed there in place.
   - A record that does not compress, other than a full segment, is framed raw: a few bytes and that copy.
-  - The CPU cost has not been measured at scale. The memory gate runs at the creation default, format 9, until the second step. **(2026-12)** From the second step it runs at format 10, so the padded writer is what CI's gate now holds to its bound.
+  - The CPU cost has not been measured at scale. The memory gate runs at the creation default, format 9, until the second step. **(2026-12)** From the second step it runs at format 10, so the padded writer is what CI's gate now holds to its bound. **(2026-12)** Measured since by `PerformanceTests/PaddingCostBenchmark`, which archives the same data at formats 9 and 10, interleaved ([padding model](../padding-model.md#what-it-costs-the-writer-measured)). The time padding costs is below this container's noise: format 10 was 2.3 to 3.2 % slower on every shape, including the one where it pads no data record. The bytes it costs are exact: 2.7 % on compressible data whose frames sit just past a power of two, 1.2 to 1.3 % on segments framed raw, and nothing on full segments.
 - **What it does not hide:**
   - a larger file's record count, which gives its size to within a segment;
   - the timing and volume channels T-11 names;

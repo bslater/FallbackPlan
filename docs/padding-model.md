@@ -154,6 +154,37 @@ These points are not modelled. They are what the format and the reuse rules say 
 3. **The scope, which the reuse rule sets.** A segment is reused when its content identifier, logical length, segmentation profile and parameters match ([09 §5](../specifications/repository-format/09-segmentation.md#5-deduplication-domain)). Its compression profile is not part of that. A set that pads therefore reuses a record that another set stored unpadded, from any writer under the default `repository` trust domain, and the reverse also happens. Per set, padding holds only for content no unpadded set stored first, unless the padding joins the reuse key. That costs a second copy of whatever a padded set and an unpadded one share. Per repository, padding holds without that cost.
 4. **What was written before.** The compactor never opens a record, so it cannot pad one. A repository that turns padding on keeps its earlier records' lengths, just as a repository upgraded to format 9 keeps its format-3 records' stated lengths.
 
+## What it costs the writer, measured
+
+The model above counts bytes. Once format 10 was built, `PaddingCostBenchmark` measured what padding costs the pipeline. It is in `tests/FallbackPlan.PerformanceTests`, run with `dotnet run -c Release -- padding-cost [mebibytes] [rounds]`.
+
+It archives the same data at format 9 and at format 10, alternating the order every round. The store discards what it is given, and every record's stored length is summed from the archive's record tables. It uses three shapes, chosen for what padding does to each:
+
+- **Mixed data at `fixed-v1`** compresses, so every segment is a frame copied into place behind its padding.
+- **Random data at `fixed-v1`** is all full segments, which padding leaves as they are. This is the control: format 10 does no padding work on its data records.
+- **Random data at `cdc-v1`** is segments of every length that do not compress, so each is framed raw and padded. This is the most padding can cost a byte.
+
+Two runs in this four-core container, at the default concurrency of 2:
+
+| Shape | Format | 64 MiB × 5: median MiB/s | 128 MiB × 9: median MiB/s | Stored ÷ logical |
+|---|---:|---:|---:|---:|
+| mixed, fixed-v1 1 MiB | 9 | 305.5 | 533.1 | 0.5019 |
+| mixed, fixed-v1 1 MiB | 10 | 303.0 | 516.3 | 0.5156 |
+| random, fixed-v1 1 MiB | 9 | 403.0 | 560.6 | 1.0000 |
+| random, fixed-v1 1 MiB | 10 | 401.3 | 544.8 | 1.0000 |
+| random, cdc-v1 | 9 | 322.2 | 425.7 | 1.0000 |
+| random, cdc-v1 | 10 | 311.2 | 416.0 | 1.0121 to 1.0126 |
+
+**The time padding costs is below what this container can measure.** In the second run, format 10 was 2.3 to 3.2 % slower on every shape. That includes the control, where it does no padding work on the data records, so that much difference is noise. Each format's spread was wider still: 359 to 634 MiB/s on one shape. The first run's differences, under 1 % on the two `fixed-v1` shapes and 3.4 % on `cdc-v1`, fall inside the same noise. Padding is one copy of a payload, which is small beside compressing, hashing and encrypting it.
+
+**The bytes it costs are exact and repeat.**
+
+- **Compressible data:** 2.7 %. Its frames are about 514 KiB, just past a power of two, where Padmé's 16 KiB step costs most.
+- **Segments framed raw:** 1.2 to 1.3 %.
+- **Full segments:** nothing.
+
+All three are within the band figures the model gives for those lengths.
+
 ## What this does not settle
 
-Which scheme to use, if any, at what scope, and whether it is on by default are Q10's to decide. The model does not measure the CPU cost of framing raw blocks, which the profile would add to every record that does not compress. It also does not measure a real corpus.
+Which scheme to use, if any, at what scope, and whether it is on by default are Q10's to decide. The model does not measure a real corpus. The CPU cost of padding, which it left open, is measured above.

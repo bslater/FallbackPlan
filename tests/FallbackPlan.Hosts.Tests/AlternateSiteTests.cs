@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
@@ -246,6 +247,15 @@ public sealed class AlternateSiteTests : IDisposable
         var boundPort = listener.Endpoint.Port;
         await listener.DisposeAsync();
 
+        // Gone means refused, and the address stays site B's until it
+        // returns: a socket bound to the port and never listening refuses
+        // every connection, and holds the port from a listener that asks for
+        // any free one, as the test runner's own channels do. Released, the
+        // port can be handed to one of those, and the outage-era sync then
+        // waits on a handshake nothing answers instead of being refused.
+        using var outage = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        outage.Bind(new IPEndPoint(IPAddress.Loopback, boundPort));
+
         _siteOne.WriteSourceFile("during-outage.txt", "written while site B was down");
         await RunBackupAndWaitAsync(runtimeOne, handlerOne);
         await WaitForAsync(() =>
@@ -262,6 +272,7 @@ public sealed class AlternateSiteTests : IDisposable
 
         // ---- Site B returns on the same address; an on-demand sync converges
         // the backlog — nothing is re-commanded, nothing re-backed-up.
+        outage.Dispose();
         var revived = RemoteServiceListener.Start(
             keypairTwo, grantsTwo, new IPEndPoint(IPAddress.Loopback, boundPort), "fallbackplan-agent/test",
             replicationStateDirectory: _siteTwo.StateDirectory);
