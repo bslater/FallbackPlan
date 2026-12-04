@@ -4,6 +4,7 @@ using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Domain.Profiles;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Format.Compression;
 using FallbackPlan.Repository.Format.Descriptor;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Format.Records;
@@ -244,9 +245,42 @@ internal static class FuzzCorpus
             // The sealed-content parser (ADR-0042): the 168-byte sealed
             // envelope.
             new("sealed-blob-envelope", BuildSealedEnvelope(), bytes => BlobEnvelope.Parse(bytes)),
+
+            // Format 9's header (04 §2.1, ADR-0223): logical_length zero,
+            // parsed under the container rule that requires it.
+            new("record-header-v9", BuildUnstatedHeader(),
+                bytes => RecordHeader.Parse(bytes, FormatVersions.UnstatedRecordLengths)),
+
+            // Where a format-9 record read by its span alone finds its
+            // length: the frame header of a real zstd frame. It returns no
+            // size rather than throw, whatever the bytes are.
+            new("zstd-frame-content-size", BuildZstdFrame(),
+                bytes => _ = ZstdSegmentDecompressor.FrameContentSize(bytes)),
         };
 
         return seeds;
+    }
+
+    private static byte[] BuildUnstatedHeader()
+    {
+        var bytes = new byte[RecordHeader.Length];
+        new RecordHeader(
+            ObjectType.SegmentRecord, CompressionProfile.ZstdV1, EncryptionProfile.Aes256GcmV1, 47, 65_536, 31_000,
+            Object32(0x47)).WithoutLogicalLength().WriteTo(bytes);
+        return bytes;
+    }
+
+    private static byte[] BuildZstdFrame()
+    {
+        using var codec = new ZstdSegmentCodec(level: 3, maximumSegmentBytes: 65_536);
+        var plaintext = Enumerable.Repeat("a frame that states its size "u8.ToArray(), 100).SelectMany(text => text).ToArray();
+        var frame = new byte[plaintext.Length];
+        if (!codec.TryCompressForStorage(plaintext, 50, frame, out var written))
+        {
+            throw new InvalidOperationException("the seed text did not compress");
+        }
+
+        return frame[..written];
     }
 
     private static byte[] BuildSealedEnvelope()

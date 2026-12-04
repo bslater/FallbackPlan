@@ -4,6 +4,7 @@ using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Domain.Profiles;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Format.Compression;
 using FallbackPlan.Repository.Format.Descriptor;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Index;
@@ -24,7 +25,9 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// (06 §4.1 key 11), and the tree holds a link that is a mount point (06 §4
 /// key 14). From format 7 the snapshot is partial, and its one failure names
 /// the file its tree holds, saying what stands there is what the snapshot
-/// before held (06 §8.1 key 4).
+/// before held (06 §8.1 key 4). From format 9 every record's header states
+/// no plaintext length and the metadata records are compressed where it
+/// saves; the file's segments do not compress and are stored as they are.
 /// </summary>
 /// <remarks>
 /// One generator, one identity per fixture. It exists parameterised rather
@@ -42,6 +45,9 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// </remarks>
 internal static class FixtureRepositoryBuilder
 {
+    /// <summary>The storage threshold a format-9 fixture's policy states and its metadata records are compressed under (10 §3).</summary>
+    private const ushort MetadataThresholdPermille = 50;
+
     /// <summary>What distinguishes one fixture from another; everything else is shared.</summary>
     /// <param name="Passphrase">The fixture passphrase, published in the specification.</param>
     /// <param name="Repo">The repository identifier.</param>
@@ -151,6 +157,11 @@ internal static class FixtureRepositoryBuilder
             features.Add(RepositoryDescriptorCodec.FeatureReferenceRuns);
         }
 
+        if (FormatVersions.HasUnstatedRecordLengths(formatVersion))
+        {
+            features.Add(RepositoryDescriptorCodec.FeatureUnstatedRecordLengths);
+        }
+
         return [.. features];
     }
 
@@ -249,7 +260,7 @@ internal static class FixtureRepositoryBuilder
                 },
             };
             var fileVersionId = await AppendManifestAsync(
-                metaWriter, objectIds, ObjectType.FileVersionManifest,
+                identity.FormatVersion, metaWriter, objectIds, ObjectType.FileVersionManifest,
                 FileVersionManifestCodec.Encode(fileVersion), cancellationToken).ConfigureAwait(false);
 
             List<TreeEntry> treeEntries = [new TreeEntry("fixture.bin"u8.ToArray(), fileVersionId, EntryKind.File)];
@@ -271,7 +282,7 @@ internal static class FixtureRepositoryBuilder
                     LinkForm = LinkForm.MountPoint,
                 };
                 var junctionId = await AppendManifestAsync(
-                    metaWriter, objectIds, ObjectType.FileVersionManifest,
+                    identity.FormatVersion, metaWriter, objectIds, ObjectType.FileVersionManifest,
                     FileVersionManifestCodec.Encode(junction), cancellationToken).ConfigureAwait(false);
                 treeEntries.Insert(0, new TreeEntry("fixture-junction"u8.ToArray(), junctionId, EntryKind.Symlink));
             }
@@ -304,7 +315,7 @@ internal static class FixtureRepositoryBuilder
                 foreach (var run in runs)
                 {
                     runIds.Add(await AppendManifestAsync(
-                        metaWriter, objectIds, ObjectType.ReferenceRun, ReferenceRunCodec.Encode(run), cancellationToken)
+                        identity.FormatVersion, metaWriter, objectIds, ObjectType.ReferenceRun, ReferenceRunCodec.Encode(run), cancellationToken)
                         .ConfigureAwait(false));
                 }
 
@@ -321,7 +332,7 @@ internal static class FixtureRepositoryBuilder
                     Metadata = new EntryMetadata { ModifiedAt = CreatedAt },
                 };
                 var runsFileId = await AppendManifestAsync(
-                    metaWriter, objectIds, ObjectType.FileVersionManifest,
+                    identity.FormatVersion, metaWriter, objectIds, ObjectType.FileVersionManifest,
                     FileVersionManifestCodec.Encode(runsFile), cancellationToken).ConfigureAwait(false);
                 treeEntries.Add(new TreeEntry(runsFile.Name, runsFileId, EntryKind.File));
             }
@@ -337,15 +348,19 @@ internal static class FixtureRepositoryBuilder
                 Metadata = EntryMetadata.Empty,
             };
             var treeId = await AppendManifestAsync(
-                metaWriter, objectIds, ObjectType.TreeManifest,
+                identity.FormatVersion, metaWriter, objectIds, ObjectType.TreeManifest,
                 TreeManifestCodec.Encode(tree), cancellationToken).ConfigureAwait(false);
 
             var policy = new PolicyManifest
             {
                 SegmentationProfile = SegmentationProfile.FixedV1.Value,
                 SegmentSizeOrTarget = 64 * 1024,
-                CompressionProfile = CompressionProfile.None.Value,
-                CompressionThresholdPermille = 0,
+                CompressionProfile = FormatVersions.HasUnstatedRecordLengths(identity.FormatVersion)
+                    ? CompressionProfile.ZstdV1.Value
+                    : CompressionProfile.None.Value,
+                CompressionThresholdPermille = FormatVersions.HasUnstatedRecordLengths(identity.FormatVersion)
+                    ? MetadataThresholdPermille
+                    : (ushort)0,
                 EncryptionProfile = EncryptionProfile.Aes256GcmV1.Value,
                 BlobTargetSize = (ulong)BlobWriteProfile.LocalDefault.TargetSizeBytes,
                 BlobMaxSize = (ulong)BlobWriteProfile.LocalDefault.MaximumSizeBytes,
@@ -353,7 +368,7 @@ internal static class FixtureRepositoryBuilder
                 DedupTrustDomain = 1,
             };
             var policyId = await AppendManifestAsync(
-                metaWriter, objectIds, ObjectType.PolicyManifest,
+                identity.FormatVersion, metaWriter, objectIds, ObjectType.PolicyManifest,
                 PolicyManifestCodec.Encode(policy), cancellationToken).ConfigureAwait(false);
 
             // A failure that says what stands in its place rides only at
@@ -371,7 +386,7 @@ internal static class FixtureRepositoryBuilder
                         StandsIn: true),
                 ]);
                 errorId = await AppendManifestAsync(
-                    metaWriter, objectIds, ObjectType.ErrorManifest,
+                    identity.FormatVersion, metaWriter, objectIds, ObjectType.ErrorManifest,
                     ErrorManifestCodec.Encode(errors), cancellationToken).ConfigureAwait(false);
             }
 
@@ -399,7 +414,7 @@ internal static class FixtureRepositoryBuilder
             }
 
             var snapshotObjectId = await AppendManifestAsync(
-                metaWriter, objectIds, ObjectType.SnapshotManifest, encodedSnapshot, cancellationToken)
+                identity.FormatVersion, metaWriter, objectIds, ObjectType.SnapshotManifest, encodedSnapshot, cancellationToken)
                 .ConfigureAwait(false);
 
             await SealAndUploadAsync(store, storeKeys, metaWriter, entries, blobDigests, blobMerkleRoots, cancellationToken).ConfigureAwait(false);
@@ -533,7 +548,13 @@ internal static class FixtureRepositoryBuilder
         }
     }
 
+    // From format 9 a metadata record is compressed where the threshold says
+    // it saves, as the product's are (10 §6), so the fixture holds records
+    // whose plaintext length only the footer and their own frames state. Below
+    // it every record stays as it is, which is what the committed fixtures of
+    // those formats hold.
     private static async ValueTask<ObjectId> AppendManifestAsync(
+        ushort formatVersion,
         BlobWriter writer,
         ObjectIdDeriver objectIds,
         ObjectType objectType,
@@ -541,7 +562,20 @@ internal static class FixtureRepositoryBuilder
         CancellationToken cancellationToken)
     {
         var objectId = objectIds.Derive(objectType, ContentHasher.Hash(encoded));
-        await writer.AppendRecordAsync(objectType, objectId, CompressionProfile.None, (ulong)encoded.Length, encoded, cancellationToken)
+        var profile = CompressionProfile.None;
+        ReadOnlyMemory<byte> stored = encoded;
+        if (FormatVersions.HasUnstatedRecordLengths(formatVersion))
+        {
+            using var codec = new ZstdSegmentCodec(level: 3, FormatLimits.MaxMetadataObjectSize);
+            var frame = new byte[encoded.Length];
+            if (codec.TryCompressForStorage(encoded, MetadataThresholdPermille, frame, out var written))
+            {
+                profile = CompressionProfile.ZstdV1;
+                stored = frame.AsMemory(0, written);
+            }
+        }
+
+        await writer.AppendRecordAsync(objectType, objectId, profile, (ulong)encoded.Length, stored, cancellationToken)
             .ConfigureAwait(false);
         return objectId;
     }
