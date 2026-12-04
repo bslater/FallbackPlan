@@ -1218,6 +1218,31 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > formats (phase-2 benchmarks, twelfth run). No requirement states a rate
 > for many small files, and what in the formats between 2 and 10 costs
 > it is not yet attributed.
+>
+> **2026-12-04, later: the cost found, and most of it removed.** Built at
+> each format from 2 to 10, `rebuild-rate 8000 10 changing` published in
+> 30.0 to 31.5 s at format 2 and 42.0 to 45.5 s at every format from 3
+> on: the cost arrived with format 3, and nothing after it added to it.
+> Format 3 seals a key into every data record, and each seal made an
+> ephemeral X25519 key and agreed it with the repository's sealing key on
+> the archive session's ordered stage, where nothing runs beside it. A
+> scratch build that skipped that seal published at formats 3 and 10 in
+> 34.1 to 35.4 s, so the seal was about four fifths of what format 3
+> added. [ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md)
+> makes the ephemeral key and its agreement ahead, on a producer of the
+> session's own, and leaves the stage the key derivation and the AEAD.
+> Run alternately with the build before it, at format 10:
+>
+> | Files | Before | After | Format 2, earlier |
+> |---:|---:|---:|---:|
+> | 8 000 | 45.0 s, 44.3 s | 32.1 s, 33.4 s | 30.0 s, 31.5 s |
+> | 80 000 | 412.2 s | 294.5 s | 286.1 s |
+>
+> Format 10 now publishes within 3 % of format 2 at 80 000 files, where
+> it took 1.44 times as long. Of the 8 000-file run's 80 000 shares,
+> 1 383 were made at the take because the producer had none ready. The
+> rebuild that follows did not move: 4.70 to 5.19 s against 4.76 to 4.81
+> at 8 000 files, and 48.02 s against 51.83 at 80 000.
 
 ---
 
