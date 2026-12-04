@@ -1269,6 +1269,24 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > lookups. The restore that follows did not move: 14.5 to 16.5 s at
 > format 10 and 13.2 to 13.7 s at format 2, before and after.
 
+> **2026-12-04, later still: a file of one segment not staged**
+> ([ADR-0029](adr/0029-pipeline-and-service-concurrency.md) Amendment 12).
+> Timed with scratch probes, that publish spent 187 µs on each file. Archiving
+> it took 143 of them: about 47 preparing its one segment, 51 appending it,
+> and most of the rest in the staged pipeline's tasks and the waits between
+> them, which a file of one segment has nothing to overlap. Its segment is now
+> prepared and appended on the task archiving the file. The builds alternated
+> six times at each format on memory-backed storage:
+>
+> | Format | Before | After | Medians |
+> |---:|---:|---:|---:|
+> | 2 | 16.1 to 19.9 s | 14.3 to 15.6 s | 17.0 s, then 15.25 s |
+> | 10 | 14.5 to 27.2 s | 13.7 to 19.5 s | 19.65 s, then 16.2 s |
+>
+> At format 2 every run after was faster than every run before, by about
+> 22 µs a file. At format 10 the container spread the runs too far for the
+> ranges to separate, so only the medians compare. The restore did not move.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

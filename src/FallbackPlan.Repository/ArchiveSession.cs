@@ -307,14 +307,75 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         // The carry is one of the session's segment buffers, so it is made once
         // a session rather than once a file, and zeroed with them at disposal.
-        // Only the loop below reads through the reader, so it is returned as
-        // the loop ends.
+        // Only this method reads through the reader, so it is returned once
+        // the last segment is read.
         var carry = usesCdc ? RentBuffer() : null;
         ISegmentReader segmentReader = usesCdc
             ? new CdcSegmentReader(source, _policy.CdcParameters!.Value, carry)
             : new FixedSegmentReader(source, _policy.SegmentSize);
 
         var logicalLength = 0L;
+        var reuse = new ReuseContext(priorByContent, comparable && !usesCdc ? priorVersion : null);
+
+        // The first two segments are read before anything is staged. The staged
+        // pipeline overlaps one segment's preparation with the append of the
+        // one before (ADR-0029 §1), and a file of one segment or none has
+        // nothing to overlap: its segment is prepared and appended on this
+        // task, through the same stages in the same order (Amendment 12).
+        (SegmentDescriptor Segment, byte[] Plaintext)? first = null;
+        (SegmentDescriptor Segment, byte[] Plaintext)? second = null;
+        try
+        {
+            first = await ReadSegmentAsync(segmentReader, cancellationToken).ConfigureAwait(false);
+            if (first is not null)
+            {
+                second = await ReadSegmentAsync(segmentReader, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            if (first is { } read)
+            {
+                ReturnBuffer(read.Plaintext);
+            }
+
+            if (carry is not null)
+            {
+                ReturnBuffer(carry);
+            }
+
+            throw;
+        }
+
+        if (second is not { } next)
+        {
+            if (carry is not null)
+            {
+                ReturnBuffer(carry);
+            }
+
+            if (first is { } only)
+            {
+                logicalLength = only.Segment.Offset + only.Segment.Length;
+                var segment = await PrepareSegmentAsync(only.Segment, only.Plaintext, reuse, staged: false, cancellationToken)
+                    .ConfigureAwait(false);
+                try
+                {
+                    await HashAndAppendAsync(segment, wholeFile, references, contentIds, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                finally
+                {
+                    ReturnBuffer(segment.Plaintext);
+                    if (segment.Compressed is not null)
+                    {
+                        ReturnBuffer(segment.Compressed);
+                    }
+                }
+            }
+
+            return Archived();
+        }
 
         // The staged pipeline (ADR-0029 §1). Each entry is a segment already in
         // flight; the channel's FIFO order is the reorder buffer, so the barrier
@@ -331,45 +392,32 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         // The barrier runs on its own task and is the only thread that touches
         // the blob writer, the counter allocator, the ordinal sequence and the
-        // whole-file hash.
+        // whole-file hash while the file is staged. An unstaged file's own
+        // task touches them instead, and a session archives one file at a time.
         Interlocked.Increment(ref _filesStaged);
         var barrier = Task.Run(
             () => DrainPreparedAsync(prepared.Reader, references, contentIds, wholeFile, cancellationToken),
             CancellationToken.None);
 
+        // The second segment's buffer is this method's to return until a
+        // preparation is started on it, which then owns it.
+        byte[]? unstaged = next.Plaintext;
         try
         {
-            var reuse = new ReuseContext(priorByContent, comparable && !usesCdc ? priorVersion : null);
+            await prepared.Writer.WriteAsync(
+                PrepareSegmentAsync(first!.Value.Segment, first.Value.Plaintext, reuse, staged: true, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+            unstaged = null;
+            await prepared.Writer.WriteAsync(
+                PrepareSegmentAsync(next.Segment, next.Plaintext, reuse, staged: true, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+            logicalLength = next.Segment.Offset + next.Segment.Length;
 
-            while (true)
+            while (await ReadSegmentAsync(segmentReader, cancellationToken).ConfigureAwait(false) is { } read)
             {
-                // Rented per segment, not per session: the reader fills the head
-                // of whatever buffer it is given, so one shared buffer would be
-                // overwritten by the next read while the previous segment was
-                // still being compressed and appended.
-                var plaintext = RentBuffer();
-                SegmentDescriptor? read;
-                try
-                {
-                    read = await segmentReader.ReadNextAsync(plaintext, cancellationToken).ConfigureAwait(false);
-                }
-                catch
-                {
-                    ReturnBuffer(plaintext);
-                    throw;
-                }
-
-                if (read is not { } segment)
-                {
-                    ReturnBuffer(plaintext);
-                    break;
-                }
-
-                logicalLength = segment.Offset + segment.Length;
-                EngineDiagnostics.ArchiveBytesLogical.Add(segment.Length);
-
+                logicalLength = read.Segment.Offset + read.Segment.Length;
                 await prepared.Writer.WriteAsync(
-                    PrepareSegmentAsync(segment, plaintext, reuse, cancellationToken),
+                    PrepareSegmentAsync(read.Segment, read.Plaintext, reuse, staged: true, cancellationToken),
                     cancellationToken).ConfigureAwait(false);
             }
 
@@ -381,6 +429,11 @@ public sealed class ArchiveSession : IAsyncDisposable
         }
         finally
         {
+            if (unstaged is not null)
+            {
+                ReturnBuffer(unstaged);
+            }
+
             if (carry is not null)
             {
                 ReturnBuffer(carry);
@@ -391,18 +444,57 @@ public sealed class ArchiveSession : IAsyncDisposable
         // returning every rented buffer, so abandoning it would leak them.
         await barrier.ConfigureAwait(false);
 
-        var hash = new byte[32];
-        wholeFile.GetHashAndReset(hash);
+        return Archived();
 
-        return new ArchiveResult(
-            references,
-            contentIds,
-            BlobsSealedSince(sealedBefore),
-            logicalLength,
-            hash,
-            _policy.SegmentationProfile,
-            _policy.SegmentSize,
-            _policy.CdcParameters);
+        ArchiveResult Archived()
+        {
+            var hash = new byte[32];
+            wholeFile.GetHashAndReset(hash);
+
+            return new ArchiveResult(
+                references,
+                contentIds,
+                BlobsSealedSince(sealedBefore),
+                logicalLength,
+                hash,
+                _policy.SegmentationProfile,
+                _policy.SegmentSize,
+                _policy.CdcParameters);
+        }
+    }
+
+    /// <summary>
+    /// The reader's next segment, in a buffer rented for it, or null at the
+    /// end of the source.
+    /// </summary>
+    /// <remarks>
+    /// Rented per segment, not per session: the reader fills the head of
+    /// whatever buffer it is given, so one shared buffer would be overwritten
+    /// by the next read while a segment before it was still being prepared.
+    /// </remarks>
+    private async ValueTask<(SegmentDescriptor Segment, byte[] Plaintext)?> ReadSegmentAsync(
+        ISegmentReader reader, CancellationToken cancellationToken)
+    {
+        var plaintext = RentBuffer();
+        SegmentDescriptor? read;
+        try
+        {
+            read = await reader.ReadNextAsync(plaintext, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            ReturnBuffer(plaintext);
+            throw;
+        }
+
+        if (read is not { } segment)
+        {
+            ReturnBuffer(plaintext);
+            return null;
+        }
+
+        EngineDiagnostics.ArchiveBytesLogical.Add(segment.Length);
+        return (segment, plaintext);
     }
 
     /// <summary>What a segment can be compared against for reuse (09 §6).</summary>
@@ -440,11 +532,15 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// compression. Everything here may run on any thread and in any order.
     /// </summary>
     private async Task<PreparedSegment> PrepareSegmentAsync(
-        SegmentDescriptor segment, byte[] plaintext, ReuseContext reuse, CancellationToken cancellationToken)
+        SegmentDescriptor segment, byte[] plaintext, ReuseContext reuse, bool staged, CancellationToken cancellationToken)
     {
-        // Yield first so the producer is not the thread that does this work —
-        // otherwise the pipeline is a channel with a serial loop behind it.
-        await Task.Yield();
+        // Staged, yield first so the producer is not the thread that does this
+        // work — otherwise the pipeline is a channel with a serial loop behind
+        // it. Unstaged, the caller waits for this and nothing else runs beside.
+        if (staged)
+        {
+            await Task.Yield();
+        }
 
         try
         {
