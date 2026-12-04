@@ -785,6 +785,113 @@ def records_v3_vectors() -> dict:
     }
 
 
+def zstd_frame_content_size(frame: bytes):
+    """The content size a Zstandard frame header states (RFC 8878 section
+    3.1.1.1), or None when it states none or the bytes do not begin a frame a
+    conforming encoder wrote. Written from the RFC, not from any library."""
+    if len(frame) < 5 or int.from_bytes(frame[:4], "little") != 0xFD2FB528:
+        return None
+    descriptor = frame[4]
+    if descriptor & 0x08:
+        return None  # the reserved bit
+    fcs_flag = descriptor >> 6
+    single_segment = bool(descriptor & 0x20)
+    dictionary_id_length = [0, 1, 2, 4][descriptor & 0x03]
+    fcs_length = [1 if single_segment else 0, 2, 4, 8][fcs_flag]
+    if fcs_length == 0:
+        return None
+    offset = 5 + (0 if single_segment else 1) + dictionary_id_length
+    if len(frame) < offset + fcs_length:
+        return None
+    value = int.from_bytes(frame[offset:offset + fcs_length], "little")
+    return value + 256 if fcs_length == 2 else value
+
+
+def records_v9_vectors() -> dict:
+    """Format-9 records (specification 04 sections 2.1, 4 and 6, 10 section
+    4.1; ADR-0223): format 3's record under a container stamp of 9, whose
+    header states no plaintext length. The same record and object as
+    records-v3.json, framed both ways; the refusals each container makes of
+    the other's header; the AAD under the stamp 9; and the content size a
+    zstd frame header states, which is where a record read by its span alone
+    finds its length."""
+    tree = write_only_tree()
+    content_id = hashlib.sha256(b"hello world").digest()
+    object_id = hmac.new(
+        tree["content_id_key"], bytes([OBJECT_TYPE_SEGMENT]) + content_id, hashlib.sha256
+    ).digest()
+    format_version = 9
+    ordinal, logical_length, stored_length = 47, 65536, 31000
+    compression_zstd, encryption_aes = 0x0001, 0x0001
+
+    def header(logical: int) -> bytes:
+        return (
+            bytes([0x52, OBJECT_TYPE_SEGMENT]) + u16(compression_zstd) + u16(encryption_aes)
+            + u32(ordinal) + u64(logical) + u32(stored_length) + object_id
+        )
+
+    stated, unstated = header(logical_length), header(0)
+    assert len(stated) == 54 and stated[:10] == unstated[:10] and stated[18:] == unstated[18:]
+
+    aad = REPOSITORY_ID + u16(format_version) + bytes([OBJECT_TYPE_SEGMENT]) + object_id
+    assert len(aad) == 51, f"format-9 AAD must be 51 bytes, got {len(aad)}"
+
+    magic = bytes([0x28, 0xB5, 0x2F, 0xFD])
+    frames = [
+        (magic + bytes([0x20, 0x7B]), "single segment, one-byte field"),
+        (magic + bytes([0x40, 0x00, 0x34, 0x12]), "window descriptor, two-byte field offset by 256"),
+        (magic + bytes([0xA0, 0x0D, 0x0C, 0x0B, 0x0A]), "single segment, four-byte field"),
+        (magic + bytes([0xC1, 0x00, 0x77]) + bytes(range(8, 0, -1)),
+         "window descriptor, one-byte dictionary id, eight-byte field"),
+        (magic + bytes([0x00, 0x00]), "states no content size: refused on a read by span"),
+        (magic + bytes([0x28, 0x7B]), "reserved bit set: not a conforming frame"),
+        (magic + bytes([0xA0, 0x0D, 0x0C]), "truncated inside its field"),
+        (bytes([0x28, 0xB5, 0x2F, 0xFC, 0x20, 0x7B]), "not the Zstandard magic"),
+    ]
+
+    return {
+        "description": (
+            "Format-9 record framing: the header states no plaintext length, under a "
+            "container stamp of 9 (specification 04 sections 2.1, 4 and 6; 10 section 4.1)."
+        ),
+        "independently_derived": True,
+        "inputs": {
+            "repository_id": REPOSITORY_ID.hex(),
+            "format_version": format_version,
+            "object_type": OBJECT_TYPE_SEGMENT,
+            "object_id": object_id.hex(),
+            "compression_profile": compression_zstd,
+            "encryption_profile": encryption_aes,
+            "ordinal": ordinal,
+            "logical_length": logical_length,
+            "stored_length": stored_length,
+        },
+        "header": {
+            "comment": "The same record framed by a format-3 container and by a format-9 one: "
+                       "only logical_length, at offset 10 for 8 bytes, differs.",
+            "stated_format_3": stated.hex(),
+            "unstated_format_9": unstated.hex(),
+            "logical_length_offset": 10,
+            "logical_length_size": 8,
+        },
+        "refusals": [
+            {"container": 9, "header": stated.hex(),
+             "why": "a format-9 header that states a length is damage"},
+            {"container": 3, "header": unstated.hex(),
+             "why": "a format-3 header that states none is damage"},
+        ],
+        "aad": aad.hex(),
+        "aad_length": len(aad),
+        "frame_content_size": [
+            {"frame_header": frame.hex(), "content_size": zstd_frame_content_size(frame), "comment": comment}
+            for frame, comment in frames
+        ],
+        "length_bound": 64 * 1024 * 1024,
+        "length_bound_comment": "Whatever states a record's length is held to 1 byte to this before a "
+                                "reader allocates for it (specification 00 section 8).",
+    }
+
+
 def merkle_vectors() -> dict:
     """The Merkle commitment over a sealed blob's bytes (specification 05
     section 5; ADR-0052 open question 4). RFC 6962's tree over one-mebibyte
@@ -1897,6 +2004,7 @@ GROUPS = {
     "identifiers.json": identifier_vectors,
     "records.json": aad_vectors,
     "records-v3.json": records_v3_vectors,
+    "records-v9.json": records_v9_vectors,
     "merkle.json": merkle_vectors,
     "segmentation.json": segmentation_vectors,
     "compression.json": compression_vectors,
