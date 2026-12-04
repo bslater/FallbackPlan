@@ -64,6 +64,11 @@ public sealed class AgentWindowsServiceTests : IDisposable
             RunInShell(line);
         }
 
+        // Its own virtual account, which needs no password, granted the state
+        // directory and the archives root by the printed commands (ADR-0033
+        // Amendment 3).
+        Assert.AreEqual($"NT SERVICE\\{name}", StartName(name), "the service runs as its own account");
+
         using var service = new ServiceController(name);
         for (var start = 1; start <= 2; start++)
         {
@@ -75,6 +80,15 @@ public sealed class AgentWindowsServiceTests : IDisposable
             service.WaitForStatus(ServiceControllerStatus.Running, Wait);
             await UntilAsync(
                 () => LocalEndpoint.Exists(_harness.StateDirectory), $"start {start}: the service never listened");
+
+            // And an administrator reaches it (ADR-0222).
+            using (var timeout = new CancellationTokenSource(Wait))
+            {
+                await using var client = await LocalServiceClient.ConnectAsync(
+                    _harness.StateDirectory, "windows-service-test", timeout.Token);
+                Assert.IsInstanceOfType<Api.ServiceDescriptionResult>(
+                    await client.ExecuteAsync(new Api.DescribeServiceCommand(), timeout.Token));
+            }
 
             service.Stop();
             service.WaitForStatus(ServiceControllerStatus.Stopped, Wait);
@@ -307,6 +321,15 @@ public sealed class AgentWindowsServiceTests : IDisposable
     {
         var (exitCode, output) = Run("sc.exe", arguments);
         Assert.AreEqual(0, exitCode, $"sc.exe {string.Join(' ', arguments)} failed: {output}");
+    }
+
+    /// <summary>The account the SCM runs a service as, as <c>sc.exe qc</c> shows it.</summary>
+    private static string StartName(string name)
+    {
+        var (_, output) = Run("sc.exe", ["qc", name]);
+        var line = output.Split('\n').FirstOrDefault(text => text.Contains("SERVICE_START_NAME", StringComparison.Ordinal));
+        Assert.IsNotNull(line, $"sc.exe qc {name} showed no account: {output}");
+        return line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim();
     }
 
     /// <summary>The Win32 exit code the SCM holds for a stopped service, as <c>sc.exe query</c> shows it.</summary>

@@ -7,7 +7,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// Pure text with no platform calls, so each target is checked on any host — the
 /// point being that what an operator would apply names the right executable, the
 /// right <c>--archives</c>/<c>--state</c>, a restart policy, and the account the
-/// keystore unlock is scoped to.
+/// keystore unlock is scoped to. On Windows a service named no account runs as
+/// its own virtual account, which needs no password, and the commands grant it
+/// the state directory and the archives root (ADR-0033 Amendment 3; FR-SVC-008).
 /// </summary>
 [TestClass]
 public sealed class ServiceUnitTests
@@ -86,14 +88,32 @@ public sealed class ServiceUnitTests
         // value, so a space in the path survives sc.exe's own parsing.
         Assert.Contains("binPath= \"\\\"/opt/fallbackplan/fallbackplan-agent\\\"", commands, StringComparison.Ordinal);
         Assert.Contains("sc.exe start FallbackPlan", commands, StringComparison.Ordinal);
-        Assert.DoesNotContain("obj=", commands, StringComparison.Ordinal);
     }
 
     [TestMethod]
-    public void Windows_WithAnAccount_SetsObj()
+    public void Windows_WithoutAnAccount_RunsAsTheServicesOwnVirtualAccount_GrantedItsDirectoriesBeforeItStarts()
+    {
+        var commands = ServiceUnit.Windows(Options(account: null)).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        var create = Array.FindIndex(commands, line => line.StartsWith("sc.exe create FallbackPlan ", StringComparison.Ordinal));
+        Assert.IsGreaterThanOrEqualTo(0, create, "the service is created");
+        Assert.EndsWith(" obj= \"NT SERVICE\\FallbackPlan\"", commands[create], "as its own account, which has no password");
+
+        var state = Array.IndexOf(commands, "icacls \"/var/lib/fallbackplan\" /grant \"NT SERVICE\\FallbackPlan:(OI)(CI)M\"");
+        var archives = Array.IndexOf(commands, "icacls \"/srv/repo\" /grant \"NT SERVICE\\FallbackPlan:(OI)(CI)M\"");
+        var start = Array.IndexOf(commands, "sc.exe start FallbackPlan");
+        Assert.IsGreaterThan(create, state, "the state directory is granted once the account exists");
+        Assert.IsGreaterThan(create, archives, "and the archives root");
+        Assert.IsGreaterThan(Math.Max(state, archives), start, "both before the service starts");
+    }
+
+    [TestMethod]
+    public void Windows_WithAnAccount_SetsObj_AndGrantsThatAccountItsDirectories()
     {
         var commands = ServiceUnit.Windows(Options(account: ".\\fbpsvc"));
 
         Assert.Contains("obj= \".\\fbpsvc\"", commands, StringComparison.Ordinal);
+        Assert.Contains("icacls \"/var/lib/fallbackplan\" /grant \".\\fbpsvc:(OI)(CI)M\"", commands, StringComparison.Ordinal);
+        Assert.Contains("icacls \"/srv/repo\" /grant \".\\fbpsvc:(OI)(CI)M\"", commands, StringComparison.Ordinal);
     }
 }

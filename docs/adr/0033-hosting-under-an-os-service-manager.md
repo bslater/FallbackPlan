@@ -61,6 +61,7 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 | 2026-09 | Amended | The out-of-band provisioning step is `setup`, not `unlock`; the printed guidance names it |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so): the Windows SCM lifecycle is tested on CI's Windows runner, and an agent that ends on its own sets the exit code the SCM records, so a failure is no longer recorded as a clean stop. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent): the SCM is told apart by being the process's parent, in session 0, not by a window station that is not interactive, so an agent started headless by anything else runs its verb as at a console. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
+| 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account): `install` registers a Windows service named no account as its own virtual account, which has no password, and grants it the state directory and the archives root before it starts; `setup` is run elevated first. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentWindowsServiceTests` |
 
 ## Amendment 1 (2026-12) — the SCM lifecycle is tested, and a failure says so
 
@@ -122,3 +123,28 @@ It was weaker in a way that mattered. A service's window station is not interact
 **Built:** `Agent/WindowsServiceHost`:
 
 - `Hosts.Tests/AgentWindowsServiceTests`, on CI's elevated Windows runner: `install` run by a scheduled task as LocalSystem in session 0 prints the registration and exits 0. The SCM-started tests of Amendment 1 hold that a service is still told apart.
+
+## Amendment 3 (2026-12) — a Windows service runs as its own virtual account
+
+**Requirements:** FR-SVC-008 (amended: `install` registers a Windows service that starts with nobody present and is reached by an administrator)
+
+### Context
+
+`install` registered a Windows service with no account, so the SCM ran it as LocalSystem, which holds every right on the machine. With `--user` it printed `obj= "<account>"` and no password, and an ordinary account's service does not start without one. The printed guidance said to run `setup` as the same account the service runs as, which no person can do for LocalSystem. [ADR-0222](0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md) let an administrator reach a service running as another account. This settles which account that is.
+
+### Decision
+
+- **A service named no account runs as its own virtual account,** `NT SERVICE\<name>`. Windows makes it for the service, it has no password, and it holds nothing but what it is granted.
+- **The printed commands grant it what it needs.** After `sc.exe create` they run `icacls` on the state directory and on the archives root, granting the service's account modify, inherited by what each holds and will hold. They do this before `sc.exe start`. An account named with `--user` is granted the same way.
+- **`setup` is run elevated first.** The guidance `install` prints on Windows says so. The grants then make what `setup` wrote readable to the service at boot. On systemd and launchd the guidance is unchanged.
+
+### Consequences
+
+- A default Windows installation starts with nobody present, as its own account rather than as LocalSystem, and an administrator's CLI or console reaches it ([ADR-0222](0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md)).
+- The service reads and writes its state directory and archives root and nothing else of the machine's, beyond what every account may.
+- `--user` with an ordinary account still needs that account's password added to the printed `sc.exe create`, as before.
+
+**Built:** `Agent/ServiceUnit`; `Agent/AgentHost`'s `install` guidance:
+
+- `Hosts.Tests/ServiceUnitTests`: the printed `sc.exe create` runs the service as `NT SERVICE\FallbackPlan`, and grants it the state directory and the archives root after it exists and before it starts; an account named is the one granted.
+- `Hosts.Tests/AgentWindowsServiceTests`, on CI's elevated Windows runner: the service registered by the printed commands, run verbatim, runs as `NT SERVICE\<name>`, starts, listens, and an administrator reaches it, at each of two starts.
