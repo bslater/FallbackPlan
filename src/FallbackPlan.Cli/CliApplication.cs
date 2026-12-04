@@ -524,9 +524,10 @@ public static class CliApplication
             var formatVersionOption = new Option<int>("--format-version")
             {
                 Description = "The on-disk format to create, fixed for the repository's life. "
-                    + $"{FormatLimits.FormatVersion} is the default, whose records' headers state no plaintext "
-                    + $"length (ADR-0223); {FormatVersions.PaddedRecords} also pads every record's stored length to a "
+                    + $"{FormatLimits.FormatVersion} is the default, which pads every record's stored length to a "
                     + "Padme length (ADR-0224); "
+                    + $"{FormatVersions.UnstatedRecordLengths} does not pad, and its records' headers state no plaintext "
+                    + "length (ADR-0223); "
                     + $"{FormatVersions.ReferenceRuns} states it, and is the first format a file "
                     + "too large for one manifest can be backed up in, its references in reference runs (ADR-0202); "
                     + $"{FormatVersions.StandInFailures}'s capture "

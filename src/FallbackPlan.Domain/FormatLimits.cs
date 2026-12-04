@@ -11,25 +11,26 @@ public static class FormatLimits
     /// <summary>
     /// The repository format version a new repository is created with unless
     /// told otherwise, and the one the service's upgrade verb moves a set to:
-    /// format 9, whose records' headers state no plaintext length
-    /// ([ADR-0223](../../docs/adr/0223-format-9-a-records-header-states-no-plaintext-length.md)),
-    /// whose large files' references may be written in reference runs (format
-    /// 8), whose capture failures are format 7's, whose manifests are format
-    /// 6's and whose index is format 5's. The descriptor carries it.
+    /// format 10, whose records' stored lengths are padded to a Padmé length
+    /// ([ADR-0224](../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md)),
+    /// whose records' headers state no plaintext length (format 9), whose
+    /// large files' references may be written in reference runs (format 8),
+    /// whose capture failures are format 7's, whose manifests are format 6's
+    /// and whose index is format 5's. The descriptor carries it.
     /// </summary>
     /// <remarks>
-    /// It normally equals <see cref="LatestFormatVersion"/>, and that is the rule
+    /// It equals <see cref="LatestFormatVersion"/>, and that is the rule
     /// rather than a coincidence: a product that can read a format creates at
     /// it, or the format reaches nobody. The two constants stay separate
     /// because they answer different questions — what a reader accepts, and
     /// what a writer makes — and a build that ever needs them to differ is
     /// taking a decision, not inheriting one, as the build that brought format
-    /// 9's wire before its default did (ADR-0223 §7), and as this one does
-    /// for format 10's (ADR-0224 §6). An existing repository
+    /// 9's wire before its default did (ADR-0223 §7), and as the one that
+    /// brought format 10's did (ADR-0224 §6). An existing repository
     /// is not migrated by this: its version is fixed at creation and moves
     /// only under a signed upgrade record.
     /// </remarks>
-    public const ushort FormatVersion = FormatVersions.UnstatedRecordLengths;
+    public const ushort FormatVersion = FormatVersions.PaddedRecords;
 
     /// <summary>
     /// The newest repository format this implementation reads: format 10.
