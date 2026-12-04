@@ -52,6 +52,23 @@ public sealed class SealedRecordKeyTests
     }
 
     [TestMethod]
+    public void Seal_WithAPreparedShare_OpensForTheSameRecordAndNoOther()
+    {
+        // The share prepared ahead changes when the key agreement happens,
+        // not what is sealed: the same associated data, the same opener.
+        using var authority = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x77, 32).ToArray());
+        var contentKey = Enumerable.Range(0, 32).Select(value => (byte)(value ^ 0x3C)).ToArray();
+        using var prepared = PreparedSealingShare.Prepare(authority.Credential.SealingPublicKey);
+
+        var share = new byte[SealedRecordKey.SealedLength];
+        SealedRecordKey.Seal(prepared, authority.Credential.SealingPublicKey, contentKey, Repo, SomeId, share);
+
+        SequenceAssert.AreEqual(contentKey, SealedRecordKey.Open(authority.SealingPrivateKey, share, Repo, SomeId));
+        Assert.ThrowsExactly<SealedContentException>(
+            () => SealedRecordKey.Open(authority.SealingPrivateKey, share, Repo, OtherId));
+    }
+
+    [TestMethod]
     public void WriteAad_IsTheRepositoryThenTheObject()
     {
         var aad = new byte[SealedRecordKey.AadLength];
