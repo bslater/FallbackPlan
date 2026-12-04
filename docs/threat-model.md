@@ -76,6 +76,8 @@ The split defends every repository, now that format 1 — whose service held a m
 ### T-7 Malicious or malformed protocol input
 **Mitigation:** bounded allocations and parser limits; fuzz testing of every binary parser; peer identity pinned at pairing.
 
+> **2026-12 ([ADR-0225](adr/0225-a-peer-connection-not-established-within-thirty-seconds-is-not-reachable.md)):** and bounded time to establish a connection. A party that connects and never speaks, or accepts and never answers, holds a connection for at most thirty seconds a step, and a dialler reports it not reachable. How many connections a listener accepts is not limited.
+
 ### T-8 Destination withholding data
 A destination claims to hold data it has discarded.
 **Mitigation:** keyed random-range challenges that cannot be precomputed or cached ([`09-replication-and-peers.md` §5](architecture/09-replication-and-peers.md#5-destination-verification)); coverage and challenge age reported rather than a boolean; where this side holds no copy to judge a challenge against, the replica read back and proved by a record's AEAD tag, and — for the sealed data plane of a write-only set, which no tag here can open — by the **digest tier**, the whole blob hashed at the destination against the digest the writer signed into the index, with the ledger saying which tier proved what (contract 1.32); and a restore drill on a cadence, at a local path by default and at a peer on a cadence the operator states ([ADR-0054](adr/0054-scheduled-restore-drills.md)).

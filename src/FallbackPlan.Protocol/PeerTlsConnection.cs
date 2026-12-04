@@ -1,4 +1,5 @@
 using Bodu;
+using System.Globalization;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -32,6 +33,10 @@ namespace FallbackPlan.Protocol;
 /// </remarks>
 public sealed class PeerTlsConnection : IAsyncDisposable
 {
+    private static readonly TimeSpan DefaultEstablishmentDeadline = TimeSpan.FromSeconds(30);
+
+    private static readonly AsyncLocal<TimeSpan?> EstablishmentDeadlineInFlow = new();
+
     private readonly EphemeralTlsCertificate _certificate;
     private readonly SslStream _stream;
 
@@ -47,6 +52,22 @@ public sealed class PeerTlsConnection : IAsyncDisposable
         Role = role;
         LocalBinding = localBinding;
         RemoteBinding = remoteBinding;
+    }
+
+    /// <summary>
+    /// How long each step of establishing a connection may wait on the other
+    /// end before the connection is given up as not reachable (peer-protocol
+    /// 02 §4.1, ADR-0225): the dial and its TLS handshake, the session's
+    /// authentication and hello, and a listener's wait for a connection's
+    /// first frame. Thirty seconds; a property rather than a constant so that
+    /// a test can shorten it, and scoped to the flow that sets it, so a test
+    /// shortens it for the listener or runtime it then starts and for nothing
+    /// that runs beside it.
+    /// </summary>
+    internal static TimeSpan EstablishmentDeadline
+    {
+        get => EstablishmentDeadlineInFlow.Value ?? DefaultEstablishmentDeadline;
+        set => EstablishmentDeadlineInFlow.Value = value;
     }
 
     /// <summary>The encrypted duplex stream the frames flow over.</summary>
@@ -70,13 +91,18 @@ public sealed class PeerTlsConnection : IAsyncDisposable
     /// <returns>The connection; dispose to close and destroy the ephemeral key.</returns>
     /// <exception cref="IOException">
     /// The TLS handshake did not complete, however the platform reported it; the
-    /// platform's own exception is the inner one.
+    /// platform's own exception is the inner one. Or the dialler did not
+    /// complete it within <see cref="EstablishmentDeadline"/>.
     /// </exception>
     public static async ValueTask<PeerTlsConnection> AcceptAsync(
         Socket socket, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(socket);
-        return await EstablishAsync(socket, PeerSessionRole.Responder, host: null, now, cancellationToken)
+        var deadline = EstablishmentDeadline;
+        using var establishing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        establishing.CancelAfter(deadline);
+        return await EstablishAsync(
+                socket, PeerSessionRole.Responder, host: null, now, deadline, establishing.Token, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -90,18 +116,36 @@ public sealed class PeerTlsConnection : IAsyncDisposable
     /// <returns>The connection; dispose to close and destroy the ephemeral key.</returns>
     /// <exception cref="IOException">
     /// The TLS handshake did not complete, however the platform reported it; the
-    /// platform's own exception is the inner one.
+    /// platform's own exception is the inner one. Or the connection and its
+    /// handshake did not complete within <see cref="EstablishmentDeadline"/>,
+    /// which an address that accepts and never answers would otherwise hold
+    /// for as long as the caller's token lives.
     /// </exception>
     public static async ValueTask<PeerTlsConnection> DialAsync(
         string host, int port, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNullOrWhiteSpace(host);
 
+        // One deadline over the connect and the handshake together: what the
+        // dialler is owed by then is a connection it can authenticate over.
+        var deadline = EstablishmentDeadline;
+        using var establishing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        establishing.CancelAfter(deadline);
+
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
         try
         {
-            await socket.ConnectAsync(host, port, cancellationToken).ConfigureAwait(false);
-            return await EstablishAsync(socket, PeerSessionRole.Initiator, host, now, cancellationToken)
+            try
+            {
+                await socket.ConnectAsync(host, port, establishing.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                throw new IOException(Strings.FormatPeerTlsConnection_ConnectDidNotComplete(Seconds(deadline)));
+            }
+
+            return await EstablishAsync(
+                    socket, PeerSessionRole.Initiator, host, now, deadline, establishing.Token, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch
@@ -118,8 +162,21 @@ public sealed class PeerTlsConnection : IAsyncDisposable
         _certificate.Dispose();
     }
 
+    /// <summary>
+    /// A deadline in seconds as a message states it: "30", "1", "0.3".
+    /// </summary>
+    /// <param name="deadline">The deadline.</param>
+    internal static string Seconds(TimeSpan deadline) =>
+        deadline.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+
     private static async ValueTask<PeerTlsConnection> EstablishAsync(
-        Socket socket, PeerSessionRole role, string? host, DateTimeOffset now, CancellationToken cancellationToken)
+        Socket socket,
+        PeerSessionRole role,
+        string? host,
+        DateTimeOffset now,
+        TimeSpan deadline,
+        CancellationToken establishing,
+        CancellationToken cancellationToken)
     {
         // A day either side of now. 02 §1 makes no trust decision about this
         // certificate, so the window is read by nobody — but a validity that
@@ -163,7 +220,7 @@ public sealed class PeerTlsConnection : IAsyncDisposable
                             RemoteCertificateValidationCallback = static (_, _, _, _) => true,
                             EnabledSslProtocols = AcceptedProtocols,
                         },
-                        cancellationToken).ConfigureAwait(false);
+                        establishing).ConfigureAwait(false);
                 }
                 else
                 {
@@ -177,8 +234,20 @@ public sealed class PeerTlsConnection : IAsyncDisposable
                             RemoteCertificateValidationCallback = static (_, _, _, _) => true,
                             EnabledSslProtocols = AcceptedProtocols,
                         },
-                        cancellationToken).ConfigureAwait(false);
+                        establishing).ConfigureAwait(false);
                 }
+            }
+            catch (Exception failure) when (
+                failure is OperationCanceledException or AuthenticationException or IOException
+                && establishing.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                // The deadline, not the caller: however the platform reported
+                // a handshake cut off mid-wait, it is one that nothing answered
+                // in time, and the dialler names the peer unreachable for it.
+                throw new IOException(
+                    Strings.FormatPeerTlsConnection_HandshakeDidNotComplete(
+                        Strings.FormatPeerTlsConnection_NothingAnsweredWithin(Seconds(deadline))),
+                    failure);
             }
             catch (Exception failure) when (failure is AuthenticationException or IOException)
             {

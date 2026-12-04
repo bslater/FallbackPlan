@@ -127,6 +127,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, PeerKeypairStore_DeviceKeyCouldNotRead, arg0);
 
     /// <summary>
+    /// The connection to the peer did not complete within {0} s.
+    /// </summary>
+    private static string PeerTlsConnection_ConnectDidNotComplete => Get(nameof(PeerTlsConnection_ConnectDidNotComplete));
+
+    /// <summary>
+    /// The connection to the peer did not complete within {0} s.
+    /// </summary>
+    internal static string FormatPeerTlsConnection_ConnectDidNotComplete(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerTlsConnection_ConnectDidNotComplete, arg0);
+
+    /// <summary>
     /// The TLS handshake did not complete: {0}
     /// </summary>
     private static string PeerTlsConnection_HandshakeDidNotComplete => Get(nameof(PeerTlsConnection_HandshakeDidNotComplete));
@@ -136,6 +147,39 @@ internal static class Strings
     /// </summary>
     internal static string FormatPeerTlsConnection_HandshakeDidNotComplete(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, PeerTlsConnection_HandshakeDidNotComplete, arg0);
+
+    /// <summary>
+    /// nothing answered within {0} s
+    /// </summary>
+    private static string PeerTlsConnection_NothingAnsweredWithin => Get(nameof(PeerTlsConnection_NothingAnsweredWithin));
+
+    /// <summary>
+    /// nothing answered within {0} s
+    /// </summary>
+    internal static string FormatPeerTlsConnection_NothingAnsweredWithin(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerTlsConnection_NothingAnsweredWithin, arg0);
+
+    /// <summary>
+    /// The session handshake did not complete: nothing answered within {0} s.
+    /// </summary>
+    private static string PeerSessionDriver_HandshakeDidNotComplete => Get(nameof(PeerSessionDriver_HandshakeDidNotComplete));
+
+    /// <summary>
+    /// The session handshake did not complete: nothing answered within {0} s.
+    /// </summary>
+    internal static string FormatPeerSessionDriver_HandshakeDidNotComplete(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionDriver_HandshakeDidNotComplete, arg0);
+
+    /// <summary>
+    /// The peer sent nothing within {0} s of its TLS handshake.
+    /// </summary>
+    private static string PeerSessionDriver_NothingSentWithin => Get(nameof(PeerSessionDriver_NothingSentWithin));
+
+    /// <summary>
+    /// The peer sent nothing within {0} s of its TLS handshake.
+    /// </summary>
+    internal static string FormatPeerSessionDriver_NothingSentWithin(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionDriver_NothingSentWithin, arg0);
 
     /// <summary>
     /// A binding nonce is {0} bytes; got {1}.

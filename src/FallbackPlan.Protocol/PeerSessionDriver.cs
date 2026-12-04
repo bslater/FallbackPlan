@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -198,19 +199,28 @@ public static class PeerSessionDriver
         var authenticator = new PeerAuthenticator(
             keypair, grants, connection.Role, connection.LocalBinding, connection.RemoteBinding, expected);
 
+        // 02 §4.1: the whole exchange, authentication through hello, within
+        // the establishment deadline. Past it the other end is not reachable,
+        // whatever it is, and nothing is refused: a refusal is a reason sent
+        // to a peer that is listening.
+        var deadline = PeerTlsConnection.EstablishmentDeadline;
+        using var establishing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        establishing.CancelAfter(deadline);
+        var waiting = establishing.Token;
+
         try
         {
             // 02 §3.1: our claim goes out at once, without waiting for theirs.
-            await PeerFrame.WriteAsync(stream, authenticator.Offer(), cancellationToken).ConfigureAwait(false);
+            await PeerFrame.WriteAsync(stream, authenticator.Offer(), waiting).ConfigureAwait(false);
 
             var theirAuth = await ReadAsync<SessionAuth>(
-                stream, PeerMessageType.SessionAuth, authenticator, SessionAuth.Read, cancellationToken, preread)
+                stream, PeerMessageType.SessionAuth, authenticator, SessionAuth.Read, waiting, preread)
                 .ConfigureAwait(false);
             var ourProof = authenticator.Accept(theirAuth);
-            await PeerFrame.WriteAsync(stream, ourProof, cancellationToken).ConfigureAwait(false);
+            await PeerFrame.WriteAsync(stream, ourProof, waiting).ConfigureAwait(false);
 
             var theirProof = await ReadAsync<SessionAuthProof>(
-                stream, PeerMessageType.SessionAuthProof, authenticator, SessionAuthProof.Read, cancellationToken)
+                stream, PeerMessageType.SessionAuthProof, authenticator, SessionAuthProof.Read, waiting)
                 .ConfigureAwait(false);
             var peer = authenticator.Verify(theirProof);
 
@@ -225,10 +235,10 @@ public static class PeerSessionDriver
             var ourHello = PeerSessionNegotiation.Hello(
                 agentVersion, termsForPeer is not null ? termsForPeer(peer) : terms, requiredFeatures,
                 offeredFeatures);
-            await PeerFrame.WriteAsync(stream, ourHello, cancellationToken).ConfigureAwait(false);
+            await PeerFrame.WriteAsync(stream, ourHello, waiting).ConfigureAwait(false);
 
             var theirHello = await ReadAsync<SessionHello>(
-                stream, PeerMessageType.SessionHello, authenticator, SessionHello.Read, cancellationToken)
+                stream, PeerMessageType.SessionHello, authenticator, SessionHello.Read, waiting)
                 .ConfigureAwait(false);
             var accept = PeerSessionNegotiation.Negotiate(ourHello, theirHello);
 
@@ -249,6 +259,45 @@ public static class PeerSessionDriver
             }
 
             throw;
+        }
+        catch (Exception exception) when (
+            exception is OperationCanceledException or IOException
+            && establishing.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new IOException(
+                Strings.FormatPeerSessionDriver_HandshakeDidNotComplete(PeerTlsConnection.Seconds(deadline)), exception);
+        }
+    }
+
+    /// <summary>
+    /// Reads the frame a listener's connection opens with, which decides
+    /// whether it carries a pairing or a session (ADR-0030 Amendment 4),
+    /// within the establishment deadline (02 §4.1): a dialler that completed
+    /// TLS and says nothing is let go rather than held until the listener
+    /// stops.
+    /// </summary>
+    /// <param name="connection">The accepted connection.</param>
+    /// <param name="cancellationToken">The listener's own stop.</param>
+    /// <returns>The first frame, or null when the dialler closed cleanly first.</returns>
+    /// <exception cref="IOException">Nothing arrived within the deadline.</exception>
+    public static async ValueTask<(PeerMessageType Type, System.Formats.Cbor.CborReader Body)?> ReadOpeningFrameAsync(
+        PeerTlsConnection connection, CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(connection);
+
+        var deadline = PeerTlsConnection.EstablishmentDeadline;
+        using var establishing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        establishing.CancelAfter(deadline);
+        try
+        {
+            return await PeerFrame.ReadAsync(connection.Stream, establishing.Token).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (
+            exception is OperationCanceledException or IOException
+            && establishing.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new IOException(
+                Strings.FormatPeerSessionDriver_NothingSentWithin(PeerTlsConnection.Seconds(deadline)), exception);
         }
     }
 

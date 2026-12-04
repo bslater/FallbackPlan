@@ -172,6 +172,19 @@ Keys 1 and 2 are a **closed range**, and key 2 MUST NOT be below key 1. A hello 
 
 The agent version in key 5 is **informational**. A conforming implementation MUST NOT branch on it. Behaviour is decided by negotiated features and by nothing else, because version-sniffing is how a protocol acquires undocumented compatibility rules that no specification can then describe.
 
+### 4.1 Establishment deadline
+
+Each step of establishing a session SHOULD be given up when it has not completed within **30 seconds** of its start:
+
+- the dial: the transport connection and the TLS handshake of §1, together;
+- the TLS handshake on the accepting side;
+- authentication (§3) and the hello exchange (this section), together, on either side;
+- on a listener that routes a connection by its first frame, the wait for that frame ([01 §2.7](01-identity-and-pairing.md)).
+
+A step given up is a transport failure, not a refusal: no `SessionRefuse` is sent, because nothing on the other end is shown to be listening. A dialler MUST report a peer whose establishment ran out of time as **not reachable**, as it reports one that refused the connection, and MUST NOT report it as having refused anything. A listener closes that connection alone.
+
+The deadline exists because an address can accept a connection and never answer: another program on the port, a middlebox, a wedged process. Without it the dialler waits as long as whatever it is doing is allowed to, and a destination nothing has reached keeps the last state it was seen in. Thirty seconds is far above what a working handshake costs on any link a peer is reached over, and bounds the transport's own connect timeout, which some platforms leave at minutes. A session that is `Open` is not bounded by it ([ADR-0225](../../docs/adr/0225-a-peer-connection-not-established-within-thirty-seconds-is-not-reachable.md)).
+
 ## 5 Protocol version
 
 The protocol version is a `u16`, independent of the repository format version ([00 §2.1](00-conventions.md#21-versioning-is-separate)) and of §3's `binding_version`.

@@ -340,8 +340,9 @@ public sealed class RemoteServiceListener : IAsyncDisposable
             // Amendment 3): a pairing offer redeems an invite; anything else
             // is the session handshake, handed on with the frame it opened
             // with. An unpaired dialler with no valid invite is refused either
-            // way — by the ceremony there, by the authenticator here.
-            var first = await PeerFrame.ReadAsync(connection.Stream, _stopping.Token).ConfigureAwait(false);
+            // way — by the ceremony there, by the authenticator here. One that
+            // sends nothing is let go at the establishment deadline (ADR-0225).
+            var first = await PeerSessionDriver.ReadOpeningFrameAsync(connection, _stopping.Token).ConfigureAwait(false);
             if (first is null)
             {
                 return;
