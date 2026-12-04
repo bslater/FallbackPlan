@@ -1384,6 +1384,20 @@ Neither cost is taken off yet. In order of size:
 > times format 2's time. Its 8.4 s of difference is the record-key opens on
 > the serial path, which is what is left.
 
+> **2026-12-04, later still: the opens taken off the serial path**
+> ([ADR-0228](adr/0228-a-restore-opens-record-keys-ahead-of-their-reads.md)).
+> The keys of the records a read ahead fetches are opened together across the
+> processor, each held for its read:
+>
+> | Format | Before | After | Keys opened ahead |
+> |---:|---:|---:|---:|
+> | 10 | 21.78 s, 21.08 s | 15.77 s, 15.59 s | 80 000 of 80 000 |
+> | 2 | 13.08 s, 12.41 s | 12.98 s, 12.63 s | none: a format-2 blob has one key |
+>
+> The processor time did not change, about 26 s at format 10: the opens ran
+> on the cores instead of one after another. Format 10 now restores in 1.24
+> times format 2's time.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements

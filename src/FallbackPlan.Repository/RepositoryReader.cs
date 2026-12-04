@@ -6,6 +6,7 @@ using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -1265,8 +1266,60 @@ public sealed class RepositoryReader : IDisposable
             }
         }
 
+        await OpenRecordKeysAheadAsync(objectIds, cancellationToken).ConfigureAwait(false);
         return fetched;
     }
+
+    /// <summary>
+    /// Opens together the keys of the format-3 data records
+    /// <paramref name="objectIds"/> names whose bytes a held run covers, for
+    /// the reads that follow (ADR-0228). Each is an X25519 agreement that
+    /// would otherwise be made at its read, one at a time.
+    /// </summary>
+    /// <remarks>
+    /// A record is taken to carry a share where its blob's envelope says
+    /// format 3 or later, or, with no envelope in hand, where every envelope
+    /// this reader has framed did. A guess that is wrong costs an agreement
+    /// that does not open, never a key: the opener holds only what opened,
+    /// and gives it only to a read of the same share.
+    /// </remarks>
+    private async ValueTask OpenRecordKeysAheadAsync(
+        IReadOnlyCollection<ObjectId> objectIds, CancellationToken cancellationToken)
+    {
+        if (_sealedContentKeyOpener is null || _locations is null)
+        {
+            return;
+        }
+
+        var shares = new List<(ReadOnlyMemory<byte> Share, ObjectId ObjectId)>();
+        foreach (var objectId in objectIds.Distinct())
+        {
+            if (Locate(objectId) is not { } location
+                || await LocateBlobAsync(location, cancellationToken).ConfigureAwait(false) is not { } blob
+                || BlobStoreKeys.ClassOf(blob.Key) != BlobClass.Data
+                || !CarriesRecordShares(blob.Key))
+            {
+                continue;
+            }
+
+            var shareAt = (long)location.PhysicalOffset + RecordHeader.Length + RecordFraming.SealedKeyOffset;
+            if (RunCovering(blob.Key, shareAt, SealedRecordKey.SealedLength) is { } run
+                && run.TrySlice(shareAt, SealedRecordKey.SealedLength, out var share))
+            {
+                shares.Add((share, objectId));
+            }
+        }
+
+        if (shares.Count > 0)
+        {
+            _sealedContentKeyOpener.OpenRecordKeysAhead(shares);
+        }
+    }
+
+    private bool CarriesRecordShares(ObjectKey storeKey) =>
+        _framing.TryGetValue(storeKey, out var framing)
+            ? FormatVersions.HasRelocatableRecords(framing.Envelope.FormatVersion)
+            : _framedRelocatable && !_framedOlder;
 
     /// <summary>Keeps one run, evicting the oldest until the budget is met.</summary>
     private void Hold(ObjectKey storeKey, BlobRun run)
@@ -1382,6 +1435,9 @@ public sealed class RepositoryReader : IDisposable
 
     /// <summary>How many records this reader has been asked for.</summary>
     public long RecordsRead { get; private set; }
+
+    /// <summary>How many format-3 data records were read with a key opened ahead of the read (ADR-0228).</summary>
+    public long RecordKeysAnsweredAhead => _sealedContentKeyOpener?.KeysAnsweredAhead ?? 0;
 
     /// <summary>
     /// Reads records straight from the locations <paramref name="resolver"/>

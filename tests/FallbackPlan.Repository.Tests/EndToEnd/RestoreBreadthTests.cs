@@ -27,7 +27,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// file that is one of no hard-link group does not write) (FR-RST-004),
 /// several prefixes in one plan, and
 /// the targeted blob load. A restore asks the catalogue where each record is
-/// once (NFR-PERF-009's located reads, at a catalogue query a record; ADR-0227).
+/// once (NFR-PERF-009's located reads, at a catalogue query a record; ADR-0227),
+/// and opens a format-3 data record's key ahead of its read (ADR-0228).
 /// </summary>
 /// <remarks>
 /// The budget case began as a characterisation of a shortfall and is now the
@@ -251,6 +252,55 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
         var repeated = asked.Count(pair => pair.Value > 1);
         Assert.AreEqual(
             0, repeated, $"{repeated} of {asked.Count} objects were asked for more than once, up to {asked.Values.Max()} times");
+    }
+
+    [TestMethod]
+    public async Task ARestore_OpensEachRecordsKeyAheadOfItsRead()
+    {
+        // A format-3 data record's key is an X25519 agreement to open, and a
+        // restore opened them one at a time on its serial path: a quarter
+        // of a restore of many small files (phase-0 benchmarks §8). They
+        // are opened together when the read ahead fetches their records,
+        // and each read takes its own (ADR-0228).
+        var source = new FakeFileSystemSource();
+        var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        for (var index = 0; index < 24; index++)
+        {
+            var content = Incompressible(400 + index, 6_000 + index);
+            contents[$"data/file-{index}.bin"] = content;
+            source.AddFile($"data/file-{index}.bin", content, fileId: (ulong)(9_800 + index));
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue("breadth-keys-ahead");
+        await CreateOrchestrator(store, keys, credential, catalogue, "breadth-keys-ahead", FormatLimits.FormatVersion)
+            .PublishAsync(Job(source, 0xE8), CancellationToken.None);
+
+        var target = RestoreTargetProfile.ForLocalPlatform();
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xE8, 16).ToArray(), string.Empty, target);
+
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        var output = Path.Combine(SpoolDirectory, "keys-ahead-out");
+        var receipt = await new RestoreExecutor(reader, target).ExecuteAsync(
+            plan, output,
+            new RestoreExecutionOptions
+            {
+                DestinationMode = RestoreDestinationMode.InPlace,
+                RunId = "keys-ahead",
+                NowUnixMilliseconds = 1_722_700_000_000,
+            },
+            CancellationToken.None);
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        foreach (var (path, content) in contents)
+        {
+            SequenceAssert.AreEqual(content, File.ReadAllBytes(Path.Combine(output, path)));
+        }
+
+        Assert.AreEqual(24L, reader.RecordKeysAnsweredAhead, "every file's one data record took a key opened ahead");
     }
 
     [TestMethod]
@@ -929,7 +979,12 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
         CatalogueDb.Open(Path.Combine(SpoolDirectory, $"catalogue-{name}.db"), Repo);
 
     private PublicationOrchestrator CreateOrchestrator(
-        IObjectStore store, RepositoryKeySet keys, RepositoryWriteCredential credential, CatalogueDb catalogue, string spoolName)
+        IObjectStore store,
+        RepositoryKeySet keys,
+        RepositoryWriteCredential credential,
+        CatalogueDb catalogue,
+        string spoolName,
+        ushort formatVersion = FormatVersions.SealedDataPlane)
     {
         var spool = Path.Combine(SpoolDirectory, spoolName);
         Directory.CreateDirectory(spool);
@@ -938,7 +993,7 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
             SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, store,
             new WriterSequence(new FileSequenceStateStore(Path.Combine(spool, "sequence.txt"))),
             spool,
-            FormatVersions.SealedDataPlane, observer: null, catalogue);
+            formatVersion, observer: null, catalogue);
     }
 
     private static SnapshotJob Job(FakeFileSystemSource source, byte seed) => new()

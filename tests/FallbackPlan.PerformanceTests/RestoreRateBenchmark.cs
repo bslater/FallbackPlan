@@ -156,6 +156,8 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  locations          {resolves:N0} asked of the catalogue in {Stopwatch.GetElapsedTime(0, resolveTicks).TotalSeconds:F2} s"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture, $"  record keys        {reader.RecordKeysAnsweredAhead:N0} opened ahead of their reads"));
 
             return receipt.Outcome == RestoreOutcome.Complete && restored >= files ? 0 : 1;
         }
