@@ -19,9 +19,11 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// The rate a whole snapshot of many small files restores at: a tree of
 /// 8 000-byte files published as one snapshot through a catalogue, planned
 /// from that catalogue and restored through the restore executor, as a
-/// person's restore of a folder is. Reports the restore's elapsed time,
-/// files a second, and the processor time it took beside the elapsed, which
-/// says how much of the restore ran on more than one core.
+/// person's restore of a folder is, reading each record from where the
+/// catalogue says it is, as the service's restore does. Reports the
+/// restore's elapsed time, files a second, the processor time it took
+/// beside the elapsed, which says how much of it ran on more than one core,
+/// and how often and for how long it asked the catalogue where a record is.
 /// </summary>
 /// <remarks>
 /// Not a BenchmarkDotNet case: the setup is a published repository and the
@@ -100,8 +102,27 @@ public static class RestoreRateBenchmark
             var target = RestoreTargetProfile.ForLocalPlatform();
             var plan = RestorePlanner.Plan(catalogue, SnapshotId, string.Empty, target);
 
+            // As the service's restore reads: from where the catalogue says
+            // each record is, coalesced and read ahead, with no blob loaded
+            // through its footer unless a record read from there fails.
             using var reader = new RepositoryReader(Repo, keys, objectStore, authority);
-            await reader.LoadBlobsAsync(CancellationToken.None);
+            // Timed, because where each record is comes from a catalogue
+            // query and a restore asks it more than once a record.
+            var resolveTicks = 0L;
+            var resolves = 0L;
+            reader.UseLocationSource(objectId =>
+            {
+                var asked = Stopwatch.GetTimestamp();
+                try
+                {
+                    return catalogue.ResolveLocation(objectId);
+                }
+                finally
+                {
+                    Interlocked.Add(ref resolveTicks, Stopwatch.GetTimestamp() - asked);
+                    Interlocked.Increment(ref resolves);
+                }
+            });
 
             var processorBefore = Process.GetCurrentProcess().TotalProcessorTime;
             var restore = Stopwatch.StartNew();
@@ -129,6 +150,12 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  files/s            {files / restore.Elapsed.TotalSeconds:N0}"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  per file           {restore.Elapsed.TotalMicroseconds / files:F0} µs"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  reads              {reader.PrefetchedRuns:N0} coalesced, {reader.PrefetchedBytes / (1024.0 * 1024):N0} MiB, {reader.LocationFallbacks:N0} through a footer"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  locations          {resolves:N0} asked of the catalogue in {Stopwatch.GetElapsedTime(0, resolveTicks).TotalSeconds:F2} s"));
 
             return receipt.Outcome == RestoreOutcome.Complete && restored >= files ? 0 : 1;
         }

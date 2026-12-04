@@ -1322,41 +1322,52 @@ off that stage ([§6](#6-forensic-rebuild-rate-nfr-perf-012), [ADR-0226](adr/022
 The question was whether the read side pays the same.
 
 `RestoreRateBenchmark` publishes files of 8 000 bytes as one snapshot through a
-catalogue. It then plans a restore of the whole snapshot from that catalogue,
-runs it through the restore executor into an empty folder, and reports the
-restore's elapsed and processor time. Each file is one data record and one
-manifest.
+catalogue and plans a restore of the whole snapshot from it. It reads each
+record from where the catalogue says it is, as the service's restore does, with
+no blob loaded through its footer, and runs the plan through the restore
+executor into an empty folder. It reports the restore's elapsed and processor
+time, its coalesced reads, and how often and for how long it asked the
+catalogue where a record is. Each file is one data record and one manifest.
 
-**On this container's disk the format cannot be seen.** Run in the order
-2, 10, 10, 2, 80 000 files took 22.9, 43.4, 48.7 and 46.3 s. Each run was
-slower than the one before, whatever its format, and 8 000 files spread from
-3.9 to 6.8 s the same way. The disk holds back a burst of small writes, so
-what grew was the disk.
+**On this container's disk the restore cannot be measured.** Each run was
+slower than the one before, whatever its format: 80 000 files took 22.9, 43.4,
+48.7 and 46.3 s run in the order 2, 10, 10, 2, and 8 000 files spread from 3.9
+to 6.8 s. The disk holds back a burst of small writes, so what grew was the
+disk. Everything below ran with its files on memory-backed storage
+(`TMPDIR=/dev/shm/...`), the formats alternating, and each run agreed with its
+twins:
 
-**With everything on memory-backed storage** (`TMPDIR=/dev/shm/...`), the
-formats alternated and every run agreed with its twins:
+| Files | Format | Elapsed | Processor |
+|---:|---:|---:|---:|
+| 8 000 | 2 | 4.85 s, 4.66 s, 4.17 s | 6.26 s, 6.30 s, 5.40 s |
+| 8 000 | 10 | 5.25 s, 5.60 s, 5.15 s | 6.56 s, 7.14 s, 6.29 s |
+| 80 000 | 2 | 40.97 s, 40.58 s, 40.30 s, 39.42 s | 45.08 s, 45.02 s, 44.86 s, 43.82 s |
+| 80 000 | 10 | 46.93 s, 46.66 s, 45.72 s, 45.57 s | 51.54 s, 50.75 s, 49.87 s, 49.77 s |
 
-| Files | Format | Elapsed | Processor | Per file |
-|---:|---:|---:|---:|---:|
-| 8 000 | 2 | 2.85 s, 2.82 s, 2.80 s | 4.95 s, 5.04 s, 4.89 s | 353 µs |
-| 8 000 | 10 | 4.74 s, 3.93 s, 4.23 s | 7.17 s, 5.78 s, 6.96 s | 529 µs |
-| 80 000 | 2 | 23.10 s, 22.88 s, 24.19 s | 35.04 s, 34.14 s, 36.51 s | 289 µs |
-| 80 000 | 10 | 32.28 s, 31.32 s, 31.53 s | 44.22 s, 42.58 s, 42.81 s | 394 µs |
+Every record was read from 250 coalesced reads, none through a footer.
 
-The per-file column is the median run's. At 80 000 files format 10 restores in
-1.37 times format 2's time, about 105 µs a file more, and its processor time
-is about 97 µs a file more. A probe around the record-key open counted 80 000
-opens taking 7.81 and 8.37 s in all, 98 to 105 µs each. That is the whole of
-the difference. The opens sit on the restore's serial path: each file's record
-is read, its key opened and its content decrypted before the next file's turn.
-A format-2 blob has one key, opened once for all its records.
+**Two costs, and the format is the smaller.** At 80 000 files format 10 takes
+1.14 times format 2's median time, about 5.8 s or 72 µs a file. A probe around the
+record-key open, not committed, counted 80 000 opens taking 7.45 s at format
+10, 93 µs each, more than the difference; some of the opens overlap the work
+beside them. The larger cost is the same at both formats. The restore asked the
+catalogue where a record is 402 500 times, five times a file, and those queries
+took 24.4 to 25.5 s: over half of every restore. The prefetch asks for a file's
+manifest, the read asks again, and the same happens for its segment.
 
-So a restore of many small files spends about a quarter of its time at format 10
-in the agreement that opens each record's key. Where the store is a disk or a
-network, the restore's I/O hides some of it. The reader is unchanged by
-[ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md);
-taking this off the serial path is the restore's counterpart to it, and is not
-yet done.
+For comparison, the same restore read through each blob's footer, every blob
+loaded first, as the benchmark's first version did by mistake. It took 22.9 to
+24.2 s at format 2 and 31.3 to 32.3 s at format 10. That asks the catalogue
+nothing, and there the 7.8 to 8.4 s of opens are the whole difference between
+the formats. It is not the answer, because on a store across a network the
+locations are what keep a restore's reads within NFR-PERF-009's budget. Asking
+the catalogue once a record rather than five times is the answer.
+
+Neither cost is taken off yet. In order of size:
+- the catalogue lookups;
+- then the record-key opens on the serial path, the restore's counterpart to
+  [ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md),
+  which left the reader as it was.
 
 ---
 
