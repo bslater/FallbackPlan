@@ -222,6 +222,12 @@ nothing for a file that never settles, and nothing at all for a locked one. It
 also cannot be raised far: a failed attempt has already claimed segment object
 identifiers, so retries are bounded by more than patience.
 
+> **Related 2026-12 ([ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §5).**
+> A failed attempt no longer keeps what it claimed and never appended: the
+> session releases those claims, so the next segment with that content writes
+> it. Retries are now bounded by patience alone. The walk still does not retry
+> a read that raised.
+
 ---
 
 ## Status history
@@ -230,3 +236,4 @@ identifiers, so retries are bounded by more than patience.
 |------|--------|------|
 | 2026-08 | Proposed | Written after adverse-I/O coverage showed live capture's two hard limits — a continuously-written file captured torn and reported clean, and a Windows locked file not captured at all. Decision fixed on a privileged helper rather than an elevated agent, because the per-account keystore makes elevation cost unattended unlock. All three platforms offered, none promised, degrading to live capture exactly as sparse detection degrades. The VSS interop path is explicitly unresolved and gates the Windows half |
 | 2026-09 | Proposed | Renumbered from ADR-0048 in the merge that brought this line together with the branch, which had already assigned 0048 to a different decision. The decision itself is unchanged and arrives whole: nothing on the branch overlaps it. |
+| 2026-12 | Proposed (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §5: a claim its attempt never appends is released, so the bound on retries this record's alternatives note is gone; held by `Repository.Tests/EndToEnd/UnwrittenClaimTests` |
