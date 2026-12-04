@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue.Forensic;
+using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.TestSupport;
 
@@ -14,7 +15,9 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// prepared once and run again (NFR-PERF-012; ADR-0211). Each made a
 /// command for each statement it ran, and SQLite prepares a command's
 /// statement when it first runs it, so recording a version prepared four
-/// statements and a walk's lookups for it two more.
+/// statements and a walk's lookups for it two more. Where a record is,
+/// which a restore asks once for every record it reads, is prepared once
+/// too (NFR-PERF-004; ADR-0227).
 /// </summary>
 /// <remarks>
 /// Every command each makes is counted, so what is asserted is how many
@@ -89,6 +92,38 @@ public sealed class CataloguePreparedCommandTests : IDisposable
         }
 
         Assert.AreEqual(afterOne, scan.CommandsPrepared, "looking up a version prepared what looking up one had");
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ResolvingMoreLocations_PreparesNoMoreCommands(bool batched)
+    {
+        using var catalogue = Open(batched ? "resolve-batched" : "resolve-alone");
+        var blob = BlobId.FromBytes(SHA256.HashData([0xb2]).AsSpan(0, BlobId.Size));
+        catalogue.ApplyDelta(
+            DeltaId.FromBytes(SHA256.HashData([0xd1]).AsSpan(0, 16)),
+            new IndexDelta
+            {
+                WriterId = WriterId.FromBytes(SHA256.HashData([0xa1]).AsSpan(0, 16)),
+                Sequence = 1,
+                Generation = 0,
+                IndexGeneration = 1,
+                Entries = [.. Enumerable.Range(0, 200).Select(ordinal =>
+                    new IndexEntry(Object(ordinal), blob, (ulong)(88 + (ordinal * 300)), 200, 1, 1, IndexEntryType.Insertion))],
+            });
+        using var batch = batched ? catalogue.Batch() : null;
+
+        Assert.AreEqual(blob, catalogue.ResolveLocation(Object(0))!.BlobId);
+        var afterOne = catalogue.CommandsPrepared;
+        for (var ordinal = 1; ordinal < 200; ordinal++)
+        {
+            var resolved = catalogue.ResolveLocation(Object(ordinal))!;
+            Assert.AreEqual((ulong)(88 + (ordinal * 300)), resolved.PhysicalOffset);
+        }
+
+        Assert.IsNull(catalogue.ResolveLocation(Object(1_000)));
+        Assert.AreEqual(afterOne, catalogue.CommandsPrepared, "resolving a location prepared what resolving one had");
     }
 
     private Catalogue Open(string name) => Catalogue.Open(Path.Combine(_root, name + ".db"), Repo);
