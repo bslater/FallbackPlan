@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Catalogue.Forensic;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Packing;
@@ -17,7 +18,9 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// statement when it first runs it, so recording a version prepared four
 /// statements and a walk's lookups for it two more. Where a record is,
 /// which a restore asks once for every record it reads, is prepared once
-/// too (NFR-PERF-004; ADR-0227).
+/// too (NFR-PERF-004; ADR-0227), and so is what the dedup gate asks of every
+/// segment and manifest a publish writes (NFR-PERF-010; ADR-0211
+/// Amendment 1).
 /// </summary>
 /// <remarks>
 /// Every command each makes is counted, so what is asserted is how many
@@ -126,6 +129,42 @@ public sealed class CataloguePreparedCommandTests : IDisposable
         Assert.AreEqual(afterOne, catalogue.CommandsPrepared, "resolving a location prepared what resolving one had");
     }
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AskingWhetherMoreSegmentsMayBeReused_PreparesNoMoreCommands(bool batched)
+    {
+        // What the dedup gate asks of each segment and manifest a publish
+        // writes: the reuse candidate, whether this writer holds its own copy
+        // of a candidate another wrote, and, once read back, that it was.
+        using var catalogue = Open(batched ? "reuse-batched" : "reuse-alone");
+        var blob = BlobId.FromBytes(SHA256.HashData([0xb3]).AsSpan(0, BlobId.Size));
+        var other = WriterId.FromBytes(SHA256.HashData([0xa2]).AsSpan(0, 16));
+        var own = WriterId.FromBytes(SHA256.HashData([0xa3]).AsSpan(0, 16));
+        catalogue.ApplyDelta(
+            DeltaId.FromBytes(SHA256.HashData([0xd2]).AsSpan(0, 16)),
+            new IndexDelta
+            {
+                WriterId = other,
+                Sequence = 1,
+                Generation = 0,
+                IndexGeneration = 1,
+                Entries = [.. Enumerable.Range(0, 200).Select(ordinal =>
+                    new IndexEntry(Object(ordinal), blob, (ulong)(88 + (ordinal * 300)), 200, 1, 1, IndexEntryType.Insertion))],
+            });
+        using var batch = batched ? catalogue.Batch() : null;
+
+        AskOfEach(catalogue, 0, other, own);
+        var afterOne = catalogue.CommandsPrepared;
+        for (var ordinal = 1; ordinal < 200; ordinal++)
+        {
+            AskOfEach(catalogue, ordinal, other, own);
+        }
+
+        Assert.IsNull(catalogue.FindReuseCandidate(Object(1_000)));
+        Assert.AreEqual(afterOne, catalogue.CommandsPrepared, "asking of a segment prepared what asking of one had");
+    }
+
     private Catalogue Open(string name) => Catalogue.Open(Path.Combine(_root, name + ".db"), Repo);
 
     /// <summary>A version's row and its contents, as a walk or a capture records them.</summary>
@@ -134,6 +173,17 @@ public sealed class CataloguePreparedCommandTests : IDisposable
         var id = Object(version);
         catalogue.RecordFileVersion(id, (ulong)(version * 1_000), modifiedAt: (ulong)version, metadataDigest: SHA256.HashData(id.ToArray()));
         catalogue.RecordVersionContents(id, Enumerable.Range(0, 1 + (version % 3)).Select(content => Object(1_000_000 + version + content)));
+    }
+
+    /// <summary>The dedup gate's questions of one segment, each answered as the catalogue holds it.</summary>
+    private static void AskOfEach(Catalogue catalogue, int ordinal, WriterId other, WriterId own)
+    {
+        var id = Object(ordinal);
+        Assert.AreEqual(new ReuseCandidate(other, Verified: false), catalogue.FindReuseCandidate(id));
+        Assert.IsTrue(catalogue.HasLocationBy(id, other));
+        Assert.IsFalse(catalogue.HasLocationBy(id, own));
+        catalogue.RecordVerified(id);
+        Assert.AreEqual(new ReuseCandidate(other, Verified: true), catalogue.FindReuseCandidate(id));
     }
 
     private static ObjectId Object(int ordinal) => ObjectId.FromBytes(SHA256.HashData(BitConverter.GetBytes(ordinal)));
