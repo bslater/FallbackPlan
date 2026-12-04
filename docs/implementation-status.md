@@ -253,6 +253,7 @@ It exists because the two drift apart silently and in one direction. An ADR is w
 | [0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md) | A record's key is sealed with a share prepared ahead: each format-3 data record's ephemeral key and its agreement are made off the ordered stage, by the session's pool, and the stage derives the AEAD key and seals; a share seals once and only to its own recipient | **Built** | `Repository.Crypto/PreparedSealingShare` · `Repository.Crypto/SealingSharePool` · `Repository.Crypto/ContentSealing` · `Repository.Packing/SealedRecordKey` · `Repository.Packing/BlobWriter` · `Repository/ArchiveSession` · `Repository.Tests/PreparedSealingShareTests` · `Repository.Tests/RelocatableBlobTests` |
 | [0227](adr/0227-a-restore-asks-the-catalogue-where-a-record-is-once.md) | A restore asks the catalogue where a record is once: one held query a lookup, and a reader's bounded memory of what its source answered | **Built** | `Repository.Catalogue/Catalogue` · `Repository/RememberedLocations` · `Repository/RepositoryReader` · `Repository.Tests/RememberedLocationsTests` · `Repository.Tests/CataloguePreparedCommandTests` · `Repository.Tests/RestoreBreadthTests` |
 | [0228](adr/0228-a-restore-opens-record-keys-ahead-of-their-reads.md) | A restore opens record keys ahead of their reads: a read ahead's format-3 data record shares opened together across the processor and held, bounded, for the read of the same share | **Built** | `Repository.Packing/SealedContentKeyOpener` · `Repository/RepositoryReader` · `Repository.Tests/RecordKeysOpenedAheadTests` · `Repository.Tests/RestoreBreadthTests` |
+| [0229](adr/0229-small-files-are-archived-several-at-a-time.md) | Small files are archived several at a time: up to the concurrency setting of them in flight, recorded in walk order, each blob writer appended to by one file at a time, a reuse waiting for its claimant, progress kept per file, and buffers at the small-file bound | **Specified only** | [notes](#0229--small-files-are-archived-several-at-a-time) |
 
 ---
 
@@ -6973,3 +6974,17 @@ With the catalogue asked once a record ([0227](#0227--a-restore-asks-the-catalog
 `Repository/RepositoryReader` now hands `Repository.Packing/SealedContentKeyOpener` the shares of the format-3 data records its read ahead fetched. A record is taken to carry one where its blob's envelope, or with none in hand every envelope the reader framed, says format 3 or later. The opener opens them together across the processor and holds each key, at most 8 192 and the oldest let go and zeroed first, for the read that asks with the same share. A share that does not open, or another share for the object, is opened at its read as before, so nothing a read says changes. A key already held is not opened again, and the opener zeroes what it holds when disposed.
 
 The same restore takes 15.6 to 15.8 s at format 10, every record's key opened ahead, against 21.1 to 21.8 s; format 2 did not move. Held by `Repository.Tests/RecordKeysOpenedAheadTests` and `Repository.Tests/RestoreBreadthTests`.
+
+### 0229 — small files are archived several at a time
+
+The maintainer chose this direction once the small-file costs left on the serial path were each a tenth of a file or less. A tree snapshot still publishes one file after another. On four cores, `restore-rate`'s publish of 80 000 files of 8 000 bytes keeps 2.05 cores busy at format 10 and 1.38 at format 2, which is the headroom concurrency has.
+
+Nothing is built. The record states what must hold before files overlap:
+- the two blob writers each take one append at a time across files;
+- the walk records each file in walk order, and closes a folder only after its files;
+- a file that reuses another in-flight file's claim waits for that claimant's append;
+- progress keeps a budget per file in flight;
+- a small file in flight rents buffers at the small-file bound;
+- a pause waits for the files in flight.
+
+Its [Building it](adr/0229-small-files-are-archived-several-at-a-time.md#building-it) section orders the slices: the shared state first, with files still one at a time; then the walk's window; then the measurement.
