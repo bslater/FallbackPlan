@@ -108,14 +108,14 @@ jobs:
       # the runner's own account, where the classes that register one report
       # as skipped. They run again here, alone, as root (ADR-0033 Amendment 4);
       # the Windows runner is elevated already, and runs its own in the step
-      # above. sudo -E keeps the runtime's location, and PATH is passed
-      # through because sudo replaces it with a path of its own. It runs
+      # above. sudo resets the environment and refuses -E on this runner, so
+      # PATH and the runtime's location are passed through by name. It runs
       # though the suite's step failed: its tests are not the suite's, and a
       # failure there would otherwise hide whether a service manager still
       # starts the agent.
       - name: Test under the service manager (Linux)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: sudo -E env "PATH=$PATH" dotnet test tests/FallbackPlan.Hosts.Tests/FallbackPlan.Hosts.Tests.csproj -c Release --no-build --filter TestCategory=ServiceManager --logger trx --results-directory coverage/service-manager
+        run: sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" dotnet test tests/FallbackPlan.Hosts.Tests/FallbackPlan.Hosts.Tests.csproj -c Release --no-build --filter TestCategory=ServiceManager --logger trx --results-directory coverage/service-manager
       - name: Upload coverage
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
