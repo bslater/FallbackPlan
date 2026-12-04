@@ -48,6 +48,8 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 - The Windows SCM lifecycle and the launchd lifecycle cannot run on this project's Linux CI. Their *testable* parts — the artifact generation, and on Windows the adapter's cancel-on-stop path — are unit-tested; the live Start/Stop handshake through a real Service Control Manager and a real launchd is verified manually. This is stated rather than hidden: a green CI run does not claim to have exercised the Windows or macOS service lifecycle.
 
   > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so)).** CI's Windows runner has a live SCM and runs elevated, so the Windows lifecycle is now tested there: started and stopped through the SCM, as `install` prints its registration. The launchd lifecycle is still verified by hand.
+
+  > **Amended 2026-12 ([Amendment 4](#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit)).** systemd's lifecycle was not run either: the SIGTERM test signals the apphost directly. CI's Linux runner now runs the agent under a live systemd, as root, from the unit `install` prints.
 - Service-context detection on Windows uses `Environment.UserInteractive`, the same signal the framework's own helper falls back to. If a deployment ever defeats it, the sturdier parent-process check is the documented replacement.
 
   > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent)).** It was defeated by every headless launch: a scheduled task's, a remote shell's and any other window station without a desktop is no more interactive than a service's. The parent-process check replaced it.
@@ -62,6 +64,7 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so): the Windows SCM lifecycle is tested on CI's Windows runner, and an agent that ends on its own sets the exit code the SCM records, so a failure is no longer recorded as a clean stop. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent): the SCM is told apart by being the process's parent, in session 0, not by a window station that is not interactive, so an agent started headless by anything else runs its verb as at a console. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account): `install` registers a Windows service named no account as its own virtual account, which has no password, and grants it the state directory and the archives root before it starts; `setup` is run elevated first. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentWindowsServiceTests` |
+| 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit): the systemd lifecycle is tested on CI's Linux runner, as root, from the unit install prints; a path's dollar and percent signs are written as their literals, where systemd expanded them and ran the agent on another directory. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentSystemdServiceTests` |
 
 ## Amendment 1 (2026-12) — the SCM lifecycle is tested, and a failure says so
 
@@ -148,3 +151,41 @@ It was weaker in a way that mattered. A service's window station is not interact
 
 - `Hosts.Tests/ServiceUnitTests`: the printed `sc.exe create` runs the service as `NT SERVICE\FallbackPlan`, and grants it the state directory and the archives root after it exists and before it starts; an account named is the one granted.
 - `Hosts.Tests/AgentWindowsServiceTests`, on CI's elevated Windows runner: the service registered by the printed commands, run verbatim, runs as `NT SERVICE\<name>`, starts, listens, and an administrator reaches it, at each of two starts.
+
+## Amendment 4 (2026-12) — systemd's lifecycle is tested, and a path's `$` and `%` survive the unit
+
+**Requirements:** FR-SVC-008 (amended: the unit `install` prints runs the agent on the directories it names), FR-SVC-002
+
+### Context
+
+[Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so) tested the Windows lifecycle on a live SCM. systemd's lifecycle was never tested live. This record counted it as proven by two checks: the SIGTERM test, which signals the apphost directly, and the unit's text, checked as text. No systemd had read the unit, started the agent from it or stopped it. CI's Linux runner has a live systemd, but it runs the suite as an ordinary account, and registering a unit needs root.
+
+Writing the tests found that the unit's command line was quoted against spaces and quotes only. systemd expands `$NAME`, `${NAME}` and its `%` specifiers in a command line, inside quotes as well as outside them. So when the path of a state directory or an archives root held a `$` or a `%`, the agent ran on a different directory. That agent listened where no client looked.
+
+### Decision
+
+- **`$` and `%` are written as their literals,** `$$` and `%%`, in every word of the command line.
+- **systemd's lifecycle is tested on CI's Linux runner, as root.**
+  - `Hosts.Tests/AgentSystemdServiceTests` takes the unit `install` prints. It writes the unit where `install`'s guidance says, runs the command the guidance gives, and drives the agent through systemd.
+  - Every test class that registers a service with the operating system's service manager carries a `ServiceManager` category. CI runs those classes again, under `sudo`, in a step of their own.
+  - They are skipped in the suite's own step, which does not run as root. They are also skipped wherever systemd is not the machine's service manager. Each skip states its reason.
+
+### Consequences
+
+- A state directory or archives root is the one the agent runs on, whatever `$` or `%` its path holds.
+- systemd's stop is a clean shutdown with exit status 0, and the socket and the writer role are free for the next start.
+- An agent refused as it starts, or refused the writer role that another unit holds, is a failure systemd records with exit status 1. The unit that holds the role keeps answering.
+- The launchd lifecycle is still verified by hand.
+
+### What this does not do
+
+- **Change the restart policy.** Under `Restart=on-failure`, systemd still restarts a refused agent every five seconds. Each attempt is refused again, and recorded.
+
+**Built:** `Agent/ServiceUnit`, and CI's Linux step that runs the `ServiceManager` category as root:
+
+- `Hosts.Tests/ServiceUnitTests`: a path's `$` and `%` are written as `$$` and `%%`.
+- `Hosts.Tests/AgentSystemdServiceTests`, on CI's Linux runner, as root:
+  - The unit `install` prints, applied as its guidance says, is enabled and started, and listens. systemd's stop is clean, with exit status 0, the socket goes, and a second start listens again.
+  - An agent refused as it starts is a failure with exit status 1.
+  - A second unit on a state directory another holds is a failure with exit status 1, and the first answers a client.
+  - A state directory reached through a path holding `$HOME`, `%h` and `%%` is the one the agent listens for.

@@ -63,7 +63,10 @@ public static class ServiceUnit
         ArgumentNullException.ThrowIfNull(options);
 
         // systemd honours double quotes around each word, so a path with a space
-        // survives; embedded quotes are escaped.
+        // survives; embedded quotes are escaped. It expands $NAME, ${NAME} and
+        // its %-specifiers inside quotes as much as out, so a $ or a % is
+        // written as its literal, or the agent runs on another directory
+        // (ADR-0033 Amendment 4).
         var command = string.Join(' ',
             new[] { options.ExecutablePath }.Concat(RunArguments(options)).Select(SystemdQuote));
 
@@ -165,7 +168,7 @@ public static class ServiceUnit
         $"icacls \"{directory}\" /grant \"{account}:(OI)(CI)M\"";
 
     private static string SystemdQuote(string value) =>
-        $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+        $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("$", "$$").Replace("%", "%%")}\"";
 
     private static string WindowsInnerQuote(string value) => $"\"{value}\"";
 
