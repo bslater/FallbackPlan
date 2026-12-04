@@ -23,7 +23,8 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// read by the record's span alone, the content size its zstd frame states
 /// once the tag has opened it, held to the 64 MiB a record may hold before
 /// anything is allocated for it. A record stored uncompressed is its stored
-/// length. Establishes FR-ARCH-009 for format 9's framing.
+/// length. Establishes NFR-SEC-001's amended clause, and FR-ARCH-009 for
+/// format 9's framing.
 /// </summary>
 /// <remarks>
 /// The container stamp is associated data, so a format-3 record cannot sit in

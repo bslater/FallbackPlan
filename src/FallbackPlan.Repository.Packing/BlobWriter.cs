@@ -208,17 +208,20 @@ public sealed class BlobWriter : IAsyncDisposable
                 nameof(encryptionProfile));
         }
 
-        // Two containers come out of here and no others: the symmetric one
-        // format 1 defined and format 2 kept byte for byte, and format 3's
-        // relocatable one. A format-3 DATA blob is not among them — its
-        // records carry a key each, which needs a public key this overload is
-        // never given (05 §2.2).
+        // Three containers come out of here and no others: the symmetric one
+        // format 1 defined and format 2 kept byte for byte, format 3's
+        // relocatable one, and format 9's, which frames the same records with
+        // headers that state no length. A relocatable DATA blob is not among
+        // them — its records carry a key each, which needs a public key this
+        // overload is never given (05 §2.2).
         if (formatVersion != FormatLimits.SymmetricFormatVersion &&
-            formatVersion != FormatVersions.RelocatableRecords)
+            formatVersion != FormatVersions.RelocatableRecords &&
+            formatVersion != FormatVersions.UnstatedRecordLengths)
         {
             throw new ArgumentException(
                 Strings.FormatBlobWriter_FormatVersionNotWritable(
-                    FormatLimits.SymmetricFormatVersion, FormatVersions.RelocatableRecords, formatVersion),
+                    FormatLimits.SymmetricFormatVersion, FormatVersions.RelocatableRecords,
+                    FormatVersions.UnstatedRecordLengths, formatVersion),
                 nameof(formatVersion));
         }
 
@@ -313,11 +316,13 @@ public sealed class BlobWriter : IAsyncDisposable
         // move — would have stopped accepting backups on the build that made
         // it.
         if (formatVersion != FormatVersions.SealedDataPlane &&
-            formatVersion != FormatVersions.RelocatableRecords)
+            formatVersion != FormatVersions.RelocatableRecords &&
+            formatVersion != FormatVersions.UnstatedRecordLengths)
         {
             throw new ArgumentException(
                 Strings.FormatBlobWriter_FormatVersionNotWritable(
-                    FormatVersions.SealedDataPlane, FormatVersions.RelocatableRecords, formatVersion),
+                    FormatVersions.SealedDataPlane, FormatVersions.RelocatableRecords,
+                    FormatVersions.UnstatedRecordLengths, formatVersion),
                 nameof(formatVersion));
         }
 
@@ -749,7 +754,7 @@ public sealed class BlobWriter : IAsyncDisposable
             RecordHeader header;
             try
             {
-                header = RecordHeader.Parse(headerBytes);
+                header = RecordHeader.Parse(headerBytes, envelope.FormatVersion);
             }
             catch (RecordFormatException)
             {
@@ -841,6 +846,18 @@ public sealed class BlobWriter : IAsyncDisposable
                 return DiscardTail();
             }
 
+            // A format-9 header states no length, and the footer this walk
+            // rebuilds must: it is the one the record's opened payload states,
+            // which the append wrote, so a payload stating none is not one
+            // this writer sealed.
+            var logicalLength = header.StatesLogicalLength
+                ? header.LogicalLength
+                : RecordFraming.PlaintextLengthOf(header.CompressionProfile, scratch.AsSpan(0, storedLength)) ?? 0;
+            if (logicalLength is 0 or > FormatLimits.MaxRecordStoredLength)
+            {
+                return DiscardTail();
+            }
+
             // Hashed only once the tag has passed, so the digest covers
             // exactly the bytes the walk accepted.
             digest.AppendData(headerBytes);
@@ -853,7 +870,7 @@ public sealed class BlobWriter : IAsyncDisposable
                 header.Ordinal,
                 (ulong)offset,
                 header.StoredLength,
-                header.LogicalLength,
+                logicalLength,
                 header.CompressionProfile.Value,
                 header.EncryptionProfile.Value,
                 header.ObjectType));
@@ -954,7 +971,7 @@ public sealed class BlobWriter : IAsyncDisposable
         // leaves at zero cannot carry what the record before put there.
         var record = RecordBuffer.For(RecordHeader.Length + prefixLength + storedPayload.Length + RecordCipher.TagLength);
         record.Span[..(RecordHeader.Length + prefixLength)].Clear();
-        header.WriteTo(record.Span[..RecordHeader.Length]);
+        Framed(header).WriteTo(record.Span[..RecordHeader.Length]);
 
         var ciphertext = record.Span.Slice(RecordHeader.Length + prefixLength, storedPayload.Length);
         var tag = record.Span.Slice(
@@ -1074,16 +1091,24 @@ public sealed class BlobWriter : IAsyncDisposable
     /// keyless compactor becomes possible — though none is built.
     /// </remarks>
     /// <param name="source">The source blob's record-table entry.</param>
+    /// <param name="sourceFormatVersion">
+    /// The stamp of the container the record comes from, which must be this
+    /// one's: the record's associated data names it.
+    /// </param>
     /// <param name="sealedRecord">
     /// Everything after the record's header — prefix, ciphertext and tag —
     /// exactly as the source blob holds it.
     /// </param>
     /// <param name="cancellationToken">Cancels the spool write.</param>
     /// <returns>The ordinal the record now carries in this blob.</returns>
-    /// <exception cref="InvalidOperationException">The writer is sealed, the record does not fit, or this blob is not format 3.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The writer is sealed, the record does not fit, this blob is not relocatable, or the record was sealed in a
+    /// container of another stamp.
+    /// </exception>
     /// <exception cref="ArgumentException">The bytes are not the length the entry declares, or name a profile this writer does not implement.</exception>
     public async ValueTask<uint> AppendSealedRecordAsync(
         RecordTableEntry source,
+        ushort sourceFormatVersion,
         ReadOnlyMemory<byte> sealedRecord,
         CancellationToken cancellationToken)
     {
@@ -1092,6 +1117,16 @@ public sealed class BlobWriter : IAsyncDisposable
         if (!FormatVersions.HasRelocatableRecords(_envelope.FormatVersion))
         {
             throw new InvalidOperationException(Strings.BlobWriter_RelocationNeedsFormatThree);
+        }
+
+        // The stamp is the one thing about its container a record's
+        // associated data names, so these bytes open only in a container
+        // stamped as theirs was. Copied anywhere else they are a record
+        // nothing can ever open again, with an index entry pointing at it.
+        if (sourceFormatVersion != _envelope.FormatVersion)
+        {
+            throw new InvalidOperationException(
+                Strings.FormatBlobWriter_RelocatedAcrossStamps(sourceFormatVersion, _envelope.FormatVersion));
         }
 
         if (!CompressionProfile.TryFromValue(source.CompressionProfileValue, out var compressionProfile) ||
@@ -1129,7 +1164,7 @@ public sealed class BlobWriter : IAsyncDisposable
             source.ObjectId);
 
         var record = new byte[RecordHeader.Length + sealedRecord.Length];
-        header.WriteTo(record.AsSpan(0, RecordHeader.Length));
+        Framed(header).WriteTo(record.AsSpan(0, RecordHeader.Length));
         sealedRecord.Span.CopyTo(record.AsSpan(RecordHeader.Length));
 
         await _spool.WriteAsync(record, cancellationToken).ConfigureAwait(false);
@@ -1149,6 +1184,11 @@ public sealed class BlobWriter : IAsyncDisposable
         CurrentLength += record.Length;
         return ordinal;
     }
+
+    // The header as this container frames it: format 9's states no length,
+    // which the footer's sealed table keeps instead (04 §2.1, 05 §3.1).
+    private RecordHeader Framed(RecordHeader header) =>
+        FormatVersions.HasUnstatedRecordLengths(_envelope.FormatVersion) ? header.WithoutLogicalLength() : header;
 
     // Which of format 3's two derivations a record takes is the blob's
     // question and not the record's (03 §5.4): a structure-plane record

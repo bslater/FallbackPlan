@@ -189,9 +189,9 @@ public sealed class FormatVersionsTests
     [TestMethod]
     public void ThisBuild_CreatesFormatEight_UntilFormatNineIsTheDefault()
     {
-        // Format 9 is read and written here, and a repository reaches it only
-        // by an upgrade its operator signs: the step that makes it the format
-        // a new repository is created at is its own (ADR-0223 §6).
+        // Format 9 is read and written here and made nowhere: the step that
+        // makes it the format a repository is created at, and a set upgraded
+        // to, is its own (ADR-0223 §7).
         Assert.AreEqual(FormatVersions.ReferenceRuns, FormatLimits.FormatVersion);
     }
 

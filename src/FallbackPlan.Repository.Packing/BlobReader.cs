@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Bodu;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
@@ -122,6 +123,12 @@ public sealed class BlobReader : IDisposable
     private readonly byte[]? _classKey;
     private readonly SealedContentKeyOpener? _opener;
     private readonly int _recordPrefixLength;
+
+    // True for a reader framed before its envelope was read: its envelope's
+    // stamp is a guess, so each record's is taken from its own header instead
+    // — a stated length meaning format 3 and none meaning format 9 — and the
+    // record's associated data, which names the stamp, checks the guess.
+    private readonly bool _stampFromHeader;
     private readonly ZstdSegmentDecompressor _decompressor = new();
     private readonly Lock _decompressorGate = new();
 
@@ -136,7 +143,8 @@ public sealed class BlobReader : IDisposable
         byte[]? recordKey,
         byte[]? classKey,
         SealedContentKeyOpener? opener,
-        IReadOnlyList<RecordTableEntry> recordTable)
+        IReadOnlyList<RecordTableEntry> recordTable,
+        bool stampFromHeader = false)
     {
         _store = store;
         _key = key;
@@ -149,6 +157,7 @@ public sealed class BlobReader : IDisposable
         _classKey = classKey;
         _opener = opener;
         _recordPrefixLength = RecordFraming.PrefixLength(envelope.FormatVersion, envelope.BlobClass);
+        _stampFromHeader = stampFromHeader;
         RecordTable = recordTable;
     }
 
@@ -318,7 +327,10 @@ public sealed class BlobReader : IDisposable
     /// and its own sealed key, so its version, its class and its blob's id
     /// are all an envelope would add to a read by its span. A record of an
     /// older format read this way fails closed, at its share or its tag, and
-    /// its caller frames the blob from its envelope instead.
+    /// its caller frames the blob from its envelope instead. Format 9 frames
+    /// its records as format 3 does, and each record's stamp is taken from
+    /// its header: one that states its length is format 3's and one that
+    /// states none format 9's, which the tag then checks (ADR-0223).
     /// </summary>
     /// <remarks>
     /// Nothing is taken on trust that an envelope would have proved: a
@@ -349,7 +361,7 @@ public sealed class BlobReader : IDisposable
             WriterId.FromBytes(new byte[16]));
         return new BlobReader(
             store, key, blobLength, repositoryId, objectIdDeriver, assumed, new byte[BlobKeyDeriver.BlobKeyLength],
-            recordKey: null, classKey: null, sealedContentKeyOpener, []);
+            recordKey: null, classKey: null, sealedContentKeyOpener, [], stampFromHeader: true);
     }
 
     /// <summary>
@@ -360,7 +372,8 @@ public sealed class BlobReader : IDisposable
     /// key, so the generation is all an envelope would add that the record
     /// does not. A record of an older format, or one written at another
     /// generation, fails closed at its tag, and its caller frames the blob
-    /// from its envelope instead.
+    /// from its envelope instead. A format-9 record's stamp is taken from its
+    /// header, as <see cref="AssumingRelocatableData"/> takes it.
     /// </summary>
     /// <remarks>
     /// The generation is taken as a hint and nothing more. A record keyed
@@ -392,7 +405,8 @@ public sealed class BlobReader : IDisposable
             WriterId.FromBytes(new byte[16]));
         return new BlobReader(
             store, key, blobLength, repositoryId, objectIdDeriver, assumed, new byte[BlobKeyDeriver.BlobKeyLength],
-            recordKey: null, classKeyProvider(BlobClass.Metadata, keyGeneration), opener: null, []);
+            recordKey: null, classKeyProvider(BlobClass.Metadata, keyGeneration), opener: null, [],
+            stampFromHeader: true);
     }
 
     /// <summary>The longest leading stretch this blob's envelope can occupy.</summary>
@@ -571,18 +585,18 @@ public sealed class BlobReader : IDisposable
         }
 
         // The three a span cannot state, checked here because a footer did.
+        // A format-9 header states no length to check, and the record is held
+        // to the footer's instead.
         if (header.Ordinal != entry.Ordinal ||
-            header.LogicalLength != entry.LogicalLength ||
+            (header.StatesLogicalLength && header.LogicalLength != entry.LogicalLength) ||
             header.ObjectType != entry.ObjectType)
         {
-            return new FramedRecord(
-                null,
-                null,
+            return FramedRecord.Refused(
                 RecordReadOutcome.FormatViolation,
                 $"The record header at offset {entry.PhysicalOffset} disagrees with the footer's table entry — a damage finding (specification 05 §3.1).");
         }
 
-        return framed;
+        return framed with { LogicalLength = entry.LogicalLength };
     }
 
     /// <summary>
@@ -598,18 +612,14 @@ public sealed class BlobReader : IDisposable
         if (!EncryptionProfile.TryFromValue(entry.EncryptionProfileValue, out var encryptionProfile) ||
             encryptionProfile != EncryptionProfile.Aes256GcmV1)
         {
-            return new FramedRecord(
-                null,
-                null,
+            return FramedRecord.Refused(
                 RecordReadOutcome.UnsupportedProfile,
                 $"Encryption profile 0x{entry.EncryptionProfileValue:x4} is not supported by this reader; refused, not guessed (specification 00 §3).");
         }
 
         if (logicalLengthGuard > (ulong)FormatLimits.MaxRecordStoredLength)
         {
-            return new FramedRecord(
-                null,
-                null,
+            return FramedRecord.Refused(
                 RecordReadOutcome.FormatViolation,
                 $"logical_length {logicalLengthGuard} exceeds the 64 MiB segment bound (specification 00 §8) — refused before allocation.");
         }
@@ -625,14 +635,18 @@ public sealed class BlobReader : IDisposable
             : await ReadRangeAsync(
                 _store, _key, (long)entry.PhysicalOffset, recordLength, cancellationToken).ConfigureAwait(false);
 
+        var containerVersion = _stampFromHeader && recordBytes.Length >= RecordHeader.Length
+            ? StampImpliedBy(recordBytes.Span[..RecordHeader.Length])
+            : Envelope.FormatVersion;
+
         RecordHeader header;
         try
         {
-            header = RecordHeader.Parse(recordBytes.Span[..RecordHeader.Length]);
+            header = RecordHeader.Parse(recordBytes.Span[..RecordHeader.Length], containerVersion);
         }
         catch (RecordFormatException exception)
         {
-            return new FramedRecord(null, null, RecordReadOutcome.FormatViolation, exception.Message);
+            return FramedRecord.Refused(RecordReadOutcome.FormatViolation, exception.Message);
         }
 
         if (header.ObjectId != entry.ObjectId ||
@@ -640,18 +654,48 @@ public sealed class BlobReader : IDisposable
             header.CompressionProfile.Value != entry.CompressionProfileValue ||
             header.EncryptionProfile.Value != entry.EncryptionProfileValue)
         {
-            return new FramedRecord(
-                null,
-                null,
+            return FramedRecord.Refused(
                 RecordReadOutcome.FormatViolation,
                 $"The record header at offset {entry.PhysicalOffset} disagrees with the table entry that named it — a damage finding (specification 05 §3.1).");
         }
 
-        return new FramedRecord(recordBytes, header, RecordReadOutcome.Ok, null);
+        return new FramedRecord(
+            recordBytes,
+            header,
+            containerVersion,
+            header.StatesLogicalLength ? header.LogicalLength : null,
+            RecordReadOutcome.Ok,
+            null);
     }
 
+    /// <summary>
+    /// The container a record framed before its envelope was read was
+    /// sealed in, as its header implies it: format 9's states no length and
+    /// format 3's states one. A guess the tag checks, since the stamp is in
+    /// the record's associated data.
+    /// </summary>
+    private static ushort StampImpliedBy(ReadOnlySpan<byte> header) =>
+        BinaryPrimitives.ReadUInt64BigEndian(header[10..]) == 0
+            ? FormatVersions.UnstatedRecordLengths
+            : FormatVersions.RelocatableRecords;
+
+    /// <summary>
+    /// One framed record: its bytes and header, the stamp of the container
+    /// it was read as sealed in, and the plaintext length an authenticated
+    /// source states for it — the footer's, a header that states one, or
+    /// none yet, when the record's own frame must say once it is opened.
+    /// </summary>
     private readonly record struct FramedRecord(
-        ReadOnlyMemory<byte>? Bytes, RecordHeader? Header, RecordReadOutcome Outcome, string? Detail);
+        ReadOnlyMemory<byte>? Bytes,
+        RecordHeader? Header,
+        ushort ContainerVersion,
+        ulong? LogicalLength,
+        RecordReadOutcome Outcome,
+        string? Detail)
+    {
+        public static FramedRecord Refused(RecordReadOutcome outcome, string detail) =>
+            new(null, null, 0, null, outcome, detail);
+    }
 
     /// <summary>
     /// Reads, authenticates, decompresses, and content-verifies one record —
@@ -733,7 +777,7 @@ public sealed class BlobReader : IDisposable
         {
             RecordNonce.Write(header.Ordinal, nonce);
             RecordAad.Write(
-                _repositoryId, Envelope.FormatVersion, header.ObjectType, header.ObjectId, header.Ordinal, aad);
+                _repositoryId, framed.ContainerVersion, header.ObjectType, header.ObjectId, header.Ordinal, aad);
             aadForRecord = aad;
             keyForRecord = _recordKey!;
         }
@@ -746,7 +790,7 @@ public sealed class BlobReader : IDisposable
             recordBytes.Span.Slice(RecordHeader.Length + RecordFraming.NonceOffset, RecordNonce.AesGcmLength)
                 .CopyTo(nonce);
             RecordAad.WriteRelocatable(
-                _repositoryId, Envelope.FormatVersion, header.ObjectType, header.ObjectId,
+                _repositoryId, framed.ContainerVersion, header.ObjectType, header.ObjectId,
                 aad[..RecordAad.RelocatableLength]);
             aadForRecord = aad[..RecordAad.RelocatableLength];
 
@@ -801,10 +845,31 @@ public sealed class BlobReader : IDisposable
                 $"Record {header.ObjectId} in blob {Envelope.BlobId} failed authentication (specification 04 §7).");
         }
 
+        // The length the plaintext must have: the footer's, or the header's
+        // where it states one, or — for a format-9 record read by its span —
+        // the one its opened payload states. Bounded before anything is
+        // allocated for it whichever said it, because a header's length is
+        // not in the associated data and a frame's is the writer's word.
+        var logicalLength = framed.LogicalLength
+            ?? RecordFraming.PlaintextLengthOf(header.CompressionProfile, storedPayload);
+        if (logicalLength is not { } expected)
+        {
+            return RecordReadResult.Failure(
+                RecordReadOutcome.FormatViolation,
+                $"Record {header.ObjectId}'s header states no plaintext length and its zstd frame states no content size, so nothing a reader can trust says how long it is (specification 10 §4.1).");
+        }
+
+        if (expected is 0 or > FormatLimits.MaxRecordStoredLength)
+        {
+            return RecordReadResult.Failure(
+                RecordReadOutcome.FormatViolation,
+                $"Record {header.ObjectId} states a plaintext length of {expected}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.");
+        }
+
         byte[] plaintext;
         if (header.CompressionProfile == CompressionProfile.ZstdV1)
         {
-            plaintext = new byte[header.LogicalLength];
+            plaintext = new byte[expected];
             try
             {
                 // The one piece of shared mutable state in a record read.
@@ -822,6 +887,12 @@ public sealed class BlobReader : IDisposable
             {
                 return RecordReadResult.Failure(RecordReadOutcome.FormatViolation, exception.Message);
             }
+        }
+        else if (expected != (ulong)storedPayload.Length)
+        {
+            return RecordReadResult.Failure(
+                RecordReadOutcome.FormatViolation,
+                $"Record {header.ObjectId} is stored uncompressed in {storedPayload.Length} bytes and its plaintext length is stated as {expected} (specification 04 §2.1).");
         }
         else
         {

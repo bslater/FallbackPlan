@@ -2667,7 +2667,7 @@ public static class FanOut
                 key,
                 $"destination '{destinationName}' of set '{set.Name}' received a whole copy instead of its "
                 + $"retention keep-set: the set is at format {formatVersion}, newer than format "
-                + $"{Domain.FormatLimits.FormatVersion}, the newest this build writes, so which of its objects are live "
+                + $"{Domain.FormatLimits.LatestFormatVersion}, the newest this build writes, so which of its objects are live "
                 + "is not this build's to judge. It keeps history it was configured to drop until a build that "
                 + $"writes format {formatVersion} converges it (ADR-0066 Amendment 1).",
                 nowMs);

@@ -123,11 +123,24 @@ public static class RepositoryDescriptorCodec
     /// </summary>
     public const ushort FeatureReferenceRuns = 0x0008;
 
+    /// <summary>
+    /// <c>unstated-record-lengths</c>: a record's cleartext header states no
+    /// plaintext length, and a container that frames its records so is
+    /// stamped 9 (04 §2.1)
+    /// ([ADR-0223](../../../docs/adr/0223-format-9-a-records-header-states-no-plaintext-length.md)):
+    /// a format-9 repository names it in <c>required_features</c>, beside
+    /// <c>reference-runs</c>, and no earlier format may. A reader that
+    /// predates format 9 refuses the repository by that name rather than
+    /// reporting every header it writes as damage.
+    /// </summary>
+    public const ushort FeatureUnstatedRecordLengths = 0x0009;
+
     /// <summary>The feature identifiers this implementation understands.</summary>
     private static readonly HashSet<ushort> Implemented =
     [
         FeatureSealedDataPlane, FeatureReclaimAuthority, FeatureRelocatableRecords, FeatureIndexGenerations,
         FeatureDeltaCheckpoints, FeatureFileFlagsAndLinkForms, FeatureStandInFailures, FeatureReferenceRuns,
+        FeatureUnstatedRecordLengths,
     ];
 
     /// <summary>Serialises a descriptor to its store bytes.</summary>
@@ -421,7 +434,8 @@ public static class RepositoryDescriptorCodec
     /// format 4 and later list index-generations, format 5 and later list
     /// delta-checkpoints, format 6 and later list file-flags-and-link-forms,
     /// format 7 and later list stand-in-failures, format 8 and later list
-    /// reference-runs, and an earlier format lists none of the six.
+    /// reference-runs, format 9 and later list unstated-record-lengths, and
+    /// an earlier format lists none of the seven.
     /// </summary>
     private static string? FeatureVersionDisagreement(ushort formatVersion, IReadOnlyList<ushort> required) =>
         FeatureDisagreement(
@@ -441,7 +455,10 @@ public static class RepositoryDescriptorCodec
             FormatVersions.HasStandInFailures(formatVersion))
         ?? FeatureDisagreement(
             formatVersion, required, FeatureReferenceRuns, "reference-runs",
-            FormatVersions.HasReferenceRuns(formatVersion));
+            FormatVersions.HasReferenceRuns(formatVersion))
+        ?? FeatureDisagreement(
+            formatVersion, required, FeatureUnstatedRecordLengths, "unstated-record-lengths",
+            FormatVersions.HasUnstatedRecordLengths(formatVersion));
 
     private static string? FeatureDisagreement(
         ushort formatVersion, IReadOnlyList<ushort> required, ushort feature, string name, bool implied)

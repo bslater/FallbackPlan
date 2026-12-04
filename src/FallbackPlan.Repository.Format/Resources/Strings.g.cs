@@ -581,6 +581,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, RecordHeader_EncryptionProfileXUnknownRefused, arg0);
 
     /// <summary>
+    /// The record header states a plaintext length of {0} in a format-{1} container; from format 9 a header states none, so this one was not written by a conforming writer — a damage finding (specification 04 §2.1).
+    /// </summary>
+    private static string RecordHeader_LogicalLengthStated => Get(nameof(RecordHeader_LogicalLengthStated));
+
+    /// <summary>
+    /// The record header states a plaintext length of {0} in a format-{1} container; from format 9 a header states none, so this one was not written by a conforming writer — a damage finding (specification 04 §2.1).
+    /// </summary>
+    internal static string FormatRecordHeader_LogicalLengthStated(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecordHeader_LogicalLengthStated, arg0, arg1);
+
+    /// <summary>
     /// logical_length is zero — a damage finding: zero-length files produce no records (specification 04 §2.1).
     /// </summary>
     internal static string RecordHeader_LogicalLengthZero => Get(nameof(RecordHeader_LogicalLengthZero));

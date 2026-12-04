@@ -40,7 +40,7 @@ offset  size   field
 
 Total: **88 bytes**.
 
-`format_version` is the container's stamp: in a format-2 repository, `2` on a data-class blob, whose envelope continues in §2.1, and `1` on a metadata-class blob, whose symmetric construction format 2 kept from format 1 unchanged ([04 §4](04-record.md#4-associated-data)); in a format-3 repository, `3` on blobs of both classes, whose records are format-3 records ([04 §2](04-record.md#2-framing)) and whose envelope is the 88 bytes above for both classes (§2.2). A reader selects the envelope length by the stamp and the class together.
+`format_version` is the container's stamp: in a format-2 repository, `2` on a data-class blob, whose envelope continues in §2.1, and `1` on a metadata-class blob, whose symmetric construction format 2 kept from format 1 unchanged ([04 §4](04-record.md#4-associated-data)); in a format-3 to format-8 repository, `3` on blobs of both classes, whose records are format-3 records ([04 §2](04-record.md#2-framing)) and whose envelope is the 88 bytes above for both classes (§2.2); in a format-9 repository, `9` on blobs of both classes, whose records are format-3 records with headers that state no plaintext length ([04 §2.1](04-record.md#21-field-constraints)). A reader selects the envelope length by the stamp and the class together. A repository upgraded to format 9 holds containers of both stamps, and a record is only ever copied between containers of its own, because its AAD names the stamp ([04 §4](04-record.md#4-associated-data)).
 
 `writer_id` is carried explicitly because it is an input to the blob-key derivation ([03 §5](03-keys.md#5-per-blob-keys)) and is **not** reliably recoverable from `blob_id`: the structured formation embeds only the first 8 of its 16 bytes, and [02 §4](02-identifiers.md#4-blob-identifier) equally permits a `blob_id` of 16 random bytes, which embeds none. A reader holding only the blob and the repository keys must be able to reproduce the derivation — that is the whole recovery property — so every derivation input lives in the envelope.
 
@@ -117,6 +117,8 @@ CBOR array of `record_count` maps, in ascending ordinal order:
 | 8 | u8 | `object_type` |
 
 A reader MUST verify that every `physical_offset` plus its record's total size falls within the blob, and that offsets are strictly increasing. A footer failing either check is a damage finding. A record's total size includes its prefix in a format-3 blob ([04 §2](04-record.md#2-framing)), and the prefix length is a function of the blob's version and class alone.
+
+In a format-9 blob this table is the only place a record's plaintext length is stated outside its ciphertext: the header states none ([04 §2.1](04-record.md#21-field-constraints)). A reader holding the footer holds a format-9 record to its entry's `logical_length`, as it holds an earlier record's header to it.
 
 ## 4 Footer locator
 
@@ -221,7 +223,7 @@ No attacker and no unusual configuration is required: a crash, an unattended upd
 
 ### 6.2 Everything that could vary is pinned
 
-The checkpoint MUST record: `blob_salt`, `blob_id`, `blob_counter`, `key_generation`, segmentation profile and parameters, compression profile **and codec version**, and encryption profile. For a format-2 data blob it MUST additionally record the blob's **content key** (§2.1) — resume authenticates the spooled records, and for a sealed blob only that key can. For a **format-3** data blob it records the blob's **record-key seed** instead ([03 §5.4](03-keys.md#54-format-v3-the-key-is-the-records)): each record's content key is derived from the seed and the record's object identifier, so the resume walk re-derives every key it needs from the sidecar and the headers, and no key per record is ever written down. The checkpoint lives in the writer's owner-only state directory, on the machine that holds the same bytes as plaintext files, and is destroyed at seal (ADR-0042 §3).
+The checkpoint MUST record: `blob_salt`, `blob_id`, `blob_counter`, `key_generation`, segmentation profile and parameters, compression profile **and codec version**, and encryption profile. For a format-2 data blob it MUST additionally record the blob's **content key** (§2.1) — resume authenticates the spooled records, and for a sealed blob only that key can. For a **format-3** data blob it records the blob's **record-key seed** instead ([03 §5.4](03-keys.md#54-format-v3-the-key-is-the-records)): each record's content key is derived from the seed and the record's object identifier, so the resume walk re-derives every key it needs from the sidecar and the headers, and no key per record is ever written down. A format-9 header states no plaintext length, so the walk takes each record's from the payload it opens to prove the tag — the stored length, or the content size the record's frame states — and restarts on a payload that states none. The checkpoint lives in the writer's owner-only state directory, on the machine that holds the same bytes as plaintext files, and is destroyed at seal (ADR-0042 §3).
 
 On resume, a writer MUST compare each against its current configuration. **Any mismatch forces a restart**, not a resume. A restarted blob draws a fresh `blob_salt` and is therefore a different key, so ordinals beginning again at zero reuse nothing.
 

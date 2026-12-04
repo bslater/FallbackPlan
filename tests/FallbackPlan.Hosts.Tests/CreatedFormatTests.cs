@@ -16,7 +16,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// opt-in was the CLI's <c>--format-version</c>, and the service created at
 /// format 2, so no installation published a Merkle commitment and no peer
 /// could be challenged by chunk. A product that can read a format creates at
-/// it, and that is format 8 now.
+/// it, as a rule. Format 9 is the one exception, taken deliberately: this
+/// build reads and writes it and creates format 8 until format 9's fixture is
+/// committed (ADR-0223 §7).
 /// </summary>
 /// <remarks>
 /// These assert the <b>literal</b> version rather than
@@ -32,7 +34,7 @@ public sealed class CreatedFormatTests : IDisposable
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(3));
 
     [TestMethod]
-    public async Task ARepositoryTheServiceCreates_IsAtTheLatestFormat()
+    public async Task ARepositoryTheServiceCreates_IsAtTheCreationDefault()
     {
         await _harness.SetupAsync();
         _harness.WriteSourceFile("docs/report.txt", "the words worth keeping");
@@ -71,12 +73,14 @@ public sealed class CreatedFormatTests : IDisposable
     }
 
     [TestMethod]
-    public void TheCreationDefault_IsTheLatestThisBuildCanRead() =>
-        // The two constants have said different things since format 3 landed:
-        // one what a reader accepts, the other what a writer creates. They
-        // agree now, and the day they diverge again is a decision somebody
-        // must take deliberately rather than inherit.
-        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
+    public void TheCreationDefault_IsOneBelowTheLatestThisBuildCanRead_UntilFormatNinesFixtureIsCommitted()
+    {
+        // The two constants say different things: one what a reader accepts,
+        // the other what a writer creates. They diverged here by decision
+        // (ADR-0223 §7), and agree again once format 9 is the default.
+        Assert.AreEqual((ushort)8, FormatLimits.FormatVersion);
+        Assert.AreEqual((ushort)9, FormatLimits.LatestFormatVersion);
+    }
 
     public void Dispose()
     {

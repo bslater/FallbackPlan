@@ -167,7 +167,10 @@
     <value>A format-3 data blob seals a key per record; create it with CreateSealed (specification 05 §2.2).</value>
   </data>
   <data name="BlobWriter_FormatVersionNotWritable" xml:space="preserve">
-    <value>This writer emits format {0} and format {1} containers; {2} is neither.</value>
+    <value>This writer emits format {0}, format {1} and format {2} containers; {3} is none of them.</value>
+  </data>
+  <data name="BlobWriter_RelocatedAcrossStamps" xml:space="preserve">
+    <value>A record sealed in a format {0} container does not open in a format {1} one: its associated data names the container it was sealed in, so it is copied only between containers of that stamp (specification 04 §4, ADR-0223).</value>
   </data>
   <data name="BlobWriter_RelocationNeedsFormatThree" xml:space="preserve">
     <value>A sealed record is copied between blobs only in format 3, where its key and nonce travel with it (ADR-0052 Amendment 1).</value>

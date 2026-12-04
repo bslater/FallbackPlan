@@ -434,6 +434,8 @@ The header does not need the length to walk a blob: `stored_length` is what fram
 
 Both (b) and (c) are format changes, cheaper before the freeze than after it. Without a choice the channel stays as (a) describes it, recorded rather than hidden.
 
+**Decided (2026-12): (b).** From format 9 a record's header states no plaintext length ([ADR-0223](adr/0223-format-9-a-records-header-states-no-plaintext-length.md)). A blob's lengths come from its footer, as this question proposed. A record read by its span alone takes its length from inside its ciphertext as proposed too, with no field added: a record stored uncompressed is its stored length, and every frame the codec writes states its content size, which a reader bounds at 64 MiB before allocating. Format 9's containers are stamped 9, because a reader parses a header before it holds a key and an upgraded repository holds both. Standalone records are unchanged: they hold no file's content, and their stored size is visible as their object's anyway. The wire is built: this build reads and writes format 9, and creates and upgrades a set to format 8. This question closes when format 9 is the format a repository is created at.
+
 ---
 
 ## Closed
