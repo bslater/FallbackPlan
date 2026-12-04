@@ -233,7 +233,7 @@ public sealed class PaddedRecordTests : IDisposable
     [TestMethod]
     public async Task APaddedRecordWhosePaddingIsNotZero_IsDamage_ReadByItsFooterOrByItsSpan()
     {
-        var frame = Compress(Compressible);
+        var frame = RawFrameOf(Incompressible);
         Assert.IsTrue(RecordPadding.TryPaddedLength(frame.Length, out var padded));
         var payload = new byte[padded];
         RecordPadding.WritePadding(payload.AsSpan(0, payload.Length - frame.Length));
@@ -242,7 +242,7 @@ public sealed class PaddedRecordTests : IDisposable
 
         var store = CreateStore();
         var written = await WriteAsync(
-            store, counter: 8, padRecords: false, [(Compressible, CompressionProfile.ZstdPadmeV1, payload)]);
+            store, counter: 8, padRecords: false, [(Incompressible, CompressionProfile.ZstdPadmeV1, payload)]);
 
         using var reader = await OpenAsync(store, written);
         var byFooter = await reader.ReadRecordAsync(written.Table[0], CancellationToken.None);
@@ -258,13 +258,13 @@ public sealed class PaddedRecordTests : IDisposable
     {
         // Unpadded where the rule pads: a writer that skipped the padding
         // is not a conforming one, and the length it leaves is exact.
-        var frame = Compress(Compressible);
+        var frame = RawFrameOf(Incompressible);
         Assert.IsTrue(RecordPadding.TryPaddedLength(frame.Length, out var padded));
         Assert.AreNotEqual((long)frame.Length, padded);
 
         var store = CreateStore();
         var written = await WriteAsync(
-            store, counter: 9, padRecords: false, [(Compressible, CompressionProfile.ZstdPadmeV1, frame)]);
+            store, counter: 9, padRecords: false, [(Incompressible, CompressionProfile.ZstdPadmeV1, frame)]);
 
         using var reader = await OpenAsync(store, written);
         var read = await reader.ReadRecordAsync(written.Table[0], CancellationToken.None);
@@ -332,6 +332,13 @@ public sealed class PaddedRecordTests : IDisposable
         var frame = new byte[plaintext.Length];
         Assert.IsTrue(codec.TryCompressForStorage(plaintext, 50, frame, out var written));
         return frame[..written];
+    }
+
+    private static byte[] RawFrameOf(byte[] plaintext)
+    {
+        var frame = new byte[RecordPadding.RawFrameLength(plaintext.Length)];
+        RecordPadding.WriteRawFrame(plaintext, frame);
+        return frame;
     }
 
     private BlobWriter CreateDataWriter(

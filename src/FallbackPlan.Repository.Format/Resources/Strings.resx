@@ -274,6 +274,15 @@
   <data name="RecordHeader_LogicalLengthStated" xml:space="preserve">
     <value>The record header states a plaintext length of {0} in a format-{1} container; from format 9 a header states none, so this one was not written by a conforming writer — a damage finding (specification 04 §2.1).</value>
   </data>
+  <data name="RecordHeader_PaddedProfileInStatedContainer" xml:space="preserve">
+    <value>The record header names compression profile zstd-padme-v1 in a format-{0} container; a padded record states its length only inside its ciphertext, which only a container stamped 9 or later allows — a damage finding (specification 04 §2.1, 10 §4.2).</value>
+  </data>
+  <data name="RecordPadding_DestinationTooShort" xml:space="preserve">
+    <value>The destination holds {0} bytes and a raw frame of {1} content bytes needs {2} (specification 10 §4.2).</value>
+  </data>
+  <data name="RecordPadding_PaddingTooShort" xml:space="preserve">
+    <value>A skippable frame of padding needs at least 8 bytes; {0} were given (specification 10 §4.2).</value>
+  </data>
   <data name="RecordHeader_LogicalLengthZero" xml:space="preserve">
     <value>logical_length is zero — a damage finding: zero-length files produce no records (specification 04 §2.1).</value>
   </data>

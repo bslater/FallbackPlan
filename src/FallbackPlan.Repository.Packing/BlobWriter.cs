@@ -1,4 +1,5 @@
 using Bodu;
+using System.Numerics;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
@@ -8,6 +9,7 @@ using FallbackPlan.Domain.Profiles;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Format.Compression;
 using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing.Resources;
 
@@ -81,6 +83,12 @@ public sealed class BlobWriter : IAsyncDisposable
     private bool _sealed;
     private bool _abandoned;
     private bool _spoolClosed;
+
+    // Format 10 (10 §4.2; ADR-0224): every record this writer frames is
+    // stored under zstd-padme-v1 at its frame's padded length. A decision of
+    // the repository's version, which the container's stamp does not carry,
+    // so the factory that knows it sets it.
+    private bool _padsRecords;
 
     // Internal, not private: the abandon-path tests need to hand in a spool
     // stream whose durable flush fails, and a real FileStream cannot be made
@@ -196,11 +204,13 @@ public sealed class BlobWriter : IAsyncDisposable
         ushort formatVersion,
         ReadOnlySpan<byte> blobSalt = default,
         SpoolPinnedConfiguration? pinned = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        bool padRecords = false)
     {
         ThrowHelper.ThrowIfNull(encryptionProfile);
         ThrowHelper.ThrowIfNull(profile);
         ThrowHelper.ThrowIfNullOrWhiteSpace(spoolDirectory);
+        ThrowIfPaddingUnframeable(padRecords, formatVersion);
 
         if (encryptionProfile != EncryptionProfile.Aes256GcmV1)
         {
@@ -267,7 +277,10 @@ public sealed class BlobWriter : IAsyncDisposable
 
         var writer = new BlobWriter(
             envelope, profile, encryptionProfile, repositoryId, blobKey, spoolPath, spool, pinned, logger: logger,
-            recordClassKey: recordClassKey);
+            recordClassKey: recordClassKey)
+        {
+            _padsRecords = padRecords,
+        };
         WriteEnvelopeAndCheckpoint(writer, envelope, pinned);
         return writer;
     }
@@ -295,11 +308,13 @@ public sealed class BlobWriter : IAsyncDisposable
         ushort formatVersion,
         ReadOnlySpan<byte> blobSalt = default,
         SpoolPinnedConfiguration? pinned = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        bool padRecords = false)
     {
         ThrowHelper.ThrowIfNull(encryptionProfile);
         ThrowHelper.ThrowIfNull(profile);
         ThrowHelper.ThrowIfNullOrWhiteSpace(spoolDirectory);
+        ThrowIfPaddingUnframeable(padRecords, formatVersion);
 
         if (encryptionProfile != EncryptionProfile.Aes256GcmV1)
         {
@@ -379,9 +394,25 @@ public sealed class BlobWriter : IAsyncDisposable
 
         var writer = new BlobWriter(
             envelope, profile, encryptionProfile, repositoryId, blobKey, spoolPath, spool, pinned, contentKey, logger,
-            recordSealingPublicKey: relocatable ? sealingPublicKey.ToArray() : null);
+            recordSealingPublicKey: relocatable ? sealingPublicKey.ToArray() : null)
+        {
+            _padsRecords = padRecords,
+        };
         WriteEnvelopeAndCheckpoint(writer, envelope, pinned);
         return writer;
+    }
+
+    /// <summary>
+    /// A padded record's header states no length, so a writer pads only into
+    /// a container whose rule allows that (04 §2.1, 10 §4.2).
+    /// </summary>
+    private static void ThrowIfPaddingUnframeable(bool padRecords, ushort containerVersion)
+    {
+        if (padRecords && !FormatVersions.HasUnstatedRecordLengths(containerVersion))
+        {
+            throw new ArgumentException(
+                Strings.FormatBlobWriter_PaddingNeedsUnstatedContainer(containerVersion), nameof(padRecords));
+        }
     }
 
     private static void WriteEnvelopeAndCheckpoint(BlobWriter writer, BlobEnvelope envelope, SpoolPinnedConfiguration? pinned)
@@ -495,9 +526,11 @@ public sealed class BlobWriter : IAsyncDisposable
         SpoolPinnedConfiguration current,
         ushort expectedFormatVersion = FormatLimits.SymmetricFormatVersion,
         ILogger? logger = null,
-        ReadOnlySpan<byte> sealingPublicKey = default)
+        ReadOnlySpan<byte> sealingPublicKey = default,
+        bool padRecords = false)
     {
         logger ??= NullLogger.Instance;
+        ThrowIfPaddingUnframeable(padRecords, expectedFormatVersion);
 
         ThrowHelper.ThrowIfNull(encryptionProfile);
         ThrowHelper.ThrowIfNull(profile);
@@ -899,7 +932,10 @@ public sealed class BlobWriter : IAsyncDisposable
             digest,
             merkle,
             recordClassKey,
-            relocatable && sealedContent ? sealingPublicKey.ToArray() : null);
+            relocatable && sealedContent ? sealingPublicKey.ToArray() : null)
+        {
+            _padsRecords = padRecords,
+        };
         writer._entries.AddRange(entries);
         writer.CurrentLength = spoolLength;
 
@@ -912,12 +948,17 @@ public sealed class BlobWriter : IAsyncDisposable
     /// Whether a record of <paramref name="storedLength"/> payload bytes fits
     /// without the sealed object — records, a conservative footer reserve,
     /// and the locator — exceeding the profile's maximum. A record that does
-    /// not fit is sealed around, never split (specification 04 §8).
+    /// not fit is sealed around, never split (specification 04 §8). A writer
+    /// that pads counts the most the payload could be stored as.
     /// </summary>
     public bool CanAppend(int storedLength)
     {
         ThrowHelper.ThrowIfNegative(storedLength);
+        return CanAppendStored(StoredLengthBound(storedLength));
+    }
 
+    private bool CanAppendStored(long storedLength)
+    {
         if (_entries.Count >= _profile.MaximumRecordCount || _entries.Count >= FormatLimits.MaxRecordsPerBlob)
         {
             return false;
@@ -934,11 +975,75 @@ public sealed class BlobWriter : IAsyncDisposable
     }
 
     /// <summary>
+    /// The most a payload of this length is stored as: under padding, the
+    /// larger of its own padded length and its raw frame's, since a caller
+    /// asks before saying whether the payload is a frame or the plaintext.
+    /// </summary>
+    private long StoredLengthBound(int payloadLength)
+    {
+        long bound = payloadLength;
+        if (!_padsRecords)
+        {
+            return bound;
+        }
+
+        if (RecordPadding.TryPaddedLength(payloadLength, out var padded))
+        {
+            bound = Math.Max(bound, padded);
+        }
+
+        if (RecordPadding.TryPaddedLength(RecordPadding.RawFrameLength(payloadLength), out var rawPadded))
+        {
+            bound = Math.Max(bound, rawPadded);
+        }
+
+        return bound;
+    }
+
+    /// <summary>
+    /// How a payload is stored (10 §4.2): as it was handed over, or — by a
+    /// writer that pads — under <c>zstd-padme-v1</c>, a compressed frame as
+    /// it is and a plaintext framed raw, at the frame's padded length.
+    /// </summary>
+    /// <remarks>
+    /// Two records keep their form. A plaintext whose length is a power of
+    /// two of at least the smallest segment size is every full segment's
+    /// length already, and framing it would carry it to the next padded
+    /// length — 3.1 % on every full segment at 1 MiB. And one whose padded
+    /// frame would pass the 64 MiB a record may hold cannot be padded.
+    /// </remarks>
+    private StoredForm StoredFormOf(CompressionProfile profile, int payloadLength)
+    {
+        var asHandedOver = new StoredForm(profile, payloadLength, payloadLength, Pads: false, Raw: false);
+        if (!_padsRecords || profile == CompressionProfile.ZstdPadmeV1)
+        {
+            return asHandedOver;
+        }
+
+        var raw = profile == CompressionProfile.None;
+        if (raw && payloadLength >= SegmentSize.MinimumBytes && BitOperations.IsPow2(payloadLength))
+        {
+            return asHandedOver;
+        }
+
+        var frameLength = raw ? RecordPadding.RawFrameLength(payloadLength) : payloadLength;
+        return RecordPadding.TryPaddedLength(frameLength, out var padded)
+            ? new StoredForm(CompressionProfile.ZstdPadmeV1, (int)padded, frameLength, Pads: true, raw)
+            : asHandedOver;
+    }
+
+    private readonly record struct StoredForm(
+        CompressionProfile Profile, int StoredLength, int FrameLength, bool Pads, bool Raw);
+
+    /// <summary>
     /// Encrypts and appends one record, assigning its ordinal. The payload is
     /// the stored form — compressed, or the plaintext when the threshold said
-    /// no (specification 04 §5).
+    /// no (specification 04 §5). A writer that pads stores it under
+    /// <c>zstd-padme-v1</c> (10 §4.2); a payload handed over as
+    /// <c>zstd-padme-v1</c> is stored as it is.
     /// </summary>
     /// <exception cref="InvalidOperationException">The writer is sealed or the record does not fit.</exception>
+    /// <exception cref="ArgumentException">A padded payload for a container whose headers state their lengths.</exception>
     public async ValueTask<uint> AppendRecordAsync(
         ObjectType objectType,
         ObjectId objectId,
@@ -948,8 +1053,10 @@ public sealed class BlobWriter : IAsyncDisposable
         CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfDisposed(_sealed, nameof(BlobWriter));
+        ThrowIfPaddingUnframeable(compressionProfile == CompressionProfile.ZstdPadmeV1, _envelope.FormatVersion);
 
-        if (!CanAppend(storedPayload.Length))
+        var form = StoredFormOf(compressionProfile, storedPayload.Length);
+        if (!CanAppendStored(form.StoredLength))
         {
             throw new InvalidOperationException(Strings.BlobWriter_RecordDoesNotFitBlob);
         }
@@ -957,11 +1064,11 @@ public sealed class BlobWriter : IAsyncDisposable
         var ordinal = (uint)_entries.Count;
         var header = new RecordHeader(
             objectType,
-            compressionProfile,
+            form.Profile,
             _encryptionProfile,
             ordinal,
             logicalLength,
-            (uint)storedPayload.Length,
+            (uint)form.StoredLength,
             objectId);
 
         var prefixLength = RecordFraming.PrefixLength(_envelope.FormatVersion, _envelope.BlobClass);
@@ -969,13 +1076,37 @@ public sealed class BlobWriter : IAsyncDisposable
         // all of its header and framing below, as it does the ciphertext and
         // tag; they are cleared first all the same, so that a field a framing
         // leaves at zero cannot carry what the record before put there.
-        var record = RecordBuffer.For(RecordHeader.Length + prefixLength + storedPayload.Length + RecordCipher.TagLength);
+        var record = RecordBuffer.For(RecordHeader.Length + prefixLength + form.StoredLength + RecordCipher.TagLength);
         record.Span[..(RecordHeader.Length + prefixLength)].Clear();
         Framed(header).WriteTo(record.Span[..RecordHeader.Length]);
 
-        var ciphertext = record.Span.Slice(RecordHeader.Length + prefixLength, storedPayload.Length);
+        var ciphertext = record.Span.Slice(RecordHeader.Length + prefixLength, form.StoredLength);
         var tag = record.Span.Slice(
-            RecordHeader.Length + prefixLength + storedPayload.Length, RecordCipher.TagLength);
+            RecordHeader.Length + prefixLength + form.StoredLength, RecordCipher.TagLength);
+
+        // A padded payload is assembled where its ciphertext goes and sealed
+        // there in place, padding first and then the frame, so padding costs
+        // the record one copy and no buffer of its own.
+        ReadOnlySpan<byte> payload = storedPayload.Span;
+        if (form.Pads)
+        {
+            var paddingLength = form.StoredLength - form.FrameLength;
+            if (paddingLength > 0)
+            {
+                RecordPadding.WritePadding(ciphertext[..paddingLength]);
+            }
+
+            if (form.Raw)
+            {
+                RecordPadding.WriteRawFrame(storedPayload.Span, ciphertext[paddingLength..]);
+            }
+            else
+            {
+                storedPayload.Span.CopyTo(ciphertext[paddingLength..]);
+            }
+
+            payload = ciphertext;
+        }
 
         if (prefixLength == 0)
         {
@@ -984,7 +1115,7 @@ public sealed class BlobWriter : IAsyncDisposable
             Span<byte> aad = stackalloc byte[RecordAad.Length];
             RecordAad.Write(_repositoryId, _envelope.FormatVersion, objectType, objectId, ordinal, aad);
 
-            RecordCipher.Seal(_cipher!, nonce, aad, storedPayload.Span, ciphertext, tag);
+            RecordCipher.Seal(_cipher!, nonce, aad, payload, ciphertext, tag);
         }
         else
         {
@@ -1012,7 +1143,7 @@ public sealed class BlobWriter : IAsyncDisposable
                             RecordHeader.Length + RecordFraming.SealedKeyOffset, SealedRecordKey.SealedLength));
                 }
 
-                RecordCipher.Seal(recordKey, nonce, aad, storedPayload.Span, ciphertext, tag);
+                RecordCipher.Seal(recordKey, nonce, aad, payload, ciphertext, tag);
             }
             finally
             {
@@ -1026,9 +1157,9 @@ public sealed class BlobWriter : IAsyncDisposable
             objectId,
             ordinal,
             (ulong)CurrentLength,
-            (uint)storedPayload.Length,
+            (uint)form.StoredLength,
             logicalLength,
-            compressionProfile.Value,
+            form.Profile.Value,
             _encryptionProfile.Value,
             objectType));
 

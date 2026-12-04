@@ -363,6 +363,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, BlobWriter_FormatVersionNotWritable, arg0, arg1, arg2, arg3);
 
     /// <summary>
+    /// A record is padded only in a container stamped 9 or later, whose headers state no length; this one is format {0} (specification 04 §2.1, 10 §4.2).
+    /// </summary>
+    private static string BlobWriter_PaddingNeedsUnstatedContainer => Get(nameof(BlobWriter_PaddingNeedsUnstatedContainer));
+
+    /// <summary>
+    /// A record is padded only in a container stamped 9 or later, whose headers state no length; this one is format {0} (specification 04 §2.1, 10 §4.2).
+    /// </summary>
+    internal static string FormatBlobWriter_PaddingNeedsUnstatedContainer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriter_PaddingNeedsUnstatedContainer, arg0);
+
+    /// <summary>
     /// A record sealed in a format {0} container does not open in a format {1} one: its associated data names the container it was sealed in, so it is copied only between containers of that stamp (specification 04 §4, ADR-0223).
     /// </summary>
     private static string BlobWriter_RelocatedAcrossStamps => Get(nameof(BlobWriter_RelocatedAcrossStamps));

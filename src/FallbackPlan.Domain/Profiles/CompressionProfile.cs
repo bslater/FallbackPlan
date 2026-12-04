@@ -13,6 +13,14 @@ public sealed class CompressionProfile : IEquatable<CompressionProfile>
     /// <summary>Zstandard, single standard frame per record (<c>0x0001</c>, specification 10 §4.1).</summary>
     public static readonly CompressionProfile ZstdV1 = new(0x0001, "zstd-v1");
 
+    /// <summary>
+    /// Zstandard padded to a Padmé length (<c>0x0002</c>, specification 10
+    /// §4.2): one frame stating its content size, after a skippable frame of
+    /// zero padding. What a format-10 writer frames every record as
+    /// ([ADR-0224](../../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md)).
+    /// </summary>
+    public static readonly CompressionProfile ZstdPadmeV1 = new(0x0002, "zstd-padme-v1");
+
     private CompressionProfile(ushort value, string name)
     {
         Value = value;
@@ -36,6 +44,7 @@ public sealed class CompressionProfile : IEquatable<CompressionProfile>
         {
             0x0000 => None,
             0x0001 => ZstdV1,
+            0x0002 => ZstdPadmeV1,
             _ => null,
         };
 

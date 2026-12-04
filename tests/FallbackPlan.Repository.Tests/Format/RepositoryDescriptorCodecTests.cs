@@ -610,11 +610,11 @@ public sealed class RepositoryDescriptorCodecTests
         // A version above the newest this build reads is the earlier fact
         // and is named first — before any feature it might also list — with
         // the remedy: update, not re-seed, because nothing is withdrawn.
-        var bytes = Restamped(SampleV9(), version: 10);
+        var bytes = Restamped(SampleV10(), version: 11);
 
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("format 10", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("2 to 9", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("format 11", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("2 to 10", violation.Message, StringComparison.Ordinal);
         Assert.Contains("Update", violation.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("withdrawn", violation.Message, StringComparison.Ordinal);
     }

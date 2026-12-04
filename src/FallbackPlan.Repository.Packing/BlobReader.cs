@@ -866,8 +866,21 @@ public sealed class BlobReader : IDisposable
                 $"Record {header.ObjectId} states a plaintext length of {expected}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.");
         }
 
+        // A padded record's frame follows its padding, which is held to what a
+        // conforming writer puts there before anything is decompressed (10
+        // §4.2). Its length was taken from that frame above when the footer
+        // did not state one.
+        var frameOffset = 0;
+        if (header.CompressionProfile == CompressionProfile.ZstdPadmeV1 &&
+            !RecordPadding.TryFindFrame(storedPayload, out frameOffset, out var paddingRefusal))
+        {
+            return RecordReadResult.Failure(
+                RecordReadOutcome.FormatViolation, $"Record {header.ObjectId}: {paddingRefusal}");
+        }
+
         byte[] plaintext;
-        if (header.CompressionProfile == CompressionProfile.ZstdV1)
+        if (header.CompressionProfile == CompressionProfile.ZstdV1 ||
+            header.CompressionProfile == CompressionProfile.ZstdPadmeV1)
         {
             plaintext = new byte[expected];
             try
@@ -880,7 +893,7 @@ public sealed class BlobReader : IDisposable
                 // read above and the hash below stay outside it.
                 lock (_decompressorGate)
                 {
-                    _decompressor.Decompress(storedPayload, plaintext);
+                    _decompressor.Decompress(storedPayload.AsSpan(frameOffset), plaintext);
                 }
             }
             catch (CompressionFormatException exception)

@@ -61,12 +61,29 @@ public static class RecordFraming
     /// The plaintext length a record's opened payload states, where its
     /// header states none (04 §2.1, 10 §4.1; ADR-0223): the stored length of
     /// a record stored as it is, the content size of a compressed record's
-    /// frame, and null when that frame states none. Asked only once the tag
-    /// has opened the payload, so the answer is the writer's; the writer and
-    /// every reader ask it here so that none of them disagrees about it.
+    /// frame, the content size of a padded record's frame once its padding
+    /// is found to be what a conforming writer puts there (10 §4.2;
+    /// ADR-0224), and null when the frame states none or the padding is not
+    /// that. Asked only once the tag has opened the payload, so the answer is
+    /// the writer's; the writer and every reader ask it here so that none of
+    /// them disagrees about it.
     /// </summary>
     /// <param name="profile">The record's compression profile.</param>
     /// <param name="opened">The record's stored payload, decrypted.</param>
-    public static ulong? PlaintextLengthOf(CompressionProfile profile, ReadOnlySpan<byte> opened) =>
-        profile == CompressionProfile.ZstdV1 ? ZstdSegmentDecompressor.FrameContentSize(opened) : (ulong)opened.Length;
+    public static ulong? PlaintextLengthOf(CompressionProfile profile, ReadOnlySpan<byte> opened)
+    {
+        if (profile == CompressionProfile.ZstdV1)
+        {
+            return ZstdSegmentDecompressor.FrameContentSize(opened);
+        }
+
+        if (profile == CompressionProfile.ZstdPadmeV1)
+        {
+            return RecordPadding.TryFindFrame(opened, out var frameOffset, out _)
+                ? ZstdSegmentDecompressor.FrameContentSize(opened[frameOffset..])
+                : null;
+        }
+
+        return (ulong)opened.Length;
+    }
 }

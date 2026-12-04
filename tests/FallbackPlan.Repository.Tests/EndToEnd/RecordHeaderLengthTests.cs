@@ -101,7 +101,7 @@ public sealed class RecordHeaderLengthTests : ArchiveTestHarness
         Assert.AreEqual(header.StoredLength, (uint)RecordPadding.Padme(header.StoredLength), "a Padmé length");
 
         var near = await HeaderOfOnlyRecordAsync(
-            RandomNumberGenerator.GetBytes(FileSize + 200), FormatVersions.PaddedRecords);
+            RandomNumberGenerator.GetBytes(FileSize + 200), FormatVersions.PaddedRecords, firstCounter: 2);
         Assert.AreEqual(header.StoredLength, near.StoredLength, "and a file of a nearby size shows the same one");
     }
 
@@ -117,14 +117,14 @@ public sealed class RecordHeaderLengthTests : ArchiveTestHarness
     }
 
     private async Task<RecordHeader> HeaderOfOnlyRecordAsync(
-        byte[] content, ushort repositoryFormatVersion = FormatVersions.SealedDataPlane)
+        byte[] content, ushort repositoryFormatVersion = FormatVersions.SealedDataPlane, ulong firstCounter = 1)
     {
         var store = CreateStore();
         using var keys = CreateKeys();
         ArchiveResult archived;
         using (var source = new MemoryStream(content))
         {
-            archived = await CreateArchiver(store, keys, SmallBlobPolicy, firstCounter: 1, repositoryFormatVersion)
+            archived = await CreateArchiver(store, keys, SmallBlobPolicy, firstCounter, repositoryFormatVersion)
                 .ArchiveAsync(source, CancellationToken.None);
         }
 

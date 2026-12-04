@@ -195,6 +195,13 @@ public readonly struct RecordHeader
         }
 
         var unstated = FormatVersions.HasUnstatedRecordLengths(containerVersion);
+        if (!unstated && compressionProfile == CompressionProfile.ZstdPadmeV1)
+        {
+            // A padded record's length is inside its ciphertext only (10 §4.2),
+            // which an earlier container's rule does not allow.
+            throw new RecordFormatException(Strings.FormatRecordHeader_PaddedProfileInStatedContainer(containerVersion));
+        }
+
         var logicalLength = BinaryPrimitives.ReadUInt64BigEndian(data[10..]);
         if (unstated && logicalLength != 0)
         {

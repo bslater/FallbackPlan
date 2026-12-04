@@ -169,6 +169,9 @@
   <data name="BlobWriter_FormatVersionNotWritable" xml:space="preserve">
     <value>This writer emits format {0}, format {1} and format {2} containers; {3} is none of them.</value>
   </data>
+  <data name="BlobWriter_PaddingNeedsUnstatedContainer" xml:space="preserve">
+    <value>A record is padded only in a container stamped 9 or later, whose headers state no length; this one is format {0} (specification 04 §2.1, 10 §4.2).</value>
+  </data>
   <data name="BlobWriter_RelocatedAcrossStamps" xml:space="preserve">
     <value>A record sealed in a format {0} container does not open in a format {1} one: its associated data names the container it was sealed in, so it is copied only between containers of that stamp (specification 04 §4, ADR-0223).</value>
   </data>
