@@ -26,7 +26,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// applies does not write; schema 7, the optional <c>linked_to</c>, which a
 /// file that is one of no hard-link group does not write) (FR-RST-004),
 /// several prefixes in one plan, and
-/// the targeted blob load.
+/// the targeted blob load. A restore asks the catalogue where each record is
+/// once (NFR-PERF-009's located reads, at a catalogue query a record; ADR-0227).
 /// </summary>
 /// <remarks>
 /// The budget case began as a characterisation of a shortfall and is now the
@@ -206,6 +207,50 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
             blobsInStore + 1,
             counting.Reads,
             $"{counting.Reads} read(s) over {blobsInStore} blob(s)");
+    }
+
+    [TestMethod]
+    public async Task ARestore_AsksTheCatalogueWhereEachRecordIsOnce()
+    {
+        // The read ahead asks where a file's manifest and segments are, and
+        // each read asks again; every answer is the same catalogue query,
+        // and a restore of many small files spent over half its time on
+        // them (phase-0 benchmarks §8; ADR-0227). What was answered is
+        // remembered for the reads that follow.
+        var source = new FakeFileSystemSource();
+        for (var index = 0; index < 24; index++)
+        {
+            source.AddFile($"data/file-{index}.bin", Incompressible(300 + index, 6_000 + index), fileId: (ulong)(9_700 + index));
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue("breadth-asked-once");
+        await CreateOrchestrator(store, keys, credential, catalogue, "breadth-asked-once")
+            .PublishAsync(Job(source, 0xE7), CancellationToken.None);
+
+        var target = RestoreTargetProfile.ForLocalPlatform();
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xE7, 16).ToArray(), string.Empty, target);
+
+        var asked = new Dictionary<ObjectId, int>();
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(objectId =>
+        {
+            asked[objectId] = asked.GetValueOrDefault(objectId) + 1;
+            return catalogue.ResolveLocation(objectId);
+        });
+
+        var receipt = await new RestoreExecutor(reader, target).ExecuteAsync(
+            plan, Path.Combine(SpoolDirectory, "asked-once-out"),
+            new RestoreExecutionOptions { RunId = "asked-once", NowUnixMilliseconds = 1_722_700_000_000 },
+            CancellationToken.None);
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        Assert.IsGreaterThan(24, asked.Count, "every file's manifest and segment was asked for");
+        var repeated = asked.Count(pair => pair.Value > 1);
+        Assert.AreEqual(
+            0, repeated, $"{repeated} of {asked.Count} objects were asked for more than once, up to {asked.Values.Max()} times");
     }
 
     [TestMethod]

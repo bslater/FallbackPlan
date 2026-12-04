@@ -411,7 +411,7 @@ public sealed class Catalogue : IDisposable
     /// A blob no <see cref="RecordBlob"/> has described gets a placeholder
     /// row whose store key is its own id — the column is not null and
     /// unique, and the id is both. Readers treat that shape as "no store key
-    /// recorded" and derive one (<see cref="QueryWinner"/>), so a placeholder
+    /// recorded" and derive one (<see cref="QueryWinners"/>), so a placeholder
     /// never masquerades as a physical fact.
     /// </remarks>
     public void SetBlobState(BlobId blobId, BlobState state)
@@ -1323,7 +1323,7 @@ public sealed class Catalogue : IDisposable
         var reached = new HashSet<ObjectId>();
         foreach (var objectId in ObjectsLocatedIn(damaged))
         {
-            if (QueryWinner(objectId, excludeDeleted: true) is { } winner && damaged.Contains(winner.BlobId))
+            if (QueryWinners(objectId).Live is { } winner && damaged.Contains(winner.BlobId))
             {
                 reached.Add(objectId);
             }
@@ -2571,14 +2571,13 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     public ResolvedLocation? ResolveLocation(ObjectId objectId)
     {
-        // The raw winner including deleted blobs, to detect the rule-3 case.
-        var raw = QueryWinner(objectId, excludeDeleted: false);
+        // The raw winner includes deleted blobs, to detect the rule-3 case;
+        // both are ranked from the one set of rows.
+        var (raw, live) = QueryWinners(objectId);
         if (raw is null)
         {
             return null;
         }
-
-        var live = QueryWinner(objectId, excludeDeleted: true);
 
         if (live is null || !raw.BlobId.Equals(live.BlobId))
         {
@@ -2601,7 +2600,7 @@ public sealed class Catalogue : IDisposable
     /// through <see cref="ResolveLocation"/>, and a second finding for one
     /// damaged entry would report it twice.
     /// </remarks>
-    public ResolvedLocation? WinningLocation(ObjectId objectId) => QueryWinner(objectId, excludeDeleted: true);
+    public ResolvedLocation? WinningLocation(ObjectId objectId) => QueryWinners(objectId).Live;
 
     /// <summary>
     /// Whether any live index entry locates <paramref name="objectId"/> —
@@ -2741,50 +2740,75 @@ public sealed class Catalogue : IDisposable
         return (ulong)(long)command.ExecuteScalar()!;
     }
 
-    private ResolvedLocation? QueryWinner(ObjectId objectId, bool excludeDeleted)
+    /// <summary>
+    /// The 07 §3 winner among every location of <paramref name="objectId"/>,
+    /// and among those whose blob is not deleted, from one query held for
+    /// the catalogue's life: a restore asks this once for every record it
+    /// reads (ADR-0227).
+    /// </summary>
+    private (ResolvedLocation? Raw, ResolvedLocation? Live) QueryWinners(ObjectId objectId)
     {
-        using var command = CreateCommand();
-        command.CommandText = $"""
+        var command = Held(
+            """
             SELECT n.blob_id,
                    CASE WHEN b.store_blob_key = b.blob_id THEN NULL ELSE b.store_blob_key END,
                    l.physical_offset, l.stored_length,
                    l.compression_profile, l.encryption_profile, l.generation,
                    (SELECT writer_id FROM location_writers WHERE writer_ref = l.writer_ref), l.sequence,
-                   CASE WHEN b.blob_class = 0 THEN NULL ELSE b.key_generation END
+                   CASE WHEN b.blob_class = 0 THEN NULL ELSE b.key_generation END,
+                   COALESCE(b.state, 1) = 3
             FROM object_locations l
             JOIN location_blobs n ON n.blob_ref = l.blob_ref
             LEFT JOIN blobs b ON b.blob_id = n.blob_id
-            WHERE l.object_id = $object
-            {(excludeDeleted ? "AND COALESCE(b.state, 1) <> 3" : string.Empty)};
-            """;
-        command.Parameters.AddWithValue("$object", objectId.ToArray());
+            WHERE l.object_id = $object;
+            """,
+            _batch,
+            "$object");
+        command.Parameters["$object"].Value = objectId.ToArray();
 
         // Ranked here, by the 07 §3 order: an ORDER BY on the writer's id,
         // which a location holds by number, sorts on every lookup.
-        ResolvedLocation? winner = null;
-        (ulong Generation, byte[] Writer, ulong Sequence) standing = default;
+        ResolvedLocation? raw = null;
+        ResolvedLocation? live = null;
+        (ulong Generation, byte[] Writer, ulong Sequence) rawStanding = default;
+        (ulong Generation, byte[] Writer, ulong Sequence) liveStanding = default;
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
             var rank = (Generation: (ulong)reader.GetInt64(6), Writer: (byte[])reader.GetValue(7), Sequence: (ulong)reader.GetInt64(8));
-            if (winner is null || Outranks(rank, standing))
+            var outranksRaw = raw is null || Outranks(rank, rawStanding);
+            var outranksLive = !reader.GetBoolean(10) && (live is null || Outranks(rank, liveStanding));
+            if (!outranksRaw && !outranksLive)
             {
-                standing = rank;
-                winner = new ResolvedLocation(
-                    BlobId.FromBytes((byte[])reader.GetValue(0)),
-                    reader.IsDBNull(1) ? null : StoreBlobKey.FromBytes((byte[])reader.GetValue(1)),
-                    (ulong)reader.GetInt64(2),
-                    (uint)reader.GetInt64(3),
-                    (ushort)reader.GetInt64(4),
-                    (ushort)reader.GetInt64(5),
-                    rank.Generation,
-                    WriterId.FromBytes(rank.Writer),
-                    rank.Sequence,
-                    reader.IsDBNull(9) ? null : new KeyGeneration((uint)reader.GetInt64(9)));
+                continue;
+            }
+
+            var location = new ResolvedLocation(
+                BlobId.FromBytes((byte[])reader.GetValue(0)),
+                reader.IsDBNull(1) ? null : StoreBlobKey.FromBytes((byte[])reader.GetValue(1)),
+                (ulong)reader.GetInt64(2),
+                (uint)reader.GetInt64(3),
+                (ushort)reader.GetInt64(4),
+                (ushort)reader.GetInt64(5),
+                rank.Generation,
+                WriterId.FromBytes(rank.Writer),
+                rank.Sequence,
+                reader.IsDBNull(9) ? null : new KeyGeneration((uint)reader.GetInt64(9)));
+
+            if (outranksRaw)
+            {
+                rawStanding = rank;
+                raw = location;
+            }
+
+            if (outranksLive)
+            {
+                liveStanding = rank;
+                live = location;
             }
         }
 
-        return winner;
+        return (raw, live);
     }
 
     /// <summary>

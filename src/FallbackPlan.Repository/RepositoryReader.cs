@@ -105,6 +105,14 @@ public sealed class RepositoryReader : IDisposable
     private bool _framedRelocatable;
     private bool _framedOlder;
     private Func<ObjectId, ResolvedLocation?>? _locations;
+
+    // What the location source answered, for the reads that follow the read
+    // ahead that asked: each answer is a catalogue query, and a restore's
+    // steps ask for the same record up to three times (ADR-0227). Enough for
+    // a restore's read ahead at its budget over small records, a manifest
+    // and its segments, with room to spare: about two megabytes held.
+    private const int RememberedLocationCapacity = 8_192;
+    private readonly RememberedLocations _remembered = new(RememberedLocationCapacity);
     private StoreBlobKeyDeriver? _storeKeyDeriver;
 
     private PrefetchPolicy _prefetch = PrefetchPolicy.Default;
@@ -401,7 +409,7 @@ public sealed class RepositoryReader : IDisposable
     {
         RecordReadResult? fast = null;
         BlobId? notHeld = null;
-        if (_locations is not null && _locations(objectId) is { } location)
+        if (_locations is not null && Locate(objectId) is { } location)
         {
             fast = await ReadFromLocationAsync(location, objectId, cancellationToken).ConfigureAwait(false);
             if (fast is { } read && read.Outcome == RecordReadOutcome.Ok)
@@ -1187,7 +1195,7 @@ public sealed class RepositoryReader : IDisposable
         var order = new List<ObjectKey>();
         foreach (var objectId in objectIds.Distinct())
         {
-            if (_locations(objectId) is not { } location)
+            if (Locate(objectId) is not { } location)
             {
                 continue;
             }
@@ -1390,6 +1398,27 @@ public sealed class RepositoryReader : IDisposable
     {
         ThrowHelper.ThrowIfNull(resolver);
         _locations = resolver;
+        _remembered.Forget();
+    }
+
+    /// <summary>
+    /// Where <paramref name="objectId"/> is, as remembered from the source's
+    /// last answer or asked of it now; only an answer is remembered.
+    /// </summary>
+    private ResolvedLocation? Locate(ObjectId objectId)
+    {
+        if (_remembered.TryRecall(objectId, out var known))
+        {
+            return known;
+        }
+
+        var location = _locations!(objectId);
+        if (location is not null)
+        {
+            _remembered.Remember(objectId, location);
+        }
+
+        return location;
     }
 
     /// <summary>How many blobs have had their framing opened, one read each.</summary>
