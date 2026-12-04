@@ -50,6 +50,8 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
   > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so)).** CI's Windows runner has a live SCM and runs elevated, so the Windows lifecycle is now tested there: started and stopped through the SCM, as `install` prints its registration. The launchd lifecycle is still verified by hand.
 
   > **Amended 2026-12 ([Amendment 4](#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit)).** systemd's lifecycle was not run either: the SIGTERM test signals the apphost directly. CI's Linux runner now runs the agent under a live systemd, as root, from the unit `install` prints.
+
+  > **Amended 2026-12 ([Amendment 5](#amendment-5-2026-12--the-launchd-lifecycle-is-tested-and-the-definition-names-the-runtime)).** The launchd lifecycle is no longer verified by hand: CI's macOS runner runs the agent under a live launchd, as root, from the LaunchDaemon `install` prints. All three managers' lifecycles now run in CI.
 - Service-context detection on Windows uses `Environment.UserInteractive`, the same signal the framework's own helper falls back to. If a deployment ever defeats it, the sturdier parent-process check is the documented replacement.
 
   > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent)).** It was defeated by every headless launch: a scheduled task's, a remote shell's and any other window station without a desktop is no more interactive than a service's. The parent-process check replaced it.
@@ -65,6 +67,7 @@ The generated unit uses `Type=simple` (systemd) / a plain LaunchDaemon (launchd)
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent): the SCM is told apart by being the process's parent, in session 0, not by a window station that is not interactive, so an agent started headless by anything else runs its verb as at a console. `Agent/WindowsServiceHost`; `Hosts.Tests/AgentWindowsServiceTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account): `install` registers a Windows service named no account as its own virtual account, which has no password, and grants it the state directory and the archives root before it starts; `setup` is run elevated first. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentWindowsServiceTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit): the systemd lifecycle is tested on CI's Linux runner, as root, from the unit install prints; a path's dollar and percent signs are written as their literals, where systemd expanded them and ran the agent on another directory. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentSystemdServiceTests` |
+| 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--the-launchd-lifecycle-is-tested-and-the-definition-names-the-runtime): the launchd lifecycle is tested on CI's macOS runner, as root, from the LaunchDaemon install prints; a definition for this platform names the shared runtime the agent runs on, which a service did not find unless it was where the apphost looks unaided. `Agent/ServiceUnit`; `Hosts.Tests/ServiceUnitTests`; `Hosts.Tests/AgentInstallVerbTests`; `Hosts.Tests/AgentLaunchdServiceTests` |
 
 ## Amendment 1 (2026-12) — the SCM lifecycle is tested, and a failure says so
 
@@ -90,6 +93,8 @@ There was also a race behind it. ServiceBase reports the running state once `OnS
 - An agent refused at start, or refused the writer role, is a stopped service with exit code 1 in `sc query` and a failure in the event log, where it read as a clean stop.
 - The SCM's own stop is unchanged: exit code 0, and the writer role and the pipe are free for the next start.
 - The launchd lifecycle is still verified by hand.
+
+  > **Amended 2026-12 ([Amendment 5](#amendment-5-2026-12--the-launchd-lifecycle-is-tested-and-the-definition-names-the-runtime)).** It is tested on CI's macOS runner now.
 
 ### What this does not do
 
@@ -177,6 +182,8 @@ Writing the tests found that the unit's command line was quoted against spaces a
 - An agent refused as it starts, or refused the writer role that another unit holds, is a failure systemd records with exit status 1. The unit that holds the role keeps answering.
 - The launchd lifecycle is still verified by hand.
 
+  > **Amended 2026-12 ([Amendment 5](#amendment-5-2026-12--the-launchd-lifecycle-is-tested-and-the-definition-names-the-runtime)).** It is tested on CI's macOS runner now.
+
 ### What this does not do
 
 - **Change the restart policy.** Under `Restart=on-failure`, systemd still restarts a refused agent every five seconds. Each attempt is refused again, and recorded.
@@ -189,3 +196,54 @@ Writing the tests found that the unit's command line was quoted against spaces a
   - An agent refused as it starts is a failure with exit status 1.
   - A second unit on a state directory another holds is a failure with exit status 1, and the first answers a client.
   - A state directory reached through a path holding `$HOME`, `%h` and `%%` is the one the agent listens for.
+
+## Amendment 5 (2026-12) — the launchd lifecycle is tested, and the definition names the runtime
+
+**Requirements:** FR-SVC-008 (amended: the definition `install` prints for systemd or launchd names the runtime the agent runs on), FR-SVC-002
+
+### Context
+
+[Amendment 4](#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit) left launchd as the one manager whose lifecycle was verified only by hand. CI's macOS runner has a live launchd, and the step Amendment 4 added runs its tests as root there too.
+
+The first live run (CI run 47247301262) failed every LaunchDaemon test, and none of them because of launchd:
+
+- The agent refused at start was recorded with last exit code 131, where its own code is 1. 131 is the apphost saying it found no .NET runtime.
+- The other two never listened.
+
+A framework-dependent apphost finds its runtime in one of three places: where `DOTNET_ROOT` says, at a registered install location, or at the platform's default place. The runner keeps its runtime in the home directory, which only `DOTNET_ROOT` points to. A LaunchDaemon starts with almost no environment, so the agent never ran. Any operator whose runtime is not where the apphost looks unaided would get the same daemon that never starts.
+
+A systemd unit starts the same way. CI's Linux runner happens to keep its runtime at the default place, which is why Amendment 4's tests passed there.
+
+### Decision
+
+- **A definition for this platform names the shared runtime the agent runs on.**
+  - `install` finds that runtime's root from where the runtime's own library lies, `<root>/shared/Microsoft.NETCore.App/<version>/`.
+  - A systemd unit passes the root to the agent as `DOTNET_ROOT` with `Environment=`. The value is quoted, with `%` doubled, since systemd expands its specifiers there too.
+  - A launchd job sets the same variable in its `EnvironmentVariables`.
+- **A definition for another platform names none.** This machine's runtime is not the other machine's.
+- **A self-contained agent also names none.** It carries its own runtime.
+- **The launchd lifecycle is tested on CI's macOS runner, as root.** `Hosts.Tests/AgentLaunchdServiceTests` takes the LaunchDaemon `install` prints, writes it where `install`'s guidance says, loads it with the command the guidance gives, and drives the agent through launchd.
+
+### Consequences
+
+- A LaunchDaemon or systemd unit starts the agent on the runtime that printed it, wherever that runtime is.
+- launchd's stop signal is a clean exit with code 0. The job's keep-alive then starts a second agent, which listens only once it holds the writer role the first gave back.
+- Booting the job out stops it for good and frees the socket.
+- An agent refused as it starts, or refused the writer role another job holds, is recorded with exit code 1. The job holding the role runs on, never restarted.
+- All three managers' lifecycles are tested in CI, from the definitions `install` prints.
+
+### What this does not do
+
+- **Name the runtime for a Windows service.** The SCM runs a service with the machine's environment, where the runtime's installer registers its location. The printed `sc.exe` commands set no environment.
+- **Follow the runtime when it moves.** The definition names the root it was printed on. A runtime moved elsewhere means printing and applying the definition again.
+
+**Built:** `Agent/ServiceUnit` and `Agent/AgentHost`'s `install`:
+
+- `Hosts.Tests/ServiceUnitTests`: given the runtime's root, the systemd unit sets `DOTNET_ROOT` with `Environment=`, quoted with `%` doubled, and the launchd job sets it in `EnvironmentVariables`. Given none, neither sets an environment.
+- `Hosts.Tests/AgentInstallVerbTests`: `install` for this platform names the shared runtime the tests run on. For another platform it names none.
+- `Hosts.Tests/AgentLaunchdServiceTests`, on CI's macOS runner, as root:
+  - The LaunchDaemon `install` prints, written where its guidance says and loaded with its command, listens.
+  - `launchctl kill SIGTERM` is a clean exit with code 0, after which the keep-alive's second agent listens on the writer role the first gave back.
+  - `launchctl bootout` frees the socket.
+  - An agent refused as it starts is recorded as last exit code 1.
+  - A second job on a state directory another holds is recorded as last exit code 1, and the first answers a client, never restarted.

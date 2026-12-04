@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security;
 
 namespace FallbackPlan.Agent;
@@ -17,6 +18,13 @@ namespace FallbackPlan.Agent;
 /// <param name="LaunchdLabel">The reverse-DNS label for the launchd job.</param>
 /// <param name="RemoteInterface">The interface to bind the remote binding on, or null for off.</param>
 /// <param name="RemotePort">The remote-binding port, or null for off.</param>
+/// <param name="RuntimeRoot">
+/// The root of the shared .NET runtime the agent runs on, which a systemd unit
+/// and a launchd job pass to it as <c>DOTNET_ROOT</c>, or null to pass none
+/// (ADR-0033 Amendment 5). A service starts with almost none of its operator's
+/// environment, so a runtime the apphost found only through that variable is
+/// not found under the service manager unless the definition names it.
+/// </param>
 public sealed record ServiceUnitOptions(
     string ExecutablePath,
     string ArchivesRoot,
@@ -25,7 +33,8 @@ public sealed record ServiceUnitOptions(
     string ServiceName,
     string LaunchdLabel,
     string? RemoteInterface,
-    string? RemotePort);
+    string? RemotePort,
+    string? RuntimeRoot = null);
 
 /// <summary>
 /// Generates the artifact that registers the agent with an operating system's
@@ -33,11 +42,30 @@ public sealed record ServiceUnitOptions(
 /// <c>sc.exe</c> commands. These are printed for an operator or an installer to
 /// apply — the agent never registers itself, so what would run is inspectable
 /// first. The generation is pure text and carries no platform calls, so it is the
-/// same on every host and testable on any of them.
+/// same on every host and testable on any of them; what it needs of this process,
+/// the runtime it runs on, is asked by <see cref="SharedRuntimeRoot"/> beforehand.
 /// </summary>
 public static class ServiceUnit
 {
     private const string Description = "FallbackPlan backup service";
+
+    /// <summary>
+    /// The root of the shared .NET runtime this process runs on, or null when
+    /// the process carries its own runtime, as a self-contained publish does.
+    /// </summary>
+    /// <returns>The directory that holds <c>shared/Microsoft.NETCore.App</c>, or null.</returns>
+    public static string? SharedRuntimeRoot()
+    {
+        // A shared runtime's own library lies at
+        // <root>/shared/Microsoft.NETCore.App/<version>/; a self-contained
+        // publish keeps it beside the application instead.
+        var library = new DirectoryInfo(Path.TrimEndingDirectorySeparator(RuntimeEnvironment.GetRuntimeDirectory()));
+        var framework = library.Parent;
+        var shared = framework?.Parent;
+        return framework?.Name == "Microsoft.NETCore.App" && shared?.Name == "shared"
+            ? shared.Parent?.FullName
+            : null;
+    }
 
     /// <summary>The run arguments common to every target, in order.</summary>
     private static IEnumerable<string> RunArguments(ServiceUnitOptions options)
@@ -79,8 +107,14 @@ public static class ServiceUnit
             string.Empty,
             "[Service]",
             "Type=simple",
-            $"ExecStart={command}",
         };
+
+        if (options.RuntimeRoot is not null)
+        {
+            lines.Add($"Environment={SystemdEnvironmentQuote($"DOTNET_ROOT={options.RuntimeRoot}")}");
+        }
+
+        lines.Add($"ExecStart={command}");
 
         if (options.Account is not null)
         {
@@ -123,6 +157,15 @@ public static class ServiceUnit
         {
             lines.Add("    <key>UserName</key>");
             lines.Add($"    <string>{Xml(options.Account)}</string>");
+        }
+
+        if (options.RuntimeRoot is not null)
+        {
+            lines.Add("    <key>EnvironmentVariables</key>");
+            lines.Add("    <dict>");
+            lines.Add("        <key>DOTNET_ROOT</key>");
+            lines.Add($"        <string>{Xml(options.RuntimeRoot)}</string>");
+            lines.Add("    </dict>");
         }
 
         lines.Add("    <key>RunAtLoad</key>");
@@ -169,6 +212,13 @@ public static class ServiceUnit
 
     private static string SystemdQuote(string value) =>
         $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("$", "$$").Replace("%", "%%")}\"";
+
+    /// <summary>
+    /// An assignment quoted for systemd's <c>Environment=</c>, which reads C
+    /// escapes inside quotes and expands its %-specifiers, though not <c>$</c>.
+    /// </summary>
+    private static string SystemdEnvironmentQuote(string value) =>
+        $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("%", "%%")}\"";
 
     private static string WindowsInnerQuote(string value) => $"\"{value}\"";
 

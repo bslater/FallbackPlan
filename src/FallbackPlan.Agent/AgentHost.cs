@@ -1841,7 +1841,10 @@ public static class AgentHost
             name ?? "FallbackPlan",
             name ?? "com.fallbackplan.agent",
             remoteInterface,
-            remotePort);
+            remotePort,
+            // Only this machine's runtime is known here, and only a definition
+            // applied here runs on it (ADR-0033 Amendment 5).
+            forThisPlatform ? ServiceUnit.SharedRuntimeRoot() : null);
 
         var (artifact, apply) = resolved switch
         {
