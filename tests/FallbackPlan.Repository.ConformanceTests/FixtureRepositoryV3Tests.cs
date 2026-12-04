@@ -214,7 +214,7 @@ public sealed class FixtureRepositoryV3Tests : IDisposable
                          BlobWriteProfile.LocalDefault, spool,
                          formatVersion: FormatVersions.RelocatableRecords))
         {
-            await writer.AppendSealedRecordAsync(source, sealedRecord, CancellationToken.None);
+            await writer.AppendSealedRecordAsync(source, FormatVersions.RelocatableRecords, sealedRecord, CancellationToken.None);
             await using var sealedBlob = await writer.SealAsync(CancellationToken.None);
 
             using var storeKeys = new StoreBlobKeyDeriver(authority.Credential.KeyIdKey.ToArray());

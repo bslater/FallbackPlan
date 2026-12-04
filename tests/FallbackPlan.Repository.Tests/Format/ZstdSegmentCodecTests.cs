@@ -8,7 +8,9 @@ namespace FallbackPlan.Repository.Tests.Format;
 /// <summary>
 /// Exercises the zstd segment codec (specification 10 §4): single standard
 /// frame, threshold-gated storage, and the reader-side limits that make a
-/// compression bomb a refusal instead of an allocation.
+/// compression bomb a refusal instead of an allocation. Every frame the codec
+/// writes states its content size, which is where a format-9 record read with
+/// no footer finds its plaintext length (10 §4.1, ADR-0223).
 /// </summary>
 [TestClass]
 public sealed class ZstdSegmentCodecTests
@@ -131,5 +133,72 @@ public sealed class ZstdSegmentCodecTests
     {
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
             CompressionThreshold.StoreCompressed(1000, 1, 1001));
+    }
+
+    [TestMethod]
+    public void FrameContentSize_OfEveryFrameTheCodecWrites_IsTheSegmentsLength()
+    {
+        // 200 bytes take the one-byte field, 300 to 65 536 the two-byte one.
+        using var codec = CreateCodec();
+        foreach (var length in new[] { 200, 300, 4_096, 50_000, 65_536 })
+        {
+            var plaintext = Compressible(length);
+            var frame = new byte[plaintext.Length];
+            Assert.IsTrue(codec.TryCompressForStorage(plaintext, 50, frame, out var written));
+
+            Assert.AreEqual((ulong)length, ZstdSegmentDecompressor.FrameContentSize(frame.AsSpan(0, written)));
+        }
+
+        // And the four-byte one, past 65 791.
+        using var large = new ZstdSegmentCodec(level: 3, maximumSegmentBytes: 8 * 1024 * 1024);
+        var big = Compressible(3_000_000);
+        var bigFrame = new byte[big.Length];
+        Assert.IsTrue(large.TryCompressForStorage(big, 50, bigFrame, out var bigWritten));
+        Assert.AreEqual(3_000_000UL, ZstdSegmentDecompressor.FrameContentSize(bigFrame.AsSpan(0, bigWritten)));
+    }
+
+    [TestMethod]
+    public void FrameContentSize_ReadsEachFieldWidth_AsRfc8878LaysItOut()
+    {
+        // Magic, then the descriptor: FCS flag in bits 7-6, single segment in
+        // bit 5, dictionary-id flag in bits 1-0. A window descriptor byte
+        // follows unless the frame is a single segment, then the dictionary
+        // id, then the content size, little-endian; the two-byte form is
+        // offset by 256 (RFC 8878 §3.1.1.1).
+        byte[] magic = [0x28, 0xB5, 0x2F, 0xFD];
+
+        Assert.AreEqual(123UL, ZstdSegmentDecompressor.FrameContentSize([.. magic, 0x20, 0x7B]));
+        Assert.AreEqual(0x1234UL + 256, ZstdSegmentDecompressor.FrameContentSize([.. magic, 0x40, 0x00, 0x34, 0x12]));
+        Assert.AreEqual(0x0A0B0C0DUL, ZstdSegmentDecompressor.FrameContentSize([.. magic, 0xA0, 0x0D, 0x0C, 0x0B, 0x0A]));
+        Assert.AreEqual(
+            0x0102030405060708UL,
+            ZstdSegmentDecompressor.FrameContentSize(
+                [.. magic, 0xC1, 0x00, 0x77, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01]));
+    }
+
+    [TestMethod]
+    public void FrameContentSize_OfAFrameThatStatesNone_IsNull()
+    {
+        // A frame may leave its size out, and a reader with nothing else to
+        // go on must then refuse it rather than guess (10 §4.1).
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize([0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x00]));
+
+        using var compressor = new ZstdSharp.Compressor(3);
+        compressor.SetParameter(ZstdSharp.Unsafe.ZSTD_cParameter.ZSTD_c_contentSizeFlag, 0);
+        var frame = compressor.Wrap(Compressible(5_000)).ToArray();
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize(frame));
+    }
+
+    [TestMethod]
+    public void FrameContentSize_OfBytesThatAreNotAFramesHeader_IsNull()
+    {
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize([]));
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize([0x28, 0xB5, 0x2F, 0xFD]));
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize([0x28, 0xB5, 0x2F, 0xFC, 0x20, 0x7B]));
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize([0x50, 0x2A, 0x4D, 0x18, 0x20, 0x7B]));
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize([0x28, 0xB5, 0x2F, 0xFD, 0xA0, 0x0D, 0x0C]));
+
+        // The reserved bit set is not a frame a conforming encoder wrote.
+        Assert.IsNull(ZstdSegmentDecompressor.FrameContentSize([0x28, 0xB5, 0x2F, 0xFD, 0x28, 0x7B]));
     }
 }

@@ -11,7 +11,10 @@ namespace FallbackPlan.Domain.Tests;
 /// to a capture failure, saying what stands in its place, and keeps format
 /// 6's manifests, format 5's index and format 3's blobs (ADR-0197). Format 8
 /// adds a large file's reference runs, an object and a manifest key, and keeps
-/// everything format 7 wrote (ADR-0202). A
+/// everything format 7 wrote (ADR-0202). Format 9 stops a record's cleartext
+/// header stating the plaintext length of what it holds, and stamps its
+/// containers 9 because the stamp is associated data and the header rule
+/// follows it (ADR-0223). A
 /// version above the newest this build knows is never written (NFR-COMP-003;
 /// specification 11 §5.3): what such a repository's objects must carry is the
 /// newer build's to say.
@@ -136,7 +139,39 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_ReadsFormatsTwoToEight_AndNothingAfter()
+    public void FormatNine_HasUnstatedRecordLengths_AndNoEarlierFormatDoes()
+    {
+        Assert.AreEqual((ushort)9, FormatVersions.UnstatedRecordLengths);
+        Assert.IsTrue(FormatVersions.HasUnstatedRecordLengths(FormatVersions.UnstatedRecordLengths));
+        Assert.IsFalse(FormatVersions.HasUnstatedRecordLengths(FormatVersions.ReferenceRuns));
+        Assert.IsFalse(FormatVersions.HasUnstatedRecordLengths(FormatVersions.RelocatableRecords));
+        Assert.IsFalse(FormatVersions.HasUnstatedRecordLengths(FormatVersions.Symmetric));
+    }
+
+    [TestMethod]
+    public void FormatNine_StampsItsContainersNine_AndKeepsEverythingElseFormatEightWrote()
+    {
+        // The one format since 3 whose change is to a blob. Its containers
+        // carry 9, because the stamp is associated data: a record sealed in
+        // one cannot be presented as format 3's, where its header would be
+        // read under the other rule (ADR-0223).
+        Assert.IsTrue(FormatVersions.HasReferenceRuns(FormatVersions.UnstatedRecordLengths));
+        Assert.IsTrue(FormatVersions.HasStandInFailures(FormatVersions.UnstatedRecordLengths));
+        Assert.IsTrue(FormatVersions.HasFileFlagsAndLinkForms(FormatVersions.UnstatedRecordLengths));
+        Assert.IsTrue(FormatVersions.HasDeltaCheckpoints(FormatVersions.UnstatedRecordLengths));
+        Assert.IsTrue(FormatVersions.HasIndexGenerations(FormatVersions.UnstatedRecordLengths));
+        Assert.IsTrue(FormatVersions.HasRelocatableRecords(FormatVersions.UnstatedRecordLengths));
+        Assert.IsTrue(FormatVersions.SealsContentPerRecord(FormatVersions.UnstatedRecordLengths, dataClass: true));
+        Assert.AreEqual(
+            FormatVersions.UnstatedRecordLengths,
+            FormatVersions.ContainerVersion(FormatVersions.UnstatedRecordLengths, dataClass: true));
+        Assert.AreEqual(
+            FormatVersions.UnstatedRecordLengths,
+            FormatVersions.ContainerVersion(FormatVersions.UnstatedRecordLengths, dataClass: false));
+    }
+
+    [TestMethod]
+    public void ThisBuild_ReadsFormatsTwoToNine_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsReadable(1));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.SealedDataPlane));
@@ -146,13 +181,22 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.FileFlagsAndLinkForms));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.StandInFailures));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.ReferenceRuns));
-        Assert.IsFalse(FormatVersions.IsReadable(9));
-        Assert.AreEqual((ushort)8, FormatLimits.LatestFormatVersion);
-        Assert.AreEqual((ushort)8, FormatLimits.FormatVersion);
+        Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.UnstatedRecordLengths));
+        Assert.IsFalse(FormatVersions.IsReadable(10));
+        Assert.AreEqual((ushort)9, FormatLimits.LatestFormatVersion);
     }
 
     [TestMethod]
-    public void ThisBuild_WritesFormatsTwoToEight_AndNothingAfter()
+    public void ThisBuild_CreatesFormatEight_UntilFormatNineIsTheDefault()
+    {
+        // Format 9 is read and written here, and a repository reaches it only
+        // by an upgrade its operator signs: the step that makes it the format
+        // a new repository is created at is its own (ADR-0223 §6).
+        Assert.AreEqual(FormatVersions.ReferenceRuns, FormatLimits.FormatVersion);
+    }
+
+    [TestMethod]
+    public void ThisBuild_WritesFormatsTwoToNine_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsWritable(FormatVersions.Symmetric));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.SealedDataPlane));
@@ -162,6 +206,7 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.FileFlagsAndLinkForms));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.StandInFailures));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.ReferenceRuns));
+        Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.UnstatedRecordLengths));
         Assert.IsTrue(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion));
         Assert.IsFalse(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion + 1));
     }
@@ -169,9 +214,9 @@ public sealed class FormatVersionsTests
     [TestMethod]
     public void ContainerVersion_OfAFormatThisBuildDoesNotKnow_IsRefused()
     {
-        // Answering 3 for a format-8 repository, as every version from 3 up
-        // once did, would stamp a container this build cannot vouch for into
-        // a repository whose rules it has never seen.
+        // Answering 9 for a format-10 repository, as every version from 3 up
+        // once answered 3, would stamp a container this build cannot vouch
+        // for into a repository whose rules it has never seen.
         const ushort unknown = FormatLimits.LatestFormatVersion + 1;
 
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(

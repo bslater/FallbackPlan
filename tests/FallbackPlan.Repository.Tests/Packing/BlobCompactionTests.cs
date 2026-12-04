@@ -20,7 +20,10 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// a partly dead format-3 blob is rewritten into a dense one by copying its
 /// live records' sealed bytes verbatim, without opening one of them and
 /// without holding a key that could. Establishes FR-MAN-019 for the rewrite
-/// and FR-WOR-003 for what the compactor is not entitled to see.
+/// and FR-WOR-003 for what the compactor is not entitled to see. In a
+/// repository upgraded to format 9 a record keeps its own container's stamp,
+/// which its associated data names: a format-3 record is carried into a
+/// format-3 blob and a format-9 one into a format-9 blob (ADR-0223).
 /// </summary>
 /// <remarks>
 /// Does not establish FR-GC-011: which blobs are worth rewriting is
@@ -98,6 +101,47 @@ public sealed class BlobCompactionTests : IDisposable
             new uint[] { 1, 3 }, live.Select(entry => entry.Ordinal).ToArray());
         CollectionAssert.AreEqual(
             new uint[] { 0, 1 }, only.Sealed.RecordTable.Select(entry => entry.Ordinal).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Compaction_InAFormatNineRepository_KeepsEachRecordInAContainerOfItsOwnStamp()
+    {
+        // A repository upgraded to format 9 holds blobs of both stamps. Its
+        // compactor writes format-9 blobs, and a format-3 record copied into
+        // one would never open again, so it is carried into a format-3 blob
+        // instead: the move stays a copy, and the record keeps stating its
+        // length as it did where it came from.
+        using var authority = DeriveAuthority();
+        using var keys = RepositoryKeySet.FromWriteCredential(authority.Credential);
+        var store = CreateStore();
+
+        var older = Enumerable.Range(0, 2).Select(index => Enumerable.Repeat((byte)(0x70 + index), 600).ToArray()).ToList();
+        var newer = Enumerable.Range(0, 2).Select(index => Enumerable.Repeat((byte)(0x80 + index), 700).ToArray()).ToList();
+        var formatThree = await WriteBlobAsync(store, keys, authority, older, counter: 1, FormatVersions.RelocatableRecords);
+        var formatNine = await WriteBlobAsync(store, keys, authority, newer, counter: 2, FormatVersions.UnstatedRecordLengths);
+
+        var produced = await CompactAsync(
+            store,
+            keys,
+            authority,
+            [
+                new CompactionSource(formatThree.Key, formatThree.BlobId, formatThree.Table),
+                new CompactionSource(formatNine.Key, formatNine.BlobId, formatNine.Table),
+            ],
+            repositoryFormatVersion: FormatVersions.UnstatedRecordLengths);
+
+        Assert.HasCount(2, produced);
+        foreach (var (source, payloads) in new[] { (formatThree, older), (formatNine, newer) })
+        {
+            var stamp = BlobEnvelope.Parse(source.Bytes).FormatVersion;
+            var into = Assert.ContainsSingle(produced.Where(blob => blob.Drained.Contains(source.BlobId)));
+            var moved = await UploadAsync(store, keys, into.Sealed);
+            Assert.AreEqual(stamp, BlobEnvelope.Parse(await BytesOfAsync(into.Sealed)).FormatVersion);
+
+            var read = await ReadPayloadsAsync(store, keys, authority, moved.Key, moved.Length);
+            CollectionAssert.AreEquivalent(
+                payloads.Select(Convert.ToHexString).ToList(), read.Select(Convert.ToHexString).ToList());
+        }
     }
 
     [TestMethod]
@@ -262,7 +306,8 @@ public sealed class BlobCompactionTests : IDisposable
         RepositoryKeySet keys,
         RepositoryReadAuthority authority,
         IReadOnlyList<CompactionSource> candidates,
-        CapturePolicy? policy = null)
+        CapturePolicy? policy = null,
+        ushort repositoryFormatVersion = FormatVersions.RelocatableRecords)
     {
         _ = authority;
         using var compactor = new BlobCompactor(
@@ -274,7 +319,7 @@ public sealed class BlobCompactionTests : IDisposable
             store,
             new SequentialCounters(),
             SpoolDirectory,
-            FormatVersions.RelocatableRecords);
+            repositoryFormatVersion);
 
         return await compactor.CompactAsync(candidates, CancellationToken.None);
     }
@@ -284,7 +329,8 @@ public sealed class BlobCompactionTests : IDisposable
         RepositoryKeySet keys,
         RepositoryReadAuthority authority,
         IReadOnlyList<byte[]> payloads,
-        ulong counter)
+        ulong counter,
+        ushort containerVersion = FormatVersions.RelocatableRecords)
     {
         using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
         var structureKey = authority.Credential.DeriveMetadataKey(KeyGeneration.Zero);
@@ -301,7 +347,7 @@ public sealed class BlobCompactionTests : IDisposable
                 EncryptionProfile.Aes256GcmV1,
                 BlobWriteProfile.LocalDefault,
                 SpoolDirectory,
-                formatVersion: FormatVersions.RelocatableRecords);
+                formatVersion: containerVersion);
 
             await using (writer.ConfigureAwait(false))
             {

@@ -510,17 +510,64 @@ public sealed class RepositoryDescriptorCodecTests
         Assert.Contains("must not list", violation.Message, StringComparison.Ordinal);
     }
 
+    private static RepositoryDescriptor SampleV9() => Sample() with
+    {
+        FormatVersion = FallbackPlan.Domain.FormatVersions.UnstatedRecordLengths,
+        RequiredFeatures = [.. SampleV8().RequiredFeatures, RepositoryDescriptorCodec.FeatureUnstatedRecordLengths],
+    };
+
+    [TestMethod]
+    public void RepositoryDescriptorV9_EncodedAndDecoded_RoundTrips()
+    {
+        // A format-9 descriptor (ADR-0223): format 9 keeps format 8's objects
+        // and stops a record's header stating its plaintext length, so it
+        // lists all seven.
+        Assert.AreEqual((ushort)0x0009, RepositoryDescriptorCodec.FeatureUnstatedRecordLengths);
+        var bytes = RepositoryDescriptorCodec.Serialize(SampleV9());
+
+        Assert.IsInstanceOfType<DescriptorParseResult.Ok>(RepositoryDescriptorCodec.Parse(bytes), out var ok);
+        Assert.AreEqual(FallbackPlan.Domain.FormatVersions.UnstatedRecordLengths, ok.Descriptor.FormatVersion);
+        SequenceAssert.AreEqual(SampleV9().RequiredFeatures, ok.Descriptor.RequiredFeatures);
+    }
+
+    [TestMethod]
+    public void RepositoryDescriptorV9_WithoutTheUnstatedRecordLengthsFeature_IsAFormatViolation()
+    {
+        // 01 §3.2: a format-9 descriptor MUST list 0x0009, so a reader that
+        // predates format 9 refuses the repository by that name rather than
+        // reading every header that states no length as damage.
+        Assert.ThrowsExactly<ArgumentException>(
+            () => RepositoryDescriptorCodec.Serialize(SampleV9() with { RequiredFeatures = SampleV8().RequiredFeatures }));
+
+        var bytes = Restamped(SampleV8(), version: 9);
+        Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
+        Assert.Contains("0x0009", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("must list", violation.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void RepositoryDescriptorV8_NamingTheUnstatedRecordLengthsFeature_IsAFormatViolation()
+    {
+        Assert.ThrowsExactly<ArgumentException>(
+            () => RepositoryDescriptorCodec.Serialize(SampleV8() with { RequiredFeatures = SampleV9().RequiredFeatures }));
+
+        var bytes = Restamped(SampleV9(), version: 8);
+        Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
+        Assert.Contains("0x0009", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("must not list", violation.Message, StringComparison.Ordinal);
+    }
+
     [TestMethod]
     public void RepositoryDescriptor_AFormatNewerThanThisBuildReads_IsRefusedNamingTheRange()
     {
         // A version above the newest this build reads is the earlier fact
         // and is named first — before any feature it might also list — with
         // the remedy: update, not re-seed, because nothing is withdrawn.
-        var bytes = Restamped(SampleV8(), version: 9);
+        var bytes = Restamped(SampleV9(), version: 10);
 
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("format 9", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("2 to 8", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("format 10", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("2 to 9", violation.Message, StringComparison.Ordinal);
         Assert.Contains("Update", violation.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("withdrawn", violation.Message, StringComparison.Ordinal);
     }

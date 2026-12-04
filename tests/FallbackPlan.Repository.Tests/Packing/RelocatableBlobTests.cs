@@ -254,7 +254,7 @@ public sealed class RelocatableBlobTests : IDisposable
 
         await using var destination = CreateMetadataWriter(counter: 11);
         await AppendAsync(destination, resident, deriver);
-        var ordinal = await destination.AppendSealedRecordAsync(source, sealedRecord, CancellationToken.None);
+        var ordinal = await destination.AppendSealedRecordAsync(source, FormatVersions.RelocatableRecords, sealedRecord, CancellationToken.None);
         Assert.AreEqual(1u, ordinal, "the relocated record is renumbered for its new container");
 
         await using var destinationBlob = await destination.SealAsync(CancellationToken.None);
@@ -294,7 +294,7 @@ public sealed class RelocatableBlobTests : IDisposable
 
         await using var destination = CreateDataWriter(authority, counter: 21);
         await AppendAsync(destination, Enumerable.Repeat((byte)0x88, 500).ToArray(), deriver);
-        await destination.AppendSealedRecordAsync(source, sealedRecord, CancellationToken.None);
+        await destination.AppendSealedRecordAsync(source, FormatVersions.RelocatableRecords, sealedRecord, CancellationToken.None);
         await using var destinationBlob = await destination.SealAsync(CancellationToken.None);
         var (key, length) = await UploadAsync(store, destinationBlob);
 
@@ -432,7 +432,8 @@ public sealed class RelocatableBlobTests : IDisposable
 
         var refusal = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
             await writer.AppendSealedRecordAsync(
-                writer.Entries[0], new byte[500 + RecordCipher.TagLength], CancellationToken.None));
+                writer.Entries[0], FormatVersions.Symmetric, new byte[500 + RecordCipher.TagLength],
+                CancellationToken.None));
         Assert.Contains("format 3", refusal.Message, StringComparison.Ordinal);
     }
 

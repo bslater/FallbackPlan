@@ -97,7 +97,15 @@ public abstract class ArchiveTestHarness : IDisposable
         LocalFileSystemObjectStore store,
         RepositoryKeySet keys,
         CapturePolicy policy,
-        ulong firstCounter) => new(
+        ulong firstCounter) => CreateArchiver(store, keys, policy, firstCounter, FormatVersions.SealedDataPlane);
+
+    /// <summary>An archiver writing the blobs a repository of <paramref name="repositoryFormatVersion"/> writes.</summary>
+    protected FileArchiver CreateArchiver(
+        LocalFileSystemObjectStore store,
+        RepositoryKeySet keys,
+        CapturePolicy policy,
+        ulong firstCounter,
+        ushort repositoryFormatVersion) => new(
         policy,
         Repo,
         Writer,
@@ -106,7 +114,7 @@ public abstract class ArchiveTestHarness : IDisposable
         store,
         new MonotonicBlobCounterAllocator(firstCounter),
         SpoolDirectory,
-        FormatVersions.SealedDataPlane);
+        repositoryFormatVersion);
 
     /// <summary>
     /// The index entries an archive's records amount to, projected from the
