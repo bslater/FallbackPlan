@@ -44,6 +44,18 @@ public sealed class ServiceUnitTests
     }
 
     [TestMethod]
+    public void Systemd_APathHoldingADollarOrAPercent_IsWrittenAsItsLiteral()
+    {
+        // systemd expands $NAME, ${NAME} and its %-specifiers in a command
+        // line, inside quotes as much as out, so a path holding either ran the
+        // agent on another directory. $$ and %% are their literals.
+        var unit = ServiceUnit.Systemd(Options() with { StateDirectory = "/var/lib/fbp $HOME ${USER} 100%h" });
+
+        var execStart = unit.Split('\n').Single(line => line.StartsWith("ExecStart=", StringComparison.Ordinal));
+        Assert.Contains("\"/var/lib/fbp $$HOME $${USER} 100%%h\"", execStart, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void Systemd_WithoutAnAccount_OmitsTheUserLine()
     {
         var unit = ServiceUnit.Systemd(Options(account: null));
