@@ -95,7 +95,8 @@ public class PipelineBenchmarks
         var archiver = new FileArchiver(
             policy, Repo, Writer, KeyGeneration.Zero, _keys, store,
             new MonotonicBlobCounterAllocator(_counter), _spool,
-            FormatVersions.SealedDataPlane);
+            // The format this build creates, so what is measured is what a backup writes.
+            FormatLimits.FormatVersion);
         _counter += 1_000;
 
         using var source = new MemoryStream(_data);

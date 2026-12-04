@@ -170,7 +170,8 @@ public static class ThroughputBenchmarks
         var archiver = new FileArchiver(
             policy, Repo, Writer, KeyGeneration.Zero, keys, store,
             new MonotonicBlobCounterAllocator(counter), spool,
-            FormatVersions.SealedDataPlane);
+            // The format this build creates, so what is measured is what a backup writes.
+            FormatLimits.FormatVersion);
 
         using var source = new MemoryStream(data);
         await archiver.ArchiveAsync(source, CancellationToken.None).ConfigureAwait(false);
