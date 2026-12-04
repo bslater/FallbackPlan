@@ -1181,6 +1181,44 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > container's figures, with the store's reads served from memory, and not
 > the reference machine's ([Q8](open-questions.md#q8--reference-machine-definition)).
 
+> **2026-12-04, at the format this build creates.** Every rebuild above
+> was of a repository the benchmark published at format 2, which no
+> backup has been written as for several formats. It publishes at the
+> format this build creates now, format 10: format 9's containers,
+> headers that state no plaintext length, and every record padded to a
+> Padmé length behind a skippable frame. The same build at each format,
+> `rebuild-rate N 10 changing`, run in the order the table gives:
+>
+> | Files | Format | Elapsed | Metadata footers | Walk | Data footers | Walk read | records/s |
+> |---:|---:|---:|---:|---:|---:|---:|---:|
+> | 80 000 | 2 | 50.20 s | 6.48 s | 25.25 s | 18.47 s | 3 644 MiB | 32 125 |
+> | 80 000 | 10 | 52.27 s | 6.64 s | 27.15 s | 18.48 s | 3 691 MiB | 30 851 |
+> | 160 000 | 10 | 104.19 s | 12.24 s | 54.04 s | 37.90 s | 9 395 MiB | 30 954 |
+> | 160 000 | 2 | 92.47 s | 10.44 s | 49.37 s | 32.66 s | 9 355 MiB | 34 875 |
+> | 160 000 | 2 | 99.03 s | 12.07 s | 52.56 s | 34.40 s | 9 357 MiB | 32 566 |
+> | 160 000 | 10 | 98.25 s | 11.07 s | 53.22 s | 33.96 s | 9 397 MiB | 32 825 |
+>
+> The rebuild costs the same at both formats. A rebuild reads 0.6 to
+> 1.2 % more at format 10 in all (5 402 MiB against 5 339 at 80 000
+> files, 12 735 against 12 662 in the first pair at 160 000), the
+> padding on records it reads by their span, and the first pair at 160 000 files, which ran format 10 first,
+> made it look 13 % slower; run the other way round, the two were within
+> a second. At 160 000 files a version's walk costs 33 to 34 µs at
+> format 10 and 31 to 33 at format 2, so scale M's estimate, about 0.33 hours and
+> about 50 000 records/s, does not move. NFR-PERF-012 is met on the
+> format a backup is written as.
+>
+> **Publishing the repository the rebuild reads is not the same.** At
+> format 10 it took 1.39 to 1.47 times as long at every size and in
+> either order: 21.4 s against 15.4 at 4 000 files, 419.8 against 286.1
+> at 80 000, and 802.0 and 835.5 against 574.4 and 576.0 at 160 000. Each
+> file here is 8 000 bytes and is published as its own version, ten
+> times over, so that is a cost per small file and not per byte: the
+> memory gate's 64 GiB, one file, archived at the same rate at both
+> formats (phase-2 benchmarks, twelfth run). No requirement states a rate
+> for many small files, and what in the formats between 2 and 10 costs
+> it is not yet attributed.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
@@ -1237,6 +1275,14 @@ Three things this does not say:
 > measured on. Each footer now strikes only its own records, about 128 at
 > scale M, so its cost no longer grows with the repository and the
 > scaling holds as stated. The target is met from that change on.
+
+> **2026-12-04, at the format this build creates.** The figures above
+> are of a repository the benchmark published at format 2. It publishes
+> at format 10 now. Run back to back, the two read the same to within
+> 0.03 s on every case: eight footers at a time, a target in the middle
+> data blob in 9.89 s at both, about 2.5 minutes at scale M, and one in
+> the last in 19.44 and 19.46 s, about 4.9 minutes. A footer is read in
+> one round trip at either format, and the round trips are the time.
 
 ---
 
