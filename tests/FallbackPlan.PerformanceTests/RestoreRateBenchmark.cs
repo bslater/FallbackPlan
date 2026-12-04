@@ -82,6 +82,7 @@ public static class RestoreRateBenchmark
                 formatVersion,
                 catalogue: catalogue);
 
+            var publishProcessorBefore = Process.GetCurrentProcess().TotalProcessorTime;
             var publish = Stopwatch.StartNew();
             await orchestrator.PublishAsync(
                 new SnapshotJob
@@ -98,6 +99,7 @@ public static class RestoreRateBenchmark
                 },
                 CancellationToken.None);
             publish.Stop();
+            var publishProcessor = Process.GetCurrentProcess().TotalProcessorTime - publishProcessorBefore;
 
             var target = RestoreTargetProfile.ForLocalPlatform();
             var plan = RestorePlanner.Plan(catalogue, SnapshotId, string.Empty, target);
@@ -143,6 +145,9 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"Restore rate — {files:N0} files of 8 000 bytes at format {formatVersion}, published in {publish.Elapsed.TotalSeconds:F1} s"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  publish            {publish.Elapsed.TotalSeconds:F2} s elapsed, {publishProcessor.TotalSeconds:F2} s processor, {publishProcessor / publish.Elapsed:F2} cores of {Environment.ProcessorCount}"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  outcome            {receipt.Outcome}, {restored:N0} items restored, the files and their folders"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  elapsed            {restore.Elapsed.TotalSeconds:F2} s"));
