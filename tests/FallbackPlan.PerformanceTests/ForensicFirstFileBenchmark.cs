@@ -83,7 +83,8 @@ public static class ForensicFirstFileBenchmark
                 Policy, Repo, Writer, KeyGeneration.Zero, keys, authority.Credential, store,
                 new WriterSequence(new FileSequenceStateStore(Path.Combine(spool, "sequence.txt"))),
                 spool,
-                FormatVersions.SealedDataPlane);
+                // The format this build creates, so what is rebuilt is what a backup writes.
+                FormatLimits.FormatVersion);
             await orchestrator.PublishAsync(
                 new SnapshotJob
                 {
