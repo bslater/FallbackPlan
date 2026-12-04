@@ -1,4 +1,5 @@
 using FallbackPlan.Agent;
+using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Hosts.Tests;
 
@@ -6,7 +7,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// The service host's <c>install</c> verb (ADR-0033): it prints the definition
 /// that would register the agent as a service — to standard output, so it can be
 /// redirected to a file — and never touches the system. The apply guidance and
-/// the pre-seed reminder go to standard error.
+/// the pre-seed reminder go to standard error. A definition for this platform
+/// names the shared runtime the agent runs on, which a service would not
+/// otherwise find where its operator put it (ADR-0033 Amendment 5; FR-SVC-008).
 /// </summary>
 [TestClass]
 public sealed class AgentInstallVerbTests
@@ -47,6 +50,36 @@ public sealed class AgentInstallVerbTests
         {
             Assert.Contains("sc.exe create", result.Output, StringComparison.Ordinal);
         }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a Windows service is given no runtime location (ADR-0033 Amendment 5)")]
+    public async Task Install_ForThisPlatform_NamesTheSharedRuntimeTheAgentRunsOn()
+    {
+        // The shared runtime's own library sits at <root>/shared/Microsoft.NETCore.App/<version>/.
+        var library = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var root = Path.GetFullPath(Path.Combine(library, "..", "..", ".."));
+
+        var result = await HostHarness.RunAsync(
+            AgentHost.RunAsync,
+            "install", "--archives", "/srv/archives", "--state", "/var/lib/fallbackplan");
+
+        Assert.AreEqual(0, result.ExitCode, result.Error);
+        Assert.Contains("DOTNET_ROOT", result.Output, StringComparison.Ordinal);
+        Assert.Contains(root, result.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task Install_ForAnotherPlatform_NamesNoRuntime()
+    {
+        // This machine's runtime is not the other machine's.
+        var result = await HostHarness.RunAsync(
+            AgentHost.RunAsync,
+            "install", "--archives", "/srv/archives", "--state", "/var/lib/fallbackplan",
+            "--target", OperatingSystem.IsLinux() ? "launchd" : "systemd");
+
+        Assert.AreEqual(0, result.ExitCode, result.Error);
+        Assert.DoesNotContain("DOTNET_ROOT", result.Output, StringComparison.Ordinal);
     }
 
     [TestMethod]

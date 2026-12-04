@@ -165,7 +165,7 @@ public sealed partial class AgentLaunchdServiceTests : IDisposable
     {
         var plist = ServiceUnit.Launchd(new ServiceUnitOptions(
             Apphost(), _harness.ArchivesRoot, stateDirectory, Account: null, "fallbackplan-test",
-            label, RemoteInterface: null, RemotePort: null));
+            label, RemoteInterface: null, RemotePort: null, ServiceUnit.SharedRuntimeRoot()));
         const string End = "    </array>";
         return plist.Replace(
             End,

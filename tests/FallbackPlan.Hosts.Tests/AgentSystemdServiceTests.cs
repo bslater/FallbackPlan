@@ -205,7 +205,7 @@ public sealed class AgentSystemdServiceTests : IDisposable
     private string Generated(string stateDirectory) =>
         ServiceUnit.Systemd(new ServiceUnitOptions(
             Apphost(), _harness.ArchivesRoot, stateDirectory, Account: null, "fallbackplan-test",
-            LaunchdLabel: "org.fallbackplan.test", RemoteInterface: null, RemotePort: null));
+            LaunchdLabel: "org.fallbackplan.test", RemoteInterface: null, RemotePort: null, ServiceUnit.SharedRuntimeRoot()));
 
     /// <summary>The unit with these words added to its command line.</summary>
     private static string WithArguments(string unit, params string[] words)

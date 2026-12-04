@@ -10,6 +10,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// keystore unlock is scoped to. On Windows a service named no account runs as
 /// its own virtual account, which needs no password, and the commands grant it
 /// the state directory and the archives root (ADR-0033 Amendment 3; FR-SVC-008).
+/// A systemd unit and a launchd job given the root of the runtime the agent runs
+/// on tell the agent where it is (ADR-0033 Amendment 5).
 /// </summary>
 [TestClass]
 public sealed class ServiceUnitTests
@@ -87,6 +89,36 @@ public sealed class ServiceUnitTests
         Assert.Contains("<key>RunAtLoad</key>", plist, StringComparison.Ordinal);
         Assert.Contains("<key>KeepAlive</key>", plist, StringComparison.Ordinal);
         Assert.Contains("<key>UserName</key>", plist, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void Systemd_WithARuntimeRoot_TellsTheAgentWhereItsRuntimeIs()
+    {
+        // A service starts with almost none of the environment its operator
+        // had, so an agent whose runtime is not where the apphost looks unaided
+        // is told where it is; systemd expands % specifiers here too.
+        var unit = ServiceUnit.Systemd(Options() with { RuntimeRoot = "/opt/dotnet 10% \"x\"" });
+
+        Assert.Contains("\nEnvironment=\"DOTNET_ROOT=/opt/dotnet 10%% \\\"x\\\"\"\n", unit, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void Launchd_WithARuntimeRoot_TellsTheAgentWhereItsRuntimeIs()
+    {
+        var plist = ServiceUnit.Launchd(Options() with { RuntimeRoot = "/Users/me/.dotnet & co" });
+
+        Assert.Contains(
+            "    <key>EnvironmentVariables</key>\n    <dict>\n        <key>DOTNET_ROOT</key>\n"
+                + "        <string>/Users/me/.dotnet &amp; co</string>\n    </dict>\n",
+            plist,
+            StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void WithoutARuntimeRoot_NoDefinitionSetsAnEnvironment()
+    {
+        Assert.DoesNotContain("Environment=", ServiceUnit.Systemd(Options()), StringComparison.Ordinal);
+        Assert.DoesNotContain("EnvironmentVariables", ServiceUnit.Launchd(Options()), StringComparison.Ordinal);
     }
 
     [TestMethod]
