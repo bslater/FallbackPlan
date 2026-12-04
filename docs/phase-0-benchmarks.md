@@ -1369,6 +1369,21 @@ Neither cost is taken off yet. In order of size:
   [ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md),
   which left the reader as it was.
 
+> **2026-12-04, later: the lookups taken off** ([ADR-0227](adr/0227-a-restore-asks-the-catalogue-where-a-record-is-once.md)).
+> A lookup is now one query the catalogue holds, and a reader remembers what
+> it was told for the reads that follow its read ahead. The same restore of
+> 80 000 files, the builds alternating on memory-backed storage:
+>
+> | Format | Before | After | Asked of the catalogue |
+> |---:|---:|---:|---:|
+> | 10 | 44.47 s, 43.91 s | 21.03 s, 21.10 s | 402 500 in 24.0–24.2 s, then 161 250 in 1.06–1.15 s |
+> | 2 | 38.59 s, 38.00 s | 12.68 s, 12.62 s | 402 500 in 24.6–25.3 s, then 161 250 in 1.02–1.06 s |
+>
+> Each file's manifest and segment is asked for once, and each folder once.
+> A lookup costs about 7 µs where it cost 61. Format 10 now restores in 1.67
+> times format 2's time. Its 8.4 s of difference is the record-key opens on
+> the serial path, which is what is left.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
