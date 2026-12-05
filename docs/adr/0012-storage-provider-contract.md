@@ -383,6 +383,8 @@ Amendment 5 told a store with no room apart for the two network providers: `Stor
 
 **Not done.** A local quota is not told apart: a volume's user quota still reads as any fault does. No served install was seen to meet one.
 
+> **2026-12 ([Amendment 9](#amendment-9-2026-12--a-local-destination-over-its-quota-says-so)).** It is now: a put a volume's quota refuses is `Storage.Abstractions/StoreQuotaExceededException`, and the destination reads as an object store over its quota does.
+
 **Built:** `Storage.Local/LocalFileSystemObjectStore`; `Agent/FanOut`; `Agent/DestinationShipSink`:
 
 - `Storage.ContractTests/LocalStoreFullTests`, on a real volume of a test's own: a small virtual disk where an elevated Windows process runs it, a memory-backed one where Linux's root may mount one.
@@ -421,6 +423,36 @@ Amendment 5 stated a limit: the direct-ship sink lists each of its parts in turn
 
   Before the change, those three failed. Four more hold what each part answers for, which the rewrite could have lost and no test had held: the archive answers for a blob both it and the peer hold; the peer gives blobs only; the sink takes blobs only from its destinations and nothing else from them, and never lists its own copy of a metadata blob; and a peer that stops answering part way through a listing is named in the failure.
 
+## Amendment 9 (2026-12) — a local destination over its quota says so
+
+Amendment 7 left one condition untold: a volume that holds the account to a quota, a share's or a server's limit for each user. A put the quota refused reached the local provider as any fault does, the platform's words in a bare I/O failure. A sync read failed in those words, with no notice, and a person could not tell it from a damaged disk. FR-QUOTA-001 asks for each condition to be told apart, with its own status and action.
+
+**Decision.** The local provider answers a quota with no room as an object store over its quota does.
+
+- **The refusal.** A put the quota refuses is `Storage.Abstractions/StoreQuotaExceededException`, naming the object and the volume's root, saying to raise the quota or keep less there, with the platform's words after. A quota is EDQUOT, which Linux numbers 122 and macOS 69, and on Windows the storage-quota error, 1295. A volume with no room is still no room (Amendment 7), and any other fault neither.
+- **Nothing is left behind.** What the put spooled is removed first, as for a full volume (FR-QUOTA-002).
+- **How a destination reads.** A staging sync a local destination's quota refuses reads failed in the store's words and raises the notice an object store's quota raises, one for each destination, for the person who can raise the quota or keep less there. The next sync the destination takes whole resolves it. A direct-ship run drops such a destination as failed, as it drops an object store over its quota. A quota holds until a person acts, so it is not unavailable, as a full volume is.
+- **One notice, one way.** The sync's two paths, a local destination's and an object store's, raise and resolve the notice through one helper, so they cannot drift.
+
+**Not done.**
+
+- **A quota answered as a full disk.** A volume whose quota answers a write as a full disk does, rather than with its quota error, is read as a full volume and the destination unavailable: the platform's answer is all the provider has to go on.
+- **No real quota is crossed in a test.** Root and an elevated account are not held to one, no runner's volume keeps one, and this container's kernel keeps no quota on a memory-backed volume. The store's reading of each code is held to the platform's own message for that code instead.
+
+**Built:** `Storage.Local/LocalFileSystemObjectStore`; `Agent/FanOut`:
+
+- `Storage.ContractTests/LocalStoreQuotaTests`, on each platform the suite runs on:
+  - the code read as a quota is the one the platform names a quota, and the one read as no room the one it names no space;
+  - an answer carrying the quota code, as .NET raises one, is `Storage.Abstractions/StoreQuotaExceededException`, naming the object and the volume in the platform's words;
+  - one carrying no room is still `Storage.Abstractions/StoreFullException`;
+  - any other fault is neither.
+- `Hosts.Tests/LocalDestinationQuotaTests`, with a store that answers as one over its quota does:
+  - a staging sync reads failed in the store's words and raises the quota notice, naming the destination and the set;
+  - once the quota is raised, the next sync is in sync and resolves the notice;
+  - a direct-ship run drops the destination as failed, in the store's words.
+
+  Before the change, the first two failed: the sync failed, and no notice was raised.
+
 ## Status history
 
 | Date | Status | Note |
@@ -439,3 +471,4 @@ Amendment 5 stated a limit: the direct-ship sink lists each of its parts in turn
 | 2026-11 | Accepted (amended) | Amendment 6's exFAT is tested: the provider contract runs on an exFAT volume as on the FAT32 one, where an elevated Windows process runs it. `Storage.ContractTests/ExFatLocalFileSystemObjectStoreContractTests`; `Storage.ContractTests/MountedVolumeContractTests` |
 | 2026-11 | Accepted (amended) | Amendment 7: a local destination's volume with no room is `Storage.Abstractions/StoreFullException`, naming the object, with nothing spooled left; such a destination reads unavailable, at a staging sync and when a direct-ship run drops it, as the free-space floor's does. `Storage.Local/LocalFileSystemObjectStore`; `Agent/FanOut`; `Agent/DestinationShipSink`; `Storage.ContractTests/LocalStoreFullTests`; `Hosts.Tests/LocalDestinationFullTests` |
 | 2026-11 | Accepted (amended) | Amendment 8: a store in front of others lists in key order, as each of them does. `Storage.Abstractions/ListingMerge` merges its parts, and a key more than one holds is listed once, as the first lists it. `Agent/DestinationShipSink` and `Agent/PeerFilledObjectStore` list through it, so Amendment 5's first stated limit is gone. `Storage.ContractTests/ListingMergeTests`; `Hosts.Tests/UnionListingOrderTests` |
+| 2026-12 | Accepted (amended) | Amendment 9: a put a local volume's quota refuses is `Storage.Abstractions/StoreQuotaExceededException`, naming the object and the volume, from the platform's EDQUOT or Windows' storage-quota error, with nothing spooled left; a staging sync to such a destination reads failed with the quota notice an object store's raises, resolved by the next sync it takes whole, through one helper for both paths in `Agent/FanOut`. Held by `Storage.ContractTests/LocalStoreQuotaTests` and `Hosts.Tests/LocalDestinationQuotaTests`. A quota a volume answers as a full disk is read as one. |

@@ -9,6 +9,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- The store's reading of a platform's refusal is held against the
+       platform's own codes there; no suite can cross a real quota. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FallbackPlan.Storage.ContractTests" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- From nuget.org, pinned centrally: parameter
          validation (ADR-0019 section 4 / ADR-0021). Guard clauses are one
