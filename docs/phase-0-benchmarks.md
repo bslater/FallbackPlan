@@ -1558,6 +1558,17 @@ Neither cost is taken off yet. In order of size:
 >
 > The content of a file is now a small part of its time, so a window of files buys 7 to 14 % for 30 to 60 % more processor time. It is not merged ([ADR-0230 Amendment 1](adr/0230-small-files-are-restored-several-at-a-time.md#amendment-1-2026-12-the-window-measured-and-held-back)). The executor's own work for each file is what holds the restore.
 
+> **2026-12-05: the read ahead's next batch filled beside the restore** ([ADR-0231](adr/0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md)). Scratch probes, not committed, split a small file's 131 µs at format 10. The largest piece was the wait for the read ahead's next batch, 52–54 µs, and 26–27 µs at format 2: the restore filled a batch of up to 1 024 items and only then took the first. The next batch is now filled on the thread pool while the restore works through the one before, and the catalogue is asked under a lock of its own, so the restore's reads do not wait on its questions. Alternated three times with the build before:
+>
+> | 80 000 files of 8 000 bytes | Format 10 | Format 2 |
+> |---|---|---|
+> | Restore, before | 10.56, 10.48, 10.78 s | 8.20, 8.08, 9.35 s |
+> | Restore, after | 7.00, 7.19, 7.08 s | 6.49, 6.45, 6.72 s |
+> | Processor, before | 16.44, 16.37, 16.85 s | 9.04, 8.79, 10.13 s |
+> | Processor, after | 17.31, 17.41, 17.23 s | 9.71, 9.70, 9.87 s |
+>
+> The reads are the same, 249 or 250 coalesced, and every data record's key is still opened ahead. Format 10 now restores in 1.08 times format 2's time.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements

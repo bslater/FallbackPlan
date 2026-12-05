@@ -161,6 +161,13 @@ once: the wave keeps the record it read and the loop takes it.
 Without a location source there is nothing to coalesce, so the wave does not
 read ahead at all and the footer path reads each manifest at its own turn.
 
+> **2026-12 ([ADR-0231](0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md)).**
+> The next wave is filled on the thread pool while the loop works through
+> the one before, so at most two are held. Each is bounded as above and
+> filled as above, and the loop takes the next only once it is filled. A
+> wave the run never reaches is stopped and waited for before the run
+> returns.
+
 ### 7. The plan probe leaves the restore
 
 `Restore/RestoreBlobSet.ResolveAsync` exists to answer two questions: which
@@ -261,3 +268,4 @@ than a line.
 | 2026-10 | Accepted | Noted by [ADR-0167](0167-a-format-3-metadata-record-is-read-without-its-blobs-envelope.md): the sparse case is closed for format-3 metadata blobs the catalogue recorded too, at the key generation it holds for each, still without the schema change named among the alternatives. |
 | 2026-10 | Accepted | Noted by [ADR-0168](0168-a-prefetch-takes-a-blobs-envelope-only-where-the-read-may-want-it.md): the envelope fold §1 calls required is taken only where the read may want the envelope, judged by what the envelopes a reader has framed show. |
 | 2026-12 | Accepted (related) | [ADR-0227](0227-a-restore-asks-the-catalogue-where-a-record-is-once.md): the located read asks the catalogue where a record is once, whichever of a restore's steps handles it, with one held query; a restore of 80 000 small files asked 402 500 times in 24 s and now asks 161 250 times in about 1 s |
+| 2026-12 | Accepted (related) | [ADR-0231](0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md): §6's next wave is filled beside the loop, at most two held, each bounded as before; a scoped note at §6 says so |

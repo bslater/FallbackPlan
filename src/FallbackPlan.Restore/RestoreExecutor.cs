@@ -1,4 +1,5 @@
 using Bodu;
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -656,6 +657,15 @@ public sealed class RestoreExecutor(
     /// never evicted by its own later ones before the loop consumes them.
     /// </para>
     /// <para>
+    /// The next wave is filled on the thread pool while the loop works
+    /// through the one before (ADR-0231), so at most two are held: the one
+    /// the loop is in and the next. Each is filled in plan order, and the
+    /// loop takes the next only once it is filled, so it reads what it would
+    /// have read one wave at a time. A wave the run never reaches is stopped
+    /// and waited for before the run ends, so nothing it started reads once
+    /// the run has returned.
+    /// </para>
+    /// <para>
     /// Each manifest is read once. The wave keeps the record it read and the
     /// loop takes it, so looking ahead costs a decode rather than a second
     /// decrypt — and a read the wave could not make is simply not cached,
@@ -680,13 +690,14 @@ public sealed class RestoreExecutor(
         RestorePlan plan,
         Func<int, FileVersionManifest, CancellationToken, ValueTask<string?>> landed,
         Func<FileVersionManifest, bool> takesUpAPart,
-        bool streams)
+        bool streams) : IAsyncDisposable
     {
         private const int MaximumItems = 1024;
         private const int MaximumSegments = 512;
 
-        private readonly Dictionary<ObjectId, RecordReadResult> _read = [];
-        private int _through;
+        private Wave _wave = new(0, []);
+        private Task<Wave>? _next;
+        private CancellationTokenSource? _stopping;
 
         /// <summary>
         /// The manifest record for <paramref name="objectId"/>, from the wave
@@ -698,12 +709,12 @@ public sealed class RestoreExecutor(
             // Nothing to coalesce without a location source, so nothing to
             // read ahead for: the footer path reads each manifest at its own
             // turn, exactly as it did.
-            if (reader.ReadsFromLocations && index >= _through)
+            if (reader.ReadsFromLocations && index >= _wave.Through)
             {
-                await FillAsync(index, cancellationToken).ConfigureAwait(false);
+                await TakeAsync(index, cancellationToken).ConfigureAwait(false);
             }
 
-            if (_read.Remove(objectId, out var cached))
+            if (_wave.Read.Remove(objectId, out var cached))
             {
                 return cached;
             }
@@ -711,10 +722,57 @@ public sealed class RestoreExecutor(
             return await reader.ReadSegmentAsync(objectId, cancellationToken).ConfigureAwait(false);
         }
 
-        private async ValueTask FillAsync(int from, CancellationToken cancellationToken)
+        /// <summary>Stops the next wave, if one is being filled, and waits for it.</summary>
+        public async ValueTask DisposeAsync()
         {
-            _read.Clear();
+            if (_next is { } next)
+            {
+                _next = null;
+                await _stopping!.CancelAsync().ConfigureAwait(false);
 
+                // A wave the run never reached has nothing to say, whatever
+                // stopped it; what it threw is observed here and dropped.
+                await ((Task)next).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                _ = next.Exception;
+            }
+
+            _stopping?.Dispose();
+            _stopping = null;
+        }
+
+        /// <summary>
+        /// Takes the wave that starts at or before <paramref name="index"/>
+        /// and covers it, the one filled ahead when it does, and starts
+        /// filling the one after it.
+        /// </summary>
+        private async ValueTask TakeAsync(int index, CancellationToken cancellationToken)
+        {
+            var next = _next;
+            _next = null;
+
+            // What filling it ahead threw is thrown here, where filling it
+            // now would have thrown it. A wave the loop has passed, because
+            // the items it covers were refused before their manifests were
+            // read, is filled again from where the loop is.
+            var wave = next is null ? null : await next.ConfigureAwait(false);
+            if (wave is null || index >= wave.Through)
+            {
+                wave = await FillAsync(index, cancellationToken).ConfigureAwait(false);
+            }
+
+            _wave = wave;
+            if (wave.Through < plan.Items.Count)
+            {
+                _stopping ??= CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                var from = wave.Through;
+                var stopping = _stopping.Token;
+                _next = Task.Run(() => FillAsync(from, stopping), stopping);
+            }
+        }
+
+        private async Task<Wave> FillAsync(int from, CancellationToken cancellationToken)
+        {
+            var read = new Dictionary<ObjectId, RecordReadResult>();
             var last = Math.Min(plan.Items.Count, from + MaximumItems);
             var manifests = plan.Items
                 .Take(last)
@@ -722,11 +780,10 @@ public sealed class RestoreExecutor(
                 .Select(item => item.ObjectId)
                 .ToList();
 
-            _through = from + 1;
+            var through = from + 1;
             if (manifests.Count == 0)
             {
-                _through = last;
-                return;
+                return new Wave(last, read);
             }
 
             try
@@ -737,7 +794,7 @@ public sealed class RestoreExecutor(
             {
                 // A prefetch is never the thing that fails a restore: the
                 // loop reads what it needs and reports what it finds.
-                return;
+                return new Wave(through, read);
             }
 
             // Asked for together, not file by file: a blob holds the segments
@@ -750,20 +807,20 @@ public sealed class RestoreExecutor(
             for (var index = from; index < last && held < ceiling; index++)
             {
                 var item = plan.Items[index];
-                RecordReadResult read;
+                RecordReadResult result;
                 try
                 {
-                    read = await reader.ReadSegmentAsync(item.ObjectId, cancellationToken).ConfigureAwait(false);
+                    result = await reader.ReadSegmentAsync(item.ObjectId, cancellationToken).ConfigureAwait(false);
                 }
                 catch (IOException)
                 {
                     break;
                 }
 
-                _read[item.ObjectId] = read;
-                _through = index + 1;
+                read[item.ObjectId] = result;
+                through = index + 1;
 
-                if (item.Kind == EntryKind.DirectoryPlaceholder || read.Outcome != RecordReadOutcome.Ok)
+                if (item.Kind == EntryKind.DirectoryPlaceholder || result.Outcome != RecordReadOutcome.Ok)
                 {
                     continue;
                 }
@@ -771,7 +828,7 @@ public sealed class RestoreExecutor(
                 FileVersionManifest manifest;
                 try
                 {
-                    manifest = FileVersionManifestCodec.Decode(read.Plaintext!);
+                    manifest = FileVersionManifestCodec.Decode(result.Plaintext!);
                 }
                 catch (Exception decode) when (decode is FormatException or ManifestValidationException)
                 {
@@ -802,6 +859,7 @@ public sealed class RestoreExecutor(
             }
 
             await FlushAsync(pending, cancellationToken).ConfigureAwait(false);
+            return new Wave(through, read);
         }
 
         private async ValueTask<long> FlushAsync(List<ObjectId> pending, CancellationToken cancellationToken)
@@ -825,6 +883,13 @@ public sealed class RestoreExecutor(
                 pending.Clear();
             }
         }
+
+        /// <summary>
+        /// The manifest records read for one wave, by object, and the plan
+        /// index it covers up to: every item before it either has its record
+        /// here or is read by the loop itself.
+        /// </summary>
+        private sealed record Wave(int Through, Dictionary<ObjectId, RecordReadResult> Read);
     }
 
     /// <summary>Runs <paramref name="plan"/> into <paramref name="outputDirectory"/>.</summary>
@@ -920,14 +985,17 @@ public sealed class RestoreExecutor(
         // one a blob. The wave prefetches a bounded run of upcoming items'
         // manifests and their segments together, so everything one blob owes
         // this restore is asked for at once.
-        var landedAt = new Dictionary<int, string?>();
-        var listed = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        // Written by the wave filled ahead and read by the loop at once
+        // (ADR-0231).
+        var landedAt = new ConcurrentDictionary<int, string?>();
+        var listed = new ConcurrentDictionary<string, string[]>(StringComparer.Ordinal);
         if (options.PartsDirectory is { } parts)
         {
             Directory.CreateDirectory(parts);
         }
 
         var wave = new PrefetchWave(reader, plan, LandedAsync, TakesUpAPart, target.SupportsAlternateStreams || _streamsAsAttributes);
+        await using var stopsTheWaveAhead = wave.ConfigureAwait(false);
 
         bool TakesUpAPart(FileVersionManifest manifest) =>
             options.Resume && PartOf(manifest) is { } part && File.Exists(part);
@@ -942,7 +1010,9 @@ public sealed class RestoreExecutor(
         // Where a resumed run finds each file already landed, decided once:
         // ahead of the loop, so none of its content is read, and in it. That
         // is where this run would land it: its destination, or, under rename
-        // with a file in the way, beside it (ADR-0109 Amendment 1).
+        // with a file in the way, beside it (ADR-0109 Amendment 1). Ahead of
+        // the loop means before the files ahead of it in the plan have all
+        // landed, as it always meant for those in its own wave (ADR-0231).
         async ValueTask<string?> LandedAsync(int at, FileVersionManifest manifest, CancellationToken token)
         {
             if (!options.Resume || manifest.EntryKind != EntryKind.File)
@@ -2118,7 +2188,7 @@ public sealed class RestoreExecutor(
     /// <paramref name="listed"/>; one that will not list holds none.
     /// </summary>
     private static IEnumerable<string> BesideCopies(
-        string destination, RestoreTargetProfile target, Dictionary<string, string[]> listed)
+        string destination, RestoreTargetProfile target, ConcurrentDictionary<string, string[]> listed)
     {
         var directory = Path.GetDirectoryName(destination)!;
         if (!listed.TryGetValue(directory, out var names))
