@@ -2203,12 +2203,13 @@ public sealed class RestoreExecutor(
 
     /// <summary>
     /// Whether <paramref name="target"/> holds <paramref name="name"/> as one
-    /// name by the limits it states: bytes in UTF-8 where it states them, and
-    /// Windows' rules where it names by them. A target that states neither
-    /// holds any.
+    /// name by the limits it states: bytes in UTF-8 and UTF-16 units where it
+    /// states them, and Windows' rules where it names by them. A target that
+    /// states none holds any.
     /// </summary>
     private static bool HoldsAsOneName(string name, RestoreTargetProfile target) =>
         (target.MaxNameBytes is not { } most || System.Text.Encoding.UTF8.GetByteCount(name) <= most)
+        && (target.MaxNameUnits is not { } units || name.Length <= units)
         && (!target.WindowsNamingRules || RestorePaths.IsWindowsName(name, out _));
 
     /// <summary>

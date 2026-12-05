@@ -251,7 +251,7 @@ public sealed record RestoreTargetProfile
     /// The most UTF-16 units the target holds in one name, or null where that
     /// is not known or <see cref="WindowsNamingRules"/> judges it: an exFAT or
     /// NTFS volume on Linux holds 255 whatever the bytes (ADR-0170 Amendment
-    /// 9).
+    /// 9), and so do macOS's volumes (ADR-0170 Amendment 13).
     /// </summary>
     public uint? MaxNameUnits { get; init; }
 
@@ -285,9 +285,10 @@ public sealed record RestoreTargetProfile
         MakesJunctions = MountPoints.CanMake,
         WindowsNamingRules = OperatingSystem.IsWindows(),
 
-        // The filesystems Linux commonly creates hold 255 bytes in a name.
-        // macOS's limit is not stated, so a name there is not judged by one.
+        // The filesystems Linux commonly creates hold 255 bytes in a name,
+        // and macOS's volumes 255 UTF-16 units as the name is given.
         MaxNameBytes = OperatingSystem.IsLinux() ? 255u : null,
+        MaxNameUnits = OperatingSystem.IsMacOS() ? MostUnitsInAName : null,
         MaxPathBytes = RestorePathLengths.OfThisPlatform,
         SupportsCreationTimes = FileTimes.CanSetCreationTime,
         SupportsExtendedAttributes = ExtendedAttributes.CanSet,

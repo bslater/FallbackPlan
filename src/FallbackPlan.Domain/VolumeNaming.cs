@@ -41,9 +41,10 @@ namespace FallbackPlan.Domain;
 /// a name lands there as written.
 /// </para>
 /// <para>
-/// Windows' volumes, and an exFAT or NTFS volume on Linux, hold a name of 255
-/// UTF-16 units whatever its bytes. Linux's FAT driver holds one to 255 bytes
-/// as well, and its other filesystems to 255 bytes alone.
+/// Windows' volumes, macOS's, and an exFAT or NTFS volume on Linux, hold a
+/// name of 255 UTF-16 units whatever its bytes; macOS counts the name as it
+/// is given, not decomposed. Linux's FAT driver holds one to 255 bytes as
+/// well, and its other filesystems to 255 bytes alone.
 /// </para>
 /// <para>
 /// A folder not yet made is judged by the nearest one that is, which is where
@@ -166,7 +167,7 @@ public readonly partial record struct VolumeNaming(
 
     private static VolumeNaming? OfMacOs(string folder) =>
         PathConf(folder, CaseSensitiveName) is var answer && answer >= 0
-            ? new VolumeNaming(CaseSensitive: answer != 0, NormalisationInsensitive: true)
+            ? new VolumeNaming(CaseSensitive: answer != 0, NormalisationInsensitive: true, NamesInUnits: true)
             : null;
 
     private const uint ReadAttributes = 0x80;
