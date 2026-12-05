@@ -273,7 +273,7 @@ public sealed class RestorePathLengthTests : IDisposable
     }
 
     [TestMethod]
-    public void ALinkWhereAFolderAlreadyStands_IsJudgedWhereThatFolderIsMovedAside()
+    public void ALinkWhereAFolderAlreadyStands_IsJudgedWhereThatFolderIsMovedAside_AFileThereIsNot()
     {
         var name = new string('l', 40);
         Directory.CreateDirectory(Path.Combine(Output, name));
@@ -283,6 +283,9 @@ public sealed class RestorePathLengthTests : IDisposable
 
         var conflict = Assert.ContainsSingle(TooLong(plan, ExistingDestinationPolicy.Preserve, aside - 1));
         Assert.Contains("moved aside", conflict.Reason, StringComparison.Ordinal);
+
+        // A file meets only a file in its way: a folder there is not moved aside for it.
+        Assert.IsEmpty(TooLong(Plan((name, EntryKind.File)), ExistingDestinationPolicy.Preserve, aside - 1));
     }
 
     [TestMethod]

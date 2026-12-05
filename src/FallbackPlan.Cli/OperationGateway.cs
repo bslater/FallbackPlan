@@ -2005,7 +2005,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             .Select(held => RestoreInTheWay.Describe(held, existing)));
         conflicts.AddRange(RestoreInTheWay.FoldersHeld(slices, RestoreDestinationMode.InPlace, existing, target.Flags)
             .Select(RestoreInTheWay.Describe));
-        conflicts.AddRange(RestorePathLengths.TooLong(slices, RestoreDestinationMode.InPlace, target.MaxPathBytes)
+        conflicts.AddRange(RestorePathLengths.TooLong(slices, RestoreDestinationMode.InPlace, existing, target)
             .Select(RestorePlanFigures.Describe));
         var destinationOf = RestoreMetadata.DestinationsOf(slices);
         var degradations = RestorePlanFigures.Degradations(plan, probed, target, destinationOf);
