@@ -1547,6 +1547,17 @@ Neither cost is taken off yet. In order of size:
 >
 > Reproduce: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 10 4`.
 
+> **2026-12-05: small files several at a time, measured and held back.** With a file of one segment written once, ADR-0230's window of up to eight small files in flight was built and measured against a window of one, alternated twice:
+>
+> | 80 000 files of 8 000 bytes | Window of one | Window of eight |
+> |---|---|---|
+> | Format 10, restore | 10.83, 10.94 s | 9.55, 10.15 s |
+> | Format 10, processor | 17.0, 17.1 s | 22.3, 23.7 s |
+> | Format 2, restore | 8.71, 8.47 s | 7.34, 7.29 s |
+> | Format 2, processor | 9.5, 9.2 s | 14.5, 15.0 s |
+>
+> The content of a file is now a small part of its time, so a window of files buys 7 to 14 % for 30 to 60 % more processor time. It is not merged ([ADR-0230 Amendment 1](adr/0230-small-files-are-restored-several-at-a-time.md#amendment-1-2026-12-the-window-measured-and-held-back)). The executor's own work for each file is what holds the restore.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements

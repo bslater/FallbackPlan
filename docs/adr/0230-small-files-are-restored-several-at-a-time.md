@@ -9,7 +9,7 @@
 - §4, the reader serving several reads at once, in `Repository/RepositoryReader`, held by `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests`.
 - §3's split, a file's content written apart from what the executor records of it, in `Restore/RestoreExecutor`. Nothing a restore records changes, and the suites that hold the executor are the guard.
 
-Files are still restored one at a time. The executor's window and the measurement remain; [Building it](#building-it) orders them.
+Files are still restored one at a time. The window was built and measured, and is held back: it bought 7 to 14 % for 30 to 60 % more processor time once a file of one segment was written once ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)).
 
 ---
 
@@ -155,6 +155,39 @@ A file's own failure, a record that does not open, a verification that fails or 
 2. **The executor writes small files' content several at a time and records them in plan order.** A stop records a whole prefix. The tests hold a receipt item for item, what is moved aside, the hard-link groups and a stopped run's receipt to what one at a time gives, under every existing-destination policy and on a target that takes two names for one.
 3. **Measured.** `restore-rate` at formats 10 and 2, against the build before. This record is then amended with what it bought.
 
+> **2026-12 ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)).** Build 1 and §3's split are built. The window was built, tested and measured, and is not merged: the executor's own work for each file now holds the restore, which no window of files overlaps.
+
+## Amendment 1 (2026-12): the window measured, and held back
+
+The window of build 2 was built and tested. Measured after [ADR-0129 Amendment 1](0129-a-restore-cut-short-resumes-within-a-file.md#amendment-1-2026-12-a-file-of-one-segment-is-assembled-where-it-lands), which writes a file of one segment once, it buys little, and it is not merged.
+
+**What was built.** The executor kept up to the processor count of small files in flight, never more than eight. Every other item, and any file whose destination or spool folded onto one in flight, was restored once those before it were recorded. A stop recorded the files that finished up to the first that did not, and removed the spools of the rest. Its tests held:
+- small files' content read at once;
+- a receipt and a restored tree the same, item for item, as one file at a time gave, under each existing-destination policy, with a hard-link group's names and two names a folding target takes for one among small files in flight;
+- a stopped run's receipt a whole prefix of its plan, with no spool left.
+
+Three changes were each caught: a window of one, no drain before a hard-link group's name, and recording files after one the run was stopped in.
+
+**What it bought.** `restore-rate`'s 80 000 files of 8 000 bytes on four cores, with a folder of parts as the service keeps, alternated twice with a window of one:
+
+| | Window of one | Window of eight |
+|---|---|---|
+| Format 10, restore | 10.83, 10.94 s | 9.55, 10.15 s |
+| Format 10, processor | 17.0, 17.1 s | 22.3, 23.7 s |
+| Format 2, restore | 8.71, 8.47 s | 7.34, 7.29 s |
+| Format 2, processor | 9.5, 9.2 s | 14.5, 15.0 s |
+
+That is 7 to 14 % off the restore for 30 to 60 % more processor time. At format 10, single runs at windows of 1, 2, 4 and 8 took 10.69, 10.56, 9.87 and 9.60 s, with 16.7, 23.9, 22.6 and 22.0 s of processor time. Turning the thread pool's spinning off took 1.4 s off the processor time at a window of four.
+
+**Why.** This record weighed a window against a file's content being about half its time. A file of one segment is now assembled in its spool and written once, so its content is a small part of a file's time. What holds the restore is the executor's own work for each file, before and after its content, on the executor's task, and a window of files cannot overlap that.
+
+**So:**
+- The window is not merged.
+- Build 2 stops at §3's split, which is built.
+- §4's reader stays as built: several reads at once cost a restore read one at a time nothing measurable.
+- §1, §2 and §5 stay as written. They are taken up again if the executor's own work for each file becomes small beside its content.
+- The next target is that work, attributed.
+
 ## Status history
 
 | Date | Status | Note |
@@ -163,3 +196,4 @@ A file's own failure, a record that does not open, a verification that fails or 
 | 2026-12 | Accepted (partly built) | Build 1 is built. One reader serves several files' reads at once, with one lock over what it holds for the run and the location source asked under it. Reading around to another copy is done one record at a time. Held by `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests`: 160 small files restored eight at a time through one reader, each to its own bytes. The tests also hold each key to its own read, a budget that evicts, and every segment read around and recorded once. Before it, all four failed on every run, because the location source was asked while it was answering. Each of the two locks was then left out in turn, five runs each. Without the lock over the runs, at least one of the four failed on every run, on a list of runs changed while it was searched. Without reading around one record at a time, the read-around test failed on every run. Files are still restored one at a time. |
 | 2026-12 | Accepted (partly built) | Related: [ADR-0129 Amendment 1](0129-a-restore-cut-short-resumes-within-a-file.md#amendment-1-2026-12-a-file-of-one-segment-is-assembled-where-it-lands) writes a file of one segment once, in its spool. The restore this record measured got faster by about a quarter at format 10, so its Context figures predate it; a scoped note says so, and the build's measurement is against the restore after it. |
 | 2026-12 | Accepted (partly built) | Build 2's first step: §3's split. The executor writes a file's content in a step of its own, which returns the engine's result or the fault that stopped it, and records the file in another: the checks at its destination, the policy, the move into place, its streams and metadata, its hard-link group's first name, its flags and its receipt item. Nothing a restore records changes; the suites that hold the executor are the guard. The window, which starts small files' content and records them in plan order, is next. |
+| 2026-12 | Accepted (partly built) | Amendment 1: the window was built and tested, then measured after ADR-0129 Amendment 1. It took 7 to 14 % off `restore-rate`'s restore of 80 000 small files, for 30 to 60 % more processor time. It is not merged. Build 2 stops at §3's split, and the next target is the executor's own work for each file, attributed. |
