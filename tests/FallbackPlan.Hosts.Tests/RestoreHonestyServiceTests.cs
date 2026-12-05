@@ -33,6 +33,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// file in its way that an immutable or append-only flag keeps where it
 /// stands, unless the run keeps both (ADR-0180 Amendment 6), and a folder
 /// in its way that a flag keeps, whatever the policy (ADR-0180 Amendment 8).
+/// On Linux and macOS a plan names each file whose whole path where it lands,
+/// under the folder asked and the run's own, would pass the longest path the
+/// platform opens (FR-RST-003; ADR-0170 Amendment 10).
 /// </summary>
 [TestClass]
 public sealed class RestoreHonestyServiceTests : IDisposable
@@ -73,6 +76,50 @@ public sealed class RestoreHonestyServiceTests : IDisposable
 
         Assert.IsFalse(Directory.Exists(destination), "a plan writes nothing");
         Assert.IsNull(plan.OpenedWider, "the account's own files are opened no wider anywhere");
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "Linux and macOS each state the longest path they open")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task Plan_IntoAFolderSoDeepAFileWouldPassThePlatformsPathLimit_NamesTheFile_BeforeAnythingMoves()
+    {
+        await BackUpTwoFilesAsync();
+        await using var runtime = await StartAsync(availableBytes: null);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var snapshotId = await SnapshotIdAsync(handler);
+        var limit = FallbackPlan.Restore.RestoreTargetProfile.ForLocalPlatform().MaxPathBytes!.Value;
+        var source = (await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, _timeout.Token)).SourceId;
+
+        // The folder itself fits, twenty bytes short of the limit: room for
+        // neither the run's own folder nor a file's spool beneath it.
+        var deep = _harness.WorkPath;
+        while ((int)limit - 20 - System.Text.Encoding.UTF8.GetByteCount(deep) - 1 is var left && left > 0)
+        {
+            deep = Path.Combine(deep, new string('d', Math.Min(200, left)));
+        }
+
+        Assert.AreEqual((int)limit - 20, System.Text.Encoding.UTF8.GetByteCount(deep));
+
+        Assert.IsInstanceOfType<RestorePlanResult>(
+            await handler.ExecuteAsync(new PlanRestoreCommand(snapshotId, null, OutputDirectory: deep, Source: source), _timeout.Token),
+            out var plan);
+
+        Assert.IsNotNull(plan.ConflictSample);
+        Assert.Contains(
+            line => line.StartsWith("notes.txt", StringComparison.Ordinal) && line.Contains($"{limit} bytes", StringComparison.Ordinal),
+            plan.ConflictSample);
+        Assert.Contains(line => line.StartsWith("nested/deeper.txt", StringComparison.Ordinal), plan.ConflictSample);
+        Assert.IsFalse(Directory.Exists(deep), "a plan writes nothing");
+
+        // The control: a shallow folder names nothing for its length.
+        Assert.IsInstanceOfType<RestorePlanResult>(
+            await handler.ExecuteAsync(
+                new PlanRestoreCommand(snapshotId, null, OutputDirectory: Path.Combine(_harness.WorkPath, "restored"), Source: source),
+                _timeout.Token),
+            out var shallow);
+        Assert.IsFalse(
+            shallow.ConflictSample?.Any(line => line.Contains($"{limit} bytes", StringComparison.Ordinal)) ?? false,
+            string.Join(Environment.NewLine, shallow.ConflictSample ?? []));
     }
 
     [TestMethod]
