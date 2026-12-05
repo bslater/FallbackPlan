@@ -254,7 +254,7 @@ It exists because the two drift apart silently and in one direction. An ADR is w
 | [0227](adr/0227-a-restore-asks-the-catalogue-where-a-record-is-once.md) | A restore asks the catalogue where a record is once: one held query a lookup, and a reader's bounded memory of what its source answered | **Built** | `Repository.Catalogue/Catalogue` · `Repository/RememberedLocations` · `Repository/RepositoryReader` · `Repository.Tests/RememberedLocationsTests` · `Repository.Tests/CataloguePreparedCommandTests` · `Repository.Tests/RestoreBreadthTests` |
 | [0228](adr/0228-a-restore-opens-record-keys-ahead-of-their-reads.md) | A restore opens record keys ahead of their reads: a read ahead's format-3 data record shares opened together across the processor and held, bounded, for the read of the same share | **Built** | `Repository.Packing/SealedContentKeyOpener` · `Repository/RepositoryReader` · `Repository.Tests/RecordKeysOpenedAheadTests` · `Repository.Tests/RestoreBreadthTests` |
 | [0229](adr/0229-small-files-are-archived-several-at-a-time.md) | Small files are archived several at a time: up to the concurrency setting of them in flight, recorded in walk order, each blob writer appended to by one file at a time, a reuse waiting for its claimant, progress kept per file, and buffers at the small-file bound | **Built** | `Repository/ArchiveSession` · `Repository/ManifestBuilder` (each blob writer takes one append at a time across files) · `Repository/WrittenSet` (a claim its file never appends is released, and a reuse waits for its claimant) · `Repository/ClaimantFailedException` · `Repository/FileTally` (each file in flight counts against its own planned length) · `Repository/SnapshotPublication` (the walk starts small files up to the concurrency setting and records them in walk order) · `Filesystem.Local/LocalFileSystemSource` (a file in flight reads through a descriptor of its own) · `Repository/InFlightSegmentReader` · `Repository/SmallFileGrewException` (a file in flight holds buffers of the small-file bound, and one that grew is captured again alone); measured: the publish of 80 000 small files a fifth faster at the default, more than a quarter to two fifths at 4; attributed: at 4 the walk is processor-bound, and the live catalogue's projection after it, timed by `Domain/Diagnostics/EngineDiagnostics`, is 18–19 % of the publish · [notes](#0229--small-files-are-archived-several-at-a-time) |
-| [0230](adr/0230-small-files-are-restored-several-at-a-time.md) | Small files are restored several at a time: their content written at most the processor count of them at once and no more than eight, every item recorded in plan order, and everything else restored alone | **Specified only** | [notes](#0230--small-files-are-restored-several-at-a-time) |
+| [0230](adr/0230-small-files-are-restored-several-at-a-time.md) | Small files are restored several at a time: their content written at most the processor count of them at once and no more than eight, every item recorded in plan order, and everything else restored alone | **Partly built** | `Repository/RepositoryReader` (one reader serves several files' reads at once); the executor's window and the measurement not yet · [notes](#0230--small-files-are-restored-several-at-a-time) |
 
 ---
 
@@ -7017,7 +7017,7 @@ Then the attribution ([Amendment 2](adr/0229-small-files-are-archived-several-at
 
 A restore takes one item of its plan after another. With the record-key opens across the cores ([ADR-0228](adr/0228-a-restore-opens-record-keys-ahead-of-their-reads.md)), `restore-rate`'s restore of 80 000 files of 8 000 bytes takes 13.2 s at format 10 with 1.67 cores of 4 busy, 165 µs a file. Of that, 78 µs is writing the file's content into its spool, the one stage that depends on no other file ([phase-0 §8](phase-0-benchmarks.md#8-a-whole-snapshot-restore-of-many-small-files)).
 
-The record states what must hold before files overlap. Nothing is built yet:
+The record states what must hold before files overlap:
 - small files only: one segment of at most 1 MiB, in no hard-link group, with nothing found in place or left in a part by an earlier run, and no destination or spool shared with a file in flight;
 - at most the processor count of them in flight, and no more than eight;
 - every item recorded in plan order, everything else restored alone once those before it are recorded;
@@ -7025,3 +7025,11 @@ The record states what must hold before files overlap. Nothing is built yet:
 - a stop recording a whole prefix.
 
 Its [Building it](adr/0230-small-files-are-restored-several-at-a-time.md#building-it) section orders the slices: the reader first, with files still restored one at a time; then the executor's window; then the measurement.
+
+**Build 1, the reader, is built.** `Repository/RepositoryReader` serves several files' reads at once. One lock covers what it holds for the run: its framings, the blobs it has located, its runs held ahead and the locations it remembers. The location source is asked under that lock, one question at a time. Reading around to another copy is done one record at a time. `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests` restores 160 small files eight at a time through one reader and holds:
+- each file to its own bytes;
+- each key to its own read;
+- the same under a budget that evicts;
+- every segment read around, and recorded once.
+
+Before the lock, all four failed on every run. Files are still restored one at a time, until the executor's window is built.

@@ -5,7 +5,8 @@
 **Requirements:** FR-RST-004 (the receipt lists every item, and still does so in plan order), FR-RST-002 (each file is verified before it is reported, unchanged), FR-RST-008 (a restore cut short is resumable, unchanged), NFR-PERF-001 (what files in flight hold is bounded by a stated number), NFR-PERF-009 (the located, coalesced read this rides)
 **Related:** [ADR-0228](0228-a-restore-opens-record-keys-ahead-of-their-reads.md) (record keys opened ahead; Alternatives considered, where restoring several files at once was set aside), [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) (its counterpart on the write side), [ADR-0068](0068-the-catalogue-directed-restore-read.md) (the read ahead), [ADR-0102](0102-a-restore-gives-a-hard-link-group-back-as-one-file.md) (a hard-link group's later names), [ADR-0109](0109-a-restore-cut-short-is-resumed.md) and [ADR-0129](0129-a-restore-cut-short-resumes-within-a-file.md) (resumption), [ADR-0170](0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md) Amendment 3 (names the target takes for one), [ADR-0173](0173-a-files-spool-is-named-within-any-limit-its-own-name-meets.md) (a file's spool name), [ADR-0200](0200-the-background-cpu-limit.md) (the processor limit), [phase-0 §8](../phase-0-benchmarks.md#8-a-whole-snapshot-restore-of-many-small-files)
 
-**Built:** nothing yet. The order of the slices that build it is under [Building it](#building-it).
+**Built:**
+- §4, the reader serving several reads at once, in `Repository/RepositoryReader`, held by `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests`. Files are still restored one at a time. The executor's window and the measurement remain; [Building it](#building-it) orders them.
 
 ---
 
@@ -91,6 +92,25 @@ A file is **recorded in plan order**. Its result is applied only once every item
 
 The reader serves records to several files at once. Its prefetched runs and its keys opened ahead are taken under a lock held for the take and nothing longer. The fetches and the opens stay where they are. A record is still read once, from where the catalogue says it is ([ADR-0068](0068-the-catalogue-directed-restore-read.md)), and a key is still given only to a read of the share it came from.
 
+> **As built (2026-12, build 1):** one lock covers everything the reader holds for the run, not only its runs:
+> - the framings it has opened and the blobs it has located;
+> - the runs held ahead;
+> - the locations it remembers.
+>
+> The keys opened ahead were already behind the opener's own lock.
+>
+> The location source is asked under the reader's lock, one question at a time, because the catalogue answers through one connection.
+>
+> Two reads can do the same work at once. When they do, the reader keeps one result:
+> - A run two reads fetch at once is held once.
+> - A framing or a footer two reads open at once is kept once, and the other is disposed.
+>
+> A run a read has taken stays whole for that read even after the budget lets it go, because the budget forgets a run and never reuses its bytes.
+>
+> A record this store will not serve is read around to another copy one record at a time. That path keeps what it learns of each copy across awaits, and it is taken only where this store has failed.
+>
+> The reader keeps its counts atomically. What it lists as read around or refused is a copy taken under the lock.
+
 ### 5. Stopping
 
 A stop asked while files are in flight lets them finish or fail. The executor then records, in plan order, those that finished up to the first that did not, and removes the spools of the rest. So a stopped restore's receipt is still a whole prefix of the plan. Every file it counts landed, and a resumed run finds nothing of the files it does not count beyond the parts resumption already keeps.
@@ -135,3 +155,4 @@ A file's own failure, a record that does not open, a verification that fails or 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | Small files' content is written several at a time, at most the processor count of them and no more than eight, and every item is recorded in plan order. Every other item is restored alone once those before it are recorded, and a stop records a whole prefix. It revisits ADR-0228's alternative now that the key opens are off the serial path: the executor's own work is about 87 of a small file's 165 µs at format 10, and the content 78. Specified only; [Building it](#building-it) orders the slices. |
+| 2026-12 | Accepted (partly built) | Build 1 is built. One reader serves several files' reads at once, with one lock over what it holds for the run and the location source asked under it. Reading around to another copy is done one record at a time. Held by `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests`: 160 small files restored eight at a time through one reader, each to its own bytes. The tests also hold each key to its own read, a budget that evicts, and every segment read around and recorded once. Before it, all four failed on every run, because the location source was asked while it was answering. Each of the two locks was then left out in turn, five runs each. Without the lock over the runs, at least one of the four failed on every run, on a list of runs changed while it was searched. Without reading around one record at a time, the read-around test failed on every run. Files are still restored one at a time. |

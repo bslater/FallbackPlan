@@ -81,6 +81,24 @@ public sealed class RepositoryReader : IDisposable
     private readonly Dictionary<ObjectId, (BlobReader Reader, RecordTableEntry Entry)> _records = [];
     private readonly ILogger _logger;
 
+    // Several reads at once (ADR-0230 §4): what the reader holds for the
+    // run — the framings, the blobs located, the runs held ahead, the
+    // locations remembered — is taken and added to under this lock, and the
+    // fetches, opens and verification that fill it run outside it. The
+    // location source is asked under it too, one question at a time, since
+    // a catalogue answers through its one connection.
+    private readonly Lock _gate = new();
+
+    // A record this store will not serve is read around to another copy
+    // one record at a time: what is learned of each copy is kept across
+    // awaits, and the path is taken only where this store has failed.
+    private readonly SemaphoreSlim _aroundGate = new(1, 1);
+
+    private long _recordsRead;
+    private int _prefetchedRuns;
+    private long _prefetchedBytes;
+    private int _locationFallbacks;
+
     // The fast read (NFR-PERF-009). Opening a blob costs three ranged reads
     // before a byte of payload, so a path that opens every blob it reads from
     // cannot reach the budget however well it coalesces. A location source —
@@ -190,7 +208,16 @@ public sealed class RepositoryReader : IDisposable
     /// caller already refuses a missing record loudly — and never as wrong
     /// bytes; naming the damage exhaustively is <c>verify</c>'s job.
     /// </summary>
-    public IReadOnlyList<SkippedBlob> SkippedBlobs => _skipped;
+    public IReadOnlyList<SkippedBlob> SkippedBlobs
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _skipped];
+            }
+        }
+    }
 
     /// <summary>
     /// Lists the blob namespace and opens every blob through its recovery
@@ -228,7 +255,7 @@ public sealed class RepositoryReader : IDisposable
                 // damage finding, and treating it as one would silently
                 // narrow the loaded world on a flaky connection.
                 Log.BlobSkipped(_logger, entry.Key, exception.Message);
-                _skipped.Add(new SkippedBlob(entry.Key, exception.Message));
+                Skip(new SkippedBlob(entry.Key, exception.Message));
                 continue;
             }
             catch (StoreObjectArchivedException exception)
@@ -236,23 +263,23 @@ public sealed class RepositoryReader : IDisposable
                 // Neither damage nor a passing fault: the store serves
                 // nothing of it until a person rehydrates it, so it is
                 // skipped as what it is, and the rest is loaded.
-                _skipped.Add(new SkippedBlob(entry.Key, exception.Message, Archived: true));
+                Skip(new SkippedBlob(entry.Key, exception.Message, Archived: true));
                 continue;
             }
 
-            _blobReaders.Add(reader);
-
-            foreach (var record in reader.RecordTable)
-            {
-                // First writer wins; duplicates across blobs are legitimate
-                // (the same segment archived twice) and interchangeable.
-                _records.TryAdd(record.ObjectId, (reader, record));
-            }
+            Admit(reader);
         }
 
-        Log.BlobsLoaded(_logger, _blobReaders.Count, _repositoryId, _skipped.Count);
+        int opened, skipped;
+        lock (_gate)
+        {
+            opened = _blobReaders.Count;
+            skipped = _skipped.Count;
+        }
 
-        return _blobReaders.Count;
+        Log.BlobsLoaded(_logger, opened, _repositoryId, skipped);
+
+        return opened;
     }
 
     /// <summary>
@@ -277,13 +304,13 @@ public sealed class RepositoryReader : IDisposable
             var metadata = await _store.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);
             if (metadata.Metadata is not { } found)
             {
-                _skipped.Add(new SkippedBlob(key, "the store does not hold this blob"));
+                Skip(new SkippedBlob(key, "the store does not hold this blob"));
                 continue;
             }
 
             if (found.Archived)
             {
-                _skipped.Add(new SkippedBlob(key, "the store holds this blob only in an archival tier", Archived: true));
+                Skip(new SkippedBlob(key, "the store holds this blob only in an archival tier", Archived: true));
                 continue;
             }
 
@@ -303,25 +330,54 @@ public sealed class RepositoryReader : IDisposable
             }
             catch (BlobFormatException exception)
             {
-                _skipped.Add(new SkippedBlob(key, exception.Message));
+                Skip(new SkippedBlob(key, exception.Message));
                 continue;
             }
             catch (StoreObjectArchivedException exception)
             {
-                _skipped.Add(new SkippedBlob(key, exception.Message, Archived: true));
+                Skip(new SkippedBlob(key, exception.Message, Archived: true));
                 continue;
             }
 
-            _blobReaders.Add(reader);
+            Admit(reader);
             opened++;
-
-            foreach (var record in reader.RecordTable)
-            {
-                _records.TryAdd(record.ObjectId, (reader, record));
-            }
         }
 
         return opened;
+    }
+
+    /// <summary>Records a blob that will not be read.</summary>
+    private void Skip(SkippedBlob skipped)
+    {
+        lock (_gate)
+        {
+            _skipped.Add(skipped);
+        }
+    }
+
+    /// <summary>
+    /// Keeps an opened blob and indexes its records. A blob opened to fall
+    /// back to is kept unless another read opened it first, and the one not
+    /// kept is disposed.
+    /// </summary>
+    private void Admit(BlobReader reader, bool unlessOpened = false)
+    {
+        lock (_gate)
+        {
+            if (unlessOpened && _blobReaders.Any(open => open.StoreKey == reader.StoreKey))
+            {
+                reader.Dispose();
+                return;
+            }
+
+            _blobReaders.Add(reader);
+            foreach (var record in reader.RecordTable)
+            {
+                // First writer wins; duplicates across blobs are legitimate
+                // (the same segment archived twice) and interchangeable.
+                _records.TryAdd(record.ObjectId, (reader, record));
+            }
+        }
     }
 
     /// <summary>
@@ -331,7 +387,7 @@ public sealed class RepositoryReader : IDisposable
     /// </summary>
     public bool TryLocateRecord(ObjectId objectId, out ObjectKey blobStoreKey, out RecordTableEntry entry)
     {
-        if (_records.TryGetValue(objectId, out var located))
+        if (Loaded(objectId) is { } located)
         {
             blobStoreKey = located.Reader.StoreKey;
             entry = located.Entry;
@@ -360,7 +416,7 @@ public sealed class RepositoryReader : IDisposable
     /// </summary>
     public async ValueTask<RecordReadResult> ReadSegmentAsync(ObjectId objectId, CancellationToken cancellationToken)
     {
-        RecordsRead++;
+        Interlocked.Increment(ref _recordsRead);
 
         if (_otherCopies is null)
         {
@@ -424,14 +480,14 @@ public sealed class RepositoryReader : IDisposable
             // blob (architecture 04 §7; NFR-REL-004). Damage is still
             // diagnosed by the reader that knows how to describe it, and a
             // stale offset costs one wasted read rather than a lost file.
-            LocationFallbacks++;
+            Interlocked.Increment(ref _locationFallbacks);
             if (!await OpenForFallbackAsync(location, cancellationToken).ConfigureAwait(false))
             {
                 notHeld = location.BlobId;
             }
         }
 
-        if (_records.TryGetValue(objectId, out var located))
+        if (Loaded(objectId) is { } located)
         {
             try
             {
@@ -459,6 +515,15 @@ public sealed class RepositoryReader : IDisposable
                     RecordReadOutcome.FormatViolation,
                     $"No loaded blob carries a record for object {objectId}."),
             fast);
+    }
+
+    /// <summary>The loaded blob and table entry carrying <paramref name="objectId"/>, if a loaded footer lists it.</summary>
+    private (BlobReader Reader, RecordTableEntry Entry)? Loaded(ObjectId objectId)
+    {
+        lock (_gate)
+        {
+            return _records.TryGetValue(objectId, out var located) ? located : null;
+        }
     }
 
     /// <summary>
@@ -496,7 +561,16 @@ public sealed class RepositoryReader : IDisposable
     }
 
     /// <summary>Every record served by another copy than the one first asked, in the order they were read.</summary>
-    public IReadOnlyList<RecordReadAround> ReadAround => _readAround;
+    public IReadOnlyList<RecordReadAround> ReadAround
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _readAround];
+            }
+        }
+    }
 
     /// <summary>
     /// Every copy that did not serve a record it was asked for, in order —
@@ -504,11 +578,25 @@ public sealed class RepositoryReader : IDisposable
     /// <see cref="CopyFault.Damaged"/> refusal is a finding about that copy;
     /// the others are not.
     /// </summary>
-    public IReadOnlyList<CopyRefusal> Refusals => _refusals;
+    public IReadOnlyList<CopyRefusal> Refusals
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _refusals];
+            }
+        }
+    }
 
     /// <summary>How <paramref name="objectId"/> was read around, if it was.</summary>
-    public bool TryGetReadAround(ObjectId objectId, [MaybeNullWhen(false)] out RecordReadAround readAround) =>
-        _readAroundById.TryGetValue(objectId, out readAround);
+    public bool TryGetReadAround(ObjectId objectId, [MaybeNullWhen(false)] out RecordReadAround readAround)
+    {
+        lock (_gate)
+        {
+            return _readAroundById.TryGetValue(objectId, out readAround);
+        }
+    }
 
     /// <summary>
     /// Where a record is, in terms any copy can use: its span within its
@@ -519,6 +607,14 @@ public sealed class RepositoryReader : IDisposable
 
     /// <summary>Where <paramref name="objectId"/> is, from the location source or the loaded footers; null when neither knows.</summary>
     private RecordWhere? Where(ObjectId objectId)
+    {
+        lock (_gate)
+        {
+            return WhereHeld(objectId);
+        }
+    }
+
+    private RecordWhere? WhereHeld(ObjectId objectId)
     {
         if (_locations?.Invoke(objectId) is { } location)
         {
@@ -546,6 +642,20 @@ public sealed class RepositoryReader : IDisposable
     private async ValueTask<RecordReadResult> ReadAroundAsync(
         ObjectId objectId, OwnRead? own, Exception? unreadable, CancellationToken cancellationToken)
     {
+        await _aroundGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ReadAroundOneAtATimeAsync(objectId, own, unreadable, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _aroundGate.Release();
+        }
+    }
+
+    private async ValueTask<RecordReadResult> ReadAroundOneAtATimeAsync(
+        ObjectId objectId, OwnRead? own, Exception? unreadable, CancellationToken cancellationToken)
+    {
         var where = Where(objectId);
         var passedOver = new List<CopyRefusal>();
         if (_ownName is not null)
@@ -565,19 +675,25 @@ public sealed class RepositoryReader : IDisposable
                     continue;
                 }
 
-                _refusals.AddRange(passedOver);
-                if (answer.Outcome == RecordReadOutcome.Ok)
+                lock (_gate)
                 {
-                    var around = new RecordReadAround(objectId, _otherCopies[index].Name, passedOver);
-                    _readAround.Add(around);
-                    _readAroundById.TryAdd(objectId, around);
+                    _refusals.AddRange(passedOver);
+                    if (answer.Outcome == RecordReadOutcome.Ok)
+                    {
+                        var around = new RecordReadAround(objectId, _otherCopies[index].Name, passedOver);
+                        _readAround.Add(around);
+                        _readAroundById.TryAdd(objectId, around);
+                    }
                 }
 
                 return answer;
             }
         }
 
-        _refusals.AddRange(passedOver);
+        lock (_gate)
+        {
+            _refusals.AddRange(passedOver);
+        }
 
         // With nothing else to try, the answer is the own store's, as it was.
         var tried = passedOver.Skip(_ownName is null ? 0 : 1).ToList();
@@ -623,17 +739,20 @@ public sealed class RepositoryReader : IDisposable
         // footer that would not open says the blob is damaged, and a sound
         // footer that does not list the record says the location was wrong,
         // which is no fault of this copy's.
-        if (!_records.ContainsKey(objectId))
+        lock (_gate)
         {
-            if (_skipped.FirstOrDefault(skipped => skipped.Key == held) is { } refused)
+            if (!_records.ContainsKey(objectId))
             {
-                return new CopyRefusal(
-                    name, held.Value, CopyFault.Damaged, own.Value.Fast?.Detail ?? refused.Reason);
-            }
+                if (_skipped.FirstOrDefault(skipped => skipped.Key == held) is { } refused)
+                {
+                    return new CopyRefusal(
+                        name, held.Value, CopyFault.Damaged, own.Value.Fast?.Detail ?? refused.Reason);
+                }
 
-            if (_blobReaders.Any(open => open.StoreKey == held))
-            {
-                return new CopyRefusal(name, held.Value, CopyFault.NotHeld, "its blob does not list the record");
+                if (_blobReaders.Any(open => open.StoreKey == held))
+                {
+                    return new CopyRefusal(name, held.Value, CopyFault.NotHeld, "its blob does not list the record");
+                }
             }
         }
 
@@ -794,8 +913,7 @@ public sealed class RepositoryReader : IDisposable
         }
         else
         {
-            _storeKeyDeriver ??= new StoreBlobKeyDeriver(_keys.KeyIdKey);
-            var blobKey = where.StoreBlobKey ?? _storeKeyDeriver.Derive(where.BlobId!.Value);
+            var blobKey = where.StoreBlobKey ?? StoreKeyOf(where.BlobId!.Value);
             candidates = [BlobStoreKeys.ForBlob(BlobClass.Data, blobKey), BlobStoreKeys.ForBlob(BlobClass.Metadata, blobKey)];
         }
 
@@ -827,13 +945,15 @@ public sealed class RepositoryReader : IDisposable
     private async ValueTask<(ObjectKey Key, long Length)?> LocateBlobAsync(
         ResolvedLocation location, CancellationToken cancellationToken)
     {
-        if (_located.TryGetValue(location.BlobId, out var known))
+        lock (_gate)
         {
-            return known;
+            if (_located.TryGetValue(location.BlobId, out var known))
+            {
+                return known;
+            }
         }
 
-        _storeKeyDeriver ??= new StoreBlobKeyDeriver(_keys.KeyIdKey);
-        var blobKey = location.StoreBlobKey ?? _storeKeyDeriver.Derive(location.BlobId);
+        var blobKey = location.StoreBlobKey ?? StoreKeyOf(location.BlobId);
 
         foreach (var blobClass in new[] { BlobClass.Data, BlobClass.Metadata })
         {
@@ -841,12 +961,26 @@ public sealed class RepositoryReader : IDisposable
             var metadata = await _store.GetMetadataAsync(storeKey, cancellationToken).ConfigureAwait(false);
             if (metadata.Metadata is { Length: > 0 } found)
             {
-                _located[location.BlobId] = (storeKey, found.Length);
+                lock (_gate)
+                {
+                    _located[location.BlobId] = (storeKey, found.Length);
+                }
+
                 return (storeKey, found.Length);
             }
         }
 
         return null;
+    }
+
+    /// <summary>The store blob key a blob identifier derives, the deriver made the first time one is asked for.</summary>
+    private StoreBlobKey StoreKeyOf(BlobId blobId)
+    {
+        lock (_gate)
+        {
+            _storeKeyDeriver ??= new StoreBlobKeyDeriver(_keys.KeyIdKey);
+            return _storeKeyDeriver.Derive(blobId);
+        }
     }
 
     /// <summary>
@@ -863,9 +997,12 @@ public sealed class RepositoryReader : IDisposable
             return false;
         }
 
-        if (_blobReaders.Any(open => open.StoreKey == blob.Key))
+        lock (_gate)
         {
-            return true;
+            if (_blobReaders.Any(open => open.StoreKey == blob.Key))
+            {
+                return true;
+            }
         }
 
         BlobReader reader;
@@ -886,16 +1023,11 @@ public sealed class RepositoryReader : IDisposable
             // full load takes, so a fallback cannot turn one torn blob
             // into a failed restore of everything else.
             Log.BlobSkipped(_logger, blob.Key, exception.Message);
-            _skipped.Add(new SkippedBlob(blob.Key, exception.Message));
+            Skip(new SkippedBlob(blob.Key, exception.Message));
             return true;
         }
 
-        _blobReaders.Add(reader);
-        foreach (var record in reader.RecordTable)
-        {
-            _records.TryAdd(record.ObjectId, (reader, record));
-        }
-
+        Admit(reader, unlessOpened: true);
         return true;
     }
 
@@ -988,7 +1120,11 @@ public sealed class RepositoryReader : IDisposable
             return false;
         }
 
-        _located.Remove(blobId);
+        lock (_gate)
+        {
+            _located.Remove(blobId);
+        }
+
         return true;
     }
 
@@ -1002,8 +1138,16 @@ public sealed class RepositoryReader : IDisposable
     /// </summary>
     private BlobReader? AssumedFraming((ObjectKey Key, long Length) blob, ResolvedLocation location)
     {
+        lock (_gate)
+        {
+            return AssumedFramingHeld(blob, location);
+        }
+    }
+
+    private BlobReader? AssumedFramingHeld((ObjectKey Key, long Length) blob, ResolvedLocation location)
+    {
         if (_framing.ContainsKey(blob.Key)
-            || RunCovering(blob.Key, 0, BlobReader.EnvelopeReadLength(blob.Length)) is not null)
+            || RunCoveringHeld(blob.Key, 0, BlobReader.EnvelopeReadLength(blob.Length)) is not null)
         {
             return null;
         }
@@ -1082,17 +1226,23 @@ public sealed class RepositoryReader : IDisposable
     private async ValueTask<BlobReader?> EnsureFramingAsync(
         ObjectKey storeKey, long blobLength, CancellationToken cancellationToken)
     {
-        if (_framing.TryGetValue(storeKey, out var framing))
-        {
-            return framing;
-        }
-
         var envelopeLength = BlobReader.EnvelopeReadLength(blobLength);
+        BlobReader? framing;
+        BlobRun? head;
+        lock (_gate)
+        {
+            if (_framing.TryGetValue(storeKey, out framing))
+            {
+                return framing;
+            }
+
+            head = RunCoveringHeld(storeKey, 0, envelopeLength);
+        }
 
         try
         {
-            framing = RunCovering(storeKey, 0, envelopeLength) is { } head
-                && head.TrySlice(0, envelopeLength, out var envelope)
+            framing = head is { } run
+                && run.TrySlice(0, envelopeLength, out var envelope)
                 ? BlobReader.OpenFramingFrom(
                     _store, storeKey, blobLength, _repositoryId, _keys.DeriveClassKey, _objectIdDeriver,
                     envelope, _sealedContentKeyOpener, _logger)
@@ -1105,14 +1255,24 @@ public sealed class RepositoryReader : IDisposable
             return null;
         }
 
-        _framing[storeKey] = framing;
-        if (FormatVersions.HasRelocatableRecords(framing.Envelope.FormatVersion))
+        lock (_gate)
         {
-            _framedRelocatable = true;
-        }
-        else
-        {
-            _framedOlder = true;
+            // Another read framed it while this one was reading the envelope.
+            if (_framing.TryGetValue(storeKey, out var first))
+            {
+                framing.Dispose();
+                return first;
+            }
+
+            _framing[storeKey] = framing;
+            if (FormatVersions.HasRelocatableRecords(framing.Envelope.FormatVersion))
+            {
+                _framedRelocatable = true;
+            }
+            else
+            {
+                _framedOlder = true;
+            }
         }
 
         return framing;
@@ -1125,7 +1285,19 @@ public sealed class RepositoryReader : IDisposable
     /// answering with one would turn a coalesced read into a truncated
     /// record — a damage finding about the blob, invented by the prefetch.
     /// </summary>
+    /// <remarks>
+    /// A run taken stays whole for the read that took it: the budget lets go
+    /// of a run by forgetting it, never by reusing its bytes.
+    /// </remarks>
     private BlobRun? RunCovering(ObjectKey storeKey, long offset, long length)
+    {
+        lock (_gate)
+        {
+            return RunCoveringHeld(storeKey, offset, length);
+        }
+    }
+
+    private BlobRun? RunCoveringHeld(ObjectKey storeKey, long offset, long length)
     {
         if (!_prefetched.TryGetValue(storeKey, out var runs))
         {
@@ -1233,8 +1405,13 @@ public sealed class RepositoryReader : IDisposable
         foreach (var storeKey in order)
         {
             var (blobLength, readsBeforeItsEnvelope, spans) = wanted[storeKey];
-            var wantsEnvelope = !_framing.ContainsKey(storeKey)
-                && (!readsBeforeItsEnvelope || !_framedRelocatable || _framedOlder);
+            bool wantsEnvelope;
+            lock (_gate)
+            {
+                wantsEnvelope = !_framing.ContainsKey(storeKey)
+                    && (!readsBeforeItsEnvelope || !_framedRelocatable || _framedOlder);
+            }
+
             foreach (var run in PlanRuns(spans, blobLength, wantsEnvelope, _prefetch))
             {
                 // One call never fetches more than the budget, so a caller
@@ -1260,8 +1437,8 @@ public sealed class RepositoryReader : IDisposable
                 }
 
                 Hold(storeKey, new BlobRun(run.Start, bytes));
-                PrefetchedRuns++;
-                PrefetchedBytes += bytes.Length;
+                Interlocked.Increment(ref _prefetchedRuns);
+                Interlocked.Add(ref _prefetchedBytes, bytes.Length);
                 fetched += bytes.Length;
             }
         }
@@ -1316,13 +1493,32 @@ public sealed class RepositoryReader : IDisposable
         }
     }
 
-    private bool CarriesRecordShares(ObjectKey storeKey) =>
-        _framing.TryGetValue(storeKey, out var framing)
-            ? FormatVersions.HasRelocatableRecords(framing.Envelope.FormatVersion)
-            : _framedRelocatable && !_framedOlder;
+    private bool CarriesRecordShares(ObjectKey storeKey)
+    {
+        lock (_gate)
+        {
+            return _framing.TryGetValue(storeKey, out var framing)
+                ? FormatVersions.HasRelocatableRecords(framing.Envelope.FormatVersion)
+                : _framedRelocatable && !_framedOlder;
+        }
+    }
 
-    /// <summary>Keeps one run, evicting the oldest until the budget is met.</summary>
+    /// <summary>
+    /// Keeps one run, evicting the oldest until the budget is met, unless a
+    /// run another read fetched meanwhile already holds its bytes.
+    /// </summary>
     private void Hold(ObjectKey storeKey, BlobRun run)
+    {
+        lock (_gate)
+        {
+            if (RunCoveringHeld(storeKey, run.Offset, run.Bytes.Length) is null)
+            {
+                HoldHeld(storeKey, run);
+            }
+        }
+    }
+
+    private void HoldHeld(ObjectKey storeKey, BlobRun run)
     {
         if (!_prefetched.TryGetValue(storeKey, out var runs))
         {
@@ -1428,13 +1624,13 @@ public sealed class RepositoryReader : IDisposable
     public PrefetchPolicy Prefetch => _prefetch;
 
     /// <summary>How many coalesced reads this reader has issued.</summary>
-    public int PrefetchedRuns { get; private set; }
+    public int PrefetchedRuns => Volatile.Read(ref _prefetchedRuns);
 
     /// <summary>How many bytes those reads fetched.</summary>
-    public long PrefetchedBytes { get; private set; }
+    public long PrefetchedBytes => Interlocked.Read(ref _prefetchedBytes);
 
     /// <summary>How many records this reader has been asked for.</summary>
-    public long RecordsRead { get; private set; }
+    public long RecordsRead => Interlocked.Read(ref _recordsRead);
 
     /// <summary>How many format-3 data records were read with a key opened ahead of the read (ADR-0228).</summary>
     public long RecordKeysAnsweredAhead => _sealedContentKeyOpener?.KeysAnsweredAhead ?? 0;
@@ -1453,8 +1649,11 @@ public sealed class RepositoryReader : IDisposable
     public void UseLocationSource(Func<ObjectId, ResolvedLocation?> resolver)
     {
         ThrowHelper.ThrowIfNull(resolver);
-        _locations = resolver;
-        _remembered.Forget();
+        lock (_gate)
+        {
+            _locations = resolver;
+            _remembered.Forget();
+        }
     }
 
     /// <summary>
@@ -1463,25 +1662,37 @@ public sealed class RepositoryReader : IDisposable
     /// </summary>
     private ResolvedLocation? Locate(ObjectId objectId)
     {
-        if (_remembered.TryRecall(objectId, out var known))
+        lock (_gate)
         {
-            return known;
-        }
+            if (_remembered.TryRecall(objectId, out var known))
+            {
+                return known;
+            }
 
-        var location = _locations!(objectId);
-        if (location is not null)
-        {
-            _remembered.Remember(objectId, location);
-        }
+            var location = _locations!(objectId);
+            if (location is not null)
+            {
+                _remembered.Remember(objectId, location);
+            }
 
-        return location;
+            return location;
+        }
     }
 
     /// <summary>How many blobs have had their framing opened, one read each.</summary>
-    public int FramedBlobs => _framing.Count;
+    public int FramedBlobs
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _framing.Count;
+            }
+        }
+    }
 
     /// <summary>How many reads the location source could not satisfy and the footer path answered.</summary>
-    public int LocationFallbacks { get; private set; }
+    public int LocationFallbacks => Volatile.Read(ref _locationFallbacks);
 
     /// <summary>
     /// Restores a file version from its logical segment references with no
@@ -1620,5 +1831,6 @@ public sealed class RepositoryReader : IDisposable
         _storeKeyDeriver?.Dispose();
         _objectIdDeriver.Dispose();
         _sealedContentKeyOpener?.Dispose();
+        _aroundGate.Dispose();
     }
 }
