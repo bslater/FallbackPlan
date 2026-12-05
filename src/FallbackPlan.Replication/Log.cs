@@ -56,9 +56,10 @@ internal static partial class Log
     [LoggerMessage(
         EventId = 3007, Level = LogLevel.Warning,
         Message = "Converging {Destination} left {Phase} and every phase beneath it as it was: "
-            + "{Refused} delete(s) above were not carried out, and what they kept may reach it")]
+            + "{Refused} delete(s) above were not carried out, and what they kept may reach it. "
+            + "It held back {HeldBack} object(s) there that its policy released, {HeldBackBytes} byte(s)")]
     internal static partial void ConvergeStoppedShort(
-        ILogger logger, LogLabel destination, LogLabel phase, long refused);
+        ILogger logger, LogLabel destination, LogLabel phase, long refused, long heldBack, long heldBackBytes);
 
     // Information, not warning: the store releases what it keeps by itself,
     // and nothing a person does brings it back sooner (ADR-0171 Amendment 4).
