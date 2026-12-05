@@ -18,7 +18,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// where an item lands, the path the policy then makes is judged too: the
 /// run's displaced store under the output when it is moved aside, and the
 /// dated name beside it when the copy is kept beside it (ADR-0170 Amendment
-/// 11).
+/// 11), or, where that is taken, the next the run would give it (ADR-0170
+/// Amendment 12).
 /// </summary>
 /// <remarks>
 /// The limit stated for Linux and macOS is held to the platform itself: a file
@@ -270,6 +271,28 @@ public sealed class RestorePathLengthTests : IDisposable
         var conflict = Assert.ContainsSingle(RestorePathLengths.TooLong(
             [new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.WriteBeside, Fifty(beside - 1)));
         Assert.Contains($"{beside} bytes", conflict.Reason, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void ACopyKeptBeside_WhereItsDatedNameIsTaken_IsJudgedByTheNameTheRunWouldTakeInstead()
+    {
+        // The dated name is taken, so the run gives the copy "-2", two bytes
+        // longer. Taken on both sides of midnight, so the plan's day is one.
+        var name = new string('f', 40);
+        Directory.CreateDirectory(Output);
+        File.WriteAllBytes(Path.Combine(Output, name), [1]);
+        foreach (var day in new[] { DateTime.UtcNow, DateTime.UtcNow.AddDays(1) })
+        {
+            var date = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            File.WriteAllBytes(Path.Combine(Output, $"{name} (restored {date})"), [2]);
+        }
+
+        var plan = Plan((name, EntryKind.File));
+        var second = OutputBytes + 1 + 40 + Bytes(" (restored 0000-00-00-2)");
+
+        var conflict = Assert.ContainsSingle(TooLong(plan, ExistingDestinationPolicy.WriteBeside, second - 1));
+        Assert.Contains($"{second} bytes", conflict.Reason, StringComparison.Ordinal);
+        Assert.IsEmpty(TooLong(plan, ExistingDestinationPolicy.WriteBeside, second), "at the limit the name it takes fits");
     }
 
     [TestMethod]
