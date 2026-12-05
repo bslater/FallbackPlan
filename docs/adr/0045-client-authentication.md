@@ -345,6 +345,15 @@ service never holds the passphrase to compare. The sign-in gate's
 create-first-account mode remains for a service that reaches
 `users_required` outside the ceremony.
 
+## Amendment (2026-12): the console reads a contract version as two numbers
+
+The console asks a refused browser to sign in only where the service's contract is at least 1.16, since an older service has no accounts to sign in to. It asked by comparing the version as text: `contractVersion >= "1.16"`. As text, "1.100" sorts before "1.16", so the next minor after 1.99 would have read every service as older than 1.16. A refused browser would then be told it need not sign in. The next refused request would put the screen back, so a person would see the sign-in screen go away every thirty seconds while signed out, with the console showing behind it until the next refusal.
+
+**A contract version is two numbers, compared as numbers.** The console reads "major.minor" and compares the major, then the minor. A version that does not read is never at least anything, which is how the text comparison read a missing one. This was the console's only version comparison. The service and the command line already compare `ContractVersion` as numbers. The command-contract specification states the rule beside compatibility by major.
+
+**Built:** `Web/wwwroot/app.js` (`contractAtLeast`):
+- `Web.DomTests/SignInDomTests`: a service at 1.100 that refuses an unsigned connection keeps the sign-in screen up through the console's thirty-second re-describe, never hiding it. The same test against 1.18 passed before the change, so it is the version that was read wrong.
+
 ## Status history
 
 | Date | Status | Note |
@@ -353,3 +362,4 @@ create-first-account mode remains for a service that reaches
 | 2026-08 | Accepted | Built end to end: the password primitive in Repository.Crypto, the account store with the owner rules and a throttle that never locks, contract 1.16's seven verbs behind a per-connection decorator, setup capturing the first account, and the CLI and console signing in. Three amendments above record where implementation corrected the decision — the session is presented by a connection rather than owned by one, enforcement engages only once an installation has accounts, and the browser rather than the console holds a viewer's session |
 | 2026-08 | Amended | A lapsed session is answered once: the console short-circuits a refused resume, the event stream presents (and reports) the session, the page forgets a dead token and pauses its pollers behind sign-in, and the gate logs its refusals (3755–3757). Driven by a real wedge — 581 doomed resumes and a watch every two seconds across sixteen minutes of service log |
 | 2026-08 | Amended | The password policy gains composition — a floor of ten with an uppercase letter, two digits and a special character, enforced in `UserStore` where every creation path converges and never at login — and the first account becomes the setup ceremony's final step, with a hash-compared must-not-be-the-passphrase rule the service itself cannot check |
+| 2026-12 | Amended | [Amendment (2026-12)](#amendment-2026-12-the-console-reads-a-contract-version-as-two-numbers): the console compares a contract version as two numbers, so a service at 1.100 still asks a refused browser to sign in. `Web.DomTests/SignInDomTests` |
