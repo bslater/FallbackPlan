@@ -566,19 +566,38 @@ public sealed partial class PublicationOrchestrator
             // A pipeline that announces `Scanning` and then says nothing for
             // ten hours is the failure the 10 section 3 state machine exists
             // to prevent.
-            await foreach (var scanEvent in MultiRootScan
-                .ScanAsync(job.Source, job.Roots, options, cancellationToken).ConfigureAwait(false))
+            try
             {
-                // The suspension point (ADR-0047 Amendment 1): between events, never
-                // inside one, so a paused run parks at a file boundary with
-                // the walker's whole state held in place.
-                if (job.PauseGate is { } pauseGate)
+                await foreach (var scanEvent in MultiRootScan
+                    .ScanAsync(job.Source, job.Roots, options, cancellationToken).ConfigureAwait(false))
                 {
-                    await pauseGate.WaitWhilePausedAsync(cancellationToken).ConfigureAwait(false);
+                    // The suspension point (ADR-0047 Amendment 1): between events, never
+                    // inside one, so a paused run parks at a file boundary with
+                    // the walker's whole state held in place.
+                    if (job.PauseGate is { } pauseGate)
+                    {
+                        // Asked to pause, the walk lets the files in flight finish
+                        // and records them first, so it still parks at a file
+                        // boundary (ADR-0229 §8).
+                        if (pauseGate.IsPaused)
+                        {
+                            await walker.DrainAsync(cancellationToken).ConfigureAwait(false);
+                        }
+
+                        await pauseGate.WaitWhilePausedAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    await walker.ConsumeAsync(scanEvent, cancellationToken).ConfigureAwait(false);
+                    reporter.Observe(JobState.Packing, walker.Progress, walker.Failures.Count);
                 }
 
-                await walker.ConsumeAsync(scanEvent, cancellationToken).ConfigureAwait(false);
-                reporter.Observe(JobState.Packing, walker.Progress, walker.Failures.Count);
+                await walker.DrainAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Nothing in flight outlives the session it archives into.
+                await walker.SettleAsync().ConfigureAwait(false);
+                throw;
             }
 
             var rootTreeId = walker.RootTreeId
@@ -933,6 +952,20 @@ public sealed partial class PublicationOrchestrator
         /// <summary>An online-only file its provider did not deliver (ADR-0185 Amendment 7).</summary>
         private sealed record LeafNotDelivered(ScanEntry Entry, CatalogueTreeEntry? Prior, string Reason) : LeafOutcome(Entry);
 
+        /// <summary>
+        /// A file that reused a segment another file in flight claimed and
+        /// then let go unwritten: it is captured again, alone (ADR-0229 §5).
+        /// </summary>
+        private sealed record LeafAgain(ScanEntry Entry, string Detail) : LeafOutcome(Entry);
+
+        /// <summary>A small file in flight, with what the walk decided before it started and what it will record.</summary>
+        private sealed record InFlightLeaf(
+            ScanEntry Entry, CatalogueTreeEntry? Prior, ObjectId? Ancestor, FileTally Tally, Task<LeafOutcome> Outcome);
+
+        // Small files in flight, in the order the scanner gave them; each is
+        // recorded only once every file before it has been (ADR-0229 §1–§3).
+        private readonly Queue<InFlightLeaf> _inFlight = new();
+
         public ObjectId? RootTreeId { get; private set; }
 
         /// <summary>How many files this walk published a version of.</summary>
@@ -1070,6 +1103,14 @@ public sealed partial class PublicationOrchestrator
 
         public async ValueTask ConsumeAsync(ScanEvent scanEvent, CancellationToken cancellationToken)
         {
+            // Every event but a leaf changes what a file in flight would be
+            // recorded into, or adds to what is recorded after it, so the
+            // files in flight are recorded first (ADR-0229 §3).
+            if (scanEvent is not ScanEvent.Leaf)
+            {
+                await DrainAsync(cancellationToken).ConfigureAwait(false);
+            }
+
             switch (scanEvent)
             {
                 case ScanEvent.EnterDirectory enter:
@@ -1096,11 +1137,19 @@ public sealed partial class PublicationOrchestrator
                     // what it contributes to the bytes the run has backed up,
                     // however it is published or fails (ADR-0088). As a file
                     // it counts only if it was published.
+                    var entry = Kept(leaf.Entry);
+                    var prior = FindPriorVersion(entry);
+                    if (await TryStartInFlightAsync(entry, prior, cancellationToken).ConfigureAwait(false))
+                    {
+                        break;
+                    }
+
+                    await DrainAsync(cancellationToken).ConfigureAwait(false);
                     _file = session.BackedUp.BeginFile(leaf.Entry.Length);
                     var publishedBefore = _fileCount;
                     try
                     {
-                        await PublishLeafAsync(Kept(leaf.Entry), cancellationToken).ConfigureAwait(false);
+                        await PublishLeafAsync(entry, prior, cancellationToken).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -1299,7 +1348,16 @@ public sealed partial class PublicationOrchestrator
         }
 
         /// <inheritdoc />
-        public void Dispose() => _treesBefore?.Dispose();
+        public void Dispose()
+        {
+            _treesBefore?.Dispose();
+
+            // A run that ended early settled these and recorded none.
+            foreach (var leaf in _inFlight)
+            {
+                leaf.Entry.ContentHandle?.Dispose();
+            }
+        }
 
         /// <summary>
         /// The prior snapshot's folders, for one whose listing did not come:
@@ -1330,14 +1388,14 @@ public sealed partial class PublicationOrchestrator
             return ReferenceEquals(metadata, entry.Metadata) ? entry : entry with { Metadata = metadata, Diagnostics = diagnostics };
         }
 
-        private async ValueTask PublishLeafAsync(ScanEntry entry, CancellationToken cancellationToken)
+        private async ValueTask PublishLeafAsync(
+            ScanEntry entry, CatalogueTreeEntry? prior, CancellationToken cancellationToken)
         {
             // The prior version of THIS file, found by path where the path is
             // unchanged and by stable identity where it moved. Identity is
             // what makes a rename the same file rather than a delete plus a
             // create (architecture 06 §1) — both for the content
             // short-circuits below and for the ancestry the manifest records.
-            var prior = FindPriorVersion(entry);
             var unchanged = ChangeDetection.IsContentUnchanged(entry, prior);
             var metadataDigest = FileVersionManifestCodec.MetadataDigest(entry.Metadata, MetadataRules.FileFlagsOf(entry.Diagnostics));
 
@@ -1406,7 +1464,10 @@ public sealed partial class PublicationOrchestrator
                 return;
             }
 
-            Record(await CaptureLeafAsync(entry, prior, _file, cancellationToken).ConfigureAwait(false));
+            var ancestor = prior?.ObjectId
+                ?? await FindPriorVersionByHintAsync(entry, cancellationToken).ConfigureAwait(false);
+            var outcome = await CaptureLeafAsync(entry, prior, ancestor, _file, cancellationToken).ConfigureAwait(false);
+            Record(outcome is LeafAgain again ? new LeafFailed(entry, CaptureFailureReason.IoError, again.Detail) : outcome);
         }
 
         /// <summary>
@@ -1416,7 +1477,11 @@ public sealed partial class PublicationOrchestrator
         /// applies (ADR-0229 §3).
         /// </summary>
         private async ValueTask<LeafOutcome> CaptureLeafAsync(
-            ScanEntry entry, CatalogueTreeEntry? prior, FileTally? tally, CancellationToken cancellationToken)
+            ScanEntry entry,
+            CatalogueTreeEntry? prior,
+            ObjectId? ancestor,
+            FileTally? tally,
+            CancellationToken cancellationToken)
         {
             // The file's own archive, kept for the outcome and for the
             // failure a manifest too large to write gives.
@@ -1448,13 +1513,12 @@ public sealed partial class PublicationOrchestrator
                         throw new InvalidOperationException(Strings.FormatFrame_EntryCannotLeaf(entry.Kind));
                 }
 
-                // The ancestor, when there is one. A file version whose parent
-                // is null claims to be the first version of that file; saying
-                // so about the fourth edit of a document, or about a file the
-                // user merely renamed, is the history loss FR-MAN-003 exists
-                // to prevent.
-                var ancestor = prior?.ObjectId
-                    ?? await FindPriorVersionByHintAsync(entry, cancellationToken).ConfigureAwait(false);
+                // The ancestor, when there is one, which the walk found before
+                // the capture started. A file version whose parent is null
+                // claims to be the first version of that file; saying so about
+                // the fourth edit of a document, or about a file the user
+                // merely renamed, is the history loss FR-MAN-003 exists to
+                // prevent.
                 var withParent = ancestor is { } parentVersion
                     ? manifest with { ParentVersion = parentVersion }
                     : manifest;
@@ -1474,6 +1538,10 @@ public sealed partial class PublicationOrchestrator
                 return new LeafFailed(entry, CaptureFailureReason.TooLarge, Strings.FormatTreeWalkPublisher_ManifestTooLarge(
                     archive?.SegmentReferences.Count ?? 0, archive?.Holes.Count ?? 0, tooLarge.EncodedBytes));
             }
+            catch (ClaimantFailedException claimantFailed)
+            {
+                return new LeafAgain(entry, claimantFailed.Message);
+            }
             catch (Exception exception) when (IsTheFilesOwn(exception))
             {
                 // Gone or refused is the file's own state, not the provider
@@ -1482,6 +1550,117 @@ public sealed partial class PublicationOrchestrator
                     ? new LeafNotDelivered(entry, prior, exception.Message)
                     : new LeafFailed(entry, ClassifyFailure(exception), exception.Message);
             }
+        }
+
+        /// <summary>
+        /// Starts <paramref name="entry"/> in flight when it is a small file
+        /// whose content changed (ADR-0229 §1), recording the oldest file in
+        /// flight first when the window is full (§2). What the walk decides
+        /// before a file starts, its prior version and its ancestor, is
+        /// decided here, on the walk; everything else waits in the window.
+        /// A file with alternate streams is captured alone: a stream that
+        /// cannot be archived is recorded on the walk as it is met.
+        /// </summary>
+        /// <returns>Whether the file was started in flight.</returns>
+        private async ValueTask<bool> TryStartInFlightAsync(
+            ScanEntry entry, CatalogueTreeEntry? prior, CancellationToken cancellationToken)
+        {
+            var policy = session.Policy;
+            if (policy.Concurrency < 2 ||
+                entry.Kind != ScanEntryKind.File ||
+                entry.OnlineOnly ||
+                entry.AlternateStreamNames.Count > 0 ||
+                entry.Length > policy.ShortestSegmentBytes ||
+                ChangeDetection.IsContentUnchanged(entry, prior))
+            {
+                return false;
+            }
+
+            var ancestor = prior?.ObjectId
+                ?? await FindPriorVersionByHintAsync(entry, cancellationToken).ConfigureAwait(false);
+            if (_inFlight.Count >= policy.Concurrency)
+            {
+                await RecordOldestAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            // Read after the walk has moved on, so through a descriptor of its
+            // own: the walk's closes as the scanner advances. Disposed once
+            // the file is recorded.
+            var detached = job.Source.Detach(entry);
+            var tally = session.BackedUp.BeginFile(entry.Length);
+            _inFlight.Enqueue(new InFlightLeaf(
+                detached,
+                prior,
+                ancestor,
+                tally,
+                Task.Run(
+                    () => CaptureLeafAsync(detached, prior, ancestor, tally, cancellationToken).AsTask(),
+                    CancellationToken.None)));
+            return true;
+        }
+
+        /// <summary>Records every file in flight, in the order the scanner gave them.</summary>
+        public async ValueTask DrainAsync(CancellationToken cancellationToken)
+        {
+            while (_inFlight.Count > 0)
+            {
+                await RecordOldestAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Waits for every file in flight to finish, recording none: each is
+        /// recorded, or throws, in its turn. A run that ends early waits here
+        /// so that nothing in flight outlives the session it archives into.
+        /// </summary>
+        public async ValueTask SettleAsync() =>
+            await ((Task)Task.WhenAll(_inFlight.Select(leaf => leaf.Outcome))).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        /// <summary>
+        /// Records the oldest file in flight once it has finished. One told
+        /// its claimant failed is captured again, alone, once the rest have
+        /// finished (ADR-0229 §5).
+        /// </summary>
+        private async ValueTask RecordOldestAsync(CancellationToken cancellationToken)
+        {
+            var next = _inFlight.Dequeue();
+            using var detached = next.Entry.ContentHandle;
+            LeafOutcome outcome;
+            try
+            {
+                outcome = await next.Outcome.ConfigureAwait(false);
+            }
+            catch
+            {
+                await SettleAsync().ConfigureAwait(false);
+                throw;
+            }
+
+            if (outcome is LeafAgain)
+            {
+                await SettleAsync().ConfigureAwait(false);
+                outcome = await CaptureLeafAsync(next.Entry, next.Prior, next.Ancestor, next.Tally, cancellationToken)
+                    .ConfigureAwait(false);
+                if (outcome is LeafAgain again)
+                {
+                    outcome = new LeafFailed(next.Entry, CaptureFailureReason.IoError, again.Detail);
+                }
+            }
+
+            // Recorded as a file captured alone is: its own share is the one
+            // the walk is on, and it counts as published if it was.
+            var publishedBefore = _fileCount;
+            _file = next.Tally;
+            try
+            {
+                Record(outcome);
+            }
+            finally
+            {
+                _file = null;
+            }
+
+            session.BackedUp.EndFile(next.Tally, published: _fileCount > publishedBefore);
         }
 
         /// <summary>
@@ -1518,6 +1697,9 @@ public sealed partial class PublicationOrchestrator
                 case LeafFailed failed:
                     RecordFailure(entry, failed.Reason, failed.Detail);
                     break;
+
+                case LeafAgain:
+                    throw new InvalidOperationException(Strings.FormatFrame_UnknownScanEvent(nameof(LeafAgain)));
 
                 case LeafNotDelivered notDelivered:
                     _providers.Record(entry.RelativePath, notDelivered.Reason, listing: false);

@@ -853,6 +853,28 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The walk's descriptor is duplicated, so the detached entry names the
+    /// inode the walk classified for as long as the caller holds it: a read,
+    /// and the revalidation after it, never go back through the name.
+    /// </remarks>
+    public ScanEntry Detach(ScanEntry entry)
+    {
+        ThrowHelper.ThrowIfNull(entry);
+
+        if (entry.ContentHandle is { IsInvalid: false, IsClosed: false } handle)
+        {
+            var duplicate = PosixHandleInterop.Duplicate((int)handle.DangerousGetHandle());
+            if (duplicate >= 0)
+            {
+                return entry with { ContentHandle = PosixHandleInterop.ToHandle(duplicate) };
+            }
+        }
+
+        return entry with { ContentHandle = null };
+    }
+
+    /// <inheritdoc />
     public Stream OpenAlternateStream(ScanEntry entry, string streamName)
     {
         ThrowHelper.ThrowIfNull(entry);

@@ -840,7 +840,9 @@ public sealed class ArchiveSession : IAsyncDisposable
         contentIds.Add(segment.ContentId);
     }
 
-    /// <summary>Whether another segment of this run claimed the record and has not yet appended it.</summary>
+    /// <summary>The policy this session archives under.</summary>
+    internal CapturePolicy Policy => _policy;
+
     /// <summary>Whether <paramref name="objectId"/> is claimed by a file of this session and not yet appended.</summary>
     internal bool ClaimantPending(ObjectId objectId) => _written.ClaimantPending(objectId);
 
