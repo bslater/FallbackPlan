@@ -33,7 +33,7 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// (FR-MAN-006, NFR-PERF-003). A snapshot's result counts the files it holds a
 /// version of, those it took unchanged, and the bytes it archived. A rebuilt
 /// catalogue's projection reads a folder several snapshots hold once, and
-/// answers for each of them (ADR-0151 Amendment 1).
+/// answers for each of them (FR-MAN-002, ADR-0151 Amendment 1).
 /// </summary>
 [TestClass]
 public sealed class IncrementalBackupTests : ArchiveTestHarness

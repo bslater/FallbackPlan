@@ -32,7 +32,13 @@ public sealed class CatalogueProjector
     /// fills them in; damage, which another run would only meet again, is a
     /// finding instead.
     /// </param>
-    public sealed record ProjectionReport(int Snapshots, int TreeEntries, int FileVersions, int Missing = 0);
+    /// <param name="FoldersHeld">
+    /// Folders a snapshot holds that this pass had already projected whole
+    /// for an earlier snapshot, and took as it recorded them rather than read
+    /// again (ADR-0151 Amendment 1). Paths and file versions below them are
+    /// not counted again.
+    /// </param>
+    public sealed record ProjectionReport(int Snapshots, int TreeEntries, int FileVersions, int Missing = 0, int FoldersHeld = 0);
 
     /// <summary>
     /// Walks every discoverable snapshot through <paramref name="reader"/>
@@ -58,6 +64,15 @@ public sealed class CatalogueProjector
         var treeEntries = 0;
         var fileVersions = 0;
         var missing = 0;
+        var foldersHeld = 0;
+
+        // The trees this pass projected whole, nothing below them missing. A
+        // later snapshot holding one holds the same entries, versions and
+        // continuations, already recorded, so it is not read again. Kept for
+        // this pass alone, not asked of the catalogue: a tree an earlier pass
+        // left with records missing below it is read again, so a pass that
+        // can see them now fills them in (ADR-0151 Amendment 1).
+        var whole = new HashSet<ObjectId>();
 
         await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken)
             .ConfigureAwait(false))
@@ -133,8 +148,8 @@ public sealed class CatalogueProjector
             List<(ObjectId TreeId, IEnumerable<Catalogue.CatalogueFolderEntry> Entries)> folders = [];
             List<(ObjectId TreeId, ulong AccessedAt)> times = [];
             List<(ObjectId Head, ObjectId Continuation)> continuations = [];
-            var (entries, versions, unseen) = await ProjectTreeAsync(
-                target, reader, folders, times, manifest.RootTree, prefix: string.Empty, continuations, cancellationToken)
+            var (entries, versions, unseen, held) = await ProjectTreeAsync(
+                target, reader, folders, times, manifest.RootTree, prefix: string.Empty, continuations, whole, cancellationToken)
                 .ConfigureAwait(false);
             target.RecordFolders(folders);
             target.RecordDirectoryAccessTimes(times);
@@ -143,12 +158,13 @@ public sealed class CatalogueProjector
             treeEntries += entries;
             fileVersions += versions;
             missing += unseen;
+            foldersHeld += held;
         }
 
-        return new ProjectionReport(snapshots, treeEntries, fileVersions, missing);
+        return new ProjectionReport(snapshots, treeEntries, fileVersions, missing, foldersHeld);
     }
 
-    private static async ValueTask<(int Entries, int Versions, int Missing)> ProjectTreeAsync(
+    private static async ValueTask<(int Entries, int Versions, int Missing, int Held)> ProjectTreeAsync(
         Catalogue.Catalogue target,
         RepositoryReader reader,
         List<(ObjectId TreeId, IEnumerable<Catalogue.CatalogueFolderEntry> Entries)> folders,
@@ -156,11 +172,18 @@ public sealed class CatalogueProjector
         ObjectId treeId,
         string prefix,
         List<(ObjectId Head, ObjectId Continuation)> continuations,
+        HashSet<ObjectId> whole,
         CancellationToken cancellationToken)
     {
+        if (whole.Contains(treeId))
+        {
+            return (0, 0, 0, 1);
+        }
+
         var entries = 0;
         var versions = 0;
         var missing = 0;
+        var held = 0;
 
         // A sharded folder's entries span its chain, and all are its head's.
         var own = new List<Catalogue.CatalogueFolderEntry>();
@@ -179,7 +202,7 @@ public sealed class CatalogueProjector
             {
                 target.RecordFinding(new DamageFinding(
                     DamageKind.MissingIndexObject, $"Tree manifest {id} did not read: {read.Outcome}."), id);
-                return (entries, versions, missing + Unseen(reader, id));
+                return (entries, versions, missing + Unseen(reader, id), held);
             }
 
             var tree = TreeManifestCodec.Decode(read.Plaintext!);
@@ -198,11 +221,12 @@ public sealed class CatalogueProjector
 
                 if (child.EntryKind == EntryKind.DirectoryPlaceholder)
                 {
-                    var (childEntries, childVersions, childMissing) = await ProjectTreeAsync(
-                        target, reader, folders, times, child.ObjectId, path, continuations, cancellationToken).ConfigureAwait(false);
+                    var (childEntries, childVersions, childMissing, childHeld) = await ProjectTreeAsync(
+                        target, reader, folders, times, child.ObjectId, path, continuations, whole, cancellationToken).ConfigureAwait(false);
                     entries += childEntries;
                     versions += childVersions;
                     missing += childMissing;
+                    held += childHeld;
                     continue;
                 }
 
@@ -231,7 +255,12 @@ public sealed class CatalogueProjector
             next = tree.Continuation;
         }
 
-        return (entries, versions, missing);
+        if (missing == 0)
+        {
+            whole.Add(treeId);
+        }
+
+        return (entries, versions, missing, held);
     }
 
     /// <summary>
