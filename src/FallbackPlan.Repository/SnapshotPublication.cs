@@ -1735,14 +1735,13 @@ public sealed partial class PublicationOrchestrator
                         throw;
                     }
 
-                    // Not retried, deliberately. A failed attempt has already
-                    // claimed segment object ids in the session — the
-                    // reservation ArchiveSession makes before the barrier
-                    // appends the record — and a second attempt would see them
-                    // as written and emit references to records that never
-                    // arrived, which is a dangling reference discovered at
-                    // restore. ReadAttempts is a budget for a file that
-                    // CHANGED, not for one that will not read.
+                    // Not retried. ReadAttempts is a budget for a file that
+                    // CHANGED between reads that each completed, not for a read
+                    // that raised, which is recorded as the fault it was.
+                    // What the attempt claimed and never appended the session
+                    // releases (ADR-0229 §5), so a later file with the same
+                    // content writes it rather than naming a record that
+                    // never arrived.
                     readFault = exception;
                     break;
                 }

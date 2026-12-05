@@ -5,7 +5,11 @@
 **Requirements:** NFR-PERF-002 (the pipeline parallelises its work while preserving deterministic order; this record extends that across files), NFR-PERF-001 (what files in flight hold is bounded by the concurrency setting), NFR-PERF-013 and NFR-OPS-004 (the setting stays the one bound on processor and memory, and its default stays modest)
 **Related:** [ADR-0029](0029-pipeline-and-service-concurrency.md) §1 (one appender per blob writer), §3 (one concurrency setting), Alternatives considered (per-file parallelism, rejected then) and Amendment 12 (a file of one segment is not staged), [ADR-0047](0047-backup-pool-and-priorities.md) Amendment 1 (a run parks at a file boundary), [ADR-0185](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md) Amendment 7 (a provider that failed is asked for nothing more), [ADR-0201](0201-a-snapshots-bookkeeping-waits-in-its-spool.md) (what the walk writes to its spool), [phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)
 
-**Built:** §4, each blob writer taking one append at a time across files, in `Repository/ArchiveSession` and `Repository/ManifestBuilder`, held by `Repository.Tests/EndToEnd/FilesAtOnceTests`. The walk still archives one file at a time. What remains, and in what order, is under [Building it](#building-it).
+**Built:**
+- §4, each blob writer taking one append at a time across files, in `Repository/ArchiveSession` and `Repository/ManifestBuilder`, held by `Repository.Tests/EndToEnd/FilesAtOnceTests`.
+- §5's first half, a claim its claimant never appends being released, in `Repository/WrittenSet` and `Repository/ArchiveSession`, held by `Repository.Tests/EndToEnd/UnwrittenClaimTests`.
+
+The walk still archives one file at a time. What remains, and in what order, is under [Building it](#building-it).
 
 ---
 
@@ -142,7 +146,7 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
    - the two writers' locks (built: many files archived at once through one session, and many manifests appended at once through one builder, each read back as its bytes from blobs that load);
    - per-file progress budgets;
    - each file's own archive result in place of the walk's last one;
-   - claims released by a claimant that fails, and a reuse that waits for its claimant.
+   - claims released by a claimant that fails (built: a file that fails partway releases every segment it claimed and never appended, so the next file with one writes it), and a reuse that waits for its claimant.
 
    The tests archive several files at once through one session and hold the records, manifests and tallies to what one at a time gives.
 2. **The walk starts small files up to the setting and records them in walk order.** A folder closes after its files, and a pause waits for those in flight. The tests hold a snapshot's trees, error manifest and catalogue rows byte for byte to a run of one at a time.
@@ -154,3 +158,4 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 |---|---|---|
 | 2026-12 | Accepted | The maintainer chose to archive files concurrently (2026-12-04). This record is the design within that choice: small files only, at most the concurrency setting of them, recorded in walk order, one appender per writer under a lock, a reuse waiting for its claimant, progress per file, buffers at the small-file bound, and a pause waiting for the files in flight. Specified only; [Building it](#building-it) orders the slices. |
 | 2026-12 | Accepted (partly built) | §4 is built. Each blob writer takes one append at a time, whichever file asks, under a lock held across a blob's open, a record's append and a blob's seal. Before it, many files archived at once through one session failed on every run: the record cipher refused concurrent use, and one append's seal disposed what another was using. Held by `Repository.Tests/EndToEnd/FilesAtOnceTests`. The walk still archives one file at a time. |
+| 2026-12 | Accepted (partly built) | §5's first half is built. A claim its claimant never appends is released: when its preparation fails after the claim, when the barrier drains it after the file has failed, or when its append fails. This was wrong before any concurrency. A staged file that failed partway kept every later segment it had claimed. The walk survives a file's I/O failure, and a later file in the same session holding one of those segments named a record no blob held. Held by `Repository.Tests/EndToEnd/UnwrittenClaimTests`. A reuse waiting for its claimant is not built yet. |

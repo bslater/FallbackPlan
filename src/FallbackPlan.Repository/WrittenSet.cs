@@ -61,6 +61,14 @@ internal sealed class WrittenSet : IDisposable
     /// <summary>A claimed record has been appended to the open blob.</summary>
     public void MarkAppended(ObjectId objectId) => _inMemory[objectId] = Appended;
 
+    /// <summary>
+    /// A claim its claimant will never append is let go, so that the next
+    /// segment with this content writes it (ADR-0229 §5). A record already
+    /// appended stays: only a claim still waiting for its append is released.
+    /// </summary>
+    public void Release(ObjectId objectId) =>
+        _inMemory.TryRemove(new KeyValuePair<ObjectId, byte>(objectId, Claimed));
+
     /// <summary>A record a resumed blob arrived holding, which this session did not write.</summary>
     public void AddResumed(ObjectId objectId) => _inMemory.TryAdd(objectId, Appended);
 

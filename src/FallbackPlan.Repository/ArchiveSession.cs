@@ -550,6 +550,7 @@ public sealed class ArchiveSession : IAsyncDisposable
             await Task.Yield();
         }
 
+        ObjectId? claimed = null;
         try
         {
             var contentId = ContentHasher.Hash(plaintext.AsSpan(0, segment.Length));
@@ -587,6 +588,7 @@ public sealed class ArchiveSession : IAsyncDisposable
                 return Reused(segment, plaintext, contentId, objectId);
             }
 
+            claimed = objectId;
             var codec = RentCodec();
             byte[]? compressed = null;
             var payloadLength = segment.Length;
@@ -633,7 +635,12 @@ public sealed class ArchiveSession : IAsyncDisposable
         {
             // The buffer belongs to this method once it is handed over, so a
             // failure here returns it rather than leaving it to a barrier that
-            // will never see this item.
+            // will never see this item; and so does the claim.
+            if (claimed is { } unwritten)
+            {
+                _written.Release(unwritten);
+            }
+
             ReturnBuffer(plaintext);
             throw;
         }
@@ -700,6 +707,12 @@ public sealed class ArchiveSession : IAsyncDisposable
                 {
                     await HashAndAppendAsync(segment, wholeFile, references, contentIds, cancellationToken)
                         .ConfigureAwait(false);
+                }
+                else if (segment.NeedsRecord)
+                {
+                    // Claimed by its preparation, and never to be appended:
+                    // the file has failed (ADR-0229 §5).
+                    _written.Release(segment.ObjectId);
                 }
             }
             catch (Exception exception)
@@ -1315,6 +1328,11 @@ public sealed class ArchiveSession : IAsyncDisposable
                 .ConfigureAwait(false);
             return objectId;
         }
+        catch
+        {
+            _written.Release(objectId);
+            throw;
+        }
         finally
         {
             ReturnCodec(codec);
@@ -1344,7 +1362,16 @@ public sealed class ArchiveSession : IAsyncDisposable
         long countedLength,
         CancellationToken cancellationToken)
     {
-        await _appending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _appending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            _written.Release(objectId);
+            throw;
+        }
+
         try
         {
             if (_writer is not null && !_writer.CanAppend(payload.Length))
@@ -1371,6 +1398,13 @@ public sealed class ArchiveSession : IAsyncDisposable
             {
                 await SealAndQueueAsync(cancellationToken).ConfigureAwait(false);
             }
+        }
+        catch
+        {
+            // Released only while still a claim: a record appended before a
+            // seal failed stays written.
+            _written.Release(objectId);
+            throw;
         }
         finally
         {
