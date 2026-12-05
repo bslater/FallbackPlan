@@ -21,7 +21,10 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// folders, every folder is walked. A reused folder's trees are part of the
 /// new snapshot, so damage to them reaches it, and its rows stay in the
 /// catalogue though the prior snapshot is forgotten during the run. What the
-/// run is not told waits for the next walk.
+/// run is not told waits for the next walk. A folder whose tree was written
+/// as a chain is reused too, and its continuations stay in the catalogue
+/// under its head though the prior snapshot is forgotten during the run
+/// (ADR-0186 Amendment 1).
 /// </summary>
 [TestClass]
 public sealed class FolderReuseTests : ArchiveTestHarness
@@ -296,7 +299,7 @@ public sealed class FolderReuseTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task ReadSubtree_ReadsEveryFolderBelowWhole_AndNoneWhereOneWouldSplit()
+    public async Task ReadSubtree_ReadsEveryFolderBelowWhole()
     {
         var source = Tree();
         var store = CreateStore();
@@ -308,7 +311,7 @@ public sealed class FolderReuseTests : ArchiveTestHarness
         var docs = catalogue.LookupDirectory(First, "docs")!.TreeId;
         var sub = catalogue.LookupDirectory(First, "docs/sub")!.TreeId;
 
-        var subtree = catalogue.ReadSubtree(First, "docs", TreeChainWriter.DefaultShardBudget);
+        var subtree = catalogue.ReadSubtree(First, "docs");
         Assert.IsNotNull(subtree);
         Assert.AreEqual(docs, subtree.TreeId);
         CollectionAssert.AreEquivalent(new[] { docs, sub }, subtree.Folders.Select(folder => folder.TreeId).ToArray());
@@ -318,17 +321,72 @@ public sealed class FolderReuseTests : ArchiveTestHarness
         CollectionAssert.AreEquivalent(
             new[] { "deep.txt" },
             subtree.Folders.Single(folder => folder.TreeId == sub).Entries.Select(entry => entry.Name).ToArray());
-        Assert.IsNull(catalogue.ReadSubtree(First, "nowhere", TreeChainWriter.DefaultShardBudget));
-        Assert.IsNull(catalogue.ReadSubtree(Second, "docs", TreeChainWriter.DefaultShardBudget), "a snapshot the catalogue does not hold");
+        Assert.IsEmpty(subtree.Continuations, "no folder here was written as a chain");
+        Assert.IsNull(catalogue.ReadSubtree(First, "nowhere"));
+        Assert.IsNull(catalogue.ReadSubtree(Second, "docs"), "a snapshot the catalogue does not hold");
+    }
 
-        // A folder's tree splits once its names' estimate passes the budget:
-        // docs holds a.txt and sub, 5 + 48 and 3 + 48 bytes, over 100.
-        Assert.IsNull(catalogue.ReadSubtree(First, "docs", shardBudget: 100));
-        Assert.IsNotNull(catalogue.ReadSubtree(First, "docs/sub", shardBudget: 100), "deep.txt alone, 8 + 48 bytes, is not");
+    [TestMethod]
+    public async Task ReadSubtree_ReadsAFolderWrittenAsAChainWhole_WithItsContinuations()
+    {
+        // Every folder of more than one entry is written as a chain of one
+        // entry a shard (ADR-0204): docs, and the root, but not docs/sub.
+        PublicationOrchestrator.TreeShardBudget = 100;
+        var source = Tree();
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue();
+        await CreateOrchestrator(store, keys, credential, catalogue).PublishAsync(Job(source, First), CancellationToken.None);
 
-        // The budget is each folder's own: docs, 104 bytes, and docs/sub, 56,
-        // are each under 110, though the two together are not.
-        Assert.IsNotNull(catalogue.ReadSubtree(First, "docs", shardBudget: 110));
+        var docs = catalogue.LookupDirectory(First, "docs")!.TreeId;
+        var recorded = Continuations(docs);
+        Assert.IsNotEmpty(recorded, "docs was written as a chain");
+
+        var subtree = catalogue.ReadSubtree(First, "docs");
+        Assert.IsNotNull(subtree, "a folder written as a chain is read whole, as any other");
+        CollectionAssert.AreEquivalent(
+            new[] { "a.txt", "sub" },
+            subtree.Folders.Single(folder => folder.TreeId == docs).Entries.Select(entry => entry.Name).ToArray());
+        CollectionAssert.AreEquivalent(
+            recorded.Select(continuation => (docs, continuation)).ToArray(),
+            subtree.Continuations.ToArray());
+    }
+
+    [TestMethod]
+    public async Task AFolderWrittenAsAChain_IsReused_AndItsContinuationsStayThoughThePriorSnapshotIsForgottenMidRun()
+    {
+        PublicationOrchestrator.TreeShardBudget = 100;
+        var source = Tree();
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue();
+
+        await CreateOrchestrator(store, keys, credential, catalogue).PublishAsync(Job(source, First), CancellationToken.None);
+        var docs = catalogue.LookupDirectory(First, "docs")!.TreeId;
+        var recorded = Continuations(docs);
+        Assert.IsNotEmpty(recorded, "docs was written as a chain");
+        source.ListedFolders.Clear();
+
+        // Forgotten once the run has decided what to reuse and before its own
+        // row lands, which lets go of every continuation only that snapshot
+        // reached (ADR-0204 §3).
+        var beach = source.AddFile("photos/beach.jpg", Deterministic(3_000, 9));
+        beach.OnOpened = _ =>
+        {
+            using var other = OpenCatalogue();
+            other.ForgetSnapshot(First);
+        };
+        var second = await CreateOrchestrator(store, keys, credential, catalogue).PublishAsync(
+            Next(source, changed: ["photos"]), CancellationToken.None);
+
+        Assert.DoesNotContain("docs", source.ListedFolders, "a folder written as a chain is taken as the prior snapshot held it");
+        Assert.AreEqual(1, second.FoldersReused);
+        Assert.AreEqual(docs, catalogue.LookupDirectory(Second, "docs")!.TreeId);
+        Assert.IsNotNull(catalogue.LookupPath(Second, "docs/a.txt"));
+        Assert.IsNotNull(catalogue.LookupPath(Second, "docs/sub/deep.txt"));
+        CollectionAssert.AreEquivalent(recorded, Continuations(docs), "its continuations are recorded again, under its head");
     }
 
     private async Task<ObjectId> TwoRunsAsync(string name, IReadOnlyCollection<string>? changed)
@@ -362,6 +420,29 @@ public sealed class FolderReuseTests : ArchiveTestHarness
             ParentSnapshots = [First],
             ChangedFolders = changed,
         };
+
+    /// <summary>The continuations the catalogue keeps under a head tree, read beside the connection under test.</summary>
+    private List<ObjectId> Continuations(ObjectId head)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(SpoolDirectory, "catalogue.db"),
+                Pooling = false,
+            }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT continuation_id FROM tree_continuations WHERE head_id = $head;";
+        command.Parameters.AddWithValue("$head", head.ToArray());
+        using var reader = command.ExecuteReader();
+        var found = new List<ObjectId>();
+        while (reader.Read())
+        {
+            found.Add(ObjectId.FromBytes((byte[])reader.GetValue(0)));
+        }
+
+        return found;
+    }
 
     private CatalogueDb OpenCatalogue() =>
         CatalogueDb.Open(Path.Combine(SpoolDirectory, "catalogue.db"), Repo);
