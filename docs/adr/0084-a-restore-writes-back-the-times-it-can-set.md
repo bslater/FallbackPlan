@@ -6,7 +6,7 @@
 **Related:** [ADR-0083](0083-a-restore-says-whether-it-fits-and-what-it-will-not-write-back.md) (the rule this extends, and what a restore says it does not write back), [architecture 06 §3](../architecture/06-filesystem-capture.md#3-metadata-matrix) (preserve, degrade and report, or refuse), [architecture 08 §3](../architecture/08-restore-and-recovery.md#3-restore-verification) (metadata after content), [ADR-0079](0079-sparse-restore.md) (why a restored file's helpers live in Domain)
 
 **Built:**
-- The times: `Domain/FileTimes` sets a creation time where the platform has a call that sets one and converts a captured time without throwing. `Restore/RestoreExecutor` writes each attribute on its own and records what landed. `Restore/RestoreMetadata` holds the rule the plan predicts by. `Restore/RestorePlan` gives the target profile its creation-time capability.
+- The times: `Domain/FileTimes` sets a creation time where the platform has a call that sets one and converts a captured time without throwing, and since Amendment 1 sets both other times in one call on Linux and macOS. `Restore/RestoreExecutor` writes each attribute on its own and records what landed. `Restore/RestoreMetadata` holds the rule the plan predicts by. `Restore/RestorePlan` gives the target profile its creation-time capability.
 - The tests:
   - `Domain.Tests/FileTimesTests` — which platforms set a creation time, that setting one leaves the modification time alone, and an impossible time
   - `Repository.Tests/RestoreMetadataHonestyTests` — access and creation times read back as captured, a creation time the platform cannot set is listed whatever the profile claims, an impossible time is not applied and the run completes, and the plan declares only what the target cannot set
@@ -38,6 +38,8 @@ A file gets back, each where captured:
 4. its creation time, where the target can set one.
 
 The order is fixed by what each write disturbs. Permissions change no time, so they go first. The creation time goes last. On macOS, a modification time set earlier than the creation time makes the volume move the creation time back to it, and .NET then restores the one before. Written last, the captured creation time is the last word whichever of those holds. Every write still follows the content (architecture 08 §3).
+
+> **2026-12 ([Amendment 1](#amendment-1-2026-12-both-times-in-one-call-on-linux-and-macos)).** On Linux and macOS the modification and access times now go in one call, which does not put back a creation time the volume moved. Written last, the captured creation time is still the last word.
 
 > **2026-10 ([ADR-0085](0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md)).** Ownership now goes first, ahead of the permissions, because changing a file's owner or group clears its set-id bits. The permissions that follow keep a set-id bit only where its owner or group landed.
 
@@ -108,6 +110,17 @@ The plan cannot know what a write will do before it is made. It predicts by the 
 - **Keep reporting by the rule.** Rejected. The rule cannot see a volume's refusal or an impossible time, and a receipt that said "applied" for a write that failed would be the silent drop architecture 06 §3 rules out.
 - **Fail the item when a write fails.** Rejected for the reason [ADR-0083](0083-a-restore-says-whether-it-fits-and-what-it-will-not-write-back.md) rejected marking such an item degraded: the content landed and verified. An outcome that changed for metadata would stop distinguishing a file that is wrong from a file whose times are.
 
+## Amendment 1 (2026-12): both times in one call on Linux and macOS
+
+A file's and a folder's modification and access times now go in one call on Linux and macOS, in a 64-bit process: `utimensat`, given both, with the platform's marker for a time that was not captured, and told not to follow a final link. `Domain/FileTimes` makes it. A link's own times already went through the same call ([ADR-0101](0101-a-restore-gives-a-symlink-its-own-metadata-back.md)), which now lives there and serves all three.
+
+- **Why.** .NET's setters write one time each, and on Linux and macOS each first reads what the entry holds, with an `lstat`, so that it can pass back the time it leaves alone. Two times cost four calls and now cost one. Under `strace`, `restore-rate`'s 8 000 files of 8 000 bytes at format 10, with their 125 folders: `utimensat` fell from 2.03 calls a file to 1.02 and `lstat` from 10.22 to 8.19. With [ADR-0085 Amendment 2](0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md#amendment-2-2026-12-owner-and-group-in-one-call-where-the-account-may-give-both), all calls fell from 39.59 a file to 35.53. On memory-backed storage the whole restore's time does not tell the difference apart: three alternated runs of 80 000 files took 6.59, 6.93 and 7.25 s before and 6.78, 6.74 and 7.21 s after. A call that looks a path up costs more on a slower disk or a share.
+- **What lands is unchanged.** Each time is applied where it was captured, as §1 has it, and the receipt records both from the one call's answer. Before, each setter's refusal stood alone. They are written onto the same entry by the same account, and what refuses one, a missing entry, a read-only volume or an entry the account may not change, refuses the other, so the receipt says what it said.
+- **Never through a final link.** .NET's setters follow one. A restore gives times to a file it landed or a folder it made, never a link, so nothing changes unless a link took the entry's place after it landed. Then the link takes the times, and what it points at keeps its own.
+- **macOS's creation time.** §1 has .NET putting back a creation time the volume moved to an earlier modification time. The one call does not. Where a creation time was captured and the volume keeps one, it is written last and is the last word, as before. Where none was captured, the file's creation time is now its modification time rather than the moment the restore made it. Neither is a captured time, and neither is reported.
+- **Elsewhere, as before.** Windows sets a file's and a folder's times through .NET, one at a time. So does a 32-bit process on Linux or macOS, since the layout of the time that call takes is relied on only at 64 bits.
+- **The tests.** `Domain.Tests/FileTimesTests` holds the call: both times onto a file and onto a folder, one time alone leaving the other, a link that took a file's place taking the times itself while what it points at keeps its own, nothing there answered as not set, and nothing written on Windows. `Domain.Tests/SymlinkMetadataTests` holds a link's own times through it, and `Repository.Tests/RestoreMetadataHonestyTests` the times a restore writes back.
+
 ## Status history
 
 | Date | Status | Note |
@@ -122,3 +135,4 @@ The plan cannot know what a write will do before it is made. It predicts by the 
 | 2026-10 | Accepted | [ADR-0175](0175-a-restore-writes-back-the-windows-attribute-bits-it-may.md): a file's and a folder's Windows attribute bits are written back on Windows. |
 | 2026-10 | Accepted | [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md): a file's and a folder's Windows security descriptor is written back on Windows where the machine knows every account it names. |
 | 2026-10 | Accepted | [ADR-0181 Amendment 2](0181-a-restore-on-windows-makes-a-symlink-where-the-account-may.md#amendment-2-2026-10--a-links-own-times-on-windows): a link made on Windows gets its own modification, access and creation times back, through a handle opened on the link itself. |
+| 2026-12 | Accepted | Amendment 1: a file's and a folder's modification and access times go in one call on Linux and macOS in a 64-bit process, never through a final link, through `Domain/FileTimes`, which a link's own times already took; .NET's setters, which read the entry before each write, remain on Windows. What lands and what the receipt records are unchanged. Held by `Domain.Tests/FileTimesTests`. |

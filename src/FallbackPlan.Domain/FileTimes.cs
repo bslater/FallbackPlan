@@ -10,8 +10,12 @@ namespace FallbackPlan.Domain;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Modification and access times need nothing here: .NET sets both on every
-/// platform. A creation time does. Windows sets one through .NET too. macOS
+/// .NET sets modification and access times on every platform, one at a time,
+/// and on Linux and macOS each setter first reads what the entry holds so it
+/// can pass back the time it leaves alone. There both go in one
+/// <c>utimensat</c> instead, told to leave a time not given as it is and not
+/// to follow a final link (ADR-0084 Amendment 1). A creation time needs a
+/// call of its own. Windows sets one through .NET. macOS
 /// sets one through <c>setattrlist</c>, called here because .NET's setter
 /// writes the modification time instead whenever a volume keeps no creation
 /// times. Linux has no call that sets a creation time, and .NET's setter there
@@ -32,6 +36,15 @@ public static partial class FileTimes
 
     /// <summary>Whether this platform has a call that sets a file's creation time: Windows and macOS do, Linux does not.</summary>
     public static bool CanSetCreationTime { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+
+    /// <summary>
+    /// Whether this platform has one call that sets an entry's modification
+    /// and access times together, onto the entry itself: Linux and macOS do
+    /// in a 64-bit process, the only layout of the time the call takes that
+    /// is relied on here.
+    /// </summary>
+    public static bool CanSetBothTimesAtOnce { get; } =
+        (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && Environment.Is64BitProcess;
 
     /// <summary>
     /// A captured time, in milliseconds since the Unix epoch, as a UTC instant;
@@ -81,6 +94,85 @@ public static partial class FileTimes
         }
 
         return OperatingSystem.IsMacOS() && DarwinCreationTime.Set(path, utc);
+    }
+
+    /// <summary>
+    /// Sets the modification and access times of the file, folder or link at
+    /// <paramref name="path"/> in one call, onto the entry itself and never
+    /// through a final link.
+    /// </summary>
+    /// <param name="path">The entry.</param>
+    /// <param name="modifiedUtc">Its modification time, or null to leave it.</param>
+    /// <param name="accessedUtc">Its access time, or null to leave it.</param>
+    /// <returns>
+    /// Whether it now carries them: false where the platform has no such call
+    /// (<see cref="CanSetBothTimesAtOnce"/>), and wherever it refuses.
+    /// </returns>
+    public static bool TrySetTimes(string path, DateTime? modifiedUtc, DateTime? accessedUtc)
+    {
+        ThrowHelper.ThrowIfNullOrWhiteSpace(path);
+
+        if (!CanSetBothTimesAtOnce)
+        {
+            return false;
+        }
+
+        // The access time comes first, as the call takes them.
+        Span<UnixTime> times = [UnixTime.Of(accessedUtc), UnixTime.Of(modifiedUtc)];
+        return OperatingSystem.IsMacOS()
+            ? DarwinTimes.Set(DarwinTimes.CurrentDirectory, path, ref times[0], DarwinTimes.NoFollow) == 0
+            : LinuxTimes.Set(LinuxTimes.CurrentDirectory, path, ref times[0], LinuxTimes.NoFollow) == 0;
+    }
+
+    /// <summary>
+    /// One time as <c>utimensat</c> takes it: seconds and nanoseconds since
+    /// the Unix epoch, or the platform's marker for a time to leave as it is.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct UnixTime
+    {
+        public long Seconds;
+        public long Nanoseconds;
+
+        public static UnixTime Of(DateTime? utc)
+        {
+            if (utc is not { } instant)
+            {
+                return new UnixTime { Nanoseconds = OperatingSystem.IsMacOS() ? DarwinTimes.Omit : LinuxTimes.Omit };
+            }
+
+            var ticks = instant.Ticks - DateTime.UnixEpoch.Ticks;
+            return new UnixTime
+            {
+                Seconds = Math.DivRem(ticks, TimeSpan.TicksPerSecond, out var remainder) - (remainder < 0 ? 1 : 0),
+                Nanoseconds = (remainder < 0 ? remainder + TimeSpan.TicksPerSecond : remainder) * 100,
+            };
+        }
+    }
+
+    private static partial class LinuxTimes
+    {
+        public const int CurrentDirectory = -100;
+
+        public const int NoFollow = 0x100;
+
+        public const long Omit = (1L << 30) - 2;
+
+        [LibraryImport("libc", EntryPoint = "utimensat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+        public static partial int Set(int directory, string path, ref UnixTime times, int flags);
+    }
+
+    [SupportedOSPlatform("macos")]
+    private static partial class DarwinTimes
+    {
+        public const int CurrentDirectory = -2;
+
+        public const int NoFollow = 0x0020;
+
+        public const long Omit = -2;
+
+        [LibraryImport("libSystem", EntryPoint = "utimensat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+        public static partial int Set(int directory, string path, ref UnixTime times, int flags);
     }
 
     [SupportedOSPlatform("macos")]

@@ -59,16 +59,18 @@ public sealed class MetadataWriter(MetadataTarget target)
     /// giving a file to another owner or group clears its set-user-id and
     /// set-group-id bits and strips its file capabilities, so the permissions
     /// and the extended attributes have to follow it, and the permissions
-    /// keep a set-id bit only where its owner or group landed. Extended
+    /// keep a set-id bit only where its owner or group landed. Owner and
+    /// group go in one call where the account may give both, and apart
+    /// wherever it may not or that call is refused. Extended
     /// attributes go on before the permissions, because a captured mode that
     /// takes away the owner's write permission would refuse the owner's own
     /// attributes, and an ACL sets the mode's group bits that the
     /// permissions then set as captured. Permissions change no time.
-    /// Modification and access times follow. The creation time goes last. On
-    /// macOS a modification time set earlier than the creation time makes
-    /// the volume move the creation time back to it, and .NET then restores
-    /// the one before; written last, the captured creation time is the last
-    /// word whichever of those holds. On Windows the security descriptor
+    /// Modification and access times follow, both in one call on Linux and
+    /// macOS. The creation time goes last. On macOS a modification time set
+    /// earlier than the creation time makes the volume move the creation
+    /// time back to it; written last, the captured creation time is the last
+    /// word. On Windows the security descriptor
     /// follows, because its DACL may take from this account the access the
     /// writes before it need, and the attribute bits go on last, because a
     /// read-only file refuses those writes and writing a descriptor sets the
@@ -116,18 +118,30 @@ public sealed class MetadataWriter(MetadataTarget target)
 
         if (target.SupportsPosixMetadata && !OperatingSystem.IsWindows() && target.Account is { } account)
         {
-            if (metadata.OwnerName is { } owner
-                && Resolved(_owners, owner, account.ResolveUser) is { } userId
-                && FileOwnership.TrySetOwner(destination, userId))
-            {
-                applied |= CapturedMetadata.Owner;
-            }
+            var userId = metadata.OwnerName is { } owner ? Resolved(_owners, owner, account.ResolveUser) : null;
+            var groupId = metadata.GroupName is { } group ? Resolved(_groups, group, account.ResolveGroup) : null;
 
-            if (metadata.GroupName is { } group
-                && Resolved(_groups, group, account.ResolveGroup) is { } groupId
-                && FileOwnership.TrySetGroup(destination, groupId))
+            // One call where the account's rule lets it give both, which a
+            // refusal of either refuses whole. Apart otherwise, and wherever
+            // that call is refused, so a refused owner does not take with it
+            // a group the account may give.
+            if (userId is { } user && groupId is { } given
+                && account.MayGiveTo(user) && account.MayGiveToGroup(given)
+                && FileOwnership.TrySetOwnerAndGroup(destination, user, given))
             {
-                applied |= CapturedMetadata.Group;
+                applied |= CapturedMetadata.Owner | CapturedMetadata.Group;
+            }
+            else
+            {
+                if (userId is { } apart && FileOwnership.TrySetOwner(destination, apart))
+                {
+                    applied |= CapturedMetadata.Owner;
+                }
+
+                if (groupId is { } apartGroup && FileOwnership.TrySetGroup(destination, apartGroup))
+                {
+                    applied |= CapturedMetadata.Group;
+                }
             }
         }
 
@@ -204,11 +218,18 @@ public sealed class MetadataWriter(MetadataTarget target)
             compressionDetail = $"compression not applied ({refused})";
         }
 
-        if (link)
+        // Both times in one call, onto the entry itself: a link's wherever
+        // the platform has a call for it, and a file's or a folder's where
+        // Linux and macOS have one. Windows sets a file's and a folder's
+        // through .NET, one at a time.
+        var modifiedAt = FileTimes.FromUnixMilliseconds(metadata.ModifiedAt);
+        var accessedAt = FileTimes.FromUnixMilliseconds(metadata.AccessedAt);
+        if (link || FileTimes.CanSetBothTimesAtOnce)
         {
-            var modifiedAt = FileTimes.FromUnixMilliseconds(metadata.ModifiedAt);
-            var accessedAt = FileTimes.FromUnixMilliseconds(metadata.AccessedAt);
-            if ((modifiedAt ?? accessedAt) is not null && SymlinkMetadata.TrySetTimes(destination, modifiedAt, accessedAt))
+            if ((modifiedAt ?? accessedAt) is not null
+                && (link
+                    ? SymlinkMetadata.TrySetTimes(destination, modifiedAt, accessedAt)
+                    : FileTimes.TrySetTimes(destination, modifiedAt, accessedAt)))
             {
                 applied |= (modifiedAt is null ? CapturedMetadata.None : CapturedMetadata.ModifiedAt)
                     | (accessedAt is null ? CapturedMetadata.None : CapturedMetadata.AccessedAt);
@@ -216,14 +237,12 @@ public sealed class MetadataWriter(MetadataTarget target)
         }
         else
         {
-            if (FileTimes.FromUnixMilliseconds(metadata.ModifiedAt) is { } modified
-                && Wrote(() => landed.LastWriteTimeUtc = modified))
+            if (modifiedAt is { } modified && Wrote(() => landed.LastWriteTimeUtc = modified))
             {
                 applied |= CapturedMetadata.ModifiedAt;
             }
 
-            if (FileTimes.FromUnixMilliseconds(metadata.AccessedAt) is { } accessed
-                && Wrote(() => landed.LastAccessTimeUtc = accessed))
+            if (accessedAt is { } accessed && Wrote(() => landed.LastAccessTimeUtc = accessed))
             {
                 applied |= CapturedMetadata.AccessedAt;
             }

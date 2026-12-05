@@ -6,9 +6,10 @@
 **Related:** [ADR-0084](0084-a-restore-writes-back-the-times-it-can-set.md) (the times, and the rule this extends), [ADR-0083](0083-a-restore-says-whether-it-fits-and-what-it-will-not-write-back.md) (what a restore says it does not write back), [architecture 06 §3](../architecture/06-filesystem-capture.md#3-metadata-matrix) (owner and group: preserve where the principal resolves), [architecture 08 §3](../architecture/08-restore-and-recovery.md#3-restore-verification) (metadata after content), [ADR-0079](0079-sparse-restore.md) (why a restored file's helpers live in Domain)
 
 **Built:**
-- The ownership: `Domain/FileOwnership` resolves a captured name on the target, gives a file to what it names, and knows the account this process runs as. `Domain/RestoreAccount` is that account on the target profile. `Restore/RestoreMetadata` decides each file's ownership, and keeps a set-id bit only with the owner or group it runs as. `Restore/RestoreExecutor` writes ownership first. `Restore/RestoreBlobSet` gives the plan each file's captured names and mode.
+- The ownership: `Domain/FileOwnership` resolves a captured name on the target, gives a file to what it names, and knows the account this process runs as. `Domain/RestoreAccount` is that account on the target profile. `Restore/RestoreMetadata` decides each file's ownership, and keeps a set-id bit only with the owner or group it runs as. `Restore/RestoreExecutor` writes ownership first, through `Domain/MetadataWriter`, which since Amendment 2 gives owner and group in one call where the account may give both. `Restore/RestoreBlobSet` gives the plan each file's captured names and mode.
 - The tests:
-  - `Domain.Tests/FileOwnershipTests` — names resolve to the ids the system gives them, or to nothing; owner and group land apart; another account is refused without privilege and given with it; the process's account matches an independent read
+  - `Domain.Tests/FileOwnershipTests` — names resolve to the ids the system gives them, or to nothing; owner and group land apart, and together in one call that a refusal of either leaves as it found them (Amendment 2); another account is refused without privilege and given with it; the process's account matches an independent read
+  - `Domain.Tests/OwnershipWriteTests` — the writer gives owner and group together where the account may give both, and a group it may give lands beside a refused owner whether or not its rule expected the owner to (Amendment 2)
   - `Repository.Tests/RestoreMetadataHonestyTests` — an owner and group the account may give are written back and not listed, one it may not give is listed while the file stays its own, a privileged restore gives a file away, a set-id bit survives the ownership write and is dropped where its owner or group did not land, and the plan says all of it per file
   - `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestoreHonestyCommandTests` — the account's own files come back as its own through the service and the CLI, and the plan declares no ownership for them
   - `TestSupport/FileOwner`, `TestSupport/PosixAccount` — an owner read and an account read kept apart from the product's interop; `TestSupport/PlatformFacts` gains the privileged counterpart of the unprivileged condition
@@ -42,6 +43,8 @@ Ownership by name means a name that belongs to a different person on the restori
 ### 3. Owner and group are written apart, and first
 
 Each is written with its own `lchown`, which never follows a link, so a refusal of the owner leaves the group the account could give. Ownership goes before the permissions, which go before the times ([ADR-0084](0084-a-restore-writes-back-the-times-it-can-set.md) §1), because changing it clears the set-id bits. The executor attempts each wherever its name resolves, whatever the plan predicted, and the platform decides. A refusal is that attribute not applied, never the item failed.
+
+> **2026-12 ([Amendment 2](#amendment-2-2026-12-owner-and-group-in-one-call-where-the-account-may-give-both)).** Where the account may give both, by §2's rule, owner and group now go in one `lchown`. Wherever it may not give one of them, or that call is refused, they go apart as this section has it.
 
 > **2026-10 ([ADR-0087](0087-a-restore-writes-back-the-extended-attributes-it-may.md)).** Extended attributes now go between ownership and the permissions. Changing the owner strips a file capability as it clears a set-id bit, so they follow it.
 
@@ -97,6 +100,8 @@ A set-id bit the run will drop is declared on a line of its own. The receipt sum
 
 - **Predict by privilege alone.** Rejected. A person restoring their own files without privilege would be told their ownership will not be applied, when it will.
 - **One `lchown` for owner and group together.** Rejected. A refused owner would take with it a group the account could have given.
+
+  > **2026-12 ([Amendment 2](#amendment-2-2026-12-owner-and-group-in-one-call-where-the-account-may-give-both)).** Taken where the account may give both, with §3's two calls behind it wherever it is refused, so a refused owner still takes nothing with it.
 - **Keep the set-id bit and report it.** Rejected. Reporting does not stop the file running as the restorer.
 - **Refuse a set-id file whose ownership will not land.** Rejected. Its content is right, and dropping the bit leaves a file that is less than the original, not wrong. The plan says so before the run.
 
@@ -114,6 +119,16 @@ This record left one question open, and it is now decided. A restore into the qu
 
 Two alternatives were weighed and not taken. Stripping set-id bits from a quarantine restore would make it give back something other than what was captured. Creating the quarantine folder private to its owner would change who may reach a folder the person chose, which the person can decide for themselves.
 
+## Amendment 2 (2026-12): owner and group in one call where the account may give both
+
+Where §2's rule lets the restoring account give both a file's owner and its group, they now go in one `lchown`. Wherever it may not give one of them, or that one call is refused, they go apart as §3 has it.
+
+- **Why.** Two calls became one for every file whose owner and group the account may give: every file a restore as root gives back, and every file of the account's own that an unprivileged restore gives back. Under `strace`, `restore-rate`'s 8 000 files at format 10, restored as root: `lchown` fell from 2.03 calls a file to 1.02. With [ADR-0084 Amendment 1](0084-a-restore-writes-back-the-times-it-can-set.md#amendment-1-2026-12-both-times-in-one-call-on-linux-and-macos), all calls fell from 39.59 a file to 35.53, below what a whole restore's time tells apart on memory-backed storage.
+- **The rejected alternative, answered.** One `lchown` was rejected because a refusal of either half refuses the whole call. This call is made only where the rule expects both halves to land, and a refusal of it is followed by §3's two calls, so what lands is what §3 lands. The rule chooses only between one call and two. Each name that resolves is still attempted, whatever the plan predicted, and the platform still decides.
+- **Where the rule and the system disagree.** A volume that refuses what the rule allows, such as a share that maps root to an account with no privilege, costs a file three calls instead of two, and lands what §3 would have.
+- **A link and a folder** take the same writes by the same rule. `lchown` never follows a link, together or apart.
+- **The tests.** `Domain.Tests/FileOwnershipTests` holds the one call: owner and group landing together where the account may give both, with privilege where it gives a file away, and, without privilege, a refused owner leaving the group as it was too. `Domain.Tests/OwnershipWriteTests` holds the writer: both landing where the account may give both, and, without privilege, a group the account may give still landing beside a refused owner, both where the rule says the owner will not land and where it wrongly says it will, file after file. The unprivileged half is proved by CI's runners, as §3's was.
+
 ## Status history
 
 | Date | Status | Note |
@@ -127,3 +142,4 @@ Two alternatives were weighed and not taken. Stripping set-id bits from a quaran
 | 2026-10 | Accepted | [ADR-0174](0174-a-restore-writes-a-files-alternate-streams-back-where-the-target-keeps-them.md): a file's alternate streams are written back on Windows. |
 | 2026-10 | Accepted | [ADR-0175](0175-a-restore-writes-back-the-windows-attribute-bits-it-may.md): a file's and a folder's Windows attribute bits are written back on Windows. |
 | 2026-10 | Accepted | [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md): a file's and a folder's Windows security descriptor is written back on Windows where the machine knows every account it names. |
+| 2026-12 | Accepted | Amendment 2: owner and group go in one `lchown` where the restoring account may give both, and apart as §3 has it wherever it may not or that call is refused, so the alternative this record rejected is taken without its objection. Built in `Domain/MetadataWriter` and `Domain/FileOwnership`; held by `Domain.Tests/FileOwnershipTests` and `Domain.Tests/OwnershipWriteTests`. |
