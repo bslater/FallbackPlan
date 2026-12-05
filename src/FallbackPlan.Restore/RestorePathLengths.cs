@@ -13,7 +13,9 @@ namespace FallbackPlan.Restore;
 /// below it: the output in place; otherwise the run's own quarantine folder
 /// under the output, or the folder of the run it continues. A file is written
 /// first under a spool name beside it (ADR-0173), so it is held to the longer
-/// of the two.
+/// of the two. The folder is counted as the platform counts it
+/// (<see cref="CountsThroughLinks"/>); what the run makes below it holds no
+/// link of its own.
 /// </remarks>
 public static class RestorePathLengths
 {
@@ -24,6 +26,14 @@ public static class RestorePathLengths
     /// </summary>
     public static uint? OfThisPlatform { get; } =
         OperatingSystem.IsLinux() ? 4095u : OperatingSystem.IsMacOS() ? 1023u : null;
+
+    /// <summary>
+    /// Whether this platform counts a path against <see cref="OfThisPlatform"/>
+    /// with each link in it followed. macOS does: it joins a link's target to
+    /// the rest of the path within the one limit. Linux counts the path as it
+    /// is written, and follows a link without adding it to that count.
+    /// </summary>
+    public static bool CountsThroughLinks { get; } = OperatingSystem.IsMacOS();
 
     /// <summary>
     /// Each item whose whole path where it lands would be past
@@ -50,7 +60,8 @@ public static class RestorePathLengths
         {
             ArgumentNullException.ThrowIfNull(slice);
             // A root such as / already ends in the separator its items follow.
-            var landsIn = Path.TrimEndingDirectorySeparator(LandsIn(slice, mode));
+            var landsIn = LandsIn(slice, mode);
+            landsIn = Path.TrimEndingDirectorySeparator(CountsThroughLinks ? RestorePaths.ThroughLinks(landsIn) : landsIn);
             var landsInBytes = Encoding.UTF8.GetByteCount(landsIn) + (Path.EndsInDirectorySeparator(landsIn) ? 0 : 1);
             foreach (var item in slice.Plan.Items)
             {

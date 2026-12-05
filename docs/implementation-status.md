@@ -4824,7 +4824,10 @@ run writes under is the output's, the run's quarantine folder's and a
 file's spool's as well. `Restore/RestorePathLengths` states the longest
 path Linux and macOS open, 4 095 and 1 023 bytes, and the local profile
 takes it. A test writes a file at exactly that many bytes and is refused
-one a byte longer, on each. Once the plan knows where the run lands, each
+one a byte longer, on each. macOS counts a path with its links followed,
+which the first CI run found when its temporary folder, under the `/var`
+link, refused a path of 1 023 bytes as written; Linux counts one as
+written, and the plan counts as each does. Once the plan knows where the run lands, each
 item is held by its whole path there, a file by the longer of its own and
 its spool's, and the quarantine folder counted by the run id's fixed
 sixteen characters (`RestoreExecutionOptions.RunIdLength`, now made in

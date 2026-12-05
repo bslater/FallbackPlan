@@ -407,7 +407,13 @@ Linux opens a path of at most 4 095 bytes and macOS one of at most 1 023, each c
 
 ### Decision
 
-**1. The local profile states the platform's limit.** It states 4 095 bytes on Linux and 1 023 on macOS, counted in UTF-8 (`Restore/RestorePathLengths`). The figure is held to the platform itself: a test writes a file at a path of exactly that many bytes, and one a byte longer is refused as too long.
+**1. The local profile states the platform's limit.** It states 4 095 bytes on Linux and 1 023 on macOS, counted in UTF-8 (`Restore/RestorePathLengths`). The figure is held to the platform itself: a test writes a file at a path of exactly that many bytes, through no link, and one a byte longer is refused as too long.
+
+The two count a path through a link differently, and the plan counts as each does (`RestorePathLengths.CountsThroughLinks`):
+- **macOS** joins a link's target to the rest of the path within the one limit, so it counts the path with each link followed. Its temporary folder lies under `/var`, a link to `/private/var`, eight bytes longer. The first CI run of this amendment found a path of exactly 1 023 bytes as written refused there for that reason.
+- **Linux** counts the path as it is written, and follows a link without adding it to that count.
+
+A test holds each: a path fifty bytes short of the limit as written, through a link to a folder a hundred bytes longer, is refused on macOS and opens on Linux.
 
 Windows states none. It opens a path of up to 32 767 UTF-16 units through the long-path form .NET uses, past anything a restore there is likely to meet.
 
@@ -434,10 +440,12 @@ The service's plan and the command line's own plan both report it, through the c
 - **Judge the paths a run makes beside the output.** A file moved aside lands under the output's `.fbp-displaced` folder and the run's id, and a copy kept beside one already there takes a longer name. Neither is judged.
 - **Judge a path on Windows.**
 - **Judge a volume mounted on Linux or macOS that opens less.** The limit is the platform's, as a name's is.
+- **Settle the last byte through a link on macOS.** The plan counts a path there with its links followed against 1 023 bytes; whether the system gives one byte less once a link is followed is not held, and a path that close is judged as fitting.
 
 **Built:** `Restore/RestorePathLengths`, `Restore/RestorePlan` (the local profile's limit), `Restore/RestoreExecutor` (`RestoreExecutionOptions.NewRunId` and `RunIdLength`), `Agent/ServiceCommandHandler` and `Cli/OperationGateway`:
 - `Repository.Tests/RestorePathLengthTests`:
-  - on Linux and macOS, the limit stated is the longest path the platform opens: a file is written at exactly that many bytes, and one a byte longer is refused as too long;
+  - on Linux and macOS, the limit stated is the longest path the platform opens: a file is written at exactly that many bytes through no link, and one a byte longer is refused as too long;
+  - a path short of the limit as written but past it with a link followed is refused on macOS and opens on Linux, and an output reached through a link is counted so;
   - on Windows none is stated;
   - a file past the limit where it lands, in place, is a conflict naming its bytes and the limit;
   - a file is judged by its spool where that is the longer, and a folder or a link by its own path;

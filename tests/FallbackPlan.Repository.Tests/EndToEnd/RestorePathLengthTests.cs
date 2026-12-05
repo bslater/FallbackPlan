@@ -18,9 +18,12 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// </summary>
 /// <remarks>
 /// The limit stated for Linux and macOS is held to the platform itself: a file
-/// at a path of that many bytes opens there, and one a byte longer does not.
-/// Windows opens a path far longer than any other platform here, and a plan
-/// there is not judged by one.
+/// at a path of that many bytes, through no link, opens there, and one a byte
+/// longer does not. So is how each counts a path through a link: macOS with
+/// the link followed, so a path short of the limit as written but past it so
+/// counted is refused, and Linux as written, so the same path opens. Windows
+/// opens a path far longer than any other platform here, and a plan there is
+/// not judged by one.
 /// </remarks>
 [TestClass]
 public sealed class RestorePathLengthTests : IDisposable
@@ -28,8 +31,10 @@ public sealed class RestorePathLengthTests : IDisposable
     /// <summary>The spool a file is first written under: <c>.fbp-restore-</c>, sixteen hex digits and <c>.tmp</c>.</summary>
     private const int SpoolNameBytes = 33;
 
-    private readonly string _root =
-        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "fbp-path-length", Guid.NewGuid().ToString("n"))).FullName;
+    // Where it really is: macOS's temporary folder lies through a link, and
+    // the arithmetic below counts the path as written.
+    private readonly string _root = RestorePaths.ThroughLinks(
+        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "fbp-path-length", Guid.NewGuid().ToString("n"))).FullName);
 
     private string Output => Path.Combine(_root, "out");
 
@@ -39,6 +44,17 @@ public sealed class RestorePathLengthTests : IDisposable
     {
         try
         {
+            // A tree made through the link is let go through it: by its real
+            // name it may lie past the longest path the platform opens.
+            var link = Path.Combine(_root, "l");
+            if (Directory.Exists(link))
+            {
+                foreach (var made in Directory.EnumerateDirectories(link))
+                {
+                    Directory.Delete(made, recursive: true);
+                }
+            }
+
             Directory.Delete(_root, recursive: true);
         }
         catch (IOException)
@@ -56,12 +72,62 @@ public sealed class RestorePathLengthTests : IDisposable
         Assert.IsNotNull(limit);
         Assert.AreEqual(RestorePathLengths.OfThisPlatform, limit);
 
-        var longest = PathOfBytes((int)limit.Value);
+        var longest = PathOfBytes(_root, (int)limit.Value);
         File.WriteAllBytes(longest, [1]);
         Assert.AreEqual(1L, new FileInfo(longest).Length);
 
-        var past = PathOfBytes((int)limit.Value + 1);
+        var past = PathOfBytes(_root, (int)limit.Value + 1);
         Assert.ThrowsExactly<PathTooLongException>(() => File.WriteAllBytes(past, [1]));
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a link to a folder is made without a privilege on Linux and macOS")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public void APathThroughALink_IsCountedAsThePlatformCountsIt()
+    {
+        Assert.AreEqual(OperatingSystem.IsMacOS(), RestorePathLengths.CountsThroughLinks);
+        var limit = (int)RestoreTargetProfile.ForLocalPlatform().MaxPathBytes!.Value;
+
+        // Through a link to a folder a hundred bytes longer: fifty short of
+        // the limit as written, fifty past it with the link followed.
+        var link = Path.Combine(_root, "l");
+        Directory.CreateSymbolicLink(link, Directory.CreateDirectory(Path.Combine(_root, new string('r', 101))).FullName);
+        var path = PathOfBytes(link, limit - 50);
+
+        if (RestorePathLengths.CountsThroughLinks)
+        {
+            Assert.ThrowsExactly<PathTooLongException>(() => File.WriteAllBytes(path, [1]));
+        }
+        else
+        {
+            File.WriteAllBytes(path, [1]);
+            Assert.AreEqual(1L, new FileInfo(path).Length);
+        }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a link to a folder is made without a privilege on Linux and macOS")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public void AnOutputReachedThroughALink_IsCountedAsThePlatformCountsIt()
+    {
+        var real = Directory.CreateDirectory(Path.Combine(_root, new string('r', 101))).FullName;
+        var link = Path.Combine(_root, "l");
+        Directory.CreateSymbolicLink(link, real);
+        var output = Path.Combine(link, "out");
+        var limit = (uint)(Bytes(output) + 1 + 40);
+        var plan = Plan((new string('f', 40), EntryKind.File));
+
+        var conflicts = RestorePathLengths.TooLong([new RestoreSlice(plan, output)], RestoreDestinationMode.InPlace, limit);
+
+        if (RestorePathLengths.CountsThroughLinks)
+        {
+            var conflict = Assert.ContainsSingle(conflicts);
+            Assert.Contains($"{Bytes(Path.Combine(real, "out")) + 1 + 40} bytes", conflict.Reason, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.IsEmpty(conflicts);
+        }
     }
 
     [TestMethod]
@@ -164,13 +230,13 @@ public sealed class RestorePathLengthTests : IDisposable
     private static int Bytes(string text) => Encoding.UTF8.GetByteCount(text);
 
     /// <summary>
-    /// A path of exactly <paramref name="bytes"/> bytes under the test's own
-    /// folder, its folders made and the file not, so a write there fails for
-    /// its length alone.
+    /// A path of exactly <paramref name="bytes"/> bytes as written, under
+    /// <paramref name="under"/>, its folders made and the file not, so a
+    /// write there fails for its length alone.
     /// </summary>
-    private string PathOfBytes(int bytes)
+    private static string PathOfBytes(string under, int bytes)
     {
-        var path = _root;
+        var path = under;
         while (bytes - Bytes(path) - 1 > 200)
         {
             path = Path.Combine(path, new string('d', Math.Min(200, bytes - Bytes(path) - 1 - 200)));
