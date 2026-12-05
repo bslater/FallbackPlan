@@ -8,8 +8,9 @@ namespace FallbackPlan.Domain.Tests;
 /// under (FR-RST-004; architecture 06 §3, "preserve where the principal
 /// resolves"). A captured owner is a name, because an id means nothing on
 /// another machine, so a restore looks the name up here and gives the file
-/// to whatever it names. Owner and group are written apart, so a refusal of
-/// one leaves the other.
+/// to whatever it names. Owner and group can be written apart, so a refusal
+/// of one leaves the other, or together in one call, which a refusal of
+/// either leaves as it found them (ADR-0085 Amendment 2).
 /// </summary>
 /// <remarks>
 /// Root, or a process holding CAP_CHOWN, may give a file to any account and
@@ -93,6 +94,50 @@ public sealed class FileOwnershipTests : IDisposable
     }
 
     [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a POSIX file's owner and group are accounts the machine names")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public void TrySetOwnerAndGroup_ToTheAccountAndAGroupItMayGive_LandsBoth()
+    {
+        var path = Landed("together.bin");
+        var made = FileOwner.Of(path).GroupId;
+        var given = Environment.IsPrivilegedProcess
+            ? Unclaimed
+            : PosixAccount.Groups.FirstOrDefault(group => group != made, made);
+
+        Assert.IsTrue(FileOwnership.TrySetOwnerAndGroup(path, PosixAccount.UserId, given));
+
+        Assert.AreEqual((PosixAccount.UserId, given), FileOwner.Of(path));
+    }
+
+    [TestMethod]
+    [UnprivilegedPlatformCondition(TestPlatforms.Posix, "only an unprivileged process is refused another account")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public void TrySetOwnerAndGroup_WhereTheOwnerIsRefused_LeavesTheGroupAsWell()
+    {
+        // The group alone would land: a refusal of either half refuses the
+        // call, so the writer gives a refused pair apart.
+        var path = Landed("half.bin");
+        var made = FileOwner.Of(path);
+        var given = PosixAccount.Groups.FirstOrDefault(group => group != made.GroupId, made.GroupId);
+
+        Assert.IsFalse(FileOwnership.TrySetOwnerAndGroup(path, 0, given));
+
+        Assert.AreEqual(made, FileOwner.Of(path));
+    }
+
+    [TestMethod]
+    [PrivilegedPlatformCondition(TestPlatforms.Posix, "only a privileged process may give a file to another account")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public void TrySetOwnerAndGroup_ToAnotherAccountAndGroup_LandsWithPrivilege()
+    {
+        var path = Landed("given-both.bin");
+
+        Assert.IsTrue(FileOwnership.TrySetOwnerAndGroup(path, Unclaimed, Unclaimed + 1));
+
+        Assert.AreEqual((Unclaimed, Unclaimed + 1), FileOwner.Of(path));
+    }
+
+    [TestMethod]
     [UnprivilegedPlatformCondition(TestPlatforms.Posix, "only an unprivileged process is refused another account")]
     [PlatformTrait(TestPlatforms.Posix)]
     public void TrySetOwner_ToAnotherAccount_IsRefused_AndTheFileStaysItsOwn()
@@ -125,6 +170,7 @@ public sealed class FileOwnershipTests : IDisposable
 
         Assert.IsFalse(FileOwnership.TrySetOwner(path, PosixAccount.UserId));
         Assert.IsFalse(FileOwnership.TrySetGroup(path, PosixAccount.GroupId));
+        Assert.IsFalse(FileOwnership.TrySetOwnerAndGroup(path, PosixAccount.UserId, PosixAccount.GroupId));
     }
 
     [TestMethod]
@@ -151,6 +197,7 @@ public sealed class FileOwnershipTests : IDisposable
         Assert.IsNull(FileOwnership.GroupId("Users"));
         Assert.IsFalse(FileOwnership.TrySetOwner(path, 0));
         Assert.IsFalse(FileOwnership.TrySetGroup(path, 0));
+        Assert.IsFalse(FileOwnership.TrySetOwnerAndGroup(path, 0, 0));
         Assert.IsFalse(FileOwnership.MayGiveFilesAway);
     }
 

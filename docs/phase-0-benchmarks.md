@@ -1581,6 +1581,17 @@ Neither cost is taken off yet. In order of size:
 > A file now makes 43.6 calls into the operating system under `strace`, half of them checking its path, and allocates about 110 KB, 64 KiB of it the spool's buffer. No single step is more than a fifth of its time.
 >
 > Two of those questions are now asked only where they matter: the fence asks a folder whether it is a link before reading its target, and the check for a name the target takes for one asks the disk only where the run landed a name the path folds onto. Under `strace`, 8 000 files at format 10: the calls that look up a path fell from 22.4 a file (`stat` 10.2, `readlink` 7.2, `lstat` 5.1) to 13.3 (`lstat` 10.2, `stat` 3.0), and all calls from 43.6 to 39.6, `File.GetAttributes` asking `geteuid` beside each `lstat`. On memory-backed storage the difference is below what a whole restore's time tells apart here; a path lookup costs more on a slower disk, a share or Windows.
+>
+> A restored file's metadata now settles in fewer calls ([ADR-0084 Amendment 1](adr/0084-a-restore-writes-back-the-times-it-can-set.md#amendment-1-2026-12-both-times-in-one-call-on-linux-and-macos), [ADR-0085 Amendment 2](adr/0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md#amendment-2-2026-12-owner-and-group-in-one-call-where-the-account-may-give-both)). Its two times go in one `utimensat` on Linux and macOS, where .NET's setters each read the entry and then wrote one time, and its owner and group in one `lchown` where the account may give both. Under `strace`, 8 000 files at format 10 with their 125 folders, restored as root:
+>
+> | Calls a file | Before | After |
+> |---|---:|---:|
+> | `lstat` | 10.22 | 8.19 |
+> | `utimensat` | 2.03 | 1.02 |
+> | `lchown` | 2.03 | 1.02 |
+> | All | 39.59 | 35.53 |
+>
+> Three alternated runs of 80 000 files on memory-backed storage took 6.59, 6.93 and 7.25 s before and 6.78, 6.74 and 7.21 s after: below what a whole restore's time tells apart here.
 
 ---
 
