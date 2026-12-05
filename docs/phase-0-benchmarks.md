@@ -51,6 +51,7 @@ dotnet run -c Release -- rebuild-rate 4000 10       # the same files as ten snap
 dotnet run -c Release -- rebuild-rate 40000 10 changing # every file changed in each, scale M's shape
 dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 30 ms round trip
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 # a whole snapshot of small files restored, at format 10
+TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 4 # the same, its publish at concurrency 4
 ```
 
 `BenchmarkDotNet.Artifacts/` output is gitignored; the numbers in this file
@@ -1302,6 +1303,27 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > [ADR-0229](adr/0229-small-files-are-archived-several-at-a-time.md) takes
 > its headroom from these figures: at most about half the time at format 10,
 > and about two thirds at format 2, unless what a file costs falls too.
+
+> **2026-12-05: small files archived several at a time**
+> ([ADR-0229](adr/0229-small-files-are-archived-several-at-a-time.md)
+> Amendment 1). `restore-rate` takes the publish's concurrency as its fourth
+> argument. Over the same 80 000 files, the builds and settings alternating
+> on memory-backed storage, against the build before the walk's window:
+>
+> | Build | Format 10 | Format 2 |
+> |---|---:|---:|
+> | Before the window, one file at a time | 15.5 s, 17.1 s; 2.0 cores | 14.4 s, 13.4 s; 1.4 cores |
+> | Concurrency 1 | 16.4 s, 17.0 s; 2.0 cores | 13.5 s, 14.7 s; 1.4 cores |
+> | Concurrency 2, the default | 12.2 s, 13.5 s; 2.2 cores | 11.1 s, 10.8 s; 1.8–1.9 cores |
+> | Concurrency 4 | 12.2 s, 11.1 s; 2.4 cores | 8.4 s, 8.7 s; 2.1–2.2 cores |
+>
+> At concurrency 1 the publish is what it was. At the default of 2 about a
+> fifth of it goes at both formats. At 4 more than a quarter goes at format
+> 10 and two fifths at format 2. It keeps 2.4 and 2.2 cores of 4 busy, not four. What
+> is left is done once a file on one thread: the walk's scan, lookups and
+> recording, and the appends under the two writers' locks. Which of them
+> binds is not measured yet. The processor time did not rise, and the
+> restore did not move.
 
 ---
 

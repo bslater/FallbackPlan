@@ -79,7 +79,10 @@ if (args.Length > 0 && string.Equals(args[0], "restore-rate", StringComparison.O
     // per-record work costs a restore. One end-to-end pass, as rebuild-rate is.
     var files = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 8_000;
     var format = args.Length > 2 ? ushort.Parse(args[2], CultureInfo.InvariantCulture) : FallbackPlan.Domain.FormatLimits.FormatVersion;
-    return await RestoreRateBenchmark.RunAsync(files, format);
+    var concurrency = args.Length > 3
+        ? int.Parse(args[3], CultureInfo.InvariantCulture)
+        : FallbackPlan.Domain.Configuration.CapturePolicy.DefaultConcurrency;
+    return await RestoreRateBenchmark.RunAsync(files, format, concurrency);
 }
 
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))
