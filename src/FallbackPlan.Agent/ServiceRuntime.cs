@@ -273,11 +273,14 @@ public sealed class ServiceRuntime : IAsyncDisposable
     private readonly List<Task> _background = [];
     private readonly Lock _backgroundGate = new();
 
-    /// <summary>Guards <see cref="_configurationFingerprint"/>.</summary>
+    /// <summary>Guards <see cref="_configurationFingerprint"/> and <see cref="_configurationRead"/>.</summary>
     private readonly Lock _configurationAnnounced = new();
 
     /// <summary>The canonical-content hash of the last configuration announced (event 3742).</summary>
     private byte[]? _configurationFingerprint;
+
+    /// <summary>The configuration <see cref="LoadConfiguration"/> last read, against which a changed reading is judged.</summary>
+    private ClientConfiguration? _configurationRead;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _setGates =
         new(StringComparer.Ordinal);
 
@@ -711,6 +714,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
 
         var fingerprint = System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(configuration.ExportJson()));
+        ClientConfiguration? before;
         lock (_configurationAnnounced)
         {
             if (_configurationFingerprint is { } seen && fingerprint.AsSpan().SequenceEqual(seen))
@@ -719,6 +723,13 @@ public sealed class ServiceRuntime : IAsyncDisposable
             }
 
             _configurationFingerprint = fingerprint;
+            before = _configurationRead;
+            _configurationRead = configuration;
+        }
+
+        if (before is not null)
+        {
+            LetGoOfWhatNoSetNames(before, configuration);
         }
 
         var announce = LoggerFor<ServiceRuntime>();
@@ -728,6 +739,35 @@ public sealed class ServiceRuntime : IAsyncDisposable
             configuration.BackupSets.Count,
             configuration.Destinations.Count);
         return configuration;
+    }
+
+    /// <summary>
+    /// Lets go of what <paramref name="before"/>'s sets kept to tell a backup
+    /// what changed and <paramref name="after"/>'s no longer need: the
+    /// journal's watch of each folder no set names now, and the places kept
+    /// for a set no longer configured (ADR-0190 Amendment 2). A set removed
+    /// from the file by hand, or edited there, is let go of as the service's
+    /// own commands let go of one; letting go of what they already let go of
+    /// lets go of nothing.
+    /// </summary>
+    private void LetGoOfWhatNoSetNames(ClientConfiguration before, ClientConfiguration after)
+    {
+        var named = ChangeHints.FoldersOf(after.BackupSets);
+        var stillNamed = new HashSet<string>(named, StringComparer.Ordinal);
+        IReadOnlyCollection<string> gone =
+            [.. ChangeHints.FoldersOf(before.BackupSets).Where(folder => !stillNamed.Contains(folder)).Distinct(StringComparer.Ordinal)];
+        if (gone.Count > 0)
+        {
+            Options.ChangeJournal?.LetGo(gone, named);
+        }
+
+        try
+        {
+            new JournalPlaceStore(Options.StateDirectory).LetGoOfAllBut(after.BackupSets.Select(set => set.Id));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     /// <summary>
@@ -869,11 +909,15 @@ public sealed class ServiceRuntime : IAsyncDisposable
             // A set removed from the configuration file by hand, which the
             // service never saw deleted, leaves the places its last backup
             // kept, naming a backup no set holds (ADR-0188 Amendment 1). A
-            // configuration that will not load lets nothing go.
+            // configuration that will not load lets nothing go. What it
+            // names is what the first pass's reading is judged against, so
+            // a set removed between the start and that pass is let go of by
+            // it (ADR-0190 Amendment 2).
+            ClientConfiguration? started = null;
             try
             {
-                new JournalPlaceStore(options.StateDirectory).LetGoOfAllBut(
-                    ClientConfiguration.Load(Path.Combine(options.StateDirectory, "config.json")).BackupSets.Select(set => set.Id));
+                started = ClientConfiguration.Load(Path.Combine(options.StateDirectory, "config.json"));
+                new JournalPlaceStore(options.StateDirectory).LetGoOfAllBut(started.BackupSets.Select(set => set.Id));
             }
             catch (Exception exception) when (exception is ClientStateException or IOException or UnauthorizedAccessException)
             {
@@ -882,6 +926,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             return ValueTask.FromResult(
                 new ServiceRuntime(options, writerRole, state, jobs)
                 {
+                    _configurationRead = started,
                     DestinationSync = DestinationSyncStore.Open(options.StateDirectory, options.DestinationSyncObserver),
                     StagingSweeps = StagingSweepStore.Open(options.StateDirectory),
                     StoreRequests = StoreRequestLedger.Open(options.StateDirectory),

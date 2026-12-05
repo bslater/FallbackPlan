@@ -110,6 +110,8 @@ A set deleted, or edited to name other folders, left its folders watched until t
 
 **Not done.** A set removed from the configuration file by hand keeps its folders watched until the service stops: the service never sees that set go. The watch serves one service: two services in one process asking about the same folder would share it, and either letting it go would let it go for both.
 
+> **Built 2026-12 for a set removed by hand ([Amendment 2](#amendment-2-2026-12-a-set-removed-or-edited-in-the-file-by-hand-is-let-go-of-at-the-next-pass)).** The service sees it go at the next pass that reads the file, and lets go of its folders then. The watch still serves one service.
+
 **Built:** `Filesystem.Local/LinuxChangeJournal`; `Filesystem/ChangeJournal` (a journal that keeps nothing of its own for a folder lets go of nothing). Held by `Filesystem.Tests/LinuxChangeJournalTests`, on Linux, against real folders, counting the watches the kernel itself lists for the inotify instance:
 - a folder let go is watched no more and a place in it cannot be answered, and asked again is watched afresh from a new watch's place;
 - a folder still asked under another spelling is kept;
@@ -118,6 +120,26 @@ A set deleted, or edited to name other folders, left its folders watched until t
 
 Before the change, these did not compile. A mutant that left the inner in the outer's tree passed every check but the last.
 
+## Amendment 2 (2026-12): a set removed or edited in the file by hand is let go of at the next pass
+
+A set removed from the configuration file by hand kept its folders watched until the service stopped, and the places its last backup kept until the service next started. The service never saw the set go, but it reads the file on every pass, so that an edit takes effect without a restart.
+
+**Decision.** The pass that reads a changed file lets go of what the file no longer names.
+
+- **What is let go of.** The folders the file named when last read and names no more, with every folder it still names given as still asked, as Amendment 1 lets go of a deleted set's; and the places kept for each set it no longer names ([ADR-0188 Amendment 1](0188-the-service-tells-a-backup-what-changed-since-the-sets-last.md#amendment-1-2026-12-a-deleted-set-lets-go-of-its-kept-places)).
+- **When.** At a pass whose reading differs from the last in what the file says, not only in how it is written. The first pass's reading is judged against the one made at the start, so a set backed up on command and removed before that pass is let go of by it. Places for a set removed while the service was stopped are let go of at the start, as before.
+- **The service's own commands.** A set deleted or edited through the service is let go of at once, as before, and the next pass lets go of it again, which lets go of nothing.
+- **An edit that names the same folders** lets none go.
+
+**Built:** `Agent/ServiceRuntime` (a reading that differs from the last lets go of the folders and places the last named and this does not, the first judged against the start's). Held by `Hosts.Tests/DeletedSetChangeTrackingTests`, through a journal that remembers what it is told, on every platform:
+- a set removed from the file by hand is let go of by the next pass: its folders, saying what the other set still names, and the places its last backup kept, while the other set's stay; a pass that reads the file again as it was lets nothing go;
+- a set backed up on command before the first pass and removed by hand is let go of by that pass;
+- a set edited in the file to name another folder lets go of the one it named before at the next pass, and an edit to its schedule alone lets none go.
+
+Before the change, all three failed: the passes ran and backed the sets up, and nothing was let go of. Six mutants were killed: not letting go at all, letting go with no folder gone, letting go of folders still named, keeping a removed set's places, saying no folder is still asked, and judging the first pass against nothing.
+
+The folders are told apart by their spelling in the file, and the watch by its own (Amendment 1), so a folder the file spells another way and still names stays watched.
+
 ## Status history
 
 | Date | Status | Note |
@@ -125,3 +147,4 @@ Before the change, these did not compile. A mutant that left the inner in the ou
 | 2026-11 | Accepted | Built in one slice, tests first. The whole Hosts suite passes on Linux with the watch on by default. |
 | 2026-11 | Accepted | Noted by [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md): macOS is asked from the volume's event history, not watched. |
 | 2026-12 | Accepted | Amendment 1: the watch lets go of a folder the service no longer asks about, a set's when it is deleted or edited to name others, keeping every watch a folder still asked needs. `Filesystem.Local/LinuxChangeJournal`, `Filesystem/ChangeJournal`; held by `Filesystem.Tests/LinuxChangeJournalTests` against the kernel's own list of watches. |
+| 2026-12 | Accepted | [Amendment 2](#amendment-2-2026-12-a-set-removed-or-edited-in-the-file-by-hand-is-let-go-of-at-the-next-pass): a set removed from the configuration file by hand, or edited there to name other folders, is let go of by the next pass that reads the file, its folders and its kept places. `Agent/ServiceRuntime`; held by `Hosts.Tests/DeletedSetChangeTrackingTests`. |

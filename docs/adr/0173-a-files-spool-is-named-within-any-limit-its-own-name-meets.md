@@ -124,6 +124,8 @@ No product path now assembles a file in the system's temporary folder. The execu
 
 **Not done.** The executor still writes each file twice, once into its part and once into the spool beside its destination. Its parts are kept apart from where it writes on purpose, since a part holds the plaintext of a file still assembling.
 
+> **2026-12 for a file of one segment ([ADR-0129 Amendment 1](0129-a-restore-cut-short-resumes-within-a-file.md#amendment-1-2026-12-a-file-of-one-segment-is-assembled-where-it-lands)).** A file of at most one segment, with no reference runs, has no inside for a resume to start from, so it is assembled in the spool beside where it lands and written once. A file of more than one segment, or with reference runs, is still written twice.
+
 ## Status history
 
 | Date | Status | Note |
