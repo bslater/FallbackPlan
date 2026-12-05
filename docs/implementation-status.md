@@ -4502,6 +4502,13 @@ What remains is recorded rather than done. A folder is held to the root
 by its spelling, so a link whose target spells the root in another case
 is refused, as before.
 
+As built (2026-12): the fence asks each folder for its own attributes and
+reads a link's target only where they say it is a link, where it asked
+every folder whether it was a folder, following links, and then read its
+target. What it refuses is unchanged, and a dangling link that leads out
+is held explicitly in `Domain.Tests/RestorePathsTests`. Under `strace` a
+restored file's path lookups fell from 22.4 to 13.3 ([phase-0 §8](phase-0-benchmarks.md#8-a-whole-snapshot-restore-of-many-small-files)).
+
 ### 0160 — a restore in direct mode judges where it lands through links
 
 A restore in direct mode was refused where its destination nested with
@@ -4783,6 +4790,14 @@ Windows' volumes do, so the plan holds a name to the byte limit only
 where some volume written to counts bytes, and to 255 units where some
 counts units and Windows' rules, which hold a name to as many, are not
 in force.
+
+As built (2026-12): `NamesLanded` asks whether anything stands at a
+destination only where the run landed a name the path folds onto, the
+only case its answer decides; it asked for every file, three questions
+each. It takes the question as a function, the platform's by default, so
+`Domain.Tests/NamesLandedTests` counts it: a destination no landed name
+folds onto, and a landed name's own, are not asked, and one a name folds
+onto is asked once.
 
 ### 0171 — a destination that refuses a delete keeps what it reaches, and the sync goes on
 

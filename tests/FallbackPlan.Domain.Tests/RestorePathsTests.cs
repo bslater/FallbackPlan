@@ -84,6 +84,19 @@ public sealed class RestorePathsTests : IDisposable
 
     [TestMethod]
     [PlatformCondition(TestPlatforms.Posix, "a link is made there without a privilege")]
+    public void APathThroughADanglingLinkLeadingOutOfTheRoot_IsRefused()
+    {
+        // A link whose target does not exist yet is still a link: the fence
+        // follows it to where it leads, not to whether anything is there.
+        var root = Folder("root");
+        Directory.CreateSymbolicLink(Path.Combine(root, "out"), Path.Combine(_work, "nowhere", "yet"));
+
+        Assert.IsFalse(RestorePaths.TryResolve(root, "out/two.txt", out _, out var reason));
+        Assert.AreEqual("the path traverses a symlink that leaves the restore root", reason);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a link is made there without a privilege")]
     public void APathThroughALinkLeadingOutOfARootThatIsALink_IsRefused()
     {
         var real = Folder("real");

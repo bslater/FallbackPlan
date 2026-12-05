@@ -248,8 +248,19 @@ public static class RestorePaths
     {
         try
         {
-            // A folder's link is read as a folder's, which Windows asks.
-            return (Directory.Exists(path) ? new DirectoryInfo(path) : (FileSystemInfo)new FileInfo(path)).LinkTarget;
+            // The component is asked whether it is a link before its target
+            // is read, so a plain folder costs one question, as every folder
+            // of every path a restore lands does. A folder's link is read as
+            // a folder's, which Windows asks.
+            var attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReparsePoint) == 0)
+            {
+                return null;
+            }
+
+            return ((attributes & FileAttributes.Directory) != 0
+                ? new DirectoryInfo(path)
+                : (FileSystemInfo)new FileInfo(path)).LinkTarget;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
