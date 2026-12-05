@@ -490,6 +490,9 @@ details.dest > summary::before { padding-top: 12px; }
 .notice .btn { flex: none; }
 
 .check-row { display: flex; gap: 8px; align-items: center; margin: 10px 0; font-size: 13.5px; }
+/* A let-go's list of what it would let go: long lists scroll inside the dialog. */
+.picks { max-height: 240px; overflow-y: auto; margin: 4px 0 10px; }
+.picks .check-row { margin: 4px 0; }
 
 tr.gone td { opacity: 0.55; }
 

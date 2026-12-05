@@ -26,7 +26,9 @@ namespace FallbackPlan.Web.DomTests;
 /// service will not let go is named with its words while the rest go
 /// (ADR-0163). Given days, only the runs begun longer ago than that go, and
 /// how many begun within stay is said; days below one, or not whole, are
-/// refused before anything is asked to go (ADR-0169). A resume whose plan
+/// refused before anything is asked to go (ADR-0169). The dialog lists each
+/// run, ticked, and one the person unticks stays and is counted, while the
+/// rest go (ADR-0169 Amendment 1). A resume whose plan
 /// counts files a folder would open wider is asked only once the person
 /// acknowledges it (FR-RST-003, ADR-0178 Amendment 2), and so is one that
 /// counts folders, which it names beside the files (ADR-0178 Amendment 5).
@@ -516,6 +518,44 @@ public sealed class RestoreUnfinishedDomTests
         await Expect(page.Locator("#forget-all-runs-go")).ToBeVisibleAsync();
         Assert.IsEmpty(harness.Clients.Client.Received.OfType<ForgetRestoreRunCommand>());
         await Expect(page.Locator("#unfinished-runs")).ToContainTextAsync(Other);
+    }
+
+    [TestMethod]
+    public async Task ARunUnticked_Stays_WhileTheRestGo_BesideThoseBegunWithinTheDays()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var runs = new LeftUnfinished(
+            Unfinished with { Run = Later, BeganAt = 1_700_000_000_000 },
+            Unfinished with { Run = Other, BeganAt = 1_700_000_000_000 },
+            Unfinished);
+        var fakes = Fakes();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            ListRestoreRunsCommand => runs.Listed(null),
+            ForgetRestoreRunCommand forget => runs.LetGo(forget.Run),
+            _ => fakes(command),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#snapshots");
+        await page.ClickAsync("[data-action=\"forget-all-runs\"]");
+
+        // Each is listed and ticked: the dialog still lets every one go
+        // unless the person says which to keep.
+        await Expect(page.Locator("#dialog input[data-pick]:checked")).ToHaveCountAsync(3);
+        await page.UncheckAsync($"#dialog input[data-pick=\"{Other}\"]");
+        await page.FillAsync("#forget-all-runs-days", "30");
+        await page.ClickAsync("#forget-all-runs-go");
+
+        await Expect(page.Locator("#toasts")).ToContainTextAsync("Let go 1. 1 begun within 30 days stays. 1 you unticked stays.");
+        CollectionAssert.AreEqual(
+            new[] { Later },
+            harness.Clients.Client.Received.OfType<ForgetRestoreRunCommand>().Select(forget => forget.Run).ToList());
+        var card = page.Locator("#unfinished-runs");
+        await Expect(card).ToContainTextAsync(Other);
+        await Expect(card).ToContainTextAsync(Run);
+        await Expect(card).Not.ToContainTextAsync(Later);
     }
 
     [TestMethod]

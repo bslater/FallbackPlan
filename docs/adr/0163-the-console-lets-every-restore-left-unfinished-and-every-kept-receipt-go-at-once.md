@@ -44,6 +44,8 @@ A run or receipt the service refuses, say a run under way again, is named in the
   > **2026-10 ([ADR-0169](0169-the-console-lets-go-by-age-what-began-or-ended-longer-ago.md)).** Done: given days, the dialogs let go only what began, or ended, longer ago, and say what stays.
 - **Choose some.** The console lets one go or every one, not a selection.
 
+  > **Built 2026-12 ([ADR-0169 Amendment 1](0169-the-console-lets-go-by-age-what-began-or-ended-longer-ago.md#amendment-1-2026-12--a-person-chooses-which-to-keep)).** Each dialog lists what it would let go, ticked, and one the person unticks stays.
+
 ## Alternatives considered
 
 - **Let go only what the page showed.** Rejected. The Maintenance view shows only the newest receipts, so what it showed is not every one kept. The listing names no run under way, and one resumed between the listing and its let-go is refused by the service and named.
