@@ -28,9 +28,15 @@ namespace FallbackPlan.Domain;
 /// and is not judged here.
 /// </para>
 /// </remarks>
-public sealed class NamesLanded
+/// <param name="occupied">
+/// How the disk is asked whether anything stands at a destination: the
+/// platform's own questions unless a caller says otherwise.
+/// </param>
+public sealed class NamesLanded(Func<string, bool>? occupied = null)
 {
     private readonly Dictionary<string, string> _byFold = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly Func<string, bool> _occupied = occupied ?? Occupied;
 
     /// <summary>Keeps <paramref name="path"/> as landed; the first name landed for a fold is the one kept.</summary>
     /// <param name="path">The repository path the run landed.</param>
@@ -52,13 +58,20 @@ public sealed class NamesLanded
     /// only where a landed name folds onto it.
     /// </param>
     /// <returns>The landed name, or null.</returns>
-    public string? TakenForOne(string path, bool occupied, Func<bool> listedAsWritten)
+    public string? TakenForOne(string path, bool occupied, Func<bool> listedAsWritten) =>
+        TakenForOne(path, () => occupied, listedAsWritten);
+
+    private string? TakenForOne(string path, Func<bool> occupied, Func<bool> listedAsWritten)
     {
         ThrowHelper.ThrowIfNull(path);
         ThrowHelper.ThrowIfNull(listedAsWritten);
-        if (!occupied
-            || !_byFold.TryGetValue(Fold(path), out var landed)
-            || string.Equals(landed, path, StringComparison.Ordinal))
+
+        // The disk is asked only where a landed name folds onto the path:
+        // anywhere else its answer decides nothing, and every file would pay
+        // for it.
+        if (!_byFold.TryGetValue(Fold(path), out var landed)
+            || string.Equals(landed, path, StringComparison.Ordinal)
+            || !occupied())
         {
             return null;
         }
@@ -78,7 +91,7 @@ public sealed class NamesLanded
     public string? TakenForOneAt(string path, string destination)
     {
         ThrowHelper.ThrowIfNull(destination);
-        return TakenForOne(path, Occupied(destination), () => ListedAsWritten(path, destination, NamesIn));
+        return TakenForOne(path, () => _occupied(destination), () => ListedAsWritten(path, destination, NamesIn));
     }
 
     /// <summary>
