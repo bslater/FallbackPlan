@@ -58,6 +58,14 @@ The opens run on the processor's cores while the read ahead waits for them. A re
 
 - **Open each record's key on its own thread at its read.** The restore reads one file's records at a time, so there is no other read to overlap with until the read ahead's batch, which is where this opens them.
 - **Restore several files at once.** It would spread the opens and everything else across the cores. But it is a change to the executor's order, its receipt and its resumption, for a cost this removes without touching them.
+
+  > **Revisited 2026-12 ([ADR-0230](0230-small-files-are-restored-several-at-a-time.md)).**
+  > With the opens off the serial path, what is left is the executor's own
+  > work on one task: 1.67 cores of 4 busy, 165 µs a small file at format 10,
+  > 78 of it the file's content. ADR-0230 writes small files' content several
+  > at a time and keeps the order, the receipt and the resumption this
+  > alternative would have changed: every item is recorded in plan order, a
+  > stop records a whole prefix, and anything resumed is restored alone.
 - **Import the grant's scalar once instead of at each open.** It saves a fifth of an open, and leaves the rest on the serial path.
 
 ## Status history
@@ -65,3 +73,4 @@ The opens run on the processor's cores while the read ahead waits for them. A re
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | A restore grant opens the keys of the format-3 data records a read ahead fetched, together across the processor, and holds each, bounded, for the read that asks with the same share; a share that does not open, or another share for the object, is opened at its read as before. `Repository.Packing/SealedContentKeyOpener`; `Repository/RepositoryReader` |
+| 2026-12 | Accepted (related) | [ADR-0230](0230-small-files-are-restored-several-at-a-time.md) revisits the alternative of restoring several files at once, for small files only. Their content is written several at a time, at most the processor count of them and no more than eight, and every item is recorded in plan order. Specified only |

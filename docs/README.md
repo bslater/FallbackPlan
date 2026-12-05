@@ -295,6 +295,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0227](adr/0227-a-restore-asks-the-catalogue-where-a-record-is-once.md) | A restore asks the catalogue where a record is once: a lookup is one query held for the catalogue's life, ranking the live winner and the winner on any blob from the same rows, and a reader remembers up to 8 192 of its source's answers, so the reads after a read ahead do not ask again |
 | [0228](adr/0228-a-restore-opens-record-keys-ahead-of-their-reads.md) | A restore opens record keys ahead of their reads: the shares of the format-3 data records a read ahead fetched are opened together across the processor and held, at most 8 192, for the read that asks with the same share; a share that does not open, or another share for the object, is opened at its read as before |
 | [0229](adr/0229-small-files-are-archived-several-at-a-time.md) | Small files are archived several at a time: up to the concurrency setting of them, recorded in walk order, with one appender per blob writer under a lock and a reuse waiting for its claimant; built and measured, and what holds a publish of small files after it attributed |
+| [0230](adr/0230-small-files-are-restored-several-at-a-time.md) | Small files are restored several at a time: their content written at most the processor count of them at once and no more than eight, every item recorded in plan order, everything else restored alone, and a stop recording a whole prefix; specified, not yet built |
 
 Template: [0000](adr/0000-template.md)
 

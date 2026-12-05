@@ -1502,6 +1502,28 @@ Neither cost is taken off yet. In order of size:
 > on the cores instead of one after another. Format 10 now restores in 1.24
 > times format 2's time.
 
+> **2026-12-05: what holds the restore now**
+> ([ADR-0230](adr/0230-small-files-are-restored-several-at-a-time.md)).
+> On the build where small files are archived several at a time, the same
+> restore takes 13.2 s at format 10, 22.1 s of processor, so 1.67 cores of 4
+> are busy. It takes 11.3 s at format 2. Scratch probes, not committed,
+> split a file's 165 µs at format 10:
+>
+> | Stage | Format 10 | Format 2 |
+> |---|---:|---:|
+> | Writing its content into its spool and verifying it | 78 µs | 78 µs |
+> | Reading its manifest, mostly waiting for the read ahead | 49 µs | 26 µs |
+> | Writing back its streams and metadata | 9 µs | 9 µs |
+> | The policy checks and the move into place | 6.5 µs | 6.4 µs |
+> | Everything else | about 22 µs | about 22 µs |
+>
+> The executor takes one item after another. The content is about half a
+> file, and it is the one stage that depends on no other file. The record-key
+> opens are about a quarter of the restore's busy time, already across the
+> cores. Calls into the operating system take a fifth, and the collector
+> another fifth. ADR-0230 writes small files' content several at a time and
+> records them in plan order.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
