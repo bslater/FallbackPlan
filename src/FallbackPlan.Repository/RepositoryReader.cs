@@ -84,10 +84,14 @@ public sealed class RepositoryReader : IDisposable
     // Several reads at once (ADR-0230 §4): what the reader holds for the
     // run — the framings, the blobs located, the runs held ahead, the
     // locations remembered — is taken and added to under this lock, and the
-    // fetches, opens and verification that fill it run outside it. The
-    // location source is asked under it too, one question at a time, since
-    // a catalogue answers through its one connection.
+    // fetches, opens and verification that fill it run outside it.
     private readonly Lock _gate = new();
+
+    // The location source is asked one question at a time, since a
+    // catalogue answers through its one connection, and under a lock of its
+    // own: a read served from what the reader holds does not wait while
+    // another's question is answered (ADR-0231 §1).
+    private readonly Lock _asking = new();
 
     // A record this store will not serve is read around to another copy
     // one record at a time: what is learned of each copy is kept across
@@ -608,31 +612,41 @@ public sealed class RepositoryReader : IDisposable
     /// <summary>Where <paramref name="objectId"/> is, from the location source or the loaded footers; null when neither knows.</summary>
     private RecordWhere? Where(ObjectId objectId)
     {
+        Func<ObjectId, ResolvedLocation?>? source;
         lock (_gate)
         {
-            return WhereHeld(objectId);
+            source = _locations;
         }
-    }
 
-    private RecordWhere? WhereHeld(ObjectId objectId)
-    {
-        if (_locations?.Invoke(objectId) is { } location)
+        ResolvedLocation? location = null;
+        if (source is not null)
         {
-            return new RecordWhere(
-                new RecordSpan(
-                    objectId,
-                    location.PhysicalOffset,
-                    location.StoredLength,
-                    location.CompressionProfileValue,
-                    location.EncryptionProfileValue),
-                location.BlobId,
-                location.StoreBlobKey,
-                _located.TryGetValue(location.BlobId, out var blob) ? blob.Key : null);
+            lock (_asking)
+            {
+                location = source(objectId);
+            }
         }
 
-        return _records.TryGetValue(objectId, out var loaded)
-            ? new RecordWhere(RecordSpan.From(loaded.Entry), loaded.Reader.Envelope.BlobId, null, loaded.Reader.StoreKey)
-            : null;
+        lock (_gate)
+        {
+            if (location is not null)
+            {
+                return new RecordWhere(
+                    new RecordSpan(
+                        objectId,
+                        location.PhysicalOffset,
+                        location.StoredLength,
+                        location.CompressionProfileValue,
+                        location.EncryptionProfileValue),
+                    location.BlobId,
+                    location.StoreBlobKey,
+                    _located.TryGetValue(location.BlobId, out var blob) ? blob.Key : null);
+            }
+
+            return _records.TryGetValue(objectId, out var loaded)
+                ? new RecordWhere(RecordSpan.From(loaded.Entry), loaded.Reader.Envelope.BlobId, null, loaded.Reader.StoreKey)
+                : null;
+        }
     }
 
     /// <summary>
@@ -1662,6 +1676,7 @@ public sealed class RepositoryReader : IDisposable
     /// </summary>
     private ResolvedLocation? Locate(ObjectId objectId)
     {
+        Func<ObjectId, ResolvedLocation?> source;
         lock (_gate)
         {
             if (_remembered.TryRecall(objectId, out var known))
@@ -1669,14 +1684,29 @@ public sealed class RepositoryReader : IDisposable
                 return known;
             }
 
-            var location = _locations!(objectId);
-            if (location is not null)
-            {
-                _remembered.Remember(objectId, location);
-            }
-
-            return location;
+            source = _locations!;
         }
+
+        ResolvedLocation? location;
+        lock (_asking)
+        {
+            location = source(objectId);
+        }
+
+        // An answer from a source since replaced is not remembered against
+        // the one that replaced it.
+        if (location is not null)
+        {
+            lock (_gate)
+            {
+                if (ReferenceEquals(_locations, source))
+                {
+                    _remembered.Remember(objectId, location);
+                }
+            }
+        }
+
+        return location;
     }
 
     /// <summary>How many blobs have had their framing opened, one read each.</summary>
