@@ -203,6 +203,7 @@ public sealed class RecoveryHostTests : IDisposable
         Assert.AreEqual(0, result.ExitCode, result.All);
         Assert.Contains("metadata not applied: ", result.Error, StringComparison.Ordinal);
         Assert.Contains("modified_at to 1 item(s)", result.Error, StringComparison.Ordinal);
+        Assert.Contains("  modified_at: nested", result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("not applied", result.Output, StringComparison.Ordinal);
     }
 

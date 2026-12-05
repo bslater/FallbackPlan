@@ -24,7 +24,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// platform, as the account it runs as, and with no claim to have captured
 /// what it restores. It keeps no receipt, so its report counts, per
 /// attribute and in the receipt's words, how many of the files and folders it
-/// restored did not get that attribute back.
+/// restored did not get that attribute back, and names them, the terminal
+/// the first of them (ADR-0150 Amendment 1).
 /// </para>
 /// <para>
 /// Only a folder the tool made is given anything (ADR-0086). One already in
@@ -264,6 +265,33 @@ public sealed class RecoveryMetadataTests : IDisposable
         Assert.AreEqual(
             "metadata not applied: owner to 2 item(s), group to 1 item(s)",
             report.DescribeNotApplied());
+    }
+
+    [TestMethod]
+    public async Task RecoveryRestore_EachItemThatDidNotGetAnAttributeBack_IsNamed_AndTheTerminalShowsTheFirstOfThem()
+    {
+        var source = new FakeFileSystemSource();
+        source.AddFile("docs/a.bin", Deterministic(700, 12)).Metadata = new EntryMetadata
+        {
+            ModifiedAt = FileModified, OwnerName = NoSuchUser,
+        };
+        source.AddFile("docs/b.bin", Deterministic(700, 13)).Metadata = new EntryMetadata
+        {
+            ModifiedAt = FileModified, OwnerName = NoSuchUser,
+        };
+        source.Folders["docs"] = new EntryMetadata { ModifiedAt = FolderModified, GroupName = NoSuchGroup };
+
+        var (report, _) = await RestoreAsync(source);
+
+        // As the snapshot names them, in the order the tool settled them: a
+        // folder last, once nothing more lands in it.
+        CollectionAssert.AreEqual(new[] { "docs/a.bin", "docs/b.bin" }, report.NotAppliedTo["owner"].ToArray());
+        CollectionAssert.AreEqual(new[] { "docs" }, report.NotAppliedTo["group"].ToArray());
+        Assert.IsFalse(report.NotAppliedTo.ContainsKey("modified_at"));
+        CollectionAssert.AreEqual(
+            new[] { "  owner: docs/a.bin, docs/b.bin", "  group: docs" }, report.DescribeNotAppliedTo().ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "  owner: docs/a.bin and 1 more", "  group: docs" }, report.DescribeNotAppliedTo(shown: 1).ToArray());
     }
 
     [TestMethod]
