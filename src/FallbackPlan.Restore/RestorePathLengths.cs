@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using FallbackPlan.Domain;
 
@@ -16,6 +17,12 @@ namespace FallbackPlan.Restore;
 /// of the two. The folder is counted as the platform counts it
 /// (<see cref="CountsThroughLinks"/>); what the run makes below it holds no
 /// link of its own.
+/// <para>
+/// Where something already stands where an item lands, the policy writes
+/// elsewhere too (ADR-0170 Amendment 11): preserved, what stands there is
+/// moved aside into the run's own folder of the displaced store under the
+/// output; kept beside, the copy lands under a dated name beside it.
+/// </para>
 /// </remarks>
 public static class RestorePathLengths
 {
@@ -36,33 +43,45 @@ public static class RestorePathLengths
     public static bool CountsThroughLinks { get; } = OperatingSystem.IsMacOS();
 
     /// <summary>
-    /// Each item whose whole path where it lands would be past
-    /// <paramref name="maxPathBytes"/>, in the slices' order. An item whose
-    /// own path is already past it is the plan's conflict, and is left out.
+    /// Each item whose whole path where it lands, or the path its policy
+    /// writes beside it, would be past the target's
+    /// <see cref="RestoreTargetProfile.MaxPathBytes"/>, in the slices' order.
+    /// An item whose own path is already past it is the plan's conflict, and
+    /// is left out.
     /// </summary>
     /// <param name="slices">The run's slices.</param>
     /// <param name="mode">Where the run lands.</param>
-    /// <param name="maxPathBytes">The most bytes the target opens in one path; null judges nothing.</param>
+    /// <param name="existing">What the run does about something already where an item lands.</param>
+    /// <param name="target">The target, whose limit on a path judges and whose rule for a name gives a copy kept beside its name.</param>
     /// <returns>A conflict for each item, named as the plan names it.</returns>
     public static IReadOnlyList<RestoreConflict> TooLong(
-        IReadOnlyList<RestoreSlice> slices, RestoreDestinationMode mode, uint? maxPathBytes)
+        IReadOnlyList<RestoreSlice> slices, RestoreDestinationMode mode, ExistingDestinationPolicy existing,
+        RestoreTargetProfile target)
     {
         ArgumentNullException.ThrowIfNull(slices);
+        ArgumentNullException.ThrowIfNull(target);
 
-        if (maxPathBytes is not { } limit)
+        if (target.MaxPathBytes is not { } limit)
         {
             return [];
         }
 
         var spoolBytes = Encoding.UTF8.GetByteCount(RestorePaths.SpoolName(string.Empty, "restore"));
+
+        // Between the output and the item's own path: the displaced store,
+        // the run's id, and a separator after each.
+        var asideBytes = Encoding.UTF8.GetByteCount(RestoreExecutionOptions.DefaultDisplacedDirectory) + 1
+            + RestoreExecutionOptions.RunIdLength + 1;
+
+        // Every date the run may give a copy is as long as today's.
+        var mark = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var conflicts = new List<RestoreConflict>();
         foreach (var slice in slices)
         {
             ArgumentNullException.ThrowIfNull(slice);
-            // A root such as / already ends in the separator its items follow.
-            var landsIn = LandsIn(slice, mode);
-            landsIn = Path.TrimEndingDirectorySeparator(CountsThroughLinks ? RestorePaths.ThroughLinks(landsIn) : landsIn);
-            var landsInBytes = Encoding.UTF8.GetByteCount(landsIn) + (Path.EndsInDirectorySeparator(landsIn) ? 0 : 1);
+            var landsInBytes = CountedBytes(LandsIn(slice, mode));
+            var root = new DirectoryInfo(slice.OutputDirectory).FullName;
+            var outputBytes = CountedBytes(root);
             foreach (var item in slice.Plan.Items)
             {
                 var named = slice.LabelPrefix + item.Path;
@@ -72,10 +91,10 @@ public static class RestorePathLengths
                 }
 
                 var itemBytes = Encoding.UTF8.GetByteCount(item.Path);
+                var nameBytes = Encoding.UTF8.GetByteCount(item.Path[(item.Path.LastIndexOf('/') + 1)..]);
                 var longest = landsInBytes + itemBytes;
                 if (item.Kind == EntryKind.File)
                 {
-                    var nameBytes = Encoding.UTF8.GetByteCount(item.Path[(item.Path.LastIndexOf('/') + 1)..]);
                     longest = Math.Max(longest, landsInBytes + itemBytes - nameBytes + spoolBytes);
                 }
 
@@ -85,11 +104,61 @@ public static class RestorePathLengths
                         named,
                         $"Where it lands the restore writes it under a path of {longest} bytes, past the {limit} bytes "
                         + "this platform opens in one path."));
+                    continue;
+                }
+
+                if (existing is not (ExistingDestinationPolicy.Preserve or ExistingDestinationPolicy.WriteBeside)
+                    || item.Kind is not (EntryKind.File or EntryKind.Symlink)
+                    || RestoreSpace.DestinationOf(slice, mode, root, item) is not { } destination)
+                {
+                    continue;
+                }
+
+                // A file meets only a file in its way; a link meets a folder too.
+                var folder = item.Kind == EntryKind.Symlink && Directory.Exists(destination);
+                if (!folder && !File.Exists(destination))
+                {
+                    continue;
+                }
+
+                if (existing == ExistingDestinationPolicy.Preserve)
+                {
+                    var aside = outputBytes + asideBytes + itemBytes;
+                    if (aside > limit)
+                    {
+                        conflicts.Add(new RestoreConflict(
+                            named,
+                            $"The {(folder ? "folder" : "file")} already where it lands would be moved aside under a path "
+                            + $"of {aside} bytes, past the {limit} bytes this platform opens in one path."));
+                    }
+
+                    continue;
+                }
+
+                var beside = landsInBytes + itemBytes - nameBytes
+                    + Encoding.UTF8.GetByteCount(RestoreExecutor.BesideName(destination, mark, target));
+                if (beside > limit)
+                {
+                    conflicts.Add(new RestoreConflict(
+                        named,
+                        $"Kept beside what already stands where it lands, it would be written under a path of {beside} "
+                        + $"bytes, past the {limit} bytes this platform opens in one path."));
                 }
             }
         }
 
         return conflicts;
+    }
+
+    /// <summary>
+    /// How many bytes <paramref name="folder"/> and the separator after it
+    /// count for, as this platform counts them. A root such as / already ends
+    /// in the separator its items follow.
+    /// </summary>
+    private static int CountedBytes(string folder)
+    {
+        folder = Path.TrimEndingDirectorySeparator(CountsThroughLinks ? RestorePaths.ThroughLinks(folder) : folder);
+        return Encoding.UTF8.GetByteCount(folder) + (Path.EndsInDirectorySeparator(folder) ? 0 : 1);
     }
 
     /// <summary>The folder <paramref name="slice"/> writes its items under, in full.</summary>

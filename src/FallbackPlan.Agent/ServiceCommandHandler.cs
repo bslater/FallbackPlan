@@ -984,7 +984,7 @@ public sealed partial class ServiceCommandHandler(
 
                 // And a path past what the platform opens once it is written
                 // under where the run lands (ADR-0170 Amendment 10).
-                conflicts.AddRange(RestorePathLengths.TooLong(measured, mode, target.MaxPathBytes)
+                conflicts.AddRange(RestorePathLengths.TooLong(measured, mode, policy, target)
                     .Select(RestorePlanFigures.Describe));
             }
 

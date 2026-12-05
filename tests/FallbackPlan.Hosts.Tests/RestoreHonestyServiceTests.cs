@@ -123,6 +123,61 @@ public sealed class RestoreHonestyServiceTests : IDisposable
     }
 
     [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "Linux and macOS each state the longest path they open")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task Plan_InPlace_WhereAFileInTheWayWouldBeMovedAsidePastThePlatformsPathLimit_NamesIt()
+    {
+        await BackUpTwoFilesAsync();
+        await using var runtime = await StartAsync(availableBytes: null);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var snapshotId = await SnapshotIdAsync(handler);
+        var limit = FallbackPlan.Restore.RestoreTargetProfile.ForLocalPlatform().MaxPathBytes!.Value;
+        var source = (await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, _timeout.Token)).SourceId;
+
+        // Forty-five bytes short of the limit, through no link: each file the
+        // run writes fits beneath it, and so does its spool, and so does a
+        // copy kept beside nested/deeper.txt. That file, moved aside into the
+        // run's displaced store, does not.
+        var deep = FallbackPlan.Domain.RestorePaths.ThroughLinks(_harness.WorkPath);
+        while ((int)limit - 45 - System.Text.Encoding.UTF8.GetByteCount(deep) - 1 is var left && left > 0)
+        {
+            deep = Path.Combine(deep, new string('d', Math.Min(200, left)));
+        }
+
+        Assert.AreEqual((int)limit - 45, System.Text.Encoding.UTF8.GetByteCount(deep));
+        Directory.CreateDirectory(Path.Combine(deep, "nested"));
+
+        async Task<RestorePlanResult> PlanAsync(string? existing)
+        {
+            Assert.IsInstanceOfType<RestorePlanResult>(
+                await handler.ExecuteAsync(
+                    new PlanRestoreCommand(snapshotId, null, OutputDirectory: deep, Source: source, Existing: existing, InPlace: true),
+                    _timeout.Token),
+                out var plan);
+            return plan;
+        }
+
+        var clear = await PlanAsync(existing: null);
+        Assert.IsFalse(
+            clear.ConflictSample?.Any(line => line.Contains($"{limit} bytes", StringComparison.Ordinal)) ?? false,
+            string.Join(Environment.NewLine, clear.ConflictSample ?? []));
+
+        File.WriteAllText(Path.Combine(deep, "nested", "deeper.txt"), "already here");
+        var preserved = await PlanAsync(existing: null);
+        Assert.IsNotNull(preserved.ConflictSample);
+        Assert.Contains(
+            line => line.StartsWith("nested/deeper.txt", StringComparison.Ordinal)
+                && line.Contains("moved aside", StringComparison.Ordinal)
+                && line.Contains($"{limit} bytes", StringComparison.Ordinal),
+            preserved.ConflictSample);
+
+        var renamed = await PlanAsync(existing: "rename");
+        Assert.IsFalse(
+            renamed.ConflictSample?.Any(line => line.Contains($"{limit} bytes", StringComparison.Ordinal)) ?? false,
+            string.Join(Environment.NewLine, renamed.ConflictSample ?? []));
+    }
+
+    [TestMethod]
     public async Task Run_ThatWillNotFit_IsRefused_AndWritesNothingAtAll()
     {
         await BackUpTwoFilesAsync();

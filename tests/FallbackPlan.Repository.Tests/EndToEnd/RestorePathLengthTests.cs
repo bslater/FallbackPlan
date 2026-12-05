@@ -14,7 +14,11 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// and the folder of the run it continues on a resume. A file is written first
 /// under a spool name beside it, which is judged too where it is the longer.
 /// An item whose own path in the snapshot is already past the limit is the
-/// plan's conflict, and is not named twice.
+/// plan's conflict, and is not named twice. Where something already stands
+/// where an item lands, the path the policy then makes is judged too: the
+/// run's displaced store under the output when it is moved aside, and the
+/// dated name beside it when the copy is kept beside it (ADR-0170 Amendment
+/// 11).
 /// </summary>
 /// <remarks>
 /// The limit stated for Linux and macOS is held to the platform itself: a file
@@ -117,7 +121,7 @@ public sealed class RestorePathLengthTests : IDisposable
         var limit = (uint)(Bytes(output) + 1 + 40);
         var plan = Plan((new string('f', 40), EntryKind.File));
 
-        var conflicts = RestorePathLengths.TooLong([new RestoreSlice(plan, output)], RestoreDestinationMode.InPlace, limit);
+        var conflicts = RestorePathLengths.TooLong([new RestoreSlice(plan, output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.Preserve, Target(limit));
 
         if (RestorePathLengths.CountsThroughLinks)
         {
@@ -148,7 +152,7 @@ public sealed class RestorePathLengthTests : IDisposable
         var plan = Plan((fits, EntryKind.File), (past, EntryKind.File));
 
         var conflict = Assert.ContainsSingle(
-            RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, limit));
+            RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.Preserve, Target(limit)));
 
         Assert.AreEqual(past, conflict.Path);
         Assert.Contains($"{OutputBytes + 1 + 41} bytes", conflict.Reason, StringComparison.Ordinal);
@@ -162,7 +166,7 @@ public sealed class RestorePathLengthTests : IDisposable
         var plan = Plan(("b.txt", EntryKind.File), ("folder", EntryKind.DirectoryPlaceholder), ("link", EntryKind.Symlink));
 
         var conflict = Assert.ContainsSingle(
-            RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, limit));
+            RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.Preserve, Target(limit)));
 
         Assert.AreEqual("b.txt", conflict.Path);
         Assert.Contains($"{OutputBytes + 1 + SpoolNameBytes} bytes", conflict.Reason, StringComparison.Ordinal);
@@ -178,12 +182,12 @@ public sealed class RestorePathLengthTests : IDisposable
         var plan = Plan((fits, EntryKind.File), (past, EntryKind.File));
 
         var conflict = Assert.ContainsSingle(
-            RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.Quarantine, limit));
+            RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.Quarantine, ExistingDestinationPolicy.Preserve, Target(limit)));
         Assert.AreEqual(past, conflict.Path);
         Assert.Contains($"{OutputBytes + quarantine + 1 + 41} bytes", conflict.Reason, StringComparison.Ordinal);
 
         // The same limit in place leaves room for both.
-        Assert.IsEmpty(RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, limit));
+        Assert.IsEmpty(RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.Preserve, Target(limit)));
     }
 
     [TestMethod]
@@ -194,7 +198,7 @@ public sealed class RestorePathLengthTests : IDisposable
         var plan = Plan((new string('f', 40), EntryKind.File), (new string('p', 41), EntryKind.File));
 
         var conflict = Assert.ContainsSingle(
-            RestorePathLengths.TooLong([new RestoreSlice(plan, Output, resumed)], RestoreDestinationMode.Quarantine, limit));
+            RestorePathLengths.TooLong([new RestoreSlice(plan, Output, resumed)], RestoreDestinationMode.Quarantine, ExistingDestinationPolicy.Preserve, Target(limit)));
 
         Assert.AreEqual(new string('p', 41), conflict.Path);
     }
@@ -207,9 +211,104 @@ public sealed class RestorePathLengthTests : IDisposable
         var plan = Plan((ownPathPast, EntryKind.File), (new string('p', 41), EntryKind.File));
 
         var conflict = Assert.ContainsSingle(
-            RestorePathLengths.TooLong([new RestoreSlice(plan, Output, LabelPrefix: "home/")], RestoreDestinationMode.InPlace, limit));
+            RestorePathLengths.TooLong([new RestoreSlice(plan, Output, LabelPrefix: "home/")], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.Preserve, Target(limit)));
 
         Assert.AreEqual("home/" + new string('p', 41), conflict.Path);
+    }
+
+    [TestMethod]
+    public void InPlace_AFileAlreadyWhereOneLands_IsJudgedWhereThePolicyPutsIt_AsideUnderPreserve_BesideUnderRename()
+    {
+        // Forty bytes of name, and a file already where it lands. Moved
+        // aside, that file goes under the run's own folder of the displaced
+        // store, thirty-two bytes deeper; kept beside it, the copy's name is
+        // twenty-two bytes longer. The item beside it has nothing in its way.
+        var name = new string('f', 40);
+        Directory.CreateDirectory(Output);
+        File.WriteAllBytes(Path.Combine(Output, name), [1]);
+        var plan = Plan((name, EntryKind.File), (new string('g', 40), EntryKind.File));
+        var aside = OutputBytes + 1 + Bytes(RestoreExecutionOptions.DefaultDisplacedDirectory) + 1
+            + RestoreExecutionOptions.RunIdLength + 1 + 40;
+        var beside = OutputBytes + 1 + 40 + Bytes(" (restored 0000-00-00)");
+
+        var preserved = Assert.ContainsSingle(TooLong(plan, ExistingDestinationPolicy.Preserve, aside - 1));
+        Assert.AreEqual(name, preserved.Path);
+        Assert.Contains($"{aside} bytes", preserved.Reason, StringComparison.Ordinal);
+        Assert.Contains("moved aside", preserved.Reason, StringComparison.Ordinal);
+        Assert.IsEmpty(TooLong(plan, ExistingDestinationPolicy.Preserve, aside), "at the limit it fits");
+
+        var renamed = Assert.ContainsSingle(TooLong(plan, ExistingDestinationPolicy.WriteBeside, beside - 1));
+        Assert.AreEqual(name, renamed.Path);
+        Assert.Contains($"{beside} bytes", renamed.Reason, StringComparison.Ordinal);
+        Assert.Contains("Kept beside", renamed.Reason, StringComparison.Ordinal);
+        Assert.IsEmpty(TooLong(plan, ExistingDestinationPolicy.WriteBeside, beside));
+
+        // Overwritten or failed, it is written nowhere else.
+        Assert.IsEmpty(TooLong(plan, ExistingDestinationPolicy.Replace, OutputBytes + 1 + 40));
+        Assert.IsEmpty(TooLong(plan, ExistingDestinationPolicy.Fail, OutputBytes + 1 + 40));
+
+        // Past the limit where it lands, each is named for that, once.
+        var landing = TooLong(plan, ExistingDestinationPolicy.Preserve, OutputBytes + 1 + 39);
+        Assert.HasCount(2, landing);
+        Assert.IsTrue(landing.All(conflict => conflict.Reason.StartsWith("Where it lands", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void ACopyKeptBeside_IsJudgedByTheNameTheRunWouldGiveIt_ItsStemCutToTheTargetsLongestName()
+    {
+        // " (restored 0000-00-00).txt" is twenty-six bytes; a target whose
+        // longest name is fifty keeps twenty-four bytes of the forty-byte stem.
+        var name = new string('f', 40) + ".txt";
+        Directory.CreateDirectory(Output);
+        File.WriteAllBytes(Path.Combine(Output, name), [1]);
+        var plan = Plan((name, EntryKind.File));
+        var beside = OutputBytes + 1 + 50;
+        RestoreTargetProfile Fifty(int limit) => Target((uint)limit) with { MaxNameBytes = 50 };
+
+        Assert.IsEmpty(RestorePathLengths.TooLong(
+            [new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.WriteBeside, Fifty(beside)));
+        var conflict = Assert.ContainsSingle(RestorePathLengths.TooLong(
+            [new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.WriteBeside, Fifty(beside - 1)));
+        Assert.Contains($"{beside} bytes", conflict.Reason, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void ALinkWhereAFolderAlreadyStands_IsJudgedWhereThatFolderIsMovedAside_AFileThereIsNot()
+    {
+        var name = new string('l', 40);
+        Directory.CreateDirectory(Path.Combine(Output, name));
+        var plan = Plan((name, EntryKind.Symlink));
+        var aside = OutputBytes + 1 + Bytes(RestoreExecutionOptions.DefaultDisplacedDirectory) + 1
+            + RestoreExecutionOptions.RunIdLength + 1 + 40;
+
+        var conflict = Assert.ContainsSingle(TooLong(plan, ExistingDestinationPolicy.Preserve, aside - 1));
+        Assert.Contains("moved aside", conflict.Reason, StringComparison.Ordinal);
+
+        // A file meets only a file in its way: a folder there is not moved aside for it.
+        Assert.IsEmpty(TooLong(Plan((name, EntryKind.File)), ExistingDestinationPolicy.Preserve, aside - 1));
+    }
+
+    [TestMethod]
+    public void Resumed_WhatStandsWhereTheRunItContinuesLanded_IsJudged_NotWhatStandsInTheOutput()
+    {
+        // The run it continues landed in its own folder under the output, so
+        // what is in the way is there. The displaced store is the output's.
+        var name = new string('f', 40);
+        var resumed = Path.Combine(Output, RestoreExecutionOptions.DefaultQuarantineDirectory, "r");
+        Directory.CreateDirectory(resumed);
+        File.WriteAllBytes(Path.Combine(Output, name), [1]);
+        var plan = Plan((name, EntryKind.File));
+        var aside = OutputBytes + 1 + Bytes(RestoreExecutionOptions.DefaultDisplacedDirectory) + 1
+            + RestoreExecutionOptions.RunIdLength + 1 + 40;
+        IReadOnlyList<RestoreConflict> Judged() => RestorePathLengths.TooLong(
+            [new RestoreSlice(plan, Output, resumed)], RestoreDestinationMode.Quarantine, ExistingDestinationPolicy.Preserve,
+            Target((uint)(aside - 1)));
+
+        Assert.IsEmpty(Judged(), "nothing stands where the resumed run landed");
+
+        File.WriteAllBytes(Path.Combine(resumed, name), [1]);
+        var conflict = Assert.ContainsSingle(Judged());
+        Assert.Contains($"{aside} bytes", conflict.Reason, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -217,7 +316,7 @@ public sealed class RestorePathLengthTests : IDisposable
     {
         var plan = Plan((new string('p', 4_000), EntryKind.File));
 
-        Assert.IsEmpty(RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, null));
+        Assert.IsEmpty(RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.Preserve, Target(null)));
     }
 
     [TestMethod]
@@ -228,6 +327,15 @@ public sealed class RestorePathLengthTests : IDisposable
     }
 
     private static int Bytes(string text) => Encoding.UTF8.GetByteCount(text);
+
+    /// <summary>The local platform's target, judged against <paramref name="limit"/>.</summary>
+    private static RestoreTargetProfile Target(uint? limit) =>
+        RestoreTargetProfile.ForLocalPlatform() with { MaxPathBytes = limit };
+
+    /// <summary>The plan judged in place under <paramref name="existing"/> against <paramref name="limit"/>.</summary>
+    private IReadOnlyList<RestoreConflict> TooLong(RestorePlan plan, ExistingDestinationPolicy existing, int limit) =>
+        RestorePathLengths.TooLong(
+            [new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, existing, Target((uint)limit));
 
     /// <summary>
     /// A path of exactly <paramref name="bytes"/> bytes as written, under

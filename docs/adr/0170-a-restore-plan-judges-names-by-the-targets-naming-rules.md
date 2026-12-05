@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-RST-003 (amended: the plan names every name the target cannot make, before any byte moves; by Amendment 1, a name longer in bytes than a Linux target holds; by Amendment 2, two paths are a collision only where the target takes them for one; by Amendment 5, judged as the volume of each folder a restore writes to takes names, where it says; by Amendment 6, by Windows' rules where a volume written to names files by them, as a FAT or exFAT drive does wherever it is mounted; by Amendment 9, a name's length as the volume counts it, in bytes or in UTF-16 units), FR-RST-005 (amended: a restore on Windows refuses a name Windows would not keep, rather than reporting it restored under another; by Amendment 3, where the volume takes two of a snapshot's names for one, the second fails naming the first rather than moving it aside; by Amendment 4, the recovery tool refuses the second alike rather than replacing the first; by Amendment 7, a name and the name with a trailing period are two such names where the volume takes them for one; by Amendment 8, so is a file in a folder the volume takes for one the run landed into; by Amendment 10, each item whose whole path where the run lands would pass the longest path the platform opens)
+**Requirements:** FR-RST-003 (amended: the plan names every name the target cannot make, before any byte moves; by Amendment 1, a name longer in bytes than a Linux target holds; by Amendment 2, two paths are a collision only where the target takes them for one; by Amendment 5, judged as the volume of each folder a restore writes to takes names, where it says; by Amendment 6, by Windows' rules where a volume written to names files by them, as a FAT or exFAT drive does wherever it is mounted; by Amendment 9, a name's length as the volume counts it, in bytes or in UTF-16 units), FR-RST-005 (amended: a restore on Windows refuses a name Windows would not keep, rather than reporting it restored under another; by Amendment 3, where the volume takes two of a snapshot's names for one, the second fails naming the first rather than moving it aside; by Amendment 4, the recovery tool refuses the second alike rather than replacing the first; by Amendment 7, a name and the name with a trailing period are two such names where the volume takes them for one; by Amendment 8, so is a file in a folder the volume takes for one the run landed into; by Amendment 10, each item whose whole path where the run lands would pass the longest path the platform opens; by Amendment 11, so would the path what stands in its way is moved aside to, or its copy kept beside it is written under)
 **Related:** [ADR-0152](0152-the-recovery-tool-keeps-every-path-inside-its-output-by-the-executors-rule.md) (the executor's rule for where a repository's path is written, which the recovery tool shares), the [prior-art review](../review/2026-08-prior-art-learnings.md)'s T-7
 
 **Built:**
@@ -438,6 +438,9 @@ The service's plan and the command line's own plan both report it, through the c
 ### What this does not do
 
 - **Judge the paths a run makes beside the output.** A file moved aside lands under the output's `.fbp-displaced` folder and the run's id, and a copy kept beside one already there takes a longer name. Neither is judged.
+
+  > **Built 2026-12 ([Amendment 11](#amendment-11-2026-12--the-paths-a-run-makes-beside-the-output-are-judged)).** Both are judged now, for each item that has something in its way where the run lands.
+
 - **Judge a path on Windows.**
 - **Judge a volume mounted on Linux or macOS that opens less.** The limit is the platform's, as a name's is.
 - **Settle the last byte through a link on macOS.** The plan counts a path there with its links followed against 1 023 bytes; whether the system gives one byte less once a link is followed is not held, and a path that close is judged as fitting.
@@ -455,6 +458,59 @@ The service's plan and the command line's own plan both report it, through the c
   - a run's id is as long as the judgement counts it.
 - `Hosts.Tests/RestoreHonestyServiceTests` and `Cli.Tests/RestorePlanCommandTests`: on Linux and macOS, a plan through the service and one made by the command line into a folder twenty bytes short of the limit name the files beneath it, and a shallow folder names nothing for its length.
 
+## Amendment 11 (2026-12) — the paths a run makes beside the output are judged
+
+**Requirements:** FR-RST-003 (amended: the plan names an item whose file in the way would be moved aside, or whose copy kept beside it would be written, past the longest path the platform opens)
+
+### Context
+
+[Amendment 10](#amendment-10-2026-12--a-path-is-judged-where-it-lands) judges the path each item is written under where it lands, and its spool's. It left out two paths a run writes when something already stands where an item lands:
+- **Preserve, the default,** moves what stands there aside to `<output>/.fbp-displaced/<run id>/<item path>`. That is thirty-two bytes deeper than the item.
+- **Rename** keeps it, and writes the restored copy beside it as `<stem> (restored yyyy-mm-dd)<ext>`. That name is twenty-two bytes longer.
+
+A plan into a deep folder said nothing of either. The run then failed the item when it reached the move or the write.
+
+### Decision
+
+**1. The plan looks where the run would land each item.** It looks the way the space measure does ([ADR-0120](0120-a-resume-is-planned.md)):
+- in place, under the output;
+- on a resume, where the earlier run landed;
+- in a fresh quarantined run, nowhere, since nothing stands in the run's own new folder.
+
+A file meets only a file in its way, as the executor treats it. A link meets a folder too.
+
+**2. What the policy then writes is judged.**
+- **Preserve:** the path what stands there is moved aside to.
+- **Rename:** the path the copy is written under, by the name the executor would give it. Its stem is cut to the target's longest name as the executor cuts it ([ADR-0173 Amendment 2](0173-a-files-spool-is-named-within-any-limit-its-own-name-meets.md)).
+- **Replace and fail:** nothing else is written, so nothing more is judged.
+
+**3. One conflict per item.** An item past the limit where it lands is named for that alone, as before. Otherwise an item whose aside or beside path is past the limit is named for it. The conflict says which path and how many bytes:
+- "The file already where it lands would be moved aside under a path of N bytes …"
+- "Kept beside what already stands where it lands, it would be written under a path of N bytes …"
+
+The judgement takes the run's policy and the target profile in place of the bare limit, so the service's plan and the command line's pass both. The displaced store's name is one constant, `RestoreExecutionOptions.DefaultDisplacedDirectory`, so the plan counts the folder the run uses.
+
+### Consequences
+
+A plan in place, or on a resume, under preserve or rename, looks once at each file's and link's destination. The space measure already does.
+
+### What this does not do
+
+- **A copy's later names.** Where its dated name is already taken, the run gives it `-2` and on to `-100`, two to four bytes longer. Only the first name is judged.
+- **A folder's second path.** The run moves nothing aside for a folder it makes, so a folder has none to judge.
+
+**Built:** `Restore/RestorePathLengths`, `Restore/RestoreExecutor` (`DefaultDisplacedDirectory`; `BesideName` internal), `Agent/ServiceCommandHandler` and `Cli/OperationGateway`:
+- `Repository.Tests/RestorePathLengthTests`:
+  - in place, a file already where one lands is judged aside under preserve and beside under rename, fitting at the limit and named a byte under it;
+  - under replace or fail nothing more is judged;
+  - an item past the limit where it lands is named for that once;
+  - a copy kept beside is judged by its name with the stem cut to the target's longest name;
+  - a link where a folder stands is judged where the folder goes, and a file there is not;
+  - on a resume, what stands where the earlier run landed is judged, not what stands in the output.
+- `Hosts.Tests/RestoreHonestyServiceTests` and `Cli.Tests/RestorePlanCommandTests`, on Linux and macOS: a plan in place into a folder forty-five bytes short of the limit names the file in the way that would be moved aside past it, and with rename names nothing for its length.
+
+Six mutants were killed: the run's id left out of the aside path, the copy's stem not cut, an item judged with nothing in its way, a folder in a file's way taken as moved aside, the output looked in on a resume, and replace judged as preserve.
+
 ## Status history
 
 | Date | Status | Note |
@@ -471,3 +527,4 @@ The service's plan and the command line's own plan both report it, through the c
 | 2026-11 | Amended | Amendment 9: a volume says whether it counts a name in UTF-16 units, as Windows' volumes and an exFAT or NTFS volume on Linux do, and the plan holds a name to the byte limit only where a volume counts bytes and to 255 units where one counts units outside Windows' rules; the run is unchanged. `Domain/VolumeNaming`, `Restore/RestorePlan`; `Domain.Tests/VolumeNamingTests`, `Repository.Tests/RestorePlanTests` |
 | 2026-12 | Amended (as built) | `Domain/NamesLanded` asks whether anything stands at a destination only where the run landed a name the path folds onto, where it asked for every file; what it decides is unchanged. Held by `Domain.Tests/NamesLandedTests`, two of whose three new tests failed before. |
 | 2026-12 | Amended | [Amendment 10](#amendment-10-2026-12--a-path-is-judged-where-it-lands): the local profile states the longest path Linux and macOS open, 4 095 and 1 023 bytes, held to each platform by a test; a plan, through the service and from the command line, names each item whose whole path where the run lands, its quarantine folder and a file's spool counted, would pass it; the run is unchanged. `Restore/RestorePathLengths`, `Restore/RestorePlan`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/RestorePathLengthTests`, `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestorePlanCommandTests` |
+| 2026-12 | Amended | [Amendment 11](#amendment-11-2026-12--the-paths-a-run-makes-beside-the-output-are-judged): the plan looks where the run would land each file and link, and judges the path what stands there is moved aside to under preserve, or its copy written under beside it under rename. `Restore/RestorePathLengths`, `Restore/RestoreExecutor`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/RestorePathLengthTests`, `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestorePlanCommandTests` |

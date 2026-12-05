@@ -545,12 +545,15 @@ public sealed record RestoreExecutionOptions
     /// </remarks>
     public ExistingDestinationPolicy ExistingDestination { get; init; } = ExistingDestinationPolicy.Preserve;
 
+    /// <summary>The displaced store every run moves a file aside into unless told otherwise.</summary>
+    public const string DefaultDisplacedDirectory = ".fbp-displaced";
+
     /// <summary>
     /// The directory displaced files are moved into, relative to the restore
     /// root. Each run gets its own subdirectory, so two restores of the same
     /// path cannot overwrite one another's displaced copies.
     /// </summary>
-    public string DisplacedDirectory { get; init; } = ".fbp-displaced";
+    public string DisplacedDirectory { get; init; } = DefaultDisplacedDirectory;
 
     /// <summary>
     /// Distinguishes this run's displaced store from every other run's.
@@ -2162,7 +2165,7 @@ public sealed class RestoreExecutor(
     /// for a name the run chose. Where even an empty stem would not fit, the
     /// stem is left whole and the target refuses the name.
     /// </summary>
-    private static string BesideName(string destination, string mark, RestoreTargetProfile target)
+    internal static string BesideName(string destination, string mark, RestoreTargetProfile target)
     {
         var stem = Path.GetFileNameWithoutExtension(destination);
         var tail = $" (restored {mark}){Path.GetExtension(destination)}";
