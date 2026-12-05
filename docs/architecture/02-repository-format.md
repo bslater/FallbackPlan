@@ -77,6 +77,8 @@ For each file version:
 
 A file version therefore writes only new or changed segments. A file may span any number of blobs; a blob may hold segments from many files and versions.
 
+Several small file versions may be captured at once, up to the concurrency setting. Each is recorded in the order the walk met it, so a snapshot's trees and error manifest are those that capturing one file at a time gives ([ADR-0229](../adr/0229-small-files-are-archived-several-at-a-time.md)).
+
 ### 3.5 Configuration envelope
 
 | Setting | Default | Range |

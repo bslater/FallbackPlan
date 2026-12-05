@@ -36,8 +36,15 @@ namespace FallbackPlan.Repository;
 /// A file counts once everything archived up to its end has been
 /// acknowledged, measured in records rather than bytes: a record the plan
 /// does not count, such as an alternate stream's, still waits for its blob.
-/// An unchanged or renamed file counts at once, and a file that failed never
-/// does, since none of it reached the store.
+/// A file open alone for its whole life ends at every record appended by
+/// then. A file in flight beside others ends after its own last record
+/// (ADR-0229 §6): files in flight are recorded in walk order, and another
+/// may have appended since. A file counts once its own end is
+/// acknowledged, whichever ended first: files in flight append in either
+/// order, and the files counted then name the same files as the bytes. The
+/// count still never moves back. An unchanged or renamed file counts at
+/// once, and a file that failed never does, since none of it reached the
+/// store.
 /// </para>
 /// </remarks>
 internal sealed class BackedUpTally
@@ -45,12 +52,14 @@ internal sealed class BackedUpTally
     private readonly Lock _gate = new();
     private readonly Dictionary<BlobId, Position> _uploading = [];
     private readonly Dictionary<ObjectId, long> _awaitingClaimant = [];
-    private readonly Queue<long> _fileEnds = new();
+    private readonly PriorityQueue<long, long> _fileEnds = new();
     private long _archived;
     private long _records;
     private long _alreadyStored;
     private Position? _openStart;
     private long _filesBackedUp;
+    private int _filesOpen;
+    private long _filesBegun;
 
     /// <summary>
     /// Called after an acknowledgement moves the count forward, outside the
@@ -83,7 +92,7 @@ internal sealed class BackedUpTally
                 records = Math.Min(records, start.Records);
             }
 
-            while (_fileEnds.TryPeek(out var end) && end <= records)
+            while (_fileEnds.TryPeek(out _, out var end) && end <= records)
             {
                 _fileEnds.Dequeue();
                 _filesBackedUp++;
@@ -96,7 +105,19 @@ internal sealed class BackedUpTally
     /// <summary>A planned file begins: its segments may count up to <paramref name="plannedBytes"/>.</summary>
     /// <param name="plannedBytes">The file's length as the walk saw it.</param>
     /// <returns>The file's share of the count, which its archive and its end are given.</returns>
-    public FileTally BeginFile(long plannedBytes) => new(this, Math.Max(0, plannedBytes));
+    public FileTally BeginFile(long plannedBytes)
+    {
+        lock (_gate)
+        {
+            var alone = _filesOpen++ == 0;
+            return new FileTally(this, Math.Max(0, plannedBytes))
+            {
+                Through = _records,
+                BegunAt = ++_filesBegun,
+                BegunAlone = alone,
+            };
+        }
+    }
 
     /// <summary>
     /// The rest of <paramref name="file"/> is content the store already holds
@@ -123,6 +144,7 @@ internal sealed class BackedUpTally
         Debug.Assert(ReferenceEquals(file.Owner, this), "a file's share is ended by the tally that began it");
         lock (_gate)
         {
+            _filesOpen--;
             _archived += file.Budget - file.Counted;
             file.Counted = file.Budget;
             if (published && file.AlreadyStored)
@@ -131,7 +153,12 @@ internal sealed class BackedUpTally
             }
             else if (published)
             {
-                _fileEnds.Enqueue(_records);
+                // A file open for its whole life alone appended everything
+                // since it began, its alternate streams' records included.
+                // Beside another, its end is after its own last record.
+                var alone = file.BegunAlone && file.BegunAt == _filesBegun;
+                var end = alone || file.AwaitedClaimant ? _records : file.Through;
+                _fileEnds.Enqueue(end, end);
             }
         }
     }
@@ -202,6 +229,11 @@ internal sealed class BackedUpTally
         {
             _archived += Counted(file, length);
             _records++;
+            if (file is not null)
+            {
+                file.Through = _records;
+            }
+
             if (_awaitingClaimant.Remove(objectId, out var waiting))
             {
                 _archived += waiting;
@@ -225,10 +257,21 @@ internal sealed class BackedUpTally
             if (claimantPending)
             {
                 _awaitingClaimant[objectId] = _awaitingClaimant.GetValueOrDefault(objectId) + counted;
+                if (file is not null)
+                {
+                    file.AwaitedClaimant = true;
+                }
             }
             else
             {
                 _archived += counted;
+
+                // The record is somewhere before here, this run's or an
+                // earlier run's.
+                if (file is not null)
+                {
+                    file.Through = _records;
+                }
             }
         }
     }

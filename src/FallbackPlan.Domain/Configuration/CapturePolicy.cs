@@ -116,6 +116,17 @@ public sealed record CapturePolicy
             : SegmentSize.Bytes;
 
     /// <summary>
+    /// The shortest segment this policy can cut: the fixed size under
+    /// fixed-v1, the minimum under cdc-v1. A file no longer than it is one
+    /// segment or none however it is read, which is what makes it a small
+    /// file a walk may archive beside others (ADR-0229 §1).
+    /// </summary>
+    public int ShortestSegmentBytes =>
+        SegmentationProfile == SegmentationProfile.CdcV1
+            ? CdcParameters?.MinSize ?? 0
+            : SegmentSize.Bytes;
+
+    /// <summary>
     /// Validates the whole policy, aggregating every named defect from every
     /// section.
     /// </summary>

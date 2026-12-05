@@ -1097,6 +1097,8 @@ public sealed class SnapshotPublicationTests : ArchiveTestHarness
 
         public string? FreeAgain(ScanEntry entry) => inner.FreeAgain(entry);
 
+        public ScanEntry Detach(ScanEntry entry) => inner.Detach(entry);
+
         public RevalidationProbe? Revalidate(ScanEntry entry) => inner.Revalidate(entry);
 
         public async IAsyncEnumerable<ScanEvent> ScanAsync(

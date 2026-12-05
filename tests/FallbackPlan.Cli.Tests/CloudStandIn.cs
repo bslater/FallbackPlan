@@ -59,6 +59,8 @@ internal sealed class CloudStandIn(IFileSystemSource inner, Func<bool> delivers)
 
     public ulong? DeviceOf(string path) => inner.DeviceOf(path);
 
+    public ScanEntry Detach(ScanEntry entry) => inner.Detach(entry);
+
     // Nothing here is a provider's to free.
     public string? FreeAgain(ScanEntry entry) => null;
 

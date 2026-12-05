@@ -1,5 +1,6 @@
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
+using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Crypto;
@@ -20,7 +21,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// scanner gave it, so what a snapshot holds is what one file at a time
 /// gives: the same trees, the same failures in the same order, and the same
 /// versions when the next snapshot finds them unchanged. A small file with
-/// alternate streams is captured alone.
+/// alternate streams is captured alone, and a pause asked while files are in
+/// flight records them before the run parks (ADR-0229 §8).
 /// </summary>
 [TestClass]
 public sealed class WalkWindowTests : ArchiveTestHarness
@@ -88,6 +90,38 @@ public sealed class WalkWindowTests : ArchiveTestHarness
 
         Assert.AreEqual(6, published.FileCount);
         Assert.AreEqual(1, Volatile.Read(ref most), "no file with alternate streams is read beside another");
+    }
+
+    [TestMethod]
+    public async Task APauseAskedWhileFilesAreInFlight_RecordsThemBeforeTheRunParks()
+    {
+        // The pause is asked once a few files have been opened, while the
+        // walk has others in flight. The run parks at a file boundary: every
+        // file opened by then has been recorded.
+        var source = new FakeFileSystemSource();
+        var opened = 0;
+        for (var at = 0; at < 24; at++)
+        {
+            source.AddFile($"docs/file-{at:d3}.bin", Incompressible(4_096, 300 + at)).OnOpened =
+                _ => Interlocked.Increment(ref opened);
+        }
+
+        var logger = new RecordingLogger();
+        var gate = new PausesOnce(
+            () => Volatile.Read(ref opened) >= 5,
+            () => Volatile.Read(ref opened),
+            () => logger.Records.Count(record => record.EventId == FileCapturedEvent));
+
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var published = await PublishAsync(
+            source, CreateStore(), keys, credential, concurrency: 4, Path.Combine(SpoolDirectory, "pause"), seed: 0x33,
+            pauseGate: gate, logger: logger);
+
+        Assert.AreEqual(24, published.FileCount);
+        Assert.IsTrue(gate.Parked, "the premise: the run parked");
+        Assert.IsGreaterThanOrEqualTo(5, gate.OpenedAtPark);
+        Assert.AreEqual(gate.OpenedAtPark, gate.RecordedAtPark, "every file opened before the park was recorded before it");
     }
 
     [TestMethod]
@@ -167,7 +201,9 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         byte seed,
         CatalogueDb? catalogue = null,
         bool prior = false,
-        ulong now = 1_722_600_000_000)
+        ulong now = 1_722_600_000_000,
+        IPauseGate? pauseGate = null,
+        RecordingLogger? logger = null)
     {
         Directory.CreateDirectory(spool);
         var orchestrator = new PublicationOrchestrator(
@@ -182,7 +218,8 @@ public sealed class WalkWindowTests : ArchiveTestHarness
             spool,
             FormatVersions.SealedDataPlane,
             observer: null,
-            catalogue);
+            catalogue,
+            logger: logger);
 
         using var timeout = new CancellationTokenSource(Patience);
         var job = new SnapshotJob
@@ -196,6 +233,7 @@ public sealed class WalkWindowTests : ArchiveTestHarness
             DeclaredMaxDurationMs = 3_600_000,
             ExpiryGeneration = 5,
             ClientVersion = "fallbackplan-tests/1.0",
+            PauseGate = pauseGate,
         };
         if (prior)
         {
@@ -207,6 +245,40 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         }
 
         return await orchestrator.PublishAsync(job, timeout.Token);
+    }
+
+    /// <summary>The event a captured file is logged under ("Captured …").</summary>
+    private const int FileCapturedEvent = 2010;
+
+    /// <summary>
+    /// Asks for a pause once, when <paramref name="when"/> first holds, and
+    /// notes what was opened and recorded as the run parks. The run is let go
+    /// at once. A pause the walk did not see asked is not parked on, so the
+    /// walk's look and its park answer the same question.
+    /// </summary>
+    private sealed class PausesOnce(Func<bool> when, Func<int> opened, Func<int> recorded) : IPauseGate
+    {
+        private bool _asked;
+
+        public bool Parked { get; private set; }
+
+        public int OpenedAtPark { get; private set; }
+
+        public int RecordedAtPark { get; private set; }
+
+        public bool IsPaused => !Parked && (_asked = _asked || when());
+
+        public ValueTask WaitWhilePausedAsync(CancellationToken cancellationToken)
+        {
+            if (_asked && !Parked)
+            {
+                Parked = true;
+                OpenedAtPark = opened();
+                RecordedAtPark = recorded();
+            }
+
+            return ValueTask.CompletedTask;
+        }
     }
 
     private static void InterlockedMax(ref int target, int value)

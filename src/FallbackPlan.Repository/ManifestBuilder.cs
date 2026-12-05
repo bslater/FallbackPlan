@@ -1,5 +1,6 @@
 using Bodu;
 using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
@@ -50,6 +51,11 @@ public sealed class ManifestBuilder : IAsyncDisposable
     // upload, and nothing longer; the reuse test is outside it.
     private readonly SemaphoreSlim _appending = new(1, 1);
     private BlobWriter? _writer;
+
+    // The seal or put that failed, rethrown to every append and flush after
+    // it under the same lock: the writer it sealed takes nothing more, and a
+    // file in flight that appends next fails as the store did (ADR-0229 §9).
+    private ExceptionDispatchInfo? _failed;
 
     /// <summary>Creates a builder writing metadata blobs under <paramref name="blobProfile"/>.</summary>
     public ManifestBuilder(
@@ -200,6 +206,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
         ReadOnlyMemory<byte> encodedManifest,
         CancellationToken cancellationToken)
     {
+        _failed?.Throw();
         if (_writer is not null && !_writer.CanAppend(encodedManifest.Length))
         {
             await SealAndUploadAsync(cancellationToken).ConfigureAwait(false);
@@ -253,6 +260,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
         await _appending.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            _failed?.Throw();
             if (_writer is not null)
             {
                 await SealAndUploadAsync(cancellationToken).ConfigureAwait(false);
@@ -500,6 +508,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
         catch (Exception exception)
         {
             _uploadFailures.TryAdd(exception, 0);
+            _failed = ExceptionDispatchInfo.Capture(exception);
             throw;
         }
     }

@@ -11,8 +11,11 @@
 - §5's second half, a reuse waiting for its claimant, in `Repository/WrittenSet`, `Repository/ArchiveSession` and `Repository/ClaimantFailedException`, held by `Repository.Tests/EndToEnd/ClaimantWaitTests`. The walk does not yet archive again a file told its claimant failed: it cannot be told, while files are archived one at a time.
 - §6's budgets, each file in flight counting against its own planned length, in `Repository/BackedUpTally` and `Repository/FileTally`, held by `Repository.Tests/EndToEnd/FilesInFlightProgressTests`. A segment waiting on a claimant that lets the claim go counts at the release. The walk keeps the share of the one file it is on.
 - §3's split, in `Repository/SnapshotPublication`: a leaf's capture returns its outcome with its own archive, and the walk records it. Nothing else of the walk's is touched by a capture. The suites that hold what a walk records guard it unchanged.
+- §1–§3, §5's second capture and §8, the walk's window, in `Repository/SnapshotPublication`. Small files are started up to the concurrency setting and recorded in walk order. A file told its claimant failed is captured again, alone, once the files before it have finished. A pause lets the files in flight finish and records them first. Held by `Repository.Tests/EndToEnd/WalkWindowTests`: small files are read several at a time, and a snapshot taken at concurrency 4 holds the trees, error manifest, failures in order and next snapshot that concurrency 1 gives. A file in flight reads through a descriptor of its own, detached from the walk's by `Filesystem/ScanModel` and `Filesystem.Local/LocalFileSystemSource`, held by `Filesystem.Tests/LocalScanTests`.
+- §6's file ends, in `Repository/BackedUpTally`: a file in flight ends after its own last record, and counts once that is acknowledged, held by `Repository.Tests/EndToEnd/FilesInFlightProgressTests`.
+- §9 for the metadata writer, in `Repository/ManifestBuilder`: a seal or put that failed fails every append after it the same way, held by `Repository.Tests/EndToEnd/SharedWriterFailureTests`.
 
-The walk still archives one file at a time. What remains, and in what order, is under [Building it](#building-it).
+§7, buffers at the small-file bound, is not built: a file in flight rents at the policy's largest segment. Nor is the measurement. Both are under [Building it](#building-it).
 
 ---
 
@@ -62,6 +65,8 @@ Small files may be archived several at a time. Every other file is captured alon
 - an online-only file, whose fetch the first failed provider must be able to stop ([ADR-0185](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md) Amendment 7);
 - a file inherited from the snapshot before.
 
+> **As built (2026-12, build 2):** a small file with alternate streams is captured alone too. A stream's length is not part of the file's scanned length, and a stream that cannot be archived is recorded on the walk as it is met, which a file in flight must not do. A file in flight is read through a descriptor of its own, detached from the walk's while the walk is on it. The walk's own closes as the walk moves on, and read by its name a file could be one the walk never classified.
+
 ### 2. How many
 
 At most **the concurrency setting** of files are in flight at once ([ADR-0029](0029-pipeline-and-service-concurrency.md) §3). One setting still bounds the processor and the memory a capture uses, and its default stays modest. At the default of 2, two small files are in flight. A person who raises the setting raises this with it.
@@ -105,6 +110,8 @@ A file waits only on another file's append, never on another file being recorded
 
 The progress tally keeps a budget for each file in flight, not one current budget. A segment's append or reuse is charged to its own file. A file's end is queued when it is recorded, in walk order, so the ends the tally counts backed up in order never go backwards. A segment waiting for a claimant is counted when that claimant appends it or fails, not when some other file ends.
 
+> **As built (2026-12, build 2):** a file in flight ends after its own last record, not at every record appended when it is recorded, since a later file may have appended since. A file open alone for its whole life still ends at every record appended by then, its alternate streams' included. Files count as their own ends are acknowledged, not in the order they were recorded. Files in flight append in either order, and counted in walk order, the files and the bytes counted named different files at a blob's edge. The count still never goes backwards.
+
 ### 7. Memory
 
 A small file in flight rents its buffers at the small-file bound of §1, not at the policy's largest segment. That is the fixed-v1 segment size, or the cdc-v1 minimum, which is 256 KiB at cdc-v1's defaults where the largest segment is 8 MiB. Files in flight therefore hold at most the setting × 2 × that bound: plaintext and compressed for each.
@@ -115,11 +122,15 @@ A small file that turns out larger when read is a file that grew after it was sc
 
 The pause gate stops the walk starting files. A pause asked while files are in flight lets them finish, at most the concurrency setting of them, and records them before the run parks. So it still parks at a file boundary ([ADR-0047](0047-backup-pool-and-priorities.md) Amendment 1), the boundary after the last file started.
 
+> **As built (2026-12, build 2):** the walk asks the gate whether a pause is asked before each event, and records the files in flight if it is. A gate that cannot say is never drained for, and a pause asked between that look and the park parks with files in flight; they finish while it is parked and are recorded once it resumes. The service's gate can say.
+
 The processor limit ([ADR-0200](0200-the-background-cpu-limit.md)) and the byte-rate limit ([ADR-0074](0074-background-byte-rate-limits.md)) are already shared and charge each read and look as it happens. Files in flight share one budget, which is what they are for.
 
 ### 9. Failures
 
 A file's own failure is recorded as it is now, as the file is recorded, in walk order. A failure of a shared writer's own spool or upload is no one file's: it fails the run, however it surfaces. Upload failures already do. The writers' own I/O failures are classified the same way.
+
+> **As built (2026-12, build 2):** the manifest builder remembers a metadata blob's seal or put that failed and throws it to every append and flush after it. Otherwise a file in flight appending next met the writer already sealed, and failed as a disposed object.
 
 ## Consequences
 
@@ -152,7 +163,7 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
    - claims released by a claimant that fails (built: a file that fails partway releases every segment it claimed and never appended, so the next file with one writes it), and a reuse that waits for its claimant (built: a file waits, once its own appends are done, for each segment it reused while another file had it pending, and is told its claimant failed if the claim is let go).
 
    The tests archive several files at once through one session and hold the records, manifests and tallies to what one at a time gives.
-2. **The walk starts small files up to the setting and records them in walk order.** A folder closes after its files, and a pause waits for those in flight. The tests hold a snapshot's trees, error manifest and catalogue rows byte for byte to a run of one at a time.
+2. **The walk starts small files up to the setting and records them in walk order.** A folder closes after its files, and a pause waits for those in flight. The tests hold a snapshot's trees, error manifest and catalogue rows byte for byte to a run of one at a time. (Built, but for §7's buffers. Building it took three more fixes. A file in flight reads through a descriptor of its own. A file's end in the progress tally is its own. The manifest builder remembers a failed seal or put.)
 3. **Measured.** `restore-rate` at the default of 2 and at 4, at formats 10 and 2, against the build before. This record is then amended with what it bought.
 
 ## Status history
@@ -165,3 +176,4 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 | 2026-12 | Accepted (partly built) | §5's second half is built. A claim refused because another file holds it and has not appended it marks the reuse as waiting. The file waits for each such segment once its own appends are done, so two files never wait on each other. It finishes after the claimant appends, and throws `Repository/ClaimantFailedException` if the claim is let go, rather than return a reference to a record nobody wrote. The written set makes a waiter only for a claim someone waits on, and settles it as the claimant appends or releases. Held by `Repository.Tests/EndToEnd/ClaimantWaitTests`. Before it, a file reusing another in-flight file's claim finished at once, in both tests. |
 | 2026-12 | Accepted (partly built) | §6's budgets are built. `BeginFile` hands each file its own share of the count, which its archive charges and its end closes, so files archived at once never spend each other's planned lengths. A segment waiting on a claimant now counts where that claim is appended or let go, not at whichever file ends next. Held by `Repository.Tests/EndToEnd/FilesInFlightProgressTests`; with one share handed to every file instead, it counted 198 605 of 894 168 bytes. |
 | 2026-12 | Accepted (partly built) | Build 1 is complete. A leaf's capture returns its outcome, the file's own archive included, and the walk records it: its tree entry, its facts and its source-identity hint, or its failure, or a provider that did not deliver. The walk's last-archive slot is gone, and nothing else of the walk's is touched by a capture. Nothing a walk records changes; the suites that hold it are the guard. Build 2, the walk's window, is next. |
+| 2026-12 | Accepted (partly built) | Build 2 is built, but for §7. The walk starts small files up to the concurrency setting and records them in walk order. It captures again, alone, a file told its claimant failed, and lets the files in flight finish before it parks. Building it found three faults, each fixed. A file in flight was read through the walk's descriptor after the walk had closed it. Its end in the progress tally included later files' records. The manifest builder kept a writer it had sealed when the put failed. Held by `Repository.Tests/EndToEnd/WalkWindowTests`, `Repository.Tests/EndToEnd/SharedWriterFailureTests` and `Filesystem.Tests/LocalScanTests`. A small file with alternate streams is captured alone. Buffers at the small-file bound and the measurement remain. |

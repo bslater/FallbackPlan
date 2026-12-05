@@ -26,4 +26,12 @@ public interface IPauseGate
     /// <param name="cancellationToken">The job's own token — cancelling it cuts through the park.</param>
     /// <returns>A task that completes when the work may proceed.</returns>
     ValueTask WaitWhilePausedAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether a pause has been asked for, so that a walk with files in
+    /// flight records them before it parks (ADR-0229 §8). A gate that cannot
+    /// say answers <see langword="false"/>, and its walk records them in their
+    /// turn instead.
+    /// </summary>
+    bool IsPaused => false;
 }

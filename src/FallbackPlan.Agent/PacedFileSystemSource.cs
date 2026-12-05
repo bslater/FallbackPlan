@@ -70,6 +70,9 @@ internal sealed class PacedFileSystemSource : IFileSystemSource
 
     public string? FreeAgain(ScanEntry entry) => _inner.FreeAgain(entry);
 
+    /// <inheritdoc />
+    public ScanEntry Detach(ScanEntry entry) => _inner.Detach(entry);
+
     private static async IAsyncEnumerable<ScanEvent> LookedAt(
         IAsyncEnumerable<ScanEvent> events, CpuLimiter cpu, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

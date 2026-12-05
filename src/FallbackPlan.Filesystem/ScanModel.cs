@@ -96,7 +96,9 @@ public sealed record ScanEntry
     /// <para>
     /// It belongs to the scanner and is valid only while the consumer is
     /// handling this entry's event: the scan stream is pulled one event at a
-    /// time, and the handle closes when the walk moves on.
+    /// time, and the handle closes when the walk moves on. A consumer that
+    /// reads the entry later reads it through
+    /// <see cref="IFileSystemSource.Detach"/>.
     /// </para>
     /// </remarks>
     public SafeFileHandle? ContentHandle { get; init; }
@@ -287,4 +289,18 @@ public interface IFileSystemSource
     /// entry the person pinned; otherwise the platform's words for the refusal.
     /// </returns>
     string? FreeAgain(ScanEntry entry);
+
+    /// <summary>
+    /// The entry, to read after the walk has moved past it (ADR-0229 §1):
+    /// with a content handle of its own, which the caller disposes, or with
+    /// none, in which case it is opened by <see cref="ScanEntry.FullPath"/>.
+    /// Called while the entry's event is being handled, when the walk's own
+    /// handle is still open.
+    /// </summary>
+    /// <remarks>
+    /// The default takes the walk's handle away rather than share it: the
+    /// walk closes its own as it moves on, and a descriptor number closed
+    /// under a reader names whatever is opened next under that number.
+    /// </remarks>
+    ScanEntry Detach(ScanEntry entry) => entry with { ContentHandle = null };
 }
