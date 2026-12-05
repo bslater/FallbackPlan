@@ -741,8 +741,11 @@ public sealed partial class PublicationOrchestrator
             // (architecture 02 §7). A cache write, never a correctness step.
             if (_catalogue is not null)
             {
+                var projectionStarted = Stopwatch.GetTimestamp();
                 ProjectIntoCatalogue(
                     job, snapshot, walker, session, builder, snapshotObjectId, rootTreeId, policyId, deltas, errorId);
+                EngineDiagnostics.CatalogueProjectionDuration.Record(
+                    Stopwatch.GetElapsedTime(projectionStarted).TotalSeconds);
             }
 
             EngineDiagnostics.PublicationDuration.Record(

@@ -560,6 +560,15 @@ Each attempt is still one atomic rename, so what a reader can see is unchanged.
 - on every platform, a replace waits at least 383 ms and at most 766 ms in all, never a second;
 - on Windows, a reader that holds the destination for 100 ms without sharing deletion, released on a thread of its own, holds the replace off, and the replace then lands. It runs alone, since its release is timed against the replace's real waits. Under the old waits it could not pass: 45 ms is shorter than 100.
 
+  > **Amended 2026-12.** The reader is now released by the test itself,
+  > 100 ms after the writer has closed its temporary, and so has tried the
+  > rename, and after the test has seen that the rename did not land. A
+  > thread started only to release it after 100 ms ran late on a starved
+  > Windows runner: Application.Tests took 36 s there against 2 s on the
+  > same commit's other leg, and the replace's waits ran out first. The
+  > claim is unchanged: the hold still outlasts the old 45 ms waits, and the
+  > replace still lands once the reader closes.
+
 The 32-writer case stands as it was.
 
 ## Status history
@@ -579,3 +588,4 @@ The 32-writer case stands as it was.
 | 2026-10 | Accepted (amended) | Amendment 9: a store that renames a temporary of its own into place reads through the same helper too, which gains reads of bytes and of lines. The writer sequence, the write and installation credentials, the spool checkpoint and restore receipts read sharing deletion, and a receipt kept again is listed as it reads rather than as unreadable. Set in `Domain/AtomicFile`, held by `ArchitectureTests/StateFileReadTests` and, on Windows, `Repository.Tests/Index/FileSequenceStateStoreTests` and `Cli.Tests/RestoreReceiptsVerbTests`. |
 | 2026-10 | Accepted (amended) | Amendment 10: a replace refused on Windows for contention tries twelve times, each wait drawn at random from the upper half of a ceiling doubling from 2 ms to 128 ms, so it waits at least 383 ms and at most 766 ms in all, and writers that collided do not retry in step. `Domain/AtomicFile`; `Application.Tests/AtomicFileTests` |
 | 2026-12 | Accepted (amended) | [ADR-0208](0208-a-catalogue-holds-each-finding-once.md): the damage Amendment 7 says a set's status counts is held once a finding, so a rebuild run again or a lookup meeting the same superseded winner adds nothing. Set in `Repository.Catalogue/Catalogue`, held by `Repository.Tests/CatalogueFindingTests`. |
+| 2026-12 | Accepted (amended) | Amendment 10's Windows test releases the reader itself, 100 ms after the writer has closed its temporary and once it has seen the rename held off, instead of from a thread started with a 100 ms timer, which a starved runner started too late; the waits are unchanged. `Application.Tests/AtomicFileTests` |

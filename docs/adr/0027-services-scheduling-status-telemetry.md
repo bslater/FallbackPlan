@@ -166,6 +166,15 @@ snake-cased under a `fallbackplan.` prefix, units in UCUM:
 | `fallbackplan.store.requests` | counter | `{request}` | Provider requests, attribute `operation`: `put` \| `get` \| `list` \| `delete` |
 | `fallbackplan.catalogue.lookup_duration` | histogram | `us` | Path/dedup lookup latency (NFR-PERF-004/010) |
 | `fallbackplan.publication.duration` | histogram | `s` | Steps 1–9 wall time per snapshot |
+| `fallbackplan.catalogue.projection_duration` | histogram | `s` | Step 9's wall time per snapshot published with a live catalogue: what was published projected into it |
+
+> **Amended 2026-12 ([ADR-0229](0229-small-files-are-archived-several-at-a-time.md) Amendment 2).**
+> The table gains `fallbackplan.catalogue.projection_duration`, with no
+> attributes, so nothing changes against the allowlist below. It was added
+> for a publish of many small files: after the walk, 18 to 19 % of the
+> publication went to updating the live catalogue on one thread. With only
+> the publication's whole time, that share could be found only with a
+> profiler. A publish without a catalogue records none.
 
 **Privacy bound (NFR-PRIV-002), enforced by test:** the attribute
 allowlist above is exhaustive — `outcome`, `reused`, `class`,
@@ -450,3 +459,4 @@ for that reason.
 | 2026-09 | Amended (§3) | "Exporters deferred" became a property of the build: no HTTP client in any `src` assembly, the network confined to five named owners, no `MeterListener` or `ActivityListener`, and the shipped package set pinned whole (`ArchitectureTests/TelemetrySilenceTests`); a default run is captured transmitting nothing (`Hosts.Tests/DefaultBuildSilenceTests`), which is NFR-PRIV-001's own acceptance criterion run rather than argued |
 | 2026-10 | Amended (§3) | The HTTP rule gains an allowlist of one, `Storage.S3`, for the S3-compatible destination ([ADR-0091](0091-an-s3-compatible-destination.md)); the other three rules and the captured default run are unchanged |
 | 2026-10 | Amended (§3) | The allowlist gains a second entry, `Storage.AzureBlob`, for the Azure Blob destination ([ADR-0093](0093-an-azure-blob-destination.md)), on the first entry's terms; the other three rules and the captured default run are unchanged |
+| 2026-12 | Amended (§3) | The instrument table gains the live catalogue's projection time per snapshot, step 9 of the publication timed apart from the whole, for [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) Amendment 2; it carries no attribute, so the allowlist is unchanged, and `Repository.Tests/EndToEnd/TelemetryPrivacyTests` holds that it fires once inside the publication's time and not without a catalogue |

@@ -51,7 +51,7 @@ dotnet run -c Release -- rebuild-rate 4000 10       # the same files as ten snap
 dotnet run -c Release -- rebuild-rate 40000 10 changing # every file changed in each, scale M's shape
 dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 30 ms round trip
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 # a whole snapshot of small files restored, at format 10
-TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 4 # the same, its publish at concurrency 4
+TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 4 # the same, its publish at concurrency 4, with the live catalogue's projection under it
 ```
 
 `BenchmarkDotNet.Artifacts/` output is gitignored; the numbers in this file
@@ -1324,6 +1324,30 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > recording, and the appends under the two writers' locks. Which of them
 > binds is not measured yet. The processor time did not rise, and the
 > restore did not move.
+
+> **2026-12-05, later: what holds the small-file publish**
+> ([ADR-0229](adr/0229-small-files-are-archived-several-at-a-time.md)
+> Amendment 2). Neither of the two above. The engine now times the
+> publication's last step, projecting what was published into the live
+> catalogue, and `restore-rate` prints it under the publish:
+>
+> | Format, concurrency | Publish | Cores | Of which, the projection |
+> |---|---:|---:|---:|
+> | 10, 4 | 10.96 s, 10.91 s | 2.45–2.49 | 1.95 s, 2.05 s (18–19 %) |
+> | 10, 1 | 16.10 s | 2.06 | 2.01 s (12 %) |
+> | 2, 4 | 9.13 s | 2.13 | 1.89 s (21 %) |
+>
+> The projection takes about 2 s at every setting, and it runs on one
+> thread once the walk is done. The rest was attributed with timing probes
+> in a scratch build and a sampled profile. At format 10 and concurrency 4
+> the walk takes 8.0 to 8.5 s at 3.0 to 3.1 cores of 4, so it is
+> processor-bound. Its own work is about 20 µs a file. A file waited 79 to
+> 90 µs for the data writer's lock and held it 50 to 54. A prototype that
+> sealed each record before taking the lock cut that to 14 and 17.5 µs, and
+> the publish did not move. Neither did windows of 8 and 16. A file costs
+> the walk about 300 to 330 µs of processor. About 30 % of that is the
+> X25519 share each data record is sealed with, about 78 µs alone on this
+> machine.
 
 ---
 
