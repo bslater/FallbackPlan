@@ -13,7 +13,9 @@ namespace FallbackPlan.Filesystem.Tests;
 /// turn. A folder moved within the roots goes on being named where it now
 /// is. A change to a file with another name cannot be answered, since its
 /// other folders cannot be found, and neither can a place from another watch,
-/// a watch whose queue overflowed, or a root deleted or moved away.
+/// a watch whose queue overflowed, or a root deleted or moved away. A folder
+/// the service no longer asks about is let go: its watches go, unless a
+/// folder still asked needs them (ADR-0190 Amendment 1).
 /// </summary>
 /// <remarks>
 /// These watch real folders with inotify, so they run where Linux does. Each
@@ -327,6 +329,96 @@ public sealed partial class LinuxChangeJournalTests : IDisposable
         Assert.IsEmpty(Changed(journal, second));
     }
 
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Linux, "inotify is Linux's")]
+    [PlatformTrait(TestPlatforms.Linux)]
+    [SupportedOSPlatform("linux")]
+    public void LetGo_AFolderNoLongerAsked_IsWatchedNoMore_AndAPlaceInItCannotBeAnswered()
+    {
+        Make("docs/a");
+        Make("docs/b");
+        var journal = Journal();
+        var since = PositionOf(journal);
+        Assert.AreEqual(4, KernelWatches(journal), "the root, docs and its two folders");
+
+        journal.LetGo([_root], stillAsked: []);
+
+        Assert.AreEqual(0, KernelWatches(journal));
+        Assert.IsNull(journal.ChangedSince(since, [_root], out var doubt));
+        Assert.Contains("no longer watched", doubt!, StringComparison.Ordinal);
+
+        // Asked again, it is watched again, from a place of a new watch.
+        var again = PositionOf(journal);
+        Assert.AreNotEqual(since.JournalId, again.JournalId);
+        Assert.AreEqual(4, KernelWatches(journal));
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Linux, "inotify is Linux's")]
+    [PlatformTrait(TestPlatforms.Linux)]
+    [SupportedOSPlatform("linux")]
+    public void LetGo_AFolderStillAskedUnderAnotherSpelling_IsKept()
+    {
+        Make("docs");
+        var journal = Journal();
+        var since = PositionOf(journal);
+
+        journal.LetGo([_root + "/"], stillAsked: [_root]);
+
+        Assert.AreEqual(2, KernelWatches(journal));
+        File.WriteAllText(Path.Combine(_root, "docs", "a.txt"), "still watched");
+        AssertNamed(Changed(journal, since), named: ["docs"], notNamed: []);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Linux, "inotify is Linux's")]
+    [PlatformTrait(TestPlatforms.Linux)]
+    [SupportedOSPlatform("linux")]
+    public void LetGo_AFolderInsideOneStillAsked_KeepsEveryWatchTheOuterNeeds()
+    {
+        Make("docs/inner/deep");
+        var journal = Journal();
+        var since = PositionOf(journal);
+        var inner = Path.Combine(_root, "docs", "inner");
+        var innerSince = journal.PositionOf(inner) ?? throw new AssertFailedException($"no place: {journal.WhyNoPosition(inner)}");
+
+        journal.LetGo([inner], stillAsked: [_root]);
+
+        Assert.AreEqual(4, KernelWatches(journal), "the root, docs, inner and deep, all the outer's");
+        File.WriteAllText(Path.Combine(inner, "deep", "a.txt"), "under the outer still");
+        AssertNamed(Changed(journal, since), named: ["docs/inner/deep"], notNamed: []);
+        Assert.IsNull(journal.ChangedSince(innerSince, [inner], out var doubt), "the inner itself is asked about no more");
+        Assert.Contains("no longer watched", doubt!, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Linux, "inotify is Linux's")]
+    [PlatformTrait(TestPlatforms.Linux)]
+    [SupportedOSPlatform("linux")]
+    [DataRow(false, DisplayName = "the outer asked first")]
+    [DataRow(true, DisplayName = "the inner asked first")]
+    public void LetGo_AFolderAroundOneStillAsked_KeepsOnlyTheInnersWatches(bool innerFirst)
+    {
+        Make("docs/inner/deep");
+        Make("other");
+        var journal = Journal();
+        var inner = Path.Combine(_root, "docs", "inner");
+        JournalPosition InnerPlace() =>
+            journal.PositionOf(inner) ?? throw new AssertFailedException($"no place: {journal.WhyNoPosition(inner)}");
+        JournalPosition? innerSince = innerFirst ? InnerPlace() : null;
+        PositionOf(journal);
+        innerSince ??= InnerPlace();
+        Assert.AreEqual(5, KernelWatches(journal), "the root, docs, inner, deep and other");
+
+        journal.LetGo([_root], stillAsked: [inner]);
+
+        Assert.AreEqual(2, KernelWatches(journal), "inner and deep");
+        File.WriteAllText(Path.Combine(inner, "deep", "a.txt"), "under the inner");
+        var changed = journal.ChangedSince(innerSince, [inner], out var doubt);
+        Assert.IsNotNull(changed, $"the inner's place is still answered: {doubt}");
+        Assert.Contains("deep", changed.Select(folder => folder.Path).ToArray());
+    }
+
     public void Dispose()
     {
         foreach (var journal in _journals)
@@ -377,6 +469,11 @@ public sealed partial class LinuxChangeJournalTests : IDisposable
     }
 
     private void Make(string path) => Directory.CreateDirectory(Path.Combine(_root, path));
+
+    /// <summary>How many watches the kernel holds for the journal, as it lists them itself.</summary>
+    [SupportedOSPlatform("linux")]
+    private static int KernelWatches(LinuxChangeJournal journal) =>
+        File.ReadLines($"/proc/self/fdinfo/{journal.Descriptor}").Count(line => line.StartsWith("inotify wd:", StringComparison.Ordinal));
 
     [LibraryImport("libc", EntryPoint = "link", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     private static partial int Link(string existing, string created);
