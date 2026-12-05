@@ -24,7 +24,9 @@ namespace FallbackPlan.Web.DomTests;
 /// with its words while the rest go (ADR-0163). Given days, only the
 /// receipts of runs that ended longer ago than that go; how many ended within
 /// stay is said, and one that does not say when its run ended stays and is
-/// named (ADR-0169).
+/// named (ADR-0169). The dialog lists each receipt the card shows, ticked;
+/// one the person unticks stays and is counted, while the rest go, those the
+/// card does not show too (ADR-0169 Amendment 1).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -288,6 +290,39 @@ public sealed class RestoreReceiptsDomTests
         await Expect(dialog).ToContainTextAsync("00112233445566ff — does not say when its run ended, so it stays");
         CollectionAssert.AreEqual(
             new[] { "0123456789abcdef" },
+            harness.Clients.Client.Received.OfType<ForgetRestoreReceiptCommand>().Select(forget => forget.Run).ToList());
+        var card = page.Locator("#restore-receipts-card");
+        await Expect(card).ToContainTextAsync("fedcba9876543210");
+        await Expect(card).Not.ToContainTextAsync("0123456789abcdef");
+    }
+
+    [TestMethod]
+    public async Task AReceiptUnticked_Stays_WhileTheRestGo_ThoseNotShownToo()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var kept = new KeptReceipts("0123456789abcdef", "fedcba9876543210", "00112233445566ff");
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
+            ListDestinationsCommand => new DestinationsResult([]),
+            ListRestoreReceiptsCommand listed => kept.Listed(listed.Limit is null ? null : 2),
+            ForgetRestoreReceiptCommand forget => kept.LetGo(forget.Run),
+            _ => new AcknowledgedResult(),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#maintenance");
+        await Expect(page.Locator("#restore-receipts-card")).ToContainTextAsync("Showing the newest 2 of 3 kept.");
+
+        await page.ClickAsync("[data-action=\"forget-all-receipts\"]");
+        await Expect(page.Locator("#dialog input[data-pick]:checked")).ToHaveCountAsync(2);
+        await page.UncheckAsync("#dialog input[data-pick=\"fedcba9876543210\"]");
+        await page.ClickAsync("#forget-all-receipts-go");
+
+        await Expect(page.Locator("#toasts")).ToContainTextAsync("Let go 2. 1 you unticked stays.");
+        CollectionAssert.AreEquivalent(
+            new[] { "0123456789abcdef", "00112233445566ff" },
             harness.Clients.Client.Received.OfType<ForgetRestoreReceiptCommand>().Select(forget => forget.Run).ToList());
         var card = page.Locator("#restore-receipts-card");
         await Expect(card).ToContainTextAsync("fedcba9876543210");
