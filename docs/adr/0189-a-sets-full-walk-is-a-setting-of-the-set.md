@@ -92,7 +92,51 @@ Contract 1.82 carried a set's full walk and its last full walk, and the command 
 - **Check it before the save.** A full walk the person types that does not read is refused by the save, in the service's words, as an unreadable schedule would be at the next pass.
 - **Show when the next full walk falls due.** The status carries the last one only.
 
+  > **Built 2026-12 ([Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due)), for the command line.** The status says when, at contract 1.99, and `status` prints it. The console does not show it yet.
+
 **Built:** `Web.DomTests/FullWalkDomTests` — an existing set's summary says its full walk, and the schedule section changes it; putting it back sends the empty that clears it; an edit that leaves it alone sends what the set has; the wizard's last step takes it; a set's card says when it was last walked in full, and nothing where no journal is asked. `Web.Tests/StatusRelayNamesTests`, `Web.Tests/CommandRelayTests` — the names the console reads cross the relay.
+
+## Amendment 2 (2026-12) — the status says when the next full walk falls due
+
+**Requirements:** FR-SNP-012 (amended: a set's status says when its next full walk falls due)
+
+### Context
+
+A set's status says when it was last walked in full. Amendment 1 recorded, as not done, saying when the next one falls due. A person who sets `every 7d` saw the last full walk and had to add seven days in their head. They could not tell from the status whether the next backup would be the long one.
+
+### Decision
+
+**1. The next full walk is the first time it is due.** `ChangeHints.NextFullWalk` asks the same schedule `FullWalkDue` does (§1): the set's own full walk, or a day where it names none, from the last full walk in the frame the set's schedule is judged in. Once that time has passed, or where it cannot be told (§3), it is the time asked, since such a walk is already due. The two share one helper, which says when the schedule cannot be told, so they cannot disagree on that.
+
+**2. The contract carries it, at 1.99.** A set's status gains `next_full_walk_at`, Unix milliseconds. It is counted at the status's own observed time, so a full walk that is due reads as exactly `observed_at`. It is null where `last_full_walk_at` is: for a set never backed up, and for one whose backups ask no journal, every one of which walks in full.
+
+**3. The command line prints it.** After `full-walk@`, the set's line of `status` prints `next-full-walk@<UTC minute>` while it is ahead, and `full-walk-due` once the service's time has reached it.
+
+### Consequences
+
+- A person can see when a set's next long backup comes, and whether the next backup is it.
+
+### What this does not do
+
+- **Show it in the console.** A set's card says when it was last walked in full. Saying when it next falls due there is the next record.
+- **Say when the backup that walks in full will run.** That backup is the set's first at or after this time, which the set's own schedule decides (§2).
+
+**Built:** `Agent/ChangeHints` (`NextFullWalk`), `Agent/ServiceCommandHandler` (the status), `Api/Results` (`BackupSetStatusDescriptor.NextFullWalkAt`), `Api/ContractVersion` (1.99) and `Cli/CliApplication` (`DescribeNextFullWalk`):
+- `Hosts.Tests/ChangeJournalRunTests`:
+  - the next full walk is a day after the last by default, and when the set's own full walk says;
+  - once due, or where it cannot be told, it is the time asked;
+  - the service's status carries it a day after the first backup's full walk;
+  - it is null for a set never backed up and for one whose backups ask no journal.
+- `Api.Tests/ContractAdditiveFieldsTests` and `Api.Tests/ConfigurationContractTests`: it crosses as `next_full_walk_at`, a pre-1.99 frame reads as none, and the contract is pinned at 1.99.
+- `Cli.Tests/StatusFullWalkTokenTests`: the token prints the time while ahead, `full-walk-due` at it, and nothing where none is reported.
+
+Four mutants were killed:
+- the set's own full walk ignored;
+- the last full walk given where it cannot be told;
+- the service reporting none;
+- "due" only once strictly past.
+
+That `status` prints the token on its line is not held. As for `full-walk@`, only the token's text is tested.
 
 ## Status history
 
@@ -100,3 +144,4 @@ Contract 1.82 carried a set's full walk and its last full walk, and the command 
 |------|--------|------|
 | 2026-11 | Accepted | Built in one slice, tests first: the setting, the due check, contract 1.82 and the command line's status. |
 | 2026-11 | Accepted | [Amendment 1](#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last): the console sets the full walk beside the schedule and shows the last on a set's card. |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due): a set's status says when its next full walk falls due, at contract 1.99, and `status` prints it. `Agent/ChangeHints`, `Agent/ServiceCommandHandler`, `Api/Results`, `Cli/CliApplication`; `Hosts.Tests/ChangeJournalRunTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Cli.Tests/StatusFullWalkTokenTests` |
