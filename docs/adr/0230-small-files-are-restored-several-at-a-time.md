@@ -1,0 +1,137 @@
+# ADR-0230 — Small files are restored several at a time
+
+**Status:** Accepted
+**Date:** 2026-12
+**Requirements:** FR-RST-004 (the receipt lists every item, and still does so in plan order), FR-RST-002 (each file is verified before it is reported, unchanged), FR-RST-008 (a restore cut short is resumable, unchanged), NFR-PERF-001 (what files in flight hold is bounded by a stated number), NFR-PERF-009 (the located, coalesced read this rides)
+**Related:** [ADR-0228](0228-a-restore-opens-record-keys-ahead-of-their-reads.md) (record keys opened ahead; Alternatives considered, where restoring several files at once was set aside), [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) (its counterpart on the write side), [ADR-0068](0068-the-catalogue-directed-restore-read.md) (the read ahead), [ADR-0102](0102-a-restore-gives-a-hard-link-group-back-as-one-file.md) (a hard-link group's later names), [ADR-0109](0109-a-restore-cut-short-is-resumed.md) and [ADR-0129](0129-a-restore-cut-short-resumes-within-a-file.md) (resumption), [ADR-0170](0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md) Amendment 3 (names the target takes for one), [ADR-0173](0173-a-files-spool-is-named-within-any-limit-its-own-name-meets.md) (a file's spool name), [ADR-0200](0200-the-background-cpu-limit.md) (the processor limit), [phase-0 §8](../phase-0-benchmarks.md#8-a-whole-snapshot-restore-of-many-small-files)
+
+**Built:** nothing yet. The order of the slices that build it is under [Building it](#building-it).
+
+---
+
+## Context
+
+A restore takes one item of its plan after another. For a file, it:
+
+1. reads the file's manifest from the read ahead;
+2. checks the names the run has landed and the file's hard-link group;
+3. writes the file's content into a spool beside its destination, verifying it as it goes;
+4. applies the existing-destination policy and moves the spool into place;
+5. writes back the file's streams and metadata, and records the file in the receipt.
+
+Only then does it take the next item.
+
+[ADR-0228](0228-a-restore-opens-record-keys-ahead-of-their-reads.md) moved the record-key opens onto the processor's cores. It set restoring several files at once aside, because doing so changes the executor's order, its receipt and its resumption, for a cost opening the keys ahead removed without touching them. That cost is gone. What is left is the executor's own per-file work, and it runs on one task.
+
+`restore-rate`'s restore of 80 000 files of 8 000 bytes on four cores takes 13.2 s at format 10 and 11.3 s at format 2. At format 10 that is 22.1 s of processor time, so 1.67 cores are busy. Scratch probes split one file's 165 µs at format 10:
+
+| Stage | Format 10 | Format 2 |
+|---|---:|---:|
+| Writing its content into the spool and verifying it | 78 µs | 78 µs |
+| Reading its manifest, mostly waiting for the read ahead's next batch | 49 µs | 26 µs |
+| Writing back its streams and metadata | 9 µs | 9 µs |
+| The policy checks and the move into place | 6.5 µs | 6.4 µs |
+| Everything else: paths, links, the receipt | about 22 µs | about 22 µs |
+
+A sampled profile of the same restore puts the opens at about a quarter of its busy time, spread across the cores already. Calls into the operating system to create, write and set files take a fifth, all on the executor's task. The collector takes another fifth.
+
+The content is about half of a file's time, and it is the one stage that depends on no other file. Everything else a file does is decided against what the run has already done:
+
+- **The receipt.** Its items are in plan order. A stop between items leaves a whole prefix, and the receipt accounts for exactly what landed.
+- **Names.** A volume that takes two of the snapshot's names for one meets the first where the second lands. The run keeps what it landed and refuses the second ([ADR-0170](0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md) Amendment 3). A file's spool name follows from its own name ([ADR-0173](0173-a-files-spool-is-named-within-any-limit-its-own-name-meets.md)). On such a volume, two names that differ only in case share a spool.
+- **Hard-link groups.** A group's later names are made links to the first name the run landed ([ADR-0102](0102-a-restore-gives-a-hard-link-group-back-as-one-file.md)).
+- **The existing-destination policy.** What stands at a destination decides whether a file fails, is moved aside, replaces it or lands beside it. What a run moves aside, and the order it does so, is in the receipt.
+- **Resumption.** A resumed run leaves a file that already holds the snapshot's content as it stands, and continues one it had partly assembled ([ADR-0109](0109-a-restore-cut-short-is-resumed.md), [ADR-0129](0129-a-restore-cut-short-resumes-within-a-file.md)).
+- **Folders.** A folder is made when its item is reached, and given its own metadata last, once nothing more will land in it.
+- **The read ahead.** It is read in plan order. The reader behind it, with its prefetched runs and the keys opened ahead, is used by one read at a time.
+
+## Decision
+
+### 1. Which files may be in flight together
+
+A **small file** is a file item whose manifest names exactly one segment and states a length of no more than 1 MiB. In addition:
+
+- it is in no hard-link group;
+- a resumed run did not find it already in place;
+- there is no part of it left from an earlier run;
+- no file in flight has the same destination, or the same spool, under the target's naming rules.
+
+Small files may have their content written several at a time. Every other item is restored as it is now, once every file in flight before it has been recorded:
+
+- a folder;
+- a link;
+- a larger file;
+- a hard-link group's name;
+- a resumed file;
+- a file whose destination or spool is already in flight.
+
+### 2. How many
+
+At most the processor count of files are in flight, and never more than eight. A restore a person starts uses the cores ([ADR-0228](0228-a-restore-opens-record-keys-ahead-of-their-reads.md) §4). A drill or a verification paced by the processor limit ([ADR-0200](0200-the-background-cpu-limit.md)) is charged for what its files in flight spend, as for any other work, and waits accordingly.
+
+### 3. What a file in flight does, and what the executor keeps
+
+A file in flight does only its own content:
+
+- creates its spool;
+- reads and opens its record;
+- verifies it;
+- writes it to the spool.
+
+It returns the result and changes nothing of the executor's.
+
+The executor keeps everything that depends on order, on its own task:
+
+- **Before it starts a file:** the name and spool refusals, the destination, the manifest read, the landed-names check, the hard-link group, the resumed-in-place check, and the parent folder.
+- **After a file's content is written:** the check for a folder at the destination, the existing-destination policy, the move aside, the move into place, the streams, the metadata, the hard-link group's first name, the flags list and the receipt item.
+
+A file is **recorded in plan order**. Its result is applied only once every item before it in the plan has been recorded, whichever finished first. So the receipt, what is moved aside, the hard-link groups and the flags are what restoring one file at a time gives.
+
+### 4. One read at a time becomes many
+
+The reader serves records to several files at once. Its prefetched runs and its keys opened ahead are taken under a lock held for the take and nothing longer. The fetches and the opens stay where they are. A record is still read once, from where the catalogue says it is ([ADR-0068](0068-the-catalogue-directed-restore-read.md)), and a key is still given only to a read of the share it came from.
+
+### 5. Stopping
+
+A stop asked while files are in flight lets them finish or fail. The executor then records, in plan order, those that finished up to the first that did not, and removes the spools of the rest. So a stopped restore's receipt is still a whole prefix of the plan. Every file it counts landed, and a resumed run finds nothing of the files it does not count beyond the parts resumption already keeps.
+
+### 6. Memory
+
+A file in flight holds its one record's plaintext, at most 1 MiB, and its spool's handle. Eight files in flight hold at most 16 MiB of buffers beside the read ahead's 64 MiB budget, which is unchanged.
+
+### 7. Failures
+
+A file's own failure, a record that does not open, a verification that fails or a spool that cannot be written, is recorded as it is now, as the file is recorded, in plan order. A fault of the reader or the store behind it is contained to the items it reaches, as it is now.
+
+## Consequences
+
+**Positive**
+- A small file's content is written beside those of the files around it. How much that buys is bounded by the executor's own share of a file:
+  - at format 10, about 87 of 165 µs once the content is in flight, so the restore can fall from 13.2 s to about 7 s;
+  - below that is the processor itself: 22 s over four cores is 5.5 s.
+
+  The build measures it.
+- Folders, links, larger files, hard-link groups, resumed files and every order-sensitive effect behave as they do now. A receipt is what one file at a time gives, item for item.
+
+**Negative**
+- The executor gains a window of files in flight and a recording order kept separate from finishing order. The reader gains a lock over what it holds ahead.
+- A stop waits for the files in flight.
+- A restore of small files keeps more of the processor busy, as a capture of them now does.
+
+## Alternatives considered
+
+- **Every file, not only small ones.** A large file in flight holds its segments and its part. Several would multiply that, and resuming within one, part by part, assumes one writer at a time.
+- **Restore sibling folders at once.** The plan is one depth-first order, and a folder's metadata goes on last. Files within a folder are where small files are.
+- **A pool of executors over disjoint parts of the plan.** Each would keep its own receipt, names and groups. Two names the target takes for one, or a hard-link group spread over both, would then be judged by two executors that cannot see each other.
+
+## Building it
+
+1. **The reader made safe for several reads at once, with files still restored one at a time.** Its prefetched runs and its keys held ahead are taken under a lock. The tests restore several files' records at once through one reader and hold each to its bytes, and each key to its own read.
+2. **The executor writes small files' content several at a time and records them in plan order.** A stop records a whole prefix. The tests hold a receipt item for item, what is moved aside, the hard-link groups and a stopped run's receipt to what one at a time gives, under every existing-destination policy and on a target that takes two names for one.
+3. **Measured.** `restore-rate` at formats 10 and 2, against the build before. This record is then amended with what it bought.
+
+## Status history
+
+| Date | Status | Note |
+|------|--------|------|
+| 2026-12 | Accepted | Small files' content is written several at a time, at most the processor count of them and no more than eight, and every item is recorded in plan order. Every other item is restored alone once those before it are recorded, and a stop records a whole prefix. It revisits ADR-0228's alternative now that the key opens are off the serial path: the executor's own work is about 87 of a small file's 165 µs at format 10, and the content 78. Specified only; [Building it](#building-it) orders the slices. |
