@@ -1,3 +1,5 @@
+using FallbackPlan.Domain.Identifiers;
+
 namespace FallbackPlan.Repository.Tests.EndToEnd;
 
 /// <summary>
@@ -9,6 +11,11 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// different lengths are archived at once through one session, each begun
 /// with its own length, and once the store has acknowledged every blob the
 /// count is every byte they hold; once each is ended, every file counts.
+/// Files are recorded in walk order, so a file is often recorded after a
+/// later one has appended. Its end is placed after its own last record, not
+/// after the later file's. A file counts once its own records are
+/// acknowledged, whichever file was recorded first, so the files counted
+/// and the bytes counted name the same files.
 /// </summary>
 [TestClass]
 public sealed class FilesInFlightProgressTests : ArchiveTestHarness
@@ -48,6 +55,65 @@ public sealed class FilesInFlightProgressTests : ArchiveTestHarness
             Assert.AreEqual((contents.Sum(content => (long)content.Length), (long)contents.Count), session.BackedUp.Read());
         }
     }
+
+    [TestMethod]
+    public void AFileRecordedAfterLaterFilesAppended_CountsOnceItsOwnRecordsAreAcknowledged()
+    {
+        // Files are recorded in walk order, and a file after this one may
+        // already have appended into the next blob by the time this one is
+        // recorded. This file's end is after its own record, not after that
+        // file's, so it counts once its own blob is acknowledged.
+        var tally = new BackedUpTally();
+        var first = tally.BeginFile(10);
+        var second = tally.BeginFile(10);
+
+        tally.BlobOpened();
+        tally.RecordAppended(first, Id(1), 10);
+        tally.BlobSealed(Blob(1));
+        tally.BlobOpened();
+        tally.RecordAppended(second, Id(2), 10);
+        tally.BlobSealed(Blob(2));
+
+        tally.EndFile(first, published: true);
+        tally.BlobAcknowledged(Blob(1));
+        Assert.AreEqual((10L, 1L), tally.Read(), "the first file's own blob is acknowledged, the second's is not");
+
+        tally.EndFile(second, published: true);
+        Assert.AreEqual((10L, 1L), tally.Read(), "the second file's blob is still unacknowledged");
+        tally.BlobAcknowledged(Blob(2));
+        Assert.AreEqual((20L, 2L), tally.Read());
+    }
+
+    [TestMethod]
+    public void AFileWhoseRecordLandedFirst_CountsFirst_SoBothMeasuresNameTheSameFiles()
+    {
+        // Two files in flight append in either order, so at a blob's edge the
+        // later file's record can be in the blob acknowledged first. The bytes
+        // that blob carried are the later file's; the file that counts is the
+        // later file too, not the earlier one, whose record is still held.
+        var tally = new BackedUpTally();
+        var first = tally.BeginFile(10);
+        var second = tally.BeginFile(10);
+
+        tally.BlobOpened();
+        tally.RecordAppended(second, Id(2), 10);
+        tally.BlobSealed(Blob(1));
+        tally.BlobOpened();
+        tally.RecordAppended(first, Id(1), 10);
+        tally.BlobSealed(Blob(2));
+
+        tally.EndFile(first, published: true);
+        tally.EndFile(second, published: true);
+        tally.BlobAcknowledged(Blob(1));
+        Assert.AreEqual((10L, 1L), tally.Read(), "the file whose record was acknowledged, and only that file");
+
+        tally.BlobAcknowledged(Blob(2));
+        Assert.AreEqual((20L, 2L), tally.Read());
+    }
+
+    private static ObjectId Id(byte ordinal) => ObjectId.FromBytes(Enumerable.Repeat(ordinal, 32).ToArray());
+
+    private static BlobId Blob(byte ordinal) => BlobId.FromBytes(Enumerable.Repeat(ordinal, 16).ToArray());
 
     private static byte[] RandomBytes(int length, int seed)
     {
