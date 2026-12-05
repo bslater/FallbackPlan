@@ -55,6 +55,13 @@ public sealed class RollingFileSink : IAsyncDisposable, IDisposable
     private long _written;
     private long _dropped;
 
+    // Lines the queue took, and lines settled: written and flushed, or
+    // dropped from the front of a full queue. A flush waits for the second to
+    // reach what the first was when it was asked; an empty queue says only
+    // that the drain has taken its last batch, not that the batch is written.
+    private long _accepted;
+    private long _settled;
+
     /// <summary>Opens the sink and starts its background writer.</summary>
     /// <param name="directory">Where the files live.</param>
     /// <param name="maximumBytes">How large one file may grow before it rolls.</param>
@@ -103,16 +110,18 @@ public sealed class RollingFileSink : IAsyncDisposable, IDisposable
         // DropOldest means this only fails once the channel is completed, which
         // is shutdown — and a line lost on the way down is not worth a throw
         // from inside a logging call.
-        _ = _pending.Writer.TryWrite(line);
+        if (_pending.Writer.TryWrite(line))
+        {
+            _ = Interlocked.Increment(ref _accepted);
+        }
     }
 
     /// <summary>Waits for the queue to reach disk — for a test, or an orderly shutdown.</summary>
     /// <param name="cancellationToken">Abandons the wait.</param>
     public async ValueTask FlushAsync(CancellationToken cancellationToken = default)
     {
-        // The drain loop flushes after each batch, so an empty queue plus a
-        // flushed writer is the whole condition.
-        while (_pending.Reader.Count > 0 && !cancellationToken.IsCancellationRequested)
+        var accepted = Interlocked.Read(ref _accepted);
+        while (Interlocked.Read(ref _settled) + Dropped < accepted && !cancellationToken.IsCancellationRequested)
         {
             await Task.Delay(5, cancellationToken).ConfigureAwait(false);
         }
@@ -124,9 +133,11 @@ public sealed class RollingFileSink : IAsyncDisposable, IDisposable
         {
             while (await _pending.Reader.WaitToReadAsync(_stopping.Token).ConfigureAwait(false))
             {
+                var batch = 0L;
                 while (_pending.Reader.TryRead(out var line))
                 {
                     Append(line);
+                    batch++;
                 }
 
                 // One flush per batch rather than per line: the syscall is the
@@ -142,6 +153,10 @@ public sealed class RollingFileSink : IAsyncDisposable, IDisposable
                     Close();
                 }
 #pragma warning restore CA1031
+
+                // Settled whether or not they reached the file: a line the sink
+                // could not write is lost, not owed, and a flush waits for none.
+                _ = Interlocked.Add(ref _settled, batch);
             }
         }
         catch (OperationCanceledException)
@@ -305,9 +320,11 @@ public sealed class RollingFileSink : IAsyncDisposable, IDisposable
 
         // Whatever it did not reach. A shutdown line is often the most
         // interesting one in the file.
+        var remainder = 0L;
         while (_pending.Reader.TryRead(out var line))
         {
             Append(line);
+            remainder++;
         }
 
         try
@@ -319,6 +336,8 @@ public sealed class RollingFileSink : IAsyncDisposable, IDisposable
         {
         }
 #pragma warning restore CA1031
+
+        _ = Interlocked.Add(ref _settled, remainder);
 
         Close();
         _stopping.Dispose();

@@ -50,14 +50,7 @@ public sealed class RollingFileSinkTests : IDisposable
         return reader.ReadToEnd();
     }
 
-    private static async Task SettleAsync(RollingFileSink sink)
-    {
-        await sink.FlushAsync();
-
-        // FlushAsync returns once the queue is empty, and the drain flushes the
-        // writer just after taking the last batch off it. This covers that gap.
-        await Task.Delay(10);
-    }
+    private static async Task SettleAsync(RollingFileSink sink) => await sink.FlushAsync();
 
     [TestMethod]
     public async Task Sink_LinesWritten_ReachTheFile()
