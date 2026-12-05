@@ -145,6 +145,34 @@ public sealed class RestorePlanCommandTests : IDisposable
     }
 
     [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "Linux and macOS each state the longest path they open")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task Plan_WhereAFileInTheWayWouldBeMovedAsidePastThePlatformsPathLimit_NamesIt()
+    {
+        var snapshot = await BackUpAsync();
+        var limit = (int)FallbackPlan.Restore.RestoreTargetProfile.ForLocalPlatform().MaxPathBytes!.Value;
+
+        // Forty-five bytes short, through no link: nested/two.txt fits there,
+        // and so do its spool and a copy kept beside it, but the file already
+        // there, moved aside into the run's displaced store, does not.
+        var deep = FallbackPlan.Domain.RestorePaths.ThroughLinks(_cli.WorkPath);
+        while (limit - 45 - System.Text.Encoding.UTF8.GetByteCount(deep) - 1 is var left && left > 0)
+        {
+            deep = Path.Combine(deep, new string('d', Math.Min(200, left)));
+        }
+
+        Directory.CreateDirectory(Path.Combine(deep, "nested"));
+        File.WriteAllText(Path.Combine(deep, "nested", "two.txt"), "already here");
+
+        var plan = await _cli.RunAsync("restore", snapshot, "--output", deep, "--plan");
+        Assert.Contains("nested/two.txt — The file already where it lands would be moved aside", plan.All, StringComparison.Ordinal);
+        Assert.Contains($"{limit} bytes", plan.All, StringComparison.Ordinal);
+
+        var renamed = await _cli.RunAsync("restore", snapshot, "--output", deep, "--existing", "rename", "--plan");
+        Assert.DoesNotContain($"{limit} bytes", renamed.All, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task Plan_ThatWillNotFit_SaysSo_AndExitsNonZero()
     {
         var snapshot = await BackUpAsync();
