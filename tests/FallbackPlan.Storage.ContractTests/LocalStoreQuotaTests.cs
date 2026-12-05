@@ -8,7 +8,7 @@ namespace FallbackPlan.Storage.ContractTests;
 /// A local destination whose volume holds this account to a quota says so
 /// when the quota refuses a put, as an object store over its quota does, and
 /// apart from a volume with no room left (FR-QUOTA-001, FR-QUOTA-002;
-/// ADR-0012 Amendment 8): a refusal by the quota is
+/// ADR-0012 Amendment 9): a refusal by the quota is
 /// <see cref="StoreQuotaExceededException"/>, naming the object and the
 /// volume, where a full volume is <see cref="StoreFullException"/> and any
 /// other fault is neither.

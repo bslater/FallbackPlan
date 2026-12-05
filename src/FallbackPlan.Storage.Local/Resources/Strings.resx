@@ -61,6 +61,9 @@
   <data name="LocalFileSystemObjectStore_NoRoomFor" xml:space="preserve">
     <value>No room for '{0}' on the volume holding '{1}': {2}</value>
   </data>
+  <data name="LocalFileSystemObjectStore_OverQuotaFor" xml:space="preserve">
+    <value>The quota this account has on the volume holding '{1}' has no room for '{0}'; raise it, or keep less at this destination: {2}</value>
+  </data>
   <data name="LocalFileSystemObjectStore_ObjectKeyEmpty" xml:space="preserve">
     <value>The object key is empty.</value>
   </data>

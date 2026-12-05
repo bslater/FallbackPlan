@@ -1167,6 +1167,7 @@ public static class FanOut
                     () => DestinationCapacity.FloorShortfall(replicaRoot, AvailableBytesOn(replicaRoot)),
                     nowMs, userInitiated, cancellationToken)
                 .ConfigureAwait(false);
+            ResolveQuotaNoticeOnceInSync(runtime, set, destination, nowMs);
         }
         catch (Storage.Abstractions.StoreUnavailableException unavailable)
         {
@@ -1175,6 +1176,10 @@ public static class FanOut
             // is made (FR-QUOTA-001).
             ledger.RecordFailure(
                 set.Id, destination.Name, DestinationSyncState.Unavailable, unavailable.Message, nowMs);
+        }
+        catch (Storage.Abstractions.StoreQuotaExceededException quota)
+        {
+            RecordQuotaRefusal(runtime, set, destination, quota, nowMs);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -1226,7 +1231,6 @@ public static class FanOut
             return;
         }
 
-        var quotaNotice = $"quota-exceeded:{destination.Name}";
         try
         {
             var replicaRootMissing = !await HoldsAnyAsync(store, string.Empty, cancellationToken).ConfigureAwait(false);
@@ -1235,13 +1239,7 @@ public static class FanOut
                     shortOfSpace: null, nowMs, userInitiated, cancellationToken)
                 .ConfigureAwait(false);
             await LookAtMetadataAsync(runtime, set, destination.Name, store, nowMs, cancellationToken).ConfigureAwait(false);
-
-            // The store took this set's objects again: a quota it refused
-            // them under has been raised, or room made beneath it.
-            if (ledger.Find(set.Id, destination.Name) is { State: DestinationSyncState.InSync })
-            {
-                runtime.Notices.Resolve(quotaNotice, nowMs);
-            }
+            ResolveQuotaNoticeOnceInSync(runtime, set, destination, nowMs);
         }
         catch (Storage.Abstractions.StoreUnavailableException unavailable)
         {
@@ -1253,19 +1251,46 @@ public static class FanOut
         }
         catch (Storage.Abstractions.StoreQuotaExceededException quota)
         {
-            // A limit the store's owner set, which holds until a person
-            // raises it or keeps less there: a failure, with a notice for that
-            // person, as a peer's refused terms are.
-            ledger.RecordFailure(set.Id, destination.Name, DestinationSyncState.Failed, quota.Message, nowMs);
-            runtime.Notices.Raise(
-                quotaNotice,
-                $"Destination '{destination.Name}' refused set '{set.Name}': {quota.Message}",
-                nowMs);
+            RecordQuotaRefusal(runtime, set, destination, quota, nowMs);
         }
         catch (IOException exception)
         {
             ledger.RecordFailure(
                 set.Id, destination.Name, DestinationSyncState.Failed, exception.Message, nowMs);
+        }
+    }
+
+    /// <summary>The notice a destination's refusal under a quota raises, one a destination.</summary>
+    private static string QuotaNoticeKey(DestinationConfiguration destination) => $"quota-exceeded:{destination.Name}";
+
+    /// <summary>
+    /// A destination refused the set's objects under a quota, an object
+    /// store's or the volume's under a local one: a limit its owner set,
+    /// which holds until a person raises it or keeps less there. A failure,
+    /// with a notice for that person, as a peer's refused terms are
+    /// (FR-QUOTA-001).
+    /// </summary>
+    private static void RecordQuotaRefusal(
+        ServiceRuntime runtime, BackupSetConfiguration set, DestinationConfiguration destination,
+        Storage.Abstractions.StoreQuotaExceededException quota, ulong nowMs)
+    {
+        runtime.DestinationSync.RecordFailure(set.Id, destination.Name, DestinationSyncState.Failed, quota.Message, nowMs);
+        runtime.Notices.Raise(
+            QuotaNoticeKey(destination),
+            $"Destination '{destination.Name}' refused set '{set.Name}': {quota.Message}",
+            nowMs);
+    }
+
+    /// <summary>
+    /// The store took this set's objects again: a quota it refused them under
+    /// has been raised, or room made beneath it, so its notice is resolved.
+    /// </summary>
+    private static void ResolveQuotaNoticeOnceInSync(
+        ServiceRuntime runtime, BackupSetConfiguration set, DestinationConfiguration destination, ulong nowMs)
+    {
+        if (runtime.DestinationSync.Find(set.Id, destination.Name) is { State: DestinationSyncState.InSync })
+        {
+            runtime.Notices.Resolve(QuotaNoticeKey(destination), nowMs);
         }
     }
 

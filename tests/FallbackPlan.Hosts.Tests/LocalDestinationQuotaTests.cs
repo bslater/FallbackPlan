@@ -9,7 +9,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// and refuses a put over it, reads as an object store over its quota does:
 /// failed, in the store's words, with a notice for the person who can raise
 /// the quota or keep less there, and the notice resolved once the store takes
-/// the set's objects again (FR-QUOTA-001, FR-QUOTA-002; ADR-0012 Amendment 8).
+/// the set's objects again (FR-QUOTA-001, FR-QUOTA-002; ADR-0012 Amendment 9).
 /// A full volume reads unavailable instead, a gap that closes itself
 /// (<see cref="LocalDestinationFullTests"/>).
 /// </summary>

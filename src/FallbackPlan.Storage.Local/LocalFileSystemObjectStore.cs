@@ -207,18 +207,45 @@ public sealed class LocalFileSystemObjectStore : IObjectStore
                 File.Delete(tempPath);
             }
 
-            // A volume with no room is the store's answer, not a fault: it
-            // is told apart as an object store's is, and what was spooled is
-            // gone, so the room it took is there again (FR-QUOTA-001,
-            // FR-QUOTA-002; ADR-0012 Amendment 7).
-            if (exception is IOException io && IsNoRoom(io))
+            // A volume with no room, or a quota on it with none, is the
+            // store's answer, not a fault: each is told apart as an object
+            // store's is, and what was spooled is gone, so the room it took
+            // is there again (FR-QUOTA-001, FR-QUOTA-002; ADR-0012
+            // Amendments 7 and 9).
+            if (exception is IOException io && RefusalOf(io, key, _root) is { } refusal)
             {
-                throw new StoreFullException(
-                    Strings.FormatLocalFileSystemObjectStore_NoRoomFor(key, _root, io.Message), io);
+                throw refusal;
             }
 
             throw;
         }
+    }
+
+    /// <summary>
+    /// The platform's code for a write a quota refused: EDQUOT, which Linux
+    /// numbers 122 and macOS 69, or Windows' storage-quota error.
+    /// </summary>
+    internal static int QuotaErrorCode { get; } = OperatingSystem.IsWindows() ? 1295 : OperatingSystem.IsMacOS() ? 69 : 122;
+
+    /// <summary>
+    /// What a put's failure tells a caller: a volume with no room left, a
+    /// quota on it with no room for this account, or, where it is neither,
+    /// nothing.
+    /// </summary>
+    /// <param name="error">What the platform raised.</param>
+    /// <param name="key">The object the put was for.</param>
+    /// <param name="root">The store's root, which names the volume.</param>
+    /// <returns>The store's refusal in the platform's words, or null for any other fault.</returns>
+    internal static IOException? RefusalOf(IOException error, ObjectKey key, string root)
+    {
+        if (IsNoRoom(error))
+        {
+            return new StoreFullException(Strings.FormatLocalFileSystemObjectStore_NoRoomFor(key, root, error.Message), error);
+        }
+
+        return IsOverQuota(error)
+            ? new StoreQuotaExceededException(Strings.FormatLocalFileSystemObjectStore_OverQuotaFor(key, root, error.Message), error)
+            : null;
     }
 
     /// <summary>
@@ -228,6 +255,14 @@ public sealed class LocalFileSystemObjectStore : IObjectStore
     /// </summary>
     private static bool IsNoRoom(IOException exception) =>
         exception.HResult is NoSpaceErrno or DiskFullHResult or HandleDiskFullHResult;
+
+    /// <summary>
+    /// Whether the platform said a quota refused the write: the exception
+    /// carries the errno itself on Linux and macOS, and on Windows the
+    /// HRESULT made of the error.
+    /// </summary>
+    private static bool IsOverQuota(IOException exception) =>
+        exception.HResult == (OperatingSystem.IsWindows() ? unchecked((int)0x80070000) | QuotaErrorCode : QuotaErrorCode);
 
     /// <inheritdoc />
     public async IAsyncEnumerable<ObjectEntry> ListAsync(

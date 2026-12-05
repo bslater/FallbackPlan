@@ -45,6 +45,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, LocalFileSystemObjectStore_NoRoomFor, arg0, arg1, arg2);
 
     /// <summary>
+    /// The quota this account has on the volume holding '{1}' has no room for '{0}'; raise it, or keep less at this destination: {2}
+    /// </summary>
+    private static string LocalFileSystemObjectStore_OverQuotaFor => Get(nameof(LocalFileSystemObjectStore_OverQuotaFor));
+
+    /// <summary>
+    /// The quota this account has on the volume holding '{1}' has no room for '{0}'; raise it, or keep less at this destination: {2}
+    /// </summary>
+    internal static string FormatLocalFileSystemObjectStore_OverQuotaFor(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, LocalFileSystemObjectStore_OverQuotaFor, arg0, arg1, arg2);
+
+    /// <summary>
     /// The object key is empty.
     /// </summary>
     internal static string LocalFileSystemObjectStore_ObjectKeyEmpty => Get(nameof(LocalFileSystemObjectStore_ObjectKeyEmpty));
