@@ -33,8 +33,12 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// <remarks>
 /// Not a BenchmarkDotNet case: the setup is a published repository and the
 /// figure wanted is one end-to-end pass. Run with <c>dotnet run -c Release
-/// -- restore-rate [files] [format] [concurrency]</c>; the format defaults to
-/// the one this build creates, and the concurrency to the policy's default.
+/// -- restore-rate [files] [format] [concurrency] [parts|no-parts]</c>; the
+/// format defaults to the one this build creates, and the concurrency to the
+/// policy's default. A restore assembles each file in a part kept in a folder
+/// of the run's, as the service and direct mode do (ADR-0129, ADR-0135);
+/// <c>no-parts</c> restores as no product does, assembling each file in the
+/// engine's own spool instead, which is what this measured before.
 /// The publish reads small files several at a time up to the concurrency
 /// (ADR-0229), and at 1 one at a time. No requirement states a restore rate for small files; this
 /// measures what a format's per-record work costs a restore, as
@@ -58,13 +62,14 @@ public static class RestoreRateBenchmark
     /// Publishes <paramref name="files"/> small files at <paramref name="formatVersion"/>
     /// and <paramref name="concurrency"/>, and times their restore.
     /// </summary>
-    public static async Task<int> RunAsync(int files, ushort formatVersion, int concurrency)
+    public static async Task<int> RunAsync(int files, ushort formatVersion, int concurrency, bool parts = true)
     {
         var root = Path.Combine(Path.GetTempPath(), "fbp-bench-restore", Guid.NewGuid().ToString("n"));
         var source = Path.Combine(root, "source");
         var store = Path.Combine(root, "store");
         var spool = Path.Combine(root, "spool");
         var output = Path.Combine(root, "output");
+        var partsDirectory = Path.Combine(root, "parts");
         Directory.CreateDirectory(source);
         Directory.CreateDirectory(store);
         Directory.CreateDirectory(spool);
@@ -161,6 +166,7 @@ public static class RestoreRateBenchmark
                     DestinationMode = RestoreDestinationMode.InPlace,
                     RunId = "restore-rate",
                     NowUnixMilliseconds = 1_722_700_000_000,
+                    PartsDirectory = parts ? partsDirectory : null,
                 },
                 CancellationToken.None);
             restore.Stop();
@@ -176,6 +182,9 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  of which           {projection:F2} s projecting it into the live catalogue, {projection / publish.Elapsed.TotalSeconds:P0} of the publish"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  assembled          {(parts ? "in a part of the run's, as the service and direct mode do" : "in the engine's own spool, as no product does")}"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  outcome            {receipt.Outcome}, {restored:N0} items restored, the files and their folders"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  elapsed            {restore.Elapsed.TotalSeconds:F2} s"));

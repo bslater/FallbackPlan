@@ -5,7 +5,9 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Manifests;
+using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Index;
+using FallbackPlan.Repository.Packing;
 using FallbackPlan.Restore;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.TestSupport;
@@ -29,7 +31,10 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// ADR-0132). What a part proves is room the run's working space already
 /// holds, so a resume's plan, and a run measured from its manifests, need
 /// there only the rest of each file; the folder the file lands in still
-/// needs all of it (ADR-0136).
+/// needs all of it (ADR-0136). A file of one segment has nothing to resume
+/// within, so it is assembled where it lands and no part is made of it,
+/// unless a resume finds one an earlier run kept; one that does not verify
+/// leaves nothing beside where it would have landed (ADR-0129 Amendment 1).
 /// </summary>
 [TestClass]
 public sealed class RestoreWithinAFileTests : ArchiveTestHarness
@@ -393,6 +398,80 @@ public sealed class RestoreWithinAFileTests : ArchiveTestHarness
         Assert.AreEqual((long)file.Length, written.Resumed, "all of it, the hole included");
     }
 
+    [TestMethod]
+    public async Task AFileOfOneSegment_IsAssembledWhereItLands_NotInAPart()
+    {
+        var small = RandomBytes(10_000, 43);
+        using var published = await PublishAsync("one-segment", 0xE9, content: small);
+        var parts = Path.Combine(SpoolDirectory, "one-segment-parts");
+
+        // A folder at the part's name: a part made of the file fails it.
+        Directory.CreateDirectory(PartOf(parts, small));
+
+        var run = await RestoreAsync(published, "one-segment", Fresh("one-segment", parts));
+
+        Assert.AreEqual(RestoreOutcome.Complete, run.Receipt.Outcome, Item(run.Receipt).Detail);
+        SequenceAssert.AreEqual(small, File.ReadAllBytes(run.Landed));
+        Assert.AreEqual(0UL, Item(run.Receipt).ResumedAt, "a file written whole was resumed nowhere");
+    }
+
+    [TestMethod]
+    public async Task AFileOfSeveralSegments_IsStillAssembledInItsPart()
+    {
+        using var published = await PublishAsync("several-segments", 0xEA);
+        var parts = Path.Combine(SpoolDirectory, "several-segments-parts");
+        Directory.CreateDirectory(PartOf(parts));
+
+        var run = await RestoreAsync(published, "several-segments", Fresh("several-segments", parts));
+
+        Assert.AreEqual("failed", Item(run.Receipt).Outcome, "the control: the folder at its part's name is in its way");
+        Assert.IsFalse(File.Exists(run.Landed));
+    }
+
+    [TestMethod]
+    public async Task AFileOfOneSegment_ThatDoesNotVerify_LeavesNothingBesideWhereItWouldLand()
+    {
+        var small = RandomBytes(10_000, 44);
+        using var published = await PublishAsync("one-segment-rot", 0xEB, content: small);
+        FileVersionManifest manifest;
+        using (var reader = Reader(published))
+        {
+            manifest = await ManifestAsync(reader, published);
+        }
+
+        var segment = Assert.ContainsSingle(manifest.SegmentReferences);
+        RotRecord(published.Catalogue.ResolveLocation(segment.ObjectId)!, published.Keys);
+        var parts = Path.Combine(SpoolDirectory, "one-segment-rot-parts");
+
+        var run = await RestoreAsync(published, "one-segment-rot", Fresh("one-segment-rot", parts));
+
+        Assert.AreEqual("failed", Item(run.Receipt).Outcome);
+        var folder = Path.GetDirectoryName(run.Landed)!;
+        Assert.IsEmpty(
+            Directory.Exists(folder) ? Directory.EnumerateFileSystemEntries(folder).ToList() : [],
+            "nothing of a file that did not verify is left beside where it would have landed");
+        Assert.IsFalse(File.Exists(PartOf(parts, small)), "and no part of it is kept");
+    }
+
+    [TestMethod]
+    public async Task AResume_StillTakesUpThePartAnEarlierRunKeptOfAFileOfOneSegment()
+    {
+        var small = RandomBytes(10_000, 45);
+        using var published = await PublishAsync("one-segment-kept", 0xEC, content: small);
+        var parts = Path.Combine(SpoolDirectory, "one-segment-kept-parts");
+        var fresh = await RestoreAsync(published, "one-segment-kept-fresh", Fresh("one-segment-kept-fresh"));
+        Directory.CreateDirectory(parts);
+        File.WriteAllBytes(PartOf(parts, small), small);
+
+        var resumed = await RestoreAsync(published, "one-segment-kept", Resumed("one-segment-kept", parts));
+
+        Assert.AreEqual(RestoreOutcome.Complete, resumed.Receipt.Outcome);
+        SequenceAssert.AreEqual(small, File.ReadAllBytes(resumed.Landed));
+        Assert.AreEqual(1L, fresh.SegmentsRead - resumed.SegmentsRead, "the segment its part holds is not read again");
+        Assert.AreEqual((ulong)small.Length, Item(resumed.Receipt).ResumedAt, "the receipt says it was taken up whole");
+        Assert.IsFalse(File.Exists(PartOf(parts, small)), "a part goes once its file lands");
+    }
+
     private static ReceiptItem Item(RestoreReceipt receipt) => receipt.Items.Single(item => item.Path == BigPath);
 
     /// <summary>
@@ -411,8 +490,21 @@ public sealed class RestoreWithinAFileTests : ArchiveTestHarness
     private static ulong WorkingOf(RestoreSpaceReport report) =>
         report.Needs.SingleOrDefault(need => need.Working)?.NeededBytes ?? 0;
 
-    private static string PartOf(string parts) =>
-        Path.Combine(parts, $"{Convert.ToHexStringLower(SHA256.HashData(Big))}.part");
+    private static string PartOf(string parts, byte[]? content = null) =>
+        Path.Combine(parts, $"{Convert.ToHexStringLower(SHA256.HashData(content ?? Big))}.part");
+
+    /// <summary>Flips one byte inside a record's ciphertext in the store, where its tag will catch it.</summary>
+    private void RotRecord(Repository.Catalogue.ResolvedLocation location, RepositoryKeySet keys)
+    {
+        using var deriver = new StoreBlobKeyDeriver(keys.KeyIdKey);
+        var key = BlobStoreKeys.ForBlob(BlobClass.Data, location.StoreBlobKey ?? deriver.Derive(location.BlobId)).Value;
+        using var file = File.Open(
+            Path.Combine(StoreRoot, key.Replace('/', Path.DirectorySeparatorChar)), FileMode.Open, FileAccess.ReadWrite);
+        file.Seek((long)location.PhysicalOffset + RecordHeader.Length + 4, SeekOrigin.Begin);
+        var original = file.ReadByte();
+        file.Seek(-1, SeekOrigin.Current);
+        file.WriteByte((byte)(original ^ 0xFF));
+    }
 
     private static void WritePart(string parts, ReadOnlySpan<byte> held)
     {

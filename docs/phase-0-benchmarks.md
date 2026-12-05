@@ -1524,6 +1524,29 @@ Neither cost is taken off yet. In order of size:
 > another fifth. ADR-0230 writes small files' content several at a time and
 > records them in plan order.
 
+> **2026-12-05: a file of one segment is written once.** Every product
+> restore keeps parts, through the service and in direct mode, and
+> `restore-rate` kept none. With a folder of parts and without, on the same
+> build, the restore took the same time: 13.96 and 14.39 s with, 14.40 and
+> 13.88 s without, at format 10. So the figures above stand for the
+> service's path, and `restore-rate` now keeps parts as it does (`no-parts`
+> restores without).
+>
+> On that path each file was assembled in its part, copied into the spool
+> beside where it lands, and its part deleted. A file of one segment has
+> nothing within it to resume from, so it is now assembled in its spool and
+> written once ([ADR-0129 Amendment 1](adr/0129-a-restore-cut-short-resumes-within-a-file.md#amendment-1-2026-12-a-file-of-one-segment-is-assembled-where-it-lands)).
+> Alternated three times with the build before:
+>
+> | 80 000 files of 8 000 bytes | Format 10 | Format 2 |
+> |---|---|---|
+> | Restore, before | 13.37, 13.74, 13.70 s | 12.30, 11.66, 11.49 s |
+> | Restore, after | 11.08, 10.32, 10.23 s | 8.23, 7.98, 8.42 s |
+> | Processor, before | 22.08, 22.38, 22.60 s | 16.65, 15.62, 15.79 s |
+> | Processor, after | 16.83, 16.17, 15.87 s | 9.00, 8.72, 9.14 s |
+>
+> Reproduce: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 10 4`.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
