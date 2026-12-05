@@ -1987,6 +1987,10 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         var held = System.Text.RegularExpressions.Regex.Match(notice.Message, @"holding ([\d,]+) byte\(s\)");
         Assert.IsTrue(held.Success, $"the notice says how much space the refusal holds: {notice.Message}");
         Assert.IsGreaterThan(0L, long.Parse(held.Groups[1].Value, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.IsTrue(
+            System.Text.RegularExpressions.Regex.IsMatch(notice.Message, @"held back [\d,]+ object\(s\), [\d,]+ byte\(s\),"),
+            $"the notice says what the pass held back beneath what was refused: {notice.Message}");
+        Assert.DoesNotContain("on top of that figure", notice.Message, StringComparison.Ordinal);
 
         // Nothing the store kept is short of what it reaches.
         var line = await VerifyAsync(runtime);
