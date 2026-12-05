@@ -2136,23 +2136,40 @@ public sealed class RestoreExecutor(
         landing = string.Empty;
         refusal = string.Empty;
 
-        var directory = Path.GetDirectoryName(destination)!;
         var date = DateTimeOffset.FromUnixTimeMilliseconds((long)nowUnixMilliseconds)
             .UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (FreeBesideName(destination, date, target) is { } free)
+        {
+            landing = free;
+            return true;
+        }
 
+        refusal = "refused: a hundred beside-named copies already sit at this destination";
+        return false;
+    }
+
+    /// <summary>
+    /// Where a copy kept beside <paramref name="destination"/> on
+    /// <paramref name="date"/> lands: the first of its dated name and the
+    /// <c>-2</c> to <c>-100</c> after it that nothing stands at, or
+    /// <see langword="null"/> where every one is taken. The plan judges the
+    /// name a run takes here, so the two cannot disagree (ADR-0170 Amendment
+    /// 12).
+    /// </summary>
+    internal static string? FreeBesideName(string destination, string date, RestoreTargetProfile target)
+    {
+        var directory = Path.GetDirectoryName(destination)!;
         for (var attempt = 1; attempt <= 100; attempt++)
         {
             var mark = attempt == 1 ? date : $"{date}-{attempt}";
             var candidate = Path.Combine(directory, BesideName(destination, mark, target));
             if (!File.Exists(candidate) && !Directory.Exists(candidate))
             {
-                landing = candidate;
-                return true;
+                return candidate;
             }
         }
 
-        refusal = "refused: a hundred beside-named copies already sit at this destination";
-        return false;
+        return null;
     }
 
     /// <summary>
