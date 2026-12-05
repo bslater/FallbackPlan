@@ -5,7 +5,7 @@
 **Requirements:** NFR-PERF-002 (the pipeline parallelises its work while preserving deterministic order; this record extends that across files), NFR-PERF-001 (what files in flight hold is bounded by the concurrency setting), NFR-PERF-013 and NFR-OPS-004 (the setting stays the one bound on processor and memory, and its default stays modest)
 **Related:** [ADR-0029](0029-pipeline-and-service-concurrency.md) §1 (one appender per blob writer), §3 (one concurrency setting), Alternatives considered (per-file parallelism, rejected then) and Amendment 12 (a file of one segment is not staged), [ADR-0047](0047-backup-pool-and-priorities.md) Amendment 1 (a run parks at a file boundary), [ADR-0185](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md) Amendment 7 (a provider that failed is asked for nothing more), [ADR-0201](0201-a-snapshots-bookkeeping-waits-in-its-spool.md) (what the walk writes to its spool), [phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)
 
-**Built:** nothing yet. The order of the slices that build it is under [Building it](#building-it).
+**Built:** §4, each blob writer taking one append at a time across files, in `Repository/ArchiveSession` and `Repository/ManifestBuilder`, held by `Repository.Tests/EndToEnd/FilesAtOnceTests`. The walk still archives one file at a time. What remains, and in what order, is under [Building it](#building-it).
 
 ---
 
@@ -139,7 +139,7 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 ## Building it
 
 1. **Shared state made safe for files in flight, still one file at a time:**
-   - the two writers' locks;
+   - the two writers' locks (built: many files archived at once through one session, and many manifests appended at once through one builder, each read back as its bytes from blobs that load);
    - per-file progress budgets;
    - each file's own archive result in place of the walk's last one;
    - claims released by a claimant that fails, and a reuse that waits for its claimant.
@@ -153,3 +153,4 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | The maintainer chose to archive files concurrently (2026-12-04). This record is the design within that choice: small files only, at most the concurrency setting of them, recorded in walk order, one appender per writer under a lock, a reuse waiting for its claimant, progress per file, buffers at the small-file bound, and a pause waiting for the files in flight. Specified only; [Building it](#building-it) orders the slices. |
+| 2026-12 | Accepted (partly built) | §4 is built. Each blob writer takes one append at a time, whichever file asks, under a lock held across a blob's open, a record's append and a blob's seal. Before it, many files archived at once through one session failed on every run: the record cipher refused concurrent use, and one append's seal disposed what another was using. Held by `Repository.Tests/EndToEnd/FilesAtOnceTests`. The walk still archives one file at a time. |

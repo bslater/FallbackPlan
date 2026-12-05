@@ -43,6 +43,12 @@ public sealed class ManifestBuilder : IAsyncDisposable
     private readonly IIntentScope? _intentScope;
     private readonly ReusePredicate? _mayReuse;
     private readonly ILogger? _logger;
+
+    // One append at a time, whichever file's manifest it is (ADR-0229 §4): a
+    // record's ordinal is its nonce and comes from the blob's record count.
+    // Held across a blob's open, a record's append and a blob's seal and
+    // upload, and nothing longer; the reuse test is outside it.
+    private readonly SemaphoreSlim _appending = new(1, 1);
     private BlobWriter? _writer;
 
     /// <summary>Creates a builder writing metadata blobs under <paramref name="blobProfile"/>.</summary>
@@ -169,6 +175,31 @@ public sealed class ManifestBuilder : IAsyncDisposable
             return objectId;
         }
 
+        await _appending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await AppendRecordAsync(objectType, objectId, encodedManifest, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _appending.Release();
+        }
+
+        return objectId;
+    }
+
+    /// <summary>
+    /// Appends one manifest's record to the open metadata blob, under
+    /// <see cref="_appending"/>: the blob that cannot take it is sealed and
+    /// uploaded first, one is opened if none is, and the blob is sealed once
+    /// it is full.
+    /// </summary>
+    private async ValueTask AppendRecordAsync(
+        ObjectType objectType,
+        ObjectId objectId,
+        ReadOnlyMemory<byte> encodedManifest,
+        CancellationToken cancellationToken)
+    {
         if (_writer is not null && !_writer.CanAppend(encodedManifest.Length))
         {
             await SealAndUploadAsync(cancellationToken).ConfigureAwait(false);
@@ -207,8 +238,6 @@ public sealed class ManifestBuilder : IAsyncDisposable
         {
             await SealAndUploadAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        return objectId;
     }
 
     /// <summary>
@@ -221,9 +250,17 @@ public sealed class ManifestBuilder : IAsyncDisposable
     /// <summary>Seals and uploads the open metadata blob, if any.</summary>
     public async ValueTask FlushAsync(CancellationToken cancellationToken)
     {
-        if (_writer is not null)
+        await _appending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            await SealAndUploadAsync(cancellationToken).ConfigureAwait(false);
+            if (_writer is not null)
+            {
+                await SealAndUploadAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _appending.Release();
         }
     }
 
@@ -537,6 +574,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
 
         _objectIdDeriver.Dispose();
         _storeKeyDeriver.Dispose();
+        _appending.Dispose();
         CryptographicOperations.ZeroMemory(_metadataClassKey);
     }
 }
