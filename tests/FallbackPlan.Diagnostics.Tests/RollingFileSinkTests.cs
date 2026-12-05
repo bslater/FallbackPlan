@@ -201,6 +201,22 @@ public sealed class RollingFileSinkTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Flush_ReturnsOnlyOnceWhatWasQueuedBeforeItIsOnDisk()
+    {
+        // A line long enough to keep the writer busy for some milliseconds
+        // after it has taken it off the queue: a flush that returns once the
+        // queue is empty returns while the line is still being written.
+        await using var sink = new RollingFileSink(_directory, maximumBytes: 1L << 30, retain: 3);
+        sink.Write(new string('x', 48 * 1024 * 1024) + " the end of the last line");
+
+        await sink.FlushAsync();
+
+        Assert.IsTrue(
+            CurrentText().EndsWith(" the end of the last line" + Environment.NewLine, StringComparison.Ordinal),
+            "the flush returned before the line queued ahead of it was on disk");
+    }
+
+    [TestMethod]
     public async Task Sink_Disposed_WritesWhatWasStillQueued()
     {
         // A shutdown line is often the most interesting one in the file.
