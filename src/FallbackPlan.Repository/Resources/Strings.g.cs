@@ -66,6 +66,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ManifestBuilder_StoreRefusedSnapshotObjectWith, arg0);
 
     /// <summary>
+    /// Segment {0} was claimed by another file that failed before writing it; this file has to be archived again.
+    /// </summary>
+    private static string ArchiveSession_ClaimantFailed => Get(nameof(ArchiveSession_ClaimantFailed));
+
+    /// <summary>
+    /// Segment {0} was claimed by another file that failed before writing it; this file has to be archived again.
+    /// </summary>
+    internal static string FormatArchiveSession_ClaimantFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ArchiveSession_ClaimantFailed, arg0);
+
+    /// <summary>
     /// The store refused blob '{0}' with a failed precondition.
     /// </summary>
     private static string PreparedSegment_StoreRefusedBlobWithFailed => Get(nameof(PreparedSegment_StoreRefusedBlobWithFailed));

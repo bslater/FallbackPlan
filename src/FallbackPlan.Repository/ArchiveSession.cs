@@ -309,6 +309,7 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         var references = NewReferences();
         var contentIds = NewContentIds();
+        var awaited = new List<ObjectId>();
         var sealedBefore = SealedBlobCount();
         using var wholeFile = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
@@ -368,7 +369,7 @@ public sealed class ArchiveSession : IAsyncDisposable
                     .ConfigureAwait(false);
                 try
                 {
-                    await HashAndAppendAsync(segment, wholeFile, references, contentIds, cancellationToken)
+                    await HashAndAppendAsync(segment, wholeFile, references, contentIds, awaited, cancellationToken)
                         .ConfigureAwait(false);
                 }
                 finally
@@ -381,6 +382,7 @@ public sealed class ArchiveSession : IAsyncDisposable
                 }
             }
 
+            await AwaitClaimantsAsync(awaited, cancellationToken).ConfigureAwait(false);
             return Archived();
         }
 
@@ -404,7 +406,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         // flight, and each append takes them under _appending (ADR-0229 §4).
         Interlocked.Increment(ref _filesStaged);
         var barrier = Task.Run(
-            () => DrainPreparedAsync(prepared.Reader, references, contentIds, wholeFile, cancellationToken),
+            () => DrainPreparedAsync(prepared.Reader, references, contentIds, awaited, wholeFile, cancellationToken),
             CancellationToken.None);
 
         // The second segment's buffer is this method's to return until a
@@ -451,6 +453,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         // Always awaited, including when the producer failed: the barrier owns
         // returning every rented buffer, so abandoning it would leak them.
         await barrier.ConfigureAwait(false);
+        await AwaitClaimantsAsync(awaited, cancellationToken).ConfigureAwait(false);
 
         return Archived();
 
@@ -533,7 +536,8 @@ public sealed class ArchiveSession : IAsyncDisposable
         byte[]? Compressed,
         int PayloadLength,
         CompressionProfile Profile,
-        bool NeedsRecord);
+        bool NeedsRecord,
+        bool AwaitsClaimant = false);
 
     /// <summary>
     /// The concurrent stage: content id, reuse, object id, dedup reservation and
@@ -582,10 +586,14 @@ public sealed class ArchiveSession : IAsyncDisposable
             // record, and anyone else with the same content is reused. Claiming
             // before compressing is what keeps the record count deterministic
             // when two identical segments are in flight at once.
-            if (await MayReuseSegmentAsync(objectId, cancellationToken).ConfigureAwait(false) ||
-                !_written.TryClaim(objectId))
+            if (await MayReuseSegmentAsync(objectId, cancellationToken).ConfigureAwait(false))
             {
                 return Reused(segment, plaintext, contentId, objectId);
+            }
+
+            if (!_written.TryClaim(objectId, out var pending))
+            {
+                return Reused(segment, plaintext, contentId, objectId, awaitsClaimant: pending);
             }
 
             claimed = objectId;
@@ -647,7 +655,7 @@ public sealed class ArchiveSession : IAsyncDisposable
     }
 
     private static PreparedSegment Reused(
-        SegmentDescriptor segment, byte[] plaintext, ContentId contentId, ObjectId objectId)
+        SegmentDescriptor segment, byte[] plaintext, ContentId contentId, ObjectId objectId, bool awaitsClaimant = false)
     {
         EngineDiagnostics.ArchiveSegments.Add(1, new KeyValuePair<string, object?>("reused", "true"));
 
@@ -660,7 +668,8 @@ public sealed class ArchiveSession : IAsyncDisposable
             Compressed: null,
             PayloadLength: 0,
             CompressionProfile.None,
-            NeedsRecord: false);
+            NeedsRecord: false,
+            awaitsClaimant);
     }
 
     /// <summary>
@@ -680,6 +689,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         ChannelReader<Task<PreparedSegment>> reader,
         SpooledList<SegmentReference> references,
         SpooledList<ContentId> contentIds,
+        List<ObjectId> awaited,
         IncrementalHash wholeFile,
         CancellationToken cancellationToken)
     {
@@ -705,7 +715,7 @@ public sealed class ArchiveSession : IAsyncDisposable
             {
                 if (failure is null)
                 {
-                    await HashAndAppendAsync(segment, wholeFile, references, contentIds, cancellationToken)
+                    await HashAndAppendAsync(segment, wholeFile, references, contentIds, awaited, cancellationToken)
                         .ConfigureAwait(false);
                 }
                 else if (segment.NeedsRecord)
@@ -754,20 +764,21 @@ public sealed class ArchiveSession : IAsyncDisposable
         IncrementalHash wholeFile,
         SpooledList<SegmentReference> references,
         SpooledList<ContentId> contentIds,
+        List<ObjectId> awaited,
         CancellationToken cancellationToken)
     {
         var plaintext = segment.Plaintext.AsMemory(0, segment.Length);
         if (!segment.NeedsRecord || segment.Length < BlobWriter.HashesInParallelFrom)
         {
             wholeFile.AppendData(plaintext.Span);
-            await AppendPreparedAsync(segment, references, contentIds, cancellationToken).ConfigureAwait(false);
+            await AppendPreparedAsync(segment, references, contentIds, awaited, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         var hashed = Task.Run(() => wholeFile.AppendData(plaintext.Span), CancellationToken.None);
         try
         {
-            await AppendPreparedAsync(segment, references, contentIds, cancellationToken).ConfigureAwait(false);
+            await AppendPreparedAsync(segment, references, contentIds, awaited, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -779,6 +790,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         PreparedSegment segment,
         SpooledList<SegmentReference> references,
         SpooledList<ContentId> contentIds,
+        List<ObjectId> awaited,
         CancellationToken cancellationToken)
     {
         if (segment.NeedsRecord)
@@ -794,6 +806,10 @@ public sealed class ArchiveSession : IAsyncDisposable
         else
         {
             BackedUp.SegmentReused(segment.ObjectId, segment.Length, ClaimantPending(segment.ObjectId));
+            if (segment.AwaitsClaimant)
+            {
+                awaited.Add(segment.ObjectId);
+            }
         }
 
         references.Add(new SegmentReference(segment.Offset, segment.Length, segment.ObjectId));
@@ -801,7 +817,8 @@ public sealed class ArchiveSession : IAsyncDisposable
     }
 
     /// <summary>Whether another segment of this run claimed the record and has not yet appended it.</summary>
-    private bool ClaimantPending(ObjectId objectId) => _written.ClaimantPending(objectId);
+    /// <summary>Whether <paramref name="objectId"/> is claimed by a file of this session and not yet appended.</summary>
+    internal bool ClaimantPending(ObjectId objectId) => _written.ClaimantPending(objectId);
 
     /// <summary>A file's references as it is archived, a chunk at a time in memory (ADR-0201 Amendment 3).</summary>
     private SpooledList<SegmentReference> NewReferences() =>
@@ -975,6 +992,7 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         var references = NewReferences();
         var contentIds = NewContentIds();
+        var awaited = new List<ObjectId>();
         var sealedBefore = SealedBlobCount();
         using var wholeFile = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
@@ -1027,7 +1045,7 @@ public sealed class ArchiveSession : IAsyncDisposable
                 var contentId = ContentHasher.Hash(plaintext.Span);
                 wholeFile.AppendData(plaintext.Span);
 
-                var objectId = await AppendSegmentRecordAsync(contentId, plaintext, planned: true, cancellationToken)
+                var objectId = await AppendSegmentRecordAsync(contentId, plaintext, planned: true, awaited, cancellationToken)
                     .ConfigureAwait(false);
                 references.Add(new SegmentReference(position + segment.Offset, segment.Length, objectId));
                 contentIds.Add(contentId);
@@ -1050,6 +1068,7 @@ public sealed class ArchiveSession : IAsyncDisposable
             return await ArchiveDenseFromStartAsync(source, cancellationToken).ConfigureAwait(false);
         }
 
+        await AwaitClaimantsAsync(awaited, cancellationToken).ConfigureAwait(false);
         var hash = new byte[32];
         wholeFile.GetHashAndReset(hash);
 
@@ -1100,8 +1119,10 @@ public sealed class ArchiveSession : IAsyncDisposable
             var contentId = ContentHasher.Hash(plaintext.Span);
             // An alternate stream is not in the plan, which counts each
             // file's main content.
-            var objectId = await AppendSegmentRecordAsync(contentId, plaintext, planned: false, cancellationToken)
+            List<ObjectId> awaited = [];
+            var objectId = await AppendSegmentRecordAsync(contentId, plaintext, planned: false, awaited, cancellationToken)
                 .ConfigureAwait(false);
+            await AwaitClaimantsAsync(awaited, cancellationToken).ConfigureAwait(false);
             return new SingleSegmentRecord(objectId, contentId, (ulong)length);
         }
         finally
@@ -1280,7 +1301,11 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// without the staging.
     /// </summary>
     private async ValueTask<ObjectId> AppendSegmentRecordAsync(
-        ContentId contentId, ReadOnlyMemory<byte> plaintext, bool planned, CancellationToken cancellationToken)
+        ContentId contentId,
+        ReadOnlyMemory<byte> plaintext,
+        bool planned,
+        List<ObjectId> awaited,
+        CancellationToken cancellationToken)
     {
         var objectId = _objectIdDeriver.Derive(ObjectType.SegmentRecord, contentId);
         var plannedLength = planned ? plaintext.Length : 0;
@@ -1290,9 +1315,15 @@ public sealed class ArchiveSession : IAsyncDisposable
         // identifier the index already locates — or this session already
         // claimed — needs no new record. Keyed on the object id so the test
         // survives a catalogue rebuild.
+        var pending = false;
         if (await MayReuseSegmentAsync(objectId, cancellationToken).ConfigureAwait(false) ||
-            !_written.TryClaim(objectId))
+            !_written.TryClaim(objectId, out pending))
         {
+            if (pending)
+            {
+                awaited.Add(objectId);
+            }
+
             BackedUp.SegmentReused(objectId, plannedLength, ClaimantPending(objectId));
             EngineDiagnostics.ArchiveSegments.Add(1, new KeyValuePair<string, object?>("reused", "true"));
             return objectId;
@@ -1339,6 +1370,24 @@ public sealed class ArchiveSession : IAsyncDisposable
             if (compressed is not null)
             {
                 ReturnBuffer(compressed);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Waits for each segment the file reused while another file had it
+    /// claimed and not yet appended (ADR-0229 §5). It waits once the file's
+    /// own appends are done, never inside one, so two files cannot wait on
+    /// each other.
+    /// </summary>
+    /// <exception cref="ClaimantFailedException">A claimant let the segment go unwritten.</exception>
+    private async ValueTask AwaitClaimantsAsync(List<ObjectId> awaited, CancellationToken cancellationToken)
+    {
+        foreach (var objectId in awaited)
+        {
+            if (!await _written.WhenSettledAsync(objectId).WaitAsync(cancellationToken).ConfigureAwait(false))
+            {
+                throw new ClaimantFailedException(objectId);
             }
         }
     }
