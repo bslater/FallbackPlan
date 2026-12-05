@@ -979,6 +979,199 @@ public sealed class RestoreExecutor(
             return found;
         }
 
+        // A file's content written into its spool, and what that came to:
+        // the engine's result, or the fault that stopped it, which fails the
+        // file alone; null where the run was stopped in it.
+        async ValueTask<Assembled?> AssembleAsync(FileVersionManifest manifest, string spool, CancellationToken token)
+        {
+            try
+            {
+                // Whatever stands at the spool's name, a link a repository
+                // restored there included, is removed rather than opened, and
+                // the spool is made new, as the recovery tool's is (ADR-0152
+                // Amendment 1): opening the name would follow the link, taking
+                // the file's content wherever it leads.
+                File.Delete(spool);
+                if (IsOneSegment(manifest) && !TakesUpAPart(manifest))
+                {
+                    // Nothing within a file of one segment can be resumed
+                    // from, so no part is made of it: it is assembled in its
+                    // spool, written once, and the engine removes it there if
+                    // it does not verify (ADR-0129 Amendment 1).
+                    return new Assembled(await engine.AssembleFileAsync(manifest, spool, token).ConfigureAwait(false), null);
+                }
+
+                var output = new FileStream(spool, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+                await using (output.ConfigureAwait(false))
+                {
+                    return new Assembled(
+                        PartOf(manifest) is { } part
+                            ? await engine.RestoreFileAsync(manifest, output, part, options.Resume, token).ConfigureAwait(false)
+                            : await engine.RestoreFileAsync(manifest, output, token).ConfigureAwait(false),
+                        null);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Same containment as the manifest read: the fault fails this
+                // item, the spool never becomes the destination, and the run
+                // carries on. A folder at the spool's name is refused as
+                // unauthorised, not as an I/O fault.
+                return new Assembled(null, exception.Message);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                _ = LeftBehind(spool);
+                return null;
+            }
+        }
+
+        // What the run records of a file whose content was written: the
+        // checks at its destination, the policy, the move into place, its
+        // streams and metadata, its hard-link group's first name, its flags
+        // and its receipt item, in that order.
+        async ValueTask RecordFileAsync(
+            RestorePlanItem item,
+            FileVersionManifest manifest,
+            string destination,
+            string spool,
+            Assembled assembled,
+            string? group,
+            string? notLinked,
+            CancellationToken token)
+        {
+            if (assembled.Fault is { } fault)
+            {
+                items.Add(new ReceiptItem
+                {
+                    Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(fault, LeftBehind(spool)),
+                });
+                return;
+            }
+
+            var result = assembled.Result!;
+            if (!result.Success)
+            {
+                items.Add(new ReceiptItem
+                {
+                    Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(result.FailureDetail, LeftBehind(spool)),
+                });
+                return;
+            }
+
+            // A directory at the destination is no policy's to
+            // resolve: Preserve would displace a subtree it never
+            // planned, Replace would delete one. File.Exists is false
+            // for a directory, so without this check the policies are
+            // silently skipped and the final move throws — aborting
+            // the run instead of failing the item.
+            if (Directory.Exists(destination))
+            {
+                items.Add(new ReceiptItem
+                {
+                    Path = item.Path, Outcome = "failed", Bytes = 0,
+                    Detail = Joined("a directory occupies this destination; no existing-file policy applies to a directory", LeftBehind(spool)),
+                });
+                return;
+            }
+
+            var landing = destination;
+            string? writtenAs = null;
+            if (File.Exists(destination))
+            {
+                if (options.ExistingDestination == ExistingDestinationPolicy.Fail)
+                {
+                    items.Add(new ReceiptItem
+                    {
+                        Path = item.Path, Outcome = "failed", Bytes = 0,
+                        Detail = Joined("a file is already at this destination and the policy is to fail", LeftBehind(spool)),
+                    });
+                    return;
+                }
+
+                if (options.ExistingDestination == ExistingDestinationPolicy.Preserve)
+                {
+                    // Moved aside before the verified version lands, into
+                    // this run's own store. overwrite is false on purpose:
+                    // if something is already there the displaced copy is
+                    // not ours to destroy.
+                    if (!TryDisplace(chosen, item.Path, options, out var refuge, out var displacedRefusal))
+                    {
+                        items.Add(new ReceiptItem
+                        {
+                            Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(displacedRefusal, LeftBehind(spool)),
+                        });
+                        return;
+                    }
+
+                    // A flag on the file, or on its folder, refuses
+                    // the move, which fails this item alone (ADR-0180
+                    // Amendment 7).
+                    if (MoveAside(destination, refuge) is { } notMoved)
+                    {
+                        items.Add(new ReceiptItem
+                        {
+                            Path = item.Path, Outcome = "failed", Bytes = 0,
+                            Detail = Joined(NotMovedAside(notMoved), LeftBehind(spool)),
+                        });
+                        return;
+                    }
+
+                    displaced.Add(item.Path);
+                    Log.DisplacedExisting(_logger, new LogPath(destination), new LogPath(refuge));
+                }
+
+                if (options.ExistingDestination == ExistingDestinationPolicy.WriteBeside)
+                {
+                    // The live file is kept and the restored copy lands
+                    // beside it under a dated name (ADR-0041). Built as
+                    // the resolved destination's directory plus a new
+                    // final component, so containment holds by
+                    // construction.
+                    if (!TryBesideName(destination, options.NowUnixMilliseconds, target, out landing, out var besideRefusal))
+                    {
+                        items.Add(new ReceiptItem
+                        {
+                            Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(besideRefusal, LeftBehind(spool)),
+                        });
+                        return;
+                    }
+
+                    writtenAs = BesidePath(item.Path, landing);
+                    Log.WroteBeside(_logger, new LogPath(destination), new LogPath(landing));
+                }
+            }
+
+            try
+            {
+                RestorePaths.MoveOver(spool, landing);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // The landing itself can fault — something raced into
+                // the checked path, or the platform refused the write.
+                // Contained like every other per-item fault.
+                items.Add(new ReceiptItem
+                {
+                    Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(exception.Message, LeftBehind(spool)),
+                });
+                return;
+            }
+
+            var streamsLeft = await WriteStreamsAsync(landing, manifest, token).ConfigureAwait(false);
+            var runsReadAround = await RunSegmentsReadAroundAsync(manifest, token).ConfigureAwait(false);
+            var (settled, notApplied, degraded) = Settle(
+                item, manifest, landing, (ulong)result.Length, writtenAs, notLinked, foundInPlace: false,
+                streamsLeft, resumedAt: (ulong)result.Resumed, readAroundInRuns: runsReadAround);
+            if (!degraded && group is not null && notLinked is null)
+            {
+                groups.TryAdd(group, new LandedName(HardLinkGroups.KeyOf(manifest)!, item.Path, landing, notApplied));
+            }
+
+            Flag(flagged, items.Count, item.Path, writtenAs, landing, WantedFlags(manifest), EntryKind.File);
+            items.Add(settled);
+        }
+
         // Each name the run has landed, taken up as the next item begins, so
         // a volume that takes two of the snapshot's names for one is met
         // with what landed there named (ADR-0170 Amendment 3).
@@ -1198,180 +1391,17 @@ public sealed class RestoreExecutor(
                     }
 
                     var spool = RestorePaths.SpoolBeside(destination, "restore");
-                    RestoreResult result;
-                    try
+                    if (await AssembleAsync(manifest, spool, cancellationToken).ConfigureAwait(false) is not { } assembled)
                     {
-                        // Whatever stands at the spool's name, a link a
-                        // repository restored there included, is removed
-                        // rather than opened, and the spool is made new, as
-                        // the recovery tool's is (ADR-0152 Amendment 1):
-                        // opening the name would follow the link, taking the
-                        // file's content wherever it leads.
-                        File.Delete(spool);
-                        if (IsOneSegment(manifest) && !TakesUpAPart(manifest))
-                        {
-                            // Nothing within a file of one segment can be
-                            // resumed from, so no part is made of it: it is
-                            // assembled in its spool, written once, and the
-                            // engine removes it there if it does not verify
-                            // (ADR-0129 Amendment 1).
-                            result = await engine.AssembleFileAsync(manifest, spool, cancellationToken).ConfigureAwait(false);
-                        }
-                        else
-                        {
-                            var output = new FileStream(spool, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
-                            await using (output.ConfigureAwait(false))
-                            {
-                                result = PartOf(manifest) is { } part
-                                    ? await engine.RestoreFileAsync(manifest, output, part, options.Resume, cancellationToken).ConfigureAwait(false)
-                                    : await engine.RestoreFileAsync(manifest, output, cancellationToken).ConfigureAwait(false);
-                            }
-                        }
-                    }
-                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                    {
-                        // Same containment as the manifest read above: the
-                        // fault fails this item, the spool never becomes the
-                        // destination, and the run carries on. A folder at
-                        // the spool's name is refused as unauthorised, not
-                        // as an I/O fault.
-                        items.Add(new ReceiptItem
-                        {
-                            Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(exception.Message, LeftBehind(spool)),
-                        });
-                        continue;
-                    }
-                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                    {
-                        // Mid-item cancellation, same posture as the manifest
-                        // read above: the spool never becomes the destination
-                        // and the receipt still accounts for what landed. The
-                        // break leaves the switch; the check at the top of the
-                        // loop ends the run.
-                        _ = LeftBehind(spool);
+                        // Stopped in the file: the spool never becomes the
+                        // destination and the receipt still accounts for what
+                        // landed. The break leaves the switch; the check at
+                        // the top of the loop ends the run.
                         break;
                     }
 
-                    if (!result.Success)
-                    {
-                        items.Add(new ReceiptItem
-                        {
-                            Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(result.FailureDetail, LeftBehind(spool)),
-                        });
-                        continue;
-                    }
-
-                    // A directory at the destination is no policy's to
-                    // resolve: Preserve would displace a subtree it never
-                    // planned, Replace would delete one. File.Exists is false
-                    // for a directory, so without this check the policies are
-                    // silently skipped and the final move throws — aborting
-                    // the run instead of failing the item.
-                    if (Directory.Exists(destination))
-                    {
-                        items.Add(new ReceiptItem
-                        {
-                            Path = item.Path, Outcome = "failed", Bytes = 0,
-                            Detail = Joined("a directory occupies this destination; no existing-file policy applies to a directory", LeftBehind(spool)),
-                        });
-                        continue;
-                    }
-
-                    var landing = destination;
-                    string? writtenAs = null;
-                    if (File.Exists(destination))
-                    {
-                        if (options.ExistingDestination == ExistingDestinationPolicy.Fail)
-                        {
-                            items.Add(new ReceiptItem
-                            {
-                                Path = item.Path, Outcome = "failed", Bytes = 0,
-                                Detail = Joined("a file is already at this destination and the policy is to fail", LeftBehind(spool)),
-                            });
-                            continue;
-                        }
-
-                        if (options.ExistingDestination == ExistingDestinationPolicy.Preserve)
-                        {
-                            // Moved aside before the verified version lands, into
-                            // this run's own store. overwrite is false on purpose:
-                            // if something is already there the displaced copy is
-                            // not ours to destroy.
-                            if (!TryDisplace(chosen, item.Path, options, out var refuge, out var displacedRefusal))
-                            {
-                                items.Add(new ReceiptItem
-                                {
-                                    Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(displacedRefusal, LeftBehind(spool)),
-                                });
-                                continue;
-                            }
-
-                            // A flag on the file, or on its folder, refuses
-                            // the move, which fails this item alone (ADR-0180
-                            // Amendment 7).
-                            if (MoveAside(destination, refuge) is { } notMoved)
-                            {
-                                items.Add(new ReceiptItem
-                                {
-                                    Path = item.Path, Outcome = "failed", Bytes = 0,
-                                    Detail = Joined(NotMovedAside(notMoved), LeftBehind(spool)),
-                                });
-                                continue;
-                            }
-
-                            displaced.Add(item.Path);
-                            Log.DisplacedExisting(_logger, new LogPath(destination), new LogPath(refuge));
-                        }
-
-                        if (options.ExistingDestination == ExistingDestinationPolicy.WriteBeside)
-                        {
-                            // The live file is kept and the restored copy lands
-                            // beside it under a dated name (ADR-0041). Built as
-                            // the resolved destination's directory plus a new
-                            // final component, so containment holds by
-                            // construction.
-                            if (!TryBesideName(destination, options.NowUnixMilliseconds, target, out landing, out var besideRefusal))
-                            {
-                                items.Add(new ReceiptItem
-                                {
-                                    Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(besideRefusal, LeftBehind(spool)),
-                                });
-                                continue;
-                            }
-
-                            writtenAs = BesidePath(item.Path, landing);
-                            Log.WroteBeside(_logger, new LogPath(destination), new LogPath(landing));
-                        }
-                    }
-
-                    try
-                    {
-                        RestorePaths.MoveOver(spool, landing);
-                    }
-                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                    {
-                        // The landing itself can fault — something raced into
-                        // the checked path, or the platform refused the write.
-                        // Contained like every other per-item fault.
-                        items.Add(new ReceiptItem
-                        {
-                            Path = item.Path, Outcome = "failed", Bytes = 0, Detail = Joined(exception.Message, LeftBehind(spool)),
-                        });
-                        continue;
-                    }
-
-                    var streamsLeft = await WriteStreamsAsync(landing, manifest, cancellationToken).ConfigureAwait(false);
-                    var runsReadAround = await RunSegmentsReadAroundAsync(manifest, cancellationToken).ConfigureAwait(false);
-                    var (settled, notApplied, degraded) = Settle(
-                        item, manifest, landing, (ulong)result.Length, writtenAs, notLinked, foundInPlace: false,
-                        streamsLeft, resumedAt: (ulong)result.Resumed, readAroundInRuns: runsReadAround);
-                    if (!degraded && group is not null && notLinked is null)
-                    {
-                        groups.TryAdd(group, new LandedName(HardLinkGroups.KeyOf(manifest)!, item.Path, landing, notApplied));
-                    }
-
-                    Flag(flagged, items.Count, item.Path, writtenAs, landing, WantedFlags(manifest), EntryKind.File);
-                    items.Add(settled);
+                    await RecordFileAsync(item, manifest, destination, spool, assembled, group, notLinked, cancellationToken)
+                        .ConfigureAwait(false);
                     break;
                 }
 
@@ -2499,6 +2529,9 @@ public sealed class RestoreExecutor(
     /// <param name="Landing">Where it landed.</param>
     /// <param name="NotApplied">What its file did not get back, which every name of it shares.</param>
     private sealed record LandedName(string Key, string Path, string Landing, IReadOnlyList<string>? NotApplied);
+
+    /// <summary>What writing a file's content came to: the engine's result, or the fault that stopped it.</summary>
+    private readonly record struct Assembled(RestoreResult? Result, string? Fault);
 
     /// <summary>A file or link the run landed with flags, which <see cref="SetFlags"/> gives them.</summary>
     /// <param name="Receipt">Its item's place in the receipt.</param>
