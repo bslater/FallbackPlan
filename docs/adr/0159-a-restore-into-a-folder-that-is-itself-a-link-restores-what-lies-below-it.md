@@ -56,3 +56,4 @@ The same following is offered for any path, so other judgements of where a resto
 | Date | Status | Note |
 |------|--------|------|
 | 2026-10 | Accepted | Built in one slice, tests first. The rule every way of restoring holds a path to follows the root through its links and each folder below it from there, refusing a path at the first folder that leads out, so a restore into a folder that is a link restores what lies below its top level. |
+| 2026-12 | Accepted (as built) | `Domain/RestorePaths` asks each folder for its own attributes and reads a link's target only where they say it is a link, one path lookup a folder where it made two; what it refuses is unchanged, a dangling link that leads out held explicitly in `Domain.Tests/RestorePathsTests`. |

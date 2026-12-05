@@ -1579,6 +1579,8 @@ Neither cost is taken off yet. In order of size:
 > | Format 2, processor | 10.35, 11.10, 9.82 s | 18.31, 20.54, 18.82 s |
 >
 > A file now makes 43.6 calls into the operating system under `strace`, half of them checking its path, and allocates about 110 KB, 64 KiB of it the spool's buffer. No single step is more than a fifth of its time.
+>
+> Two of those questions are now asked only where they matter: the fence asks a folder whether it is a link before reading its target, and the check for a name the target takes for one asks the disk only where the run landed a name the path folds onto. Under `strace`, 8 000 files at format 10: the calls that look up a path fell from 22.4 a file (`stat` 10.2, `readlink` 7.2, `lstat` 5.1) to 13.3 (`lstat` 10.2, `stat` 3.0), and all calls from 43.6 to 39.6, `File.GetAttributes` asking `geteuid` beside each `lstat`. On memory-backed storage the difference is below what a whole restore's time tells apart here; a path lookup costs more on a slower disk, a share or Windows.
 
 ---
 
