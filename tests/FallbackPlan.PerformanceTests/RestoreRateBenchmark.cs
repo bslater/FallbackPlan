@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Globalization;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
+using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Filesystem.Local;
@@ -24,6 +26,9 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// restore's elapsed time, files a second, the processor time it took
 /// beside the elapsed, which says how much of it ran on more than one core,
 /// and how often and for how long it asked the catalogue where a record is.
+/// Of the publish, it reports the processor time beside the elapsed too, and
+/// how much of the elapsed went to the publication's last step, projecting
+/// what was published into the live catalogue, as the engine times it.
 /// </summary>
 /// <remarks>
 /// Not a BenchmarkDotNet case: the setup is a published repository and the
@@ -86,6 +91,21 @@ public static class RestoreRateBenchmark
                 spool,
                 formatVersion,
                 catalogue: catalogue);
+
+            // The engine's own timing of step 9, which runs after the walk
+            // and is not spread across the concurrency setting.
+            var projection = 0d;
+            using var projectionListener = new MeterListener();
+            projectionListener.InstrumentPublished = (instrument, listener) =>
+            {
+                if (instrument.Meter.Name == EngineDiagnostics.Name &&
+                    instrument.Name == "fallbackplan.catalogue.projection_duration")
+                {
+                    listener.EnableMeasurementEvents(instrument);
+                }
+            };
+            projectionListener.SetMeasurementEventCallback<double>((_, seconds, _, _) => projection += seconds);
+            projectionListener.Start();
 
             var publishProcessorBefore = Process.GetCurrentProcess().TotalProcessorTime;
             var publish = Stopwatch.StartNew();
@@ -153,6 +173,9 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  publish            {publish.Elapsed.TotalSeconds:F2} s elapsed, {publishProcessor.TotalSeconds:F2} s processor, {publishProcessor / publish.Elapsed:F2} cores of {Environment.ProcessorCount}"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  of which           {projection:F2} s projecting it into the live catalogue, {projection / publish.Elapsed.TotalSeconds:P0} of the publish"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  outcome            {receipt.Outcome}, {restored:N0} items restored, the files and their folders"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  elapsed            {restore.Elapsed.TotalSeconds:F2} s"));

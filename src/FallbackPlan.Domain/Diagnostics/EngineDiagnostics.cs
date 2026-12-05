@@ -70,4 +70,13 @@ public static class EngineDiagnostics
     /// <summary>Publication wall time, steps 1–9, per snapshot.</summary>
     public static readonly Histogram<double> PublicationDuration =
         Meter.CreateHistogram<double>("fallbackplan.publication.duration", "s", "Snapshot publication wall time");
+
+    /// <summary>
+    /// Step 9's wall time, per snapshot published with a live catalogue: the
+    /// part of <see cref="PublicationDuration"/> spent projecting what was
+    /// published into the catalogue.
+    /// </summary>
+    public static readonly Histogram<double> CatalogueProjectionDuration =
+        Meter.CreateHistogram<double>(
+            "fallbackplan.catalogue.projection_duration", "s", "Live catalogue projection wall time");
 }

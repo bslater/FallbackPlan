@@ -17,7 +17,7 @@
 
 - §7, buffers at the small-file bound, in `Repository/ArchiveSession`, `Repository/InFlightSegmentReader` and `Repository/SmallFileGrewException`. A file in flight is read as the one segment it can be, into buffers of the bound, and one that reads longer is captured again alone. Held by `Repository.Tests/EndToEnd/SmallFileBufferTests` and `Repository.Tests/EndToEnd/WalkWindowTests`.
 
-Every decision is built. The measurement, which amends this record with what the window bought, is under [Building it](#building-it).
+Every decision is built. The measurement, which amends this record with what the window bought, is under [Building it](#building-it). What holds the publish after it ([Amendment 2](#amendment-2-2026-12--what-holds-the-small-file-publish)) is timed in part by the engine: the live catalogue's projection, in `Repository/SnapshotPublication` and `Domain/Diagnostics/EngineDiagnostics`, held by `Repository.Tests/EndToEnd/TelemetryPrivacyTests`.
 
 ---
 
@@ -185,8 +185,46 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 - **At the default of 2, about a fifth of the publish goes** at both formats: 3.5 s of 16.3 at format 10, and 3.0 of 13.9 at format 2.
 - **At 4, more than a quarter at format 10 and two fifths at format 2.** The medians are 11.6 against 16.3 s, and 8.6 against 13.9 s.
 - **It does not fill four cores.** The Context found 2.05 cores of 4 busy at format 10 and 1.38 at format 2. At concurrency 4 the publish keeps 2.4 and 2.2 busy. What holds the rest is work done on one thread for every file: the walk's own share, which is the scan, the prior version and hint lookups, and recording a file. Then come the appends under the two writers' locks. Which of these binds is not attributed here.
+
+  > **Corrected 2026-12 ([Amendment 2](#amendment-2-2026-12--what-holds-the-small-file-publish)).**
+  > Neither binds. The walk is processor-bound at concurrency 4: 3.0 to 3.1 cores of 4 while files are in flight. The publish averages less because its last 2.4 to 2.6 s run on one core, most of them projecting it into the live catalogue.
 - **No more processor.** At format 10 it took 26.9 to 29.9 s against 31.6 to 34.6 s before, and at format 2 18.3 to 20.2 s against 18.7 to 20.1.
 - The restore that follows did not move.
+
+## Amendment 2 (2026-12) — what holds the small-file publish
+
+The engine now times the publication's last step, projecting what was published into the live catalogue, as `fallbackplan.catalogue.projection_duration` ([ADR-0027](0027-services-scheduling-status-telemetry.md) §3, amended). `restore-rate` prints it beside the publish. Held by `Repository.Tests/EndToEnd/TelemetryPrivacyTests`: one projection is timed for a publish with a catalogue, inside the publication's own time, and none for a publish without one.
+
+The rest was attributed in a scratch build, not committed. It had timing probes around the walk loop, the walk's own steps, the two writers' locks, the written set, the catalogue gate and each step after the walk, plus a sampled profile. The runs match Amendment 1's: 80 000 files of 8 000 bytes at format 10 and concurrency 4, on four cores, with the files on memory-backed storage. Where a publish of 10.9 to 11.6 s goes:
+
+| Part | Elapsed | Cores busy |
+|---|---:|---:|
+| Before the walk | about 0.5 s | — |
+| The walk, with files in flight | 8.0–8.5 s | 3.0–3.1 |
+| After the walk | 2.4–2.6 s | about 1 |
+| — of which, projecting into the live catalogue | 1.9–2.05 s | |
+| — of which, index deltas | 0.21 s | |
+| — of which, source-identity hints and the standalone copy | 0.14 s | |
+| — of which, sealing and uploading the last data blob | 0.06 s | |
+
+- **The walk is processor-bound.** At concurrency 4, 3.0 to 3.1 cores of 4 are busy while files are in flight, against 2.2 to 2.3 at concurrency 1. The 2.4 to 2.5 cores the whole publish averages include the time after the walk, which runs on one.
+- **Its own work does not bind it.** The walk spends about 5 µs a file on the scan, and about 15 µs recording a file and starting the next. The rest of its time, 78 to 88 µs a file, it waits for the oldest file in flight.
+- **Nor do the writers' locks.** A file waited 79 to 90 µs for the data writer's lock and held it 50 to 54 µs. A third of that hold was taking a sealing share the pool had none ready for ([ADR-0226](0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md)). The manifest writer's lock was waited on for 3 µs, and the written set and the catalogue gate for 1.4 to 3. A prototype sealed each data record before taking the lock. It cut the wait to 14 µs and the hold to 17.5, and the publish did not move: 10.9 and 11.3 s against 12.2 and 11.3. Windows of 8 and 16 did not move it either: 10.6 to 11.7 s. Taking work out from under the lock only moves it.
+- **What a file costs is processor.** The walk takes about 300 to 330 µs of processor a file. About 30 % of its busy samples are sealing shares: one X25519 key and agreement for each data record, about 78 µs on its own on this machine. They come from a producer that runs flat out and still leaves 6 100 to 7 400 of the 80 000 to be made at the take. Then come:
+
+  | Cost | Share of busy samples |
+  |---|---:|
+  | Reading the files | 11 % |
+  | The collector | 9.5 % |
+  | Compression | 5 % |
+  | Sealing each record's key | 5 % |
+  | Catalogue lookups | 5 % |
+  | Manifests | 4.6 % |
+  | The written set | 3.5 % |
+  | Writing and digesting records | 3.5 % |
+- **After the walk, the live catalogue.** Projecting the publish into the catalogue takes 1.9 to 2.05 s at every setting measured. That is 18 to 19 % of the publish at concurrency 4 and format 10, 21 % at format 2, and 12 % at concurrency 1. It runs on one thread once the walk is done, so the window does not reach it.
+
+So two costs bound a publish of small files from here. One is serial and fixed: the projection. The other is a third of the walk's processor: a share for each record. Each is its own decision. This record decides neither.
 
 ## Status history
 
@@ -201,3 +239,4 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 | 2026-12 | Accepted (partly built) | Build 2 is built, but for §7. The walk starts small files up to the concurrency setting and records them in walk order. It captures again, alone, a file told its claimant failed, and lets the files in flight finish before it parks. Building it found three faults, each fixed. A file in flight was read through the walk's descriptor after the walk had closed it. Its end in the progress tally included later files' records. The manifest builder kept a writer it had sealed when the put failed. Held by `Repository.Tests/EndToEnd/WalkWindowTests`, `Repository.Tests/EndToEnd/SharedWriterFailureTests` and `Filesystem.Tests/LocalScanTests`. A small file with alternate streams is captured alone. Buffers at the small-file bound and the measurement remain. |
 | 2026-12 | Accepted (built) | §7 is built, and with it every decision. A file in flight is read as the one segment it can be, into buffers of the small-file bound, from a pool of the session's of that size. Under cdc-v1 that is the minimum segment, which at the conformance parameters is 8 KiB against a 512 KiB maximum. One that reads longer than the bound grew after it was scanned: it is refused with `Repository/SmallFileGrewException` before anything of it is claimed, and captured again alone. Held by `Repository.Tests/EndToEnd/SmallFileBufferTests`: sixteen small files in flight hold no more than two buffers of the bound each. Renting at the largest segment instead failed it. `Repository.Tests/EndToEnd/WalkWindowTests` holds that a file that grew is captured as one at a time captures it, and that cdc-v1 snapshots are the same at concurrency 1 and 4. The measurement remains. |
 | 2026-12 | Accepted (built) | Amendment 1: what the window bought. `restore-rate`'s publish of 80 000 small files, against the build before: at concurrency 1 unchanged, at the default of 2 about a fifth faster at both formats, and at 4 more than a quarter faster at format 10 and two fifths at format 2. It keeps 2.4 and 2.2 cores of 4 busy at 4, so the walk's own work and the writers' locks bound it next. |
+| 2026-12 | Accepted (built) | Amendment 2: what holds the small-file publish. The engine times the live catalogue's projection on its own, held by `Repository.Tests/EndToEnd/TelemetryPrivacyTests`. At concurrency 4 the walk is processor-bound, at 3.0 to 3.1 cores of 4. Neither the walk's own work nor the writers' locks bind it: sealing records outside the data writer's lock, and windows of 8 and 16, left the publish where it was. A share for each record is about 30 % of the walk's processor. After the walk, 1.9 to 2.05 s go to projecting the publish into the live catalogue on one thread, 18 to 19 % of the publish. Amendment 1's guess at what binds is corrected in place. |

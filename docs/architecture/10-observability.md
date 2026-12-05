@@ -91,7 +91,7 @@ Exported via OpenTelemetry. These exist to make the performance targets in [`../
 
 **Storage** — blob utilisation (fill fraction at seal) · upload and download throughput · **provider request counts by operation** · provider error and throttle counts · **PUTs and requests per GB written**. Per destination, the request counts are also on `get_status` from contract 1.69, as §1's store-requests row ([ADR-0111](../adr/0111-a-cloud-destination-says-what-its-store-was-asked.md)). The providers tell the service's ledger through an observer of their own, never through a listener on the meter, so §5 is unchanged.
 
-**Catalogue** — path-resolution latency percentiles · deduplication-lookup latency percentiles · cache hit rate · **catalogue size in bytes and bytes per file version** · applied generation watermark · rebuild progress and rate.
+**Catalogue** — path-resolution latency percentiles · deduplication-lookup latency percentiles · cache hit rate · **catalogue size in bytes and bytes per file version** · applied generation watermark · rebuild progress and rate · the time a publication spends projecting what it published into the live catalogue, its last step, timed apart from the publication's whole time ([ADR-0229](../adr/0229-small-files-are-archived-several-at-a-time.md) Amendment 2).
 
 **Repository** — snapshot publication latency · verification coverage and challenge age · damaged and missing object counts · retention and GC estimates · reclaimable bytes.
 
