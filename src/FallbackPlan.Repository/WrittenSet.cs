@@ -95,12 +95,16 @@ internal sealed class WrittenSet : IDisposable
     /// segment with this content writes it (ADR-0229 §5). A record already
     /// appended stays: only a claim still waiting for its append is released.
     /// </summary>
-    public void Release(ObjectId objectId)
+    /// <returns>Whether a claim was let go, rather than a record already appended.</returns>
+    public bool Release(ObjectId objectId)
     {
-        if (_inMemory.TryRemove(new KeyValuePair<ObjectId, byte>(objectId, Claimed)))
+        if (!_inMemory.TryRemove(new KeyValuePair<ObjectId, byte>(objectId, Claimed)))
         {
-            Settle(objectId, appended: false);
+            return false;
         }
+
+        Settle(objectId, appended: false);
+        return true;
     }
 
     /// <summary>

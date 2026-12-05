@@ -905,6 +905,10 @@ public sealed partial class PublicationOrchestrator
         private int _foldersKept;
         private int _leftOnlineOnly;
         private int _fileCount;
+
+        // The planned file the walk is on, and its share of what the run has
+        // backed up. The walk takes one file at a time, so one is enough.
+        private FileTally? _file;
         private int _filesReused;
         private long _bytesArchived;
         private long _bytesStored;
@@ -1075,7 +1079,7 @@ public sealed partial class PublicationOrchestrator
                     // what it contributes to the bytes the run has backed up,
                     // however it is published or fails (ADR-0088). As a file
                     // it counts only if it was published.
-                    session.BackedUp.BeginFile(leaf.Entry.Length);
+                    _file = session.BackedUp.BeginFile(leaf.Entry.Length);
                     var publishedBefore = _fileCount;
                     try
                     {
@@ -1083,7 +1087,8 @@ public sealed partial class PublicationOrchestrator
                     }
                     finally
                     {
-                        session.BackedUp.EndFile(published: _fileCount > publishedBefore);
+                        session.BackedUp.EndFile(_file, published: _fileCount > publishedBefore);
+                        _file = null;
                     }
 
                     break;
@@ -1341,7 +1346,7 @@ public sealed partial class PublicationOrchestrator
                     entry.RelativePath, entry.NameBytes, prior.ObjectId, EntryKind.File, Archive: null,
                     prior.ModifiedAt, prior.IdentityDevice, prior.IdentityFileId, Reused: true,
                     HasAlternateStreams: prior.HasAlternateStreams));
-                session.BackedUp.RestAlreadyStored();
+                RestAlreadyStored();
                 return;
             }
 
@@ -1358,7 +1363,7 @@ public sealed partial class PublicationOrchestrator
             {
                 await PublishInheritedAsync(entry, prior, inherited, metadataDigest, cancellationToken)
                     .ConfigureAwait(false);
-                session.BackedUp.RestAlreadyStored();
+                RestAlreadyStored();
                 return;
             }
 
@@ -1507,7 +1512,7 @@ public sealed partial class PublicationOrchestrator
                 entry.RelativePath, entry.NameBytes, prior.ObjectId, EntryKind.File, Archive: null,
                 prior.ModifiedAt, prior.IdentityDevice, prior.IdentityFileId, Reused: true,
                 HasAlternateStreams: prior.HasAlternateStreams));
-            session.BackedUp.RestAlreadyStored();
+            RestAlreadyStored();
             _keptEarlier++;
             return prior.ModifiedAt is { } modified
                 ? Strings.FormatTreeWalkPublisher_EarlierVersionStands(
@@ -1712,8 +1717,8 @@ public sealed partial class PublicationOrchestrator
                         // each, and archives a file with none dense.
                         archive = stream.CanSeek
                             ? await session.ArchiveSparseFileAsync(
-                                stream, entry.SparseExtents, stream.Length, cancellationToken).ConfigureAwait(false)
-                            : await session.ArchiveFileAsync(stream, priorVersion: null, cancellationToken).ConfigureAwait(false);
+                                stream, entry.SparseExtents, stream.Length, _file, cancellationToken).ConfigureAwait(false)
+                            : await session.ArchiveFileAsync(stream, priorVersion: null, _file, cancellationToken).ConfigureAwait(false);
                     }
                 }
                 catch (IOException exception)
@@ -1938,6 +1943,15 @@ public sealed partial class PublicationOrchestrator
         /// </summary>
         private bool IsTheFilesOwn(Exception exception) =>
             exception is IOException or UnauthorizedAccessException && !IsUploadFailure(exception);
+
+        /// <summary>The rest of the file the walk is on is content the store already holds.</summary>
+        private void RestAlreadyStored()
+        {
+            if (_file is { } file)
+            {
+                session.BackedUp.RestAlreadyStored(file);
+            }
+        }
 
         private bool IsUploadFailure(Exception exception) =>
             session.IsUploadFailure(exception) || builder.IsUploadFailure(exception);
