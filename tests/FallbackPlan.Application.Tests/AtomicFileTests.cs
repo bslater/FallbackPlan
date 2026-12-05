@@ -237,33 +237,66 @@ public sealed class AtomicFileTests : IDisposable
     [TestMethod]
     [PlatformCondition(TestPlatforms.Windows,
         "only Windows refuses to rename a file over one another handle holds open without sharing deletion")]
-    [DoNotParallelize] // The handle's release is timed against the replace's real waits.
+    [DoNotParallelize] // The rename the reader holds off is waited out in real time.
     public void WriteAllText_WhileAReaderHoldsTheDestinationBriefly_WaitsForIt_AndReplacesIt()
     {
         // A reader that does not share deletion, as one written before
-        // Amendment 8 did, holds the replace off until it closes. Released on
-        // a thread of its own, so a busy pool cannot hold it past the waits.
+        // Amendment 8 did, holds the replace off until it closes. The test
+        // closes it itself, once the writer has closed its temporary and so
+        // tries the rename, and has seen the rename not land. A thread started
+        // only to close the reader after a fixed time can start later than
+        // the replace's waits last on a starved machine.
         var path = Path.Combine(_root, "state.json");
         AtomicFile.WriteAllText(path, "before");
         var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = new Thread(() =>
-        {
-            Thread.Sleep(100);
-            held.Dispose();
-        });
-        release.Start();
-
+        Task writing;
         try
         {
-            AtomicFile.WriteAllText(path, "after");
+            writing = Task.Factory.StartNew(
+                () => AtomicFile.WriteAllText(path, "after"),
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+
+            string? temporary = null;
+            Assert.IsTrue(
+                SpinWait.SpinUntil(() => (temporary = ClosedTemporary(path)) is not null, TimeSpan.FromSeconds(30)),
+                "the writer writes and closes its temporary");
+            Thread.Sleep(100);
+            Assert.IsTrue(File.Exists(temporary), "the rename does not land while the reader holds the destination");
+            Assert.AreEqual("before", AtomicFile.ReadAllText(path));
         }
         finally
         {
-            release.Join();
+            held.Dispose();
         }
 
+        writing.GetAwaiter().GetResult();
         Assert.AreEqual("after", AtomicFile.ReadAllText(path));
         Assert.IsEmpty(Directory.GetFiles(_root, "*.tmp"));
+    }
+
+    // The writer's temporary once the writer has closed it: its own handle
+    // shares nothing, so an open is refused until then. This one shares
+    // deletion, so it never holds the rename off itself.
+    private string? ClosedTemporary(string path)
+    {
+        foreach (var candidate in Directory.GetFiles(_root, Path.GetFileName(path) + ".*.tmp"))
+        {
+            try
+            {
+                using (new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    return candidate;
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Still being written, or already renamed.
+            }
+        }
+
+        return null;
     }
 
     [TestMethod]
