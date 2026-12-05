@@ -69,6 +69,8 @@ The exit code is unchanged. Metadata does not fail a recovery.
 ## What this does not do
 
 - **Say which entries missed an attribute.** The tool counts. The executor's receipt is where each item lists what it did not get back.
+
+  > **Built 2026-12 ([Amendment 1](#amendment-1-2026-12--the-tool-names-the-entries-that-did-not-get-an-attribute-back)).** The tool names them now: the terminal the first twenty for each attribute, and the bundle up to 10 000.
 - **Keep a file's metadata off a path through a planted link.** A file lands through any link that stands in the output or above it, and its metadata follows its content there. The tool checks each tree name is a plain component, but not, as the executor does, that the path stays in the output through links. Recovering into a new, empty folder keeps that out.
 
   > **2026-10 ([ADR-0152](0152-the-recovery-tool-keeps-every-path-inside-its-output-by-the-executors-rule.md)).** The tool now places every path by the executor's rule, so a file under a link out of the output is refused by name, and nothing, its metadata included, goes through the link.
@@ -92,6 +94,42 @@ The exit code is unchanged. Metadata does not fail a recovery.
 - **A note per entry whose metadata did not wholly land.** Rejected. On a machine that is not the one that captured it, every file can miss the same owner, and the notes that say what failed would drown. The bundle already caps its notes, and a count says the same thing at every size.
 - **Leave folders as the tool made them.** Rejected. A folder's times and permissions are as much what was captured as a file's. The executor's rule for when they can go on applies unchanged.
 
+## Amendment 1 (2026-12) — the tool names the entries that did not get an attribute back
+
+**Requirements:** FR-RST-004 (amended: the recovery tool names, per attribute, the items that did not get it back)
+
+### Context
+
+The tool counts, for each captured attribute, how many of the files and folders it restored did not get it back ([§3](#3-what-did-not-land-is-counted-by-attribute)). Who did not was left to the executor's receipt ("What this does not do"), which the tool does not keep. A person recovering from the archive alone learned that four files did not get their owner back, and nothing of which four.
+
+### Decision
+
+**1. The report names each item it counts.** It names them as the snapshot does, in the order the tool settled them, so a folder comes after everything that landed in it. It keeps at most 10 000 for each attribute, so a recovery of a vast tree holds a bounded list (`RecoveryRestoreReport.NotAppliedTo`, `MostNamed`). The counts are unchanged and still count every item.
+
+**2. The terminal names the first twenty.** Under the counts line, each attribute has a line naming the first twenty items and how many more there were:
+
+```
+metadata not applied: owner to 2 item(s), group to 1 item(s)
+  owner: docs/a.bin, docs/b.bin
+  group: docs
+```
+
+Twenty is enough to say where to look, and keeps a large recovery's last lines on screen.
+
+**3. The bundle carries the names it kept.** Its restore entry's `not_applied` items each carry `paths` and `paths_left_out` beside `items`. Each path is rendered as the bundle renders every path: a token in a bundle made without `--include-paths`, the name in one made with it ([ADR-0082](0082-the-recovery-tools-diagnostic-bundle.md)).
+
+### What this does not do
+
+- **Say which attribute an item missed beside the item itself.** The names are listed per attribute. An item missing two attributes is named under each.
+- **Name past 10 000 for an attribute.** The count goes on, and the bundle says how many it left out.
+
+**Built:** `Recovery/RecoverySession` (the report), `Recovery/RecoveryHost` (the terminal) and `Recovery/RecoveryBundle` (the bundle):
+- `Repository.Tests/RecoveryMetadataTests`: each item that did not get an attribute back is named, as the snapshot names it and in the order the tool settled them, a folder last; the terminal's lines name the first of them and how many more.
+- `Hosts.Tests/RecoveryHostTests`: the tool's error stream names the folder already in the output that kept its own modification time.
+- `Hosts.Tests/RecoveryBundleTests`: the bundle's entry carries the folder as a token, not its name, beside the count, with none left out.
+
+Three mutants were killed: the names not kept, the terminal's lines not printed, and "how many more" counted wrong. The 10 000 bound and the bundle's count of names left out past it are not held by any test.
+
 ## Status history
 
 | Date | Status | Note |
@@ -104,3 +142,4 @@ The exit code is unchanged. Metadata does not fail a recovery.
 | 2026-10 | Accepted | [ADR-0174 Amendment 1](0174-a-restore-writes-a-files-alternate-streams-back-where-the-target-keeps-them.md#amendment-1-2026-10--the-recovery-tool-writes-a-files-streams-back-by-the-same-rule): the tool writes a file's alternate streams back on Windows by the executor's rule. |
 | 2026-10 | Accepted | [ADR-0175](0175-a-restore-writes-back-the-windows-attribute-bits-it-may.md): the tool writes a file's and a folder's Windows attribute bits back through the shared writer. |
 | 2026-10 | Accepted | [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md): the tool writes a file's and a folder's security descriptor back through the shared writer. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-tool-names-the-entries-that-did-not-get-an-attribute-back): the report names, per attribute, each item that did not get it back, in the order the tool settled them and at most 10 000 of each; the terminal names the first twenty and how many more, and the bundle carries the names it kept, each rendered as it renders a path. `Recovery/RecoverySession`, `Recovery/RecoveryHost`, `Recovery/RecoveryBundle`; `Repository.Tests/RecoveryMetadataTests`, `Hosts.Tests/RecoveryHostTests`, `Hosts.Tests/RecoveryBundleTests` |
