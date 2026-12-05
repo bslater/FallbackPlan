@@ -43,6 +43,10 @@ public sealed class RemoteServiceListener : IAsyncDisposable
     private readonly CancellationTokenSource _stopping = new();
     private readonly List<Task> _connections = [];
     private readonly Lock _gate = new();
+    private readonly EstablishmentLimit _establishing = new();
+
+    /// <summary>How many arrivals were closed since the listener last held one, read and written by the accept loop alone.</summary>
+    private int _closedOnArrival;
 
     private Func<IFallbackPlanService>? _services;
     private Task? _acceptLoop;
@@ -262,7 +266,29 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                 return;
             }
 
-            var connection = ServeAsync(accepted);
+            // Held or closed before anything is read from it, so a party
+            // that never establishes holds no more of the listener than its
+            // share (ADR-0225 Amendment 1).
+            var place = _establishing.TryHold(((IPEndPoint)accepted.RemoteEndPoint!).Address, out var held, out var refusal);
+            if (place is null)
+            {
+                if (_closedOnArrival++ == 0)
+                {
+                    Log.PeerConnectionClosedOnArrival(
+                        _log, held, new LogLabel(refusal == EstablishmentLimit.Refusal.SourceFull ? "from its address" : "in all"));
+                }
+
+                accepted.Dispose();
+                continue;
+            }
+
+            if (_closedOnArrival > 0)
+            {
+                Log.PeerConnectionsClosedOnArrival(_log, _closedOnArrival);
+                _closedOnArrival = 0;
+            }
+
+            var connection = ServeAsync(accepted, place);
             lock (_gate)
             {
                 _connections.RemoveAll(task => task.IsCompleted);
@@ -329,7 +355,10 @@ public sealed class RemoteServiceListener : IAsyncDisposable
         _ => "both a source and a destination",
     };
 
-    private async Task ServeAsync(Socket accepted)
+    /// <summary>Serves one connection the listener holds, from its TLS accept to its end.</summary>
+    /// <param name="accepted">The connection.</param>
+    /// <param name="place">Its place among those not yet established, let go once its session is open or it ends.</param>
+    private async Task ServeAsync(Socket accepted, IDisposable place)
     {
         try
         {
@@ -379,6 +408,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                 return;
             }
 
+            place.Dispose();
             var peer = DescribePeer(session.Peer.Identity);
             var fingerprint = LogId.Fingerprint(session.Peer.Identity.Fingerprint);
             Log.PeerAuthenticated(_log, fingerprint);
@@ -559,6 +589,10 @@ public sealed class RemoteServiceListener : IAsyncDisposable
             // A remote client that drops, or a handshake that fails at the TLS
             // layer, ends its own connection and nothing else.
             Log.RemoteEnded(_log, exception.Message);
+        }
+        finally
+        {
+            place.Dispose();
         }
     }
 

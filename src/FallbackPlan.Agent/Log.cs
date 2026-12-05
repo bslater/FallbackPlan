@@ -82,6 +82,17 @@ internal static partial class Log
     internal static partial void PairingRefused(ILogger logger, LogLabel reason, string detail);
 
     [LoggerMessage(
+        EventId = 3716, Level = LogLevel.Warning,
+        Message = "A peer connection was closed as it arrived: {Held} connections not yet established are held {Scope}, "
+            + "as many as this listener holds")]
+    internal static partial void PeerConnectionClosedOnArrival(ILogger logger, int held, LogLabel scope);
+
+    [LoggerMessage(
+        EventId = 3717, Level = LogLevel.Information,
+        Message = "{Count} peer connection(s) were closed as they arrived before this one was held")]
+    internal static partial void PeerConnectionsClosedOnArrival(ILogger logger, int count);
+
+    [LoggerMessage(
         EventId = 3720, Level = LogLevel.Warning,
         Message = "Replication offered by {Fingerprint} but this service holds no replicas; closing")]
     internal static partial void ReplicationWithoutReplicas(ILogger logger, LogId fingerprint);
