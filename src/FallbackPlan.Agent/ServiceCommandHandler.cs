@@ -3575,11 +3575,15 @@ public sealed partial class ServiceCommandHandler(
                 nextRun = schedule!.NextRun(anchor, observed).ToString("u");
             }
 
+            var lastFullWalk = new JournalPlaceStore(runtime.Options.StateDirectory).Read(set.Id)?.LastFullWalk;
             sets.Add(new BackupSetStatusDescriptor(
                 set.Name, status, nextRun, rows,
                 LastCompletedAt: lastCompleted == 0 ? null : lastCompleted,
                 StagingSweep: set.DirectShip ? null : DescribeStagingSweep(runtime.StagingSweeps.Find(set.Id)),
-                LastFullWalkAt: new JournalPlaceStore(runtime.Options.StateDirectory).Read(set.Id)?.LastFullWalk,
+                LastFullWalkAt: lastFullWalk,
+                NextFullWalkAt: lastFullWalk is { } walked
+                    ? (ulong)ChangeHints.NextFullWalk(set.FullWalk, walked, observed).ToUnixTimeMilliseconds()
+                    : null,
                 PendingChanges: runtime.PendingChanges.Describe(set, observed),
                 NotFetched: new NotFetchedStore(runtime.Options.StateDirectory).Read(set.Id),
                 LeavesOnlineOnly: set.LeaveOnlineOnly ? true : null));

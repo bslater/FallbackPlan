@@ -186,31 +186,53 @@ internal static class ChangeHints
     /// due wherever that cannot be told: a schedule that does not read, or a
     /// clock behind the last full walk.
     /// </summary>
-    public static bool FullWalkDue(string? fullWalk, ulong lastFullWalk, DateTimeOffset now)
+    public static bool FullWalkDue(string? fullWalk, ulong lastFullWalk, DateTimeOffset now) =>
+        FullWalkSchedule(fullWalk, lastFullWalk, now) is not { } schedule
+        || schedule.IsDue(Local(lastFullWalk), now);
+
+    /// <summary>
+    /// When a set's next full walk falls due, given when it was last walked in
+    /// full (ADR-0189 Amendment 2): the first time <see cref="FullWalkDue"/>
+    /// says it is. Once it is due, or where that cannot be told,
+    /// <paramref name="now"/>.
+    /// </summary>
+    public static DateTimeOffset NextFullWalk(string? fullWalk, ulong lastFullWalk, DateTimeOffset now) =>
+        FullWalkSchedule(fullWalk, lastFullWalk, now) is { } schedule
+            ? schedule.NextRun(Local(lastFullWalk), now)
+            : now;
+
+    /// <summary>
+    /// The schedule a set's full walk is judged by: its own, or a day where it
+    /// names none. Null where it cannot be told when the walk falls due: a
+    /// schedule that does not read, or a clock behind the last full walk.
+    /// </summary>
+    private static Schedule? FullWalkSchedule(string? fullWalk, ulong lastFullWalk, DateTimeOffset now)
     {
         if (now.ToUnixTimeMilliseconds() < 0 || (ulong)now.ToUnixTimeMilliseconds() < lastFullWalk)
         {
-            return true;
+            return null;
         }
 
-        Schedule? schedule;
         try
         {
-            if (!Schedule.TryParse(
-                    string.IsNullOrWhiteSpace(fullWalk) ? BackupSetConfiguration.DefaultFullWalk : fullWalk,
-                    out schedule, out _))
-            {
-                return true;
-            }
+            return Schedule.TryParse(
+                string.IsNullOrWhiteSpace(fullWalk) ? BackupSetConfiguration.DefaultFullWalk : fullWalk,
+                out var schedule, out _)
+                ? schedule
+                : null;
         }
         catch (OverflowException)
         {
-            return true;
+            return null;
         }
-
-        // In the frame the set's own schedule is judged in (JobStateStore.ScheduleAnchor).
-        return schedule!.IsDue(DateTimeOffset.FromUnixTimeMilliseconds((long)lastFullWalk).ToLocalTime(), now);
     }
+
+    /// <summary>
+    /// The last full walk in the frame the set's own schedule is judged in
+    /// (JobStateStore.ScheduleAnchor).
+    /// </summary>
+    private static DateTimeOffset Local(ulong lastFullWalk) =>
+        DateTimeOffset.FromUnixTimeMilliseconds((long)lastFullWalk).ToLocalTime();
 
     /// <summary>Every folder <paramref name="sets"/> name, as each set spells it.</summary>
     internal static IReadOnlyCollection<string> FoldersOf(IEnumerable<BackupSetConfiguration> sets) =>

@@ -952,8 +952,16 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// Additive: a pre-1.98 client's update keeps the limit, and a pre-1.98
     /// service's answer reads as none stated.
     /// </para>
+    /// <para>
+    /// 1.99 says when a set's next full walk falls due (FR-SNP-012, ADR-0189
+    /// Amendment 2). A set's status gains `next_full_walk_at`: a day after
+    /// `last_full_walk_at`, or when the set's full walk says, and the time the
+    /// status was taken once it is due or where it cannot be told. Null where
+    /// `last_full_walk_at` is. Additive: a pre-1.99 service says nothing of
+    /// when the next falls due.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 98);
+    public static ContractVersion Current { get; } = new(1, 99);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

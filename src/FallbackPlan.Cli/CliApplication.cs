@@ -3860,7 +3860,7 @@ public static class CliApplication
                     foreach (var set in result.Sets)
                     {
                         output.WriteLine(
-                            $"{set.SetName,-20} {set.Status.State,-14} next: {set.NextRun ?? "manual"}{DescribeVerification(set.Status.Verification)}{(DescribeStagingSweep(set) is { Length: > 0 } staging ? $"  {staging}" : string.Empty)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}");
+                            $"{set.SetName,-20} {set.Status.State,-14} next: {set.NextRun ?? "manual"}{DescribeVerification(set.Status.Verification)}{(DescribeStagingSweep(set) is { Length: > 0 } staging ? $"  {staging}" : string.Empty)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribeNextFullWalk(set, result.ObservedAt) is { Length: > 0 } nextWalk ? $"  {nextWalk}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}");
 
                         // Under the set's own line, as offline status prints
                         // them: the state says what, the warnings say why
@@ -4360,6 +4360,22 @@ public static class CliApplication
                 CultureInfo.InvariantCulture,
                 $"full-walk@{DateTimeOffset.FromUnixTimeMilliseconds((long)walked):yyyy-MM-dd'T'HH:mm}Z")
             : string.Empty;
+
+    /// <summary>
+    /// When the set's next full walk falls due (contract 1.99, FR-SNP-012), to
+    /// the minute; that it is due, once that time has come by the status's
+    /// own clock, so the next backup walks in full; or nothing where the
+    /// service reports none.
+    /// </summary>
+    internal static string DescribeNextFullWalk(BackupSetStatusDescriptor set, ulong observedAt) =>
+        set.NextFullWalkAt switch
+        {
+            null => string.Empty,
+            { } due when due <= observedAt => "full-walk-due",
+            { } due => string.Create(
+                CultureInfo.InvariantCulture,
+                $"next-full-walk@{DateTimeOffset.FromUnixTimeMilliseconds((long)due):yyyy-MM-dd'T'HH:mm}Z"),
+        };
 
     /// <summary>
     /// How many changed files the set's next backup will take (contract 1.83,
