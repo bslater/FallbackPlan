@@ -27,7 +27,7 @@ namespace FallbackPlan.Repository;
 /// are kept in memory only while that folder is written or read.
 /// </para>
 /// </remarks>
-internal sealed class ReusedFolderSpool : ICatalogueSubtreeSink, IDisposable
+internal sealed class ReusedFolderSpool : IDisposable
 {
     private const string Prefix = "reused-folders-";
     private const string Extension = ".spool";
@@ -70,7 +70,7 @@ internal sealed class ReusedFolderSpool : ICatalogueSubtreeSink, IDisposable
         return _stretch;
     }
 
-    /// <inheritdoc />
+    /// <summary>The next folder of the stretch, and the access time its tree states; its entries follow.</summary>
     public void Folder(ObjectId treeId, ulong? accessedAt)
     {
         if (_folders > 0)
@@ -85,7 +85,7 @@ internal sealed class ReusedFolderSpool : ICatalogueSubtreeSink, IDisposable
         _folders++;
     }
 
-    /// <inheritdoc />
+    /// <summary>The next entry of the folder last given.</summary>
     public void Entry(CatalogueFolderEntry entry)
     {
         var name = Encoding.UTF8.GetBytes(entry.Name);

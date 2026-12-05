@@ -44,6 +44,8 @@ A damage trace looks for what no file version, version's content or own record t
 
 - **Change what a trace reaches.** A damaged tree reaches the snapshots that hold it, as before.
 - **Let a chained folder be taken as the snapshot before held it.** Folder reuse still walks a folder whose tree was written as a chain.
+
+  > **Built 2026-12 ([ADR-0186 Amendment 1](0186-a-run-reuses-a-folder-it-was-told-did-not-change.md#amendment-1-2026-12--a-folder-written-as-a-chain-is-reused)).** The reuse reads a chained folder's continuations from under its head, and the run records them again.
 - **Change the format or the wire.** The structure was local.
 
 ## Alternatives considered

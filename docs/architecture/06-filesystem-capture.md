@@ -157,6 +157,8 @@ A periodic reconciliation scan is **mandatory** regardless. Event streams overfl
 The reconciliation interval is configurable; a full scan is also forced after any detected journal discontinuity.
 
 > **2026-11 ([ADR-0186](../adr/0186-a-run-reuses-a-folder-it-was-told-did-not-change.md)).** The engine half is built. A run told which folders changed since its prior snapshot walks only those and the folders above them, and takes every other folder as that snapshot held it. It still walks a folder holding a path the prior snapshot failed, one the prior snapshot does not hold, and one whose tree is a chain, and it reuses nothing where the prior snapshot was captured under other rules or other folders. No journal or watcher tells a run yet, so every run walks in full.
+>
+> **2026-12 ([ADR-0186 Amendment 1](../adr/0186-a-run-reuses-a-folder-it-was-told-did-not-change.md#amendment-1-2026-12--a-folder-written-as-a-chain-is-reused)).** A folder whose tree is a chain is reused too: the catalogue keeps its continuations under its head, and the run records them again.
 
 > **2026-11 ([ADR-0187](../adr/0187-a-volumes-change-journal-names-the-folders-that-changed.md)).** On Windows the change journal of an NTFS volume is read: since a place in it, it names the folder holding each entry changed, a folder whose own metadata changed, and every folder holding a name of a changed file, under a set's roots. Another journal, records let go of, a record of another version, a root on another volume, or a folder it cannot find is no answer, and the caller walks in full. Nothing asks it yet.
 
