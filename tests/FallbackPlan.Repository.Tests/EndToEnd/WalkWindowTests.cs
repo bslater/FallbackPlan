@@ -19,7 +19,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// appended, the next is already being read. Each file is recorded as the
 /// scanner gave it, so what a snapshot holds is what one file at a time
 /// gives: the same trees, the same failures in the same order, and the same
-/// versions when the next snapshot finds them unchanged.
+/// versions when the next snapshot finds them unchanged. A small file with
+/// alternate streams is captured alone.
 /// </summary>
 [TestClass]
 public sealed class WalkWindowTests : ArchiveTestHarness
@@ -55,6 +56,38 @@ public sealed class WalkWindowTests : ArchiveTestHarness
 
         Assert.AreEqual(12, published.FileCount);
         Assert.IsGreaterThanOrEqualTo(2, Volatile.Read(ref most), "a second small file is read while the first is");
+    }
+
+    [TestMethod]
+    public async Task SmallFilesWithAlternateStreams_AreEachReadAlone()
+    {
+        // A file's alternate streams are archived as it is captured, and a
+        // stream that cannot be archived is recorded as it is met, so such a
+        // file is captured alone, as a large one is. Each open waits, as
+        // above, for another beside it, and none ever comes.
+        var source = new FakeFileSystemSource();
+        var opening = 0;
+        var most = 0;
+        for (var at = 0; at < 6; at++)
+        {
+            var node = source.AddFile($"docs/file-{at:d3}.bin", Incompressible(4_096, at));
+            node.AlternateStreams["meta"] = Incompressible(100, 50 + at);
+            node.OnOpened = _ =>
+            {
+                var now = Interlocked.Increment(ref opening);
+                InterlockedMax(ref most, now);
+                SpinWait.SpinUntil(() => Volatile.Read(ref opening) >= 2, TimeSpan.FromMilliseconds(150));
+                Interlocked.Decrement(ref opening);
+            };
+        }
+
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var published = await PublishAsync(
+            source, CreateStore(), keys, credential, concurrency: 4, Path.Combine(SpoolDirectory, "streams"), seed: 0x32);
+
+        Assert.AreEqual(6, published.FileCount);
+        Assert.AreEqual(1, Volatile.Read(ref most), "no file with alternate streams is read beside another");
     }
 
     [TestMethod]
