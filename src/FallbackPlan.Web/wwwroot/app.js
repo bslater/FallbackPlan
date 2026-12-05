@@ -1438,6 +1438,33 @@ function olderThanDays(id) {
   return { days, cutoff: Math.max(0, Date.now() - days * 86_400_000), within: `${days} ${days === 1 ? "day" : "days"}` };
 }
 
+// Each the dialog would let go, ticked, so letting every one go is still
+// one click; one the person unticks is kept (ADR-0169 Amendment 1).
+function pickList(items, note) {
+  return `
+      <p class="dlg-sub">${note}</p>
+      <div class="picks">${items.map(({ name, label }) => `
+        <label class="check-row"><input type="checkbox" data-pick="${esc(name)}" checked>
+          <span class="mono">${esc(name)}</span>${label ? ` <span class="subtle">· ${esc(label)}</span>` : ""}</label>`).join("")}
+      </div>`;
+}
+
+// Read as the person confirms, before the service is asked again, so what
+// is kept is what they left unticked, by name.
+function untickedPicks() {
+  return new Set([...document.querySelectorAll("#dialog input[data-pick]")]
+    .filter(box => !box.checked).map(box => box.dataset.pick));
+}
+
+// What stays besides what the service would not let go, in one sentence per
+// reason, so a by-age let-go and a choice read together.
+function staysNote(younger, within, unticked) {
+  return [
+    younger ? `${fmtCount(younger)} ${within} ${younger === 1 ? "stays" : "stay"}.` : "",
+    unticked ? `${fmtCount(unticked)} you unticked ${unticked === 1 ? "stays" : "stay"}.` : "",
+  ].filter(Boolean).join(" ");
+}
+
 function daysField(id, what) {
   return `
       <label class="field" for="${id}">Only those ${what} longer ago than this many days <span class="sub">(optional; left
@@ -3330,7 +3357,9 @@ const actions = {
       <p class="dlg-sub">${fmtCount(S.restoreRuns.length)} restores left unfinished, each let go by its name as the
       service names them when you confirm.</p>
       <p class="dlg-sub">The service will name them no more, and their notices are withdrawn. What each landed stays
-      where it landed, and can still be resumed from the command line by its folder's name.</p>${daysField("forget-all-runs-days", "begun")}
+      where it landed, and can still be resumed from the command line by its folder's name.</p>${pickList(
+        S.restoreRuns.map(named => ({ name: named.run, label: `${named.set ? `${named.set}, ` : ""}begun ${rel(named.beganAt)}` })),
+        "Untick any to keep. One left unfinished since this list was drawn goes too.")}${daysField("forget-all-runs-days", "begun")}
       <div class="dlg-actions">
         <button type="button" class="btn" data-action="close-dialog">Cancel</button>
         <button type="button" class="btn primary" id="forget-all-runs-go" data-action="forget-all-runs-go">Let them all go</button>
@@ -3342,13 +3371,16 @@ const actions = {
   async "forget-all-runs-go"(el) {
     const age = olderThanDays("forget-all-runs-days");
     if (age.refused) { toast("warn", "The days take a whole number, at least one. Nothing was let go."); return; }
+    const keep = untickedPicks();
     await withBusy(el, async () => {
       const listed = await run({ command: "list_restore_runs" }, { errToast: "Not let go" });
       if (!listed) return;
-      const asked = listed.runs.filter(named => age.days === null || Number(named.beganAt) < age.cutoff);
-      const younger = listed.runs.length - asked.length;
+      const kept = listed.runs.filter(named => keep.has(named.run)).length;
+      const asked = listed.runs.filter(named =>
+        !keep.has(named.run) && (age.days === null || Number(named.beganAt) < age.cutoff));
+      const younger = listed.runs.length - asked.length - kept;
       await letEachGo(asked.map(named => named.run), named => ({ command: "forget_restore_run", run: named }), {
-        note: younger ? `${fmtCount(younger)} begun within ${age.within} ${younger === 1 ? "stays" : "stay"}.` : "",
+        note: staysNote(younger, `begun within ${age.within}`, kept),
         named: [],
       });
       refreshSnapshots();
@@ -3362,7 +3394,11 @@ const actions = {
       <p class="dlg-sub">The ${fmtCount(S.restoreReceiptsTotal)} receipts the service keeps, those not shown here too,
       each let go by its run as the service names them when you confirm.</p>
       <p class="dlg-sub">The service will keep them no more, and nothing brings them back. What their runs restored
-      stays where it landed.</p>${daysField("forget-all-receipts-days", "whose run ended")}
+      stays where it landed.</p>${pickList(
+        S.restoreReceipts.map(kept => ({ name: kept.run, label: kept.problem ? "unreadable" : `${kept.set ? `${kept.set}, ` : ""}ended ${rel(kept.endedAt)}` })),
+        S.restoreReceiptsTotal > S.restoreReceipts.length
+          ? "Untick any shown here to keep it. Those not shown go."
+          : "Untick any to keep.")}${daysField("forget-all-receipts-days", "whose run ended")}
       <div class="dlg-actions">
         <button type="button" class="btn" data-action="close-dialog">Cancel</button>
         <button type="button" class="btn primary" id="forget-all-receipts-go" data-action="forget-all-receipts-go">Let them all go</button>
@@ -3373,16 +3409,19 @@ const actions = {
   async "forget-all-receipts-go"(el) {
     const age = olderThanDays("forget-all-receipts-days");
     if (age.refused) { toast("warn", "The days take a whole number, at least one. Nothing was let go."); return; }
+    const keep = untickedPicks();
     await withBusy(el, async () => {
       const listed = await run({ command: "list_restore_receipts" }, { errToast: "Not let go" });
       if (!listed) return;
+      const chosen = listed.receipts.filter(kept => !keep.has(kept.run));
+      const unticked = listed.receipts.length - chosen.length;
       // A receipt that does not say when its run ended cannot be judged, so
       // it stays and is named, as the command line names it.
-      const undated = age.days === null ? [] : listed.receipts.filter(kept => !kept.endedAt);
-      const asked = listed.receipts.filter(kept => age.days === null || (kept.endedAt && Number(kept.endedAt) < age.cutoff));
-      const younger = listed.receipts.length - asked.length - undated.length;
+      const undated = age.days === null ? [] : chosen.filter(kept => !kept.endedAt);
+      const asked = chosen.filter(kept => age.days === null || (kept.endedAt && Number(kept.endedAt) < age.cutoff));
+      const younger = chosen.length - asked.length - undated.length;
       await letEachGo(asked.map(kept => kept.run), named => ({ command: "forget_restore_receipt", run: named }), {
-        note: younger ? `${fmtCount(younger)} whose run ended within ${age.within} ${younger === 1 ? "stays" : "stay"}.` : "",
+        note: staysNote(younger, `whose run ended within ${age.within}`, unticked),
         named: undated.map(kept => ({ name: kept.run, message: "does not say when its run ended, so it stays" })),
       });
       refreshRestoreReceipts();
