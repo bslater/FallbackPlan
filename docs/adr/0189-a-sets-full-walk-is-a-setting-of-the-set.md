@@ -93,6 +93,8 @@ Contract 1.82 carried a set's full walk and its last full walk, and the command 
 - **Show when the next full walk falls due.** The status carries the last one only.
 
   > **Built 2026-12 ([Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due)), for the command line.** The status says when, at contract 1.99, and `status` prints it. The console does not show it yet.
+  >
+  > **Built 2026-12 ([Amendment 3](#amendment-3-2026-12--a-sets-card-says-when-its-next-full-walk-falls-due)).** A set's card in the console says it too.
 
 **Built:** `Web.DomTests/FullWalkDomTests` — an existing set's summary says its full walk, and the schedule section changes it; putting it back sends the empty that clears it; an edit that leaves it alone sends what the set has; the wizard's last step takes it; a set's card says when it was last walked in full, and nothing where no journal is asked. `Web.Tests/StatusRelayNamesTests`, `Web.Tests/CommandRelayTests` — the names the console reads cross the relay.
 
@@ -119,6 +121,8 @@ A set's status says when it was last walked in full. Amendment 1 recorded, as no
 ### What this does not do
 
 - **Show it in the console.** A set's card says when it was last walked in full. Saying when it next falls due there is the next record.
+
+  > **Built 2026-12 ([Amendment 3](#amendment-3-2026-12--a-sets-card-says-when-its-next-full-walk-falls-due)).** The card says it now.
 - **Say when the backup that walks in full will run.** That backup is the set's first at or after this time, which the set's own schedule decides (§2).
 
 **Built:** `Agent/ChangeHints` (`NextFullWalk`), `Agent/ServiceCommandHandler` (the status), `Api/Results` (`BackupSetStatusDescriptor.NextFullWalkAt`), `Api/ContractVersion` (1.99) and `Cli/CliApplication` (`DescribeNextFullWalk`):
@@ -138,6 +142,31 @@ Four mutants were killed:
 
 That `status` prints the token on its line is not held. As for `full-walk@`, only the token's text is tested.
 
+## Amendment 3 (2026-12) — a set's card says when its next full walk falls due
+
+**Requirements:** FR-SNP-012 (amended: the console says when a set's next full walk falls due)
+
+### Context
+
+[Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due) gave the status `next_full_walk_at`, and the command line prints it. It recorded showing it in the console as not done. A set's card on the overview said "walked in full 3 h ago" and nothing of the next.
+
+### Decision
+
+**The card says what comes next, beside the last.** It reads:
+- "walked in full 3 h ago, next in 21 h" while the next full walk is ahead, with the time on hover;
+- "walked in full 25 h ago; the next backup walks in full" once that time has come.
+
+Both are by the browser's clock, as the card's other relative times are. The hover says the full walk is the first backup from that time, since the full walk starts no backup of its own (§2). A service older than 1.99 sends no time, and the card says only what it said before. A set whose backups ask no journal still gets no clause.
+
+### What this does not do
+
+- **Tell equal times apart.** The service gives a walk that is due the status's own time, which is always behind the browser's by the time the page draws.
+
+**Built:** `Web/wwwroot/app.js` (`fullWalkClause`, `nextFullWalkClause`):
+- `Web.DomTests/FullWalkDomTests`: a set's card says when its next full walk falls due while it is ahead, and that the next backup walks in full once it has come.
+
+Three mutants were killed: the next clause dropped, the due wording never given, and the next counted backwards.
+
 ## Status history
 
 | Date | Status | Note |
@@ -145,3 +174,4 @@ That `status` prints the token on its line is not held. As for `full-walk@`, onl
 | 2026-11 | Accepted | Built in one slice, tests first: the setting, the due check, contract 1.82 and the command line's status. |
 | 2026-11 | Accepted | [Amendment 1](#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last): the console sets the full walk beside the schedule and shows the last on a set's card. |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due): a set's status says when its next full walk falls due, at contract 1.99, and `status` prints it. `Agent/ChangeHints`, `Agent/ServiceCommandHandler`, `Api/Results`, `Cli/CliApplication`; `Hosts.Tests/ChangeJournalRunTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Cli.Tests/StatusFullWalkTokenTests` |
+| 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-sets-card-says-when-its-next-full-walk-falls-due): a set's card in the console says when its next full walk falls due, or that the next backup walks in full. `Web.DomTests/FullWalkDomTests` |

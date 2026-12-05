@@ -14,7 +14,9 @@ namespace FallbackPlan.Web.DomTests;
 /// it shows (empty for the default, never the silence that keeps whatever
 /// stands), and the new-set wizard's last step takes it with the schedule.
 /// A set's card on the overview says when it was last walked in full, and
-/// nothing for a set whose backups ask no change journal.
+/// nothing for a set whose backups ask no change journal. It says when the
+/// next full walk falls due, or that the next backup walks in full once it
+/// has (ADR-0189 Amendment 3).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -167,6 +169,43 @@ public sealed class FullWalkDomTests
         var photos = page.Locator("details.set[data-set=\"photos\"]");
         await photos.Locator("summary").ClickAsync();
         await Expect(photos).Not.ToContainTextAsync("walked in full");
+    }
+
+    [TestMethod]
+    public async Task Overview_ASetsCard_SaysWhenItsNextFullWalkFallsDue_OrThatTheNextBackupWalksInFull()
+    {
+        var now = NowMs;
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            GetStatusCommand => new StatusResult(
+                "vm",
+                [
+                    new BackupSetStatusDescriptor(
+                        "docs", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null,
+                        Destinations: [], LastFullWalkAt: now - (3 * 3_600_000), NextFullWalkAt: now + (21 * 3_600_000)),
+                    new BackupSetStatusDescriptor(
+                        "photos", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null,
+                        Destinations: [], LastFullWalkAt: now - (25 * 3_600_000), NextFullWalkAt: now),
+                ],
+                now,
+                []),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+
+        var docs = page.Locator("details.set[data-set=\"docs\"]");
+        await docs.Locator("summary").ClickAsync();
+        await Expect(docs).ToContainTextAsync("walked in full 3 h ago, next in 21 h");
+
+        var photos = page.Locator("details.set[data-set=\"photos\"]");
+        await photos.Locator("summary").ClickAsync();
+        await Expect(photos).ToContainTextAsync("walked in full 25 h ago; the next backup walks in full");
     }
 
     private static Func<ServiceCommand, ServiceResult> Service(IReadOnlyList<BackupSetDescriptor>? sets = null) =>

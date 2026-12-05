@@ -936,11 +936,22 @@ function stagingSweepLabel(set) {
 }
 
 // When the set was last walked in full, every folder looked at whatever the
-// change journal said (contract 1.82). Nothing for a set whose backups ask no
-// journal: each of them walks in full, and nothing is owed a line.
+// change journal said (contract 1.82), and when the next falls due (contract
+// 1.99), or that the next backup walks in full once it has. Nothing for a set
+// whose backups ask no journal: each of them walks in full, and nothing is
+// owed a line.
 function fullWalkClause(set) {
   if (set.lastFullWalkAt == null) return "";
-  return ` · <span title="Every folder last looked at ${esc(fmtWhen(set.lastFullWalkAt))}">walked in full ${esc(rel(set.lastFullWalkAt))}</span>`;
+  const last = `<span title="Every folder last looked at ${esc(fmtWhen(set.lastFullWalkAt))}">walked in full ${esc(rel(set.lastFullWalkAt))}</span>`;
+  return ` · ${last}${nextFullWalkClause(set)}`;
+}
+
+// The next full walk starts no backup of its own: the set's first backup at
+// or after it walks in full. A service older than 1.99 says nothing of it.
+function nextFullWalkClause(set) {
+  if (set.nextFullWalkAt == null) return "";
+  if (Number(set.nextFullWalkAt) <= Date.now()) return "; the next backup walks in full";
+  return `, <span title="Every folder looked at again at the first backup from ${esc(fmtWhen(set.nextFullWalkAt))}">next ${esc(until(set.nextFullWalkAt))}</span>`;
 }
 
 // How many changed files the set's next backup will take, as the service
