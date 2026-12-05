@@ -18,12 +18,19 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// and every attribute is checked against the exhaustive allowlist — no
 /// path, filename, or identifier can ride telemetry, by test rather than
 /// by review. The same run proves the headline instruments actually fire.
+/// And the live catalogue's projection, the publication's last step, is
+/// timed apart from the publication it closes: once for a publish that
+/// has a catalogue, inside the publication's own time, and not at all for
+/// one that has none.
 /// </summary>
 [TestClass]
 // Alone: a MeterListener hears every meter in the process, so another class's measurements would count as this pipeline's.
 [DoNotParallelize]
 public sealed class TelemetryPrivacyTests : ArchiveTestHarness
 {
+    private const string ProjectionDuration = "fallbackplan.catalogue.projection_duration";
+    private const string PublicationDuration = "fallbackplan.publication.duration";
+
     private static readonly Dictionary<string, string[]> AllowedValues =
         new(StringComparer.Ordinal)
         {
@@ -122,7 +129,7 @@ public sealed class TelemetryPrivacyTests : ArchiveTestHarness
                      "fallbackplan.archive.bytes_logical", "fallbackplan.archive.bytes_stored",
                      "fallbackplan.archive.segments", "fallbackplan.blob.sealed",
                      "fallbackplan.blob.fill_fraction", "fallbackplan.store.requests",
-                     "fallbackplan.catalogue.lookup_duration", "fallbackplan.publication.duration",
+                     "fallbackplan.catalogue.lookup_duration", PublicationDuration, ProjectionDuration,
                  })
         {
             Assert.Contains(expected, instruments);
@@ -137,5 +144,76 @@ public sealed class TelemetryPrivacyTests : ArchiveTestHarness
             .ToList();
         Assert.Contains("captured", scanOutcomes);
         Assert.Contains("failed", scanOutcomes);
+    }
+
+    [TestMethod]
+    public async Task TheCatalogueProjection_IsTimedOnceInsideThePublication_AndNotWithoutACatalogue()
+    {
+        var measured = new ConcurrentQueue<(string Instrument, double Value)>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, meterListener) =>
+        {
+            if (instrument.Meter.Name == EngineDiagnostics.Name &&
+                instrument.Name is ProjectionDuration or PublicationDuration)
+            {
+                meterListener.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<double>((instrument, value, _, _) =>
+            measured.Enqueue((instrument.Name, value)));
+        listener.Start();
+
+        using var credential = CreateCredential();
+        using var keys = CreateKeys();
+        (string Instrument, double Value)[] withCatalogue;
+        using (var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "catalogue.db"), Repo))
+        {
+            await PublishTwoFilesAsync(keys, credential, catalogue, "with", 0xB1);
+            withCatalogue = [.. measured];
+        }
+
+        measured.Clear();
+        await PublishTwoFilesAsync(keys, credential, catalogue: null, "without", 0xB2);
+        var without = measured.ToArray();
+        listener.Dispose();
+
+        var projection = Assert.ContainsSingle(withCatalogue.Where(measurement => measurement.Instrument == ProjectionDuration));
+        var publication = Assert.ContainsSingle(withCatalogue.Where(measurement => measurement.Instrument == PublicationDuration));
+        Assert.IsGreaterThan(0d, projection.Value, "the projection took some time");
+        Assert.IsLessThanOrEqualTo(publication.Value, projection.Value, "the projection is the publication's last step, and timed inside it");
+
+        Assert.ContainsSingle(without.Where(measurement => measurement.Instrument == PublicationDuration));
+        Assert.DoesNotContain(ProjectionDuration, without.Select(measurement => measurement.Instrument));
+    }
+
+    private async Task PublishTwoFilesAsync(
+        RepositoryKeySet keys, RepositoryWriteCredential credential, CatalogueDb? catalogue, string run, byte snapshot)
+    {
+        var source = new FakeFileSystemSource();
+        source.AddFile("docs/alpha.bin", [.. Enumerable.Range(0, 10_000).Select(i => (byte)(i + snapshot))]);
+        source.AddFile("docs/beta.bin", [.. Enumerable.Range(0, 10_000).Select(i => (byte)(i * 7))]);
+
+        var spool = Path.Combine(SpoolDirectory, run);
+        Directory.CreateDirectory(spool);
+        var orchestrator = new PublicationOrchestrator(
+            SmallBlobPolicy, Repo, Writer, KeyGeneration.Zero, keys, credential, CreateStore(),
+            new WriterSequence(new FileSequenceStateStore(Path.Combine(SpoolDirectory, "sequence.txt"))),
+            spool,
+            FormatVersions.SealedDataPlane, observer: null, catalogue);
+
+        await orchestrator.PublishAsync(
+            new SnapshotJob
+            {
+                Source = source,
+                Roots = [new ScanRoot("/")],
+                DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
+                BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
+                SnapshotId = Enumerable.Repeat(snapshot, 16).ToArray(),
+                NowUnixMilliseconds = 1_722_600_000_000,
+                DeclaredMaxDurationMs = 3_600_000,
+                ExpiryGeneration = 5,
+                ClientVersion = "telemetry-tests/1.0",
+            },
+            CancellationToken.None);
     }
 }
