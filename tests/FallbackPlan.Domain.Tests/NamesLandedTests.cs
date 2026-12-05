@@ -232,4 +232,50 @@ public sealed class NamesLandedTests
 
         Assert.AreEqual("names/A\uD800.txt", landed.TakenForOne("names/a\uD800.txt", occupied: true, listedAsWritten: () => false));
     }
+
+    [TestMethod]
+    public void ADestinationNoLandedNameFoldsOnto_IsNotAskedWhetherAnythingStandsThere()
+    {
+        var asked = new List<string>();
+        var landed = new NamesLanded(destination =>
+        {
+            asked.Add(destination);
+            return true;
+        });
+        landed.Add("names/Other.txt");
+
+        Assert.IsNull(landed.TakenForOneAt("names/notes.txt", Path.Combine("out", "names", "notes.txt")));
+        Assert.IsEmpty(asked, "a destination no landed name folds onto is nobody's the run has to tell apart");
+    }
+
+    [TestMethod]
+    public void ANameLanded_IsNotAskedWhetherAnythingStandsAtItsOwnDestination()
+    {
+        var asked = new List<string>();
+        var landed = new NamesLanded(destination =>
+        {
+            asked.Add(destination);
+            return true;
+        });
+        landed.Add("names/Notes.txt");
+
+        Assert.IsNull(landed.TakenForOneAt("names/Notes.txt", Path.Combine("out", "names", "Notes.txt")));
+        Assert.IsEmpty(asked);
+    }
+
+    [TestMethod]
+    public void ADestinationALandedNameFoldsOnto_IsAskedOnce_AndWhereNothingStandsNothingIsListed()
+    {
+        var asked = new List<string>();
+        var landed = new NamesLanded(destination =>
+        {
+            asked.Add(destination);
+            return false;
+        });
+        landed.Add("names/Notes.txt");
+        var destination = Path.Combine("out", "names", "notes.txt");
+
+        Assert.IsNull(landed.TakenForOneAt("names/notes.txt", destination));
+        CollectionAssert.AreEqual(new[] { destination }, asked);
+    }
 }
