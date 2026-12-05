@@ -135,8 +135,15 @@ public static class RestorePathLengths
                     continue;
                 }
 
-                var beside = landsInBytes + itemBytes - nameBytes
-                    + Encoding.UTF8.GetByteCount(RestoreExecutor.BesideName(destination, mark, target));
+                // The name the run would take: the dated one, or the first of
+                // the longer ones after it that is free. Where none is, the
+                // run refuses the copy for that, not for its length.
+                if (RestoreExecutor.FreeBesideName(destination, mark, target) is not { } free)
+                {
+                    continue;
+                }
+
+                var beside = landsInBytes + itemBytes - nameBytes + Encoding.UTF8.GetByteCount(Path.GetFileName(free));
                 if (beside > limit)
                 {
                     conflicts.Add(new RestoreConflict(

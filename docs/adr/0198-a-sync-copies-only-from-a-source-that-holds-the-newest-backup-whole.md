@@ -197,6 +197,8 @@ The owner asked that the record be held back.
 - **Hold back an older backup's record.** Only the newest's closure is known to the sync; a pass carrying several new backups holds back only the newest's record.
 - **Put the union listings in key order.** The ship sink and the peer-filled archive still list one plane after another, not in the ordinal order the store contract states. The copier walks one phase at a time and the push now sends records last, so neither depends on it here; a reader that does, such as a resumable listing, is not yet looked at.
 
+  > **Built 2026-11 ([ADR-0012 Amendment 8](0012-storage-provider-contract.md#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order)).** Both merge their parts' listings into one in ordinal key order.
+
 ## Status history
 
 | Date | Status | Note |

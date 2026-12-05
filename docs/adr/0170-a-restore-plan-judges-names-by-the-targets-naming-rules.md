@@ -497,6 +497,8 @@ A plan in place, or on a resume, under preserve or rename, looks once at each fi
 ### What this does not do
 
 - **A copy's later names.** Where its dated name is already taken, the run gives it `-2` and on to `-100`, two to four bytes longer. Only the first name is judged.
+
+  > **Built 2026-12 ([Amendment 12](#amendment-12-2026-12--a-copy-kept-beside-is-judged-by-the-name-the-run-takes)).** The plan judges the name the run would take: the dated one, or the first free one after it.
 - **A folder's second path.** The run moves nothing aside for a folder it makes, so a folder has none to judge.
 
 **Built:** `Restore/RestorePathLengths`, `Restore/RestoreExecutor` (`DefaultDisplacedDirectory`; `BesideName` internal), `Agent/ServiceCommandHandler` and `Cli/OperationGateway`:
@@ -510,6 +512,27 @@ A plan in place, or on a resume, under preserve or rename, looks once at each fi
 - `Hosts.Tests/RestoreHonestyServiceTests` and `Cli.Tests/RestorePlanCommandTests`, on Linux and macOS: a plan in place into a folder forty-five bytes short of the limit names the file in the way that would be moved aside past it, and with rename names nothing for its length.
 
 Six mutants were killed: the run's id left out of the aside path, the copy's stem not cut, an item judged with nothing in its way, a folder in a file's way taken as moved aside, the output looked in on a resume, and replace judged as preserve.
+
+## Amendment 12 (2026-12) — a copy kept beside is judged by the name the run takes
+
+**Requirements:** FR-RST-003 (amended: a copy kept beside a file is judged under the name the run would give it, the first free of its dated name and those after it)
+
+### Context
+
+[Amendment 11](#amendment-11-2026-12--the-paths-a-run-makes-beside-the-output-are-judged) judged the path of a copy kept beside a file under its dated name. Where that name is already taken, by a copy an earlier run kept the same day, the run gives the copy `-2`, and on to `-100`, two to four bytes longer. The amendment recorded those later names as not judged. A copy whose dated name fit by a byte could therefore be refused by the system mid-run, under a name the plan never looked at.
+
+### Decision
+
+**The plan judges the name the run would take.** One helper, `FreeBesideName`, finds the first of the dated name and `-2` to `-100` that nothing stands at, and both the run and the plan take its answer. They cannot disagree about which name a copy gets. Where every name is taken, the run refuses the copy for that, as before, and the plan names nothing for its length.
+
+### What this does not do
+
+- **Hold the name between the plan and the run.** A copy written beside the file in between takes the name the plan judged, and the run takes the next, as it would have.
+
+**Built:** `Restore/RestoreExecutor` (`FreeBesideName`) and `Restore/RestorePathLengths`:
+- `Repository.Tests/RestorePathLengthTests`: a copy whose dated name is taken is judged under `-2`. It is named a byte short of that path's length, and fits at it.
+
+Two mutants were killed: the plan judging the dated name, and the helper taking a name already taken.
 
 ## Status history
 
@@ -528,3 +551,4 @@ Six mutants were killed: the run's id left out of the aside path, the copy's ste
 | 2026-12 | Amended (as built) | `Domain/NamesLanded` asks whether anything stands at a destination only where the run landed a name the path folds onto, where it asked for every file; what it decides is unchanged. Held by `Domain.Tests/NamesLandedTests`, two of whose three new tests failed before. |
 | 2026-12 | Amended | [Amendment 10](#amendment-10-2026-12--a-path-is-judged-where-it-lands): the local profile states the longest path Linux and macOS open, 4 095 and 1 023 bytes, held to each platform by a test; a plan, through the service and from the command line, names each item whose whole path where the run lands, its quarantine folder and a file's spool counted, would pass it; the run is unchanged. `Restore/RestorePathLengths`, `Restore/RestorePlan`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/RestorePathLengthTests`, `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestorePlanCommandTests` |
 | 2026-12 | Amended | [Amendment 11](#amendment-11-2026-12--the-paths-a-run-makes-beside-the-output-are-judged): the plan looks where the run would land each file and link, and judges the path what stands there is moved aside to under preserve, or its copy written under beside it under rename. `Restore/RestorePathLengths`, `Restore/RestoreExecutor`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/RestorePathLengthTests`, `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestorePlanCommandTests` |
+| 2026-12 | Amended | [Amendment 12](#amendment-12-2026-12--a-copy-kept-beside-is-judged-by-the-name-the-run-takes): a copy kept beside a file is judged under the name the run would take, the first free of its dated name and those after it. `Restore/RestoreExecutor`, `Restore/RestorePathLengths`; `Repository.Tests/RestorePathLengthTests` |
