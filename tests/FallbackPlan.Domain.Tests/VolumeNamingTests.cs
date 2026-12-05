@@ -10,8 +10,9 @@ namespace FallbackPlan.Domain.Tests;
 /// by the nearest one that is. A volume made by Windows' rules, Windows' own
 /// or a FAT or exFAT drive on Linux, says it names by them, so a plan judges
 /// the names written there by them (FR-RST-003; ADR-0170 Amendment 6). A
-/// volume that holds a name by its length in UTF-16 units, Windows' own or
-/// an exFAT or NTFS volume on Linux, says so, so a plan judges a name's
+/// volume that holds a name by its length in UTF-16 units, Windows' own,
+/// macOS's (ADR-0170 Amendment 13), or an exFAT or NTFS volume on Linux,
+/// says so, so a plan judges a name's
 /// length there in units rather than bytes (ADR-0170 Amendment 9).
 /// </summary>
 [TestClass]
@@ -56,23 +57,19 @@ public sealed class VolumeNamingTests
         Assert.AreEqual(File.Exists(Path.Combine(_folder, "Trailing")), judged.Value.WindowsNames);
 
         // A name of 200 three-byte characters is 200 units and 600 bytes:
-        // Windows' volume holds it, and Linux's own does not. macOS's
-        // limit is not judged.
-        if (!OperatingSystem.IsMacOS())
+        // Windows' volume and macOS's hold it, and Linux's own does not.
+        bool held;
+        try
         {
-            bool held;
-            try
-            {
-                File.WriteAllBytes(Path.Combine(_folder, new string('\u8A9E', 200)), []);
-                held = true;
-            }
-            catch (IOException)
-            {
-                held = false;
-            }
-
-            Assert.AreEqual(held, judged.Value.NamesInUnits);
+            File.WriteAllBytes(Path.Combine(_folder, new string('\u8A9E', 200)), []);
+            held = true;
         }
+        catch (IOException)
+        {
+            held = false;
+        }
+
+        Assert.AreEqual(held, judged.Value.NamesInUnits);
     }
 
     [TestMethod]

@@ -20,7 +20,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// ADR-0170 Amendment 1). Under rename, the copy written beside a file in
 /// the way keeps as much of the file's stem as fits within the limit the
 /// target states, and a resume finds it there again (FR-RST-005, FR-RST-008;
-/// ADR-0173 Amendment 2).
+/// ADR-0173 Amendment 2). A target that counts a name in UTF-16 units, as
+/// macOS's does, cuts the stem by units (FR-RST-003; ADR-0170 Amendment 13).
 /// </summary>
 [TestClass]
 public sealed class RestoreLongNameTests : ArchiveTestHarness
@@ -83,7 +84,6 @@ public sealed class RestoreLongNameTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Linux | TestPlatforms.Windows, "Linux and Windows targets state their limit on one name; a macOS target states none")]
     [DataRow(251, 229, DisplayName = "255 characters: the stem is cut to fit")]
     [DataRow(230, 229, DisplayName = "one character over: the stem is cut by one")]
     [DataRow(229, 229, DisplayName = "a copy exactly as long as the limit: nothing is cut")]
@@ -113,6 +113,36 @@ public sealed class RestoreLongNameTests : ArchiveTestHarness
         Assert.AreEqual("data/" + beside, item.WrittenAs);
         SequenceAssert.AreEqual(content, File.ReadAllBytes(Path.Combine(output, "data", beside)));
         Assert.AreEqual("the person's own file", File.ReadAllText(Path.Combine(output, "data", name)));
+    }
+
+    [TestMethod]
+    public async Task UnderRename_ACopyBesideALongName_IsCutToATargetThatCountsUnits()
+    {
+        // A target that holds a name to 255 UTF-16 units and states no byte
+        // limit, as macOS's volumes and an exFAT or NTFS volume on Linux do.
+        // A stem of one-byte characters is as long in units as in bytes, so
+        // the copy fits any volume these tests write on.
+        var name = new string('n', 251) + ".bin";
+        var content = Deterministic(4_096, 12);
+        var source = new FakeFileSystemSource();
+        source.AddFile("data/" + name, content, fileId: 9_304);
+        var (store, keys, catalogue, local) = await PublishAsync(source, 0xD6, "beside-units");
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var target = local with { MaxNameBytes = null, MaxNameUnits = 255 };
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xD6, 16).ToArray(), string.Empty, target);
+        var output = Path.Combine(SpoolDirectory, "beside-units-out");
+        Directory.CreateDirectory(Path.Combine(output, "data"));
+        File.WriteAllText(Path.Combine(output, "data", name), "the person's own file");
+
+        var receipt = await ExecuteAsync(
+            store, keys, target, plan, output, "beside-units-run", ExistingDestinationPolicy.WriteBeside);
+
+        var beside = new string('n', 229) + " (restored 2024-08-03).bin";
+        var item = Assert.ContainsSingle(receipt.Items.Where(each => each.Path == "data/" + name));
+        Assert.AreEqual("restored", item.Outcome, item.Detail);
+        Assert.AreEqual("data/" + beside, item.WrittenAs);
+        SequenceAssert.AreEqual(content, File.ReadAllBytes(Path.Combine(output, "data", beside)));
     }
 
     [TestMethod]
@@ -148,7 +178,6 @@ public sealed class RestoreLongNameTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Linux | TestPlatforms.Windows, "Linux and Windows targets state their limit on one name; a macOS target states none")]
     public async Task Resume_UnderRename_ACopyAnEarlierRunWroteBesideALongName_IsFoundThere()
     {
         // The copy an earlier run wrote, on another day, under the stem cut
