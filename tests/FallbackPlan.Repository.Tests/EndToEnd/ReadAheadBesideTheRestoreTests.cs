@@ -260,7 +260,7 @@ public sealed class ReadAheadBesideTheRestoreTests : ArchiveTestHarness
             if (path == besideOf)
             {
                 var beside = Directory.EnumerateFiles(Path.GetDirectoryName(landed)!, Path.GetFileNameWithoutExtension(landed) + "*")
-                    .Where(candidate => candidate != landed)
+                    .Where(candidate => Path.GetFileName(candidate) != Path.GetFileName(landed))
                     .ToList();
                 Assert.ContainsSingle(beside, $"{path} was restored beside the file in the way");
                 landed = beside[0];

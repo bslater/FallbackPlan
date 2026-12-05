@@ -731,8 +731,9 @@ public sealed class RestoreExecutor(
                 await _stopping!.CancelAsync().ConfigureAwait(false);
 
                 // A wave the run never reached has nothing to say, whatever
-                // stopped it.
+                // stopped it; what it threw is observed here and dropped.
                 await ((Task)next).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                _ = next.Exception;
             }
 
             _stopping?.Dispose();
