@@ -19,7 +19,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// FR-GC-014: an edit that cannot see the deleted-file duration keeps it. A
 /// set's full walk (FR-SNP-012) is edited here too: kept where an edit is
 /// silent, cleared back to daily where it speaks empty, refused where it does
-/// not read. So is a set's choice to leave its online-only files to their
+/// not read, and named as a draft's defect in the save's words before it is
+/// saved (ADR-0189 Amendment 4). So is a set's choice to leave its online-only files to their
 /// cloud provider (FR-SNP-015): kept where an edit is silent, listed, and
 /// let go of where an edit says false. And a destination's share of a new
 /// backup's blobs one pass proves (FR-VER-002): kept where an edit is silent,
@@ -1066,6 +1067,42 @@ public sealed class ConfigurationCommandTests : IDisposable
                 _harness.DocsSetId, "docs", _harness.SourceRoot, "every 2h", [], [], ["vault"])),
             _timeout.Token));
         Assert.AreEqual(5, ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!.Priority);
+    }
+
+    [TestMethod]
+    public async Task ValidateSetDraft_AFullWalkThatDoesNotRead_IsADefectInTheSavesWords_AndOneThatReadsOrIsUnspokenIsNot()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteConfiguration("every 1h");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        Assert.IsInstanceOfType<SetDraftValidationResult>(
+            await handler.ExecuteAsync(new ValidateSetDraftCommand("every 4h", [], [], FullWalk: "fortnightly"), _timeout.Token),
+            out var bad);
+        var defect = Assert.ContainsSingle(bad.Defects);
+        Assert.StartsWith("The full walk ", defect, StringComparison.Ordinal);
+        Assert.Contains("fortnightly", defect, StringComparison.Ordinal);
+        Assert.HasCount(3, bad.NextRuns, "the schedule still previews: only the full walk is wrong");
+
+        // The save's own words, so the draft says what the save would refuse with.
+        Assert.IsInstanceOfType<ServiceError>(
+            await handler.ExecuteAsync(
+                new UpsertBackupSetCommand(new BackupSetDescriptor(
+                    _harness.DocsSetId, "docs", _harness.SourceRoot, "every 1h", [], [], ["vault"], FullWalk: "fortnightly")),
+                _timeout.Token),
+            out var refused);
+        Assert.AreEqual(defect, refused.Message);
+
+        Assert.IsInstanceOfType<SetDraftValidationResult>(
+            await handler.ExecuteAsync(new ValidateSetDraftCommand("every 4h", [], [], FullWalk: "daily at 02:00"), _timeout.Token),
+            out var good);
+        Assert.IsEmpty(good.Defects);
+        Assert.IsInstanceOfType<SetDraftValidationResult>(
+            await handler.ExecuteAsync(new ValidateSetDraftCommand("every 4h", [], []), _timeout.Token),
+            out var unspoken);
+        Assert.IsEmpty(unspoken.Defects, "a draft that names no full walk, as a client before 1.100 sends, asks nothing of it");
     }
 
     [TestMethod]

@@ -1908,9 +1908,9 @@ public sealed partial class ServiceCommandHandler(
         }
 
         // The full walk is the same grammar under the same rule (ADR-0189).
-        if (ScheduleDefect(command.Set.FullWalk) is { } fullWalkDefect)
+        if (FullWalkDefect(command.Set.FullWalk) is { } fullWalkDefect)
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, $"The full walk {fullWalkDefect}");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, fullWalkDefect);
         }
 
         // The roots (ADR-0040): a 1.10 client speaks `roots`, older ones the

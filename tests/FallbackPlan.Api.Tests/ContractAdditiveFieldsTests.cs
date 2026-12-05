@@ -1424,6 +1424,23 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
     }
 
     [TestMethod]
+    public void ADraftsFullWalk_WireNameAndPre1100Default()
+    {
+        // Contract 1.100 (ADR-0189 Amendment 4): a draft carries its full
+        // walk, so the service can name a defect in it before the save.
+        var draft = JsonSerializer.Serialize(
+            new ValidateSetDraftCommand("every 4h", [], [], FullWalk: "daily at 02:00"),
+            FrameCodec.SerializerOptions);
+
+        Assert.Contains("\"full_walk\":\"daily at 02:00\"", draft, StringComparison.Ordinal);
+
+        // A pre-1.100 client's draft names none, which asks nothing of it.
+        var old = draft.Replace(",\"full_walk\":\"daily at 02:00\"", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(draft, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<ValidateSetDraftCommand>(old, FrameCodec.SerializerOptions)!.FullWalk);
+    }
+
+    [TestMethod]
     public void TheFullWalk_WireNamesAndPre182Default()
     {
         // Contract 1.82 (ADR-0189): a set says when it is walked in full, and

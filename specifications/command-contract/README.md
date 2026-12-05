@@ -95,7 +95,9 @@ and an empty text or a zero clears it. Since 1.49,
 `validate_set_draft` takes `set_id`, the set the draft edits or would create,
 and with it names each placement refusal the save would give (ADR-0037
 Amendment 2, ADR-0051, FR-DEST-017). A draft that names no set is not judged
-for placement. Since 1.60 the destination descriptor addresses an `s3`
+for placement. Since 1.100 it takes `full_walk` too, and names one that does
+not read in the words the save refuses it with (ADR-0189 Amendment 4,
+FR-SNP-012); a draft that names none asks nothing of it. Since 1.60 the destination descriptor addresses an `s3`
 destination — `bucket`, `region`, `prefix`, `addressing`, with `endpoint` the
 store's base URL — and says whether the service holds its access key
 (`access_key_stored`); `set_destination_credentials` hands the service that
@@ -291,3 +293,4 @@ verification, status) and predate the per-version changelog convention.
 | 1.97 | The CPU limit background work is held to is reported ([ADR-0200](../../docs/adr/0200-the-background-cpu-limit.md), NFR-PERF-013). `background_limits` on `status` gains `cpu_limit`: the configured `text` and the `percent` of the machine's processors together it is. A CPU limit alone is a limit in force, so `background_limits` is sent with no byte limit beside it. Reporting only: the limit is edited in the configuration file. Additive with a null default: a pre-1.97 service never sends it, which a client reads as no CPU limit. |
 | 1.98 | The CPU limit is set through the service with the other installation settings ([ADR-0200 Amendment 1](../../docs/adr/0200-the-background-cpu-limit.md#amendment-1-2026-11--the-limit-is-set-through-the-service), FR-SVC-021). `update_service_settings` and `service_settings` gain `background_cpu_limit`: on the update, null keeps what the configuration file says and an empty text clears it; on the answer, the limit as the file states it, or null for none. Additive: a pre-1.98 client's update keeps the limit, and a pre-1.98 service's answer reads as none stated. |
 | 1.99 | A set's status says when its next full walk falls due ([ADR-0189 Amendment 2](../../docs/adr/0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due), FR-SNP-012). A set's status gains `next_full_walk_at`: a day after `last_full_walk_at`, or when the set's full walk says, and the time the status was taken once it is due or where it cannot be told. Null where `last_full_walk_at` is. Additive: a pre-1.99 service says nothing of when the next falls due. |
+| 1.100 | A set draft's full walk is checked before the save ([ADR-0189 Amendment 4](../../docs/adr/0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-4-2026-12--a-drafts-full-walk-is-checked-before-the-save), FR-SNP-012). `validate_set_draft` gains `full_walk`: named, a full walk that does not read is a defect worded as the save refuses it. Additive: a pre-1.100 client's draft asks nothing of the full walk, and a pre-1.100 service ignores it, so the save still refuses. |

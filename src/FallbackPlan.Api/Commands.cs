@@ -278,13 +278,20 @@ public sealed record BrowseFoldersCommand(string? Path, bool IncludeFiles = fals
 /// as its save would be; omitted, as a pre-1.49 client omits it, placement is
 /// not judged.
 /// </param>
+/// <param name="FullWalk">
+/// The draft's full walk, in the schedule's grammar (contract 1.100,
+/// ADR-0189 Amendment 4). Named, a full walk that does not read is a defect
+/// in the words its save would refuse it with; omitted or empty, as a
+/// pre-1.100 client omits it, nothing is asked of it.
+/// </param>
 public sealed record ValidateSetDraftCommand(
     string? Schedule,
     IReadOnlyList<string> IncludeRules,
     IReadOnlyList<string> ExcludeRules,
     IReadOnlyList<string>? Roots = null,
     IReadOnlyList<string>? Destinations = null,
-    string? SetId = null) : ServiceCommand;
+    string? SetId = null,
+    string? FullWalk = null) : ServiceCommand;
 
 /// <summary>
 /// Walks a set's source now — under its saved root and rules, or a draft's —

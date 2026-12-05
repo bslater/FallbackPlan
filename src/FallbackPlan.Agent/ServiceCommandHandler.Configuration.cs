@@ -1174,6 +1174,11 @@ public sealed partial class ServiceCommandHandler
             }
         }
 
+        if (FullWalkDefect(command.FullWalk) is { } fullWalkDefect)
+        {
+            defects.Add(fullWalkDefect);
+        }
+
         var durability = DurabilityWarnings(command);
         return new SetDraftValidationResult(
             defects, nextRuns, allowed.Count == 0 ? durability : [.. allowed, .. durability ?? []]);
@@ -1305,6 +1310,13 @@ public sealed partial class ServiceCommandHandler
     /// including the interval overflow <see cref="Schedule.TryParse"/> lets
     /// escape as an exception.
     /// </summary>
+    /// <summary>
+    /// What is wrong with a full walk, in the words both a draft and a save
+    /// speak, so the editor shows what the save would refuse (ADR-0189).
+    /// </summary>
+    private static string? FullWalkDefect(string? fullWalk) =>
+        ScheduleDefect(fullWalk) is { } defect ? $"The full walk {defect}" : null;
+
     private static string? ScheduleDefect(string? schedule)
     {
         if (string.IsNullOrWhiteSpace(schedule))
