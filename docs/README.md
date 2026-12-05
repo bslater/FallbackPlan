@@ -110,7 +110,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0042](adr/0042-write-only-repositories.md) | Write-only repositories (format v2) |
 | [0043](adr/0043-structured-logging-and-diagnostics.md) | Structured logging and client diagnostics |
 | [0044](adr/0044-first-run-setup.md) | First-run setup and the installation passphrase |
-| [0045](adr/0045-client-authentication.md) | Client authentication: username, password, session |
+| [0045](adr/0045-client-authentication.md) | Client authentication: username, password, session. The console reads a contract version as two numbers ([2026-12 amendment](adr/0045-client-authentication.md#amendment-2026-12-the-console-reads-a-contract-version-as-two-numbers)) |
 | [0046](adr/0046-direct-to-destination-publication.md) | Direct-to-destination publication: the ship sink, no staging archive |
 | [0047](adr/0047-backup-pool-and-priorities.md) | The backup pool: concurrency, priorities, preemption, a pass that never waits |
 | [0048](adr/0048-determinate-backup-progress.md) | Determinate backup progress: a counted plan, a replayed snapshot, a stream that idles |

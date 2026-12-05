@@ -33,7 +33,8 @@ touches a byte already written.
 - **Compatibility is by major version.** A client and service that disagree
   on the major must refuse to proceed with **both versions named**
   (FR-SVC-007); minor versions are additive, and an older peer simply does
-  not see fields it predates. 1.42 is the stated exception: it refuses, by
+  not see fields it predates. A version is two numbers, and a client
+  compares them as numbers: 1.100 follows 1.99, and 1.16 too. 1.42 is the stated exception: it refuses, by
   name, the one-call adoption an older client sends, because that call is
   what FR-DR-009 ends. A console managing several services degrades
   per service rather than refusing to start.
