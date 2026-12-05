@@ -31,7 +31,15 @@ public static class RestorePlanFigures
     public static List<string> Conflicts(RestorePlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        return [.. plan.Conflicts.Select(conflict => $"{conflict.Path} — {conflict.Reason}")];
+        return [.. plan.Conflicts.Select(Describe)];
+    }
+
+    /// <summary>A conflict as a plan reports it: its path and why.</summary>
+    /// <param name="conflict">The conflict.</param>
+    public static string Describe(RestoreConflict conflict)
+    {
+        ArgumentNullException.ThrowIfNull(conflict);
+        return $"{conflict.Path} — {conflict.Reason}";
     }
 
     /// <summary>

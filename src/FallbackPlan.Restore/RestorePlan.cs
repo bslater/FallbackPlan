@@ -220,7 +220,12 @@ public sealed record RestoreTargetProfile
     /// </summary>
     public RestoreAccount? Account { get; init; }
 
-    /// <summary>The target's maximum path bytes, when known.</summary>
+    /// <summary>
+    /// The most bytes the target opens in one path, counted in UTF-8, or null
+    /// where that is not known. The plan holds each item's own path to it;
+    /// where the run lands is held to it once that is known
+    /// (<see cref="RestorePathLengths.TooLong"/>, ADR-0170 Amendment 10).
+    /// </summary>
     public uint? MaxPathBytes { get; init; }
 
     /// <summary>
@@ -283,6 +288,7 @@ public sealed record RestoreTargetProfile
         // The filesystems Linux commonly creates hold 255 bytes in a name.
         // macOS's limit is not stated, so a name there is not judged by one.
         MaxNameBytes = OperatingSystem.IsLinux() ? 255u : null,
+        MaxPathBytes = RestorePathLengths.OfThisPlatform,
         SupportsCreationTimes = FileTimes.CanSetCreationTime,
         SupportsExtendedAttributes = ExtendedAttributes.CanSet,
         SupportsFileAttributes = OperatingSystem.IsWindows(),

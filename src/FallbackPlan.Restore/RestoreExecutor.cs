@@ -563,6 +563,16 @@ public sealed record RestoreExecutionOptions
     public required string RunId { get; init; }
 
     /// <summary>
+    /// How many characters a run's id has, as <see cref="NewRunId"/> makes
+    /// it: what a plan counts for the run's own quarantine folder before the
+    /// run has an id (ADR-0170 Amendment 10).
+    /// </summary>
+    public const int RunIdLength = 16;
+
+    /// <summary>A new run's id: eight random bytes in lower-case hex, <see cref="RunIdLength"/> characters.</summary>
+    public static string NewRunId() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(RunIdLength / 2));
+
+    /// <summary>
     /// Whether this run resumes one cut short (FR-RST-008; ADR-0109): a file
     /// already at its destination holding the snapshot's content, its length
     /// and its whole-file hash both, is left as it stands, and its metadata

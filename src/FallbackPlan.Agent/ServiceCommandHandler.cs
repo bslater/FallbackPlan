@@ -1,7 +1,6 @@
 using Bodu;
 using System.Diagnostics;
 using System.Globalization;
-using System.Security.Cryptography;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
@@ -982,6 +981,11 @@ public sealed partial class ServiceCommandHandler(
                     .Select(held => RestoreInTheWay.Describe(held, policy)));
                 conflicts.AddRange(RestoreInTheWay.FoldersHeld(measured, mode, policy, target.Flags)
                     .Select(RestoreInTheWay.Describe));
+
+                // And a path past what the platform opens once it is written
+                // under where the run lands (ADR-0170 Amendment 10).
+                conflicts.AddRange(RestorePathLengths.TooLong(measured, mode, target.MaxPathBytes)
+                    .Select(RestorePlanFigures.Describe));
             }
 
             return new RestorePlanResult(
@@ -1274,7 +1278,7 @@ public sealed partial class ServiceCommandHandler(
             // overwrites the first's displaced copies — the single shared
             // refuge architecture 08 §3.1 forbids. A snapshot-derived id made
             // every restore of a snapshot share one.
-            var runId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));
+            var runId = RestoreExecutionOptions.NewRunId();
 
             // A resumed quarantined run lands in the folder of the run it
             // continues, under its name; one in place lands where any run

@@ -44,6 +44,8 @@ A plan is constructed **before** any transfer, and it is the mechanism by which 
   > **Built 2026-11 ([ADR-0170 Amendment 6](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-6-2026-11--a-fat-or-exfat-drive-names-by-windows-rules-wherever-it-is-mounted)).** A volume that names files by Windows' rules is judged by them wherever it is mounted: a FAT or exFAT drive on Linux, as Windows' own volumes. A share is not, since Linux's client maps the characters Windows refuses.
 
   > **Built 2026-11 ([ADR-0170 Amendment 9](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-9-2026-11--a-names-length-is-judged-as-the-volume-counts-it)).** A name's length is judged as the volume counts it. An exFAT or NTFS volume on Linux holds 255 UTF-16 units whatever the bytes, so a name is held to the byte limit only where a volume counts bytes.
+
+  > **Built 2026-12 ([ADR-0170 Amendment 10](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-10-2026-12--a-path-is-judged-where-it-lands)).** A path's length too, where the run lands: on Linux and macOS each item is held to the longest path the platform opens, 4 095 and 1 023 bytes, by the whole path it is written under, the folder asked, the run's own quarantine folder there, and a file's spool beside it.
 - metadata that cannot be preserved on this target, per the matrix in [`06-filesystem-capture.md` §3](06-filesystem-capture.md#3-metadata-matrix);
 - free-space assessment against the physical requirement;
 - privileges required — restoring ACLs or ownership may need elevation the current user lacks;

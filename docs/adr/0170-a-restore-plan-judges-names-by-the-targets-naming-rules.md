@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-RST-003 (amended: the plan names every name the target cannot make, before any byte moves; by Amendment 1, a name longer in bytes than a Linux target holds; by Amendment 2, two paths are a collision only where the target takes them for one; by Amendment 5, judged as the volume of each folder a restore writes to takes names, where it says; by Amendment 6, by Windows' rules where a volume written to names files by them, as a FAT or exFAT drive does wherever it is mounted; by Amendment 9, a name's length as the volume counts it, in bytes or in UTF-16 units), FR-RST-005 (amended: a restore on Windows refuses a name Windows would not keep, rather than reporting it restored under another; by Amendment 3, where the volume takes two of a snapshot's names for one, the second fails naming the first rather than moving it aside; by Amendment 4, the recovery tool refuses the second alike rather than replacing the first; by Amendment 7, a name and the name with a trailing period are two such names where the volume takes them for one; by Amendment 8, so is a file in a folder the volume takes for one the run landed into)
+**Requirements:** FR-RST-003 (amended: the plan names every name the target cannot make, before any byte moves; by Amendment 1, a name longer in bytes than a Linux target holds; by Amendment 2, two paths are a collision only where the target takes them for one; by Amendment 5, judged as the volume of each folder a restore writes to takes names, where it says; by Amendment 6, by Windows' rules where a volume written to names files by them, as a FAT or exFAT drive does wherever it is mounted; by Amendment 9, a name's length as the volume counts it, in bytes or in UTF-16 units), FR-RST-005 (amended: a restore on Windows refuses a name Windows would not keep, rather than reporting it restored under another; by Amendment 3, where the volume takes two of a snapshot's names for one, the second fails naming the first rather than moving it aside; by Amendment 4, the recovery tool refuses the second alike rather than replacing the first; by Amendment 7, a name and the name with a trailing period are two such names where the volume takes them for one; by Amendment 8, so is a file in a folder the volume takes for one the run landed into; by Amendment 10, each item whose whole path where the run lands would pass the longest path the platform opens)
 **Related:** [ADR-0152](0152-the-recovery-tool-keeps-every-path-inside-its-output-by-the-executors-rule.md) (the executor's rule for where a repository's path is written, which the recovery tool shares), the [prior-art review](../review/2026-08-prior-art-learnings.md)'s T-7
 
 **Built:**
@@ -62,6 +62,8 @@ On Windows, `TryResolve` refuses such a component with a reason that names Windo
 - **Restore the refused names under others.** A mapped name, such as an escaped character or a suffix, would restore the bytes under a name the source never had, and needs an operator's choice and a receipt that says so. Not built.
 - **Judge a POSIX target by its own limits.** A POSIX volume's 255-byte component limit, and macOS's composed-name rules, are not judged. The plan's whole-path byte limit (`MaxPathBytes`) is unchanged.
 
+  > **Built 2026-12 for a path's length ([Amendment 10](#amendment-10-2026-12--a-path-is-judged-where-it-lands)).** The local profile states the longest path Linux and macOS open, and a plan holds each item to it by the whole path it is written under where the run lands.
+
   > **Built 2026-10 for Linux ([Amendment 1](#amendment-1-2026-10--a-name-longer-than-a-linux-target-holds)).** A target that counts a name in bytes states how many it holds, and the local profile states 255 on Linux. A name longer than that is a conflict. macOS's limit and its composed-name rules are still not judged.
 
   > **2026-10 ([Amendment 2](#amendment-2-2026-10--a-collision-is-named-only-where-the-target-takes-the-two-names-for-one)).** That macOS takes a name's composed and decomposed forms for one name is now stated, and two such names are a collision there. A volume that stores a name in another form than it was given, as HFS+ stores one decomposed, is still not judged, nor is macOS's limit.
@@ -102,6 +104,8 @@ Windows counts a name in UTF-16 units, and Linux in bytes. A name in UTF-8 is ne
 `Repository.Tests/RestoreLongNameTests`, on Linux: such a file is named in the plan. The run then fails it alone, restores the file beside it and leaves no spool.
 
 **Not done.** A name on a volume mounted on Linux that holds fewer bytes, or more, is judged by Linux's common limit, since the profile states the platform's and not the volume's (the third bullet of "What this does not do"). The whole path is still not judged against the platform's path limit.
+
+> **Built 2026-12 ([Amendment 10](#amendment-10-2026-12--a-path-is-judged-where-it-lands)).** It is now, on Linux and macOS, where the run lands is known.
 
 ## Amendment 2 (2026-10) — a collision is named only where the target takes the two names for one
 
@@ -391,6 +395,66 @@ No test goes through the command line or the service. A name longer than 255 byt
 - **An NTFS volume under a userspace driver** says nothing, since such a driver hides the filesystem beneath it, so it is judged as the platform.
 - **macOS's limit** is still not stated.
 
+## Amendment 10 (2026-12) — a path is judged where it lands
+
+**Requirements:** FR-RST-003 (amended: the plan names each item whose whole path where the run lands would pass the longest path the platform opens)
+
+### Context
+
+The plan held an item's own path, as the snapshot names it, to the target's `MaxPathBytes`, and the local profile stated no such limit. So nothing was judged, and the path that matters was never the snapshot's own. A run writes each item under the output it was given, under its own quarantine folder there unless it lands in place, and a file first under a spool name beside it ([ADR-0173](0173-a-files-spool-is-named-within-any-limit-its-own-name-meets.md)).
+
+Linux opens a path of at most 4 095 bytes and macOS one of at most 1 023, each counting a terminating zero within 4 096 and 1 024. Past that, the system refuses the open as too long. A deep tree restored under a deep folder, which on macOS need not be very deep, failed file by file as the run reached each one, after a plan that had said nothing.
+
+### Decision
+
+**1. The local profile states the platform's limit.** It states 4 095 bytes on Linux and 1 023 on macOS, counted in UTF-8 (`Restore/RestorePathLengths`). The figure is held to the platform itself: a test writes a file at a path of exactly that many bytes, through no link, and one a byte longer is refused as too long.
+
+The two count a path through a link differently, and the plan counts as each does (`RestorePathLengths.CountsThroughLinks`):
+- **macOS** joins a link's target to the rest of the path within the one limit, so it counts the path with each link followed. Its temporary folder lies under `/var`, a link to `/private/var`, eight bytes longer. The first CI run of this amendment found a path of exactly 1 023 bytes as written refused there for that reason.
+- **Linux** counts the path as it is written, and follows a link without adding it to that count.
+
+A test holds each: a path fifty bytes short of the limit as written, through a link to a folder a hundred bytes longer, is refused on macOS and opens on Linux.
+
+Windows states none. It opens a path of up to 32 767 UTF-16 units through the long-path form .NET uses, past anything a restore there is likely to meet.
+
+**2. Once the plan knows where the run lands, each item is held by its whole path there.** That is the folder the run writes to, then the item's path below it:
+- in place, the output;
+- quarantined, the output, the quarantine folder and the run's id, whose length is fixed at sixteen characters (`RestoreExecutionOptions.RunIdLength`), so the plan counts it before the run has one;
+- on a resume, the folder of the run it continues.
+
+A file is held to the longer of its own path and its spool's, since the run writes it first under the spool. A folder and a link are held to their own.
+
+**3. Each item past the limit is a conflict.** The conflict names the item as the plan does and says the bytes it would be written under and the limit, before any byte moves. An item whose own path in the snapshot is already past the limit is the plan's existing conflict and is not named twice.
+
+The service's plan and the command line's own plan both report it, through the conflict list a client already reads.
+
+**4. The run is unchanged.** It still writes each item, and the system still refuses one past its limit as it reaches it. The plan says so first.
+
+### Consequences
+
+- A restore planned into a deep folder says, before anything moves, which files would not fit there, and how many bytes past the limit they would be.
+- The run's id has one length, made in one place, and the plan relies on it.
+
+### What this does not do
+
+- **Judge the paths a run makes beside the output.** A file moved aside lands under the output's `.fbp-displaced` folder and the run's id, and a copy kept beside one already there takes a longer name. Neither is judged.
+- **Judge a path on Windows.**
+- **Judge a volume mounted on Linux or macOS that opens less.** The limit is the platform's, as a name's is.
+- **Settle the last byte through a link on macOS.** The plan counts a path there with its links followed against 1 023 bytes; whether the system gives one byte less once a link is followed is not held, and a path that close is judged as fitting.
+
+**Built:** `Restore/RestorePathLengths`, `Restore/RestorePlan` (the local profile's limit), `Restore/RestoreExecutor` (`RestoreExecutionOptions.NewRunId` and `RunIdLength`), `Agent/ServiceCommandHandler` and `Cli/OperationGateway`:
+- `Repository.Tests/RestorePathLengthTests`:
+  - on Linux and macOS, the limit stated is the longest path the platform opens: a file is written at exactly that many bytes through no link, and one a byte longer is refused as too long;
+  - a path short of the limit as written but past it with a link followed is refused on macOS and opens on Linux, and an output reached through a link is counted so;
+  - on Windows none is stated;
+  - a file past the limit where it lands, in place, is a conflict naming its bytes and the limit;
+  - a file is judged by its spool where that is the longer, and a folder or a link by its own path;
+  - a quarantined run counts its own folder, and a resume the folder of the run it continues;
+  - an item already past the limit by its own path is not named twice, and a slice's label is part of the path named;
+  - no limit judges nothing;
+  - a run's id is as long as the judgement counts it.
+- `Hosts.Tests/RestoreHonestyServiceTests` and `Cli.Tests/RestorePlanCommandTests`: on Linux and macOS, a plan through the service and one made by the command line into a folder twenty bytes short of the limit name the files beneath it, and a shallow folder names nothing for its length.
+
 ## Status history
 
 | Date | Status | Note |
@@ -406,3 +470,4 @@ No test goes through the command line or the service. A name longer than 255 byt
 | 2026-11 | Amended | Amendment 8: the listing is asked of every name the path gives on the way to the destination, each folder's as well as the file's own, so a file landing in a folder the volume takes for one the run landed into fails naming the first, and the recovery tool refuses it alike. `Domain/NamesLanded`; `Domain.Tests/NamesLandedTests`, `Repository.Tests/RestorePlanTests`, `Repository.Tests/RecoveryNamesTests` |
 | 2026-11 | Amended | Amendment 9: a volume says whether it counts a name in UTF-16 units, as Windows' volumes and an exFAT or NTFS volume on Linux do, and the plan holds a name to the byte limit only where a volume counts bytes and to 255 units where one counts units outside Windows' rules; the run is unchanged. `Domain/VolumeNaming`, `Restore/RestorePlan`; `Domain.Tests/VolumeNamingTests`, `Repository.Tests/RestorePlanTests` |
 | 2026-12 | Amended (as built) | `Domain/NamesLanded` asks whether anything stands at a destination only where the run landed a name the path folds onto, where it asked for every file; what it decides is unchanged. Held by `Domain.Tests/NamesLandedTests`, two of whose three new tests failed before. |
+| 2026-12 | Amended | [Amendment 10](#amendment-10-2026-12--a-path-is-judged-where-it-lands): the local profile states the longest path Linux and macOS open, 4 095 and 1 023 bytes, held to each platform by a test; a plan, through the service and from the command line, names each item whose whole path where the run lands, its quarantine folder and a file's spool counted, would pass it; the run is unchanged. `Restore/RestorePathLengths`, `Restore/RestorePlan`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/RestorePathLengthTests`, `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestorePlanCommandTests` |
