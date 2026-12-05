@@ -6,7 +6,7 @@
 **Related:** [architecture 06 §4](../architecture/06-filesystem-capture.md#4-change-detection) (journals are hints only, and a reconciliation walk is mandatory), [ADR-0186](0186-a-run-reuses-a-folder-it-was-told-did-not-change.md) (a run told which folders changed walks only those), [ADR-0187](0187-a-volumes-change-journal-names-the-folders-that-changed.md) (a volume's change journal names the folders that changed)
 
 **Built:**
-- The plan: `Agent/ChangeHints` says what a backup is told and what it keeps for the next, and keeps it by set.
+- The plan: `Agent/ChangeHints` says what a backup is told and what it keeps for the next, and keeps it by set, letting go of a set's when the set goes (Amendment 1).
 - The run: `Agent/BackupRunner` takes the journal's places before it walks, tells the walk what changed, keeps the places once the backup has published, and says how many folders it did not walk.
 - The journal: `Agent/ServiceRuntime` gives each backup the volume's change journal on Windows, and none elsewhere.
 - The tests: `Hosts.Tests/ChangeJournalRunTests` — through a scripted journal, on every platform: a first backup walks in full and asks nothing; the next asks from where that one stood before it walked, and walks only what the journal names; a change the journal does not name waits for the full walk; a journal that cannot say, a volume that keeps none, a full backup asked for, a set whose folders changed, a damaged kept place, or a backup between that kept no place each walk in full; a day after the last full walk the run walks in full, and asks again after; a folder the journal names is spelled as the snapshot spells it, after its label in a set of several folders.
@@ -82,11 +82,31 @@ A backup that reused folders says so in its outcome: `… file(s), … unchanged
   > **2026-11 ([ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md)).** macOS names them from the volume's event history.
 - **Let go of a deleted set's kept places.** The file stays until the set's id is used again, and it names a backup no set holds.
 
+  > **2026-12 ([Amendment 1](#amendment-1-2026-12-a-deleted-set-lets-go-of-its-kept-places)).** It does now: a set deleted through the service lets go of them at once, and one removed from the configuration file by hand when the service next starts.
+
 ## Alternatives considered
 
 - **Keep the places in the catalogue.** The catalogue can be rebuilt from the store, which holds no places. A place lost costs only a full walk, so a file beside the service's other state is enough.
 - **Keep the places in the snapshot.** A snapshot records what was captured, and goes to every destination. A journal's place belongs to this machine's volume and to nothing a restore reads.
 - **Walk in full only after a break in the journal.** Architecture 06 §4 makes a scheduled walk mandatory. It is what catches what a journal can miss without saying so.
+
+## Amendment 1 (2026-12): a deleted set lets go of its kept places
+
+A set deleted through the service left `change-journal/<id>.json` behind, naming a backup no set held, until a set took the id again.
+
+**Decision.** What a set's last backup kept for the next goes with the set.
+
+- **Deleted through the service.** The places go with the set. A file that will not go leaves the set deleted all the same, and the next start lets go of it.
+- **Removed from the configuration file by hand.** The service never sees that set deleted, so at start it lets go of places kept for any set the configuration no longer names. It lets go only of a file named for a set, and of nothing where the configuration will not load.
+- **The journal.** The folders the set named are let go of in the journal too, where no other set still names them, and a set edited to name other folders lets go of the ones it named before. Only the Linux watch keeps anything of its own for a folder ([ADR-0190 Amendment 1](0190-on-linux-the-service-watches-a-sets-folders-itself.md#amendment-1-2026-12-a-folder-no-set-names-is-watched-no-more)); a volume's journal on Windows or macOS has nothing to let go of.
+
+**Built:** `Agent/ChangeHints` (`JournalPlaceStore` lets go of every set's places but those still configured); `Agent/ServiceCommandHandler` (a set's deletion and its edit); `Agent/ServiceRuntime` (the start). Held by `Hosts.Tests/DeletedSetChangeTrackingTests`, through a journal that remembers what it is told, on every platform:
+- deleting a set lets go of the places its last backup kept;
+- it tells the journal which folders the set named and which the other sets still name;
+- editing a set to name another folder tells the journal the same of the folder it named before;
+- at start, places kept for a set no longer configured are let go, and a configured set's are kept.
+
+Before the change, all four failed.
 
 ## Status history
 
@@ -97,3 +117,4 @@ A backup that reused folders says so in its outcome: `… file(s), … unchanged
 | 2026-11 | Accepted | Noted by [ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md): on Linux the journal asked is the service's own watch of the set's folders. |
 | 2026-11 | Accepted | Noted by [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md): on macOS the journal asked is the volume's event history. |
 | 2026-11 | Accepted | Noted by [ADR-0195](0195-a-set-may-leave-its-online-only-files-to-their-cloud-provider.md): the places kept say whether the set's last snapshot may lack an online-only file it left, and a set that no longer leaves them walks in full. |
+| 2026-12 | Accepted | Amendment 1: a set deleted through the service lets go of the places its last backup kept, and at start the service lets go of places kept for a set the configuration no longer names; the set's folders are let go of in the journal where no other set names them, and an edited set's former folders too. `Agent/ChangeHints`, `Agent/ServiceCommandHandler`, `Agent/ServiceRuntime`; held by `Hosts.Tests/DeletedSetChangeTrackingTests`. |

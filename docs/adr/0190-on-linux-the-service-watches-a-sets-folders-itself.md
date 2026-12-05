@@ -7,7 +7,7 @@
 
 **Built:**
 - The watch: `Filesystem.Local/LinuxChangeJournal` keeps an inotify watch of every folder a set asks about, and answers what the change journal answers.
-- The service: `Agent/ServiceRuntime` gives every backup the process's one watch on Linux.
+- The service: `Agent/ServiceRuntime` gives every backup the process's one watch on Linux, and `Agent/ServiceCommandHandler` tells it which folders a set deleted or edited no longer asks about (Amendment 1).
 - The tests:
   - `Filesystem.Tests/LinuxChangeJournalTests` — on Linux, against real folders:
     - nothing done names nothing;
@@ -88,6 +88,8 @@ The watch keeps up to 100,000 changed folders. Past that it lets go of the older
   > **2026-11 ([ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md)).** On macOS the service asks that history and watches nothing.
 - **Watch beyond the process.** A change made while the service is stopped is found by the first backup after it starts, which walks in full.
 - **Let go of a set's watches when the set is deleted.** They go when the service stops, or when the folders do.
+
+  > **2026-12 ([Amendment 1](#amendment-1-2026-12-a-folder-no-set-names-is-watched-no-more)).** They go when the set does now, as do a set's former folders when it is edited to name others, wherever no set still names them.
 - **Watch with fanotify.** It needs privileges the service may not hold, and its whole-filesystem marks hear every other program too.
 
 ## Alternatives considered
@@ -96,9 +98,30 @@ The watch keeps up to 100,000 changed folders. Past that it lets go of the older
 - **Keep the watch across restarts.** Nothing records what happened while no process watched. A place kept on disk could not be answered for certain, and a guess would be silence.
 - **Watch lazily, after the place is given.** The backup that took the place would walk while the watch was still being set up, and a change in a folder not yet watched would be lost with nothing to say so.
 
+## Amendment 1 (2026-12): a folder no set names is watched no more
+
+A set deleted, or edited to name other folders, left its folders watched until the service stopped. Each folder below a root holds one of the system's inotify watches, which `fs.inotify.max_user_watches` bounds for every program the account runs, and a folder no set names is watched to no purpose.
+
+**Decision.** The watch lets go of a folder the service no longer asks about.
+
+- **What is let go of.** The service names the folders it no longer asks about and the folders every set still names, and the watch lets go of each of the first that is none of the second, spelled as the watch spells a folder. A place in a folder let go is answered with doubt. Asked about again, the folder is watched afresh, from a place of a new watch.
+- **What stays.** A watch that a folder still asked needs stays. A folder let go inside one still asked keeps every watch the outer needs. A folder let go around one still asked keeps only the inner's watches, and the inner is held on its own from then on, so letting it go later lets go of its watches too. What the watch noted of changes under a folder no longer asked goes with it.
+- **When.** When a set is deleted through the service, and when a set is edited through it to name other folders ([ADR-0188 Amendment 1](0188-the-service-tells-a-backup-what-changed-since-the-sets-last.md#amendment-1-2026-12-a-deleted-set-lets-go-of-its-kept-places)).
+
+**Not done.** A set removed from the configuration file by hand keeps its folders watched until the service stops: the service never sees that set go. The watch serves one service: two services in one process asking about the same folder would share it, and either letting it go would let it go for both.
+
+**Built:** `Filesystem.Local/LinuxChangeJournal`; `Filesystem/ChangeJournal` (a journal that keeps nothing of its own for a folder lets go of nothing). Held by `Filesystem.Tests/LinuxChangeJournalTests`, on Linux, against real folders, counting the watches the kernel itself lists for the inotify instance:
+- a folder let go is watched no more and a place in it cannot be answered, and asked again is watched afresh from a new watch's place;
+- a folder still asked under another spelling is kept;
+- a folder let go inside one still asked keeps every watch the outer needs, while its own place goes;
+- a folder let go around one still asked keeps only the inner's watches, whether the inner was asked first and taken into the outer's tree or asked after it, and the inner let go later takes its watches with it.
+
+Before the change, these did not compile. A mutant that left the inner in the outer's tree passed every check but the last.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-11 | Accepted | Built in one slice, tests first. The whole Hosts suite passes on Linux with the watch on by default. |
 | 2026-11 | Accepted | Noted by [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md): macOS is asked from the volume's event history, not watched. |
+| 2026-12 | Accepted | Amendment 1: the watch lets go of a folder the service no longer asks about, a set's when it is deleted or edited to name others, keeping every watch a folder still asked needs. `Filesystem.Local/LinuxChangeJournal`, `Filesystem/ChangeJournal`; held by `Filesystem.Tests/LinuxChangeJournalTests` against the kernel's own list of watches. |
