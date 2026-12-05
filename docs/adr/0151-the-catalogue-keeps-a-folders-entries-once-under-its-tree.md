@@ -82,6 +82,7 @@ A snapshot's folders are written in one transaction, where every entry was a com
 
 - **Keep a changed folder's unchanged entries.** A folder that changed is a new tree and restates every entry, siblings included, and so does every folder above it. Where a hundredth of the files change per snapshot, that is still 1 428 B/version against the budget's 400. A folder of many files changes whole for one of them.
 - **Share what a snapshot is made of.** `snapshot_structure` still names every tree of every snapshot, so damage to a tree is traced to each snapshot holding it. That grows with the snapshots too, by folder rather than by file. The measurement does not seed it.
+  > **Built 2026-11 ([ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md)).** A snapshot's structure names only its own records; its trees are reached from its root, and a chain's continuations from its head.
 - **Let go of folder access times.** `directory_access_times` is keyed by tree and is still never let go of. It has a row for each folder tree a capture recorded, not for each file.
   > **2026-10 ([ADR-0153](0153-a-folders-access-time-goes-with-the-last-snapshot-that-reaches-its-tree.md)).** Forgetting snapshots now lets go of every access time whose folder none of the rest reaches, in the same transaction, and every writer records a snapshot's times after its folders.
 - **Read fewer trees.** A projection from a store still reads every tree of every snapshot, because it lists each snapshot's trees for damage tracing. It writes only those it does not hold.

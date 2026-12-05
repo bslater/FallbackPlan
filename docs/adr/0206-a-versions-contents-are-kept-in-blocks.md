@@ -47,6 +47,7 @@ The joins that ask by version unpack each block in SQL, through a common table o
 ## What this does not do
 
 - **Meet NFR-PERF-011.** The catalogue is still 2.2 times its budget. What is over it is a segment's location, about 63 B, and its 47 B in the contents.
+  > **2026-12 ([Q26](../open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference), settled as option (a)).** The target was revised to what the schema costs, ≤ 900 B/version at scale M's own shape, and is met at 873.
 - **Change what a trace or a closure reaches.**
 - **Change the format or the wire.** The table was local.
 

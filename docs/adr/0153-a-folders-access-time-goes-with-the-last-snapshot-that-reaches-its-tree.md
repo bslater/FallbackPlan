@@ -50,6 +50,7 @@ A tree states one access time, so recording one already held keeps the time it h
 
 - **Measure the plane.** The catalogue's size measurement seeds no access times, so the figures [NFR-PERF-011](../requirements/non-functional.md) records leave this table out. It holds one row for each folder tree a kept snapshot holds, which a folder only read does not add to.
 - **Share what a snapshot is made of.** `snapshot_structure` still names every tree of every snapshot ([ADR-0151](0151-the-catalogue-keeps-a-folders-entries-once-under-its-tree.md)).
+  > **Built 2026-11 ([ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md)).** A snapshot's structure names only its own records; its trees are reached from its root.
 
 ## Alternatives considered
 
