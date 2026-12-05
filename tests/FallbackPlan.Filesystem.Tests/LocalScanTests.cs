@@ -38,6 +38,10 @@ namespace FallbackPlan.Filesystem.Tests;
 /// named and not entered (FR-SNP-010, ADR-0186). Freeing a file again does nothing on Linux
 /// and macOS; on Windows a file no provider keeps is refused and left as it
 /// was, and a file the person pinned is never asked (ADR-0185 Amendment 2).
+/// An entry detached from the walk holds a descriptor of its own, so a small
+/// file read after the walk has passed it reads and revalidates the object
+/// the walk classified; a source that does not say how to detach takes the
+/// walk's descriptor away rather than share it (NFR-PERF-002, ADR-0229 §1).
 /// </summary>
 [TestClass]
 public sealed partial class LocalScanTests : IDisposable
@@ -1045,6 +1049,84 @@ public sealed partial class LocalScanTests : IDisposable
             Assert.AreEqual(entry.Identity!.Value.FileId, probe!.Identity!.Value.FileId);
             Assert.AreEqual(entry.Length, probe.Length);
         }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "only a POSIX walk holds a descriptor for the file it names")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task Detach_TheWalkMovesOn_TheEntryStillReadsAndRevalidatesTheObjectItClassified()
+    {
+        Write("victim.bin", "the bytes that were classified");
+
+        var (entry, walk) = await PauseAtLeafAsync("victim.bin");
+        var detached = _source.Detach(entry);
+        await walk.DisposeAsync();
+
+        using (detached.ContentHandle)
+        {
+            Assert.IsTrue(entry.ContentHandle!.IsClosed, "the premise: the walk's own descriptor closed as it moved on");
+            Assert.IsNotNull(detached.ContentHandle);
+            Assert.IsFalse(detached.ContentHandle!.IsClosed);
+
+            // A small file in flight is read after the walk has passed it, and
+            // the name may by then be gone or name something else.
+            var path = Path.Combine(_root, "victim.bin");
+            File.Delete(path);
+            File.WriteAllText(path, "bytes put there since");
+
+            using (var reader = new StreamReader(_source.OpenRead(detached)))
+            {
+                Assert.AreEqual("the bytes that were classified", await reader.ReadToEndAsync());
+            }
+
+            var probe = _source.Revalidate(detached);
+            Assert.IsNotNull(probe);
+            Assert.AreEqual(entry.Identity!.Value.FileId, probe!.Identity!.Value.FileId);
+            Assert.AreEqual(entry.Length, probe.Length);
+        }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "only a POSIX walk holds a descriptor for the file it names")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task Detach_ASourceThatDoesNotSayHow_TakesTheWalksDescriptorAway_AndLeavesItOpen()
+    {
+        Write("plain.bin", "content");
+
+        var (entry, walk) = await PauseAtLeafAsync("plain.bin");
+        await using (walk.ConfigureAwait(false))
+        {
+            Assert.IsNotNull(entry.ContentHandle, "the premise: the walk took a descriptor");
+
+            // A descriptor shared past the walk names, once the walk closes
+            // it, whatever is opened next under the same number.
+            var detached = ((IFileSystemSource)new SaysNothingOfDetaching(_source)).Detach(entry);
+
+            Assert.IsNull(detached.ContentHandle);
+            Assert.AreEqual(entry.FullPath, detached.FullPath, "it is read by its name instead");
+            Assert.IsFalse(entry.ContentHandle!.IsClosed, "the walk's own is the walk's to close");
+        }
+    }
+
+    /// <summary>A source that forwards everything and leaves detaching to the interface.</summary>
+    private sealed class SaysNothingOfDetaching(IFileSystemSource inner) : IFileSystemSource
+    {
+        public SourceFilesystemInfo Probe(string rootPath) => inner.Probe(rootPath);
+
+        public RevalidationProbe? Revalidate(ScanEntry entry) => inner.Revalidate(entry);
+
+        public IAsyncEnumerable<ScanEvent> ScanAsync(
+            string rootPath, ScanOptions options, CancellationToken cancellationToken) =>
+            inner.ScanAsync(rootPath, options, cancellationToken);
+
+        public Stream OpenRead(ScanEntry entry) => inner.OpenRead(entry);
+
+        public Stream OpenAlternateStream(ScanEntry entry, string streamName) =>
+            inner.OpenAlternateStream(entry, streamName);
+
+        public ulong? DeviceOf(string path) => inner.DeviceOf(path);
+
+        public string? FreeAgain(ScanEntry entry) => inner.FreeAgain(entry);
     }
 
     [TestMethod]
