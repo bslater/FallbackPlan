@@ -236,6 +236,13 @@ public sealed class RecoveryBundleTests : IDisposable
             .Where(entry => entry.GetProperty("attribute").GetString() == "modified_at")
             .ToList());
         Assert.AreEqual(1, modified.GetProperty("items").GetInt32());
+
+        // The folder is named, as every path in a bundle without paths is: by
+        // a token, never its name (ADR-0150 Amendment 1).
+        var named = Assert.ContainsSingle(modified.GetProperty("paths").EnumerateArray().Select(path => path.GetString()).ToList());
+        Assert.IsNotNull(named);
+        Assert.DoesNotContain(TellingFolder, named, StringComparison.Ordinal);
+        Assert.AreEqual(0, modified.GetProperty("paths_left_out").GetInt32());
     }
 
     [TestMethod]
