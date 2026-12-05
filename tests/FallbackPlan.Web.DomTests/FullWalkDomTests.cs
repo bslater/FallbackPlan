@@ -16,7 +16,9 @@ namespace FallbackPlan.Web.DomTests;
 /// A set's card on the overview says when it was last walked in full, and
 /// nothing for a set whose backups ask no change journal. It says when the
 /// next full walk falls due, or that the next backup walks in full once it
-/// has (ADR-0189 Amendment 3).
+/// has (ADR-0189 Amendment 3). The schedule section asks the service about
+/// the full walk as it is typed, and shows a defect before the save refuses
+/// it (ADR-0189 Amendment 4).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -206,6 +208,25 @@ public sealed class FullWalkDomTests
         var photos = page.Locator("details.set[data-set=\"photos\"]");
         await photos.Locator("summary").ClickAsync();
         await Expect(photos).ToContainTextAsync("walked in full 25 h ago; the next backup walks in full");
+    }
+
+    [TestMethod]
+    public async Task TheScheduleSection_AsksAboutTheFullWalkAsItIsTyped_AndShowsWhatTheServiceSays()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var service = Service(sets: [Wire.Set() with { FullWalk = "every 7d" }]);
+        harness.Clients.Client.Respond = command => command is ValidateSetDraftCommand { FullWalk: "every xd" }
+            ? new SetDraftValidationResult(["The full walk 'every xd' does not read."], [])
+            : service(command);
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenSummaryAsync(harness, context);
+
+        await page.ClickAsync("[data-action=\"sec-schedule\"]");
+        await Expect(page.Locator("input[name=fw-mode][value=every]")).ToBeCheckedAsync();
+        await page.FillAsync("#fw-n", "x");
+
+        await harness.ReceivedAsync<ValidateSetDraftCommand>(draft => draft.FullWalk == "every xd");
+        await Expect(page.Locator("#draft-defects")).ToContainTextAsync("The full walk 'every xd' does not read.");
     }
 
     private static Func<ServiceCommand, ServiceResult> Service(IReadOnlyList<BackupSetDescriptor>? sets = null) =>
