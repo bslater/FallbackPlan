@@ -67,6 +67,8 @@ On Windows, `TryResolve` refuses such a component with a reason that names Windo
   > **Built 2026-10 for Linux ([Amendment 1](#amendment-1-2026-10--a-name-longer-than-a-linux-target-holds)).** A target that counts a name in bytes states how many it holds, and the local profile states 255 on Linux. A name longer than that is a conflict. macOS's limit and its composed-name rules are still not judged.
 
   > **2026-10 ([Amendment 2](#amendment-2-2026-10--a-collision-is-named-only-where-the-target-takes-the-two-names-for-one)).** That macOS takes a name's composed and decomposed forms for one name is now stated, and two such names are a collision there. A volume that stores a name in another form than it was given, as HFS+ stores one decomposed, is still not judged, nor is macOS's limit.
+
+  > **Built 2026-12 for macOS's limit ([Amendment 13](#amendment-13-2026-12--macoss-volumes-hold-a-name-to-255-utf-16-units)).** macOS's volumes hold a name to 255 UTF-16 units as it is given, held to the platform by a test, and a plan there judges each name so. A volume that stores a name decomposed is still not judged.
 - **Judge a destination by its volume rather than its platform.** A FAT or SMB volume mounted on POSIX may name by stricter rules than its host. The flag says what the platform does, and a caller that knows better can set it.
 
   > **2026-10 ([Amendment 3](#amendment-3-2026-10--a-run-never-moves-aside-what-it-restored-itself)).** A run no longer moves aside, replaces or fails unnamed over a file it restored itself where its volume takes two of the snapshot's names for one: the second fails, naming the first. The plan still judges by the platform.
@@ -91,6 +93,8 @@ Windows counts a name in UTF-16 units, and Linux in bytes. A name in UTF-8 is ne
 
 - **The target profile gains `MaxNameBytes`:** the most bytes the target holds in one name, counted in UTF-8, or null where that is not known. Like the profile's other facts it is stated, so a plan for such a target can be made, and tested, anywhere.
 - **The local profile states 255 on Linux,** the limit of the filesystems Linux commonly creates. On macOS it states nothing. A macOS volume's limit is not one this code can state for every volume, so a name there is not judged by one, rather than by a guess. On Windows the limit stays as §1 judges it, in UTF-16 units.
+
+  > **2026-12 ([Amendment 13](#amendment-13-2026-12--macoss-volumes-hold-a-name-to-255-utf-16-units)).** The guess has been replaced by a measurement: on macOS the profile states 255 UTF-16 units, the limit the platform's own volume was found to hold.
 - **The plan judges each item's own name by it,** after the rule every target shares and Windows' rules. A name over it is a conflict whose reason gives the limit and the name's length. As §3 has it, the conflict is the operator's call, and the plan drops and renames nothing.
 - **Execution is unchanged.** Linux refuses such a name itself, and the executor fails that file alone, named, while the rest restores.
 
@@ -395,6 +399,8 @@ No test goes through the command line or the service. A name longer than 255 byt
 - **An NTFS volume under a userspace driver** says nothing, since such a driver hides the filesystem beneath it, so it is judged as the platform.
 - **macOS's limit** is still not stated.
 
+> **Built 2026-12 for macOS's limit ([Amendment 13](#amendment-13-2026-12--macoss-volumes-hold-a-name-to-255-utf-16-units)).** It is stated now: 255 UTF-16 units, as the name is given. A share and an NTFS volume under a userspace driver are still judged as the platform.
+
 ## Amendment 10 (2026-12) — a path is judged where it lands
 
 **Requirements:** FR-RST-003 (amended: the plan names each item whose whole path where the run lands would pass the longest path the platform opens)
@@ -534,6 +540,50 @@ Six mutants were killed: the run's id left out of the aside path, the copy's ste
 
 Two mutants were killed: the plan judging the dated name, and the helper taking a name already taken.
 
+## Amendment 13 (2026-12) — macOS's volumes hold a name to 255 UTF-16 units
+
+**Requirements:** FR-RST-003 (amended: on macOS a name is held to 255 UTF-16 units, as it is given, and a copy kept beside a file has its stem cut to a unit limit as to a byte limit)
+
+### Context
+
+[Amendment 1](#amendment-1-2026-10--a-name-longer-than-a-linux-target-holds) stated Linux's limit and left macOS's unstated rather than guess it, and [Amendment 9](#amendment-9-2026-11--a-names-length-is-judged-as-the-volume-counts-it) recorded it still so. A plan there passed every name. One the volume refused failed at run time, item by item, the way a name too long for Linux did before Amendment 1.
+
+The limit was read from the platform, not from its documentation. A test wrote names of every shape into the volume the tests write on, and asked that the plan pass each name the volume held and name each it refused. It was pushed red, and CI's macOS runner answered:
+
+| Name | Bytes | UTF-16 units | Held |
+|---|---|---|---|
+| 256 one-byte characters | 256 | 256 | no |
+| 86 three-byte characters | 258 | 86 | yes |
+| 255 three-byte characters | 765 | 255 | yes |
+| 256 three-byte characters | 768 | 256 | no |
+| 127 four-byte characters | 508 | 254 | yes |
+| 128 four-byte characters | 512 | 256 | no |
+| 255 composed accents | 510 | 255 | yes |
+| 128 decomposed accents | 384 | 256 | no |
+
+So the volume counts UTF-16 units, 255 of them: not bytes, not characters, and not the name decomposed, since 255 composed accents would be 510 units decomposed.
+
+Writing the tests for it found that the executor, cutting the stem of a copy kept beside a file to the limit the target states, read only a byte limit and Windows' rules. A target that stated units alone, as an exFAT or NTFS volume on Linux has since Amendment 9, kept the whole stem, and the volume refused the copy.
+
+### Decision
+
+- **`Domain/VolumeNaming` says a macOS volume counts a name in units,** so a plan written to a folder there holds each name to 255 of them, as it does on Windows' volumes and on an exFAT or NTFS volume on Linux.
+- **The local profile states 255 units on macOS,** as it states 255 bytes on Linux, for a target judged where no volume says.
+- **The executor cuts a copy's stem to a unit limit too.** A copy kept beside a file keeps as much of its stem as fits within every limit the target states.
+
+### What this does not do
+
+- **Judge a name HFS+ stores decomposed.** HFS+ counts the name it stores, which is the decomposed form, so a composed name that fits as given may not fit there. The runner's volume is APFS; HFS+ is judged as APFS is.
+- **Judge a share or a volume of another kind on macOS by its own limit.** Every volume macOS mounts is taken to count units, as its own do.
+
+**Built:** `Domain/VolumeNaming`, `Restore/RestorePlan`, `Restore/RestoreExecutor`:
+- `Repository.Tests/RestoreNameLimitTests`, on every platform: the local target, as written to the folder the tests write in, passes each name the volume holds and names each it refuses, for names on both sides of 255 bytes and of 255 units, in one-byte, three-byte and four-byte characters, composed and decomposed. It was red on macOS alone before the change.
+- `Repository.Tests/RestoreLongNameTests`: a target that states 255 units and no byte limit cuts a copy's stem by units, which was red on Linux before; the two copy-kept-beside tests that ran only on Linux and Windows run on macOS too.
+- `Repository.Tests/RestorePlanTests`: the local profile states 255 units on macOS.
+- `Domain.Tests/VolumeNamingTests`: a name of 200 units and 600 bytes is held where a volume says it counts units, macOS's included.
+
+Two mutants of the executor's unit check were killed: dropping it, and passing a name one unit over.
+
 ## Status history
 
 | Date | Status | Note |
@@ -552,3 +602,4 @@ Two mutants were killed: the plan judging the dated name, and the helper taking 
 | 2026-12 | Amended | [Amendment 10](#amendment-10-2026-12--a-path-is-judged-where-it-lands): the local profile states the longest path Linux and macOS open, 4 095 and 1 023 bytes, held to each platform by a test; a plan, through the service and from the command line, names each item whose whole path where the run lands, its quarantine folder and a file's spool counted, would pass it; the run is unchanged. `Restore/RestorePathLengths`, `Restore/RestorePlan`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/RestorePathLengthTests`, `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestorePlanCommandTests` |
 | 2026-12 | Amended | [Amendment 11](#amendment-11-2026-12--the-paths-a-run-makes-beside-the-output-are-judged): the plan looks where the run would land each file and link, and judges the path what stands there is moved aside to under preserve, or its copy written under beside it under rename. `Restore/RestorePathLengths`, `Restore/RestoreExecutor`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/RestorePathLengthTests`, `Hosts.Tests/RestoreHonestyServiceTests`, `Cli.Tests/RestorePlanCommandTests` |
 | 2026-12 | Amended | [Amendment 12](#amendment-12-2026-12--a-copy-kept-beside-is-judged-by-the-name-the-run-takes): a copy kept beside a file is judged under the name the run would take, the first free of its dated name and those after it. `Restore/RestoreExecutor`, `Restore/RestorePathLengths`; `Repository.Tests/RestorePathLengthTests` |
+| 2026-12 | Amended | [Amendment 13](#amendment-13-2026-12--macoss-volumes-hold-a-name-to-255-utf-16-units): macOS's volumes hold a name to 255 UTF-16 units as it is given, read from the platform by a test pushed red first; a macOS volume says it counts units, the local profile states 255 units there, and a copy kept beside a file has its stem cut to a unit limit. `Domain/VolumeNaming`, `Restore/RestorePlan`, `Restore/RestoreExecutor`; `Repository.Tests/RestoreNameLimitTests`, `Repository.Tests/RestoreLongNameTests`, `Repository.Tests/RestorePlanTests`, `Domain.Tests/VolumeNamingTests` |

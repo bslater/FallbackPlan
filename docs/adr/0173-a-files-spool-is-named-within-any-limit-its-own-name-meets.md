@@ -105,6 +105,8 @@ A resume looks beside a file in the way for a copy an earlier run wrote ([ADR-01
 
 **Not done.** A copy's name on a macOS target is not judged, as no name is there (ADR-0170 Amendment 1).
 
+> **Built 2026-12 ([ADR-0170 Amendment 13](0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-13-2026-12--macoss-volumes-hold-a-name-to-255-utf-16-units)).** A macOS target states 255 UTF-16 units, and a copy's stem is cut to a unit limit as to a byte limit.
+
 ## Amendment 3 (2026-10) — the single-file restore assembles its file where it lands
 
 Amendment 1 left the engine's own spool. `restore-file` wrote its file into a spool beside its output, but the engine it calls assembled the file first in a spool of its own, in the system's temporary folder, and copied it across once its hash verified. So the file was written twice, and the temporary folder needed room for a dense file's whole length. Several current Linux distributions keep `/tmp` in memory by default, which capped the largest file `restore-file` could give back.
@@ -136,3 +138,4 @@ No product path now assembles a file in the system's temporary folder. The execu
 | 2026-10 | Amended | Amendment 2: under rename, the copy written beside a file in the way keeps as much of the file's stem as fits within the limit the target states on one name, cut where a whole character ends, and a resume finds it by the same cut. `Restore/RestoreExecutor`; `Repository.Tests/RestoreLongNameTests` |
 | 2026-10 | Amended | Amendment 3: the engine assembles a file where it is to stay, and `restore-file` assembles into the spool beside its output, so its file is written once and needs no room in the temporary folder. `Repository/RestoreEngine`; `Cli/CliApplication`; `Repository.Tests/SparseRestoreTests`; `Cli.Tests/InspectionCommandTests` |
 | 2026-11 | Accepted | Noted by [ADR-0180 Amendment 9](0180-capture-names-the-file-flags-it-does-not-keep.md#amendment-9-2026-11--the-single-file-restore-says-what-the-platform-refused): in an append-only folder `restore-file`'s spool stays, and the command names it beside what the platform refused. |
+| 2026-12 | Accepted | Noted by [ADR-0170 Amendment 13](0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-13-2026-12--macoss-volumes-hold-a-name-to-255-utf-16-units): a copy kept beside a file has its stem cut to a unit limit as to a byte limit, and a macOS target states 255 units, so a copy's name there is judged. |

@@ -45,6 +45,8 @@ A plan is constructed **before** any transfer, and it is the mechanism by which 
 
   > **Built 2026-11 ([ADR-0170 Amendment 9](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-9-2026-11--a-names-length-is-judged-as-the-volume-counts-it)).** A name's length is judged as the volume counts it. An exFAT or NTFS volume on Linux holds 255 UTF-16 units whatever the bytes, so a name is held to the byte limit only where a volume counts bytes.
 
+  > **Built 2026-12 ([ADR-0170 Amendment 13](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-13-2026-12--macoss-volumes-hold-a-name-to-255-utf-16-units)).** macOS's limit is stated now, read from the platform: its volumes hold a name to 255 UTF-16 units, as the name is given, and a copy kept beside a file has its stem cut to a unit limit as to a byte limit.
+
   > **Built 2026-12 ([ADR-0170 Amendment 10](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-10-2026-12--a-path-is-judged-where-it-lands)).** A path's length too, where the run lands: on Linux and macOS each item is held to the longest path the platform opens, 4 095 and 1 023 bytes, by the whole path it is written under, the folder asked, the run's own quarantine folder there, and a file's spool beside it.
 
   > **Built 2026-12 ([ADR-0170 Amendment 11](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-11-2026-12--the-paths-a-run-makes-beside-the-output-are-judged)).** So are the paths the run makes where something already stands where an item lands: the run's displaced store under the output, where preserve moves it aside, and the dated name rename gives the copy beside it.
