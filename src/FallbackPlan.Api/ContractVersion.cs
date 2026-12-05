@@ -960,8 +960,15 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// `last_full_walk_at` is. Additive: a pre-1.99 service says nothing of
     /// when the next falls due.
     /// </para>
+    /// <para>
+    /// 1.100 checks a set's full walk in a draft (FR-SNP-012, ADR-0189
+    /// Amendment 4). `validate_set_draft` gains `full_walk`: named, a full
+    /// walk that does not read is a defect worded as the save refuses it.
+    /// Additive: a pre-1.100 client's draft asks nothing of the full walk,
+    /// and a pre-1.100 service ignores it, so the save still refuses.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 99);
+    public static ContractVersion Current { get; } = new(1, 100);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

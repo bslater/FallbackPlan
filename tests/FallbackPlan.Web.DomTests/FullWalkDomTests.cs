@@ -223,10 +223,43 @@ public sealed class FullWalkDomTests
 
         await page.ClickAsync("[data-action=\"sec-schedule\"]");
         await Expect(page.Locator("input[name=fw-mode][value=every]")).ToBeCheckedAsync();
-        await page.FillAsync("#fw-n", "x");
+
+        // The dialog asks once as it opens; that answer is waited out, or
+        // its debounce would carry the typing below and prove nothing of it.
+        await harness.ReceivedAsync<ValidateSetDraftCommand>(draft => draft.FullWalk == "every 7d");
+
+        // Typed, not filled: a key fires only input, as a person's typing
+        // does until they leave the field.
+        await page.Locator("#fw-n").SelectTextAsync();
+        await page.Keyboard.TypeAsync("x");
 
         await harness.ReceivedAsync<ValidateSetDraftCommand>(draft => draft.FullWalk == "every xd");
         await Expect(page.Locator("#draft-defects")).ToContainTextAsync("The full walk 'every xd' does not read.");
+
+        // Leaving the field asks again; that answer too is waited out, so
+        // the choice below is what asks.
+        await page.Keyboard.PressAsync("Tab");
+        await DraftsAsync(harness, "every xd", 2);
+
+        // Choosing another of the full walk's choices asks again, and the
+        // defect goes with the answer that no longer names it.
+        await page.CheckAsync("input[name=fw-mode][value=daily]");
+        await harness.ReceivedAsync<ValidateSetDraftCommand>(draft => draft.FullWalk == "daily at 02:00");
+        await Expect(page.Locator("#draft-defects")).Not.ToContainTextAsync("The full walk");
+    }
+
+    private static async Task DraftsAsync(DomHarness harness, string fullWalk, int count)
+    {
+        var deadline = Environment.TickCount64 + 30_000;
+        while (harness.Clients.Client.Received.OfType<ValidateSetDraftCommand>().Count(draft => draft.FullWalk == fullWalk) < count)
+        {
+            if (Environment.TickCount64 > deadline)
+            {
+                Assert.Fail($"The console never sent {count} drafts with the full walk '{fullWalk}'.");
+            }
+
+            await Task.Delay(50);
+        }
     }
 
     private static Func<ServiceCommand, ServiceResult> Service(IReadOnlyList<BackupSetDescriptor>? sets = null) =>

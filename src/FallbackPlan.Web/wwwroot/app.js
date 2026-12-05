@@ -4324,7 +4324,6 @@ function wizardStepHtml(key) {
       return `
         <label class="field">Schedule</label>
         ${setSectionHtml("schedule")}
-        <div id="draft-defects"></div>
         ${setSectionHtml("other")}`;
 
     default:
@@ -4409,7 +4408,8 @@ function setSectionHtml(key) {
             <input type="time" id="sched-time" value="${esc(daily)}"></label>
         </div>
         <div id="sched-preview" class="subtle"></div>
-        ${fullWalkHtml()}`;
+        ${fullWalkHtml()}
+        <div id="draft-defects"></div>`;
     }
 
     case "locations":
@@ -5122,6 +5122,10 @@ async function validateDraftNow() {
     // The set the draft is of, new or saved, so the placement condition
     // (ADR-0051) is judged as this very set's save will judge it.
     setId: E.id,
+
+    // What the save would send of the full walk, so a full walk that does
+    // not read is named here rather than by the save (ADR-0189).
+    fullWalk: fullWalkFromEditor(),
   });
   if (result?.result !== "set_draft_validation" || !E) return null;
   if (asked !== draftQuestion) return result;
@@ -7442,7 +7446,7 @@ function boot() {
       toggleMark(event.target.dataset.markPath);
       return;
     }
-    if (event.target.matches("[name=sched-mode], #sched-n, #sched-unit, #sched-time")) {
+    if (event.target.matches("[name=sched-mode], #sched-n, #sched-unit, #sched-time, [name=fw-mode], #fw-n, #fw-unit, #fw-time")) {
       validateDraftSoon();
     }
     if (event.target.matches("[data-dest-check]")) {
@@ -7468,7 +7472,7 @@ function boot() {
   });
 
   document.addEventListener("input", event => {
-    if (E && event.target.matches("#sched-n, #sched-time")) validateDraftSoon();
+    if (E && event.target.matches("#sched-n, #sched-time, #fw-n, #fw-time")) validateDraftSoon();
   });
 
   window.addEventListener("hashchange", route);

@@ -61,6 +61,8 @@ The set's line of `status` ends `full-walk@<UTC minute>` where the service repor
   > **2026-11 ([Amendment 1](#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last)).** The console's set editor sets it beside the schedule, and a set's card says when it was last walked in full.
 - **Give the command line a way to set it.** The command line edits no set today. The configuration file and the console do.
 - **Check it in a draft.** `validate_set_draft` does not take the full walk. The save refuses one that does not read.
+
+  > **Built 2026-12 ([Amendment 4](#amendment-4-2026-12--a-drafts-full-walk-is-checked-before-the-save)).** `validate_set_draft` takes the full walk at contract 1.100, and names one that does not read in the words the save refuses it with.
 - **Walk every backup in full by a word of its own.** `every 1m` comes close for a set backed up less often than a minute apart. A full backup asked for walks in full and reads every file again.
 
 ## Alternatives considered
@@ -90,6 +92,8 @@ Contract 1.82 carried a set's full walk and its last full walk, and the command 
 ### What this does not do
 
 - **Check it before the save.** A full walk the person types that does not read is refused by the save, in the service's words, as an unreadable schedule would be at the next pass.
+
+  > **Built 2026-12 ([Amendment 4](#amendment-4-2026-12--a-drafts-full-walk-is-checked-before-the-save)).** The schedule section asks the service as the full walk is typed or chosen, and shows the save's words under it before the save.
 - **Show when the next full walk falls due.** The status carries the last one only.
 
   > **Built 2026-12 ([Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due)), for the command line.** The status says when, at contract 1.99, and `status` prints it. The console does not show it yet.
@@ -167,6 +171,42 @@ Both are by the browser's clock, as the card's other relative times are. The hov
 
 Three mutants were killed: the next clause dropped, the due wording never given, and the next counted backwards.
 
+## Amendment 4 (2026-12) — a draft's full walk is checked before the save
+
+**Requirements:** FR-SNP-012 (amended: a set draft's full walk is checked before the save)
+
+### Context
+
+The decision above left `validate_set_draft` without the full walk, and [Amendment 1](#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last) left the console's editor to learn of a full walk that does not read only from the save. The schedule beside it was checked as it was typed, and its next runs shown. The full walk was the one field there that the service did not judge in a draft.
+
+### Decision
+
+- **A draft carries its full walk, at contract 1.100.** `validate_set_draft` gains `full_walk`. Named, one that does not read is a defect, in the words the save refuses it with: "The full walk …". Both are made in one place, so they cannot drift apart. The schedule's preview of its next runs is unaffected.
+- **Older peers are answered as before.** A draft that names no full walk, or an empty one, asks nothing of it, so a client before 1.100 gets the answer it got. A service before 1.100 ignores the field, and its save still refuses.
+- **The console asks as it is typed.** The schedule section sends what its save would send of the full walk. It asks on each key in the full walk's count or time, and on each change of its choices.
+- **The schedule section shows the defects.** It gains the defect list the wizard's last step had below it, so a schedule that does not read is named there too. The wizard's last step shows the list where it did.
+
+### What this does not do
+
+- **Hold the section's Save.** The section stages what it shows, as it did. The summary's save sends it, and the service refuses it there. The defect says beforehand what that refusal will say.
+
+**Built:** `Api/Commands` (`ValidateSetDraftCommand`), `Agent/ServiceCommandHandler` (`FullWalkDefect`), `Api/ContractVersion` and `Web/wwwroot/app.js`:
+- `Hosts.Tests/ConfigurationCommandTests`: a full walk that does not read is a draft's one defect, in the save's own words, while the schedule still previews its next runs. One that reads is no defect, and neither is none named.
+- `Api.Tests/ContractAdditiveFieldsTests`: `full_walk` is the draft's wire name, and a pre-1.100 draft reads as naming none.
+- `Web.DomTests/FullWalkDomTests`: a key in the full walk's count asks the service with what the save would send, and the section shows its defect. Leaving the field asks again. Choosing another of its choices asks again, and the defect goes.
+
+Eight mutants were killed. Three were in the service:
+- the check dropped;
+- the draft's words not the save's;
+- the save's words not the draft's.
+
+Five were in the console:
+- the field not sent;
+- the defect list left out of the section;
+- a key in the count not asking;
+- leaving the count not asking;
+- a change of choice not asking.
+
 ## Status history
 
 | Date | Status | Note |
@@ -175,3 +215,4 @@ Three mutants were killed: the next clause dropped, the due wording never given,
 | 2026-11 | Accepted | [Amendment 1](#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last): the console sets the full walk beside the schedule and shows the last on a set's card. |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due): a set's status says when its next full walk falls due, at contract 1.99, and `status` prints it. `Agent/ChangeHints`, `Agent/ServiceCommandHandler`, `Api/Results`, `Cli/CliApplication`; `Hosts.Tests/ChangeJournalRunTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Cli.Tests/StatusFullWalkTokenTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-sets-card-says-when-its-next-full-walk-falls-due): a set's card in the console says when its next full walk falls due, or that the next backup walks in full. `Web.DomTests/FullWalkDomTests` |
+| 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-drafts-full-walk-is-checked-before-the-save): a set draft's full walk is checked before the save, at contract 1.100, and the console's schedule section asks as it is typed. `Api/Commands`, `Agent/ServiceCommandHandler`; `Hosts.Tests/ConfigurationCommandTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.DomTests/FullWalkDomTests` |
