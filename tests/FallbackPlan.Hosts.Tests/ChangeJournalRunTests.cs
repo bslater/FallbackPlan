@@ -17,7 +17,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// for it (ADR-0189), which starts no backup of its own and is due wherever it
 /// cannot be told. A backup that kept no place, or whose kept place is damaged
 /// or names an earlier backup than the set's last, leaves the next nothing to
-/// ask from. The status says when the set was last walked in full.
+/// ask from. The status says when the set was last walked in full, and when
+/// its next full walk falls due (ADR-0189 Amendment 2).
 /// </summary>
 /// <remarks>
 /// The journal here is scripted, so this runs on every platform: what the
@@ -322,6 +323,22 @@ public sealed class ChangeJournalRunTests : IDisposable
     }
 
     [TestMethod]
+    public async Task TheStatus_SaysWhenTheSetsNextFullWalkFallsDue()
+    {
+        WriteTree();
+        await using var runtime = await StartAsync();
+        Assert.IsNull((await StatusAsync(runtime)).NextFullWalkAt, "a set never backed up has nothing to count from");
+
+        var start = DateTimeOffset.Now;
+        await BackUpAsync(runtime, start);
+
+        // A day after the last full walk, which the set names by default.
+        var next = (await StatusAsync(runtime)).NextFullWalkAt;
+        Assert.IsNotNull(next);
+        Assert.AreEqual(start.AddDays(1).ToUnixTimeMilliseconds(), (long)next.Value, 1_000d);
+    }
+
+    [TestMethod]
     public async Task TheStatus_OfASetWhoseBackupsAskNoJournal_SaysNothingOfAFullWalk()
     {
         // Every backup of such a set walks in full, and the set's last
@@ -332,6 +349,7 @@ public sealed class ChangeJournalRunTests : IDisposable
         await BackUpAsync(runtime, DateTimeOffset.Now);
 
         Assert.IsNull((await StatusAsync(runtime)).LastFullWalkAt);
+        Assert.IsNull((await StatusAsync(runtime)).NextFullWalkAt, "every backup of such a set walks in full");
     }
 
     [TestMethod]
@@ -351,6 +369,26 @@ public sealed class ChangeJournalRunTests : IDisposable
         Assert.IsFalse(ChangeHints.FullWalkDue("every 7d", Ms(last), last.AddDays(6)));
         Assert.IsTrue(ChangeHints.FullWalkDue("every 7d", Ms(last), last.AddDays(7)));
         Assert.IsTrue(ChangeHints.FullWalkDue("every 30m", Ms(last), last.AddMinutes(30)));
+    }
+
+    [TestMethod]
+    public void NextFullWalk_ByDefault_IsADayAfterTheLast_AndOnAScheduleWhenItSays()
+    {
+        var last = new DateTimeOffset(2026, 11, 3, 10, 0, 0, TimeSpan.Zero);
+
+        Assert.AreEqual(last.AddDays(1), ChangeHints.NextFullWalk(null, Ms(last), last.AddHours(23)));
+        Assert.AreEqual(last.AddDays(7), ChangeHints.NextFullWalk("every 7d", Ms(last), last.AddDays(2)));
+        Assert.AreEqual(last.AddHours(6), ChangeHints.NextFullWalk("every 6h", Ms(last), last.AddHours(1)));
+    }
+
+    [TestMethod]
+    public void NextFullWalk_OnceDue_OrWhereItCannotBeTold_IsNow()
+    {
+        var last = new DateTimeOffset(2026, 11, 3, 10, 0, 0, TimeSpan.Zero);
+
+        Assert.AreEqual(last.AddDays(2), ChangeHints.NextFullWalk(null, Ms(last), last.AddDays(2)), "past due: the next backup walks in full");
+        Assert.AreEqual(last.AddMinutes(1), ChangeHints.NextFullWalk("fortnightly", Ms(last), last.AddMinutes(1)), "a schedule that does not read");
+        Assert.AreEqual(last.AddMinutes(-1), ChangeHints.NextFullWalk(null, Ms(last), last.AddMinutes(-1)), "a clock that went back");
     }
 
     [TestMethod]

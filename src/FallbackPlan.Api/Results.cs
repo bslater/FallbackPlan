@@ -1630,6 +1630,14 @@ public sealed record DeepSweepDescriptor(
 /// changed there is kept only by its provider. Null for a set that fetches
 /// them, and from older services.
 /// </param>
+/// <param name="NextFullWalkAt">
+/// When the set's next full walk falls due, Unix milliseconds (contract 1.99,
+/// FR-SNP-012, ADR-0189 Amendment 2): a day after
+/// <paramref name="LastFullWalkAt"/>, or when the set's own full walk says.
+/// The first backup at or after it walks in full. Once it is due, or where it
+/// cannot be told, the time the status was taken. Null where
+/// <paramref name="LastFullWalkAt"/> is, and from older services.
+/// </param>
 public sealed record BackupSetStatusDescriptor(
     string SetName,
     BackupSetStatus Status,
@@ -1640,7 +1648,8 @@ public sealed record BackupSetStatusDescriptor(
     ulong? LastFullWalkAt = null,
     PendingChangesDescriptor? PendingChanges = null,
     NotFetchedDescriptor? NotFetched = null,
-    bool? LeavesOnlineOnly = null);
+    bool? LeavesOnlineOnly = null,
+    ulong? NextFullWalkAt = null);
 
 /// <summary>
 /// The changed files a set's next backup will take (contract 1.83,

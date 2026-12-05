@@ -1451,6 +1451,25 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
     }
 
     [TestMethod]
+    public void TheNextFullWalk_WireNameAndPre199Default()
+    {
+        // Contract 1.99 (ADR-0189 Amendment 2): a set's status says when its
+        // next full walk falls due.
+        var status = JsonSerializer.Serialize(
+            new BackupSetStatusDescriptor(
+                "docs", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null, Destinations: [],
+                LastFullWalkAt: 5_000, NextFullWalkAt: 86_405_000),
+            FrameCodec.SerializerOptions);
+
+        Assert.Contains("\"next_full_walk_at\":86405000", status, StringComparison.Ordinal);
+
+        // A pre-1.99 frame says nothing of it, which reads as none reported.
+        var oldStatus = status.Replace(",\"next_full_walk_at\":86405000", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(status, oldStatus, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<BackupSetStatusDescriptor>(oldStatus, FrameCodec.SerializerOptions)!.NextFullWalkAt);
+    }
+
+    [TestMethod]
     public void TheChangesWaiting_WireNamesAndPre183Default()
     {
         // Contract 1.83 (ADR-0192): a set's status says how many changed files
