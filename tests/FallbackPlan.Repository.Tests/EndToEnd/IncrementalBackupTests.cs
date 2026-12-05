@@ -31,7 +31,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// short-circuit, which is its stated risk, and caught by a backup that reads
 /// every file; and a modification time moved backwards is a change
 /// (FR-MAN-006, NFR-PERF-003). A snapshot's result counts the files it holds a
-/// version of, those it took unchanged, and the bytes it archived.
+/// version of, those it took unchanged, and the bytes it archived. A rebuilt
+/// catalogue's projection reads a folder several snapshots hold once, and
+/// answers for each of them (FR-MAN-002, ADR-0151 Amendment 1).
 /// </summary>
 [TestClass]
 public sealed class IncrementalBackupTests : ArchiveTestHarness
@@ -323,6 +325,49 @@ public sealed class IncrementalBackupTests : ArchiveTestHarness
             await ReferencesOfAsync(reader, file.ObjectId), restored, CancellationToken.None);
         Assert.IsTrue(restore.Success, restore.FailureDetail);
         SequenceAssert.AreEqual(changed.Content, restored.ToArray());
+    }
+
+    [TestMethod]
+    public async Task ARebuiltCatalogue_ReadsAFolderEverySnapshotHoldsOnce_AndAnswersForEachSnapshot()
+    {
+        // Three snapshots, readme.md changed before each, so docs is one tree
+        // all three hold and only the root differs.
+        var source = BuildSource();
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        byte[] seeds = [0xA1, 0xA2, 0xA3];
+        using (var live = OpenCatalogue())
+        {
+            foreach (var seed in seeds)
+            {
+                source.AddFile("readme.md", Deterministic(2_000, seed));
+                await CreateOrchestrator(store, keys, credential, live)
+                    .PublishAsync(Job(source, seed, now: 1_722_600_000_000UL + seed), CancellationToken.None);
+            }
+        }
+
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(Path.Combine(SpoolDirectory, "catalogue.db"));
+        using var rebuilt = OpenCatalogue();
+        await new CatalogueRebuilder(new IndexLoader(store, Repo, credential)).RebuildAsync(
+            rebuilt, currentGeneration: 0, gapPatienceGenerations: 2, isSequenceAccountedAsync: null, CancellationToken.None);
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        await reader.LoadBlobsAsync(CancellationToken.None);
+
+        var report = await CatalogueProjector.ProjectAsync(
+            rebuilt, reader, store, Repo, keys, credential, CancellationToken.None);
+
+        Assert.AreEqual(3, report.Snapshots);
+        Assert.AreEqual(2, report.FoldersHeld, "docs is read for the first snapshot projected and taken as held for the other two");
+        Assert.AreEqual(5, report.FileVersions, "docs's two files once, and each snapshot's readme.md");
+        foreach (var seed in seeds)
+        {
+            var snapshot = Enumerable.Repeat(seed, 16).ToArray();
+            Assert.IsNotNull(rebuilt.LookupPath(snapshot, "docs/big.bin"), "a folder taken as held answers for every snapshot holding it");
+            Assert.IsNotNull(rebuilt.LookupPath(snapshot, "docs/small.txt"));
+            Assert.IsNotNull(rebuilt.LookupPath(snapshot, "readme.md"));
+        }
     }
 
     [TestMethod]

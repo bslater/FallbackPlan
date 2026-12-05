@@ -85,6 +85,8 @@ A snapshot's folders are written in one transaction, where every entry was a com
 - **Let go of folder access times.** `directory_access_times` is keyed by tree and is still never let go of. It has a row for each folder tree a capture recorded, not for each file.
   > **2026-10 ([ADR-0153](0153-a-folders-access-time-goes-with-the-last-snapshot-that-reaches-its-tree.md)).** Forgetting snapshots now lets go of every access time whose folder none of the rest reaches, in the same transaction, and every writer records a snapshot's times after its folders.
 - **Read fewer trees.** A projection from a store still reads every tree of every snapshot, because it lists each snapshot's trees for damage tracing. It writes only those it does not hold.
+
+  > **Built 2026-12 ([Amendment 1](#amendment-1-2026-12--a-projection-reads-a-folder-several-snapshots-hold-once)).** Since [ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md) lists no tree in a snapshot's structure, a projection reads a folder several snapshots hold once a pass.
 - **Find a version by identity without a walk.** A lookup by a file's identity is answered from the identity index when no version has it, which is every new file. Otherwise it walks the snapshot's folders, as schema 16 scanned the snapshot's rows.
 
 ## Alternatives considered
@@ -92,6 +94,32 @@ A snapshot's folders are written in one transaction, where every entry was a com
 - **One entry for each run of snapshots in which a path kept its version.** Entries would then grow with versions rather than with snapshots, a changed folder would restate nothing, and every lookup would need a range of snapshots. Not chosen: it was the other option put to the person, and keying by tree makes the trees the repository already has the unit of sharing.
 - **Count the snapshots holding each tree, and let a tree go when its count reaches nought.** Forgetting a snapshot would then not need a walk. Not chosen: every recording would have to keep the counts exact for every tree it passes over, and one miscount would leave a folder no snapshot reaches, or let go of one a snapshot does. The walk can only keep too much for a moment.
 - **Index `folder_entries` by object, to find a version's paths bottom-up.** Not chosen: the index would restate every row to speed up damage tracing and identity lookups. Both are paid only when damage is outstanding or a file moved.
+
+## Amendment 1 (2026-12) — a projection reads a folder several snapshots hold once
+
+**Requirements:** FR-MAN-002 (amended: a catalogue rebuilt from the repository reads a folder several snapshots hold once, and answers for each of them)
+
+### Context
+
+The catalogue projector rebuilds the manifest plane after the index plane: snapshots, folders, file versions and what each is made of. It read every tree and every file version's manifest of every snapshot. The decision above recorded that as not done: the projector listed each snapshot's trees for damage tracing, so it read them all.
+
+[ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md) since lists no tree in a snapshot's structure, and reaches a snapshot's trees from its root. Nothing needed every tree read for every snapshot any more. A set of a few hundred snapshots of mostly unchanged folders was still read a few hundred times over.
+
+### Decision
+
+- **A folder this pass has projected whole is not read again.** A tree's identity derives from what it holds. A later snapshot holding it holds the same entries, versions and continuations, already recorded, so the walk passes over it. That covers the files below it too. The pass's report counts such folders as held, and counts no path or version below them again.
+- **Whole means nothing missing below it.** A tree with a record below it that no readable blob carries is read again by the next snapshot holding it. So is a tree that did not read itself.
+- **Kept for the pass, not asked of the catalogue.** A rebuild that could not read every record is run again into the same catalogue at the next open (FR-MAN-002), and that run is how the missing records are filled in. A folder the catalogue already holds from an earlier pass may have records missing below it, so a pass trusts only what it projected itself. It keeps the folders' tree identifiers in memory: one for each distinct folder, not each snapshot's.
+
+### What this does not do
+
+- **Read fewer trees in the forensic rebuild.** That walks each tree once already ([ADR-0207](0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md)).
+- **Spill the set of folders.** A pass over a repository of very many distinct folders holds their identifiers in memory.
+
+**Built:** `Repository/CatalogueProjector`:
+- `Repository.Tests/IncrementalBackupTests`: three snapshots of which only a top-level file changes, rebuilt. The shared folder is read for the first snapshot projected and held for the other two. Its two files are projected once, and every snapshot's paths below it answer.
+
+One mutant was killed, the folder read again however often it was held. One survived: marking a folder whole with a record missing below it. Within one pass that only counts the missing record once rather than once for each snapshot holding it, and leaves the catalogue the same.
 
 ## Status history
 
@@ -101,3 +129,4 @@ A snapshot's folders are written in one transaction, where every entry was a com
 | 2026-10 | Accepted | Noted by [ADR-0153](0153-a-folders-access-time-goes-with-the-last-snapshot-that-reaches-its-tree.md): forgetting snapshots lets go of the folder access times none of the rest reaches too, which this record left kept. |
 | 2026-11 | Accepted | Noted by [ADR-0203](0203-the-catalogue-keeps-no-index-of-locations-by-blob.md): a damage trace also reads every location once, beside the walk of every snapshot's folders this record has it make, since the catalogue keeps no index of locations by blob. |
 | 2026-11 | Accepted | Noted by [ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md): a damage trace reaches a snapshot's trees by the same walk from its root this record has a snapshot's folders reached by, and a chained folder's continuations are kept once under its head, as its entries are. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-projection-reads-a-folder-several-snapshots-hold-once): a projection reads a folder several snapshots hold once a pass, and counts it held for the rest. `Repository/CatalogueProjector`; `Repository.Tests/IncrementalBackupTests` |
