@@ -98,6 +98,11 @@ public sealed class ArchiveSession : IAsyncDisposable
     // same-sized buffers is what this actually needs, and it holds no more
     // than can be in flight.
     private readonly ConcurrentBag<byte[]> _buffers = [];
+
+    // A file in flight's buffers, of the small-file bound (ADR-0229 §7). Under
+    // fixed-v1 the bound is the segment size and these are never used.
+    private readonly ConcurrentBag<byte[]> _smallBuffers = [];
+    private long _segmentBufferBytes;
     private readonly RecordBuffer _recordBuffer = new();
     private readonly List<ArchivedBlob> _blobs = [];
 
@@ -287,8 +292,19 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// does, its segments counting against <paramref name="tally"/>: the
     /// share of <see cref="BackedUp"/> its walk began for it (ADR-0229 §6).
     /// </summary>
+    internal ValueTask<ArchiveResult> ArchiveFileAsync(
+        Stream source, ArchiveResult? priorVersion, FileTally? tally, CancellationToken cancellationToken) =>
+        ArchiveFileAsync(source, priorVersion, tally, inFlight: false, cancellationToken);
+
+    /// <summary>
+    /// Archives one file as <see cref="ArchiveFileAsync(Stream, ArchiveResult?, FileTally?, CancellationToken)"/>
+    /// does. One of the walk's files in flight (<paramref name="inFlight"/>) is
+    /// read as the one segment it can be, into buffers of the small-file
+    /// bound, and refused with <see cref="SmallFileGrewException"/> if it
+    /// reads longer (ADR-0229 §7).
+    /// </summary>
     internal async ValueTask<ArchiveResult> ArchiveFileAsync(
-        Stream source, ArchiveResult? priorVersion, FileTally? tally, CancellationToken cancellationToken)
+        Stream source, ArchiveResult? priorVersion, FileTally? tally, bool inFlight, CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(source);
 
@@ -318,18 +334,21 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         var references = NewReferences();
         var contentIds = NewContentIds();
-        var file = new FileInFlight(tally);
+        var file = new FileInFlight(tally, inFlight);
         var sealedBefore = SealedBlobCount();
         using var wholeFile = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
         // The carry is one of the session's segment buffers, so it is made once
         // a session rather than once a file, and zeroed with them at disposal.
         // Only this method reads through the reader, so it is returned once
-        // the last segment is read.
-        var carry = usesCdc ? RentBuffer() : null;
-        ISegmentReader segmentReader = usesCdc
-            ? new CdcSegmentReader(source, _policy.CdcParameters!.Value, carry)
-            : new FixedSegmentReader(source, _policy.SegmentSize);
+        // the last segment is read. A file in flight has no carry: it is one
+        // segment or none.
+        var carry = usesCdc && !inFlight ? RentBuffer() : null;
+        ISegmentReader segmentReader = inFlight
+            ? new InFlightSegmentReader(source, _policy.ShortestSegmentBytes)
+            : usesCdc
+                ? new CdcSegmentReader(source, _policy.CdcParameters!.Value, carry)
+                : new FixedSegmentReader(source, _policy.SegmentSize);
 
         var logicalLength = 0L;
         var reuse = new ReuseContext(priorByContent, comparable && !usesCdc ? priorVersion : null);
@@ -343,10 +362,10 @@ public sealed class ArchiveSession : IAsyncDisposable
         (SegmentDescriptor Segment, byte[] Plaintext)? second = null;
         try
         {
-            first = await ReadSegmentAsync(segmentReader, cancellationToken).ConfigureAwait(false);
+            first = await ReadSegmentAsync(segmentReader, inFlight, cancellationToken).ConfigureAwait(false);
             if (first is not null)
             {
-                second = await ReadSegmentAsync(segmentReader, cancellationToken).ConfigureAwait(false);
+                second = await ReadSegmentAsync(segmentReader, inFlight, cancellationToken).ConfigureAwait(false);
             }
         }
         catch
@@ -432,7 +451,7 @@ public sealed class ArchiveSession : IAsyncDisposable
                 cancellationToken).ConfigureAwait(false);
             logicalLength = next.Segment.Offset + next.Segment.Length;
 
-            while (await ReadSegmentAsync(segmentReader, cancellationToken).ConfigureAwait(false) is { } read)
+            while (await ReadSegmentAsync(segmentReader, inFlight, cancellationToken).ConfigureAwait(false) is { } read)
             {
                 logicalLength = read.Segment.Offset + read.Segment.Length;
                 await prepared.Writer.WriteAsync(
@@ -493,9 +512,9 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// by the next read while a segment before it was still being prepared.
     /// </remarks>
     private async ValueTask<(SegmentDescriptor Segment, byte[] Plaintext)?> ReadSegmentAsync(
-        ISegmentReader reader, CancellationToken cancellationToken)
+        ISegmentReader reader, bool inFlight, CancellationToken cancellationToken)
     {
-        var plaintext = RentBuffer();
+        var plaintext = RentBuffer(inFlight);
         SegmentDescriptor? read;
         try
         {
@@ -554,9 +573,12 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// another file had not yet appended (§5).
     /// </summary>
     /// <remarks>Its list is added to by the file's own barrier alone, and read once that is done.</remarks>
-    private sealed class FileInFlight(FileTally? tally)
+    private sealed class FileInFlight(FileTally? tally, bool inFlight = false)
     {
         public FileTally? Tally { get; } = tally;
+
+        /// <summary>Whether it is one of the walk's files in flight, whose buffers are of the small-file bound.</summary>
+        public bool InFlight { get; } = inFlight;
 
         public List<ObjectId>? Awaited { get; private set; }
 
@@ -630,7 +652,7 @@ public sealed class ArchiveSession : IAsyncDisposable
             {
                 if (codec is not null)
                 {
-                    var destination = RentBuffer();
+                    var destination = RentBufferLike(plaintext);
                     if (codec.TryCompressForStorage(
                             plaintext.AsSpan(0, segment.Length),
                             _policy.Compression.ThresholdPermille,
@@ -931,9 +953,28 @@ public sealed class ArchiveSession : IAsyncDisposable
         }
     }
 
-    /// <summary>A buffer big enough for any segment this policy can produce.</summary>
-    private byte[] RentBuffer() =>
-        _buffers.TryTake(out var buffer) ? buffer : new byte[_policy.MaximumSegmentBytes];
+    /// <summary>The bytes of segment buffers this session has made, in both its pools.</summary>
+    internal long SegmentBufferBytes => Interlocked.Read(ref _segmentBufferBytes);
+
+    /// <summary>
+    /// A buffer big enough for any segment this policy can produce, or, for a
+    /// file in flight, for the one segment it can be (ADR-0229 §7).
+    /// </summary>
+    private byte[] RentBuffer(bool inFlight = false)
+    {
+        var small = inFlight && _policy.ShortestSegmentBytes < _policy.MaximumSegmentBytes;
+        if ((small ? _smallBuffers : _buffers).TryTake(out var buffer))
+        {
+            return buffer;
+        }
+
+        var bytes = small ? _policy.ShortestSegmentBytes : _policy.MaximumSegmentBytes;
+        Interlocked.Add(ref _segmentBufferBytes, bytes);
+        return new byte[bytes];
+    }
+
+    /// <summary>A buffer for a compressed form of the plaintext held in <paramref name="plaintext"/>: as large, no larger.</summary>
+    private byte[] RentBufferLike(byte[] plaintext) => RentBuffer(inFlight: plaintext.Length < _policy.MaximumSegmentBytes);
 
     /// <summary>
     /// Returns a segment buffer for reuse within this session.
@@ -946,7 +987,8 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// every return would be an 8 MiB memset per segment that protects nothing.
     /// They are zeroed once, at disposal, before they become garbage.
     /// </remarks>
-    private void ReturnBuffer(byte[] buffer) => _buffers.Add(buffer);
+    private void ReturnBuffer(byte[] buffer) =>
+        (buffer.Length == _policy.MaximumSegmentBytes ? _buffers : _smallBuffers).Add(buffer);
 
     private ZstdSegmentCodec? RentCodec() =>
         _policy.Compression.Profile != CompressionProfile.ZstdV1
@@ -983,15 +1025,39 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// <see cref="ArchiveSparseFileAsync(Stream, IEnumerable{SparseExtent}, long, CancellationToken)"/>
     /// does, its segments counting against <paramref name="tally"/> (ADR-0229 §6).
     /// </summary>
+    internal ValueTask<ArchiveResult> ArchiveSparseFileAsync(
+        Stream source,
+        IEnumerable<SparseExtent> holes,
+        long logicalLength,
+        FileTally? tally,
+        CancellationToken cancellationToken) =>
+        ArchiveSparseFileAsync(source, holes, logicalLength, tally, inFlight: false, cancellationToken);
+
+    /// <summary>
+    /// Archives a sparse file as
+    /// <see cref="ArchiveSparseFileAsync(Stream, IEnumerable{SparseExtent}, long, FileTally?, CancellationToken)"/>
+    /// does. One of the walk's files in flight (<paramref name="inFlight"/>)
+    /// reads each data run as the one segment it can be, into buffers of the
+    /// small-file bound, and is refused with
+    /// <see cref="SmallFileGrewException"/> if it is longer than the bound as
+    /// it opens or as it is read (ADR-0229 §7).
+    /// </summary>
     internal async ValueTask<ArchiveResult> ArchiveSparseFileAsync(
         Stream source,
         IEnumerable<SparseExtent> holes,
         long logicalLength,
         FileTally? tally,
+        bool inFlight,
         CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(source);
         ThrowHelper.ThrowIfNull(holes);
+
+        // Before the first hole is asked for or anything is claimed.
+        if (inFlight && logicalLength > _policy.ShortestSegmentBytes)
+        {
+            throw new SmallFileGrewException(_policy.ShortestSegmentBytes);
+        }
 
         // Taken one at a time as the file is read, and kept as its references
         // are, a chunk in memory and the rest in the spool (ADR-0201
@@ -1026,12 +1092,12 @@ public sealed class ArchiveSession : IAsyncDisposable
         if (!Advance() || next is null)
         {
             // None at all, or a first that breaks the contract.
-            return await ArchiveDenseFromStartAsync(source, tally, cancellationToken).ConfigureAwait(false);
+            return await ArchiveDenseFromStartAsync(source, tally, inFlight, cancellationToken).ConfigureAwait(false);
         }
 
         var references = NewReferences();
         var contentIds = NewContentIds();
-        var file = new FileInFlight(tally);
+        var file = new FileInFlight(tally, inFlight);
         var sealedBefore = SealedBlobCount();
         using var wholeFile = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
@@ -1042,8 +1108,8 @@ public sealed class ArchiveSession : IAsyncDisposable
         // segments are read and appended one at a time — so nothing else can be
         // holding a span into the buffer when the next read fills it. Each run's
         // reader carries in the same carry, the one before it being done.
-        var segmentBuffer = RentBuffer();
-        var carry = _policy.SegmentationProfile == SegmentationProfile.CdcV1 ? RentBuffer() : null;
+        var segmentBuffer = RentBuffer(inFlight);
+        var carry = _policy.SegmentationProfile == SegmentationProfile.CdcV1 && !inFlight ? RentBuffer() : null;
         try
         {
         while (position < logicalLength)
@@ -1074,9 +1140,11 @@ public sealed class ArchiveSession : IAsyncDisposable
             source.Seek(position, SeekOrigin.Begin);
             var run = new BoundedReadStream(source, runEnd - position);
 
-            ISegmentReader segmentReader = _policy.SegmentationProfile == SegmentationProfile.CdcV1
-                ? new CdcSegmentReader(run, _policy.CdcParameters!.Value, carry)
-                : new FixedSegmentReader(run, _policy.SegmentSize);
+            ISegmentReader segmentReader = inFlight
+                ? new InFlightSegmentReader(run, _policy.ShortestSegmentBytes)
+                : _policy.SegmentationProfile == SegmentationProfile.CdcV1
+                    ? new CdcSegmentReader(run, _policy.CdcParameters!.Value, carry)
+                    : new FixedSegmentReader(run, _policy.SegmentSize);
 
             while (await segmentReader.ReadNextAsync(segmentBuffer, cancellationToken).ConfigureAwait(false) is { } segment)
             {
@@ -1104,7 +1172,7 @@ public sealed class ArchiveSession : IAsyncDisposable
 
         if (malformed)
         {
-            return await ArchiveDenseFromStartAsync(source, tally, cancellationToken).ConfigureAwait(false);
+            return await ArchiveDenseFromStartAsync(source, tally, inFlight, cancellationToken).ConfigureAwait(false);
         }
 
         await AwaitClaimantsAsync(file, cancellationToken).ConfigureAwait(false);
@@ -1379,7 +1447,7 @@ public sealed class ArchiveSession : IAsyncDisposable
         {
             if (codec is not null)
             {
-                var destination = RentBuffer();
+                var destination = RentBuffer(file.InFlight);
                 if (codec.TryCompressForStorage(
                         plaintext.Span, _policy.Compression.ThresholdPermille, destination, out var written))
                 {
@@ -1698,10 +1766,10 @@ public sealed class ArchiveSession : IAsyncDisposable
 
     /// <summary>A sparse file archived dense after all, read again from its start.</summary>
     private ValueTask<ArchiveResult> ArchiveDenseFromStartAsync(
-        Stream source, FileTally? tally, CancellationToken cancellationToken)
+        Stream source, FileTally? tally, bool inFlight, CancellationToken cancellationToken)
     {
         source.Seek(0, SeekOrigin.Begin);
-        return ArchiveFileAsync(source, priorVersion: null, tally, cancellationToken);
+        return ArchiveFileAsync(source, priorVersion: null, tally, inFlight, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -1757,6 +1825,11 @@ public sealed class ArchiveSession : IAsyncDisposable
         // The segment buffers held file plaintext. They are zeroed here, once,
         // rather than on every return — see ReturnBuffer.
         while (_buffers.TryTake(out var buffer))
+        {
+            CryptographicOperations.ZeroMemory(buffer);
+        }
+
+        while (_smallBuffers.TryTake(out var buffer))
         {
             CryptographicOperations.ZeroMemory(buffer);
         }
