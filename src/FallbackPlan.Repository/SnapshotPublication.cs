@@ -916,6 +916,23 @@ public sealed partial class PublicationOrchestrator
 
         private sealed record Frame(ScanEntry Directory, List<TreeEntry> Entries);
 
+        /// <summary>
+        /// What capturing one leaf came to, which the walk records in walk
+        /// order (ADR-0229 §3).
+        /// </summary>
+        private abstract record LeafOutcome(ScanEntry Entry);
+
+        /// <summary>A version appended: the manifest with its parent, as written in runs, and the file's own archive.</summary>
+        private sealed record LeafCaptured(
+            ScanEntry Entry, ObjectId ObjectId, FileVersionManifest Manifest, FileVersionManifest Written, ArchiveResult? Archive)
+            : LeafOutcome(Entry);
+
+        /// <summary>A leaf that failed as its own, with what the error manifest says of it.</summary>
+        private sealed record LeafFailed(ScanEntry Entry, CaptureFailureReason Reason, string Detail) : LeafOutcome(Entry);
+
+        /// <summary>An online-only file its provider did not deliver (ADR-0185 Amendment 7).</summary>
+        private sealed record LeafNotDelivered(ScanEntry Entry, CatalogueTreeEntry? Prior, string Reason) : LeafOutcome(Entry);
+
         public ObjectId? RootTreeId { get; private set; }
 
         /// <summary>How many files this walk published a version of.</summary>
@@ -1389,19 +1406,46 @@ public sealed partial class PublicationOrchestrator
                 return;
             }
 
+            Record(await CaptureLeafAsync(entry, prior, _file, cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>
+        /// Captures one leaf the walk did not short-circuit: reads and archives
+        /// it, and appends its manifest. It changes nothing of the walk's; what
+        /// the walk records of it is the outcome, which <see cref="Record"/>
+        /// applies (ADR-0229 §3).
+        /// </summary>
+        private async ValueTask<LeafOutcome> CaptureLeafAsync(
+            ScanEntry entry, CatalogueTreeEntry? prior, FileTally? tally, CancellationToken cancellationToken)
+        {
+            // The file's own archive, kept for the outcome and for the
+            // failure a manifest too large to write gives.
+            ArchiveResult? archive = null;
             try
             {
-                var manifest = entry.Kind switch
+                FileVersionManifest manifest;
+                switch (entry.Kind)
                 {
-                    ScanEntryKind.File => await CaptureFileAsync(entry, cancellationToken).ConfigureAwait(false),
-                    ScanEntryKind.Symlink => ZeroContentVersion(entry, EntryKind.Symlink),
-                    ScanEntryKind.Special => ZeroContentVersion(entry, EntryKind.Special),
-                    _ => throw new InvalidOperationException(Strings.FormatFrame_EntryCannotLeaf(entry.Kind)),
-                };
+                    case ScanEntryKind.File:
+                        var content = await CaptureFileAsync(entry, tally, cancellationToken).ConfigureAwait(false);
+                        if (content.Failed is { } failed)
+                        {
+                            return failed;
+                        }
 
-                if (manifest is null)
-                {
-                    return; // the failure was already recorded
+                        (manifest, archive) = (content.Manifest!, content.Archive);
+                        break;
+
+                    case ScanEntryKind.Symlink:
+                        manifest = ZeroContentVersion(entry, EntryKind.Symlink);
+                        break;
+
+                    case ScanEntryKind.Special:
+                        manifest = ZeroContentVersion(entry, EntryKind.Special);
+                        break;
+
+                    default:
+                        throw new InvalidOperationException(Strings.FormatFrame_EntryCannotLeaf(entry.Kind));
                 }
 
                 // The ancestor, when there is one. A file version whose parent
@@ -1419,24 +1463,7 @@ public sealed partial class PublicationOrchestrator
                 var objectId = await builder.AppendManifestAsync(
                     ObjectType.FileVersionManifest, FileVersionManifestCodec.Encode(written), cancellationToken)
                     .ConfigureAwait(false);
-
-                EngineDiagnostics.ScanFiles.Add(1, new KeyValuePair<string, object?>("outcome", "captured"));
-                EngineDiagnostics.ScanBytes.Add(entry.Length);
-                Log.FileCaptured(
-                    logger, new LogPath(entry.RelativePath), entry.Length,
-                    LastArchive?.SegmentReferences.Count ?? 0, LastArchive?.RecordsWritten ?? 0);
-                _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, objectId, manifest.EntryKind));
-                Published(new PublishedFileVersion(
-                    entry.RelativePath, entry.NameBytes, objectId, manifest.EntryKind,
-                    LastArchive,
-                    entry.Metadata.ModifiedAt, entry.Identity?.Device, entry.Identity?.FileId,
-                    HasAlternateStreams: withParent.Metadata.AlternateStreams.Count > 0,
-                    MetadataDigest: FileVersionManifestCodec.MetadataDigest(withParent.Metadata, MetadataRules.FileFlagsOf(withParent.CaptureDiagnostics)),
-                    Streams: withParent.Metadata.AlternateStreams.Count > 0
-                        ? [.. withParent.Metadata.AlternateStreams.Select(stream => stream.ObjectId)]
-                        : null,
-                    Runs: written.ReferenceRuns.Count > 0 ? written.ReferenceRuns : null));
-                RecordSourceIdentity(entry, objectId);
+                return new LeafCaptured(entry, objectId, withParent, written, archive);
             }
             catch (ManifestTooLargeException tooLarge)
             {
@@ -1444,29 +1471,60 @@ public sealed partial class PublicationOrchestrator
                 // metadata object may be. That is the file's own state, as a
                 // refusal is, and the snapshot goes on without it; what it
                 // stored is referenced by nothing, so a collection takes it.
-                RecordFailure(entry, CaptureFailureReason.TooLarge, Strings.FormatTreeWalkPublisher_ManifestTooLarge(
-                    LastArchive?.SegmentReferences.Count ?? 0, LastArchive?.Holes.Count ?? 0, tooLarge.EncodedBytes));
+                return new LeafFailed(entry, CaptureFailureReason.TooLarge, Strings.FormatTreeWalkPublisher_ManifestTooLarge(
+                    archive?.SegmentReferences.Count ?? 0, archive?.Holes.Count ?? 0, tooLarge.EncodedBytes));
             }
             catch (Exception exception) when (IsTheFilesOwn(exception))
             {
                 // Gone or refused is the file's own state, not the provider
                 // failing to deliver it.
-                if (entry.OnlineOnly && ClassifyFailure(exception) == CaptureFailureReason.IoError)
-                {
-                    _providers.Record(entry.RelativePath, exception.Message, listing: false);
-                    Log.OnlineOnlyNotDelivered(logger, new LogPath(entry.RelativePath), exception.Message);
-                    RecordNotFetched(entry, prior, Strings.FormatTreeWalkPublisher_OnlineOnlyFetchFailed(exception.Message));
-                    return;
-                }
-
-                RecordFailure(entry, ClassifyFailure(exception), exception.Message);
+                return entry.OnlineOnly && ClassifyFailure(exception) == CaptureFailureReason.IoError
+                    ? new LeafNotDelivered(entry, prior, exception.Message)
+                    : new LeafFailed(entry, ClassifyFailure(exception), exception.Message);
             }
-            finally
+        }
+
+        /// <summary>
+        /// Records one leaf's outcome on the walk: its tree entry and facts,
+        /// or its failure, in the order the scanner gave the leaves
+        /// (ADR-0229 §3).
+        /// </summary>
+        private void Record(LeafOutcome outcome)
+        {
+            var entry = outcome.Entry;
+            switch (outcome)
             {
-                // A file's archive belongs to its own entry, whether or not the
-                // entry was published: an entry after it with no content of
-                // its own must not be given it.
-                LastArchive = null;
+                case LeafCaptured captured:
+                    EngineDiagnostics.ScanFiles.Add(1, new KeyValuePair<string, object?>("outcome", "captured"));
+                    EngineDiagnostics.ScanBytes.Add(entry.Length);
+                    Log.FileCaptured(
+                        logger, new LogPath(entry.RelativePath), entry.Length,
+                        captured.Archive?.SegmentReferences.Count ?? 0, captured.Archive?.RecordsWritten ?? 0);
+                    _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, captured.ObjectId, captured.Manifest.EntryKind));
+                    Published(new PublishedFileVersion(
+                        entry.RelativePath, entry.NameBytes, captured.ObjectId, captured.Manifest.EntryKind,
+                        captured.Archive,
+                        entry.Metadata.ModifiedAt, entry.Identity?.Device, entry.Identity?.FileId,
+                        HasAlternateStreams: captured.Manifest.Metadata.AlternateStreams.Count > 0,
+                        MetadataDigest: FileVersionManifestCodec.MetadataDigest(
+                            captured.Manifest.Metadata, MetadataRules.FileFlagsOf(captured.Manifest.CaptureDiagnostics)),
+                        Streams: captured.Manifest.Metadata.AlternateStreams.Count > 0
+                            ? [.. captured.Manifest.Metadata.AlternateStreams.Select(stream => stream.ObjectId)]
+                            : null,
+                        Runs: captured.Written.ReferenceRuns.Count > 0 ? captured.Written.ReferenceRuns : null));
+                    RecordSourceIdentity(entry, captured.ObjectId);
+                    break;
+
+                case LeafFailed failed:
+                    RecordFailure(entry, failed.Reason, failed.Detail);
+                    break;
+
+                case LeafNotDelivered notDelivered:
+                    _providers.Record(entry.RelativePath, notDelivered.Reason, listing: false);
+                    Log.OnlineOnlyNotDelivered(logger, new LogPath(entry.RelativePath), notDelivered.Reason);
+                    RecordNotFetched(
+                        entry, notDelivered.Prior, Strings.FormatTreeWalkPublisher_OnlineOnlyFetchFailed(notDelivered.Reason));
+                    break;
             }
         }
 
@@ -1689,9 +1747,13 @@ public sealed partial class PublicationOrchestrator
             _hinted = true;
         }
 
-        private ArchiveResult? LastArchive { get; set; }
-
-        private async ValueTask<FileVersionManifest?> CaptureFileAsync(ScanEntry entry, CancellationToken cancellationToken)
+        /// <summary>
+        /// Reads and archives a file's content, revalidating it after each
+        /// read: its manifest and the archive behind it, or, when no read
+        /// completed of a file that kept changing, the failure that says so.
+        /// </summary>
+        private async ValueTask<(FileVersionManifest? Manifest, ArchiveResult? Archive, LeafFailed? Failed)> CaptureFileAsync(
+            ScanEntry entry, FileTally? tally, CancellationToken cancellationToken)
         {
             var diagnostics = new List<string>(entry.Diagnostics);
 
@@ -1717,8 +1779,8 @@ public sealed partial class PublicationOrchestrator
                         // each, and archives a file with none dense.
                         archive = stream.CanSeek
                             ? await session.ArchiveSparseFileAsync(
-                                stream, entry.SparseExtents, stream.Length, _file, cancellationToken).ConfigureAwait(false)
-                            : await session.ArchiveFileAsync(stream, priorVersion: null, _file, cancellationToken).ConfigureAwait(false);
+                                stream, entry.SparseExtents, stream.Length, tally, cancellationToken).ConfigureAwait(false)
+                            : await session.ArchiveFileAsync(stream, priorVersion: null, tally, cancellationToken).ConfigureAwait(false);
                     }
                 }
                 catch (IOException exception)
@@ -1796,11 +1858,10 @@ public sealed partial class PublicationOrchestrator
                 // read falls through instead and keeps it — the ADR's "content
                 // is the last complete read" clause — because a log being
                 // appended to must not report a backup as partial.
-                RecordFailure(
+                return (null, null, new LeafFailed(
                     entry,
                     CaptureFailureReason.ChangedDuringRead,
-                    $"The file changed while it was being read and no read completed: {readFault.Message}");
-                return null;
+                    $"The file changed while it was being read and no read completed: {readFault.Message}"));
             }
 
             if (substituted)
@@ -1818,9 +1879,7 @@ public sealed partial class PublicationOrchestrator
                 Log.OnlineOnlyNotFreed(logger, new LogPath(entry.RelativePath), notFreed);
             }
 
-            LastArchive = archive;
-
-            return new FileVersionManifest
+            var captured = new FileVersionManifest
             {
                 EntryKind = EntryKind.File,
                 Name = entry.NameBytes,
@@ -1840,6 +1899,7 @@ public sealed partial class PublicationOrchestrator
                     : null,
                 CaptureDiagnostics = diagnostics,
             };
+            return (captured, archive, null);
         }
 
         /// <summary>
