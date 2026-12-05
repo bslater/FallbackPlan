@@ -82,6 +82,8 @@ The count a run takes before capture, for progress, walks the same folders. It c
   > **2026-11: done on Windows ([ADR-0187](0187-a-volumes-change-journal-names-the-folders-that-changed.md), [ADR-0188](0188-the-service-tells-a-backup-what-changed-since-the-sets-last.md)).** The volume's change journal names what changed, and the service tells each backup what it names since the set's last, walking in full at least once a day and on any doubt.
 - **Say in the snapshot whether it was walked in full.** The change source owns its schedule, so it keeps when it last walked in full.
 - **Reuse a folder whose tree was written as a chain.** Such a folder, and every folder above it, is walked.
+
+  > **Built 2026-12 ([Amendment 1](#amendment-1-2026-12--a-folder-written-as-a-chain-is-reused)).** Since [ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md) the catalogue keeps a chain's continuations under its head, so such a folder is reused as any other, and its continuations are recorded again with the run.
 - **Reuse a folder under other rules or other folders.** The first run after a change to either walks in full.
 
 ## Alternatives considered
@@ -90,3 +92,40 @@ The count a run takes before capture, for progress, walks the same folders. It c
 - **Let a named folder stand for everything below it.** A change source names the folder that changed, not its parents or children. Walking everything below each named folder would walk most of a set for a change near its root.
 - **Read the prior trees back from the store.** The catalogue already holds what each folder's tree holds, by tree (ADR-0151). Reading the trees would cost a fetch for each, for what the catalogue answers locally.
 - **Compare configuration by a digest the change source keeps.** The prior snapshot already records what it was captured under, and the engine reads it. A change source cannot then forget to.
+
+## Amendment 1 (2026-12) — a folder written as a chain is reused
+
+**Requirements:** FR-SNP-010 (amended: a folder whose tree was written as a chain is reused as any other, and its continuations stay in the catalogue under its head)
+
+### Context
+
+The decision above walked a folder whose tree was written as a chain, and every folder above it. No catalogue row named a chain's continuations, so a snapshot that reused the folder could not say it was made of them. The catalogue's read of a reused folder gave up on any folder whose entries passed the shard budget.
+
+[ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md) since keeps each chained folder's continuations under its head tree, reaches them through it, and lets go of those no kept folder reaches. It recorded reusing a chained folder as not done. A folder past the shard budget, some hundreds of thousands of entries, was therefore listed whole by every run, however little in it changed.
+
+### Decision
+
+- **A folder written as a chain is reused as any other.** The catalogue reads it whole, and takes no shard budget. A chain is no longer a reason to refuse a folder.
+- **Its continuations come with it.** The same read gives the continuations of every chained folder at or below the one reused, under each one's head. It is one read, so a forget on another connection takes the continuations with the folders, or leaves both (ADR-0151 §4).
+- **The run records them again.** The continuations wait beside the reused folder's spool, in memory. There is one for each shard budget's worth of a folder's entries, so they are few. The run records them with the chains it wrote itself, after its own row. A forget of the prior snapshot between the run's decision and that row cannot then leave a reused chain unreached.
+
+### What this does not do
+
+- **Change the format or the wire.** A reused chain's trees are the prior snapshot's, already in the store, and the catalogue was local.
+- **Reuse under other rules or other folders.** That still walks in full, as above.
+
+**Built:** `Repository.Catalogue/Catalogue` (`ReadSubtreeInto`), `Repository/FolderReuse` and `Repository/SnapshotPublication`:
+- `Repository.Tests/FolderReuseTests`: the catalogue reads a folder written as a chain whole, with the continuations of each chained folder at and below it. A run reuses such a folder without listing it. Its continuations, and those of a chained folder below it, stay under their heads though the prior snapshot is forgotten during the run.
+
+Four mutants were killed:
+- the run not recording the continuations;
+- the read not giving them;
+- the read giving only the reused folder's own;
+- the reuse dropping them.
+
+## Status history
+
+| Date | Status | Note |
+|------|--------|------|
+| 2026-11 | Accepted | Built in one slice, tests first: the engine half of architecture 06 §4. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-folder-written-as-a-chain-is-reused): a folder written as a chain is reused, its continuations recorded again with the run. `Repository/FolderReuse`, `Repository/SnapshotPublication`; `Repository.Tests/FolderReuseTests` |

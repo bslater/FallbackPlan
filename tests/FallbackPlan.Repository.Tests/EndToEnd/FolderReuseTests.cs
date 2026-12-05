@@ -330,9 +330,10 @@ public sealed class FolderReuseTests : ArchiveTestHarness
     public async Task ReadSubtree_ReadsAFolderWrittenAsAChainWhole_WithItsContinuations()
     {
         // Every folder of more than one entry is written as a chain of one
-        // entry a shard (ADR-0204): docs, and the root, but not docs/sub.
+        // entry a shard (ADR-0204): docs, docs/sub below it, and the root.
         PublicationOrchestrator.TreeShardBudget = 100;
         var source = Tree();
+        source.AddFile("docs/sub/other.txt", Deterministic(600, 4));
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
@@ -340,8 +341,9 @@ public sealed class FolderReuseTests : ArchiveTestHarness
         await CreateOrchestrator(store, keys, credential, catalogue).PublishAsync(Job(source, First), CancellationToken.None);
 
         var docs = catalogue.LookupDirectory(First, "docs")!.TreeId;
-        var recorded = Continuations(docs);
-        Assert.IsNotEmpty(recorded, "docs was written as a chain");
+        var sub = catalogue.LookupDirectory(First, "docs/sub")!.TreeId;
+        Assert.IsNotEmpty(Continuations(docs), "docs was written as a chain");
+        Assert.IsNotEmpty(Continuations(sub), "and so was docs/sub below it");
 
         var subtree = catalogue.ReadSubtree(First, "docs");
         Assert.IsNotNull(subtree, "a folder written as a chain is read whole, as any other");
@@ -349,8 +351,13 @@ public sealed class FolderReuseTests : ArchiveTestHarness
             new[] { "a.txt", "sub" },
             subtree.Folders.Single(folder => folder.TreeId == docs).Entries.Select(entry => entry.Name).ToArray());
         CollectionAssert.AreEquivalent(
-            recorded.Select(continuation => (docs, continuation)).ToArray(),
-            subtree.Continuations.ToArray());
+            new[] { "deep.txt", "other.txt" },
+            subtree.Folders.Single(folder => folder.TreeId == sub).Entries.Select(entry => entry.Name).ToArray());
+        CollectionAssert.AreEquivalent(
+            Continuations(docs).Select(continuation => (docs, continuation))
+                .Concat(Continuations(sub).Select(continuation => (sub, continuation))).ToArray(),
+            subtree.Continuations.ToArray(),
+            "each chained folder's, at and below");
     }
 
     [TestMethod]
@@ -358,6 +365,7 @@ public sealed class FolderReuseTests : ArchiveTestHarness
     {
         PublicationOrchestrator.TreeShardBudget = 100;
         var source = Tree();
+        source.AddFile("docs/sub/other.txt", Deterministic(600, 4));
         var store = CreateStore();
         using var keys = CreateKeys();
         using var credential = CreateCredential();
@@ -365,8 +373,11 @@ public sealed class FolderReuseTests : ArchiveTestHarness
 
         await CreateOrchestrator(store, keys, credential, catalogue).PublishAsync(Job(source, First), CancellationToken.None);
         var docs = catalogue.LookupDirectory(First, "docs")!.TreeId;
+        var sub = catalogue.LookupDirectory(First, "docs/sub")!.TreeId;
         var recorded = Continuations(docs);
+        var recordedBelow = Continuations(sub);
         Assert.IsNotEmpty(recorded, "docs was written as a chain");
+        Assert.IsNotEmpty(recordedBelow, "and so was docs/sub below it");
         source.ListedFolders.Clear();
 
         // Forgotten once the run has decided what to reuse and before its own
@@ -387,6 +398,8 @@ public sealed class FolderReuseTests : ArchiveTestHarness
         Assert.IsNotNull(catalogue.LookupPath(Second, "docs/a.txt"));
         Assert.IsNotNull(catalogue.LookupPath(Second, "docs/sub/deep.txt"));
         CollectionAssert.AreEquivalent(recorded, Continuations(docs), "its continuations are recorded again, under its head");
+        CollectionAssert.AreEquivalent(recordedBelow, Continuations(sub), "and those of a chained folder below it");
+        Assert.IsNotNull(catalogue.LookupPath(Second, "docs/sub/other.txt"));
     }
 
     private async Task<ObjectId> TwoRunsAsync(string name, IReadOnlyCollection<string>? changed)

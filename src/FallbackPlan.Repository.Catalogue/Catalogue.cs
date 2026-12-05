@@ -59,13 +59,15 @@ public sealed record CatalogueDirectoryVersion(ObjectId TreeId, ulong? AccessedA
 
 /// <summary>
 /// A folder a snapshot holds, read whole (ADR-0186): its head tree, what
-/// every folder at and below it holds, and the access times those trees
-/// state.
+/// every folder at and below it holds, the access times those trees state,
+/// and the continuations of each of those folders written as a chain, under
+/// its head (ADR-0186 Amendment 1).
 /// </summary>
 public sealed record CatalogueSubtree(
     ObjectId TreeId,
     IReadOnlyList<(ObjectId TreeId, IReadOnlyList<CatalogueFolderEntry> Entries)> Folders,
-    IReadOnlyList<(ObjectId TreeId, ulong AccessedAt)> AccessTimes);
+    IReadOnlyList<(ObjectId TreeId, ulong AccessedAt)> AccessTimes,
+    IReadOnlyList<(ObjectId Head, ObjectId Continuation)> Continuations);
 
 /// <summary>
 /// Where <see cref="Catalogue.ReadSubtreeInto"/> puts a folder a snapshot
@@ -79,6 +81,13 @@ public interface ICatalogueSubtreeSink
 
     /// <summary>The next entry of the folder last given.</summary>
     void Entry(CatalogueFolderEntry entry);
+
+    /// <summary>
+    /// A continuation of a folder at or below whose tree was written as a
+    /// chain, under its head tree; given once every folder has been
+    /// (ADR-0186 Amendment 1).
+    /// </summary>
+    void Continuation(ObjectId head, ObjectId continuation);
 }
 
 /// <summary>
@@ -1975,10 +1984,11 @@ public sealed class Catalogue : IDisposable
 
     /// <summary>
     /// The folder a snapshot holds at <paramref name="path"/>, read whole, or
-    /// <see langword="null"/> where the snapshot holds none there, or where
-    /// any tree at or below it would have been written as a chain: its
-    /// continuations no row names, so a snapshot that reused it could not say
-    /// it is made of them (ADR-0186). The root is the empty string.
+    /// <see langword="null"/> where the snapshot holds none there. The root is
+    /// the empty string. A folder written as a chain is read as any other,
+    /// with its continuations, which the catalogue keeps under its head
+    /// (ADR-0204), so a snapshot that reuses it can record them again
+    /// (ADR-0186 Amendment 1).
     /// </summary>
     /// <remarks>
     /// One read, so a snapshot forgotten on another connection is forgotten
@@ -1987,15 +1997,11 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     /// <param name="snapshotId">The snapshot's 16-byte id.</param>
     /// <param name="path">The folder's path in the snapshot.</param>
-    /// <param name="shardBudget">
-    /// The budget a tree's entries were sharded by: a folder whose entries'
-    /// estimate, a name's bytes and 48 each, passes it was split.
-    /// </param>
-    public CatalogueSubtree? ReadSubtree(ReadOnlySpan<byte> snapshotId, string path, int shardBudget)
+    public CatalogueSubtree? ReadSubtree(ReadOnlySpan<byte> snapshotId, string path)
     {
         var whole = new WholeSubtree();
-        return ReadSubtreeInto(snapshotId, path, shardBudget, whole) is { } head
-            ? new CatalogueSubtree(head, whole.Folders, whole.AccessTimes)
+        return ReadSubtreeInto(snapshotId, path, whole) is { } head
+            ? new CatalogueSubtree(head, whole.Folders, whole.AccessTimes, whole.Continuations)
             : null;
     }
 
@@ -2004,8 +2010,8 @@ public sealed class Catalogue : IDisposable
     /// <paramref name="sink"/>, a folder at a time and each folder's entries
     /// together, as <see cref="ReadSubtree"/> reads it whole, and returns its
     /// head tree, or <see langword="null"/> where <see cref="ReadSubtree"/>
-    /// finds none. What the sink was given before a folder turned out to have
-    /// been written as a chain is not the folder's, and the caller lets it go.
+    /// finds none. The continuations of the folders written as chains come
+    /// after every folder.
     /// </summary>
     /// <remarks>
     /// One read, as <see cref="ReadSubtree"/> is. The rows come ordered by
@@ -2015,9 +2021,8 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     /// <param name="snapshotId">The snapshot's 16-byte id.</param>
     /// <param name="path">The folder's path in the snapshot.</param>
-    /// <param name="shardBudget">As <see cref="ReadSubtree"/> takes it.</param>
-    /// <param name="sink">Where each folder and its entries go.</param>
-    public ObjectId? ReadSubtreeInto(ReadOnlySpan<byte> snapshotId, string path, int shardBudget, ICatalogueSubtreeSink sink)
+    /// <param name="sink">Where each folder and its entries go, and each chained folder's continuations.</param>
+    public ObjectId? ReadSubtreeInto(ReadOnlySpan<byte> snapshotId, string path, ICatalogueSubtreeSink sink)
     {
         ThrowHelper.ThrowIfNull(path);
         ThrowHelper.ThrowIfNull(sink);
@@ -2060,29 +2065,42 @@ public sealed class Catalogue : IDisposable
             read.Parameters.AddWithValue("$head", head.ToArray());
             using var reader = read.ExecuteReader();
             ObjectId? current = null;
-            long estimate = 0;
             while (reader.Read())
             {
                 var tree = ObjectId.FromBytes((byte[])reader.GetValue(0));
                 if (current != tree)
                 {
                     current = tree;
-                    estimate = 0;
                     sink.Folder(tree, reader.IsDBNull(1) ? null : unchecked((ulong)reader.GetInt64(1)));
                 }
 
                 if (!reader.IsDBNull(2))
                 {
-                    var name = reader.GetString(2);
-                    estimate += Encoding.UTF8.GetByteCount(name) + ObjectId.Size + 16;
-                    if (estimate > shardBudget)
-                    {
-                        return null;
-                    }
-
                     sink.Entry(new CatalogueFolderEntry(
-                        name, (EntryKind)reader.GetInt32(3), ObjectId.FromBytes((byte[])reader.GetValue(4))));
+                        reader.GetString(2), (EntryKind)reader.GetInt32(3), ObjectId.FromBytes((byte[])reader.GetValue(4))));
                 }
+            }
+        }
+
+        // In the same read, so a forget on another connection takes the
+        // continuations with the folders or leaves both (ADR-0151 §4).
+        using (var chains = CreateCommand())
+        {
+            chains.Transaction = transaction;
+            chains.CommandText = $"""
+                WITH RECURSIVE below(tree_id) AS (
+                    SELECT $head
+                    UNION
+                    SELECT e.object_id FROM below b CROSS JOIN folder_entries e ON e.tree_id = b.tree_id
+                    WHERE e.entry_kind = {(int)EntryKind.DirectoryPlaceholder}
+                )
+                SELECT c.head_id, c.continuation_id FROM below b CROSS JOIN tree_continuations c ON c.head_id = b.tree_id;
+                """;
+            chains.Parameters.AddWithValue("$head", head.ToArray());
+            using var reader = chains.ExecuteReader();
+            while (reader.Read())
+            {
+                sink.Continuation(ObjectId.FromBytes((byte[])reader.GetValue(0)), ObjectId.FromBytes((byte[])reader.GetValue(1)));
             }
         }
 
@@ -2098,6 +2116,10 @@ public sealed class Catalogue : IDisposable
         public List<(ObjectId TreeId, IReadOnlyList<CatalogueFolderEntry> Entries)> Folders { get; } = [];
 
         public List<(ObjectId TreeId, ulong AccessedAt)> AccessTimes { get; } = [];
+
+        public List<(ObjectId Head, ObjectId Continuation)> Continuations { get; } = [];
+
+        public void Continuation(ObjectId head, ObjectId continuation) => Continuations.Add((head, continuation));
 
         public void Folder(ObjectId treeId, ulong? accessedAt)
         {

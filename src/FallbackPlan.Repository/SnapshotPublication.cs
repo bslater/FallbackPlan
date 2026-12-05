@@ -1339,8 +1339,12 @@ public sealed partial class PublicationOrchestrator
         {
             // Read back from the spool, where the run wrote it as it decided,
             // a folder at a time (ADR-0201 Amendment 8).
-            var (headId, below) = from.Take(entry.RelativePath);
+            var (headId, continuations, below) = from.Take(entry.RelativePath);
             _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, headId, EntryKind.DirectoryPlaceholder));
+
+            // Recorded after the run's row with the chains it wrote, so a
+            // forget in between cannot leave a reused chain unreached.
+            _continuations.AddRange(continuations);
             foreach (var (treeId, accessedAt, entries) in below)
             {
                 folders?.Append(treeId, entries);

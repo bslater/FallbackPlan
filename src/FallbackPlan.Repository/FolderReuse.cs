@@ -12,10 +12,10 @@ namespace FallbackPlan.Repository;
 /// <para>
 /// A folder is walked where it, or a folder below it, is named changed;
 /// where the prior snapshot names a failure at or below it, so the file is
-/// tried again; where the prior snapshot holds no folder there; and where a
-/// tree in it was written as a chain, whose continuations no catalogue row
-/// names. Every other folder is reused, and it stands for everything below
-/// it. Nothing is reused where the prior snapshot was captured under other
+/// tried again; and where the prior snapshot holds no folder there. Every
+/// other folder is reused, and it stands for everything below it, a folder
+/// written as a chain too: the catalogue keeps its continuations under its
+/// head (ADR-0204), and the run records them again (ADR-0186 Amendment 1). Nothing is reused where the prior snapshot was captured under other
 /// rules or other folders, which no change source sees.
 /// </para>
 /// <para>
@@ -31,9 +31,12 @@ internal sealed class FolderReuse : IDisposable
     private readonly ReadOnlyMemory<byte> _prior;
     private readonly string _spoolDirectory;
 
-    // Each reused folder's head tree, and where in the spool what is below
-    // it waits for the walk (ADR-0201 Amendment 8).
-    private readonly Dictionary<string, (ObjectId TreeId, long Offset)> _reused = new(StringComparer.Ordinal);
+    // Each reused folder's head tree, where in the spool what is below it
+    // waits for the walk (ADR-0201 Amendment 8), and the continuations of
+    // the folders below it written as chains: one for each shard budget's
+    // worth of a folder's entries, so few enough to hold.
+    private readonly Dictionary<string, (ObjectId TreeId, long Offset, IReadOnlyList<(ObjectId Head, ObjectId Continuation)> Continuations)> _reused =
+        new(StringComparer.Ordinal);
     private ReusedFolderSpool? _spool;
 
     private FolderReuse(HashSet<string>? walked, CatalogueGate catalogue, ReadOnlyMemory<byte> prior, string spoolDirectory)
@@ -160,14 +163,16 @@ internal sealed class FolderReuse : IDisposable
         return Keep(path);
     }
 
-    /// <summary>The folder a walk did not enter, as the prior snapshot held it.</summary>
-    public (ObjectId TreeId, IEnumerable<(ObjectId TreeId, ulong? AccessedAt, IReadOnlyList<CatalogueFolderEntry> Entries)> Folders) Take(string path)
+    /// <summary>The folder a walk did not enter, as the prior snapshot held it, with its chains' continuations.</summary>
+    public (ObjectId TreeId,
+        IReadOnlyList<(ObjectId Head, ObjectId Continuation)> Continuations,
+        IEnumerable<(ObjectId TreeId, ulong? AccessedAt, IReadOnlyList<CatalogueFolderEntry> Entries)> Folders) Take(string path)
     {
-        var (treeId, offset) = _reused.TryGetValue(path, out var found)
+        var (treeId, offset, continuations) = _reused.TryGetValue(path, out var found)
             ? found
             : throw new InvalidOperationException($"The walk passed over '{path}', which this run did not reuse.");
         Reused++;
-        return (treeId, _spool!.Read(offset));
+        return (treeId, continuations, _spool!.Read(offset));
     }
 
     /// <inheritdoc />
@@ -183,10 +188,11 @@ internal sealed class FolderReuse : IDisposable
     {
         var spool = _spool ??= ReusedFolderSpool.Create(_spoolDirectory);
         var offset = spool.Begin();
+        var reading = new Reading(spool);
         ObjectId? head;
         try
         {
-            head = _catalogue.Read(c => c.ReadSubtreeInto(_prior.Span, path, TreeChainWriter.DefaultShardBudget, spool));
+            head = _catalogue.Read(c => c.ReadSubtreeInto(_prior.Span, path, reading));
         }
         catch
         {
@@ -201,8 +207,20 @@ internal sealed class FolderReuse : IDisposable
         }
 
         spool.End();
-        _reused[path] = (treeId, offset);
+        _reused[path] = (treeId, offset, reading.Continuations);
         return true;
+    }
+
+    /// <summary>A folder's trees and entries, to the spool; its chains' continuations, kept beside it.</summary>
+    private sealed class Reading(ReusedFolderSpool spool) : ICatalogueSubtreeSink
+    {
+        public List<(ObjectId Head, ObjectId Continuation)> Continuations { get; } = [];
+
+        public void Folder(ObjectId treeId, ulong? accessedAt) => spool.Folder(treeId, accessedAt);
+
+        public void Entry(CatalogueFolderEntry entry) => spool.Entry(entry);
+
+        public void Continuation(ObjectId head, ObjectId continuation) => Continuations.Add((head, continuation));
     }
 
     /// <summary>
