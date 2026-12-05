@@ -468,6 +468,44 @@ Both (b) and (c) are format changes, cheaper before the freeze than after it. Wi
 
 ---
 
+## Q30 — May one key agreement seal more than one record?
+
+**Owner:** maintainer, with security review · **Blocks:** nothing; the cost stands until it is answered · **Related:** [ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md), [ADR-0229 Amendment 2](adr/0229-small-files-are-archived-several-at-a-time.md#amendment-2-2026-12--what-holds-the-small-file-publish), [T-11](threat-model.md#t-11-metadata-side-channels)
+
+A data record in the sealed data plane carries its key sealed to the repository's sealing key. The seal is:
+
+- X25519 with a fresh ephemeral keypair;
+- HKDF-SHA256 over the shared secret, with both public shares as salt and a fixed info string;
+- AES-256-GCM with a zero nonce, under the single-use key that gives ([05 §2.2](../specifications/repository-format/05-blob.md#22-format-v3-data-blobs-the-sealed-record-key)).
+
+*Fresh* is normative: one ephemeral keypair to one sealed key, never two. The zero nonce depends on it. Two keys sealed under one keypair would be sealed under one AES key and one nonce.
+
+So every record costs one key generation and one agreement: about 78 µs of processor on this machine, 21 µs to make the key and 52 µs to agree. [ADR-0226](adr/0226-a-record-key-is-sealed-with-a-share-prepared-ahead.md) moved that work off the ordered stage, but it is still paid once a record. For small files it is now the largest cost left. Archiving 80 000 files of 8 000 bytes four at a time at format 10, it is about 30 % of the walk's processor ([ADR-0229 Amendment 2](adr/0229-small-files-are-archived-several-at-a-time.md#amendment-2-2026-12--what-holds-the-small-file-publish)).
+
+A scratch build measured what the share costs by making it free. It sealed every record with one agreement made once, which is unsafe for anything but measuring:
+
+| | Today | Share made free |
+|---|---:|---:|
+| The walk | 8.5–8.7 s | 6.2–6.6 s |
+| Its processor | 25.3–26.4 s | 17.1–18.7 s |
+| The publish | 11.9–12.2 s | 9.2–9.4 s |
+
+Format 2, which seals one key a blob, publishes the same files in 9.1 s.
+
+**(a) Keep a fresh keypair for every record.** Nothing changes, and the share stays about a third of what a small file costs the writer.
+
+**(b) One keypair for many records, with the object in the derivation,** from a new format version. A writer makes one ephemeral keypair for a blob. It derives each record's wrapping key from that agreement with the record's object identifier in the HKDF info, so no two records share a key and the zero nonce stays sound. An object appears in a blob at most once. The share stays 80 bytes and still carries the ephemeral public key, and a reader holding the sealing key opens a record as now, with the object in the derivation. It buys about what the scratch build measured. What it costs:
+
+- **A store sees which records share an ephemeral public key.** The records a writer sealed together stay grouped after a compactor moves them into other blobs. Within a blob they are grouped already, as a blob's records were before format 3.
+- **The agreement's secret lives as long as the blob it seals.** The writer already holds the blob's record-key seed that long ([03 §5.4](../specifications/repository-format/03-keys.md#54-format-v3-the-key-is-the-records)), and every record key in the blob derives from it, so a writer's memory exposes no more than it does now.
+- **It is a format change**, with its fixture repository, conformance vectors and an upgrade, as formats 9 and 10 were.
+
+**(c) Keep the format, and make the agreement cheaper.** The key agreement comes from the library [ADR-0021](adr/0021-consume-bodu-via-committed-package-feed.md) admits. A faster X25519 there would shrink every share without a format change. How much it would buy is not measured.
+
+Without an answer, the cost stays as (a) describes it.
+
+---
+
 ## Closed
 
 | Question | Resolution |
