@@ -68,12 +68,13 @@ public enum CopyScope
 /// <param name="Refused">
 /// Objects the policy dropped whose delete the destination did not carry out,
 /// and so still holds (ADR-0171). The objects they may reach were left with
-/// them, uncounted.
+/// them, and are among <paramref name="HeldBack"/>.
 /// </param>
 /// <param name="RefusedBytes">
 /// How many bytes the refused objects hold, as the destination sized them
 /// once it had refused (ADR-0171 Amendment 1): the space its policy released
-/// that is not reclaimed. What they reach is held too and is not in it.
+/// that is not reclaimed. What they may reach is held too, and is counted in
+/// <paramref name="HeldBackBytes"/> instead.
 /// </param>
 /// <param name="Retained">
 /// How many of <paramref name="Deleted"/> the destination answered and kept
@@ -92,6 +93,13 @@ public enum CopyScope
 /// How many bytes <paramref name="SoftDeleted"/> hold: what the destination
 /// said, or else what its listing gave before the delete.
 /// </param>
+/// <param name="HeldBack">
+/// Objects the policy dropped in the phases beneath a refusal, which the pass
+/// left in place because what was refused may reach them (ADR-0171
+/// Amendment 5). Only what the pass would otherwise have deleted: not what a
+/// sibling is still owed, which is <paramref name="Spared"/>.
+/// </param>
+/// <param name="HeldBackBytes">How many bytes <paramref name="HeldBack"/> hold, by the destination's own listing.</param>
 public sealed record ConvergeOutcome(
     long Copied,
     long AlreadyHeld,
@@ -102,7 +110,9 @@ public sealed record ConvergeOutcome(
     long Retained = 0,
     long RetainedBytes = 0,
     long SoftDeleted = 0,
-    long SoftDeletedBytes = 0);
+    long SoftDeletedBytes = 0,
+    long HeldBack = 0,
+    long HeldBackBytes = 0);
 
 /// <summary>
 /// Copies one repository archive's missing objects from any object store to
@@ -458,6 +468,9 @@ public static class StoreToStoreCopier
         var retainedBytes = 0L;
         var softDeleted = 0L;
         var softDeletedBytes = 0L;
+        string? heldBackFrom = null;
+        var heldBack = 0L;
+        var heldBackBytes = 0L;
         foreach (var phase in PhasePrefixes.Reverse())
         {
             if (Skip(phase, scope))
@@ -468,11 +481,12 @@ public static class StoreToStoreCopier
             // What a refused delete left in place may reach what lies in the
             // phases beneath it, so none of them is dropped this pass: the
             // replica keeps restoring every snapshot it still lists, at the
-            // cost of space a later pass reclaims (ADR-0171, FR-GC-006).
+            // cost of space a later pass reclaims (ADR-0171, FR-GC-006). What
+            // the pass would have dropped there is sized all the same, from
+            // the listings a pass that refused nothing reads anyway.
             if (refused > 0)
             {
-                Log.ConvergeStoppedShort(log, new LogLabel(name), new LogLabel(phase), refused);
-                break;
+                heldBackFrom ??= phase;
             }
 
             // With lengths: a store that soft-deletes says nothing of how
@@ -499,6 +513,13 @@ public static class StoreToStoreCopier
                 if (spares?.Invoke(key) ?? false)
                 {
                     spared++;
+                    continue;
+                }
+
+                if (heldBackFrom is not null)
+                {
+                    heldBack++;
+                    heldBackBytes += listedLength;
                     continue;
                 }
 
@@ -542,6 +563,11 @@ public static class StoreToStoreCopier
             }
         }
 
+        if (heldBackFrom is not null)
+        {
+            Log.ConvergeStoppedShort(log, new LogLabel(name), new LogLabel(heldBackFrom), refused, heldBack, heldBackBytes);
+        }
+
         if (spared > 0)
         {
             Log.ConvergeSpared(log, new LogLabel(name), spared);
@@ -556,7 +582,7 @@ public static class StoreToStoreCopier
 
         return new ConvergeOutcome(
             copied, alreadyHeld, deleted, spared, refused, refusedBytes, retained, retainedBytes,
-            softDeleted, softDeletedBytes);
+            softDeleted, softDeletedBytes, heldBack, heldBackBytes);
     }
 
     /// <summary>

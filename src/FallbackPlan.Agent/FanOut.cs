@@ -1665,7 +1665,7 @@ public static class FanOut
                         count is null ? null : count.Withholds).ConfigureAwait(false);
                     copied = converged.Copied;
                     alreadyHeld = converged.AlreadyHeld;
-                    ReportRefusedDeletes(runtime, set, destination.Name, converged.Refused, converged.RefusedBytes, nowMs);
+                    ReportRefusedDeletes(runtime, set, destination.Name, converged, nowMs);
                     ReportRetainedDeletes(runtime, set, destination.Name, converged, nowMs);
                 }
                 else
@@ -2127,11 +2127,11 @@ public static class FanOut
     /// (ADR-0171), and stops saying so after a pass in which it refused none.
     /// </summary>
     private static void ReportRefusedDeletes(
-        ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, long refused, long refusedBytes,
+        ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, ConvergeOutcome converged,
         ulong nowMs)
     {
         var key = $"destination-deletes-refused:{set.Id}:{destinationName}";
-        if (refused == 0)
+        if (converged.Refused == 0)
         {
             runtime.Notices.Resolve(key, nowMs);
             return;
@@ -2139,12 +2139,14 @@ public static class FanOut
 
         runtime.Notices.Raise(
             key,
-            $"destination '{destinationName}' of set '{set.Name}' refused {refused} delete(s) its retention asked for, "
-            + $"holding {refusedBytes.ToString("N0", CultureInfo.InvariantCulture)} byte(s) its policy released. "
-            + "It still holds what it refused, and everything those reach, so every snapshot it lists still "
-            + "restores, and what they reach is held on top of that figure. A store under a write-once or "
-            + "object-lock policy, or a credential without the right to delete, answers this way; each sync "
-            + "tries again.",
+            $"destination '{destinationName}' of set '{set.Name}' refused {converged.Refused} delete(s) its retention "
+            + $"asked for, holding {converged.RefusedBytes.ToString("N0", CultureInfo.InvariantCulture)} byte(s) its "
+            + $"policy released, and held back {converged.HeldBack.ToString("N0", CultureInfo.InvariantCulture)} "
+            + $"object(s), {converged.HeldBackBytes.ToString("N0", CultureInfo.InvariantCulture)} byte(s), beneath "
+            + "them that its policy released too. It still holds what it refused, and everything those may reach, "
+            + "so every snapshot it lists still restores. A store under a write-once or object-lock policy, or a "
+            + "credential without the right to delete, answers this way; each sync tries again, and one in which "
+            + "it refuses nothing drops what was held back.",
             nowMs);
     }
 

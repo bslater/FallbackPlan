@@ -13,7 +13,9 @@ namespace FallbackPlan.Replication.Tests;
 /// credential without the right to delete. The refusal is counted and the
 /// pass goes on, so the sync is not failed for it, and nothing beneath the
 /// refused object is dropped in that pass, so the replica still restores
-/// every snapshot it lists. A store that cannot be reached is not a refusal:
+/// every snapshot it lists. What the pass held back beneath a refusal is
+/// counted and sized apart, as far as the policy released it (ADR-0171
+/// Amendment 5). A store that cannot be reached is not a refusal:
 /// that pass fails and is tried again. Neither is one that keeps versions,
 /// which answers the delete and keeps the bytes as an earlier version: the
 /// pass goes on beneath it and counts what was kept (ADR-0171 Amendment 2).
@@ -99,12 +101,16 @@ public sealed class ConvergeRefusalTests
         Assert.AreEqual(HeldLength, outcome.RefusedBytes, "the space the refusal kept, in bytes");
         Assert.IsTrue(await HoldsAsync(OldSnapshot), "the store kept what it refused");
         Assert.IsTrue(await HoldsAsync(OldOnlyBlob), "and what that snapshot reaches, so it still restores");
+        Assert.AreEqual(1L, outcome.HeldBack, "the blob only the refused snapshot reaches, which the policy released too");
+        Assert.AreEqual(HeldLength, outcome.HeldBackBytes, "the space held back beneath the refusal, in bytes");
 
         // Once the store will delete, the next pass finishes what this one could not.
         refusing.Heal();
         var healed = await StoreToStoreCopier.ConvergeAsync(_source, refusing, Keeps, CancellationToken.None);
         Assert.AreEqual(0L, healed.Refused);
         Assert.AreEqual(0L, healed.RefusedBytes);
+        Assert.AreEqual(0L, healed.HeldBack);
+        Assert.AreEqual(0L, healed.HeldBackBytes);
         Assert.AreEqual(2L, healed.Deleted);
         Assert.IsFalse(await HoldsAsync(OldSnapshot));
         Assert.IsFalse(await HoldsAsync(OldOnlyBlob));
@@ -123,6 +129,8 @@ public sealed class ConvergeRefusalTests
 
         Assert.AreEqual(1L, outcome.Refused);
         Assert.AreEqual(HeldLength, outcome.RefusedBytes, "still there, so still counted");
+        Assert.AreEqual(1L, outcome.HeldBack);
+        Assert.AreEqual(HeldLength, outcome.HeldBackBytes);
         Assert.IsTrue(await HoldsAsync(OldSnapshot));
         Assert.IsTrue(await HoldsAsync(OldOnlyBlob));
     }
@@ -138,8 +146,35 @@ public sealed class ConvergeRefusalTests
         Assert.AreEqual(1L, outcome.Deleted);
         Assert.AreEqual(1L, outcome.Refused);
         Assert.AreEqual(HeldLength, outcome.RefusedBytes);
+        Assert.AreEqual(0L, outcome.HeldBack, "nothing the policy released lies beneath the blobs");
         Assert.IsFalse(await HoldsAsync(OldSnapshot));
         Assert.IsTrue(await HoldsAsync(OldOnlyBlob), "a blob no snapshot lists is space unreclaimed, not damage");
+    }
+
+    [TestMethod]
+    public async Task Converge_WhatARefusalHeldBack_IsWhatThePassWouldHaveDeleted_NotWhatItKeepsWhatASiblingIsOwedOrWhatOnlyTheReplicaLists()
+    {
+        // Beneath the refused snapshot: a blob only it reaches, which a
+        // sibling is still owed; a blob the policy keeps; a blob the replica
+        // alone lists, which may be a trimmed object's last copy; and a
+        // second released blob with a length of its own. Only the last is
+        // what the pass would have deleted, and so what the refusal held back.
+        const string ReleasedBlob = "blobs/data/cccc/old-released";
+        const string ReplicaOnlyBlob = "blobs/data/dddd/old-replica-only";
+        await PutAsync(_source, ReleasedBlob, "eleven byte");
+        await PutAsync(_replica, ReleasedBlob, "eleven byte");
+        await PutAsync(_replica, ReplicaOnlyBlob, "held");
+        var refusing = new DeleteFaultingObjectStore(_replica);
+        refusing.ArmThrow(key => key.StartsWith("snapshots/", StringComparison.Ordinal));
+
+        var outcome = await StoreToStoreCopier.ConvergeAsync(
+            _source, refusing, Keeps, CancellationToken.None,
+            spares: key => string.Equals(key, OldOnlyBlob, StringComparison.Ordinal));
+
+        Assert.AreEqual(1L, outcome.Refused);
+        Assert.AreEqual(1L, outcome.HeldBack);
+        Assert.AreEqual(11L, outcome.HeldBackBytes, "sized by the replica's own listing");
+        Assert.IsTrue(await HoldsAsync(ReleasedBlob), "held back, not deleted");
     }
 
     [TestMethod]
@@ -161,6 +196,8 @@ public sealed class ConvergeRefusalTests
         Assert.AreEqual(LogLevel.Warning, stopped.Level);
         Assert.AreEqual(1L, stopped.Values.First(value => value.Key == "Refused").Value);
         Assert.AreEqual(LogLabel.Of("spare"), stopped.Values.First(value => value.Key == "Destination").Value);
+        Assert.AreEqual(1L, stopped.Values.First(value => value.Key == "HeldBack").Value);
+        Assert.AreEqual(HeldLength, stopped.Values.First(value => value.Key == "HeldBackBytes").Value);
     }
 
     [TestMethod]
@@ -227,6 +264,13 @@ public sealed class ConvergeRefusalTests
         Assert.AreEqual(2 * HeldLength, said.Sum(record => (long)record.Values.First(value => value.Key == "Bytes").Value!));
         Assert.IsTrue(said.All(record => record.Level == LogLevel.Information));
     }
+
+    private static async Task PutAsync(LocalFileSystemObjectStore store, string key, string content) =>
+        await store.PutAsync(
+            ObjectKey.Parse(key),
+            _ => ValueTask.FromResult<Stream>(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content), writable: false)),
+            PutConditions.None,
+            CancellationToken.None);
 
     private async Task<bool> HoldsAsync(string key) =>
         (await _replica.GetMetadataAsync(ObjectKey.Parse(key), CancellationToken.None)).Found;

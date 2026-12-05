@@ -60,6 +60,8 @@ The cost is space: objects a deleted snapshot alone reached wait for a pass with
 - **The staging sweep's figure.** The sweep already holds back a refused snapshot's blobs (ADR-0009 Amendment 8); it does not total what it could not reclaim either.
 
   > **Built 2026-10 ([Amendment 1](#amendment-1-2026-10--said-in-bytes)).** Both now say how many bytes a refusal holds. What a refused object reaches, held back with it, is still not sized.
+  >
+  > **Built 2026-12 ([Amendment 5](#amendment-5-2026-12--what-a-refusal-holds-back-beneath-it-is-sized)).** At a destination it is: the converge counts and sizes what it held back beneath a refusal, and the notice states it. The staging sweep's figure still leaves out the blobs held behind a standing snapshot.
 - **Tell a versioned bucket's delete marker from a delete.** An S3 bucket with versioning answers a delete with success and keeps the object's bytes, so the space is not freed and nothing says so. The replica is valid, since the object no longer lists or reads.
 
   > **Built 2026-10 ([Amendment 2](#amendment-2-2026-10--a-delete-a-bucket-keeps-is-said)).** The S3 provider reports what a delete marker hid, and the sync says how much the bucket kept. An Azure Blob account that keeps versions or soft-deletes is not yet told apart.
@@ -82,6 +84,9 @@ The review's T-12 asks that reclamation report the space it could not reclaim. T
 **Decision.** Each reclaim path sizes what its refusals hold:
 
 - **A destination.** When a destination refuses a delete, or answers "not found" for an object the pass listed a moment before, it is asked for the object's length. The converge's outcome carries the total, and the notice states it: it refused N deletes, "holding B byte(s) its policy released". The notice says what those objects reach is held on top of that figure, since §2 drops no deeper phase that pass and does not size what it holds back.
+
+  > **2026-12 ([Amendment 5](#amendment-5-2026-12--what-a-refusal-holds-back-beneath-it-is-sized)).** The converge now sizes what it holds back, and the notice states that figure in place of "on top of that figure".
+
 - **The staging sweep.** A snapshot or blob delete that does not happen is counted as deferred, at the length the store gives the object once it has refused. The report's "swept:" line ends ", N deferred (B byte(s) not reclaimed)" when there are any.
   - The blobs held behind a standing snapshot have their own finding and are not in the figure.
   - Neither is a tombstone's own delete.
@@ -167,6 +172,47 @@ It is counted, and noticed nowhere. Amendment 2's notice is for space a store ke
 
 **Not done.** An account with versioning on keeps a version that nothing on the delete reveals, so it is not told apart.
 
+## Amendment 5 (2026-12) — what a refusal holds back beneath it is sized
+
+**Requirements:** FR-GC-010 (amended: the notice says what a refusal held back beneath it)
+
+### Context
+
+A converge pass that meets a refusal drops nothing in the phases beneath it that pass (§2), since what was refused may reach them. Amendment 1 sized the refused objects themselves, and said that what they reach "is held on top of that figure". The pass stopped listing at the first phase it held back, so it never knew how much that was. A refused snapshot is a few hundred bytes. The blobs beneath it can be gigabytes. A person judging whether a write-once destination's refusals matter was shown the smaller figure and told the real one was larger by an unknown amount.
+
+### Decision
+
+**1. A refusing pass walks the phases it holds back.** It reads the same listings of both sides that a pass that refused nothing reads, and applies the same filters. Each object it would have deleted it counts instead, at the length the destination's own listing gave it. That is `ConvergeOutcome.HeldBack` and `HeldBackBytes`. A held-back object costs no request of its own.
+
+**2. Held back is exactly what the pass would otherwise have deleted.** None of these is held back:
+- what the policy keeps;
+- what the source does not list, which may be a trimmed object's last copy;
+- the repository descriptor;
+- what a sibling is still owed, which is counted as spared, as in a pass that refused nothing.
+
+The figure is every object the policy released beneath the refusal, not only what the refused objects reach. The converge carries no keys to tell those apart (§2), and all of it is space this pass did not reclaim.
+
+**3. The log and the notice state it.** Event 3007 is logged once, after the walk. It names the first phase held back and carries `HeldBack` and `HeldBackBytes`. Fan-out's notice states the two figures in place of "on top of that figure", and says that a sync in which the store refuses nothing drops what was held back.
+
+### Consequences
+
+A refusing pass now lists the deeper phases, which it used to skip. A pass that refuses nothing always has. A write-once destination that refuses on every pass pays that cost every pass, which it would have paid had it deleted.
+
+### What this does not do
+
+- **Size what only the refused objects reach.** That needs the keys the converge does not carry, as in §2.
+- **The staging sweep's figure.** Its "swept:" line still leaves out the blobs held behind a standing snapshot (Amendment 1).
+
+**Built:** `Replication/StoreToStoreCopier` (the walk and the outcome), `Replication/Log` (event 3007) and `Agent/FanOut` (the notice). The tests:
+- `Replication.Tests/ConvergeRefusalTests`:
+  - a refused snapshot's pass counts and sizes the blob beneath it that the policy released, and a healed pass holds back none;
+  - a refused blob holds back nothing, since nothing the policy released lies beneath the blobs;
+  - held back is neither what the policy keeps, nor what a sibling is owed, nor what only the replica lists, and it is sized by the replica's listing;
+  - event 3007 carries both figures.
+- `Hosts.Tests/ObjectStoreDestinationTests`, for S3 and Azure Blob: the notice states the held-back figures and no longer says "on top of that figure". In that store's fixture the policy releases nothing beneath the refused snapshot, so the figures there are 0.
+
+Four mutants were killed: a spared object counted as held back, the log's byte figure given the count, a held-back object deleted anyway, and each object sized at a fixed length.
+
 ## Status history
 
 | Date | Status | Note |
@@ -176,3 +222,4 @@ It is counted, and noticed nowhere. Amendment 2's notice is for space a store ke
 | 2026-10 | Amended | Amendment 2: a delete a store answers and keeps as an earlier version, as an S3 bucket under object lock or with versioning does, is counted as retained, in objects and bytes, and noticed. It is a delete, not a refusal. `Storage.Abstractions/StoreResults`; `Storage.S3/S3ObjectStore`; `Replication.Tests/ConvergeRefusalTests`; `Hosts.Tests/S3DestinationTests` |
 | 2026-10 | Amended | Amendment 3: the direct-ship sink's delete, read against the code, is per key and true. A destination's refusal fails the delete, what it refused stays listed for the next pass, and the metadata store is deleted last. Held as it stands. `Agent/DestinationShipSink`; `Hosts.Tests/DirectShipTests` |
 | 2026-10 | Amended | Amendment 4: a delete an Azure Blob account keeps under soft delete is told apart by the delete's own answer, counted with its bytes from the convergence's listing, and logged, and raises no notice, because the account releases it by itself. One with versioning on gives no sign and is not told apart. `Storage.Abstractions/StoreResults`; `Storage.AzureBlob/AzureBlobObjectStore`; `Replication/StoreToStoreCopier`; `Storage.ContractTests/AzureBlobObjectStoreTests`; `Hosts.Tests/AzureBlobDestinationTests` |
+| 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--what-a-refusal-holds-back-beneath-it-is-sized): a refusing pass walks the phases it holds back, counts what it would have deleted there and sizes it by the destination's listing; event 3007 and the notice state the figures. `Replication/StoreToStoreCopier`, `Replication/Log`, `Agent/FanOut`; `Replication.Tests/ConvergeRefusalTests`, `Hosts.Tests/ObjectStoreDestinationTests` |
