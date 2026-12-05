@@ -15,10 +15,11 @@ namespace FallbackPlan.Domain;
 /// resolves to nothing, and is not applied.
 /// </para>
 /// <para>
-/// Owner and group are written apart, each with <c>lchown</c>, which never
-/// follows a link, so a refusal of one leaves the other. Root, or a Linux
-/// process holding CAP_CHOWN, may give a file to any account and group. Any
-/// other process may keep a file as its own and give it a group it is in. A
+/// Owner and group are written with <c>lchown</c>, which never follows a
+/// link: together in one call, which a refusal of either refuses whole, or
+/// apart, so a refusal of one leaves the other. Root, or a Linux process
+/// holding CAP_CHOWN, may give a file to any account and group. Any other
+/// process may keep a file as its own and give it a group it is in. A
 /// refusal is answered as not set. Windows keeps a file's owner in its
 /// security descriptor, so nothing here applies there.
 /// </para>
@@ -116,6 +117,22 @@ public static unsafe partial class FileOwnership
     {
         ThrowHelper.ThrowIfNullOrWhiteSpace(path);
         return CanSetOwnership && ChangeOwner(path, Unchanged, groupId) == 0;
+    }
+
+    /// <summary>
+    /// Gives the file at <paramref name="path"/> to the account
+    /// <paramref name="userId"/> and the group <paramref name="groupId"/> in
+    /// one call. A refusal of either refuses both, and the file keeps the
+    /// owner and group it had.
+    /// </summary>
+    /// <param name="path">The file; a link is changed itself, never followed.</param>
+    /// <param name="userId">The account.</param>
+    /// <param name="groupId">The group.</param>
+    /// <returns>Whether the file now belongs to both: false on Windows, and wherever the platform refuses either.</returns>
+    public static bool TrySetOwnerAndGroup(string path, uint userId, uint groupId)
+    {
+        ThrowHelper.ThrowIfNullOrWhiteSpace(path);
+        return CanSetOwnership && ChangeOwner(path, userId, groupId) == 0;
     }
 
     // getpwnam_r and getgrnam_r fill a caller's struct and a caller's buffer

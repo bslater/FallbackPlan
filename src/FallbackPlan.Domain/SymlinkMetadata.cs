@@ -18,7 +18,8 @@ namespace FallbackPlan.Domain;
 /// <c>lchmod</c>. .NET's time setters act on the link itself on this
 /// runtime, but promise nothing a restore could rest on, so a link's times
 /// go through <c>utimensat</c> told not to follow a final link, on Linux and
-/// macOS, where the call itself says so. On Windows they go through a handle
+/// macOS, where the call itself says so; it is <see cref="FileTimes"/>'s, which
+/// gives a file's and a folder's there the same way. On Windows they go through a handle
 /// opened on the reparse point itself, which a handle's time setters then
 /// write onto, a folder's link's as a file's (ADR-0181 Amendment 2).
 /// Linux has no call that changes a link's permissions: it gives every link
@@ -33,7 +34,8 @@ namespace FallbackPlan.Domain;
 /// </para>
 /// <para>
 /// The timespec Linux and macOS take is two 64-bit words, so a 32-bit
-/// process there sets nothing rather than guess at a layout.
+/// process there sets nothing rather than guess at a layout
+/// (<see cref="FileTimes.CanSetBothTimesAtOnce"/>).
 /// </para>
 /// </remarks>
 public static partial class SymlinkMetadata
@@ -42,8 +44,7 @@ public static partial class SymlinkMetadata
     public const uint LinuxPermissions = 0x1FF;
 
     /// <summary>Whether this platform has a call that sets a link's own times: Windows does, and Linux and macOS in a 64-bit process.</summary>
-    public static bool CanSetTimes { get; } =
-        OperatingSystem.IsWindows() || ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && Environment.Is64BitProcess);
+    public static bool CanSetTimes { get; } = OperatingSystem.IsWindows() || FileTimes.CanSetBothTimesAtOnce;
 
     /// <summary>Whether this platform has a call that sets a link's own creation time: macOS and Windows do.</summary>
     public static bool CanSetCreationTime { get; } = OperatingSystem.IsMacOS() || OperatingSystem.IsWindows();
@@ -97,11 +98,7 @@ public static partial class SymlinkMetadata
             });
         }
 
-        // The access time comes first, as the call takes them.
-        Span<TimeSpec> times = [TimeSpec.Of(accessedUtc), TimeSpec.Of(modifiedUtc)];
-        return OperatingSystem.IsMacOS()
-            ? Darwin.SetTimes(Darwin.CurrentDirectory, path, ref times[0], Darwin.NoFollow) == 0
-            : Linux.SetTimes(Linux.CurrentDirectory, path, ref times[0], Linux.NoFollow) == 0;
+        return FileTimes.TrySetTimes(path, modifiedUtc, accessedUtc);
     }
 
     /// <summary>
@@ -154,44 +151,6 @@ public static partial class SymlinkMetadata
         return CanSetPermissions && Darwin.SetMode(path, (ushort)(mode & 0xFFF)) == 0;
     }
 
-    /// <summary>
-    /// One time as the call takes it: seconds and nanoseconds since the Unix
-    /// epoch, or the platform's marker for a time to leave as it is.
-    /// </summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct TimeSpec
-    {
-        public long Seconds;
-        public long Nanoseconds;
-
-        public static TimeSpec Of(DateTime? utc)
-        {
-            if (utc is not { } instant)
-            {
-                return new TimeSpec { Nanoseconds = OperatingSystem.IsMacOS() ? Darwin.Omit : Linux.Omit };
-            }
-
-            var ticks = instant.Ticks - DateTime.UnixEpoch.Ticks;
-            return new TimeSpec
-            {
-                Seconds = Math.DivRem(ticks, TimeSpan.TicksPerSecond, out var remainder) - (remainder < 0 ? 1 : 0),
-                Nanoseconds = (remainder < 0 ? remainder + TimeSpan.TicksPerSecond : remainder) * 100,
-            };
-        }
-    }
-
-    private static partial class Linux
-    {
-        public const int CurrentDirectory = -100;
-
-        public const int NoFollow = 0x100;
-
-        public const long Omit = (1L << 30) - 2;
-
-        [LibraryImport("libc", EntryPoint = "utimensat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-        public static partial int SetTimes(int directory, string path, ref TimeSpec times, int flags);
-    }
-
     [SupportedOSPlatform("windows")]
     private static partial class Windows
     {
@@ -239,15 +198,6 @@ public static partial class SymlinkMetadata
     [SupportedOSPlatform("macos")]
     private static partial class Darwin
     {
-        public const int CurrentDirectory = -2;
-
-        public const int NoFollow = 0x0020;
-
-        public const long Omit = -2;
-
-        [LibraryImport("libSystem", EntryPoint = "utimensat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-        public static partial int SetTimes(int directory, string path, ref TimeSpec times, int flags);
-
         [LibraryImport("libSystem", EntryPoint = "lchmod", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
         public static partial int SetMode(string path, ushort mode);
     }
