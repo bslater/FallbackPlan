@@ -294,6 +294,10 @@ public static class RecoveryHost
                     if (report.DescribeNotApplied() is { } notApplied)
                     {
                         error.WriteLine(notApplied);
+                        foreach (var line in report.DescribeNotAppliedTo())
+                        {
+                            error.WriteLine(line);
+                        }
                     }
 
                     Log.RecoveryComplete(log, report.Restored, report.Failed, report.Skipped);

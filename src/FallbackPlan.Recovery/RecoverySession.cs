@@ -39,6 +39,38 @@ public sealed record RecoveryRestoreReport(
         ? null
         : "metadata not applied: " + string.Join(", ", NotApplied.Select(entry =>
             string.Create(CultureInfo.InvariantCulture, $"{entry.Attribute} to {entry.Items} item(s)")));
+
+    /// <summary>The most items <see cref="NotAppliedTo"/> names for one attribute.</summary>
+    public const int MostNamed = 10_000;
+
+    /// <summary>
+    /// The items that did not get back each attribute of
+    /// <see cref="NotApplied"/>, as the snapshot names them, in the order the
+    /// tool settled them, at most <see cref="MostNamed"/> of each
+    /// (ADR-0150 Amendment 1).
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> NotAppliedTo { get; init; } =
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The items <see cref="NotAppliedTo"/> names, as the operator's terminal
+    /// shows them: a line for each attribute, in <see cref="NotApplied"/>'s
+    /// order, naming the first <paramref name="shown"/> and how many more.
+    /// </summary>
+    /// <param name="shown">How many items a line names.</param>
+    public IReadOnlyList<string> DescribeNotAppliedTo(int shown = 20) =>
+    [
+        .. NotApplied
+            .Where(entry => NotAppliedTo.ContainsKey(entry.Attribute))
+            .Select(entry =>
+            {
+                var named = NotAppliedTo[entry.Attribute];
+                var more = entry.Items - Math.Min(shown, named.Count);
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"  {entry.Attribute}: {string.Join(", ", named.Take(shown))}{(more > 0 ? $" and {more} more" : string.Empty)}");
+            }),
+    ];
 }
 
 /// <summary>One captured attribute some restored items did not get back.</summary>
@@ -581,6 +613,7 @@ public sealed class RecoverySession : IDisposable
         var writer = new MetadataWriter(target);
         var folders = new List<Folder>();
         var notApplied = new Dictionary<string, int>(StringComparer.Ordinal);
+        var notAppliedTo = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var link = makeLink ?? HardLinks.TryCreate;
         var junctionMaker = junctions ?? (MountPoints.CanMake ? MountPoints.OfThisPlatform : null);
         var symbolicLinks = mayMakeSymbolicLinks ?? SymbolicLinks.CanCreate;
@@ -615,6 +648,7 @@ public sealed class RecoverySession : IDisposable
             {
                 var settled = !folder.Found && IsStillTheFolderMade(root, folder.Path);
                 Count(
+                    folder.Path,
                     folder.Captured,
                     settled
                         ? writer.Write(folder.Destination, folder.Values, EntryKind.DirectoryPlaceholder).Applied
@@ -640,13 +674,26 @@ public sealed class RecoverySession : IDisposable
                 .. MetadataRules.Vocabulary
                     .Where(entry => notApplied.ContainsKey(entry.Name))
                     .Select(entry => new RecoveryNotApplied(entry.Name, notApplied[entry.Name])),
-            ]);
+            ])
+        {
+            NotAppliedTo = notAppliedTo.ToDictionary(
+                entry => entry.Key, IReadOnlyList<string> (entry) => entry.Value, StringComparer.Ordinal),
+        };
 
-        void Count(CapturedMetadata captured, CapturedMetadata applied)
+        void Count(string path, CapturedMetadata captured, CapturedMetadata applied)
         {
             foreach (var name in MetadataRules.NotApplied(captured, applied) ?? [])
             {
                 notApplied[name] = notApplied.GetValueOrDefault(name) + 1;
+                if (!notAppliedTo.TryGetValue(name, out var named))
+                {
+                    notAppliedTo[name] = named = [];
+                }
+
+                if (named.Count < RecoveryRestoreReport.MostNamed)
+                {
+                    named.Add(path);
+                }
             }
         }
 
@@ -844,7 +891,7 @@ public sealed class RecoverySession : IDisposable
                         {
                             restored++;
                             landed.Add(path);
-                            Count(MetadataRules.Captured(manifest.Metadata), first.Applied);
+                            Count(path, MetadataRules.Captured(manifest.Metadata), first.Applied);
                             Flag(manifest, path, destination, EntryKind.File, shares: first.Landing);
                             continue;
                         }
@@ -966,6 +1013,7 @@ public sealed class RecoverySession : IDisposable
             }
 
             Count(
+                path,
                 MetadataRules.Captured(manifest.Metadata),
                 writer.Write(destination, manifest.Metadata, EntryKind.Symlink).Applied);
             return true;
@@ -1153,7 +1201,7 @@ public sealed class RecoverySession : IDisposable
                 var streamsWritten = await WriteStreamsAsync(manifest, path, destination).ConfigureAwait(false);
                 var applied = writer.Write(destination, manifest.Metadata, EntryKind.File).Applied
                     | (streamsWritten ? CapturedMetadata.AlternateStreams : CapturedMetadata.None);
-                Count(MetadataRules.Captured(manifest.Metadata), applied);
+                Count(path, MetadataRules.Captured(manifest.Metadata), applied);
                 return applied;
             }
             finally

@@ -153,7 +153,17 @@ internal static class RecoveryBundle
             report.Skipped,
             [.. report.Notes.Take(MaximumNotes).Select(note => NoteOf(note, mode))],
             Math.Max(0, report.Notes.Count - MaximumNotes),
-            [.. report.NotApplied.Select(entry => new NotAppliedEntry(Label(entry.Attribute), entry.Items))]);
+            [
+                .. report.NotApplied.Select(entry =>
+                {
+                    var named = report.NotAppliedTo.GetValueOrDefault(entry.Attribute) ?? [];
+                    return new NotAppliedEntry(
+                        Label(entry.Attribute),
+                        entry.Items,
+                        [.. named.Select(path => RenderPath(path, mode) ?? string.Empty)],
+                        entry.Items - named.Count);
+                }),
+            ]);
 
     private static NoteEntry NoteOf(RecoveryNote note, RenderMode mode) => new(
         Name(note.Kind),
@@ -298,7 +308,7 @@ internal static class RecoveryBundle
         int NotesLeftOut,
         IReadOnlyList<NotAppliedEntry> NotApplied);
 
-    private sealed record NotAppliedEntry(string Attribute, int Items);
+    private sealed record NotAppliedEntry(string Attribute, int Items, IReadOnlyList<string> Paths, int PathsLeftOut);
 
     private sealed record NoteEntry(
         string Kind, string? Path, string? Subject, string? Outcome, string? Reason, string? Detail);
