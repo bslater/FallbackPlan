@@ -936,6 +936,9 @@ public sealed class RestoreExecutor(
             ? Path.Combine(directory, RestorePart.NameOf(manifest))
             : null;
 
+        static bool IsOneSegment(FileVersionManifest manifest) =>
+            manifest.SegmentReferences.Count <= 1 && manifest.ReferenceRuns.Count == 0;
+
         // Where a resumed run finds each file already landed, decided once:
         // ahead of the loop, so none of its content is read, and in it. That
         // is where this run would land it: its destination, or, under rename
@@ -1205,12 +1208,24 @@ public sealed class RestoreExecutor(
                         // opening the name would follow the link, taking the
                         // file's content wherever it leads.
                         File.Delete(spool);
-                        var output = new FileStream(spool, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
-                        await using (output.ConfigureAwait(false))
+                        if (IsOneSegment(manifest) && !TakesUpAPart(manifest))
                         {
-                            result = PartOf(manifest) is { } part
-                                ? await engine.RestoreFileAsync(manifest, output, part, options.Resume, cancellationToken).ConfigureAwait(false)
-                                : await engine.RestoreFileAsync(manifest, output, cancellationToken).ConfigureAwait(false);
+                            // Nothing within a file of one segment can be
+                            // resumed from, so no part is made of it: it is
+                            // assembled in its spool, written once, and the
+                            // engine removes it there if it does not verify
+                            // (ADR-0129 Amendment 1).
+                            result = await engine.AssembleFileAsync(manifest, spool, cancellationToken).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            var output = new FileStream(spool, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+                            await using (output.ConfigureAwait(false))
+                            {
+                                result = PartOf(manifest) is { } part
+                                    ? await engine.RestoreFileAsync(manifest, output, part, options.Resume, cancellationToken).ConfigureAwait(false)
+                                    : await engine.RestoreFileAsync(manifest, output, cancellationToken).ConfigureAwait(false);
+                            }
                         }
                     }
                     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
