@@ -185,6 +185,8 @@ A step given up is a transport failure, not a refusal: no `SessionRefuse` is sen
 
 The deadline exists because an address can accept a connection and never answer: another program on the port, a middlebox, a wedged process. Without it the dialler waits as long as whatever it is doing is allowed to, and a destination nothing has reached keeps the last state it was seen in. Thirty seconds is far above what a working handshake costs on any link a peer is reached over, and bounds the transport's own connect timeout, which some platforms leave at minutes. A session that is `Open` is not bounded by it ([ADR-0225](../../docs/adr/0225-a-peer-connection-not-established-within-thirty-seconds-is-not-reachable.md)).
 
+A listener MAY close a connection as it arrives, before the TLS handshake, when it already holds as many connections not yet established as it allows. A dialler meets that as a handshake that did not complete, and reports the peer **not reachable**, as above. This implementation allows sixty-four, eight of them from one source ([ADR-0225 Amendment 1](../../docs/adr/0225-a-peer-connection-not-established-within-thirty-seconds-is-not-reachable.md#amendment-1-2026-12--a-listener-holds-at-most-sixty-four-connections-not-yet-established-eight-from-one-source)).
+
 ## 5 Protocol version
 
 The protocol version is a `u16`, independent of the repository format version ([00 §2.1](00-conventions.md#21-versioning-is-separate)) and of §3's `binding_version`.

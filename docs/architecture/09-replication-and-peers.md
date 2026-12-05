@@ -125,6 +125,8 @@ The converse holds as well: **a handshake that does not complete is a transport 
 
 **A handshake that never ends is the same failure.** An address can accept a connection and never answer. Each step of establishment, the dial with its TLS, the TLS accept, the authenticated hello and a listener's wait for the opening frame, is given up after thirty seconds as an I/O failure naming the deadline ([02 §4.1](../../specifications/peer-protocol/02-session.md#41-establishment-deadline), [ADR-0225](../adr/0225-a-peer-connection-not-established-within-thirty-seconds-is-not-reachable.md)). Without it a sync to such an address waited until the service stopped, its pair's later syncs folded into it and its row still saying what it last said.
 
+**A listener holds a bounded number of connections it has not established.** At most sixty-four, and eight from one source; an arrival past either is closed before TLS, and its dialler reads the peer not reachable ([ADR-0225 Amendment 1](../adr/0225-a-peer-connection-not-established-within-thirty-seconds-is-not-reachable.md#amendment-1-2026-12--a-listener-holds-at-most-sixty-four-connections-not-yet-established-eight-from-one-source)). A party that never authenticates holds a bounded share of the listener and nothing of the rest of the service.
+
 ### 2.1 Version skew
 
 Paired peers may run different agent versions. The protocol negotiates a common feature set at connection time; a peer that cannot satisfy the other's **required** features refuses the connection with a clear reason rather than proceeding into an undefined state mid-transfer (NFR-COMP-006).
