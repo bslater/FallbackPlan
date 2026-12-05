@@ -70,6 +70,9 @@
   <data name="ManifestBuilder_StoreRefusedSnapshotObjectWith" xml:space="preserve">
     <value>The store refused snapshot object '{0}' with a failed precondition.</value>
   </data>
+  <data name="ArchiveSession_SmallFileGrew" xml:space="preserve">
+    <value>The file read longer than the {0} bytes a file in flight may hold, so it grew after it was scanned; it has to be archived again, alone.</value>
+  </data>
   <data name="ArchiveSession_ClaimantFailed" xml:space="preserve">
     <value>Segment {0} was claimed by another file that failed before writing it; this file has to be archived again.</value>
   </data>

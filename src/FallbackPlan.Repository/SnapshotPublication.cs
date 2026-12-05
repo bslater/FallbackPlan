@@ -953,8 +953,9 @@ public sealed partial class PublicationOrchestrator
         private sealed record LeafNotDelivered(ScanEntry Entry, CatalogueTreeEntry? Prior, string Reason) : LeafOutcome(Entry);
 
         /// <summary>
-        /// A file that reused a segment another file in flight claimed and
-        /// then let go unwritten: it is captured again, alone (ADR-0229 §5).
+        /// A file in flight to be captured again, alone: it reused a segment
+        /// another file claimed and then let go unwritten (ADR-0229 §5), or it
+        /// grew past the small-file bound after it was scanned (§7).
         /// </summary>
         private sealed record LeafAgain(ScanEntry Entry, string Detail) : LeafOutcome(Entry);
 
@@ -1466,7 +1467,8 @@ public sealed partial class PublicationOrchestrator
 
             var ancestor = prior?.ObjectId
                 ?? await FindPriorVersionByHintAsync(entry, cancellationToken).ConfigureAwait(false);
-            var outcome = await CaptureLeafAsync(entry, prior, ancestor, _file, cancellationToken).ConfigureAwait(false);
+            var outcome = await CaptureLeafAsync(entry, prior, ancestor, _file, inFlight: false, cancellationToken)
+                .ConfigureAwait(false);
             Record(outcome is LeafAgain again ? new LeafFailed(entry, CaptureFailureReason.IoError, again.Detail) : outcome);
         }
 
@@ -1481,6 +1483,7 @@ public sealed partial class PublicationOrchestrator
             CatalogueTreeEntry? prior,
             ObjectId? ancestor,
             FileTally? tally,
+            bool inFlight,
             CancellationToken cancellationToken)
         {
             // The file's own archive, kept for the outcome and for the
@@ -1492,7 +1495,7 @@ public sealed partial class PublicationOrchestrator
                 switch (entry.Kind)
                 {
                     case ScanEntryKind.File:
-                        var content = await CaptureFileAsync(entry, tally, cancellationToken).ConfigureAwait(false);
+                        var content = await CaptureFileAsync(entry, tally, inFlight, cancellationToken).ConfigureAwait(false);
                         if (content.Failed is { } failed)
                         {
                             return failed;
@@ -1541,6 +1544,10 @@ public sealed partial class PublicationOrchestrator
             catch (ClaimantFailedException claimantFailed)
             {
                 return new LeafAgain(entry, claimantFailed.Message);
+            }
+            catch (SmallFileGrewException grew)
+            {
+                return new LeafAgain(entry, grew.Message);
             }
             catch (Exception exception) when (IsTheFilesOwn(exception))
             {
@@ -1594,7 +1601,7 @@ public sealed partial class PublicationOrchestrator
                 ancestor,
                 tally,
                 Task.Run(
-                    () => CaptureLeafAsync(detached, prior, ancestor, tally, cancellationToken).AsTask(),
+                    () => CaptureLeafAsync(detached, prior, ancestor, tally, inFlight: true, cancellationToken).AsTask(),
                     CancellationToken.None)));
             return true;
         }
@@ -1639,7 +1646,8 @@ public sealed partial class PublicationOrchestrator
             if (outcome is LeafAgain)
             {
                 await SettleAsync().ConfigureAwait(false);
-                outcome = await CaptureLeafAsync(next.Entry, next.Prior, next.Ancestor, next.Tally, cancellationToken)
+                outcome = await CaptureLeafAsync(
+                        next.Entry, next.Prior, next.Ancestor, next.Tally, inFlight: false, cancellationToken)
                     .ConfigureAwait(false);
                 if (outcome is LeafAgain again)
                 {
@@ -1935,7 +1943,7 @@ public sealed partial class PublicationOrchestrator
         /// completed of a file that kept changing, the failure that says so.
         /// </summary>
         private async ValueTask<(FileVersionManifest? Manifest, ArchiveResult? Archive, LeafFailed? Failed)> CaptureFileAsync(
-            ScanEntry entry, FileTally? tally, CancellationToken cancellationToken)
+            ScanEntry entry, FileTally? tally, bool inFlight, CancellationToken cancellationToken)
         {
             var diagnostics = new List<string>(entry.Diagnostics);
 
@@ -1959,10 +1967,13 @@ public sealed partial class PublicationOrchestrator
                     {
                         // The archive asks for the file's holes as it reaches
                         // each, and archives a file with none dense.
+                        // A file in flight is read into buffers of the small-file
+                        // bound, and refused if it grew past it (ADR-0229 §7).
                         archive = stream.CanSeek
                             ? await session.ArchiveSparseFileAsync(
-                                stream, entry.SparseExtents, stream.Length, tally, cancellationToken).ConfigureAwait(false)
-                            : await session.ArchiveFileAsync(stream, priorVersion: null, tally, cancellationToken).ConfigureAwait(false);
+                                stream, entry.SparseExtents, stream.Length, tally, inFlight, cancellationToken).ConfigureAwait(false)
+                            : await session.ArchiveFileAsync(
+                                stream, priorVersion: null, tally, inFlight, cancellationToken).ConfigureAwait(false);
                     }
                 }
                 catch (IOException exception)

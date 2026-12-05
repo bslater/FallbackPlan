@@ -66,6 +66,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ManifestBuilder_StoreRefusedSnapshotObjectWith, arg0);
 
     /// <summary>
+    /// The file read longer than the {0} bytes a file in flight may hold, so it grew after it was scanned; it has to be archived again, alone.
+    /// </summary>
+    private static string ArchiveSession_SmallFileGrew => Get(nameof(ArchiveSession_SmallFileGrew));
+
+    /// <summary>
+    /// The file read longer than the {0} bytes a file in flight may hold, so it grew after it was scanned; it has to be archived again, alone.
+    /// </summary>
+    internal static string FormatArchiveSession_SmallFileGrew(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ArchiveSession_SmallFileGrew, arg0);
+
+    /// <summary>
     /// Segment {0} was claimed by another file that failed before writing it; this file has to be archived again.
     /// </summary>
     private static string ArchiveSession_ClaimantFailed => Get(nameof(ArchiveSession_ClaimantFailed));
