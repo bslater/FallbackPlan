@@ -417,6 +417,10 @@ public sealed partial class LinuxChangeJournalTests : IDisposable
         var changed = journal.ChangedSince(innerSince, [inner], out var doubt);
         Assert.IsNotNull(changed, $"the inner's place is still answered: {doubt}");
         Assert.Contains("deep", changed.Select(folder => folder.Path).ToArray());
+
+        // Held on its own now, so letting it go later lets go of its watches too.
+        journal.LetGo([inner], stillAsked: []);
+        Assert.AreEqual(0, KernelWatches(journal));
     }
 
     public void Dispose()

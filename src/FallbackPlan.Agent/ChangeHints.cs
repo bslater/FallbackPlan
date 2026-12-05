@@ -212,6 +212,10 @@ internal static class ChangeHints
         return schedule!.IsDue(DateTimeOffset.FromUnixTimeMilliseconds((long)lastFullWalk).ToLocalTime(), now);
     }
 
+    /// <summary>Every folder <paramref name="sets"/> name, as each set spells it.</summary>
+    internal static IReadOnlyCollection<string> FoldersOf(IEnumerable<BackupSetConfiguration> sets) =>
+        [.. sets.SelectMany(set => set.Roots).Select(root => root.Path)];
+
     /// <summary>
     /// A folder the journal named, as the snapshot spells it: its path below
     /// its root, after the root's label in a set of several folders.
@@ -312,6 +316,31 @@ internal sealed class JournalPlaceStore(string stateDirectory)
         }
 
         AtomicFile.WriteAllText(path, Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length));
+    }
+
+    /// <summary>
+    /// Lets go of what every set but <paramref name="setIds"/> kept: a set no
+    /// longer configured, whose places name a backup no set holds
+    /// (ADR-0188 Amendment 1). Only a file named for a set is a set's.
+    /// </summary>
+    /// <param name="setIds">The sets still configured.</param>
+    public void LetGoOfAllBut(IEnumerable<string> setIds)
+    {
+        ThrowHelper.ThrowIfNull(setIds);
+        if (!Directory.Exists(Root))
+        {
+            return;
+        }
+
+        var configured = new HashSet<string>(setIds.Select(id => id.ToLowerInvariant()), StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(Root, "*.json"))
+        {
+            var id = Path.GetFileNameWithoutExtension(file);
+            if (id.Length == 32 && id.All(Uri.IsHexDigit) && !configured.Contains(id.ToLowerInvariant()))
+            {
+                File.Delete(file);
+            }
+        }
     }
 
     private string PathFor(string setId)

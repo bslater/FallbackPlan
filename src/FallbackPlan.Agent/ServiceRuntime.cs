@@ -866,6 +866,19 @@ public sealed class ServiceRuntime : IAsyncDisposable
             {
             }
 
+            // A set removed from the configuration file by hand, which the
+            // service never saw deleted, leaves the places its last backup
+            // kept, naming a backup no set holds (ADR-0188 Amendment 1). A
+            // configuration that will not load lets nothing go.
+            try
+            {
+                new JournalPlaceStore(options.StateDirectory).LetGoOfAllBut(
+                    ClientConfiguration.Load(Path.Combine(options.StateDirectory, "config.json")).BackupSets.Select(set => set.Id));
+            }
+            catch (Exception exception) when (exception is ClientStateException or IOException or UnauthorizedAccessException)
+            {
+            }
+
             return ValueTask.FromResult(
                 new ServiceRuntime(options, writerRole, state, jobs)
                 {

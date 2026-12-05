@@ -41,4 +41,18 @@ public interface IChangeJournal
     /// another volume, or a folder it names cannot be found.
     /// </summary>
     IReadOnlyList<ChangedFolder>? ChangedSince(JournalPosition since, IReadOnlyCollection<string> roots);
+
+    /// <summary>
+    /// Lets go of each of <paramref name="folders"/> that none of
+    /// <paramref name="stillAsked"/> is, as this journal spells a folder: the
+    /// service no longer asks where the journal stands for it, or what
+    /// changed under it. What a folder still asked needs stays, whether it is
+    /// inside the one let go or around it. A journal that keeps nothing of its
+    /// own for a folder, as a volume's does, has nothing to let go of.
+    /// </summary>
+    /// <param name="folders">The folders no longer asked about by whoever named them.</param>
+    /// <param name="stillAsked">Every folder still asked about.</param>
+    void LetGo(IReadOnlyCollection<string> folders, IReadOnlyCollection<string> stillAsked)
+    {
+    }
 }

@@ -117,6 +117,18 @@ public sealed partial class LinuxChangeJournal : IChangeJournal, IDisposable
     /// <summary>The one watch a service process keeps for all its sets.</summary>
     public static LinuxChangeJournal Shared => SharedJournal.Value;
 
+    /// <summary>The inotify instance, which a test reads the kernel's own list of watches through; -1 before the first.</summary>
+    internal int Descriptor
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _fd;
+            }
+        }
+    }
+
     /// <inheritdoc />
     public JournalPosition? PositionOf(string folder)
     {
@@ -215,6 +227,45 @@ public sealed partial class LinuxChangeJournal : IChangeJournal, IDisposable
 
             doubt = null;
             return named;
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// A folder let go keeps no place: one from before is answered with doubt,
+    /// and asking again watches it afresh. Every watch no folder still asked
+    /// needs is removed, with what the watch noted below it, and a folder
+    /// still asked that was watched as part of one let go is held on its own.
+    /// </remarks>
+    public void LetGo(IReadOnlyCollection<string> folders, IReadOnlyCollection<string> stillAsked)
+    {
+        ThrowHelper.ThrowIfNull(folders);
+        ThrowHelper.ThrowIfNull(stillAsked);
+        var kept = new HashSet<string>(stillAsked.Select(Normal), StringComparer.Ordinal);
+        lock (_gate)
+        {
+            var gone = false;
+            foreach (var path in folders.Select(Normal).Where(path => !kept.Contains(path)))
+            {
+                gone |= _roots.Remove(path);
+                gone |= _failed.Remove(path);
+            }
+
+            if (!gone || _fd < 0)
+            {
+                return;
+            }
+
+            Drain();
+            foreach (var top in _tops.ToList())
+            {
+                Prune(top, top.Name);
+            }
+
+            foreach (var folder in _changed.Keys.Where(folder => !Asked(folder)).ToList())
+            {
+                _changed.Remove(folder);
+            }
         }
     }
 
@@ -713,6 +764,45 @@ public sealed partial class LinuxChangeJournal : IChangeJournal, IDisposable
 
         Detach(node);
         RootsGone(path);
+    }
+
+    /// <summary>Whether a folder still asked about holds <paramref name="path"/>, or is it.</summary>
+    private bool Asked(string path) => _roots.Keys.Any(root => Below(root, path) is not null);
+
+    /// <summary>
+    /// Removes the watch of the folder at <paramref name="path"/>, and of each
+    /// below it, that no folder still asked holds. One that a folder still
+    /// asked holds stays whole, and is held on its own where what held it goes.
+    /// </summary>
+    private void Prune(Node node, string path)
+    {
+        if (Asked(path))
+        {
+            return;
+        }
+
+        foreach (var (name, child) in node.Children.ToList())
+        {
+            var below = path == "/" ? "/" + name : path + "/" + name;
+            if (Asked(below))
+            {
+                node.Children.Remove(name);
+                child.Parent = null;
+                child.Name = below;
+                _tops.Add(child);
+            }
+            else
+            {
+                Prune(child, below);
+            }
+        }
+
+        if (_watches.Remove(node.Watch))
+        {
+            _ = NativeRemoveWatch(_fd, node.Watch);
+        }
+
+        Detach(node);
     }
 
     private void Detach(Node node)

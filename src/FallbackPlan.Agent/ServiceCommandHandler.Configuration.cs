@@ -62,6 +62,21 @@ public sealed partial class ServiceCommandHandler
             return new ServiceError(ServiceErrorReason.InvalidArgument, exception.Message);
         }
 
+        // What the service kept to tell the set's next backup what changed
+        // goes with it: the places its last backup kept, and the journal's
+        // watch of the folders no other set names (ADR-0188 Amendment 1,
+        // ADR-0190 Amendment 1). The set is deleted whether or not the file
+        // goes; the next start lets go of one left behind.
+        try
+        {
+            new JournalPlaceStore(runtime.Options.StateDirectory).Keep(set.Id, null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        runtime.Options.ChangeJournal?.LetGo(ChangeHints.FoldersOf([set]), ChangeHints.FoldersOf(sets));
+
         // Removal is a config edit, never an erasure — say what remains,
         // because "deleted the set" is the dangerous misreading (ADR-0037 §4)
         // — and what remains depends on the set's shape: a direct-ship set

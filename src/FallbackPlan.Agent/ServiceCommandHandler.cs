@@ -2089,6 +2089,13 @@ public sealed partial class ServiceCommandHandler(
             return new ServiceError(ServiceErrorReason.InvalidArgument, exception.Message);
         }
 
+        // A folder the set named before and no set names now is no longer
+        // watched for it (ADR-0190 Amendment 1).
+        if (existing is not null)
+        {
+            runtime.Options.ChangeJournal?.LetGo(ChangeHints.FoldersOf([existing]), ChangeHints.FoldersOf(sets));
+        }
+
         if (shapeChanged)
         {
             // The cached handle still speaks the old shape; evicted, the next
