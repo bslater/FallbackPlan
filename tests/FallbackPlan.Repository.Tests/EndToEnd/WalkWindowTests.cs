@@ -22,7 +22,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// gives: the same trees, the same failures in the same order, and the same
 /// versions when the next snapshot finds them unchanged. A small file with
 /// alternate streams is captured alone, and a pause asked while files are in
-/// flight records them before the run parks (ADR-0229 §8).
+/// flight records them before the run parks (ADR-0229 §8). Under cdc-v1 too,
+/// where a file in flight reads no more than the minimum segment, and one
+/// that grew past it after the scan is captured again alone (§7).
 /// </summary>
 [TestClass]
 public sealed class WalkWindowTests : ArchiveTestHarness
@@ -125,7 +127,9 @@ public sealed class WalkWindowTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task ASnapshotArchivedSeveralAtATime_HoldsWhatOneAtATimeHolds_AndSoDoesTheNext()
+    [DataRow(false, DisplayName = "fixed-v1")]
+    [DataRow(true, DisplayName = "cdc-v1, where a file in flight reads no more than the minimum segment")]
+    public async Task ASnapshotArchivedSeveralAtATime_HoldsWhatOneAtATimeHolds_AndSoDoesTheNext(bool cdc)
     {
         // Small files beside a large one in each folder, two copies of one
         // content in flight together, and files that fail: the trees, the
@@ -133,8 +137,8 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         // them unchanged, are the same whichever way the walk took them.
         using var keys = CreateKeys();
         using var credential = CreateCredential();
-        var one = await PublishTwiceAsync(keys, credential, concurrency: 1);
-        var four = await PublishTwiceAsync(keys, credential, concurrency: 4);
+        var one = await PublishTwiceAsync(keys, credential, concurrency: 1, cdc);
+        var four = await PublishTwiceAsync(keys, credential, concurrency: 4, cdc);
 
         for (var snapshot = 0; snapshot < 2; snapshot++)
         {
@@ -152,9 +156,48 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         Assert.IsGreaterThan(0, one[1].FilesReused, "the premise: the next snapshot finds files unchanged");
     }
 
-    private async Task<PublishedTreeSnapshot[]> PublishTwiceAsync(
-        RepositoryKeySet keys, RepositoryWriteCredential credential, int concurrency)
+    [TestMethod]
+    public async Task ASmallFileThatGrewBeforeItWasRead_IsCapturedAgainAlone_AsOneAtATimeCapturesIt()
     {
+        // Scanned small, it is started in flight; read, it is three times the
+        // bound a file in flight may hold. It is refused before anything of it
+        // is claimed and captured again alone once the files before it have
+        // finished, so the snapshot is the one a walk taking one file at a
+        // time takes.
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        var grown = Incompressible(CdcPolicy.ShortestSegmentBytes * 3, 9_000);
+
+        async Task<(PublishedTreeSnapshot Published, int Opens)> PublishAtAsync(int concurrency)
+        {
+            var inner = new FakeFileSystemSource();
+            for (var at = 0; at < 6; at++)
+            {
+                inner.AddFile($"docs/file-{at:d2}.bin", Incompressible(1_000 + (at * 700), 600 + at));
+            }
+
+            inner.AddFile("docs/grows.bin", Incompressible(1_000, 601));
+            var source = new GrowingSource(inner, "grows.bin", grown);
+            var store = new LocalFileSystemObjectStore(Path.Combine(StoreRoot, $"grows-c{concurrency}"));
+            var published = await PublishAsync(
+                source, store, keys, credential, concurrency, Path.Combine(SpoolDirectory, $"grows-c{concurrency}"),
+                seed: 0x34, policy: CdcPolicy);
+            return (published, source.Opens);
+        }
+
+        var one = await PublishAtAsync(1);
+        var four = await PublishAtAsync(4);
+
+        Assert.AreEqual(one.Opens + 1, four.Opens, "in flight it was refused once, then captured alone as one at a time captures it");
+        Assert.AreEqual(one.Published.RootTreeObjectId, four.Published.RootTreeObjectId);
+        Assert.IsEmpty(four.Published.Failures);
+        Assert.AreEqual(7, four.Published.FileCount);
+    }
+
+    private async Task<PublishedTreeSnapshot[]> PublishTwiceAsync(
+        RepositoryKeySet keys, RepositoryWriteCredential credential, int concurrency, bool cdc)
+    {
+        var policy = cdc ? CdcPolicy : SmallBlobPolicy;
         var source = new FakeFileSystemSource();
         for (var folder = 0; folder < 3; folder++)
         {
@@ -170,12 +213,12 @@ public sealed class WalkWindowTests : ArchiveTestHarness
                 new UnauthorizedAccessException("refused");
         }
 
-        var root = Path.Combine(StoreRoot, $"c{concurrency}");
+        var root = Path.Combine(StoreRoot, $"c{concurrency}-{policy.SegmentationProfile}");
         var store = new LocalFileSystemObjectStore(root);
-        var spool = Path.Combine(SpoolDirectory, $"c{concurrency}");
+        var spool = Path.Combine(SpoolDirectory, $"c{concurrency}-{policy.SegmentationProfile}");
         Directory.CreateDirectory(spool);
         using var catalogue = CatalogueDb.Open(Path.Combine(spool, "catalogue.db"), Repo);
-        var first = await PublishAsync(source, store, keys, credential, concurrency, spool, seed: 0x41, catalogue);
+        var first = await PublishAsync(source, store, keys, credential, concurrency, spool, seed: 0x41, catalogue, policy: policy);
 
         for (var folder = 0; folder < 3; folder++)
         {
@@ -184,7 +227,8 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         }
 
         var second = await PublishAsync(
-            source, store, keys, credential, concurrency, spool, seed: 0x42, catalogue, prior: true, now: 1_722_700_000_001);
+            source, store, keys, credential, concurrency, spool, seed: 0x42, catalogue, prior: true, now: 1_722_700_000_001,
+            policy: policy);
         return [first, second];
     }
 
@@ -192,7 +236,7 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         $"{string.Join('/', failure.PathComponents.Select(part => System.Text.Encoding.UTF8.GetString(part.Span)))}: {failure.Reason}";
 
     private static async Task<PublishedTreeSnapshot> PublishAsync(
-        FakeFileSystemSource source,
+        IFileSystemSource source,
         IObjectStore store,
         RepositoryKeySet keys,
         RepositoryWriteCredential credential,
@@ -203,11 +247,12 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         bool prior = false,
         ulong now = 1_722_600_000_000,
         IPauseGate? pauseGate = null,
-        RecordingLogger? logger = null)
+        RecordingLogger? logger = null,
+        CapturePolicy? policy = null)
     {
         Directory.CreateDirectory(spool);
         var orchestrator = new PublicationOrchestrator(
-            SmallBlobPolicy with { Concurrency = concurrency },
+            (policy ?? SmallBlobPolicy) with { Concurrency = concurrency },
             Repo,
             Writer,
             KeyGeneration.Zero,
@@ -245,6 +290,43 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         }
 
         return await orchestrator.PublishAsync(job, timeout.Token);
+    }
+
+    /// <summary>
+    /// The fake source, with the file named <paramref name="named"/> holding
+    /// <paramref name="grown"/> when it is read: what a file written to
+    /// between the scan and the read gives.
+    /// </summary>
+    private sealed class GrowingSource(FakeFileSystemSource inner, string named, byte[] grown) : IFileSystemSource
+    {
+        private int _opens;
+
+        /// <summary>How many times the named file was opened.</summary>
+        public int Opens => Volatile.Read(ref _opens);
+
+        public SourceFilesystemInfo Probe(string rootPath) => inner.Probe(rootPath);
+
+        public RevalidationProbe? Revalidate(ScanEntry entry) => inner.Revalidate(entry);
+
+        public IAsyncEnumerable<ScanEvent> ScanAsync(string rootPath, ScanOptions options, CancellationToken cancellationToken) =>
+            inner.ScanAsync(rootPath, options, cancellationToken);
+
+        public Stream OpenRead(ScanEntry entry)
+        {
+            if (!entry.RelativePath.EndsWith(named, StringComparison.Ordinal))
+            {
+                return inner.OpenRead(entry);
+            }
+
+            Interlocked.Increment(ref _opens);
+            return new MemoryStream(grown, writable: false);
+        }
+
+        public Stream OpenAlternateStream(ScanEntry entry, string streamName) => inner.OpenAlternateStream(entry, streamName);
+
+        public ulong? DeviceOf(string path) => inner.DeviceOf(path);
+
+        public string? FreeAgain(ScanEntry entry) => inner.FreeAgain(entry);
     }
 
     /// <summary>The event a captured file is logged under ("Captured …").</summary>
