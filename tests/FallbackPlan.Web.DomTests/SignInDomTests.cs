@@ -9,12 +9,51 @@ namespace FallbackPlan.Web.DomTests;
 /// screen, the session the page then presents on every command, and the way
 /// out. This gate shared the inertness hazard with setup — it is the screen
 /// the invisible "Setup complete" modal froze — so its fields accepting real
-/// input is part of what is under test.
+/// input is part of what is under test. A service's contract version is a
+/// number on each side of the point, so the console asks a service at 1.100
+/// to be signed in to as it asks one at 1.16 (ADR-0045, its 2026-12 amendment).
 /// </summary>
 [TestClass]
 [BrowserCondition]
 public sealed class SignInDomTests
 {
+    [TestMethod]
+    public async Task AServicePastContractOneNinetyNine_ThatRefusesTheUnsignedIn_KeepsTheSignInScreen()
+    {
+        // As text, "1.100" sorts before "1.16"; as a version it comes after.
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready") with { ContractVersion = "1.100" },
+            _ => new ServiceError(ServiceErrorReason.Refused, "This connection has not signed in."),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.Clock.InstallAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        await Expect(page.Locator("#signin")).ToBeVisibleAsync();
+
+        // Signed out, the console asks the service again every thirty
+        // seconds. Its answer, at 1.100 with nobody signed in, keeps the
+        // sign-in up: the console was refused, and nothing since says it may
+        // act as nobody.
+        // A refusal after it would put the screen back at once, so what is
+        // watched is whether it ever went away.
+        await page.EvaluateAsync(
+            "() => { window.signInHidden = false; new MutationObserver(() => { "
+            + "if (document.getElementById('signin').hidden) window.signInHidden = true; })"
+            + ".observe(document.getElementById('signin'), { attributes: true }); }");
+        var answered = page.WaitForResponseAsync(response =>
+            response.Url.EndsWith("/api/command", StringComparison.Ordinal)
+            && (response.Request.PostData?.Contains("describe_service", StringComparison.Ordinal) ?? false));
+        await page.Clock.RunForAsync(31_000);
+        await answered;
+        await Task.Delay(500);
+        await Expect(page.Locator("#signin")).ToBeVisibleAsync();
+        Assert.IsFalse(await page.EvaluateAsync<bool>("() => window.signInHidden"), "the sign-in screen went away and came back");
+    }
+
     [TestMethod]
     public async Task FirstAccount_CreateSignInAndOut_CarriesTheSessionInBetween()
     {
