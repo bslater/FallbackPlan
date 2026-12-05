@@ -255,6 +255,7 @@ It exists because the two drift apart silently and in one direction. An ADR is w
 | [0228](adr/0228-a-restore-opens-record-keys-ahead-of-their-reads.md) | A restore opens record keys ahead of their reads: a read ahead's format-3 data record shares opened together across the processor and held, bounded, for the read of the same share | **Built** | `Repository.Packing/SealedContentKeyOpener` · `Repository/RepositoryReader` · `Repository.Tests/RecordKeysOpenedAheadTests` · `Repository.Tests/RestoreBreadthTests` |
 | [0229](adr/0229-small-files-are-archived-several-at-a-time.md) | Small files are archived several at a time: up to the concurrency setting of them in flight, recorded in walk order, each blob writer appended to by one file at a time, a reuse waiting for its claimant, progress kept per file, and buffers at the small-file bound | **Built** | `Repository/ArchiveSession` · `Repository/ManifestBuilder` (each blob writer takes one append at a time across files) · `Repository/WrittenSet` (a claim its file never appends is released, and a reuse waits for its claimant) · `Repository/ClaimantFailedException` · `Repository/FileTally` (each file in flight counts against its own planned length) · `Repository/SnapshotPublication` (the walk starts small files up to the concurrency setting and records them in walk order) · `Filesystem.Local/LocalFileSystemSource` (a file in flight reads through a descriptor of its own) · `Repository/InFlightSegmentReader` · `Repository/SmallFileGrewException` (a file in flight holds buffers of the small-file bound, and one that grew is captured again alone); measured: the publish of 80 000 small files a fifth faster at the default, more than a quarter to two fifths at 4; attributed: at 4 the walk is processor-bound, and the live catalogue's projection after it, timed by `Domain/Diagnostics/EngineDiagnostics`, is 18–19 % of the publish · [notes](#0229--small-files-are-archived-several-at-a-time) |
 | [0230](adr/0230-small-files-are-restored-several-at-a-time.md) | Small files are restored several at a time: their content written at most the processor count of them at once and no more than eight, every item recorded in plan order, and everything else restored alone | **Partly built** | `Repository/RepositoryReader` (one reader serves several files' reads at once) · `Restore/RestoreExecutor` (a file's content is written apart from what is recorded of it); the window measured and held back (Amendment 1) · [notes](#0230--small-files-are-restored-several-at-a-time) |
+| [0231](adr/0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) | A restore's read ahead fills its next batch beside it, at most two batches held, and a run returns only once its batch ahead has stopped; the location source is asked under a lock of its own | **Built** | `Repository/RepositoryReader` (the location source asked under a lock of its own) · `Restore/RestoreExecutor` (the next batch filled on the thread pool, stopped and waited for when the run ends) · [notes](#0231--a-restores-read-ahead-fills-its-next-batch-beside-it) |
 
 ---
 
@@ -7038,7 +7039,7 @@ The record states what must hold before files overlap:
 
 Its [Building it](adr/0230-small-files-are-restored-several-at-a-time.md#building-it) section orders the slices: the reader first, with files still restored one at a time; then the executor's window; then the measurement.
 
-**Build 1, the reader, is built.** `Repository/RepositoryReader` serves several files' reads at once. One lock covers what it holds for the run: its framings, the blobs it has located, its runs held ahead and the locations it remembers. The location source is asked under that lock, one question at a time. Reading around to another copy is done one record at a time. `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests` restores 160 small files eight at a time through one reader and holds:
+**Build 1, the reader, is built.** `Repository/RepositoryReader` serves several files' reads at once. One lock covers what it holds for the run: its framings, the blobs it has located, its runs held ahead and the locations it remembers. The location source was asked under that lock, one question at a time; [ADR-0231](adr/0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) asks it under a lock of its own. Reading around to another copy is done one record at a time. `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests` restores 160 small files eight at a time through one reader and holds:
 - each file to its own bytes;
 - each key to its own read;
 - the same under a budget that evicts;
@@ -7053,3 +7054,22 @@ Before the lock, all four failed on every run. Files are still restored one at a
 - at format 2, from 8.71 and 8.47 s to 7.34 and 7.29 s, and its processor time from 9.2–9.5 to 14.5–15.0 s.
 
 Its tests held a receipt and a restored tree to what one file at a time gives under every existing-destination policy, and a stopped run to a whole prefix. It is not merged: the executor's own work for each file is what holds the restore now. That work, attributed, is the next target.
+
+### 0231 — a restore's read ahead fills its next batch beside it
+
+Scratch probes of `restore-rate`'s 80 000 files of 8 000 bytes split a file's 131 µs at format 10, and the largest piece was the wait for the read ahead's next batch: 52–54 µs, against 26–27 at format 2 ([ADR-0231](adr/0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) Context). The restore filled a batch of up to 1 024 items and only then took the first of them.
+
+**Built.** `Restore/RestoreExecutor` fills the next batch on the thread pool as the restore takes one, from where that batch ends, exactly as it filled one before, and takes it only once it is filled. At most two batches are held. A batch the run never reaches is stopped and waited for before the run returns, however it ends. What a resumed run finds in place, and the folders listed for copies beside a file, are kept where the batch ahead and the restore can both reach them. `Repository/RepositoryReader` asks its location source one question at a time under a lock of its own, the read-around path included, so a read it can serve from what it holds does not wait on another's question.
+
+`Repository.Tests/EndToEnd/ReadAheadBesideTheRestoreTests` holds, over plans of 1 100 files, more than one batch and fewer than two:
+- the second batch's last manifest asked for while the restore is held at a file early in the first (red before: never, until patience ran out);
+- a stopped run returning only once its batch ahead has stopped (red before: it returned at once);
+- a read from what the reader holds served while the location source answers another (red before: it waited);
+- under a budget that evicts, every file its bytes and the receipt in plan order;
+- a resumed run over both batches leaving every other file where it found it and restoring the rest.
+
+`Repository.Tests/EndToEnd/SeveralReadsAtOnceTests` caught the read-around path still asking under the reader's lock while the batch ahead asked under the new one: its source fails a question asked while it is answering.
+
+Each of four changes was caught: asking the location source under the reader's lock (three tests), asking it there on the read-around path alone, never starting the next batch (two), and not waiting for the batch ahead at the stop.
+
+**Measured.** `restore-rate`'s 80 000 files of 8 000 bytes, alternated three times with the build before on memory-backed storage: at format 10 from 10.56, 10.48 and 10.78 s to 7.00, 7.19 and 7.08 s, at format 2 from 8.20, 8.08 and 9.35 s to 6.49, 6.45 and 6.72 s, with the processor time about the same and the same 249 or 250 coalesced reads ([phase-0 §8](phase-0-benchmarks.md#8-a-whole-snapshot-restore-of-many-small-files)).
