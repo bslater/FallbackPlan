@@ -17,7 +17,9 @@ namespace FallbackPlan.Cli.Tests;
 /// rules refuse or alter is named where it names files by Windows' rules
 /// (ADR-0170 Amendment 6). It names each file it restores as a version
 /// backed up before, standing in for one its backup could not fetch, and why,
-/// and may still run (ADR-0194).
+/// and may still run (ADR-0194). On Linux and macOS it names each file whose
+/// whole path where it lands would pass the longest path the platform opens
+/// (ADR-0170 Amendment 10).
 /// </summary>
 /// <remarks>
 /// In direct mode the CLI makes the plan itself, as it runs the restore
@@ -115,6 +117,31 @@ public sealed class RestorePlanCommandTests : IDisposable
         Assert.Contains("earlier: 1 file(s)", plan.All, StringComparison.Ordinal);
         Assert.Contains("a.cloud — ", plan.All, StringComparison.Ordinal);
         Assert.Contains("stands in its place", plan.All, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "Linux and macOS each state the longest path they open")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task Plan_IntoAFolderSoDeepAFileWouldPassThePlatformsPathLimit_NamesTheFile()
+    {
+        var snapshot = await BackUpAsync();
+        var limit = (int)FallbackPlan.Restore.RestoreTargetProfile.ForLocalPlatform().MaxPathBytes!.Value;
+
+        // The folder fits, twenty bytes short: a file's spool beneath it does not.
+        var deep = _cli.WorkPath;
+        while (limit - 20 - System.Text.Encoding.UTF8.GetByteCount(deep) - 1 is var left && left > 0)
+        {
+            deep = Path.Combine(deep, new string('d', Math.Min(200, left)));
+        }
+
+        var plan = await _cli.RunAsync("restore", snapshot, "--output", deep, "--plan");
+
+        Assert.Contains($"one.txt — Where it lands", plan.All, StringComparison.Ordinal);
+        Assert.Contains($"{limit} bytes", plan.All, StringComparison.Ordinal);
+        Assert.IsFalse(Directory.Exists(deep), "a plan writes nothing, not even the folder");
+
+        var shallow = await _cli.RunAsync("restore", snapshot, "--output", Path.Combine(_cli.WorkPath, "restored"), "--plan");
+        Assert.DoesNotContain("Where it lands", shallow.All, StringComparison.Ordinal);
     }
 
     [TestMethod]

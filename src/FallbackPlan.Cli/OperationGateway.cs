@@ -1796,7 +1796,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             ExistingDestination = existing,
             // A fresh run identifier per invocation, so two restores of one
             // snapshot displace into distinct stores (architecture 08 §3.1).
-            RunId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)),
+            RunId = RestoreExecutionOptions.NewRunId(),
             NowUnixMilliseconds = began,
             Resume = request.Resume,
             PartsDirectory = parts,
@@ -2005,6 +2005,8 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             .Select(held => RestoreInTheWay.Describe(held, existing)));
         conflicts.AddRange(RestoreInTheWay.FoldersHeld(slices, RestoreDestinationMode.InPlace, existing, target.Flags)
             .Select(RestoreInTheWay.Describe));
+        conflicts.AddRange(RestorePathLengths.TooLong(slices, RestoreDestinationMode.InPlace, target.MaxPathBytes)
+            .Select(RestorePlanFigures.Describe));
         var destinationOf = RestoreMetadata.DestinationsOf(slices);
         var degradations = RestorePlanFigures.Degradations(plan, probed, target, destinationOf);
         var wider = RestoreMetadata.OpenedWider(plan, probed.Facts, target, destinationOf);
