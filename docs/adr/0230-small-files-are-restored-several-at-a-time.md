@@ -9,7 +9,7 @@
 - §4, the reader serving several reads at once, in `Repository/RepositoryReader`, held by `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests`.
 - §3's split, a file's content written apart from what the executor records of it, in `Restore/RestoreExecutor`. Nothing a restore records changes, and the suites that hold the executor are the guard.
 
-Files are still restored one at a time. The window was built and measured, and is held back: it bought 7 to 14 % for 30 to 60 % more processor time once a file of one segment was written once ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)).
+Files are still restored one at a time. The window was built and measured, and is held back: it bought 7 to 14 % for 30 to 60 % more processor time once a file of one segment was written once ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)). Measured again once the read ahead's next batch was filled beside the restore, it is slower than one file at a time ([Amendment 2](#amendment-2-2026-12-the-window-measured-again-after-the-read-ahead-was-moved-beside-the-restore)).
 
 ---
 
@@ -190,6 +190,54 @@ That is 7 to 14 % off the restore for 30 to 60 % more processor time. At format 
 - §1, §2 and §5 stay as written. They are taken up again if the executor's own work for each file becomes small beside its content.
 - The next target is that work, attributed.
 
+## Amendment 2 (2026-12): the window measured again, after the read ahead was moved beside the restore
+
+Amendment 1 named the executor's own work for each file as the next target. Its largest piece was the wait for the read ahead's next batch, and [ADR-0231](0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) moved the batch beside the restore. A file's content is now about half its time, so the condition Amendment 1 set for the window was met. The window was measured again, and attributed again.
+
+**What a file costs now.** Scratch probes of `restore-rate`'s 80 000 files of 8 000 bytes at format 10, with a folder of parts as the service keeps, split a file's 96 µs:
+
+| Stage | Per file |
+|---|---:|
+| Writing its content into the spool and verifying it | 47–56 µs |
+| … reading and verifying its one record | 17–19 µs |
+| … setting the spool's length, which writes its buffered bytes, and finishing the whole-file hash | 11–12 µs |
+| … hashing and buffering the write | 6–7 µs |
+| … opening, closing and prefetching | 8–10 µs |
+| The checks at its destination, the move into place, its metadata and its receipt item | 14–16 µs |
+| Its path resolved and fenced against links that leave the root | 9–10 µs |
+| The names the target takes for one | 4 µs |
+| The manifest decoded, its folder made, its spool named | 6 µs |
+| Its manifest taken from the read ahead | 0.5 µs |
+
+A file costs 43.6 calls into the operating system, under `strace`. Half check paths:
+- The fence asks `stat` and `readlink` of every component from the file system's root to the file's folder, 12 calls here, and 10 of them for the restore's root, the same answer for every file.
+- The check for a name the target takes for one asks three questions of the destination ([ADR-0170](0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md) Amendment 3). The answer matters only where the run landed a name that folds onto it.
+
+The rest: `lchown` twice, `utimensat` and `lstat` twice each, `chmod`, `flock` twice, `lseek` twice, and one each of `mkdir`, `unlink`, `openat`, `pwrite`, `ftruncate`, `fstat`, `close` and `rename`.
+
+A file allocates about 110 KB, 64 KiB of it the spool's buffer, which is made afresh for each file and used for one write. A spool written without the buffer, synchronously, halved the allocation. The restore did not get faster.
+
+**The window, measured again.** Three rounds, alternated, at windows of one and four:
+
+| 80 000 files of 8 000 bytes | Window of one | Window of four |
+|---|---|---|
+| Format 10, restore | 7.75, 7.21, 7.38 s | 7.90, 9.07, 7.52 s |
+| Format 10, processor | 18.51, 17.53, 17.90 s | 22.92, 26.80, 21.97 s |
+| Format 2, restore | 6.85, 7.45, 6.64 s | 7.57, 8.35, 7.62 s |
+| Format 2, processor | 10.35, 11.10, 9.82 s | 18.31, 20.54, 18.82 s |
+
+The window is now slower than one file at a time, at both formats, for 23 to 53 % more processor time at format 10 and 77 to 92 % more at format 2. Why files in flight do not overlap, now that content is half of a file's time, is not attributed here.
+
+**So:**
+- The window stays held back, and §1, §2 and §5 stay as written. Content outweighing the executor's own work is no longer the condition for taking them up; a measurement that shows files in flight overlapping is.
+- No single step of a file is more than a fifth of its time; the largest, reading and verifying its one record, is 17 to 19 µs of 96. What is left is a set of trims of a few microseconds each:
+  - the fence asking one question of each component, `readlink` only of a link;
+  - the check for a name the target takes for one asked only where the run landed a name that folds onto it;
+  - the metadata's calls;
+  - the spool's buffer.
+
+  Scratch builds of the first two took 1 and 3 µs off a file. That is below what single runs of `restore-rate` can tell apart here.
+
 ## Status history
 
 | Date | Status | Note |
@@ -200,3 +248,4 @@ That is 7 to 14 % off the restore for 30 to 60 % more processor time. At format 
 | 2026-12 | Accepted (partly built) | Build 2's first step: §3's split. The executor writes a file's content in a step of its own, which returns the engine's result or the fault that stopped it, and records the file in another: the checks at its destination, the policy, the move into place, its streams and metadata, its hard-link group's first name, its flags and its receipt item. Nothing a restore records changes; the suites that hold the executor are the guard. The window, which starts small files' content and records them in plan order, is next. |
 | 2026-12 | Accepted (partly built) | Amendment 1: the window was built and tested, then measured after ADR-0129 Amendment 1. It took 7 to 14 % off `restore-rate`'s restore of 80 000 small files, for 30 to 60 % more processor time. It is not merged. Build 2 stops at §3's split, and the next target is the executor's own work for each file, attributed. |
 | 2026-12 | Accepted (partly built) | Related: [ADR-0231](0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) takes the largest piece of the executor's own work for each file, the wait for the read ahead's next batch, off the restore's task: the next batch is filled beside the restore. §4's reader asks its location source under a lock of its own, not under the lock over what it holds; a scoped note at §4 says so. |
+| 2026-12 | Accepted (partly built) | Amendment 2: the window measured again after ADR-0231, which moved the read ahead's next batch beside the restore. It is now slower than one file at a time, at both formats, for 23 to 92 % more processor time, so it stays held back. A file's work after ADR-0231 is attributed: no single step is more than a fifth of its 96 µs at format 10; 43.6 calls into the operating system a file, half of them checking paths; 110 KB allocated a file, 64 KiB of it the spool's buffer. |

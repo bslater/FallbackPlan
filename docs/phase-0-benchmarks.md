@@ -1569,6 +1569,17 @@ Neither cost is taken off yet. In order of size:
 >
 > The reads are the same, 249 or 250 coalesced, and every data record's key is still opened ahead. Format 10 now restores in 1.08 times format 2's time.
 
+> **2026-12-05, later: the window measured again** ([ADR-0230 Amendment 2](adr/0230-small-files-are-restored-several-at-a-time.md#amendment-2-2026-12-the-window-measured-again-after-the-read-ahead-was-moved-beside-the-restore)). With the batch wait gone, a file's content is about half of its 96 µs at format 10. ADR-0230's window of small files in flight was rebuilt on that restore and alternated three times with a window of one:
+>
+> | 80 000 files of 8 000 bytes | Window of one | Window of four |
+> |---|---|---|
+> | Format 10, restore | 7.75, 7.21, 7.38 s | 7.90, 9.07, 7.52 s |
+> | Format 10, processor | 18.51, 17.53, 17.90 s | 22.92, 26.80, 21.97 s |
+> | Format 2, restore | 6.85, 7.45, 6.64 s | 7.57, 8.35, 7.62 s |
+> | Format 2, processor | 10.35, 11.10, 9.82 s | 18.31, 20.54, 18.82 s |
+>
+> A file now makes 43.6 calls into the operating system under `strace`, half of them checking its path, and allocates about 110 KB, 64 KiB of it the spool's buffer. No single step is more than a fifth of its time.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
