@@ -432,6 +432,16 @@ async function refreshSnapshots() {
   if (S.view === "snapshots") renderSnapshots();
 }
 
+// Whether a service's contract version, "major.minor", is at least the one
+// named. Two numbers, never text: as text "1.100" sorts before "1.16". A
+// version that does not read is no version, so it is never at least anything.
+function contractAtLeast(version, major, minor) {
+  const parts = /^(\d+)\.(\d+)$/.exec(String(version ?? ""));
+  if (!parts) return false;
+  const [have, haveMinor] = [Number(parts[1]), Number(parts[2])];
+  return have > major || (have === major && haveMinor >= minor);
+}
+
 async function refreshDesc() {
   const result = await api({ command: "describe_service" }).catch(() => null);
   if (result?.result === "service_description") {
@@ -456,7 +466,7 @@ async function refreshDesc() {
     // account yet — and both are answered by the same screen.
     S.signInRequired = !wants
       && (result.setupState === "users_required"
-        || (result.signedInUser === null && result.contractVersion >= "1.16" && S.everRefused));
+        || (result.signedInUser === null && contractAtLeast(result.contractVersion, 1, 16) && S.everRefused));
 
     if (changed) { S.setupRequired = wants; renderSetupGate(); }
     renderSignIn();
