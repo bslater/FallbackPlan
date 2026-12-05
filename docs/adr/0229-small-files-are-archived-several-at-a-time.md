@@ -168,7 +168,25 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 
    The tests archive several files at once through one session and hold the records, manifests and tallies to what one at a time gives.
 2. **The walk starts small files up to the setting and records them in walk order.** A folder closes after its files, and a pause waits for those in flight. The tests hold a snapshot's trees, error manifest and catalogue rows byte for byte to a run of one at a time. (Built. Building it took three more fixes. A file in flight reads through a descriptor of its own. A file's end in the progress tally is its own. The manifest builder remembers a failed seal or put. §7's buffers came last.)
-3. **Measured.** `restore-rate` at the default of 2 and at 4, at formats 10 and 2, against the build before. This record is then amended with what it bought.
+3. **Measured.** `restore-rate` at the default of 2 and at 4, at formats 10 and 2, against the build before. This record is then amended with what it bought. (Measured: [Amendment 1](#amendment-1-2026-12--what-the-window-bought).)
+
+## Amendment 1 (2026-12) — what the window bought
+
+`restore-rate` takes a concurrency as its fourth argument. Its publish of 80 000 files of 8 000 bytes, as one snapshot through a catalogue on four cores, was run twice at each setting with its files on memory-backed storage. The builds and settings alternated, and the build before is the one that merged §6's budgets and the leaf split, where the walk took one file at a time ([phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)). Elapsed time, and the cores the publish kept busy:
+
+| Build | Format 10 | Format 2 |
+|---|---:|---:|
+| Before the window, one file at a time | 15.5 s, 17.1 s; 2.0 cores | 14.4 s, 13.4 s; 1.4 cores |
+| Concurrency 1 | 16.4 s, 17.0 s; 2.0 cores | 13.5 s, 14.7 s; 1.4 cores |
+| Concurrency 2, the default | 12.2 s, 13.5 s; 2.2 cores | 11.1 s, 10.8 s; 1.8–1.9 cores |
+| Concurrency 4 | 12.2 s, 11.1 s; 2.4 cores | 8.4 s, 8.7 s; 2.1–2.2 cores |
+
+- **At concurrency 1 the publish is what it was.** The window, the writers' locks, the claim waits and the per-file shares cost nothing these runs can see.
+- **At the default of 2, about a fifth of the publish goes** at both formats: 3.5 s of 16.3 at format 10, and 3.0 of 13.9 at format 2.
+- **At 4, more than a quarter at format 10 and two fifths at format 2.** The medians are 11.6 against 16.3 s, and 8.6 against 13.9 s.
+- **It does not fill four cores.** The Context found 2.05 cores of 4 busy at format 10 and 1.38 at format 2. At concurrency 4 the publish keeps 2.4 and 2.2 busy. What holds the rest is work done on one thread for every file: the walk's own share, which is the scan, the prior version and hint lookups, and recording a file. Then come the appends under the two writers' locks. Which of these binds is not attributed here.
+- **No more processor.** At format 10 it took 26.9 to 29.9 s against 31.6 to 34.6 s before, and at format 2 18.3 to 20.2 s against 18.7 to 20.1.
+- The restore that follows did not move.
 
 ## Status history
 
@@ -182,3 +200,4 @@ A file's own failure is recorded as it is now, as the file is recorded, in walk 
 | 2026-12 | Accepted (partly built) | Build 1 is complete. A leaf's capture returns its outcome, the file's own archive included, and the walk records it: its tree entry, its facts and its source-identity hint, or its failure, or a provider that did not deliver. The walk's last-archive slot is gone, and nothing else of the walk's is touched by a capture. Nothing a walk records changes; the suites that hold it are the guard. Build 2, the walk's window, is next. |
 | 2026-12 | Accepted (partly built) | Build 2 is built, but for §7. The walk starts small files up to the concurrency setting and records them in walk order. It captures again, alone, a file told its claimant failed, and lets the files in flight finish before it parks. Building it found three faults, each fixed. A file in flight was read through the walk's descriptor after the walk had closed it. Its end in the progress tally included later files' records. The manifest builder kept a writer it had sealed when the put failed. Held by `Repository.Tests/EndToEnd/WalkWindowTests`, `Repository.Tests/EndToEnd/SharedWriterFailureTests` and `Filesystem.Tests/LocalScanTests`. A small file with alternate streams is captured alone. Buffers at the small-file bound and the measurement remain. |
 | 2026-12 | Accepted (built) | §7 is built, and with it every decision. A file in flight is read as the one segment it can be, into buffers of the small-file bound, from a pool of the session's of that size. Under cdc-v1 that is the minimum segment, which at the conformance parameters is 8 KiB against a 512 KiB maximum. One that reads longer than the bound grew after it was scanned: it is refused with `Repository/SmallFileGrewException` before anything of it is claimed, and captured again alone. Held by `Repository.Tests/EndToEnd/SmallFileBufferTests`: sixteen small files in flight hold no more than two buffers of the bound each. Renting at the largest segment instead failed it. `Repository.Tests/EndToEnd/WalkWindowTests` holds that a file that grew is captured as one at a time captures it, and that cdc-v1 snapshots are the same at concurrency 1 and 4. The measurement remains. |
+| 2026-12 | Accepted (built) | Amendment 1: what the window bought. `restore-rate`'s publish of 80 000 small files, against the build before: at concurrency 1 unchanged, at the default of 2 about a fifth faster at both formats, and at 4 more than a quarter faster at format 10 and two fifths at format 2. It keeps 2.4 and 2.2 cores of 4 busy at 4, so the walk's own work and the writers' locks bound it next. |

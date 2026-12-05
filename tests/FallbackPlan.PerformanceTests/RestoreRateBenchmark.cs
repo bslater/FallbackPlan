@@ -28,8 +28,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// <remarks>
 /// Not a BenchmarkDotNet case: the setup is a published repository and the
 /// figure wanted is one end-to-end pass. Run with <c>dotnet run -c Release
-/// -- restore-rate [files] [format]</c>; the format defaults to the one this
-/// build creates. No requirement states a restore rate for small files; this
+/// -- restore-rate [files] [format] [concurrency]</c>; the format defaults to
+/// the one this build creates, and the concurrency to the policy's default.
+/// The publish reads small files several at a time up to the concurrency
+/// (ADR-0229), and at 1 one at a time. No requirement states a restore rate for small files; this
 /// measures what a format's per-record work costs a restore, as
 /// <see cref="RebuildRateBenchmark"/> measured what it costs a publish.
 /// Everything it writes is under the system's temporary folder. Where that
@@ -47,8 +49,11 @@ public static class RestoreRateBenchmark
 
     private static readonly byte[] SnapshotId = Enumerable.Repeat((byte)0x11, 16).ToArray();
 
-    /// <summary>Publishes <paramref name="files"/> small files at <paramref name="formatVersion"/> and times their restore.</summary>
-    public static async Task<int> RunAsync(int files, ushort formatVersion)
+    /// <summary>
+    /// Publishes <paramref name="files"/> small files at <paramref name="formatVersion"/>
+    /// and <paramref name="concurrency"/>, and times their restore.
+    /// </summary>
+    public static async Task<int> RunAsync(int files, ushort formatVersion, int concurrency)
     {
         var root = Path.Combine(Path.GetTempPath(), "fbp-bench-restore", Guid.NewGuid().ToString("n"));
         var source = Path.Combine(root, "source");
@@ -76,7 +81,7 @@ public static class RestoreRateBenchmark
             using var keys = RepositoryKeySet.FromWriteCredential(authority.Credential);
             using var catalogue = Catalogue.Open(Path.Combine(spool, "published.db"), Repo);
             var orchestrator = new PublicationOrchestrator(
-                CapturePolicyFor(), Repo, Writer, KeyGeneration.Zero, keys, authority.Credential, objectStore,
+                CapturePolicyFor(concurrency), Repo, Writer, KeyGeneration.Zero, keys, authority.Credential, objectStore,
                 new WriterSequence(new FileSequenceStateStore(Path.Combine(spool, "sequence.txt"))),
                 spool,
                 formatVersion,
@@ -144,7 +149,7 @@ public static class RestoreRateBenchmark
             var restored = receipt.Items.Count(item => item.Outcome == "restored");
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Restore rate — {files:N0} files of 8 000 bytes at format {formatVersion}, published in {publish.Elapsed.TotalSeconds:F1} s"));
+                $"Restore rate — {files:N0} files of 8 000 bytes at format {formatVersion}, published at concurrency {concurrency} in {publish.Elapsed.TotalSeconds:F1} s"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  publish            {publish.Elapsed.TotalSeconds:F2} s elapsed, {publishProcessor.TotalSeconds:F2} s processor, {publishProcessor / publish.Elapsed:F2} cores of {Environment.ProcessorCount}"));
@@ -181,9 +186,10 @@ public static class RestoreRateBenchmark
         }
     }
 
-    private static CapturePolicy CapturePolicyFor() =>
+    private static CapturePolicy CapturePolicyFor(int concurrency) =>
         CapturePolicy.Default with
         {
             DedupTrustDomain = DedupTrustDomain.Device,
+            Concurrency = concurrency,
         };
 }
