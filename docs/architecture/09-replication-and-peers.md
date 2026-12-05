@@ -488,6 +488,8 @@ A destination enforces its quota. When a source reaches it:
 
 Disk-full on the *destination's* underlying store is reported distinctly from quota exhaustion. Quota is a policy the destination chose; disk-full is a fault it needs to fix.
 
+> **2026-12 ([ADR-0012 Amendment 9](../adr/0012-storage-provider-contract.md#amendment-9-2026-12--a-local-destination-over-its-quota-says-so)).** A local destination keeps the same distinction: a volume with no room reads unavailable, and a quota on the volume that refuses a put reads failed with a notice for the person who can raise it, as an object store's quota does.
+
 ## 7. Relay
 
 A relay forwards encrypted traffic between peers that cannot connect directly. It:
