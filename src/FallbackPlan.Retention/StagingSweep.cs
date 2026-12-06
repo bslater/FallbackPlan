@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
@@ -43,6 +44,22 @@ public sealed record SweepOutcome(
     public int HeldBlobs { get; init; }
 
     /// <summary>
+    /// The blobs among <see cref="HeldBlobs"/> held for a snapshot whose
+    /// delete did not happen and which reaches them, or for every such
+    /// snapshot where one will not walk (ADR-0009 Amendment 8). They go once
+    /// that snapshot does.
+    /// </summary>
+    public int HeldForStanding { get; init; }
+
+    /// <summary>
+    /// How many bytes <see cref="HeldForStanding"/> holds, as the store sized
+    /// each when the pass looked for it (ADR-0171 Amendment 6): the space a
+    /// refused snapshot keeps beneath it, beside what
+    /// <see cref="DeferredBytes"/> says the refusal itself keeps.
+    /// </summary>
+    public long HeldForStandingBytes { get; init; }
+
+    /// <summary>
     /// Snapshots and blobs this pass tried to delete and the store would not,
     /// so they stand (the prior-art review's T-12): a write-once policy, a
     /// permission, a sharing violation. Their tombstones stand for the next
@@ -53,7 +70,8 @@ public sealed record SweepOutcome(
     /// <summary>
     /// How many bytes <see cref="Deferred"/> holds, as the store sized each
     /// once it had refused: the space this pass could not reclaim. The blobs
-    /// held behind a standing snapshot are not in it.
+    /// held behind a standing snapshot are not in it; they are
+    /// <see cref="HeldForStandingBytes"/>.
     /// </summary>
     public long DeferredBytes { get; init; }
 }
@@ -328,6 +346,7 @@ public static class StagingSweep
 
         var held = 0;
         var heldForStanding = 0;
+        var heldForStandingBytes = 0L;
         HashSet<BlobId>? reachedByStanding = null;
         var standingUnwalkable = false;
         foreach (var (key, tombstone) in blobTombstones)
@@ -342,11 +361,12 @@ public static class StagingSweep
             var dataKey = BlobStoreKeys.ForBlob(BlobClass.Data, deriver.Derive(blobId));
             var metaKey = BlobStoreKeys.ForBlob(BlobClass.Metadata, deriver.Derive(blobId));
 
-            ObjectKey? present = await ExistsAsync(store, dataKey, cancellationToken).ConfigureAwait(false)
-                ? dataKey
-                : await ExistsAsync(store, metaKey, cancellationToken).ConfigureAwait(false)
-                    ? metaKey
-                    : null;
+            var (present, length) = await LengthOfAsync(store, dataKey, cancellationToken).ConfigureAwait(false)
+                    is { } dataLength
+                ? ((ObjectKey?)dataKey, dataLength)
+                : await LengthOfAsync(store, metaKey, cancellationToken).ConfigureAwait(false) is { } metaLength
+                    ? (metaKey, metaLength)
+                    : (null, 0L);
 
             if (present is null)
             {
@@ -390,6 +410,7 @@ public static class StagingSweep
             if (standingUnwalkable || reachedByStanding?.Contains(blobId) == true)
             {
                 heldForStanding++;
+                heldForStandingBytes += length;
                 continue;
             }
 
@@ -402,15 +423,18 @@ public static class StagingSweep
 
         if (heldForStanding > 0)
         {
+            var bytes = heldForStandingBytes.ToString("N0", CultureInfo.InvariantCulture);
             findings.Add(
-                $"deferred: {heldForStanding} blob(s) wait for {standing.Count} snapshot(s) still listed after "
-                + "a delete that did not happen; they go once those snapshots do");
+                $"deferred: {heldForStanding} blob(s) ({bytes} byte(s)) wait for {standing.Count} snapshot(s) still "
+                + "listed after a delete that did not happen; they go once those snapshots do");
         }
 
         return new SweepOutcome(deleted, notYet, cleared, findings)
         {
             DeletedSnapshots = deletedSnapshots,
             HeldBlobs = held + heldForStanding,
+            HeldForStanding = heldForStanding,
+            HeldForStandingBytes = heldForStandingBytes,
             Deferred = deferrals.Count,
             DeferredBytes = deferrals.Bytes,
         };
@@ -567,11 +591,12 @@ public static class StagingSweep
         }
     }
 
-    private static async ValueTask<bool> ExistsAsync(
+    /// <summary>The object's length, as the store gives it, or null where it is not there.</summary>
+    private static async ValueTask<long?> LengthOfAsync(
         IObjectStore store, ObjectKey key, CancellationToken cancellationToken)
     {
         var metadata = await store.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);
-        return metadata.Metadata is not null;
+        return metadata.Metadata?.Length;
     }
 
     private static ulong SealingGeneration(OpenedRepository repository) =>

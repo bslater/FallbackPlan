@@ -303,6 +303,11 @@ public static class RetentionRunner
                 ? string.Create(
                     CultureInfo.InvariantCulture,
                     $", {swept.Deferred} deferred ({swept.DeferredBytes:N0} byte(s) not reclaimed)")
+                : string.Empty)
+            + (swept.HeldForStanding > 0
+                ? string.Create(
+                    CultureInfo.InvariantCulture,
+                    $", {swept.HeldForStanding} blob(s) held behind them ({swept.HeldForStandingBytes:N0} byte(s) not reclaimed)")
                 : string.Empty));
         lines.AddRange(swept.Findings);
 
