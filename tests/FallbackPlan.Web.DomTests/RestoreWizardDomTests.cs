@@ -377,6 +377,30 @@ public sealed class RestoreWizardDomTests
     }
 
     [TestMethod]
+    public async Task Wizard_APlanFromAServiceBeforeCopiesWereSized_SaysEachCopysBlobsAndNoBytes()
+    {
+        // ADR-0075 Amendment 3: a 1.102 service states the plan's read figure
+        // but no copy's share of it, and a share the service did not give is
+        // not made up.
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await using var harness = await DomHarness.StartAsync();
+        var fakes = WizardFakes(now);
+        harness.Clients.Client.Respond = command => command is PlanRestoreCommand
+            ? new RestorePlanResult(1, 42, [], WriteBytes: 42, ReadBytes: 10 * 1024 * 1024, Blobs: 15,
+                ReadFrom: [new RestoreCopyDescriptor("vault", 3), new RestoreCopyDescriptor("site-b", 1)])
+            : fakes(command);
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await WalkToThePlanAsync(page, harness);
+
+        var line = page.Locator("#rst-read-from");
+        await Expect(line).ToContainTextAsync("11 of 15 blobs from the copy this restore reads");
+        await Expect(line).ToContainTextAsync("3 from vault");
+        await Expect(line).ToContainTextAsync("1 from site-b");
+    }
+
+    [TestMethod]
     public async Task Wizard_APlanWhoseOwnCopyServesEverything_NamesNoOtherCopy()
     {
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

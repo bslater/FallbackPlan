@@ -22,6 +22,7 @@
 - Amendment 1, a plan names the copies that serve it: contract 1.102, and
   `Cli/RestorePlanReport`.
 - Amendment 2, the console's wizard names them: `Web/wwwroot/app.js`.
+- Amendment 3, each copy's share of the read: contract 1.103.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
@@ -328,6 +329,9 @@ through the same order the run asks the copies in.
 - **Split the read figure by copy.** Each copy's share of the bytes read is not
   given.
 
+  > **Amended 2026-12 ([Amendment 3](#amendment-3-2026-12--a-plan-says-how-much-of-its-read-each-copy-serves)).** Each
+  > copy is given with its share of the read figure now.
+
 **Built:** `Restore/FirstHolderStore` (the first copy holding each key
 readable), `Restore/RestoreBlobSet` (`ReadFrom`), `Agent/ServiceCommandHandler`
 (the plan's blob count and copies, by destination name), contract 1.102
@@ -376,6 +380,9 @@ every copy.
 **What this does not do.** It does not split the read figure by copy, as
 Amendment 1 left it.
 
+> **Amended 2026-12 ([Amendment 3](#amendment-3-2026-12--a-plan-says-how-much-of-its-read-each-copy-serves)).** The wizard
+> gives each copy's share of the read figure now, beside its blobs.
+
 **Built:** `Web/wwwroot/app.js` (`rstReadFrom`, called from the plan step). The
 tests are in `Web.DomTests/RestoreWizardDomTests`. The plan whose copies serve
 part of it failed first, for want of the line; the plan whose own copy serves
@@ -391,6 +398,84 @@ A plan that names copies always carries its blob count, so the guard on a
 missing count is not reached from a service at 1.102 or later and has no
 mutant.
 
+## Amendment 3 (2026-12) — a plan says how much of its read each copy serves
+
+**Context.** Amendments 1 and 2 named the copies a plan reads from by their
+blobs, and left the read figure one sum across every copy. Blobs differ widely
+in size. A metadata blob can hold a few kilobytes and a data blob tens of
+megabytes. After a staging trim the store still serves every metadata blob and
+a destination every data blob, so "11 of 15 blobs from the store" could hide a
+run that fetches nearly every byte from a drive or a peer. The read figure was
+already formed blob by blob ([ADR-0083 Amendment 2](0083-a-restore-says-whether-it-fits-and-what-it-will-not-write-back.md#amendment-2-2026-10--a-plan-says-what-its-run-reads)):
+each blob's envelope once, and each record the run needs once.
+
+**Decision.**
+
+- **The read figure is kept by the blob it is read from.** The plan adds each
+  blob's envelope, and each record the run needs, to the blob that holds it as
+  it adds them to the whole. Nothing in the sum changes.
+- **Each copy is given the bytes of the blobs it serves.** These are the blobs
+  Amendment 1 counts at that copy, the ones it is the first to hold readable.
+  Their bytes are their envelopes and the records the run needs in them. The
+  store the plan reads serves the rest, so the copies' shares and the store's
+  add up to the read figure, to the byte.
+- **The contract carries it at 1.103.** Each `read_from` entry gains
+  `read_bytes`, additively. `restore --plan` gives each copy's bytes beside its
+  blobs, and the store's share beside the whole:
+  `read from: 11 of 15 blob(s) (7000 of 10000 byte(s)) from the store this plan
+  reads, 3 (2000 byte(s)) from vault, 1 (1000 byte(s)) from site-b`. The
+  console's wizard says the same in binary units.
+- **A service before 1.103 sizes no copy.** Its plan states the read figure
+  but no copy's share, and then each copy is given by its blobs alone, as
+  before. A share is never worked out from a figure the service did not give.
+
+**Consequences.**
+
+- A person sees how much of a restore's read will cross to a drive or a peer,
+  not only how many blobs.
+- A share is an estimate as the read figure is: each record at the length the
+  reader sizes it. Damage is still not foreseen, so a run that reads around a
+  damaged blob moves its bytes to another copy, as Amendment 1 says of blobs.
+
+**What this does not do.** It does not say how long a copy takes to read, or
+weigh a copy by how fast it is reached.
+
+**Built:** `Restore/RestoreBlobSet` (the read figure by blob),
+`Restore/FirstHolderStore` (`Serving`, each copy's bytes beside its blobs),
+`Agent/ServiceCommandHandler`, contract 1.103 (`Api/Results.cs`,
+`Api/ContractVersion.cs`), `Cli/RestorePlanReport` and the console's
+`rstReadFrom`. Five tests failed first, as compile errors against the fields
+that did not exist:
+
+- `Repository.Tests/ReadAroundTests`: the copy serves the whole figure less
+  what staging alone still serves, to the byte, and the figure does not move
+  with the copy that serves it.
+- `Hosts.Tests/RestoreReadAroundTests`: through the service, a vault serving
+  the content is given part of the figure, and staging the metadata's share.
+- `Api.Tests/ConfigurationContractTests`: the wire name, and a 1.102 copy read
+  as unsized.
+- `Cli.Tests/GatewayRestoreReportTests` and `Web.DomTests/RestoreWizardDomTests`:
+  the line on the command line and in the console.
+
+Two guards were added after them, because no test told the check on the
+copies' sizes apart from the check on the plan's figure. They hold that a 1.102
+service's plan prints no share on the command line or in the console. The 1.102
+contract test now pins the fields it introduced and not the whole entry: a copy
+built without bytes carries `read_bytes` as null, as every unset optional field
+on the wire does. Ten mutants were
+killed:
+
+1. A copy's bytes set to its last blob's, not summed.
+2. A copy's bytes never added.
+3. A blob's envelope left out of its copy's share.
+4. A record left out of its blob's share.
+5. A blob's share set to its last record's, not summed.
+6. The service sending no copy's bytes.
+7. The command line sizing copies a 1.102 service did not size.
+8. The command line giving the store the whole figure as its share.
+9. The console sizing copies a 1.102 service did not size.
+10. The console giving the read copy the whole figure as its share.
+
 ## Status history
 
 | Date | Status | Note |
@@ -403,3 +488,4 @@ mutant.
 | 2026-10 | Amended (§5) | With no copy to read it from, a record whose blob the own store does not hold fails as not held, not as a format violation ([ADR-0172 Amendment 2](0172-a-blob-that-goes-while-a-restore-reads-it-is-one-the-store-no-longer-holds.md#amendment-2-2026-10--a-record-no-store-holds-fails-as-not-held)). `Repository.Packing/RecordReadResult`, `Repository/RepositoryReader` |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-plan-names-the-copies-that-serve-it): a plan says how many blobs its run opens and names each other copy it reads from, with how many of them each serves, at contract 1.102. `Restore/FirstHolderStore`, `Restore/RestoreBlobSet`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-consoles-wizard-names-the-copies-too): the console's restore wizard names the copies a plan reads from, with how many blobs each serves. `Web/wwwroot/app.js`; `Web.DomTests/RestoreWizardDomTests` |
+| 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-plan-says-how-much-of-its-read-each-copy-serves): each copy a plan reads from is given with how many of the plan's read bytes it serves, at contract 1.103, on the command line and in the console. `Restore/RestoreBlobSet`, `Restore/FirstHolderStore`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |

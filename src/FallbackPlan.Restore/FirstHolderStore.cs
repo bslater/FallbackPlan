@@ -89,23 +89,29 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
     }
 
     /// <summary>
-    /// The other copies that serve <paramref name="keys"/>, in the order a
-    /// run asks them, each with how many of the keys it is the first to hold
-    /// readable; a copy that serves none is left out (ADR-0075 Amendment 1).
+    /// The other copies that serve the blobs <paramref name="readBytes"/>
+    /// counts, in the order a run asks them, each with how many of those
+    /// blobs it is the first to hold readable (ADR-0075 Amendment 1) and how
+    /// many of their read bytes that is (Amendment 3); a copy that serves
+    /// none is left out.
     /// </summary>
-    public IReadOnlyList<RestoreCopyServing> Serving(IEnumerable<ObjectKey> keys)
+    public IReadOnlyList<RestoreCopyServing> Serving(IReadOnlyDictionary<ObjectKey, ulong> readBytes)
     {
-        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(readBytes);
         var counts = new int[others.Count];
-        foreach (var key in keys)
+        var bytes = new ulong[others.Count];
+        foreach (var (key, read) in readBytes)
         {
             if (_readableAt.TryGetValue(key, out var index))
             {
                 counts[index]++;
+                bytes[index] += read;
             }
         }
 
-        return [.. counts.Select((blobs, index) => new RestoreCopyServing(others[index].Name, blobs)).Where(copy => copy.Blobs > 0)];
+        return [.. counts
+            .Select((blobs, index) => new RestoreCopyServing(others[index].Name, blobs, bytes[index]))
+            .Where(copy => copy.Blobs > 0)];
     }
 
     /// <inheritdoc />

@@ -94,15 +94,24 @@ public sealed record RestoreBlobSetResult(
     /// asked.
     /// </summary>
     public IReadOnlyList<RestoreCopyServing> ReadFrom { get; init; } = [];
+
+    /// <summary>
+    /// <see cref="ReadBytes"/> by the blob the bytes are read from: each
+    /// blob's envelope and the records the run needs in it. It is what lets
+    /// <see cref="ReadFrom"/> say how much of the read each copy serves.
+    /// </summary>
+    internal IReadOnlyDictionary<ObjectKey, ulong> ReadBytesByBlob { get; init; } = new Dictionary<ObjectKey, ulong>();
 }
 
 /// <summary>
-/// Another copy a restore's run reads from, and how many of the blobs it
-/// opens that copy serves (ADR-0075 Amendment 1).
+/// Another copy a restore's run reads from, how many of the blobs it opens
+/// that copy serves (ADR-0075 Amendment 1), and how many of the plan's read
+/// bytes (Amendment 3).
 /// </summary>
 /// <param name="Copy">The copy's name, as the set names its destination.</param>
 /// <param name="Blobs">How many of the run's blobs it is the first copy to hold readable.</param>
-public sealed record RestoreCopyServing(string Copy, int Blobs);
+/// <param name="ReadBytes">How many of <see cref="RestoreBlobSetResult.ReadBytes"/> are read from those blobs.</param>
+public sealed record RestoreCopyServing(string Copy, int Blobs, ulong ReadBytes);
 
 /// <summary>
 /// A file a restore gives back as a version backed up before, standing in
@@ -247,7 +256,7 @@ public static class RestoreBlobSet
         var copies = new FirstHolderStore(store, otherCopies);
         var resolved = await ResolveAsync(catalogue, plan, copies, repositoryId, keys, held, cancellationToken)
             .ConfigureAwait(false);
-        return resolved with { ReadFrom = copies.Serving(resolved.Blobs) };
+        return resolved with { ReadFrom = copies.Serving(resolved.ReadBytesByBlob) };
     }
 
     /// <summary>Resolves the blob set and the unreachable paths for <paramref name="plan"/>.</summary>
@@ -292,6 +301,13 @@ public static class RestoreBlobSet
         var facts = new Dictionary<ObjectId, RestoreItemFacts>();
         var reads = new HashSet<ObjectId>();
         var readBytes = 0UL;
+        var readBytesByBlob = new Dictionary<ObjectKey, ulong>();
+
+        void Read(ObjectKey blob, ulong bytes)
+        {
+            readBytes += bytes;
+            readBytesByBlob[blob] = readBytesByBlob.GetValueOrDefault(blob) + bytes;
+        }
 
         async ValueTask<Holding> HoldingAsync(ObjectId objectId, ResolvedLocation location, bool counted = true)
         {
@@ -310,7 +326,7 @@ public static class RestoreBlobSet
 
             if (counted && needed.Add(found.Key) && !found.Archived)
             {
-                readBytes += (ulong)BlobReader.EnvelopeReadLength(found.Length);
+                Read(found.Key, (ulong)BlobReader.EnvelopeReadLength(found.Length));
             }
 
             if (found.Archived)
@@ -320,7 +336,7 @@ public static class RestoreBlobSet
 
             if (counted && reads.Add(objectId))
             {
-                readBytes += (ulong)RecordFraming.MaxRecordLength(location.StoredLength);
+                Read(found.Key, (ulong)RecordFraming.MaxRecordLength(location.StoredLength));
             }
 
             return Holding.Readable;
@@ -498,6 +514,7 @@ public static class RestoreBlobSet
         {
             Facts = facts,
             ReadBytes = readBytes,
+            ReadBytesByBlob = readBytesByBlob,
             Archived = archived,
             EarlierVersions = earlier,
             FailuresUnread = unread,

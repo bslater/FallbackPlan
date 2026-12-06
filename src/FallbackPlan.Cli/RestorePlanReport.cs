@@ -49,12 +49,20 @@ internal static class RestorePlanReport
         // Where the run reads what the store it plans from does not serve
         // (FR-RST-003; ADR-0075 Amendment 1): only a plan that reads around
         // names any other copy, and then the store's own share beside them.
+        // A service before contract 1.103 gives no copy's bytes (Amendment
+        // 3), and then none are said.
         if (plan.ReadFrom is { Count: > 0 } copies && plan.Blobs is { } blobs)
         {
             var own = blobs - copies.Sum(copy => copy.Blobs);
+            var sized = plan.ReadBytes is not null && copies.All(copy => copy.ReadBytes is not null);
+            var ownBytes = sized
+                ? string.Create(CultureInfo.InvariantCulture, $" ({plan.ReadBytes - copies.Sum(copy => copy.ReadBytes)} of {plan.ReadBytes} byte(s))")
+                : string.Empty;
             lines.Add(string.Create(
                 CultureInfo.InvariantCulture,
-                $"read from: {own} of {blobs} blob(s) from the store this plan reads, {string.Join(", ", copies.Select(copy => string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} from {copy.Name}")))}"));
+                $"read from: {own} of {blobs} blob(s){ownBytes} from the store this plan reads, {string.Join(", ", copies.Select(copy => sized
+                    ? string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} ({copy.ReadBytes} byte(s)) from {copy.Name}")
+                    : string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} from {copy.Name}")))}"));
         }
 
         // A resume leaves what its run landed, which needs no room (ADR-0120);

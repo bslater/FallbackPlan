@@ -50,7 +50,7 @@ public sealed class ConfigurationContractTests : IDisposable
             new RestorePlanResult(1, 10, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 3)]),
             FrameCodec.SerializerOptions);
         Assert.Contains("\"blobs\":4", plan, StringComparison.Ordinal);
-        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":3}]", plan, StringComparison.Ordinal);
+        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":3,", plan, StringComparison.Ordinal);
 
         var older = JsonSerializer.Deserialize<ServiceResult>(
             """{"result":"restore_plan","files":1,"bytes":10,"missing_objects":[]}""", FrameCodec.SerializerOptions);
