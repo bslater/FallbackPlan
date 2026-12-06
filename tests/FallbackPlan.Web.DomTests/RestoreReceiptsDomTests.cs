@@ -108,6 +108,37 @@ public sealed class RestoreReceiptsDomTests
     }
 
     [TestMethod]
+    public async Task TheMaintenanceView_SaysHowMuchOfARunsReadEachOtherCopyServed()
+    {
+        // ADR-0075 Amendment 9: each other copy a run read from, with the
+        // bytes it gave, as its receipt keeps them.
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
+            ListDestinationsCommand => new DestinationsResult([]),
+            ListRestoreReceiptsCommand => new RestoreReceiptsResult(
+            [
+                new RestoreReceiptDescriptor(
+                    "0123456789abcdef", "complete", 1_700_000_000_000, new string('e', 32), "/srv/restored",
+                    Restored: 3, FoundInPlace: 0, Skipped: 0, Failed: 0, Degraded: 0,
+                    ReadBytes: 3 * 1024 * 1024,
+                    ReadFrom: [new RestoreCopyDescriptor("vault", 2, 2 * 1024 * 1024), new RestoreCopyDescriptor("offsite", 1, 512 * 1024)]),
+            ],
+            Total: 1),
+            _ => new AcknowledgedResult(),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync($"{harness.TokenedUrl}#maintenance");
+
+        await Expect(page.Locator("#restore-receipts-card"))
+            .ToContainTextAsync("3 restored, 0 skipped, 0 failed; read 3.0 MiB, 2.0 MiB of it from vault, 512 KiB from offsite");
+    }
+
+    [TestMethod]
     public async Task WhatARunDidNotRestore_IsShownOnlyThroughThePassphrase_AndTheSourceIsClosedAfter()
     {
         await using var harness = await DomHarness.StartAsync();
