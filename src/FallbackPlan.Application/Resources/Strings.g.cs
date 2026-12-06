@@ -424,6 +424,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ClientConfiguration_BackgroundCpuLimitInvalid, arg0, arg1);
 
     /// <summary>
+    /// '{0}' declares a write_behind_room this build cannot read: {1}
+    /// </summary>
+    private static string ClientConfiguration_WriteBehindRoomInvalid => Get(nameof(ClientConfiguration_WriteBehindRoomInvalid));
+
+    /// <summary>
+    /// '{0}' declares a write_behind_room this build cannot read: {1}
+    /// </summary>
+    internal static string FormatClientConfiguration_WriteBehindRoomInvalid(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ClientConfiguration_WriteBehindRoomInvalid, arg0, arg1);
+
+    /// <summary>
     /// A pace needs a byte rate, a CPU limit or both; a seam with neither has no pace.
     /// </summary>
     internal static string BackgroundPace_NeedsALimit => Get(nameof(BackgroundPace_NeedsALimit));
