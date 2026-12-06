@@ -63,6 +63,9 @@ public abstract class ReferenceRunHarness : ArchiveTestHarness
     /// harness's own by default. <paramref name="twoFolders"/> names the
     /// version in two folders of the root, as <c>a/huge.bin</c> and
     /// <c>b/copy.bin</c>, rather than as <c>huge.bin</c> in the root.
+    /// <paramref name="snapshots"/> writes that many snapshots holding the
+    /// same root tree, the first with <see cref="SnapshotId"/>, each later
+    /// one with that id's last byte one higher.
     /// </summary>
     protected async Task<Built> BuildAsync(
         LocalFileSystemObjectStore store,
@@ -70,7 +73,8 @@ public abstract class ReferenceRunHarness : ArchiveTestHarness
         bool writeSecondRun = true,
         bool gapBeforeSecondRun = false,
         RepositoryId? repository = null,
-        bool twoFolders = false)
+        bool twoFolders = false,
+        int snapshots = 1)
     {
         var repositoryId = repository ?? Repo;
         var first = Random(40_000, 1);
@@ -194,6 +198,19 @@ public abstract class ReferenceRunHarness : ArchiveTestHarness
             };
             await builder.WriteStandaloneSnapshotAsync(
                 snapshot, SnapshotManifestCodec.Encode(snapshot, new byte[64]), intentSequence: 601, CancellationToken.None);
+            for (var later = 1; later < snapshots; later++)
+            {
+                byte[] laterId = [.. SnapshotId];
+                laterId[^1] += (byte)later;
+                var held = snapshot with
+                {
+                    SnapshotId = laterId,
+                    CaptureStartedAt = snapshot.CaptureStartedAt + (ulong)later * 60_000,
+                    CaptureCompletedAt = snapshot.CaptureCompletedAt + (ulong)later * 60_000,
+                };
+                await builder.WriteStandaloneSnapshotAsync(
+                    held, SnapshotManifestCodec.Encode(held, new byte[64]), intentSequence: 601 + (ulong)later, CancellationToken.None);
+            }
 
             var firstData = Assert.ContainsSingle(firstArchive.Blobs);
             var secondData = Assert.ContainsSingle(secondArchive.Blobs);

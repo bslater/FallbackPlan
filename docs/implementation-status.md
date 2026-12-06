@@ -4401,6 +4401,12 @@ a path. Held by `Repository.Tests/RecoveryMetadataTests`,
 `Hosts.Tests/RecoveryHostTests` and `Hosts.Tests/RecoveryBundleTests`,
 with three mutants killed; the 10 000 bound is not held by a test.
 
+> **2026-12.** It is now. `Repository.Tests/RecoveryMetadataTests` restores
+> 10 001 files that do not get their owner back and finds every one
+> counted and the first 10 000 named. `Hosts.Tests/RecoveryBundleTests`
+> finds the bundle's count of names left out past the bound. Four mutants
+> were killed.
+
 ### 0151 — the catalogue keeps a folder's entries once
 
 Every snapshot holds every file of its set, and the catalogue kept an
@@ -4432,6 +4438,11 @@ every later snapshot, counting it held. It trusts only what it
 projected itself, so a rebuild run again to fill in records it could
 not see still reads them. Held by `Repository.Tests/IncrementalBackupTests`,
 with one mutant killed and one that only changes a count surviving.
+
+> **2026-12.** That one is killed now. In
+> `Repository.Tests/ProjectedFolderMissingBelowTests`, three snapshots
+> hold one folder with a record missing below it. Each reads the folder
+> again and counts the record, and none holds it.
 
 ### 0152 — the recovery tool keeps every path inside its output
 

@@ -295,6 +295,32 @@ public sealed class RecoveryMetadataTests : IDisposable
     }
 
     [TestMethod]
+    public async Task RecoveryRestore_PastTheMostItNames_CountsEveryItem_AndNamesTheFirstItSettled()
+    {
+        // One file more than the tool names, each captured with an owner no
+        // account here has.
+        const int Files = RecoveryRestoreReport.MostNamed + 1;
+        var source = new FakeFileSystemSource();
+        for (var file = 0; file < Files; file++)
+        {
+            source.AddFile($"docs/{file:D5}.bin", [(byte)file]).Metadata = new EntryMetadata
+            {
+                ModifiedAt = FileModified, OwnerName = NoSuchUser,
+            };
+        }
+
+        var (report, _) = await RestoreAsync(source);
+
+        Assert.AreEqual(Files, Items(report, "owner"), "the count goes on past the names");
+        var named = report.NotAppliedTo["owner"];
+        Assert.HasCount(RecoveryRestoreReport.MostNamed, named);
+        Assert.AreEqual("docs/00000.bin", named[0]);
+        Assert.AreEqual(
+            $"docs/{RecoveryRestoreReport.MostNamed - 1:D5}.bin", named[^1],
+            "the first the tool settled, in the order it settled them");
+    }
+
+    [TestMethod]
     public async Task RecoveryRestore_AFilesFlags_AreGivenBackWhereThisPlatformMay_TheRestNoted_AndTheFileStillRestores()
     {
         // No-dump and hidden leave a file free to delete wherever they land.
