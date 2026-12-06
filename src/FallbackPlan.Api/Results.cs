@@ -905,6 +905,19 @@ public sealed record DirectoryResult(
 /// before it, where the service recorded no proof there, and from a service
 /// before 1.93.
 /// </param>
+/// <param name="Blobs">
+/// How many blobs the run opens (contract 1.102, FR-RST-003, ADR-0075
+/// Amendment 1): every blob holding a record the plan needs, readable or held
+/// only in an archival tier. Null from a service before 1.102.
+/// </param>
+/// <param name="ReadFrom">
+/// The set's other copies the run reads from, in the order it asks them,
+/// each with how many of <paramref name="Blobs"/> it is the first copy to
+/// hold readable, which is where the run reads them while nothing is damaged
+/// (contract 1.102, FR-RST-003, ADR-0075 Amendment 1). The store the plan
+/// reads serves the rest. Null where it serves them all, for a plan read
+/// from one copy alone, and from a service before 1.102.
+/// </param>
 public sealed record RestorePlanResult(
     long Files,
     long Bytes,
@@ -920,7 +933,17 @@ public sealed record RestorePlanResult(
     long? OpenedWider = null,
     long? OpenedWiderFolders = null,
     IReadOnlyList<EarlierVersionDescriptor>? EarlierVersions = null,
-    NotProvenAtDescriptor? NotProvenAt = null) : ServiceResult;
+    NotProvenAtDescriptor? NotProvenAt = null,
+    long? Blobs = null,
+    IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null) : ServiceResult;
+
+/// <summary>
+/// Another copy a restore's run reads from, and how many of its blobs that
+/// copy serves (contract 1.102, ADR-0075 Amendment 1).
+/// </summary>
+/// <param name="Name">The copy's name, as the set names its destination.</param>
+/// <param name="Blobs">How many of the run's blobs it is the first copy to hold readable.</param>
+public sealed record RestoreCopyDescriptor(string Name, long Blobs);
 
 /// <summary>
 /// The destination a restore's plan reads through, where the backup it

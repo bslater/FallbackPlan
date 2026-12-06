@@ -1005,7 +1005,11 @@ public sealed partial class ServiceCommandHandler(
                 probed.EarlierVersions.Count == 0
                     ? null
                     : [.. probed.EarlierVersions.Select(earlier => new EarlierVersionDescriptor(earlier.Path, earlier.Detail))],
-                NotProvenAt(context, catalogue, snapshotId));
+                NotProvenAt(context, catalogue, snapshotId),
+                probed.Blobs.Count,
+                probed.ReadFrom.Count == 0
+                    ? null
+                    : [.. probed.ReadFrom.Select(copy => new RestoreCopyDescriptor(copy.Copy, copy.Blobs))]);
         }
         finally
         {
@@ -1180,13 +1184,23 @@ public sealed partial class ServiceCommandHandler(
         // its own store does not hold counts a file missing only when no copy
         // of the set holds what it needs (FR-RST-007).
         await using var copies = context.OtherCopies(runtime);
-        return copies is null
-            ? await Restore.RestoreBlobSet.ResolveAsync(
+        if (copies is null)
+        {
+            return await Restore.RestoreBlobSet.ResolveAsync(
                 catalogue, plan, context.Store, context.RepositoryId, context.Keys, held, cancellationToken)
-                .ConfigureAwait(false)
-            : await Restore.RestoreBlobSet.ResolveAsync(
-                catalogue, plan, context.Store, copies.Sources, context.RepositoryId, context.Keys, held, cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        var probed = await Restore.RestoreBlobSet.ResolveAsync(
+            catalogue, plan, context.Store, copies.Sources, context.RepositoryId, context.Keys, held, cancellationToken)
+            .ConfigureAwait(false);
+
+        // A copy is labelled for a sentence; the plan names a destination as
+        // the set declares it, as everything else on the contract does.
+        return probed with
+        {
+            ReadFrom = [.. probed.ReadFrom.Select(copy => copy with { Copy = copies.DestinationNamed(copy.Copy)?.Name ?? copy.Copy })],
+        };
     }
 
     /// <summary>Performs a restore, writing on this machine (ADR-0028 §6).</summary>

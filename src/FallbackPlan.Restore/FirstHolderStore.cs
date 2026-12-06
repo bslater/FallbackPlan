@@ -29,6 +29,9 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
     private readonly Dictionary<int, Task<IObjectStore?>> _opened = [];
     private readonly Dictionary<ObjectKey, IObjectStore> _holders = [];
 
+    /// <summary>The copy, by its place in <c>others</c>, first holding each key readable; absent where the store does.</summary>
+    private readonly Dictionary<ObjectKey, int> _readableAt = [];
+
     /// <inheritdoc />
     public StoreCapabilities Capabilities => own.Capabilities;
 
@@ -66,6 +69,7 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
             if (atCopy is { Found: true, Metadata.Archived: false })
             {
                 _holders[key] = copy;
+                _readableAt[key] = index;
                 return atCopy;
             }
 
@@ -82,6 +86,26 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
         }
 
         return held;
+    }
+
+    /// <summary>
+    /// The other copies that serve <paramref name="keys"/>, in the order a
+    /// run asks them, each with how many of the keys it is the first to hold
+    /// readable; a copy that serves none is left out (ADR-0075 Amendment 1).
+    /// </summary>
+    public IReadOnlyList<RestoreCopyServing> Serving(IEnumerable<ObjectKey> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var counts = new int[others.Count];
+        foreach (var key in keys)
+        {
+            if (_readableAt.TryGetValue(key, out var index))
+            {
+                counts[index]++;
+            }
+        }
+
+        return [.. counts.Select((blobs, index) => new RestoreCopyServing(others[index].Name, blobs)).Where(copy => copy.Blobs > 0)];
     }
 
     /// <inheritdoc />

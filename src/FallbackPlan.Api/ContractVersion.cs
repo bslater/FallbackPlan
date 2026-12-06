@@ -977,8 +977,15 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// client's update keeps the room, and a pre-1.101 service's answer reads as
     /// none stated.
     /// </para>
+    /// <para>
+    /// 1.102 names the copies a restore's plan reads from (FR-RST-003,
+    /// ADR-0075 Amendment 1). `restore_plan` gains `blobs`, how many blobs
+    /// the run opens, and `read_from`, each other copy the run reads from in
+    /// the order it asks them with how many of those blobs it serves.
+    /// Additive: a pre-1.102 service's plan says nothing of either.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 101);
+    public static ContractVersion Current { get; } = new(1, 102);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

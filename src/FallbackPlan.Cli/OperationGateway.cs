@@ -2014,7 +2014,8 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 wider is { OpenedFolders: > 0 } ? wider.OpenedFolders : null,
                 probed.EarlierVersions.Count == 0
                     ? null
-                    : [.. probed.EarlierVersions.Select(earlier => new EarlierVersionDescriptor(earlier.Path, earlier.Detail))]),
+                    : [.. probed.EarlierVersions.Select(earlier => new EarlierVersionDescriptor(earlier.Path, earlier.Detail))],
+                Blobs: probed.Blobs.Count),
             request);
     }
 

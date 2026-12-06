@@ -84,7 +84,25 @@ public sealed record RestoreBlobSetResult(
     /// stands in for (ADR-0194).
     /// </summary>
     public bool FailuresUnread { get; init; }
+
+    /// <summary>
+    /// The other copies the run reads <see cref="Blobs"/> from, in the order
+    /// it asks them, each with how many of them it is the first to hold
+    /// readable, which is the copy the run reads them from while nothing is
+    /// damaged (FR-RST-003; ADR-0075 Amendment 1). The store the plan reads
+    /// serves the rest. Empty where it serves them all, or no other copy was
+    /// asked.
+    /// </summary>
+    public IReadOnlyList<RestoreCopyServing> ReadFrom { get; init; } = [];
 }
+
+/// <summary>
+/// Another copy a restore's run reads from, and how many of the blobs it
+/// opens that copy serves (ADR-0075 Amendment 1).
+/// </summary>
+/// <param name="Copy">The copy's name, as the set names its destination.</param>
+/// <param name="Blobs">How many of the run's blobs it is the first copy to hold readable.</param>
+public sealed record RestoreCopyServing(string Copy, int Blobs);
 
 /// <summary>
 /// A file a restore gives back as a version backed up before, standing in
@@ -209,7 +227,7 @@ public static class RestoreBlobSet
     /// serve, counting among what it reads nothing <paramref name="held"/>
     /// says the run already holds.
     /// </summary>
-    public static ValueTask<RestoreBlobSetResult> ResolveAsync(
+    public static async ValueTask<RestoreBlobSetResult> ResolveAsync(
         Catalogue catalogue,
         RestorePlan plan,
         IObjectStore store,
@@ -221,9 +239,15 @@ public static class RestoreBlobSet
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(otherCopies);
-        return ResolveAsync(
-            catalogue, plan, otherCopies.Count == 0 ? store : new FirstHolderStore(store, otherCopies),
-            repositoryId, keys, held, cancellationToken);
+        if (otherCopies.Count == 0)
+        {
+            return await ResolveAsync(catalogue, plan, store, repositoryId, keys, held, cancellationToken).ConfigureAwait(false);
+        }
+
+        var copies = new FirstHolderStore(store, otherCopies);
+        var resolved = await ResolveAsync(catalogue, plan, copies, repositoryId, keys, held, cancellationToken)
+            .ConfigureAwait(false);
+        return resolved with { ReadFrom = copies.Serving(resolved.Blobs) };
     }
 
     /// <summary>Resolves the blob set and the unreachable paths for <paramref name="plan"/>.</summary>
