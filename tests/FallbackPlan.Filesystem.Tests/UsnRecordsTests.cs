@@ -8,9 +8,11 @@ namespace FallbackPlan.Filesystem.Tests;
 /// <summary>
 /// How a read of a Windows change journal is taken apart, and which folders
 /// its records name (ADR-0187, FR-SNP-011). A read's buffer is the next
-/// record's number and then version 2 records, each eight-byte aligned and
-/// as long as it says. A record of any other version, or one that runs past
-/// the buffer, makes the read unreadable, so the run walks in full. Every
+/// record's number and then records of version 2, or of version 3 as ReFS
+/// writes them with 128-bit identities (ADR-0187 Amendment 1), each
+/// eight-byte aligned and as long as it says. A record of any other version,
+/// or one that runs past the buffer, makes the read unreadable, so the run
+/// walks in full. Every
 /// record names the folder holding its entry; a folder's own record names
 /// the folder too; an entry deleted is known gone, so that not finding it,
 /// or a record from inside it, is not a doubt; and only a file changed in
@@ -57,12 +59,33 @@ public sealed class UsnRecordsTests
     }
 
     [TestMethod]
+    public void Parse_AVersion3Record_IsRead()
+    {
+        var buffer = Buffer(
+            nextUsn: 9_000,
+            RecordV3(usn: 8_100, file: Wide(0x11), parent: Wide(0x5), reason: DataExtend, attributes: 0x20, name: "report.docx"),
+            Record(usn: 8_200, file: 0x12, parent: 0x5, reason: FileCreate, attributes: DirectoryAttribute, name: "Quarterly"));
+
+        var read = UsnRecords.Parse(buffer);
+
+        Assert.IsNotNull(read, "a version 3 record, as ReFS writes, is read");
+        Assert.AreEqual(9_000, read.Value.NextUsn);
+        Assert.HasCount(2, read.Value.Records);
+        var record = read.Value.Records[0];
+        Assert.AreEqual(8_100, record.Usn);
+        Assert.AreEqual(DataExtend, record.Reason);
+        Assert.AreEqual(0x20u, record.Attributes);
+        Assert.AreEqual("report.docx", record.Name);
+        Assert.AreEqual("Quarterly", read.Value.Records[1].Name, "a version 2 record after it");
+    }
+
+    [TestMethod]
     public void Parse_ARecordOfAnotherVersion_IsNotRead()
     {
-        // Version 3 carries 128-bit identities, as ReFS writes them, which
-        // this reader does not open by.
+        // Version 4 carries ranges of a file rather than a change to it, and
+        // the reader asks for none.
         var record = Record(usn: 1, file: 0x11, parent: 0x5, reason: DataExtend, attributes: 0x20, name: "a.txt");
-        BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(4), 3);
+        BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(4), 4);
 
         Assert.IsNull(UsnRecords.Parse(Buffer(nextUsn: 2, record)));
     }
@@ -198,6 +221,34 @@ public sealed class UsnRecordsTests
         }
 
         return [.. buffer];
+    }
+
+    /// <summary>An identity ReFS might give: the low half <paramref name="low"/>, the high half not zero.</summary>
+    private static UInt128 Wide(ulong low) => new(0x0000_0001_0000_0042, low);
+
+    /// <summary>
+    /// A <c>USN_RECORD_V3</c>: 76 bytes, the two identities sixteen bytes
+    /// each and everything after them moved on to make room, then the name,
+    /// padded to eight.
+    /// </summary>
+    private static byte[] RecordV3(long usn, UInt128 file, UInt128 parent, uint reason, uint attributes, string name)
+    {
+        var nameBytes = Encoding.Unicode.GetBytes(name);
+        var length = (76 + nameBytes.Length + 7) / 8 * 8;
+        var record = new byte[length];
+        BinaryPrimitives.WriteUInt32LittleEndian(record, (uint)length);
+        BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(4), 3);
+        BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(6), 0);
+        BinaryPrimitives.WriteUInt128LittleEndian(record.AsSpan(8), file);
+        BinaryPrimitives.WriteUInt128LittleEndian(record.AsSpan(24), parent);
+        BinaryPrimitives.WriteInt64LittleEndian(record.AsSpan(40), usn);
+        BinaryPrimitives.WriteInt64LittleEndian(record.AsSpan(48), 133_000_000_000_000_000);
+        BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(56), reason);
+        BinaryPrimitives.WriteUInt32LittleEndian(record.AsSpan(68), attributes);
+        BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(72), (ushort)nameBytes.Length);
+        BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(74), 76);
+        nameBytes.CopyTo(record, 76);
+        return record;
     }
 
     /// <summary>A <c>USN_RECORD_V2</c>: 60 bytes, then the name, padded to eight.</summary>

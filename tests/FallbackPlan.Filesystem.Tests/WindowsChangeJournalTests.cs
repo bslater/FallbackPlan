@@ -21,12 +21,37 @@ namespace FallbackPlan.Filesystem.Tests;
 /// These read the real journal of the volume the temporary folder is on, so
 /// they run where Windows does. Each works in a folder of its own, so the
 /// rest of the volume's traffic is only ever outside the roots.
+/// <see cref="ReFSChangeJournalTests"/> asks every one of them again of a
+/// ReFS volume.
 /// </remarks>
 [TestClass]
-public sealed partial class WindowsChangeJournalTests : IDisposable
+public partial class WindowsChangeJournalTests : IDisposable
 {
-    private readonly string _root =
-        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "fbp-journal", Guid.NewGuid().ToString("n"))).FullName;
+    private readonly string _root;
+    private readonly string? _missing;
+
+    public WindowsChangeJournalTests()
+        : this(Path.GetTempPath(), missing: null)
+    {
+    }
+
+    /// <summary>
+    /// The tests in a folder of their own under <paramref name="volumeFolder"/>,
+    /// or, where none is given, inconclusive for the reason
+    /// <paramref name="missing"/> gives.
+    /// </summary>
+    protected WindowsChangeJournalTests(string? volumeFolder, string? missing)
+    {
+        _missing = volumeFolder is null ? missing : null;
+        _root = Path.Combine(volumeFolder ?? Path.GetTempPath(), "fbp-journal", Guid.NewGuid().ToString("n"));
+        if (volumeFolder is not null)
+        {
+            _root = Directory.CreateDirectory(_root).FullName;
+        }
+    }
+
+    /// <summary>The folder the tests work in.</summary>
+    protected string Root => _missing is null ? _root : throw new AssertInconclusiveException(_missing);
 
     [TestMethod]
     [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
@@ -236,7 +261,7 @@ public sealed partial class WindowsChangeJournalTests : IDisposable
     [SupportedOSPlatform("windows")]
     public void PositionOf_APathThatIsNoFolder_IsNone()
     {
-        Assert.IsNull(new WindowsChangeJournal().PositionOf(Path.Combine(_root, "not-there")));
+        Assert.IsNull(new WindowsChangeJournal().PositionOf(Path.Combine(Root, "not-there")));
     }
 
     [TestMethod]
@@ -268,7 +293,7 @@ public sealed partial class WindowsChangeJournalTests : IDisposable
     {
         for (var attempt = 0; attempt < 50; attempt++)
         {
-            var since = journal.PositionOf(_root) ?? throw NoPlace();
+            var since = journal.PositionOf(Root) ?? throw NoPlace();
             Thread.Sleep(100);
             if (journal.ChangedSince(since, [_root]) is { Count: 0 })
             {
@@ -313,7 +338,7 @@ public sealed partial class WindowsChangeJournalTests : IDisposable
         return [.. changed.Select(folder => folder.Path)];
     }
 
-    private void Make(string path) => Directory.CreateDirectory(Path.Combine(_root, path));
+    private void Make(string path) => Directory.CreateDirectory(Path.Combine(Root, path));
 
     [LibraryImport("kernel32", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -322,7 +347,13 @@ public sealed partial class WindowsChangeJournalTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_root))
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing && Directory.Exists(_root))
         {
             Directory.Delete(_root, recursive: true);
         }

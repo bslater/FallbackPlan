@@ -79,6 +79,31 @@ jobs:
           fsutil usn createjournal m=33554432 a=4194304 $drive
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           fsutil usn queryjournal $drive
+      # ReFS writes its journal's records at version 3, with 128-bit
+      # identities, and these runners' disks are NTFS. A volume made from a
+      # virtual disk gives the journal tests a ReFS one to read; a runner
+      # that cannot make one fails here, by name, rather than skip them.
+      - name: Keep a ReFS volume with a change journal (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $disk = Join-Path $env:RUNNER_TEMP 'refs.vhdx'
+          $script = Join-Path $env:RUNNER_TEMP 'refs.diskpart'
+          @(
+            "create vdisk file=`"$disk`" maximum=4096 type=expandable",
+            'attach vdisk',
+            'create partition primary',
+            'format fs=refs quick label=journal',
+            'assign letter=R'
+          ) | Set-Content -Path $script -Encoding ascii
+          diskpart /s $script
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fsutil usn createjournal m=33554432 a=4194304 R:
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fsutil fsinfo volumeinfo R:
+          fsutil usn queryjournal R:
+          New-Item -ItemType Directory -Force -Path 'R:\journal-tests' | Out-Null
+          "FALLBACKPLAN_REFS_FOLDER=R:\journal-tests" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       # Locked mode: the committed packages.lock.json files are the restore
       # (NFR-SUP-003). A dependency change that forgot to update them fails
       # here rather than silently resolving something new.
