@@ -61,7 +61,7 @@ public sealed class ScannedHolesTests : IDisposable
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Posix, "hole discovery here uses SEEK_HOLE; Windows capture reads holes as data")]
+    [PlatformCondition(TestPlatforms.Posix, "NTFS allocates a sparse file in 64 KiB units, so a byte every 64 KiB leaves it no hole")]
     [PlatformTrait(TestPlatforms.Posix)]
     public async Task AScannedSparseFile_KeepsNothingInItsEntryForEachOfItsHoles()
     {

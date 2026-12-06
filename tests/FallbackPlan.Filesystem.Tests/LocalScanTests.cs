@@ -715,13 +715,12 @@ public sealed partial class LocalScanTests : IDisposable
     private static partial int SetXattr(string path, string name, byte[] value, nuint size, int flags);
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Posix, "hole discovery here uses SEEK_HOLE; Windows sparse files use a different query")]
-    [PlatformTrait(TestPlatforms.Posix)]
     public async Task Scan_FileContainsASparseHole_ReportsTheHoleAsAnExtentInsideTheGap()
     {
-        // 1 MiB hole between two data regions, created by seeking.
+        // 1 MiB hole between two data regions, created by seeking, in a file
+        // marked sparse first where NTFS would otherwise fill the gap.
         var full = Path.Combine(_root, "sparse.bin");
-        using (var stream = File.Create(full))
+        using (var stream = SparseFile.Create(full, FileMode.CreateNew, holes: true))
         {
             stream.Write("head"u8);
             stream.Seek(1024 * 1024 + 4, SeekOrigin.Begin);
