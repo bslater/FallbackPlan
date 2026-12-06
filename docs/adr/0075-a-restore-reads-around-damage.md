@@ -713,7 +713,7 @@ nothing of what the run took.
 **Built:** `Restore/RestoreExecutor` (`RestoreReceipt`'s two fields and
 `ReceiptCopyRead`, schema 13) and `Agent/ServiceCommandHandler` (the stamp).
 Four tests failed first, as compile errors against the fields that did not
-exist, with the two schema pins moved to 13:
+exist, with the receipt's schema pins moved to 13:
 
 - `Repository.Tests/RestoreReceiptReadBackTests`: the figures are kept under
   their wire names and read back; a receipt that counted nothing writes
@@ -721,8 +721,10 @@ exist, with the two schema pins moved to 13:
 - `Hosts.Tests/RestoreReadAroundTests`: after a staging trim the kept receipt's
   read and its vault entry equal the result's; with staging whole it keeps the
   read and names no other copy.
-- `Repository.Tests/RestoreBreadthTests` and `Repository.Tests/OnlineOnlyCaptureTests`:
-  the schema pins.
+- `Repository.Tests/RestoreBreadthTests`, `Repository.Tests/OnlineOnlyCaptureTests`,
+  `Repository.Tests/RestoreResumeTests`, `Repository.Tests/RestoreMetadataHonestyTests`
+  and `Repository.Tests/RestoreWithinAFileTests`: the schema pins. The last three
+  were missed at first and failed in CI at 12, which is what a pin is for.
 
 Eight mutants were run against the code as it stands, and all were killed:
 
