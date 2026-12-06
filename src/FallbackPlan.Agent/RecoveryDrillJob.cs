@@ -113,6 +113,14 @@ internal static class RecoveryDrillJob
         /// with its passphrase (FR-WOR-007, ADR-0089 Amendment 1).
         /// </summary>
         public string? FailedPath { get; init; }
+
+        /// <summary>
+        /// Every byte the replica's store gave the drill's restores, as each
+        /// run counted it (ADR-0075 Amendment 5, ADR-0054 Amendment 7). What
+        /// a plan made before a restore read is not counted, as no plan is
+        /// metered.
+        /// </summary>
+        public long ReadBytes { get; init; }
     }
 
     /// <summary>
@@ -214,10 +222,20 @@ internal static class RecoveryDrillJob
     internal static string Describe(DrillOutcome outcome) => outcome switch
     {
         { Failure: { } failure } => $"could not restore — {failure}",
-        { Limit: { } limit } => $"passed, {outcome.Files} file(s) proved — {limit}",
-        { Files: > 0 } => $"restored {outcome.Files} file(s) from its replica",
+        { Limit: { } limit } => $"passed, {outcome.Files} file(s) proved{Reading(outcome)} — {limit}",
+        { Files: > 0 } => $"restored {outcome.Files} file(s) from its replica{Reading(outcome)}",
         _ => "passed — its newest snapshot holds no file to restore",
     };
+
+    /// <summary>
+    /// What a drill's restores read from the replica, where they read
+    /// anything (ADR-0054 Amendment 7): what the destination gave the drill,
+    /// which is what a store that bills its reads charged for it.
+    /// </summary>
+    private static string Reading(DrillOutcome outcome) =>
+        outcome.ReadBytes > 0
+            ? string.Create(CultureInfo.InvariantCulture, $", reading {outcome.ReadBytes} byte(s)")
+            : string.Empty;
 
     /// <summary>
     /// Drills one pair as the scheduler does, under the budget the
@@ -642,6 +660,7 @@ internal static class RecoveryDrillJob
 
         var files = 0;
         var bytes = 0L;
+        var read = 0L;
         var sealedFiles = 0;
         var archivedFiles = 0;
         foreach (var path in paths)
@@ -690,6 +709,7 @@ internal static class RecoveryDrillJob
                 case RestoreResult { Outcome: "complete", Failed: 0 } ok:
                     files++;
                     bytes += ok.Restored > 0 ? BytesUnder(Path.Combine(scratch, $"{files - 1}")) : 0;
+                    read += ok.ReadBytes ?? 0;
                     break;
 
                 // A write-only set's content is sealed to a key the service
@@ -708,6 +728,7 @@ internal static class RecoveryDrillJob
                     }
 
                     sealedFiles++;
+                    read += sealedOnly.ReadBytes ?? 0;
                     break;
 
                 case RestoreResult other:
@@ -741,6 +762,7 @@ internal static class RecoveryDrillJob
             files + sealedFiles + archivedFiles, bytes, null, limits.Count == 0 ? null : string.Join(" ", limits))
         {
             Archived = archivedFiles,
+            ReadBytes = read,
         };
     }
 
