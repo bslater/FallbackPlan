@@ -138,6 +138,13 @@ public sealed class AlternateSiteTests : IDisposable
         _siteOne.WriteSourceFile("added-later.txt", "a file the first snapshot never saw");
         var syncedBefore = ledger.SyncedSequence;
 
+        // The sync records its proof before its session closes and its job
+        // leaves the queue. A backup that finished in that tail would have its
+        // own sync coalesced into the one ending, and this runtime runs no
+        // scheduler pass to catch it up: wait until the pair's job identity is
+        // free.
+        await WaitForAsync(() => !runtimeOne.Queue.IsActive(FanOut.JobIdFor(_siteOne.DocsSetId, "site-b")));
+
         await RunBackupAndWaitAsync(runtimeOne, handlerOne);
         await WaitForAsync(() =>
             runtimeOne.DestinationSync.Find(_siteOne.DocsSetId, "site-b") is
