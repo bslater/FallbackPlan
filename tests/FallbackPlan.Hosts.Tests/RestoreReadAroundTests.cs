@@ -354,6 +354,32 @@ public sealed class RestoreReadAroundTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Plan_AStagingSetWhoseStagingNoLongerHoldsTheContent_SaysHowManyOfItsReadBytesTheDestinationServes()
+    {
+        // ADR-0075 Amendment 3: the plan's read figure split by copy. The
+        // vault serves the content, and staging the metadata it still holds.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        foreach (var blob in Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
+        Assert.IsInstanceOfType<RestorePlanResult>(
+            await handler.ExecuteAsync(new PlanRestoreCommand(await SnapshotAsync(handler), null, Source: source.SourceId), Timeout),
+            out var plan);
+
+        var vault = Assert.ContainsSingle(plan.ReadFrom ?? []);
+        Assert.IsNotNull(vault.ReadBytes, "a 1.103 service says what each copy serves of the read");
+        Assert.IsNotNull(plan.ReadBytes);
+        Assert.IsGreaterThan(0L, vault.ReadBytes.Value);
+        Assert.IsLessThan(plan.ReadBytes.Value, vault.ReadBytes.Value, "staging serves the metadata's share");
+    }
+
+    [TestMethod]
     public async Task Plan_AStagingSetWhoseStagingHoldsEverything_NamesNoOtherCopy()
     {
         await using var runtime = await StartAsync(directShip: false, ("vault", null));

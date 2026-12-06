@@ -354,6 +354,29 @@ public sealed class RestoreWizardDomTests
     }
 
     [TestMethod]
+    public async Task Wizard_APlanThatReadsAround_SaysHowMuchOfTheReadEachCopyServes()
+    {
+        // ADR-0075 Amendment 3: beside each copy's blobs, how much of the
+        // plan's read that copy serves, and the read copy's own share.
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await using var harness = await DomHarness.StartAsync();
+        var fakes = WizardFakes(now);
+        harness.Clients.Client.Respond = command => command is PlanRestoreCommand
+            ? new RestorePlanResult(1, 42, [], WriteBytes: 42, ReadBytes: 10 * 1024 * 1024, Blobs: 15,
+                ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 2 * 1024 * 1024), new RestoreCopyDescriptor("site-b", 1, ReadBytes: 1024 * 1024)])
+            : fakes(command);
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await WalkToThePlanAsync(page, harness);
+
+        var line = page.Locator("#rst-read-from");
+        await Expect(line).ToContainTextAsync("11 of 15 blobs (7.0 MiB of 10.0 MiB) from the copy this restore reads");
+        await Expect(line).ToContainTextAsync("3 (2.0 MiB) from vault");
+        await Expect(line).ToContainTextAsync("1 (1.0 MiB) from site-b");
+    }
+
+    [TestMethod]
     public async Task Wizard_APlanWhoseOwnCopyServesEverything_NamesNoOtherCopy()
     {
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
