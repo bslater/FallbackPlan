@@ -326,6 +326,52 @@ public sealed class RestoreWizardDomTests
     }
 
     [TestMethod]
+    public async Task Wizard_APlanThatReadsAround_NamesEachCopyItReadsFrom_WithTheBlobsItServes()
+    {
+        // FR-RST-003's replicas, contract 1.102 (ADR-0075 Amendments 1 and 2):
+        // the person learns before the restore which of the set's other copies
+        // it will read from, and how much of it each serves.
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await using var harness = await DomHarness.StartAsync();
+        var fakes = WizardFakes(now);
+        harness.Clients.Client.Respond = command => command is PlanRestoreCommand
+            ? new RestorePlanResult(1, 42, [], WriteBytes: 42, Blobs: 15,
+                ReadFrom: [new RestoreCopyDescriptor("vault", 3), new RestoreCopyDescriptor("site-b", 1)])
+            : fakes(command);
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await WalkToThePlanAsync(page, harness);
+
+        var line = page.Locator("#rst-read-from");
+        await Expect(line).ToContainTextAsync("11 of 15 blobs from the copy this restore reads");
+        await Expect(line).ToContainTextAsync("3 from vault");
+        await Expect(line).ToContainTextAsync("1 from site-b");
+
+        // It holds nothing back: the typed word alone arms the restore.
+        await page.FillAsync("#confirm-word", "restore");
+        await Expect(page.Locator("#rst-run-go")).ToBeEnabledAsync();
+    }
+
+    [TestMethod]
+    public async Task Wizard_APlanWhoseOwnCopyServesEverything_NamesNoOtherCopy()
+    {
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await using var harness = await DomHarness.StartAsync();
+        var fakes = WizardFakes(now);
+        harness.Clients.Client.Respond = command => command is PlanRestoreCommand
+            ? new RestorePlanResult(1, 42, [], WriteBytes: 42, Blobs: 15)
+            : fakes(command);
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await WalkToThePlanAsync(page, harness);
+
+        await Expect(page.Locator("#confirm-word")).ToBeVisibleAsync();
+        await Expect(page.Locator("#rst-read-from")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod]
     public async Task Wizard_APlanOfABackupANewerOnesCheckPassedOver_SaysNoCheckOfItFinished()
     {
         // The proof under way is a newer backup's, and none is proven there:
