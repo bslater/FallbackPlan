@@ -143,6 +143,9 @@ public sealed class SweepFailureTests : IDisposable
         var standing = Assert.ContainsSingle(
             survey.Snapshots.Where(snapshot => snapshot.StoreKey.Value == refused),
             "the refused snapshot is no longer listed");
+        Assert.IsFalse(
+            report.Swept.DeletedSnapshots.Any(fact => fact.SnapshotId == standing.Fact.SnapshotId),
+            "the refused snapshot was reported deleted, so the service would forget it while it is still there");
 
         var target = Path.Combine(_root, "restored");
         var restored = await RestoreAsync(standing.Fact.SnapshotId, target);

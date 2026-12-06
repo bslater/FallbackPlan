@@ -32,7 +32,8 @@ public sealed record SweepOutcome(
 {
     /// <summary>
     /// The snapshots this pass deleted, as the survey knew them, so a caller
-    /// can forget a requested one from what it caches (FR-GC-013).
+    /// can forget each from what it caches (FR-GC-006, FR-GC-013). One whose
+    /// delete did not happen is not among them: it is still there.
     /// </summary>
     public IReadOnlyList<SnapshotFact> DeletedSnapshots { get; init; } = [];
 

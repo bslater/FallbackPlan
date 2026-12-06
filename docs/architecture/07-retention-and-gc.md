@@ -14,6 +14,8 @@ These are separate operations with separate authority, and keeping them separate
 
 **Garbage collection** finds objects unreachable from any protected snapshot and — after safety checks and grace periods — removes them.
 
+A snapshot a pass deletes, expired or requested, is forgotten by the set's catalogue in the same command, so the listing names only the snapshots the archive holds and no restore begins from one that went ([ADR-0080 Amendment 1](../adr/0080-a-person-deletes-a-snapshot.md#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)). One tombstoned and still in its grace is still there, and stays listed.
+
 A retention policy change therefore has no immediate physical effect. It becomes visible as reclaimed space only after a subsequent collection, which is separately authorised, separately reported, and separately reversible during the grace window.
 
 ## 2. Retention policy

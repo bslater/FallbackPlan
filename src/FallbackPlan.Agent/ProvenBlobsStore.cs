@@ -13,8 +13,7 @@ namespace FallbackPlan.Agent;
 /// <c>&lt;state&gt;/proven-blobs/</c>, replaced atomically when a newer
 /// backup's proof ends. What the next backup's proof subtracts when the
 /// catalogue no longer holds the backup they were proven through: a person
-/// deleted it, or the catalogue was rebuilt without it. Retention's expiry
-/// keeps a backup's row, so the catalogue still answers for that one.
+/// or retention deleted it, or the catalogue was rebuilt without it.
 /// </summary>
 /// <remarks>
 /// Names only, the last segment of each blob's store key, as the proof names

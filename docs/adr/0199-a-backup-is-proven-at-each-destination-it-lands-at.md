@@ -36,7 +36,7 @@ So at a store swept on no cadence, a blob a new backup sent and the store holds 
    > **Amended 2026-11 ([Amendment 13](#amendment-13-2026-11--a-destinations-share-of-a-new-backups-proof-is-a-setting)).** 256 is the default. A destination may state its own share, `new_backup_proof_share`, and a pass asks there about at most that many.
 4. **Kept.** The ledger keeps, per destination, the backup it was last proven through, and the backup being proven with its cursor. A proven backup the catalogue no longer holds, its retention having let it go, subtracts nothing from the next.
 
-   > **Amended 2026-11 ([Amendment 5](#amendment-5-2026-11--the-blobs-a-backup-was-proven-through-outlive-its-deletion)).** Not retention: its expiry keeps a backup's row in the catalogue, which still answers for it. The catalogue lets a backup go when a person deletes it, or when it is rebuilt without it. Such a backup subtracts the names of the blobs kept when its proof ended there.
+   > **Amended 2026-11 ([Amendment 5](#amendment-5-2026-11--the-blobs-a-backup-was-proven-through-outlive-its-deletion)).** Not retention: its expiry keeps a backup's row in the catalogue, which still answers for it. The catalogue lets a backup go when a person deletes it, or when it is rebuilt without it. Such a backup subtracts the names of the blobs kept when its proof ended there. Since 2026-12 retention's deletion lets a backup go from the catalogue too, as a person's does ([ADR-0080 Amendment 1](0080-a-person-deletes-a-snapshot.md#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)); a backup only tombstoned keeps its row.
 5. **Where.** A local path's sync and an object store's.
 
    > **Amended 2026-11 ([Amendment 1](#amendment-1-2026-11--a-backup-is-proven-at-each-peer-it-lands-at)).** And a peer's: by the challenge its push already makes, or by the read-back where the set's content is only at the peer.
@@ -91,7 +91,7 @@ The record's last "not done" but one: the ledger kept the backup a destination w
 
 - **The backup it was last proven through.** It is named as the snapshot listing names it and dated by when it was taken. A backup the catalogue no longer holds, its retention having let it go, is named by the identity its record key carries, undated.
 
-  > **Amended 2026-11 ([Amendment 5](#amendment-5-2026-11--the-blobs-a-backup-was-proven-through-outlive-its-deletion)).** A person's deletion, not retention, lets a backup go from the catalogue; retention's expiry keeps its row.
+  > **Amended 2026-11 ([Amendment 5](#amendment-5-2026-11--the-blobs-a-backup-was-proven-through-outlive-its-deletion)).** A person's deletion, not retention, lets a backup go from the catalogue; retention's expiry keeps its row. Since 2026-12 retention's deletion lets a backup go from the catalogue too, as a person's does ([ADR-0080 Amendment 1](0080-a-person-deletes-a-snapshot.md#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)); a backup only tombstoned keeps its row.
 - **The backup whose proof is under way.** It is named the same way, with how many of the blobs it needs beyond the backup proven before it are proven and how many are left. Each pass that asks about them counts them, and a newer backup's proof counts from none. A proof begun before the ledger counted is reported as under way, uncounted, until it ends: counted from none, its whole would read short.
 - **Neither.** Where no backup was proven there and none is being proven, the row carries nothing, never a destination proven through nothing.
 
@@ -199,6 +199,8 @@ It holds nothing back. The backup restores as any backup does, each file checked
 - **A proven backup the destination no longer holds.** It cannot be dated, and nothing is dated against it.
 
 The service's own words for a backup the catalogue no longer holds are corrected as Amendment 5 corrected this record's: a person's deletion lets it go, not retention.
+
+> **2026-12 ([ADR-0080 Amendment 1](0080-a-person-deletes-a-snapshot.md#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)).** Retention's deletion lets a backup go from the catalogue too, and the service's words say a person or retention deleted it.
 
 **Built:** `Agent/NewBackupProof` holds the rule; `Agent/ServiceCommandHandler` applies it to a plan read through a destination; the console draws it:
 
