@@ -229,6 +229,81 @@ public sealed class PeerRollbackTests : IDisposable
         Assert.IsEmpty(before.Except(ReplicaKeys(replica), StringComparer.Ordinal), "nothing at the peer is deleted");
     }
 
+    [TestMethod]
+    public async Task AnotherWritersCheckpointAtThePeer_IsReadOnce_NotOnEveryPass()
+    {
+        // A second writer's checkpoint at the peer is one this set's archive
+        // never holds, so every pass lacks it, and asking costs a retrieval
+        // session. Its key names one immutable object, so what its prefix
+        // said to the first pass it says to every later one (ADR-0008
+        // Amendment 7). The test changes the bytes behind the key only to see
+        // whether a later pass asks again.
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, directShip: true);
+        _harness.WriteSourceFile("docs/a.txt", "day one content");
+        var sequence = default(FileSequenceStateStore);
+        ulong drew;
+        await using (var runtime = await StartAsync(checkpointThreshold: 1))
+        {
+            await BackUpAsync(runtime);
+            await SyncAsync(runtime);
+
+            var replica = await ReplicaPathAsync();
+            var own = Assert.ContainsSingle(
+                KeysUnder(replica, "index/checkpoint/"), "the premise: the backup published one checkpoint");
+            drew = CheckpointObjects.CounterOf(Path.Combine(replica, own));
+            var theirs = CheckpointObjects.PlantBeside(replica, own, CheckpointObjects.AnotherWriter, drew);
+            await SyncAsync(runtime);
+
+            CheckpointObjects.Rewrite(
+                Path.Combine(replica, theirs), CheckpointObjects.WriterOf(Path.Combine(replica, own)), drew + 1_000);
+            await SyncAsync(runtime);
+
+            sequence = new FileSequenceStateStore(
+                Assert.ContainsSingle(Directory.GetFiles(_harness.StateDirectory, "sequence-*.txt")));
+            Assert.IsLessThanOrEqualTo(drew + 1_000, sequence.Load().NextSequence, "a later pass takes what the first read");
+            Assert.IsEmpty(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
+        }
+
+        // A service started again has read nothing yet, and asks once more.
+        await using (var restarted = await StartAsync(checkpointThreshold: 1))
+        {
+            await SyncAsync(restarted);
+            Assert.IsGreaterThan(drew + 1_000, sequence.Load().NextSequence, "the premise: the pass reads what it has not read");
+        }
+    }
+
+    [TestMethod]
+    public async Task WhatOneDestinationsCheckpointSaid_IsNotTakenForAnothers()
+    {
+        // A prefix is read unauthenticated, from one copy. What the vault's
+        // copy of a checkpoint said is the vault's, and the peer's copy is
+        // asked for itself (ADR-0008 Amendment 7).
+        Directory.CreateDirectory(Vault);
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, directShip: true, withVault: true);
+        _harness.WriteSourceFile("docs/a.txt", "day one content");
+        await using var runtime = await StartAsync(checkpointThreshold: 1);
+        await BackUpAsync(runtime);
+        await SyncAsync(runtime);
+
+        var peer = await ReplicaPathAsync();
+        var vault = Assert.ContainsSingle(Directory.GetDirectories(Vault));
+        var own = Assert.ContainsSingle(KeysUnder(peer, "index/checkpoint/"), "the premise: the backup published one checkpoint");
+        var drew = CheckpointObjects.CounterOf(Path.Combine(peer, own));
+        var theirs = CheckpointObjects.PlantBeside(vault, own, CheckpointObjects.AnotherWriter, drew);
+        File.Copy(Path.Combine(vault, theirs), Path.Combine(peer, theirs));
+        await SyncAsync(runtime, "vault");
+
+        CheckpointObjects.Rewrite(
+            Path.Combine(peer, theirs), CheckpointObjects.WriterOf(Path.Combine(peer, own)), drew + 1_000);
+        await SyncAsync(runtime, "friend");
+
+        var sequence = new FileSequenceStateStore(
+            Assert.ContainsSingle(Directory.GetFiles(_harness.StateDirectory, "sequence-*.txt")));
+        Assert.IsGreaterThan(drew + 1_000, sequence.Load().NextSequence, "the peer's copy says this writer drew past it");
+    }
+
     /// <summary>The number a stored checkpoint drew, read from its cleartext prefix.</summary>
     private static ulong CounterOf(string path)
     {
@@ -454,6 +529,15 @@ public sealed class PeerRollbackTests : IDisposable
         var queued = FanOut.EnqueueAll(
             runtime, runtime.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true);
         await Task.WhenAll(queued).WaitAsync(Timeout);
+    }
+
+    /// <summary>A pass to one destination of the set's.</summary>
+    private async Task SyncAsync(ServiceRuntime runtime, string destination)
+    {
+        var queued = FanOut.Enqueue(
+            runtime, runtime.Configuration.BackupSets.Single(), destination, DateTimeOffset.Now, userInitiated: true);
+        Assert.IsNotNull(queued, $"no pass to {destination} was queued");
+        await queued.WaitAsync(Timeout);
     }
 
     /// <summary>The granted collection run (ADR-0055 §6), which is what converges a peer.</summary>

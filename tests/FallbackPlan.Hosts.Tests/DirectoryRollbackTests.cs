@@ -162,6 +162,50 @@ public sealed class DirectoryRollbackTests : IDisposable
         Assert.IsTrue(File.Exists(Path.Combine(replica, checkpoint)), "nothing at the destination is deleted");
     }
 
+    [TestMethod]
+    public async Task AnotherWritersCheckpointAtTheDestination_IsReadOnce_NotOnEveryPass()
+    {
+        // A second writer's checkpoint is one this set's archive never holds,
+        // so every pass lacks it. Its key names one immutable object, so what
+        // its prefix said to the first pass it says to every later one
+        // (ADR-0008 Amendment 7). The test changes the bytes behind the key
+        // only to see whether a later pass asks again.
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true);
+        _harness.WriteSourceFile("docs/a.txt", "day one content");
+        var sequence = default(FileSequenceStateStore);
+        ulong drew;
+        await using (var runtime = await StartAsync(checkpointThreshold: 1))
+        {
+            await BackUpAsync(runtime);
+            await SyncAsync(runtime);
+
+            var replica = Assert.ContainsSingle(Directory.GetDirectories(Vault));
+            var own = Assert.ContainsSingle(
+                ReplicaKeys(replica).Where(key => key.StartsWith("index/checkpoint/", StringComparison.Ordinal)),
+                "the premise: the backup published one checkpoint");
+            drew = CheckpointObjects.CounterOf(Path.Combine(replica, own));
+            var theirs = CheckpointObjects.PlantBeside(replica, own, CheckpointObjects.AnotherWriter, drew);
+            await SyncAsync(runtime);
+
+            CheckpointObjects.Rewrite(
+                Path.Combine(replica, theirs), CheckpointObjects.WriterOf(Path.Combine(replica, own)), drew + 1_000);
+            await SyncAsync(runtime);
+
+            sequence = new FileSequenceStateStore(
+                Assert.ContainsSingle(Directory.GetFiles(_harness.StateDirectory, "sequence-*.txt")));
+            Assert.IsLessThanOrEqualTo(drew + 1_000, sequence.Load().NextSequence, "a later pass takes what the first read");
+            Assert.IsEmpty(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
+        }
+
+        // A service started again has read nothing yet, and asks once more.
+        await using (var restarted = await StartAsync(checkpointThreshold: 1))
+        {
+            await SyncAsync(restarted);
+            Assert.IsGreaterThan(drew + 1_000, sequence.Load().NextSequence, "the premise: the pass reads what it has not read");
+        }
+    }
+
     /// <summary>The number a stored checkpoint drew, read from its cleartext prefix.</summary>
     private static ulong CounterOf(string path)
     {

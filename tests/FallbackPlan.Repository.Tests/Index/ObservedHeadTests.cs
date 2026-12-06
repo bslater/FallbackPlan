@@ -247,6 +247,69 @@ public sealed class ObservedHeadTests : IDisposable
         Assert.AreEqual(0UL, await ObservedHead.CheckpointHeadAsync(replica, [], Writer, CancellationToken.None));
     }
 
+    [TestMethod]
+    public async Task WitnessHead_WithWhatItRead_ReadsEachCheckpointOnce()
+    {
+        // Another writer's checkpoint is one this archive never holds, so
+        // every pass lacks it. A checkpoint's key names one immutable object,
+        // so what its prefix said once it says on every later pass
+        // (ADR-0008 Amendment 7).
+        var replica = new CountingObjectStore(new LocalFileSystemObjectStore(Path.Combine(_root, "replica")));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        await PutAsync(replica, NewCheckpointKey(), CheckpointBytes(Other, 40));
+        await PutAsync(replica, NewCheckpointKey(), CheckpointBytes(Writer, 9));
+        var read = new CheckpointPrefixes();
+
+        Assert.AreEqual(9UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, read, CancellationToken.None));
+        Assert.AreEqual(2, replica.Reads);
+        Assert.AreEqual(9UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, read, CancellationToken.None));
+        Assert.AreEqual(2, replica.Reads, "a checkpoint whose prefix was read must not be read again");
+    }
+
+    [TestMethod]
+    public async Task WitnessHead_WithWhatItRead_AsksAgainOfAPrefixThatDidNotRead()
+    {
+        // Nothing was learned of it, so nothing stands in for the next read.
+        var replica = new CountingObjectStore(new LocalFileSystemObjectStore(Path.Combine(_root, "replica")));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        var key = NewCheckpointKey();
+        await PutAsync(replica, key, [1, 2, 3]);
+        var read = new CheckpointPrefixes();
+
+        Assert.AreEqual(0UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, read, CancellationToken.None));
+        Assert.AreEqual(0UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, read, CancellationToken.None));
+        Assert.AreEqual(2, replica.Reads);
+        Assert.AreEqual(key, Assert.ContainsSingle(read.Unread([key])));
+    }
+
+    [TestMethod]
+    public async Task CheckpointHead_WithWhatItRead_ReadsOnlyTheCheckpointsNotYetRead()
+    {
+        // A peer is dialled for the unread alone, and where none is unread,
+        // the head is what was read before.
+        var replica = new CountingObjectStore(new LocalFileSystemObjectStore(Path.Combine(_root, "replica")));
+        var mine = NewCheckpointKey();
+        var theirs = NewCheckpointKey();
+        var later = NewCheckpointKey();
+        await PutAsync(replica, mine, CheckpointBytes(Writer, 9));
+        await PutAsync(replica, theirs, CheckpointBytes(Other, 40));
+        await PutAsync(replica, later, CheckpointBytes(Writer, 12));
+        var read = new CheckpointPrefixes();
+
+        Assert.AreEqual(9UL, await ObservedHead.CheckpointHeadAsync(replica, [mine, theirs], Writer, read, CancellationToken.None));
+        Assert.AreEqual(2, replica.Reads);
+        Assert.AreEqual(later, Assert.ContainsSingle(read.Unread([mine, theirs, later])));
+
+        Assert.AreEqual(12UL, await ObservedHead.CheckpointHeadAsync(replica, [mine, theirs, later], Writer, read, CancellationToken.None));
+        Assert.AreEqual(3, replica.Reads, "only the checkpoint not yet read is read");
+        Assert.IsEmpty(read.Unread([mine, theirs, later]));
+
+        // The head is of the checkpoints named, not of every one read.
+        Assert.AreEqual(9UL, read.HeadOf([mine, theirs], Writer));
+        Assert.AreEqual(40UL, read.HeadOf([mine, theirs, later], Other));
+        Assert.AreEqual(0UL, read.HeadOf([NewCheckpointKey()], Writer));
+    }
+
     /// <summary>A store whose capabilities say it serves no ranges, so it is read from each object's start.</summary>
     private sealed class WithoutRangedReads(IObjectStore inner) : IObjectStore
     {
