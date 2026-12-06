@@ -38,7 +38,25 @@ public sealed class ConfigurationContractTests : IDisposable
     {
         // Deliberately exact: bumping Current without landing here is how a
         // minor stops meaning anything (the convention since 1.2).
-        Assert.AreEqual("1.101", ContractVersion.Current.ToString());
+        Assert.AreEqual("1.102", ContractVersion.Current.ToString());
+    }
+
+    [TestMethod]
+    public void APlansCopies_CrossUnderTheirWireNames_AndAnOlderServicesPlanSaysNothingOfThem()
+    {
+        // Contract 1.102 (ADR-0075 Amendment 1): how many blobs the run
+        // opens, and the other copies it reads from with how many each serves.
+        var plan = JsonSerializer.Serialize<ServiceResult>(
+            new RestorePlanResult(1, 10, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 3)]),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"blobs\":4", plan, StringComparison.Ordinal);
+        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":3}]", plan, StringComparison.Ordinal);
+
+        var older = JsonSerializer.Deserialize<ServiceResult>(
+            """{"result":"restore_plan","files":1,"bytes":10,"missing_objects":[]}""", FrameCodec.SerializerOptions);
+        Assert.IsInstanceOfType<RestorePlanResult>(older, out var read);
+        Assert.IsNull(read.Blobs);
+        Assert.IsNull(read.ReadFrom);
     }
 
     [TestMethod]

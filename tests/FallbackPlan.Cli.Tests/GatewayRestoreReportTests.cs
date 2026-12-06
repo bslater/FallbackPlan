@@ -231,6 +231,45 @@ public sealed class GatewayRestoreReportTests
     }
 
     [TestMethod]
+    public async Task APlanThatReadsAround_SaysWhichCopiesServeWhatItsOwnStoreDoesNot()
+    {
+        // FR-RST-003's replicas (ADR-0075 Amendment 1): how many blobs the
+        // run opens, and each other copy it reads from with how many of them
+        // that copy serves; the rest come from the store the plan reads.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(
+            new RestoreResult(2, 0, "/out", "complete"),
+            new RestorePlanResult(
+                2, 11, [], Blobs: 15, ReadFrom: [new RestoreCopyDescriptor("vault", 3), new RestoreCopyDescriptor("site-b", 1)]));
+
+        var report = await ThroughAsync(
+            client,
+            (gateway, token) => gateway.PlanRestoreAsync(new RestoreRequest(SnapshotId, null, "/out"), token),
+            timeout.Token);
+
+        Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        var line = Assert.ContainsSingle(report.Lines.Where(line => line.StartsWith("read from:", StringComparison.Ordinal)));
+        Assert.AreEqual(
+            "read from: 11 of 15 blob(s) from the store this plan reads, 3 from vault, 1 from site-b",
+            line);
+    }
+
+    [TestMethod]
+    public async Task APlanThatReadsNoOtherCopy_SaysNothingOfOne()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(
+            new RestoreResult(2, 0, "/out", "complete"), new RestorePlanResult(2, 11, [], Blobs: 15));
+
+        var report = await ThroughAsync(
+            client,
+            (gateway, token) => gateway.PlanRestoreAsync(new RestoreRequest(SnapshotId, null, "/out"), token),
+            timeout.Token);
+
+        Assert.IsFalse(report.Lines.Any(line => line.StartsWith("read from:", StringComparison.Ordinal)), string.Join(" | ", report.Lines));
+    }
+
+    [TestMethod]
     public async Task APlanFromADestination_WhereANewerBackupIsUnderProof_SaysNoCheckOfThisOneFinished()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));

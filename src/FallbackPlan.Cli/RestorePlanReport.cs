@@ -46,6 +46,17 @@ internal static class RestorePlanReport
                 $"plan: {plan.Files} file(s) {where}, {plan.WriteBytes ?? plan.Bytes} byte(s) written{reading}"),
         ];
 
+        // Where the run reads what the store it plans from does not serve
+        // (FR-RST-003; ADR-0075 Amendment 1): only a plan that reads around
+        // names any other copy, and then the store's own share beside them.
+        if (plan.ReadFrom is { Count: > 0 } copies && plan.Blobs is { } blobs)
+        {
+            var own = blobs - copies.Sum(copy => copy.Blobs);
+            lines.Add(string.Create(
+                CultureInfo.InvariantCulture,
+                $"read from: {own} of {blobs} blob(s) from the store this plan reads, {string.Join(", ", copies.Select(copy => string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} from {copy.Name}")))}"));
+        }
+
         // A resume leaves what its run landed, which needs no room (ADR-0120);
         // the length says which, and the resume's hash check has the last word.
         if (plan.Landed is { } landed)
