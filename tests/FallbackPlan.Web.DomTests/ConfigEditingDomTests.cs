@@ -584,6 +584,7 @@ public sealed class ConfigEditingDomTests
         await page.FillAsync("#svc-read-limit", "40 MiB/s");
         await page.FillAsync("#svc-max-backups", "3");
         await page.FillAsync("#svc-cpu-limit", "25%");
+        await page.FillAsync("#svc-write-behind-room", "256 MiB");
         await page.ClickAsync("[data-action=\"svc-settings-save\"]");
 
         var update = await harness.ReceivedAsync<UpdateServiceSettingsCommand>();
@@ -591,6 +592,7 @@ public sealed class ConfigEditingDomTests
         Assert.AreEqual("40 MiB/s", update.BackgroundReadLimit);
         Assert.AreEqual(3, update.MaxConcurrentBackups);
         Assert.AreEqual("25%", update.BackgroundCpuLimit);
+        Assert.AreEqual("256 MiB", update.WriteBehindRoom);
 
         await Expect(page.GetByText("Background window set to 22:00-06:00; it applies from the next pass."))
             .ToBeVisibleAsync();

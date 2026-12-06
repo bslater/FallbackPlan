@@ -2419,15 +2419,22 @@ public static class CliApplication
                 Description = "The share of this machine's processors background work is held to, a whole "
                     + "percentage of all of them together, e.g. \"25%\". An empty value removes the limit.",
             };
+            var roomOption = new Option<string?>("--write-behind-room")
+            {
+                Description = "How much a run beside a peer alone may keep under the state directory for its stores, "
+                    + "a whole number and a binary unit, e.g. \"256 MiB\". \"0 B\" keeps none; an empty value "
+                    + "returns it to 1 GiB.",
+            };
             var settings = new Command(
                 "settings",
                 "Show the service's installation settings — the background window, the background read limit, "
-                + "the background CPU limit and the backup pool's width — or change them.");
+                + "the background CPU limit, the backup pool's width and the write-behind room — or change them.");
             settings.Options.Add(settingsState);
             settings.Options.Add(windowOption);
             settings.Options.Add(readLimitOption);
             settings.Options.Add(maxBackupsOption);
             settings.Options.Add(cpuLimitOption);
+            settings.Options.Add(roomOption);
             root.Subcommands.Add(settings);
 
             settings.SetAction((parse, cancellationToken) => GuardAsync(async () =>
@@ -2437,8 +2444,9 @@ public static class CliApplication
                 var readLimit = parse.GetValue(readLimitOption);
                 var maxBackups = parse.GetValue(maxBackupsOption);
                 var cpuLimit = parse.GetValue(cpuLimitOption);
+                var room = parse.GetValue(roomOption);
 
-                if (window is null && readLimit is null && maxBackups is null && cpuLimit is null)
+                if (window is null && readLimit is null && maxBackups is null && cpuLimit is null && room is null)
                 {
                     var current = await QueryLocalServiceAsync<ServiceSettingsResult>(
                         state, new GetServiceSettingsCommand(), cancellationToken).ConfigureAwait(false);
@@ -2448,11 +2456,12 @@ public static class CliApplication
                         ? $"background CPU limit: {share} of this machine's processors"
                         : "background CPU limit: none");
                     output.WriteLine($"max concurrent backups: {PoolWidth(current)}");
+                    output.WriteLine($"write-behind room: {current.WriteBehindRoom ?? "1 GiB (the default)"}");
                     return 0;
                 }
 
                 var change = await QueryLocalServiceAsync<ConfigurationChangeResult>(
-                    state, new UpdateServiceSettingsCommand(window, readLimit, maxBackups, cpuLimit), cancellationToken)
+                    state, new UpdateServiceSettingsCommand(window, readLimit, maxBackups, cpuLimit, room), cancellationToken)
                     .ConfigureAwait(false);
                 foreach (var line in change.Lines)
                 {

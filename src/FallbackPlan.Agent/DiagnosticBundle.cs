@@ -334,7 +334,7 @@ internal static class DiagnosticBundle
     {
         if (inputs.Configuration is not { } configuration)
         {
-            return new ConfigurationEntry(null, [], [], null, null, null, null, null, null, Render(inputs.ConfigurationProblem, mode));
+            return new ConfigurationEntry(null, [], [], null, null, null, null, null, null, null, Render(inputs.ConfigurationProblem, mode));
         }
 
         return new ConfigurationEntry(
@@ -365,6 +365,7 @@ internal static class DiagnosticBundle
             configuration.BackgroundReadLimit,
             configuration.ClockSkewMarginHours,
             configuration.BackgroundCpuLimit,
+            configuration.WriteBehindRoom,
             null);
     }
 
@@ -540,6 +541,7 @@ internal static class DiagnosticBundle
         string? BackgroundReadLimit,
         int? ClockSkewMarginHours,
         string? BackgroundCpuLimit,
+        string? WriteBehindRoom,
         string? Unreadable);
 
     private sealed record DestinationEntry(

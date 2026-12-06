@@ -375,7 +375,8 @@ public sealed partial class ServiceCommandHandler
             configuration.BackgroundReadLimit,
             configuration.MaxConcurrentBackups,
             runtime.BackupPoolWidth,
-            configuration.BackgroundCpuLimit);
+            configuration.BackgroundCpuLimit,
+            configuration.WriteBehindRoom);
     }
 
     private ServiceResult UpdateServiceSettings(UpdateServiceSettingsCommand command)
@@ -417,6 +418,17 @@ public sealed partial class ServiceCommandHandler
             cpuLimit = share!.Text;
         }
 
+        string? room = null;
+        if (command.WriteBehindRoom is { Length: > 0 } roomText)
+        {
+            if (!ByteSize.TryParse(roomText, out var size, out var roomDefect))
+            {
+                return new ServiceError(ServiceErrorReason.InvalidArgument, $"write_behind_room: {roomDefect}");
+            }
+
+            room = size!.Text;
+        }
+
         if (command.MaxConcurrentBackups is { } requestedWidth && requestedWidth is not 0 and (< 1 or > 5))
         {
             return new ServiceError(
@@ -454,6 +466,15 @@ public sealed partial class ServiceCommandHandler
             lines.Add(cpuLimit is null
                 ? "Background CPU limit removed: background work is held to no share of the processors, from its next chunk."
                 : $"Background work held to {cpuLimit} of this machine's processors, from its next chunk.");
+        }
+
+        if (command.WriteBehindRoom is not null
+            && !string.Equals(room, configuration.WriteBehindRoom, StringComparison.Ordinal))
+        {
+            updated = updated with { WriteBehindRoom = room };
+            lines.Add(room is null
+                ? "Write-behind room back to 1 GiB, the default, from the next run that keeps one."
+                : $"Write-behind room set to {room}, from the next run that keeps one.");
         }
 
         if (command.MaxConcurrentBackups is { } width)
