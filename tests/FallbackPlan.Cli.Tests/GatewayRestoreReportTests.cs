@@ -67,6 +67,23 @@ public sealed class GatewayRestoreReportTests
     }
 
     [TestMethod]
+    public async Task ARestoreThatReadFromOtherCopies_SaysHowManyBlobsAndBytesItReadFromEach()
+    {
+        // ADR-0075 Amendment 4: what the run read from each other copy, beside
+        // what its plan said it would.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(new RestoreResult(
+            2, 0, "/out/.fbp-quarantine/run", "complete",
+            ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 2_000), new RestoreCopyDescriptor("site-b", 1, ReadBytes: 1_000)]));
+
+        var report = await RestoreAsync(client, timeout.Token);
+
+        Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        var line = Assert.ContainsSingle(report.Lines.Where(printed => printed.StartsWith("read from:", StringComparison.Ordinal)));
+        Assert.AreEqual("read from: 3 blob(s) (2000 byte(s)) from vault, 1 blob(s) (1000 byte(s)) from site-b", line);
+    }
+
+    [TestMethod]
     public async Task ARestoreThatReadAroundNothing_SaysNothingAboutIt()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -76,6 +93,7 @@ public sealed class GatewayRestoreReportTests
 
         Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
         Assert.IsFalse(report.Lines.Any(printed => printed.Contains("another copy", StringComparison.Ordinal)));
+        Assert.IsFalse(report.Lines.Any(printed => printed.StartsWith("read from:", StringComparison.Ordinal)), "nor of a copy it did not read");
         var asked = Assert.ContainsSingle(client.Received.OfType<RunRestoreCommand>());
         Assert.IsNull(asked.Resume, "a restore not told to resume names no run");
         Assert.IsFalse(asked.AcknowledgeWiderAccess, "nor goes past a file its folder would open wider");

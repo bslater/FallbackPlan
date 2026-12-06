@@ -24,6 +24,12 @@ namespace FallbackPlan.Repository;
 /// </param>
 public sealed record CopySource(string Name, Func<CancellationToken, ValueTask<IObjectStore?>> OpenAsync);
 
+/// <summary>What a run read from one other copy (ADR-0075 Amendment 4).</summary>
+/// <param name="Copy">The copy, as a person would name it.</param>
+/// <param name="Blobs">How many blobs it served a record from.</param>
+/// <param name="Bytes">Every byte its store gave the run, footers and records that then failed their checks there included.</param>
+public sealed record CopyRead(string Copy, int Blobs, ulong Bytes);
+
 /// <summary>Why a copy did not serve a record a restore asked it for (FR-RST-007).</summary>
 public enum CopyFault
 {

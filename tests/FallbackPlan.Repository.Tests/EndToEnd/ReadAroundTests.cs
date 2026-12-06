@@ -352,6 +352,109 @@ public sealed class ReadAroundTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task ARunThatReadsAround_SaysHowManyBlobsAndBytesItReadFromEachCopy()
+    {
+        // ADR-0075 Amendment 4: what the run read from each other copy,
+        // measured where it was read. The blobs are those the copy served a
+        // record from; the bytes are every byte its store gave the run.
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = new CountingObjectStore(await MirrorAsync(store, SpareRoot));
+        var data = Directory.GetFiles(Path.Combine(StoreRoot, "blobs", "data"), "*", SearchOption.AllDirectories);
+        foreach (var blob in data)
+        {
+            File.Delete(blob);
+        }
+
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        reader.UseOtherCopies(Own, [Serve(Sibling, spare)]);
+
+        var receipt = await RestoreAsync(reader, plan, Path.Combine(SpoolDirectory, "served-out"));
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        var served = Assert.ContainsSingle(reader.CopiesRead);
+        Assert.AreEqual(Sibling, served.Copy);
+        Assert.AreEqual(data.Length, served.Blobs, "every data blob, and nothing staging still holds");
+        Assert.IsGreaterThan(0L, spare.BytesRead, "the premise: the run read the sibling");
+        Assert.AreEqual((ulong)spare.BytesRead, served.Bytes, "every byte the sibling gave the run, as its store counts them");
+    }
+
+    [TestMethod]
+    public async Task ACopyPassedOverForDamage_IsNotNamedAmongThoseTheRunReadFrom()
+    {
+        // A copy the run asked and whose record failed its checks served it
+        // nothing; the copy that did is named, with the one blob it served.
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+        var later = new CountingObjectStore(await MirrorAsync(store, Path.Combine(SpoolDirectory, "later")));
+        var (segment, location) = await FirstSegmentAsync(plan, catalogue, store, keys);
+        RotRecord(StoreRoot, keys, location);
+        RotRecord(SpareRoot, keys, location);
+
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        reader.UseOtherCopies(Own, [Serve(Sibling, spare), Serve("destination 'later'", later)]);
+
+        Assert.AreEqual(RecordReadOutcome.Ok, (await reader.ReadSegmentAsync(segment, CancellationToken.None)).Outcome);
+
+        var served = Assert.ContainsSingle(reader.CopiesRead);
+        Assert.AreEqual("destination 'later'", served.Copy);
+        Assert.AreEqual(1, served.Blobs);
+        Assert.AreEqual((ulong)later.BytesRead, served.Bytes);
+    }
+
+    [TestMethod]
+    public async Task ARecordACopyServesThroughItsFooter_CountsTheBlobItCameFrom()
+    {
+        // A location the catalogue holds wrong within the right blob: the
+        // copy's own footer finds the record, and that copy served it.
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+        var (segment, location) = await FirstSegmentAsync(plan, catalogue, store, keys);
+        foreach (var blob in Directory.GetFiles(Path.Combine(StoreRoot, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(objectId => objectId == segment
+            ? location with { PhysicalOffset = location.PhysicalOffset + 1 }
+            : catalogue.ResolveLocation(objectId));
+        reader.UseOtherCopies(Own, [Serve(Sibling, spare)]);
+
+        var read = await reader.ReadSegmentAsync(segment, CancellationToken.None);
+
+        Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome, read.Detail);
+        var served = Assert.ContainsSingle(reader.CopiesRead);
+        Assert.AreEqual(Sibling, served.Copy);
+        Assert.AreEqual(1, served.Blobs);
+    }
+
+    [TestMethod]
+    public async Task ARunItsOwnStoreServesWhole_SaysItReadFromNoOtherCopy()
+    {
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        reader.UseOtherCopies(Own, [Serve(Sibling, spare)]);
+
+        var receipt = await RestoreAsync(reader, plan, Path.Combine(SpoolDirectory, "whole-out"));
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        Assert.IsEmpty(reader.CopiesRead);
+    }
+
+    [TestMethod]
     public async Task APlanWhoseBlobsItsOwnStoreNoLongerHolds_CallsNothingMissing_WhenAnotherCopyHoldsThem()
     {
         // The plan answers for the run it plans (FR-RST-003): a run that will

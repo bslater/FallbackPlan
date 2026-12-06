@@ -1058,6 +1058,13 @@ public sealed record RestoreSpaceDescriptor(
 /// At most twenty of them, as <c>path — what the backup said</c> lines. Null
 /// where there are none.
 /// </param>
+/// <param name="ReadFrom">
+/// Each of the set's other copies the run read from, in the order it asks
+/// them, with the blobs it served a record from and every byte its store gave
+/// the run (contract 1.104, ADR-0075 Amendment 4), named as the set declares
+/// its destination. The store the run read serves the rest. Null where it
+/// read from no other copy, and from a service before 1.104.
+/// </param>
 public sealed record RestoreResult(
     long Restored,
     long Failed,
@@ -1076,7 +1083,8 @@ public sealed record RestoreResult(
     string? Run = null,
     long ResumedWithin = 0,
     long EarlierVersions = 0,
-    IReadOnlyList<string>? EarlierVersionsSample = null) : ServiceResult;
+    IReadOnlyList<string>? EarlierVersionsSample = null,
+    IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null) : ServiceResult;
 
 /// <summary>
 /// One restore run the service began and has not seen finish (contract 1.71,

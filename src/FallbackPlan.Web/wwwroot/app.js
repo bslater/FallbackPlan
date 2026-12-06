@@ -6669,6 +6669,15 @@ function rstStep5() {
     ${rstNav()}`;
 }
 
+// What the run read from each of the set's other copies, beside what its
+// plan said it would (ADR-0075 Amendment 4).
+function rstRunReadFrom(result) {
+  const copies = result.readFrom ?? [];
+  if (!copies.length) return "";
+  return `<p class="dlg-sub" id="rst-run-read-from">Read from the set's other copies:
+    ${copies.map(copy => `${fmtCount(copy.blobs)} blob(s)${copy.readBytes != null ? ` (${fmtBytes(copy.readBytes)})` : ""} from <b>${esc(copy.name)}</b>`).join(", ")}.</p>`;
+}
+
 /* step 6 — review, run, result */
 function rstStep6() {
   if (W.result) {
@@ -6696,6 +6705,7 @@ function rstStep6() {
         because a copy they were first read from was damaged or would not read. Each was verified like any other,
         and a notice says where the damage is.</p>
         ${W.result.readAroundSample?.length ? `<pre class="report">${esc(W.result.readAroundSample.join("\n"))}</pre>` : ""}` : ""}
+      ${rstRunReadFrom(W.result)}
       ${W.result.notApplied?.length ? `<p class="dlg-sub">The files came back without some of what was captured with them;
         the receipt names it file by file.</p>
         <pre class="report" id="rst-not-applied">${esc(W.result.notApplied.join("\n"))}</pre>` : ""}

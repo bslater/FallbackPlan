@@ -991,8 +991,15 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// blobs that copy serves. Additive: a pre-1.103 service's copy says
     /// nothing of its bytes.
     /// </para>
+    /// <para>
+    /// 1.104 says what a restore's run read from each other copy (FR-RST-004,
+    /// ADR-0075 Amendment 4). `restore` gains `read_from`, each other copy the
+    /// run read from with the blobs it served a record from and every byte its
+    /// store gave the run. Additive: a pre-1.104 service's run says nothing of
+    /// them.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 103);
+    public static ContractVersion Current { get; } = new(1, 104);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

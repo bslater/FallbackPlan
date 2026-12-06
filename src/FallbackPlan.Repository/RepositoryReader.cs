@@ -153,6 +153,11 @@ public sealed class RepositoryReader : IDisposable
     private readonly Dictionary<ObjectId, RecordReadAround> _readAroundById = [];
     private readonly List<CopyRefusal> _refusals = [];
 
+    // What each other copy gave the run (ADR-0075 Amendment 4): every byte
+    // its store served, and the blobs it served a record from.
+    private readonly Dictionary<int, ReadMeteredStore> _meteredCopies = [];
+    private readonly Dictionary<int, HashSet<ObjectKey>> _servedFrom = [];
+
     /// <summary>Creates a reader; call <see cref="LoadBlobsAsync(CancellationToken)"/> (or the targeted overload) before reading.</summary>
     public RepositoryReader(
         RepositoryId repositoryId, RepositoryKeySet keys, IObjectStore store, ILogger? logger = null)
@@ -577,6 +582,26 @@ public sealed class RepositoryReader : IDisposable
     }
 
     /// <summary>
+    /// Each other copy that served this reader a record, in the order a run
+    /// asks them, with how many blobs it served records from and every byte
+    /// its store gave the reader (ADR-0075 Amendment 4). A copy asked and
+    /// passed over served nothing, and is not named.
+    /// </summary>
+    public IReadOnlyList<CopyRead> CopiesRead
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _servedFrom
+                    .OrderBy(served => served.Key)
+                    .Select(served => new CopyRead(
+                        _otherCopies![served.Key].Name, served.Value.Count, _meteredCopies[served.Key].BytesRead))];
+            }
+        }
+    }
+
+    /// <summary>
     /// Every copy that did not serve a record it was asked for, in order —
     /// the own store's included when it has a name. A
     /// <see cref="CopyFault.Damaged"/> refusal is a finding about that copy;
@@ -779,6 +804,39 @@ public sealed class RepositoryReader : IDisposable
     /// so a location that was wrong is never taken for damage there.
     /// </summary>
     /// <returns>The copy's answer, or why it gave none.</returns>
+    /// <summary>Opens another copy's store behind a meter of what it gives the run.</summary>
+    private async Task<IObjectStore?> OpenMeteredAsync(int index, CancellationToken cancellationToken)
+    {
+        if (await _otherCopies![index].OpenAsync(cancellationToken).ConfigureAwait(false) is not { } store)
+        {
+            return null;
+        }
+
+        var metered = new ReadMeteredStore(store);
+        lock (_gate)
+        {
+            _meteredCopies[index] = metered;
+        }
+
+        return metered;
+    }
+
+    /// <summary>Notes the blob a copy answered for a record from.</summary>
+    private RecordReadResult Served(int index, ObjectKey blob, RecordReadResult answer)
+    {
+        lock (_gate)
+        {
+            if (!_servedFrom.TryGetValue(index, out var blobs))
+            {
+                _servedFrom[index] = blobs = [];
+            }
+
+            blobs.Add(blob);
+        }
+
+        return answer;
+    }
+
     private async ValueTask<(RecordReadResult? Answer, CopyRefusal? Refusal)> ReadCopyAsync(
         int index, ObjectId objectId, RecordWhere where, CancellationToken cancellationToken)
     {
@@ -788,7 +846,7 @@ public sealed class RepositoryReader : IDisposable
         {
             if (!_openedCopies.TryGetValue(index, out var opening))
             {
-                opening = _otherCopies[index].OpenAsync(cancellationToken).AsTask();
+                opening = OpenMeteredAsync(index, cancellationToken);
                 _openedCopies[index] = opening;
             }
 
@@ -833,7 +891,7 @@ public sealed class RepositoryReader : IDisposable
 
             if (IsAnswer(atLocation.Outcome))
             {
-                return (atLocation, null);
+                return (Served(index, held.Key, atLocation), null);
             }
 
             if (!_copyFooters.TryGetValue((index, held.Key), out var footer))
@@ -887,7 +945,7 @@ public sealed class RepositoryReader : IDisposable
             }
 
             return IsAnswer(fromFooter.Outcome)
-                ? (fromFooter, null)
+                ? (Served(index, held.Key, fromFooter), null)
                 : (null, new CopyRefusal(
                     name, held.Key.Value, CopyFault.Damaged, fromFooter.Detail ?? fromFooter.Outcome.ToString()));
         }
