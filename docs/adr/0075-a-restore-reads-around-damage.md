@@ -25,6 +25,8 @@
 - Amendment 3, each copy's share of the read: contract 1.103.
 - Amendment 4, what a run read from each copy: contract 1.104, and
   `Repository/ReadMeteredStore`.
+- Amendment 5, every byte a run read: contract 1.105, and
+  `Repository/ReadMeter`.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
@@ -526,6 +528,10 @@ plan did not name, so the two can differ.
 
 - **Say what the store the run read gave.** Only the other copies are metered.
   The store the run read serves the rest.
+
+  > **2026-12 ([Amendment 5](#amendment-5-2026-12--a-run-says-how-many-bytes-it-read-in-all)).**
+  > The run says every byte its stores gave it, that store's among them. The
+  > store's own share is that figure less the other copies'.
 - **Record it in the receipt.** The receipt already names the copy each file
   came from. The per-copy figures are in the result alone.
 
@@ -573,6 +579,91 @@ counting every answer, survived, since no test can make a copy answer any
 other way. Every answer a copy gives now counts, because the copy gave the
 bytes behind it all the same.
 
+## Amendment 5 (2026-12) — a run says how many bytes it read in all
+
+**Context.** Amendment 4 has a run say what it read from each of the set's
+other copies. It records as not done that the run says what the store it
+restores from gave. That store serves every blob the other copies do not, so
+it is most of what a restore reads. Where it is a cloud store, it is also what
+the provider bills to read. The plan says how many bytes its run will read,
+and the run said only what came from the other copies.
+
+**Decision.**
+
+- **The run meters every store it reads, at its edge.** The service puts one
+  meter on the store the run restores from, and on each other copy as it is
+  opened, before anything reads them. The reader reads through it, and so do
+  the probes the run makes before it writes, such as the earlier-version
+  probe. Every byte a store gives the run is counted, manifests, footers and
+  records alike, as Amendment 4 counts a copy's.
+- **The contract carries it at 1.105.** `restore` gains `read_bytes`,
+  additively: every byte the run's stores gave it. It is null from a service
+  before 1.105, which is not nothing read.
+- **Both surfaces say it after the run.** `restore` prints
+  `read: 184434 byte(s)` before the copies' line. The console's result gains a
+  "read" figure beside the files it wrote.
+
+**Consequences.**
+
+- A person sets the run's read beside its plan's. The two differ a little
+  either way. The plan counts each blob's envelope, which a run that reads
+  records where the catalogue locates them need not read. The run reads the
+  manifests and footers the plan does not count. In the service's tests, a
+  restore of two files whose plan read 183 930 bytes read 184 434, 912 of them
+  in the earlier-version probe.
+- The own store's share is the total less the other copies' line. After a
+  staging trim in the same tests, staging gave 1 838 bytes of 184 602 and the
+  vault 182 764.
+- A copy passed over for damage is counted in the total, though Amendment 4
+  names it nowhere. Its store gave the bytes all the same.
+
+**What this does not do.**
+
+- **Name the own store's share.** The result does not name the store the run
+  restored from, so its share is found by subtracting.
+- **Record it in the receipt.** As under Amendment 4, the figure is in the
+  result alone.
+- **Meter the plan.** The plan's read is worked out from the catalogue, and
+  what the plan's own probe reads is counted nowhere.
+
+**Built:** `Repository/ReadMeter`, which `Repository/ReadMeteredStore` now
+counts into and `Repository/RepositoryReader` keeps one of for each copy;
+`Agent/ServiceCommandHandler` (the run's meter); contract 1.105
+(`Api/Results.cs`, `Api/ContractVersion.cs`); `Cli/OperationGateway`; and the
+console's result figures. Six tests failed first, with the contract's pin, as
+compile errors against the field that did not exist:
+
+- `Hosts.Tests/RestoreReadAroundTests`: after a staging trim, the run's read
+  less the vault's is more than nothing and less than the vault's. With staging
+  whole, the run reads within a hundredth of what its plan said.
+- `Api.Tests/ConfigurationContractTests`: the wire name, and a pre-1.105 run
+  read as saying nothing.
+- `Cli.Tests/GatewayRestoreReportTests`: the line, before the copies' line,
+  and none from an older service.
+- `Web.DomTests/RestoreWizardDomTests`: the figure, and none from an older
+  service.
+
+Eleven mutants were run against the code as it stands, and ten were killed:
+
+1. The run's own store not metered.
+2. The other copies it opens not metered.
+3. The figure not given.
+4. The meter adding nothing.
+5. The meter handing back a copy's store unmetered.
+6. The other copies counted twice.
+7. The command line dropping the line.
+8. The command line printing it for an older service.
+9. The console dropping the figure.
+10. The console showing it for an older service.
+
+Two of them were first written in forms the analyzers refused, and were run
+again in forms that build. The eleventh, the earlier-version probe reading its
+stores unmetered, survives. A first version of the whole-staging test held the
+run to at least its plan's read, and killed it, but only because the probe's
+912 bytes happened to cover the envelopes the reader does not read. The test
+now holds the run within a hundredth of its plan, which the probe's share does
+not reach.
+
 ## Status history
 
 | Date | Status | Note |
@@ -587,3 +678,4 @@ bytes behind it all the same.
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-consoles-wizard-names-the-copies-too): the console's restore wizard names the copies a plan reads from, with how many blobs each serves. `Web/wwwroot/app.js`; `Web.DomTests/RestoreWizardDomTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-plan-says-how-much-of-its-read-each-copy-serves): each copy a plan reads from is given with how many of the plan's read bytes it serves, at contract 1.103, on the command line and in the console. `Restore/RestoreBlobSet`, `Restore/FirstHolderStore`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-run-says-what-it-read-from-each-copy): a restore's run says what it read from each of the set's other copies, the blobs it served and every byte its store gave the run, at contract 1.104, on the command line and in the console. `Repository/ReadMeteredStore`, `Repository/RepositoryReader`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |
+| 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--a-run-says-how-many-bytes-it-read-in-all): a restore's run says every byte its stores gave it, the store it restores from and each other copy alike (contract 1.105). |

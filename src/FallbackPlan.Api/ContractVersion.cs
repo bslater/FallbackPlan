@@ -998,8 +998,15 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// store gave the run. Additive: a pre-1.104 service's run says nothing of
     /// them.
     /// </para>
+    /// <para>
+    /// 1.105 says how many bytes a restore's run read in all (FR-RST-004,
+    /// ADR-0075 Amendment 5). `restore` gains `read_bytes`, every byte the
+    /// run's stores gave it: the store it restores from and each other copy,
+    /// manifests and footers among them. Additive: a pre-1.105 service's run
+    /// says nothing of it.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 104);
+    public static ContractVersion Current { get; } = new(1, 105);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

@@ -1264,8 +1264,14 @@ public sealed partial class ServiceCommandHandler(
                 return refusal!;
             }
 
+            // Every byte the run's stores give it, its own and every other
+            // copy's, read through the reader or around it (ADR-0075
+            // Amendment 5): metered here, at the run's edge, so nothing the
+            // run reads goes uncounted.
+            var meter = new ReadMeter();
+            var store = meter.Metered(context.Store);
             using var reader = new RepositoryReader(
-                context.RepositoryId, context.Keys, context.Store, context.Source?.ReadAuthority);
+                context.RepositoryId, context.Keys, store, context.Source?.ReadAuthority);
 
             // No load at all: the catalogue already says where every record
             // is, so a record is read from there and a blob is opened through
@@ -1282,9 +1288,10 @@ public sealed partial class ServiceCommandHandler(
             // opened only once every earlier one has failed. A destination
             // named as the source is read alone.
             await using var copies = context.OtherCopies(runtime);
+            List<CopySource> others = [.. (copies?.Sources ?? []).Select(meter.Metered)];
             if (copies is not null)
             {
-                reader.UseOtherCopies(context.OwnCopyName, copies.Sources);
+                reader.UseOtherCopies(context.OwnCopyName, others);
             }
 
             // A fresh identifier per run, not per snapshot: two restores of
@@ -1358,7 +1365,7 @@ public sealed partial class ServiceCommandHandler(
             // plan named them (ADR-0194 Amendment 1), read before it writes:
             // a run stopped part-way still keeps a receipt that says so.
             var earlier = await Restore.RestoreBlobSet.EarlierVersionsAsync(
-                catalogue, plan, context.Store, copies?.Sources ?? [], context.RepositoryId, context.Keys, cancellationToken)
+                catalogue, plan, store, others, context.RepositoryId, context.Keys, cancellationToken)
                 .ConfigureAwait(false);
 
             // Named before it writes a byte, under the name its result gives
@@ -1476,7 +1483,8 @@ public sealed partial class ServiceCommandHandler(
                     EarlierVersionsSample: earlierVersions.Count == 0
                         ? null
                         : [.. earlierVersions.Take(20).Select(item => $"{item.Path} — {item.EarlierVersion}")],
-                    ReadFrom: CopiesReadFrom(reader, copies));
+                    ReadFrom: CopiesReadFrom(reader, copies),
+                    ReadBytes: (long)meter.BytesRead);
                 return answered;
             }
             finally

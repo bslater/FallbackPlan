@@ -2,22 +2,9 @@ using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Repository;
 
-/// <summary>
-/// A store that counts every byte read through it, so a restore can say how
-/// much it took from a copy it read around to (ADR-0075 Amendment 4).
-/// </summary>
-/// <remarks>
-/// What is counted is what the copy's store gave the reader: a footer read to
-/// find a record, and a record whose checks then failed there, are bytes the
-/// copy served all the same.
-/// </remarks>
-internal sealed class ReadMeteredStore(IObjectStore inner) : IObjectStore
+/// <summary>A store that adds every byte read through it to its meter's count.</summary>
+internal sealed class ReadMeteredStore(IObjectStore inner, ReadMeter meter) : IObjectStore
 {
-    private long _bytesRead;
-
-    /// <summary>Every byte read through this store since it was made.</summary>
-    public ulong BytesRead => (ulong)Interlocked.Read(ref _bytesRead);
-
     /// <inheritdoc />
     public StoreCapabilities Capabilities => inner.Capabilities;
 
@@ -31,7 +18,7 @@ internal sealed class ReadMeteredStore(IObjectStore inner) : IObjectStore
     {
         var opened = await inner.OpenReadAsync(key, range, cancellationToken).ConfigureAwait(false);
         return opened.Outcome == OpenReadOutcome.Found
-            ? new OpenReadResult(new MeteredStream(opened.Content!, this))
+            ? new OpenReadResult(new MeteredStream(opened.Content!, meter))
             : opened;
     }
 
@@ -54,7 +41,7 @@ internal sealed class ReadMeteredStore(IObjectStore inner) : IObjectStore
         inner.DeleteAsync(key, conditions, cancellationToken);
 
     /// <summary>A read-only stream that adds what is read through it to its store's count.</summary>
-    private sealed class MeteredStream(Stream inner, ReadMeteredStore owner) : Stream
+    private sealed class MeteredStream(Stream inner, ReadMeter meter) : Stream
     {
         public override bool CanRead => inner.CanRead;
 
@@ -108,7 +95,7 @@ internal sealed class ReadMeteredStore(IObjectStore inner) : IObjectStore
 
         private int Counted(int read)
         {
-            Interlocked.Add(ref owner._bytesRead, read);
+            meter.Add(read);
             return read;
         }
     }
