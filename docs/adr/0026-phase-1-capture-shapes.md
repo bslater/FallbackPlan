@@ -161,10 +161,49 @@ privilege on Linux or macOS.
 A resume finds a FIFO the run made earlier standing at its name, and the
 policy applies to it as to anything else there.
 
+> **2026-12 (the amendment below).** The recovery tool now makes a FIFO
+> again too. Neither restore makes one over a name the volume takes for a
+> file it restored in the same run, which this amendment's executor did
+> under any policy but rename.
+
 **Built:** `Domain/SpecialFiles`, `Restore/RestoreExecutor`,
 `Restore/RestorePlan`; `Repository.Tests/RestoreFifoTests` and
 `Repository.Tests/RestoreOverwriteMatrixTests`, which still skips
 a socket.
+
+#### Amendment (2026-12): the recovery tool makes a FIFO again
+
+The tool restores from the passphrase alone and gives a tree back by the
+executor's rules ([ADR-0150](0150-the-recovery-tool-writes-back-metadata-by-the-executors-rule.md)).
+It still skipped every special file with a note. Making a FIFO needs
+nothing it lacks: the call is in Domain, which it may reach.
+
+- **A FIFO is made again where the platform makes one.** Linux and macOS
+  do; Windows has none, and there the FIFO is skipped with its note as
+  before. The kind is the one capture named, as for the executor.
+- **What stands at its name is dealt with as at a link's.** The tool has
+  no existing-destination policy. A file or a link at the name is replaced,
+  as for a link ([ADR-0155](0155-the-recovery-tool-makes-a-link-a-link-and-fails-only-the-entry-the-output-refuses.md)).
+  A folder there, or a refusal by the output, fails that entry alone with a
+  note.
+- **It is given its metadata by path and counted restored.** It is never
+  opened. What did not land is counted and named as for any entry
+  ([ADR-0150 Amendment 1](0150-the-recovery-tool-writes-back-metadata-by-the-executors-rule.md#amendment-1-2026-12--the-tool-names-the-entries-that-did-not-get-an-attribute-back)),
+  and flags its capture names are noted as not given.
+- **Neither restore makes a FIFO over its own file.** A volume that takes
+  two of a snapshot's names for one finds the file the run restored
+  standing where the FIFO lands. The FIFO is refused naming that file, as a
+  second file is ([ADR-0170](0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md)
+  Amendments 3 and 4). The executor's own guard had covered files and
+  links only, so under replace a FIFO removed the file the run had just
+  restored.
+- **A socket and a device stay skipped with a note.** For the same reasons
+  as the executor's.
+
+**Built:** `Recovery/RecoverySession`, `Restore/RestoreExecutor`;
+`Repository.Tests/RecoveryFifoTests` and
+`Repository.Tests/RestoreFifoTests`. Only a volume that folds names, as
+macOS's does by default, exercises the guard for a run's own file.
 
 ### 5 Alternate streams reference segment records
 
@@ -308,3 +347,4 @@ only cheap because the format is pre-freeze.
 | 2026-10 | Accepted (amended) | [ADR-0146](0146-the-catalogue-folds-a-paths-case-when-asked-not-when-stored.md): Decision 8's fold is taken when a lookup asks for it, a folder at a time through the parent index, and no longer stored or indexed. |
 | 2026-10 | Accepted (related) | [ADR-0180](0180-capture-names-the-file-flags-it-does-not-keep.md): decision 2's vocabulary gains `file-flags:`, naming the flags a file carries that no format key keeps. |
 | 2026-12 | Accepted (amended) | Decision 4's restore half is built for a FIFO: the executor makes one again where the target does, under the existing-destination policy, and gives it its metadata by path; a socket and a device stay recorded, and the plan says which (`Restore/RestoreExecutor`, `Domain/SpecialFiles`, `Repository.Tests/RestoreFifoTests`). The recovery tool still skips them all |
+| 2026-12 | Accepted (amended) | The recovery tool makes a FIFO again where the platform does, replacing a file or a link at its name and giving it its metadata by path; a socket and a device stay skipped. Neither restore makes a FIFO over a name the volume takes for a file the run restored (`Recovery/RecoverySession`, `Restore/RestoreExecutor`, `Repository.Tests/RecoveryFifoTests`) |

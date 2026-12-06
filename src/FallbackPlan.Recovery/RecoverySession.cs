@@ -820,11 +820,17 @@ public sealed class RecoverySession : IDisposable
 
                     var manifest = FileVersionManifestCodec.Decode(manifestBytes);
 
+                    // A FIFO is made where the platform makes one; a socket
+                    // and a device are only recorded (ADR-0026 §4).
+                    var fifo = manifest.EntryKind == EntryKind.Special
+                        && SpecialFiles.CanMakeFifos
+                        && SpecialFiles.IsFifo(manifest.CaptureDiagnostics);
+
                     // An output that takes two of the snapshot's names for one
                     // finds the first standing where the second lands. That is
                     // the tool's own file, and it is not replaced: the second
                     // is refused, naming it (ADR-0170 Amendment 4).
-                    if (manifest.EntryKind is EntryKind.File or EntryKind.Symlink
+                    if ((manifest.EntryKind is EntryKind.File or EntryKind.Symlink || fifo)
                         && landed.TakenForOneAt(path, destination) is { } takenFor)
                     {
                         failed++;
@@ -854,6 +860,21 @@ public sealed class RecoverySession : IDisposable
                             {
                                 notes.Add(new RecoveryNote(RecoveryNoteKind.JunctionMadeAsALink, path));
                             }
+                        }
+                        else
+                        {
+                            failed++;
+                        }
+
+                        continue;
+                    }
+
+                    if (fifo)
+                    {
+                        if (MakeFifo(manifest, path, destination))
+                        {
+                            restored++;
+                            landed.Add(path);
                         }
                         else
                         {
@@ -1016,6 +1037,32 @@ public sealed class RecoverySession : IDisposable
                 path,
                 MetadataRules.Captured(manifest.Metadata),
                 writer.Write(destination, manifest.Metadata, EntryKind.Symlink).Applied);
+            return true;
+        }
+
+        // A file or a link at a FIFO's name is replaced, as at a link's. The
+        // FIFO is given its metadata only by calls that name it, since an
+        // open waits for its other end; flags are set only through a
+        // descriptor, so are not given.
+        bool MakeFifo(FileVersionManifest manifest, string path, string destination)
+        {
+            if (!Placed(path, () =>
+                {
+                    Clear(destination);
+                    if (SpecialFiles.TryMakeFifo(destination) is { } refused)
+                    {
+                        throw new IOException(refused);
+                    }
+                }))
+            {
+                return false;
+            }
+
+            Count(
+                path,
+                MetadataRules.Captured(manifest.Metadata),
+                writer.Write(destination, manifest.Metadata, EntryKind.Special).Applied);
+            NoteFlags(path, MetadataRules.FileFlagsOf(manifest.Metadata, manifest.CaptureDiagnostics), FileFlagBits.None);
             return true;
         }
 

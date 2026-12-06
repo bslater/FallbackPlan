@@ -49,6 +49,8 @@ A linked name is the first name's file, so what that file did not get, it did no
 ## What this does not do
 
 - **Restore a special file.** A device, a pipe or a socket is still skipped with a note.
+
+  > **2026-12 ([ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended).** A pipe, a FIFO, is now made again where the platform makes one. A device and a socket are still skipped with a note.
 - **Link names across two runs.** A group is formed within one run; a name restored by an earlier run is not linked to.
 
 ## Alternatives considered
@@ -61,3 +63,4 @@ A linked name is the first name's file, so what that file did not get, it did no
 | Date | Status | Note |
 |------|--------|------|
 | 2026-10 | Accepted | Built in one slice, tests first. The rule a later name of a hard-link group is held to moves, unchanged, into the format library. The recovery tool makes each agreeing later name a link to the file its first name landed as, and restores one that does not agree, or that the output will not link, as a file of its own with a note. |
+| 2026-12 | Accepted (related) | [ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended: the tool makes a FIFO again where the platform makes one; a device and a socket are still skipped. |

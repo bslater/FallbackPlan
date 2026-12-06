@@ -1397,9 +1397,11 @@ public sealed class RestoreExecutor(
             // own file, restored and counted, and no policy for somebody
             // else's file is to move it, replace it or fail over it unnamed
             // (ADR-0170 Amendment 3). Under rename the second lands beside
-            // it, as beside anyone's.
+            // it, as beside anyone's. A FIFO the target makes lands as a file
+            // does.
+            var fifo = manifest.EntryKind == EntryKind.Special && target.MakesFifos && SpecialFiles.IsFifo(manifest.CaptureDiagnostics);
             if (options.ExistingDestination != ExistingDestinationPolicy.WriteBeside
-                && manifest.EntryKind is EntryKind.File or EntryKind.Symlink
+                && (manifest.EntryKind is EntryKind.File or EntryKind.Symlink || fifo)
                 && landedNames.TakenForOneAt(item.Path, destination) is { } takenFor)
             {
                 items.Add(new ReceiptItem
@@ -1603,7 +1605,7 @@ public sealed class RestoreExecutor(
                     break;
                 }
 
-                case EntryKind.Special when target.MakesFifos && SpecialFiles.IsFifo(manifest.CaptureDiagnostics):
+                case EntryKind.Special when fifo:
                     items.Add(Fifo(item, manifest, destination, chosen, displaced, options));
                     break;
 
