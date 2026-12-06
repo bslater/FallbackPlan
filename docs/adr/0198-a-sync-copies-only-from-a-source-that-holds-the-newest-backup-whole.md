@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-11
-**Requirements:** FR-DEST-014 (amended: catch-up seeds a direct-ship set's destination only from a source that holds the set's newest backup whole, a peer's replica read over the retrieval session where no destination this machine reads outside a run holds it; and a destination none can seed is left behind, naming where the backup is held, with nothing copied that it could not complete); FR-DEST-014 (amended by [Amendment 1](#amendment-1-2026-11--a-destination-that-holds-every-blob-is-brought-current-without-the-peer): a destination whose own listing shows every blob the set's index locates is brought current from this machine's metadata when no whole destination can be read, and no verification is claimed for that pass); FR-DEST-004 (amended by [Amendment 2](#amendment-2-2026-11--a-destination-is-in-sync-only-once-it-holds-the-newest-backup-whole): a pass records a destination in sync only once it holds every blob a restore of the newest backup the pass carried reads; one the pass leaves short is failed, naming the first blob it lacks, and keeps its watermark); FR-DEST-004 (amended by [Amendment 3](#amendment-3-2026-11--a-copy-that-leaves-a-destination-short-sends-it-no-record-of-that-backup): a pass that leaves a destination short of the newest backup does not send it that backup's record)
+**Requirements:** FR-DEST-014 (amended: catch-up seeds a direct-ship set's destination only from a source that holds the set's newest backup whole, a peer's replica read over the retrieval session where no destination this machine reads outside a run holds it; and a destination none can seed is left behind, naming where the backup is held, with nothing copied that it could not complete); FR-DEST-014 (amended by [Amendment 1](#amendment-1-2026-11--a-destination-that-holds-every-blob-is-brought-current-without-the-peer): a destination whose own listing shows every blob the set's index locates is brought current from this machine's metadata when no whole destination can be read, and no verification is claimed for that pass); FR-DEST-004 (amended by [Amendment 2](#amendment-2-2026-11--a-destination-is-in-sync-only-once-it-holds-the-newest-backup-whole): a pass records a destination in sync only once it holds every blob a restore of the newest backup the pass carried reads; one the pass leaves short is failed, naming the first blob it lacks, and keeps its watermark); FR-DEST-004 (amended by [Amendment 3](#amendment-3-2026-11--a-copy-that-leaves-a-destination-short-sends-it-no-record-of-that-backup): a pass that leaves a destination short of the newest backup does not send it that backup's record); FR-DEST-004 (amended by [Amendment 4](#amendment-4-2026-12--a-pass-checks-every-backup-it-carries): every backup a pass carries is checked, not the newest alone; the record of each the destination is short of is not sent, and the pass is failed naming the first blob lacking)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md) §2 (the union across destinations, and the invariant that made it sufficient), [ADR-0058](0058-peer-write-adapter.md) §5 (outside a run the sink does not read a peer), [ADR-0041](0041-guided-restore-and-peer-retrieval.md) (the retrieval session), [ADR-0047](0047-backup-pool-and-priorities.md) (the sync ledger), [ADR-0074](0074-background-byte-rate-limits.md) (a destination's transfer limit), [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) decision 2 (beside a peer, a store is filled after the run)
 
 **Built:**
@@ -23,6 +23,8 @@
   - `Replication.Tests/CopierWithheldRecordTests`: a copy and a converge send everything but the record they are told to hold back, never hold back anything but a record, and leave a record the destination holds where it is.
   - `Hosts.Tests/InSyncClosureTests`: a staging set's path copied to, the same path under a retention policy, and a staging set's peer pushed to, each left short, hold no record of that backup and the ledger says so, and the peer is not counted as holding it, though it is still owed it; the record follows once the blob is back; a path that missed two backups, the newest short, is sent the older one's record; a peer that holds the record already keeps it and is not told it was held back.
   - `Repository.Tests/CatalogueTests`: the closure names the blob of a snapshot's record, its structure, its folders, a file's version and its content, each filed apart; and takes an object from its live winning location only, not one a later generation superseded nor one in a deleted blob.
+- Every carried backup is checked (Amendment 4): `Agent/FileHoldingCounter` keeps every blob name the destination is found holding, and asked about an older backup's record, holds it back where a restore of that backup reads a blob the destination lacks; it asks the catalogue for that backup's closure only where the destination lacks some blob the catalogue locates. A backup it cannot judge is logged, event 3707, and its record sent.
+  - `Hosts.Tests/InSyncClosureTests`: a path that missed two backups, the older short, is sent the newest record and not the older, is failed naming the blob with its watermark unmoved, under a retention policy too; it is in sync once the blob is back, the older record following; a peer is pushed the newest record and not the older, and not counted as holding it; with both short, neither record is sent and the ledger names both; two whole backups missed are both sent and the path is in sync.
 
 ---
 
@@ -165,6 +167,8 @@ The owner asked that a sync check the destination holds the closure before it re
 
   > **Amended 2026-11 ([Amendment 3](#amendment-3-2026-11--a-copy-that-leaves-a-destination-short-sends-it-no-record-of-that-backup)).** The copier and the push now ask before each record, and a destination left short is sent no record of that backup.
 - **Check older backups.** Each was checked by the pass that carried it as the newest. A pass that carries several new backups at once checks the newest of them only.
+
+  > **2026-12 ([Amendment 4](#amendment-4-2026-12--a-pass-checks-every-backup-it-carries)).** Each backup a pass carries is checked now. Not every one was checked by a pass that carried it as the newest: a destination that missed several backups, or was added after them, is carried them all at once.
 - **Read the destination again after the copy.** A put the destination acknowledged is taken as held, as the file count takes it. Whether the bytes are still there is verification's question.
 
 ## Amendment 3 (2026-11) — a copy that leaves a destination short sends it no record of that backup
@@ -195,9 +199,46 @@ The owner asked that the record be held back.
 ### What this does not do
 
 - **Hold back an older backup's record.** Only the newest's closure is known to the sync; a pass carrying several new backups holds back only the newest's record.
+
+  > **2026-12 ([Amendment 4](#amendment-4-2026-12--a-pass-checks-every-backup-it-carries)).** Done: an older backup's record is held back where the destination lacks a blob a restore of it reads.
 - **Put the union listings in key order.** The ship sink and the peer-filled archive still list one plane after another, not in the ordinal order the store contract states. The copier walks one phase at a time and the push now sends records last, so neither depends on it here; a reader that does, such as a resumable listing, is not yet looked at.
 
   > **Built 2026-11 ([ADR-0012 Amendment 8](0012-storage-provider-contract.md#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order)).** Both merge their parts' listings into one in ordinal key order.
+
+## Amendment 4 (2026-12) — a pass checks every backup it carries
+
+**Requirements:** FR-DEST-004 (amended: every backup a pass carries is checked, not the newest alone; the record of each the destination is short of is not sent, and the pass is failed naming the first blob lacking)
+
+### Context
+
+Amendments 2 and 3 check the newest backup a pass carries and hold back its record. Amendment 2 left older backups alone, on the ground that each was checked by the pass that carried it as the newest. That holds only for a destination that took every backup as it came. One that missed several, because it was unplugged or out of reach, is carried them all by the pass that finds it again. One added after backups were written is carried the whole history by its first pass. Neither pass checked any backup but the newest.
+
+So a source short of a blob only an older backup needs left the destination short of it, and sent the destination that backup's record. A restore from the destination listed an older backup it could not read, and the replication gate counted the destination as holding it.
+
+### Decision
+
+1. **Every backup whose record the pass would send is checked.** The question Amendment 3 put to the newest's record is put to each record the destination lacks. An older backup's record is held back where a restore of that backup reads a blob the destination was not found holding.
+2. **What the destination holds is what the pass already sees.** The keys it listed or declared before the copy, and those it found held or delivered during it, are kept as blob names. Amendment 2's matching by store name applies.
+3. **The closure is asked only where something is lacking.** If the destination holds every blob the catalogue locates any object in, it holds every backup's closure, and no older record is judged further. That is asked once, when the first older record is. Otherwise each older backup's closure is asked of the catalogue as its record comes up (`Catalogue.ClosureOf`).
+4. **A pass that holds back any record is failed.** As under Amendment 2, the watermark and last success stay where the last whole pass left them, and event 3704 says how many blobs are lacking across the backups held back, naming the first. The ledger's words say how many older backups were short and that their records were not sent, beside what it says of the newest.
+5. **What cannot be judged is not.** A backup the catalogue does not hold is not judged, as under Amendment 2. A catalogue that fails as an older backup is judged leaves its record sent, and logs event 3707.
+
+### Consequences
+
+- **A destination lists no backup it cannot restore** from the pass that carried it, however many backups the pass carried.
+- **The watermark means what the gate reads it as** for every backup the pass carried, not only the newest.
+- **Most passes cost nothing more.** A destination that took the backup before holds every older record already, and is asked about the newest alone.
+- **A destination that lacks some located blob pays one closure for each older backup it is carried.** It lacks one after a compaction has retired a blob, as well as when it is short. A first pass to a destination added late carries every backup the set keeps, so it can cost a closure for each.
+- **The sync keeps one name for each blob the destination holds,** for the length of the pass.
+
+### What this does not do
+
+- **Check a backup whose record the destination holds.** That record was sent by an earlier pass, which judged it then if it carried it.
+- **Read the destination again after the copy.** As under Amendment 2, a put the destination acknowledged is taken as held.
+
+**Built:** `Agent/FileHoldingCounter` and `Agent/Log` (event 3707; event 3704's words now cover every backup carried). Held by `Hosts.Tests/InSyncClosureTests`.
+
+Ten mutants were run and eight killed: an older backup never judged, the shortcut always taken, the lacking test inverted, the destination's blobs never recorded, the older-only shortfall dropped, an older backup not counted, the older note dropped beside the newest's, and the older lacking names dropped. Two changed nothing a test can see: the shortcut never taken, which costs a closure for each older backup and decides the same, and the carried backup judged as an older one too, which its own question answers first.
 
 ## Status history
 
@@ -210,3 +251,4 @@ The owner asked that the record be held back.
 | 2026-11 | Amended | [Amendment 3](#amendment-3-2026-11--a-copy-that-leaves-a-destination-short-sends-it-no-record-of-that-backup): a pass that leaves a destination short sends it no record of the newest backup: the copier and the push ask before each record, and the push sends records after everything else, since a union source may list a record before the blobs it names. `Replication/StoreToStoreCopier`; `Agent/ReplicationInitiator`; `Agent/FileHoldingCounter`; `Agent/FanOut`; `Replication.Tests/CopierWithheldRecordTests`; `Hosts.Tests/InSyncClosureTests`. A verified receipt no longer counts a peer as holding a record the push held back. |
 | 2026-11 | Amended (related) | [ADR-0012 Amendment 8](0012-storage-provider-contract.md#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): the archive with a peer's blobs behind it lists the two merged in key order, not one after the other; decision 2 of Amendment 3 noted. |
 | 2026-11 | Amended (related) | [ADR-0199 Amendment 3](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-3-2026-11--a-backup-brought-current-from-the-metadata-here-is-proven-by-the-next-pass): Amendment 1's decision 3 left the next pass to come when a challenge was due. The pass now leaves the newest backup's proof owed, so the pair is due at once and the next pass proves the backup at the store. `Agent/FanOut`; `Hosts.Tests/StoreBesideAPeerTests` |
+| 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-pass-checks-every-backup-it-carries): every backup a pass carries is checked, not the newest alone; an older backup's record is held back where the destination lacks a blob a restore of it reads, and the pass is failed; its closure is asked only where the destination lacks some located blob. Amendment 2's and Amendment 3's gaps noted. `Agent/FileHoldingCounter`; `Agent/Log`; `Hosts.Tests/InSyncClosureTests` |

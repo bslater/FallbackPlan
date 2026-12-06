@@ -425,12 +425,21 @@ internal static partial class Log
     internal static partial void SyncHoldsEveryBlob(ILogger logger, LogLabel set, LogLabel destination);
 
     // Warning: the copy finished and the destination still lacks blobs the
-    // newest backup needs, so it is not called in sync (ADR-0198 Amendment 2).
+    // newest backup needs, so it is not called in sync (ADR-0198 Amendment 2),
+    // or one an older backup the pass carried needs (Amendment 4).
     [LoggerMessage(
         EventId = 3704, Level = LogLevel.Warning,
-        Message = "Set {Set}: destination {Destination} lacks {Lacking} blob(s) of the newest backup after the sync, first {First}, and is not called in sync")]
+        Message = "Set {Set}: destination {Destination} lacks {Lacking} blob(s) of the backups the sync carried, first {First}, and is not called in sync")]
     internal static partial void SyncLeftShort(
         ILogger logger, LogLabel set, LogLabel destination, int lacking, LogLabel first);
+
+    // Warning: whether a destination holds an older backup the pass carried
+    // could not be told, so its record is sent unjudged (ADR-0198 Amendment 4).
+    [LoggerMessage(
+        EventId = 3707, Level = LogLevel.Warning,
+        Message = "Set {Set}: whether destination {Destination} holds an older backup the sync carried could not be told: {Reason}. Its record is sent, as a pass sends any record it cannot judge")]
+    internal static partial void SyncOlderUnjudged(
+        ILogger logger, LogLabel set, LogLabel destination, string reason);
 
     // Information: a pass proved blobs of the newest backup at the
     // destination, beside the sample's rotation (ADR-0199).

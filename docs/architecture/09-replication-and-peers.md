@@ -249,6 +249,10 @@ short is failed, naming the first blob, and its watermark does not move
 and it is sent no record of that backup, so it lists none it cannot restore;
 a push to a peer sends records after everything else
 ([Amendment 3](../adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md#amendment-3-2026-11--a-copy-that-leaves-a-destination-short-sends-it-no-record-of-that-backup)).
+Every backup a pass carries is held to the same: a destination that missed
+several, or was added after them, is sent no record of one it is short of,
+and the pass is failed
+([Amendment 4](../adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md#amendment-4-2026-12--a-pass-checks-every-backup-it-carries)).
 
 **Run scope.** A run writes to the set's defect-free, reachable destinations
 that hold a **baseline** — or all reachable ones when the set
