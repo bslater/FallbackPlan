@@ -33,6 +33,40 @@ namespace FallbackPlan.Web.DomTests;
 public sealed class RestoreReceiptsDomTests
 {
     [TestMethod]
+    public async Task TheMaintenanceView_SaysWhatEachRunRead_WhereItsReceiptKeptIt_AndNothingWhereItDidNot()
+    {
+        // ADR-0075 Amendment 7: what a run read, as its receipt keeps it, after
+        // what became of its files, as the command line says it.
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
+            ListDestinationsCommand => new DestinationsResult([]),
+            ListRestoreReceiptsCommand => new RestoreReceiptsResult(
+            [
+                new RestoreReceiptDescriptor(
+                    "0123456789abcdef", "complete", 1_700_000_000_000, new string('e', 32), "/srv/restored",
+                    Restored: 3, FoundInPlace: 0, Skipped: 0, Failed: 0, Degraded: 0, ReadBytes: 3 * 1024 * 1024),
+                new RestoreReceiptDescriptor(
+                    "fedcba9876543210", "complete", 1_700_000_000_000, new string('e', 32), "/srv/restored",
+                    Restored: 1, FoundInPlace: 0, Skipped: 0, Failed: 0, Degraded: 0),
+            ],
+            Total: 2),
+            _ => new AcknowledgedResult(),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync($"{harness.TokenedUrl}#maintenance");
+
+        var card = page.Locator("#restore-receipts-card");
+        await Expect(card.Locator("tr", new() { HasText = "0123456789abcdef" })).ToContainTextAsync("3 restored, 0 skipped, 0 failed; read 3.0 MiB");
+        await Expect(card.Locator("tr", new() { HasText = "fedcba9876543210" })).ToContainTextAsync("1 restored, 0 skipped, 0 failed");
+        await Expect(card.Locator("tr", new() { HasText = "fedcba9876543210" })).Not.ToContainTextAsync("read");
+    }
+
+    [TestMethod]
     public async Task TheMaintenanceView_ListsEachRestore_WithWhatBecameOfItsFiles_AndWhereItWrote()
     {
         await using var harness = await DomHarness.StartAsync();

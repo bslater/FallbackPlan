@@ -24,7 +24,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// other copy its run reads from, with how many of the blobs it opens that
 /// copy serves (ADR-0075 Amendment 1); and the run says, once it ends, what
 /// it read from each (ADR-0075 Amendment 4) and every byte it read in all
-/// (Amendment 5), and keeps both with its receipt (Amendment 6).
+/// (Amendment 5), keeps both with its receipt (Amendment 6), and is listed
+/// with what it read (Amendment 7).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -534,6 +535,25 @@ public sealed class RestoreReadAroundTests : IDisposable
         Assert.IsNotNull(kept.ReadBytes, "the receipt keeps the run's read");
         Assert.AreEqual(restored.ReadBytes, kept.ReadBytes);
         Assert.IsNull(kept.CopiesRead, "staging served every blob the run opened");
+    }
+
+    [TestMethod]
+    public async Task Restore_ThroughTheService_IsListedAmongTheKeptReceipts_WithWhatItRead()
+    {
+        // ADR-0075 Amendment 7: the kept-receipts listing says what each run
+        // read, as its receipt keeps it.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+
+        var restored = await RestoreAsync(runtime);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<RestoreReceiptsResult>(await handler.ExecuteAsync(new ListRestoreReceiptsCommand(), Timeout), out var listed);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        var run = Assert.ContainsSingle(listed.Receipts.Where(receipt => receipt.Run == restored.Run));
+        Assert.IsNotNull(run.ReadBytes, "the listing says what the run read");
+        Assert.AreEqual(restored.ReadBytes, run.ReadBytes);
     }
 
     public void Dispose()

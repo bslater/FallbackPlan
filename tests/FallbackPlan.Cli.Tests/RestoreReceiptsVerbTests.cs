@@ -74,6 +74,20 @@ public sealed class RestoreReceiptsVerbTests : IDisposable
             Outcome = RestoreOutcome.Complete,
         }.Keep(Receipts, run);
 
+    private void Kept(string run, long readBytes, params ReceiptItem[] items) =>
+        new RestoreReceipt
+        {
+            SchemaVersion = RestoreReceipt.CurrentSchemaVersion,
+            SnapshotId = new string('e', 32),
+            StartedAt = 1_699_999_990_000,
+            CompletedAt = 1_700_000_000_000,
+            Items = items,
+            Displaced = [],
+            WrittenTo = "/srv/restored",
+            Outcome = RestoreOutcome.Complete,
+            ReadBytes = readBytes,
+        }.Keep(Receipts, run);
+
     /// <summary>A service that lists the receipts it was given, and answers nothing else.</summary>
     private sealed class ListingClient(params FallbackPlan.Api.RestoreReceiptDescriptor[] receipts) : FallbackPlan.Api.IFallbackPlanClient
     {
@@ -279,6 +293,39 @@ public sealed class RestoreReceiptsVerbTests : IDisposable
         Assert.AreEqual(0, await RestoreReceiptReport.WriteServiceKeptAsync(output, client, null, CancellationToken.None));
 
         Assert.Contains("3 restored, 0 skipped, 0 failed; 2 restored as the version backed up before", output.ToString(), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ARunWhoseReceiptKeptWhatItRead_SaysHowManyBytes_AndOneThatKeptNothingSaysNothing()
+    {
+        // ADR-0075 Amendment 7: what a run read, as its receipt keeps it
+        // (Amendment 6). A receipt with no figure, direct mode's or one kept
+        // before schema 13, says nothing of it, which is not nothing read.
+        Kept("0123456789abcdef", 9_216, new ReceiptItem { Path = "a.txt", Outcome = "restored", Bytes = 5 });
+        Kept("fedcba9876543210", new ReceiptItem { Path = "c.txt", Outcome = "restored", Bytes = 1 });
+
+        var listed = await CliHarness.RunRawAsync("restore-receipts", "--state", _cli.StatePath);
+        var json = await CliHarness.RunRawAsync("restore-receipts", "--state", _cli.StatePath, "--json");
+
+        Assert.AreEqual(0, listed.ExitCode, listed.All);
+        Assert.Contains("1 restored, 0 skipped, 0 failed; read 9216 byte(s)", listed.Output, StringComparison.Ordinal);
+        Assert.AreEqual(1, listed.Output.Split("; read ").Length - 1, "the run whose receipt kept no figure says nothing of it");
+        Assert.AreEqual(0, json.ExitCode, json.All);
+        Assert.Contains("\"read_bytes\":9216", json.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ThroughAPairedService_ARunWhoseReceiptKeptWhatItRead_SaysHowManyBytes()
+    {
+        await using var client = new ListingClient(
+            new FallbackPlan.Api.RestoreReceiptDescriptor("0123456789abcdef", "complete", 1_700_000_000_000, new string('e', 32), "/srv/restored", 3, 0, 0, 0, 0, EarlierVersions: 2, ReadBytes: 2_048),
+            new FallbackPlan.Api.RestoreReceiptDescriptor("fedcba9876543210", "complete", 1_700_000_000_000, new string('e', 32), "/srv/restored", 1, 0, 0, 0, 0));
+        using var output = new StringWriter();
+
+        Assert.AreEqual(0, await RestoreReceiptReport.WriteServiceKeptAsync(output, client, null, CancellationToken.None));
+
+        Assert.Contains("3 restored, 0 skipped, 0 failed; 2 restored as the version backed up before; read 2048 byte(s)", output.ToString(), StringComparison.Ordinal);
+        Assert.AreEqual(1, output.ToString().Split("; read ").Length - 1, "a run described with no figure says nothing of it");
     }
 
     [TestMethod]
