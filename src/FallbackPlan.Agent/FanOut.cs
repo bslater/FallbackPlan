@@ -723,6 +723,7 @@ public static class FanOut
             // hook's answer is what sets it aside for the session.
             var attested = 0UL;
             SequenceAdoption.Adopted? ahead = null;
+            IReadOnlyList<string> peerCheckpoints = [];
 
             // The newest backup's files at this peer (ADR-0088 Amendment 1),
             // counted from the inventory it declares and then as the push
@@ -732,6 +733,7 @@ public static class FanOut
             {
                 count?.Seed(held);
                 attested = ObservedHead.JournalHeadOf(held, runtime.Writer);
+                peerCheckpoints = ObservedHead.CheckpointsAmong(held);
                 ahead = archive.Sequence.AdoptObservedHead(attested) as SequenceAdoption.Adopted;
                 return ahead is null;
             }
@@ -764,6 +766,30 @@ public static class FanOut
             // this pass concludes (ADR-0063).
             RecordReceipt(runtime, set, destination, outcome, receiptFate, nowMs);
             RecordReplicationReceipt(runtime, set, destination, outcome, ledger, nowMs);
+
+            // A checkpoint draws its number after the run's delta, so a state
+            // directory imaged between the two has neither the checkpoint nor
+            // its number, and the peer's journal keys stop below it. The
+            // inventory names the checkpoint by a key that names no writer;
+            // its prefix, read over the retrieval session, says whose number
+            // it is (ADR-0008 Amendment 6). Nothing deletes a checkpoint, so
+            // an archive that is not behind lacks none and no session is
+            // dialled. The keep filter judges blobs and snapshots alone, so a
+            // checkpoint the archive lacks put nothing at the peer at risk in
+            // the push it rode.
+            var lacked = await ObservedHead.CheckpointsLackedAsync(peerCheckpoints, archive.Store, cancellationToken)
+                .ConfigureAwait(false);
+            if (lacked.Count > 0
+                && await PeerCheckpointHeadAsync(runtime, set, destination, archive, lacked, pace, cancellationToken)
+                    .ConfigureAwait(false) is var drew
+                && drew > attested)
+            {
+                attested = drew;
+                if (archive.Sequence.AdoptObservedHead(attested) is SequenceAdoption.Adopted raised)
+                {
+                    ahead = raised;
+                }
+            }
 
             // The heal, for a set whose archive is behind the peer: over the
             // retrieval session, dialled only for this, and keyed on the
@@ -2269,6 +2295,35 @@ public static class FanOut
         catch (Exception exception) when (exception is IOException or Protocol.PeerProtocolException)
         {
             return new ServiceRuntime.HealOutcome(exception.Message, 0, 0);
+        }
+    }
+
+    /// <summary>
+    /// The highest number this writer drew among the checkpoints a peer holds
+    /// and the archive lacks, read from their prefixes over the retrieval
+    /// session (ADR-0008 Amendment 6). A peer that will not serve the
+    /// session leaves them unread for this pass, as a prefix that will not
+    /// read is skipped, and the next pass asks again.
+    /// </summary>
+    private static async ValueTask<ulong> PeerCheckpointHeadAsync(
+        ServiceRuntime runtime, BackupSetConfiguration set, DestinationConfiguration destination,
+        ArchiveHandle archive, IReadOnlyList<Storage.Abstractions.ObjectKey> checkpoints, Application.BackgroundPace? pace,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var client = await PeerRetrievalClient.DialAsync(
+                runtime, destination, archive.Repository.RepositoryId.ToArray(), cancellationToken)
+                .ConfigureAwait(false);
+            return await ObservedHead.CheckpointHeadAsync(
+                PacedObjectStore.Over(new PeerRetrievalObjectStore(client), pace), checkpoints, runtime.Writer,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or Protocol.PeerProtocolException)
+        {
+            Log.PeerCheckpointsUnread(
+                runtime.LoggerFor(typeof(FanOut)), new LogLabel(set.Name), new LogLabel(destination.Name), exception.Message);
+            return 0;
         }
     }
 

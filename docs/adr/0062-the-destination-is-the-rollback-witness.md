@@ -102,6 +102,10 @@ knows", and the journal key answers it per writer by construction.
 > writer: another writer's checkpoint names that writer. A peer is still
 > asked from its inventory's journal keys alone.
 
+> **Amended 2026-12 ([ADR-0008 Amendment 6](0008-index-generations-and-checkpoints.md#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks)).**
+> A peer is asked the same: the checkpoints its inventory names and the
+> archive lacks are read for their prefixes over the retrieval session.
+
 The detector runs before the reconciliation gate
 ([ADR-0056](0056-incremental-reconciliation.md)). The gate reads the sync
 ledger, and the ledger rolled back with everything else; left to itself it
@@ -287,6 +291,11 @@ The journal head for this writer is a fold over that list
 (`ObservedHead.JournalHeadOf`), so the peer is witnessed on every sync pass
 with no second session and no read at all.
 
+> **2026-12 ([ADR-0008 Amendment 6](0008-index-generations-and-checkpoints.md#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks)).**
+> Not every number is in a journal key. Where the inventory names a
+> checkpoint the archive lacks, its prefix is read over the retrieval
+> session after the push, and a second session is dialled for that alone.
+
 What made it more than a listing was the order of events inside a push. The
 retention instruction is decided **before** the inventory arrives: the
 keep-set is computed from local — possibly rolled-back — metadata, filters
@@ -414,6 +423,7 @@ with a file longer than one chunk, byte for byte against the peer's copy.
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Amended | [ADR-0008 Amendment 6](0008-index-generations-and-checkpoints.md#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks): a peer's witness counts, beside its journal keys, the number each of this writer's checkpoints drew where the inventory names the checkpoint and the archive lacks it, read over the retrieval session after the push (`Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`) |
 | 2026-12 | Amended | [ADR-0008 Amendment 5](0008-index-generations-and-checkpoints.md#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks): the witness at a local path or an object store counts, beside its journal keys, the number each of this writer's checkpoints drew where the destination holds the checkpoint and the archive does not, read from the checkpoint's cleartext prefix (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/DirectoryRollbackTests`). A peer is witnessed from journal keys alone |
 | 2026-09 | Amended | [Amendment 2](#amendment-2--a-staging-set-is-healed-too-bounded-by-the-history-it-lacks-2026-09): a staging set is healed too — its content and metadata copied back from the destination that is ahead, blobs before the manifests that reference them, bounded by the closure of the snapshots the archive lacks so that history staging retirement shed never returns; over the retrieval session for a peer, which `Agent/PeerRetrievalObjectStore` now serves one chunk at a time. `Agent/ServiceRuntime` (`CopyBackAsync`, the staging arm of `HealFromDestinationAsync`), `Agent/FanOut`; `Hosts.Tests/DirectoryRollbackTests` and `Hosts.Tests/PeerRollbackTests` are the drills |
 | 2026-09 | Amended | [Amendment 1](#amendment-1--the-peer-is-a-witness-too-from-the-inventory-it-already-declares-2026-09): a peer destination is witnessed from the inventory every push already reads, before the push filters or drops anything. `Agent/ReplicationInitiator` takes the inventory hook and reports a withheld convergence; `Agent/FanOut` adopts, protects both the sync pass and the granted collection run, and heals a direct-ship set over the retrieval session; `Repository.Index/ObservedHead` folds the head from keys already in hand. `Hosts.Tests/PeerRollbackTests` is the drill, including the mixed-set convergence that would have dropped a shared blob |

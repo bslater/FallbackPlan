@@ -151,6 +151,50 @@ public static class ObservedHead
 
         var head = await JournalHeadAsync(replica, writer, cancellationToken).ConfigureAwait(false);
 
+        var checkpoints = new List<string>();
+        await foreach (var entry in replica.ListAsync(CheckpointPrefix, ListOptions.Default, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            checkpoints.Add(entry.Key.Value);
+        }
+
+        var lacked = await CheckpointsLackedAsync(checkpoints, archive, cancellationToken).ConfigureAwait(false);
+        return Math.Max(head, await CheckpointHeadAsync(replica, lacked, writer, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// The checkpoints among <paramref name="keys"/>, whichever writer drew
+    /// them: what a peer's inventory names that only a checkpoint's prefix
+    /// can say more of (ADR-0008 Amendment 6).
+    /// </summary>
+    /// <param name="keys">Object keys, from any prefix.</param>
+    /// <returns>The checkpoint keys among them.</returns>
+    public static IReadOnlyList<string> CheckpointsAmong(IEnumerable<string> keys)
+    {
+        ThrowHelper.ThrowIfNull(keys);
+        return [.. keys.Where(key => key.StartsWith(CheckpointPrefix.Value, StringComparison.Ordinal))];
+    }
+
+    /// <summary>
+    /// The checkpoints among <paramref name="keys"/> that
+    /// <paramref name="archive"/> does not hold: the only ones whose number a
+    /// state directory can have missed, since nothing deletes a checkpoint.
+    /// </summary>
+    /// <param name="keys">Object keys a destination holds, from any prefix.</param>
+    /// <param name="archive">The set's own archive.</param>
+    /// <param name="cancellationToken">Cancels the archive's listing.</param>
+    /// <returns>The checkpoints the archive lacks; asks the archive nothing where <paramref name="keys"/> name none.</returns>
+    public static async ValueTask<IReadOnlyList<ObjectKey>> CheckpointsLackedAsync(
+        IEnumerable<string> keys, IObjectStore archive, CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(archive);
+
+        var checkpoints = CheckpointsAmong(keys);
+        if (checkpoints.Count == 0)
+        {
+            return [];
+        }
+
         var held = new HashSet<string>(StringComparer.Ordinal);
         await foreach (var entry in archive.ListAsync(CheckpointPrefix, ListOptions.Default, cancellationToken)
             .ConfigureAwait(false))
@@ -158,19 +202,41 @@ public static class ObservedHead
             held.Add(entry.Key.Value);
         }
 
-        var prefix = new byte[StandaloneRecordFraming.PrefixLength];
-        await foreach (var entry in replica.ListAsync(CheckpointPrefix, ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            if (held.Contains(entry.Key.Value)
-                || !await TryReadPrefixAsync(replica, entry.Key, prefix, cancellationToken).ConfigureAwait(false)
-                || !StandaloneRecordFraming.TryReadWriterAndCounter(prefix, out var drewFor, out var counter)
-                || drewFor != writer)
-            {
-                continue;
-            }
+        return [.. checkpoints.Where(key => !held.Contains(key)).Select(ObjectKey.Parse)];
+    }
 
-            head = Math.Max(head, counter);
+    /// <summary>
+    /// The highest number <paramref name="writer"/> drew among
+    /// <paramref name="checkpoints"/>, each read from its cleartext prefix in
+    /// <paramref name="replica"/> and nothing more.
+    /// </summary>
+    /// <remarks>
+    /// The caller names the checkpoints, so a store that answers no listing,
+    /// a peer over its retrieval session, is asked for nothing but their
+    /// prefixes. A prefix is taken as a journal key is, unauthenticated: a
+    /// wrong one can only raise the writer's next number.
+    /// </remarks>
+    /// <param name="replica">Where the checkpoints are read.</param>
+    /// <param name="checkpoints">The checkpoints to read.</param>
+    /// <param name="writer">The writer to ask about.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The highest number the writer drew among them, or zero where none is its.</returns>
+    public static async ValueTask<ulong> CheckpointHeadAsync(
+        IObjectStore replica, IEnumerable<ObjectKey> checkpoints, WriterId writer, CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(replica);
+        ThrowHelper.ThrowIfNull(checkpoints);
+
+        var head = 0UL;
+        var prefix = new byte[StandaloneRecordFraming.PrefixLength];
+        foreach (var key in checkpoints)
+        {
+            if (await TryReadPrefixAsync(replica, key, prefix, cancellationToken).ConfigureAwait(false)
+                && StandaloneRecordFraming.TryReadWriterAndCounter(prefix, out var drewFor, out var counter)
+                && drewFor == writer)
+            {
+                head = Math.Max(head, counter);
+            }
         }
 
         return head;

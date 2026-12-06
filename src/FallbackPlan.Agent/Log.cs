@@ -534,4 +534,10 @@ internal static partial class Log
             + "into the staging archive and the catalogue rebuilt — the archive had fallen behind what it published")]
     internal static partial void ContentHealedFromDestination(
         ILogger logger, LogLabel setName, LogLabel destination, long objects, long bytes);
+
+    [LoggerMessage(
+        EventId = 3800, Level = LogLevel.Warning,
+        Message = "Set {SetName}: peer {Destination} holds checkpoint(s) the set's metadata lacks, and their numbers "
+            + "could not be read over the retrieval session ({Reason}); the next pass asks again")]
+    internal static partial void PeerCheckpointsUnread(ILogger logger, LogLabel setName, LogLabel destination, string reason);
 }
