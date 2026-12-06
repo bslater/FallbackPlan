@@ -125,6 +125,47 @@ error — reason 5 (`unsupported type`) is reserved for kinds the scanner
 cannot even classify. Restore recreates them only where the target
 platform can, else records a degradation in the receipt.
 
+#### Amendment (2026-12): a restore makes a FIFO again
+
+The executor never did the first half of the last sentence. Every special
+file fell to its default case, "recorded but not materialised", and the
+plan declared FIFOs, sockets and devices alike as not made. A FIFO needs no
+privilege on Linux or macOS.
+
+- **A FIFO is made again where the target makes one.** A target profile
+  says whether it does (`MakesFifos`): Linux and macOS do, and Windows has
+  none. The kind is the one capture named in the entry's `special-kind:`
+  diagnostic.
+- **What stands at its name is dealt with as a link's is.** The
+  existing-destination policy applies: fail leaves it, preserve moves it
+  aside, replace removes it, and write-beside makes the FIFO beside it. A
+  folder at the name fails the entry alone.
+- **It is given its captured metadata by path, never by opening it.** An
+  open of a FIFO waits for its other end. Its owner, mode, attributes and
+  times are each set by a call that names it, and it is counted restored
+  with no bytes.
+- **Its flags are not given.** Linux sets a file's flags through an open
+  descriptor. A FIFO whose capture names flags is made, and its item says
+  they were not given.
+- **A socket and a device stay recorded.** A socket is a node with no
+  listener behind it, and a device needs a privilege a restore does not
+  ask for. Each is skipped and named, as before.
+- **The plan says what the target does with each.** The plan reads the
+  catalogue, which keeps an entry's kind and not which special file it is.
+  On a target that makes FIFOs its line reads "Sockets and devices are
+  recorded but not materialised; a FIFO is made again". Elsewhere it is as
+  before.
+
+**Not done.** The recovery tool still skips every special file
+([ADR-0156](0156-the-recovery-tool-gives-a-hard-link-group-back-as-one-file-by-the-executors-rule.md)).
+A resume finds a FIFO the run made earlier standing at its name, and the
+policy applies to it as to anything else there.
+
+**Built:** `Domain/SpecialFiles`, `Restore/RestoreExecutor`,
+`Restore/RestorePlan`; `Repository.Tests/RestoreFifoTests` and
+`Repository.Tests/RestoreOverwriteMatrixTests`, which still skips
+a socket.
+
 ### 5 Alternate streams reference segment records
 
 Metadata key 9's `[name, object_id, length]`: the `object_id` names a
@@ -266,3 +307,4 @@ only cheap because the format is pre-freeze.
 | 2026-10 | Accepted | Decision 10's receipt is at schema 11, by [ADR-0130](0130-a-restore-says-which-files-it-resumed-within.md): each file a resume wrote from the part its run had assembled says where it was resumed. |
 | 2026-10 | Accepted (amended) | [ADR-0146](0146-the-catalogue-folds-a-paths-case-when-asked-not-when-stored.md): Decision 8's fold is taken when a lookup asks for it, a folder at a time through the parent index, and no longer stored or indexed. |
 | 2026-10 | Accepted (related) | [ADR-0180](0180-capture-names-the-file-flags-it-does-not-keep.md): decision 2's vocabulary gains `file-flags:`, naming the flags a file carries that no format key keeps. |
+| 2026-12 | Accepted (amended) | Decision 4's restore half is built for a FIFO: the executor makes one again where the target does, under the existing-destination policy, and gives it its metadata by path; a socket and a device stay recorded, and the plan says which (`Restore/RestoreExecutor`, `Domain/SpecialFiles`, `Repository.Tests/RestoreFifoTests`). The recovery tool still skips them all |

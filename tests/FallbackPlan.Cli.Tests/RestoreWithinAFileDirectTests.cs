@@ -122,18 +122,24 @@ public sealed class RestoreWithinAFileDirectTests : IDisposable
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind, captured and never materialised")]
+    [PlatformCondition(TestPlatforms.Posix, "a socket node is a POSIX entry kind, captured and never materialised")]
     public async Task ARunThatSkipsOnlyWhatTheTargetCannotHold_IsFinished_AndSaysNothingOfAResume()
     {
+        // A socket, which a restore records and never makes; a FIFO it now
+        // makes again (ADR-0026 §4, amended 2026-12).
         await _cli.InitAsync();
         _cli.WriteFile("tree/one.txt", "first");
-        if (!MakeFifo(Path.Combine(_cli.WorkPath, "tree", "pipe")))
+        using (var socket = BoundSocket(Path.Combine(_cli.WorkPath, "tree", "sock")))
         {
-            return; // the filesystem refuses FIFOs (some CI mounts): nothing to assert
+            if (socket is null)
+            {
+                return; // the path is too long for a socket's address, or the filesystem refuses one: nothing to assert
+            }
+
+            var backup = await _cli.RunAsync("backup", Path.Combine(_cli.WorkPath, "tree"));
+            Assert.AreEqual(0, backup.ExitCode, backup.All);
         }
 
-        var backup = await _cli.RunAsync("backup", Path.Combine(_cli.WorkPath, "tree"));
-        Assert.AreEqual(0, backup.ExitCode, backup.All);
         var snapshots = await _cli.RunAsync("snapshots");
         var snapshot = snapshots.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0].Split(' ')[0];
         KeepPart("assembled before");
@@ -839,18 +845,23 @@ public sealed class RestoreWithinAFileDirectTests : IDisposable
         return new FileStream(Path.Combine(Parts, "run.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
 
-    /// <summary>Makes a FIFO at <paramref name="path"/>, answering whether the platform would.</summary>
-    private static bool MakeFifo(string path)
+    /// <summary>
+    /// A socket bound at <paramref name="path"/>, whose node stands there
+    /// until the socket is disposed, which removes it; null where none binds.
+    /// </summary>
+    private static System.Net.Sockets.Socket? BoundSocket(string path)
     {
+        var socket = new System.Net.Sockets.Socket(
+            System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
         try
         {
-            using var mkfifo = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("mkfifo", [path]));
-            mkfifo!.WaitForExit();
-            return mkfifo.ExitCode == 0;
+            socket.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+            return socket;
         }
-        catch (System.ComponentModel.Win32Exception)
+        catch (Exception exception) when (exception is System.Net.Sockets.SocketException or ArgumentException)
         {
-            return false;
+            socket.Dispose();
+            return null;
         }
     }
 

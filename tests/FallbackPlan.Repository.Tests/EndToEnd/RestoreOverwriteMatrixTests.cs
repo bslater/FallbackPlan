@@ -266,14 +266,17 @@ public sealed class RestoreOverwriteMatrixTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task RestoreExecution_ASpecialFile_IsDeclaredInThePlanAndSkippedInTheReceipt()
+    public async Task RestoreExecution_ASocket_IsDeclaredInThePlanAndSkippedInTheReceipt()
     {
+        // A socket is recorded and never made: a node with no listener
+        // behind it serves nothing (ADR-0026 §4, amended 2026-12). A FIFO is
+        // made where the target can (RestoreFifoTests).
         var source = new FakeFileSystemSource();
         source.AddNode(new FakeFileSystemSource.Node
         {
             RelativePath = "data/pipe",
             Kind = FallbackPlan.Filesystem.ScanEntryKind.Special,
-            Diagnostics = ["special-kind: fifo"],
+            Diagnostics = ["special-kind: socket"],
             Metadata = new FallbackPlan.Domain.EntryMetadata
             {
                 ModifiedAt = 1_722_000_000_000, PosixMode = 0x1A4,

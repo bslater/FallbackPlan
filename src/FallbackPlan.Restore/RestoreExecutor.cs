@@ -1603,6 +1603,10 @@ public sealed class RestoreExecutor(
                     break;
                 }
 
+                case EntryKind.Special when target.MakesFifos && SpecialFiles.IsFifo(manifest.CaptureDiagnostics):
+                    items.Add(Fifo(item, manifest, destination, chosen, displaced, options));
+                    break;
+
                 case EntryKind.Symlink:
                     items.Add(new ReceiptItem
                     {
@@ -2435,6 +2439,98 @@ public sealed class RestoreExecutor(
             NotApplied = first.NotApplied, LinkedTo = first.Path,
         };
     }
+
+    /// <summary>
+    /// Makes the FIFO a snapshot records at <paramref name="destination"/>,
+    /// under the existing-destination policy as a link is made, and gives it
+    /// its captured metadata (ADR-0026 §4, amended 2026-12).
+    /// </summary>
+    /// <remarks>
+    /// Nothing here opens the FIFO, since an open waits for its other end:
+    /// its owner, mode, attributes and times are each set by a call that
+    /// names it. Its flags are not given, because Linux sets them through a
+    /// descriptor, and the item says so.
+    /// </remarks>
+    private ReceiptItem Fifo(
+        RestorePlanItem item, FileVersionManifest manifest, string destination, string chosen, List<string> displaced,
+        RestoreExecutionOptions options)
+    {
+        if (Directory.Exists(destination))
+        {
+            return new ReceiptItem
+            {
+                Path = item.Path, Outcome = "failed", Bytes = 0,
+                Detail = "a directory occupies this destination; no existing-file policy applies to a directory",
+            };
+        }
+
+        var landing = destination;
+        string? writtenAs = null;
+        try
+        {
+            if (File.Exists(destination))
+            {
+                switch (options.ExistingDestination)
+                {
+                    case ExistingDestinationPolicy.Fail:
+                        return new ReceiptItem
+                        {
+                            Path = item.Path, Outcome = "failed", Bytes = 0,
+                            Detail = "something is already at this destination and the policy is to fail",
+                        };
+
+                    case ExistingDestinationPolicy.Preserve:
+                        if (!TryDisplace(chosen, item.Path, options, out var refuge, out var refusal))
+                        {
+                            return new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = refusal };
+                        }
+
+                        if (MoveAside(destination, refuge) is { } notMoved)
+                        {
+                            return new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = NotMovedAside(notMoved) };
+                        }
+
+                        displaced.Add(item.Path);
+                        Log.DisplacedExisting(_logger, new LogPath(destination), new LogPath(refuge));
+                        break;
+
+                    case ExistingDestinationPolicy.WriteBeside:
+                        if (!TryBesideName(destination, options.NowUnixMilliseconds, target, out landing, out var besideRefusal))
+                        {
+                            return new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = besideRefusal };
+                        }
+
+                        writtenAs = BesidePath(item.Path, landing);
+                        Log.WroteBeside(_logger, new LogPath(destination), new LogPath(landing));
+                        break;
+
+                    default: // Replace
+                        File.Delete(destination);
+                        break;
+                }
+            }
+
+            if (SpecialFiles.TryMakeFifo(landing) is { } refused)
+            {
+                return new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = refused };
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = exception.Message };
+        }
+
+        var written = _metadata.Write(landing, manifest.Metadata, EntryKind.Special);
+        return ReadAroundOf(item.ObjectId, manifest, new ReceiptItem
+        {
+            Path = item.Path, Outcome = "restored", Bytes = 0, WrittenAs = writtenAs,
+            Detail = Joined(written.Detail, WantedFlags(manifest) != FileFlagBits.None ? FifoFlagsNotGiven : null),
+            NotApplied = MetadataRules.NotApplied(MetadataRules.Captured(manifest.Metadata), written.Applied),
+        });
+    }
+
+    /// <summary>What a FIFO's item says of the flags its capture names.</summary>
+    private const string FifoFlagsNotGiven = "its file flags are not given: a FIFO is set no flags, which Linux sets through an open descriptor";
 
     /// <summary>
     /// The flags <paramref name="manifest"/> keeps in metadata key 11 or names

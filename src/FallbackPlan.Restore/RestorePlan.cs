@@ -139,6 +139,13 @@ public sealed record RestoreTargetProfile
     public IFileFlags Flags { get; init; } = FileFlags.OfThisPlatform;
 
     /// <summary>
+    /// Whether the executor makes a FIFO again on this target: Linux and
+    /// macOS do (<see cref="SpecialFiles.CanMakeFifos"/>; ADR-0026 §4,
+    /// amended 2026-12). A socket and a device are recorded and never made.
+    /// </summary>
+    public bool MakesFifos { get; init; }
+
+    /// <summary>
     /// Whether the executor makes a junction a junction on this target:
     /// Windows does (<see cref="MountPoints.CanMake"/>; ADR-0183 Amendment
     /// 2). Elsewhere a junction is made a symbolic link to the same path,
@@ -283,6 +290,7 @@ public sealed record RestoreTargetProfile
         SupportsPosixMetadata = !OperatingSystem.IsWindows(),
         SupportsSymlinks = SymbolicLinks.CanCreate,
         MakesJunctions = MountPoints.CanMake,
+        MakesFifos = SpecialFiles.CanMakeFifos,
         WindowsNamingRules = OperatingSystem.IsWindows(),
 
         // The filesystems Linux commonly creates hold 255 bytes in a name,
@@ -626,10 +634,16 @@ public static class RestorePlanner
                 "symlinks", "Symlinks cannot be created on this target; they will be reported as skipped."));
         }
 
+        // A plan reads the catalogue, which keeps an entry's kind and not
+        // which special file it is, so the line says what the target does
+        // with each.
         if (items.Any(item => item.Kind == EntryKind.Special))
         {
             degradations.Add(new MetadataDegradation(
-                "special-files", "Special files (FIFOs, sockets, devices) are recorded but not materialised."));
+                "special-files",
+                target.MakesFifos
+                    ? "Sockets and devices are recorded but not materialised; a FIFO is made again."
+                    : "Special files (FIFOs, sockets, devices) are recorded but not materialised."));
         }
 
         // Presence-gated like the symlink one: declared only when this tree
