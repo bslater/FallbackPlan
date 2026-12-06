@@ -693,6 +693,28 @@ public sealed class GatewayRestoreReportTests
     }
 
     [TestMethod]
+    public async Task APlanHeldToAKeptOne_ThatNowReadsFromACopy_SaysSo_AndRunsNothing()
+    {
+        // ADR-0114 Amendment 1: kept while the store it reads served every
+        // blob, held once a destination would serve what that store let go.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(
+            new RestoreResult(2, 0, "/out", "complete"),
+            new RestorePlanResult(2, 9_000, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 3)]));
+
+        var report = await ThroughAsync(
+            client,
+            (gateway, token) => gateway.PlanRestoreAsync(
+                new RestoreRequest(SnapshotId, null, "/out", AsPlanned: Kept(new RestorePlanResult(2, 9_000, [], Blobs: 4))),
+                token),
+            timeout.Token);
+
+        Assert.IsFalse(report.Ok);
+        Assert.Contains("reads from now: vault", string.Join(" | ", report.Lines), StringComparison.Ordinal);
+        Assert.IsEmpty(client.Received.OfType<RunRestoreCommand>());
+    }
+
+    [TestMethod]
     public async Task APlanHeldToAKeptOne_ThatIsUnchanged_SaysSo_EvenWhereItWouldFailFiles()
     {
         // The plan approved named a file it could not bring back: that was

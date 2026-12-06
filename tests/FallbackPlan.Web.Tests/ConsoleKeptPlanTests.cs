@@ -91,6 +91,26 @@ public sealed class ConsoleKeptPlanTests
     }
 
     [TestMethod]
+    public async Task APlanKeptReadingOnlyItsOwnStore_HeldOnceACopyServesSome_SaysSo()
+    {
+        // ADR-0114 Amendment 1, through the console's own endpoint: a kept
+        // file carries the copies its plan named, or that it named none.
+        await using var harness = await ConsoleHarness.StartAsync();
+        var kept = RestorePlanFile.Serialize(KeptRun, KeptPlan with { Blobs = 4 }, new DateTimeOffset(2026, 10, 27, 9, 30, 0, TimeSpan.Zero));
+        harness.Clients.Client.Respond = command => command is PlanRestoreCommand
+            ? KeptPlan with { Blobs = 4, ReadFrom = [new RestoreCopyDescriptor("vault", 3)] }
+            : new AcknowledgedResult();
+
+        using var response = await harness.Http.SendAsync(
+            Post(harness, "/api/restore-plan-held", new { text = kept, source = "src-1" }));
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var changes = document.RootElement.GetProperty("changes").EnumerateArray().Select(change => change.GetString()).ToList();
+        CollectionAssert.AreEqual(new[] { "reads from now: vault" }, changes);
+    }
+
+    [TestMethod]
     public async Task APlanThatHasChangedSinceItWasKept_SaysEachChange()
     {
         await using var harness = await ConsoleHarness.StartAsync();
