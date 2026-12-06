@@ -13,9 +13,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// Amendment 2): `delete-snapshots` says what would go and where each is held
 /// without --apply, and with it takes the snapshot out of staging and the
 /// set's copies under a grant derived from the passphrase it names, as
-/// `retention --apply` derives its own. An apply without a passphrase, or
-/// under one that is not the installation's, is refused before anything is
-/// written, and so is a set or a request this installation cannot name.
+/// `retention --apply` derives its own, and the audit record names the agent
+/// as who asked, where a sessionless CLI request is named `cli`. An apply
+/// without a passphrase, or under one that is not the installation's, is
+/// refused before anything is written, and so is a set or a request this
+/// installation cannot name.
 /// </summary>
 [TestClass]
 public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
@@ -106,6 +108,7 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
 
         Assert.AreEqual(0, exit, error + output);
         Assert.Contains($"{older}: deleted", output, StringComparison.Ordinal);
+        Assert.Contains("deletion requested for 1 snapshot(s) by agent", output, StringComparison.Ordinal);
         Assert.HasCount(1, await ListAsync(Staging, "snapshots/"), output);
 
         var listed = await ListSnapshotsAsync();

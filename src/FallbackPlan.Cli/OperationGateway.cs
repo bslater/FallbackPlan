@@ -1159,23 +1159,7 @@ internal sealed class ServiceGateway(
             new DeleteSnapshotsCommand(set.Id, snapshotIds, apply, grant), "a snapshot deletion", cancellationToken)
             .ConfigureAwait(false);
 
-        var lines = new List<string>();
-        foreach (var outcome in result.Snapshots)
-        {
-            var held = outcome.Awaiting.Count > 0 ? string.Join(", ", outcome.Awaiting) : null;
-            lines.Add(outcome.State switch
-            {
-                "deleted" => $"{outcome.SnapshotId}: deleted",
-                "would-delete" => held is null
-                    ? $"{outcome.SnapshotId}: would delete from staging"
-                    : $"{outcome.SnapshotId}: would delete from staging and from {held}",
-                _ => held is null
-                    ? $"{outcome.SnapshotId}: deletion pending"
-                    : $"{outcome.SnapshotId}: deletion pending, waiting on {held}",
-            });
-        }
-
-        lines.AddRange(result.Lines);
+        List<string> lines = [.. result.Snapshots.Select(outcome => outcome.Describe()), .. result.Lines];
         return new OperationReport(true, lines);
     }
 

@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-GC-013, FR-GC-008; FR-GC-006 (amended by [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused before it begins)
+**Requirements:** FR-GC-013, FR-GC-008; FR-GC-006 (amended by [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused before it begins); FR-GC-013 (amended by [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's own `delete-snapshots` verb deletes named snapshots on an installation with no console or CLI to hand, deriving the set's grant from the passphrase it names as `retention --apply` does)
 **Related:** [ADR-0055](0055-reclaim-authority.md) (the reclaim grant, one per set since Amendment 3), [ADR-0009](0009-garbage-collection-safety.md) (the grace a tombstone waits out), [ADR-0011 Amendment 2](0011-commit-versus-replication-semantics.md#amendment-2--retention-must-not-outrun-replication) (the replication gate), [ADR-0034 §6](0034-hub-and-spoke-destinations.md#6-the-costs-accepted) (a copy drops only what staging still lists), [ADR-0059](0059-session-bound-deletion-authority.md) and [ADR-0063](0063-deletion-receipts.md) (the peer instruction and its receipt), [ADR-0078](0078-implausible-capture-times.md) (which kept a misdated snapshot until a person could delete one), [ADR-0022 Decision 6](0022-standalone-metadata-records-and-index-identifiers.md#decision-6--inner-shapes-left-unspecified) (the audit record's parameters), [specification 11 §3.3](../../specifications/repository-format/11-lifecycle-objects.md#33-a-persons-request), [specification 08 §6](../../specifications/repository-format/08-journal.md#6-audit-record), [architecture 07 §2.2](../architecture/07-retention-and-gc.md#22-a-persons-deletion)
 
 **Built:**
@@ -14,7 +14,7 @@
   - who asked, stamped by `Agent/AuthenticatingService`;
   - the audit record, in `Repository.Index/Journal/JournalRecordCodec`;
   - the catalogue forgetting what went, in `Repository.Catalogue/Catalogue`, and since Amendment 1 what retention deleted too, in `Agent/ServiceCommandHandler`.
-- The surfaces: `Cli/CliApplication` and `Cli/OperationGateway`. The console's dialog is in `wwwroot/app.js` and its endpoint in `Web/WebConsoleHost`.
+- The surfaces: `Cli/CliApplication` and `Cli/OperationGateway`. The console's dialog is in `wwwroot/app.js` and its endpoint in `Web/WebConsoleHost`. Since Amendment 2 the agent's verb, in `Agent/AgentHost`, with each snapshot's line said once for both in `Api/Results`.
 - The tests:
   - `Retention.Tests/SnapshotDeletionPlanTests`
   - `Retention.Tests/SnapshotDeletionCycleTests`
@@ -26,6 +26,7 @@
   - `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/AuthenticationGateTests`, `Hosts.Tests/ClientModeTests` and `Cli.Tests/CommandTests`
   - `Web.Tests/SnapshotDeletionCeremonyTests` and `Web.DomTests/SnapshotDeletionDomTests`
   - Amendment 1: `Hosts.Tests/RetentionForgetsWhatItSweepsTests` and `Retention.Tests/SweepFailureTests`
+  - Amendment 2: `Hosts.Tests/AgentDeleteSnapshotsVerbTests`
 
 ---
 
@@ -156,6 +157,8 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 - **Content another snapshot shares stays.** Deduplication means a file in the deleted snapshot that a kept snapshot also holds is not removed. Only what the deleted snapshots alone held goes.
 - **A request cannot be withdrawn.** Once made, it stands until the snapshot is gone.
 - **The agent has no verb for it.** `fallbackplan` reaches the service, and the agent's own verbs do not include it.
+
+  > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots)).** It has one now: `fallbackplan-agent delete-snapshots`.
 - **It does not survive key rotation as built.** A request is verified against the credential's reclaim public key, which is generation zero's. Nothing rotates reclaim keys today. A build that does will need the public key per generation.
 - **A credential that predates the reclaim key's public half is refused**, rather than given a request no scheduled pass could verify. Re-provisioning gives it one.
 - **A retention-expired snapshot keeps its catalogue row**, as it did before. Only a requested snapshot is forgotten when it goes.
@@ -179,6 +182,22 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 - **A pass cut between its sweep and the forgetting leaves the row**, as a request's would be left. No later pass deletes that snapshot again, so nothing forgets it; the row goes when the catalogue is rebuilt.
 - **It forgets nothing at a destination.** A local path, an object store and a peer keep no catalogue of the set's; the rows are the staging archive's, read by the service that lists and restores from it.
 
+## Amendment 2 (2026-12) — the agent deletes named snapshots
+
+**Context.** "What this does not do" left the agent without a verb for a deletion. An installation set up headless with `fallbackplan-agent setup` has no console and need not have the CLI, so the one way it had to delete a snapshot its policy keeps was to start the service and connect another client to it. The agent already runs `retention --apply` itself, deriving each set's reclaim grant from a passphrase it names by environment variable (ADR-0055 Amendment 3), and a deletion needs only the same grant for one set.
+
+**Decision.** `fallbackplan-agent delete-snapshots --set <name> --snapshot <id> [--snapshot <id> ...] [--passphrase-env <VAR>] [--apply]` sends the `delete_snapshots` command the console and the CLI send, through the agent's own runtime as its other one-shot verbs do. The set is named as the CLI names it, by name or by id. Without `--apply` it is the dry run: what would go and where each snapshot is held, needing no passphrase. With it, the set's grant is derived from the passphrase as `retention --apply` derives its grants and proved against the credential the archive records before anything is sent. An apply with no passphrase, or under one that does not reproduce the installation's credential, is refused before anything is written, and so is a set this installation does not have and a request naming no set or no snapshot. Each snapshot's outcome is one line, worded once for the CLI and the agent alike. The audit record names `agent` as who asked.
+
+**Consequences.**
+
+- A headless installation deletes named snapshots without a second client, under the same rules: a set keeps a complete snapshot, a copy that cannot be reached holds the deletion until it can, and asking again finishes it.
+- `--passphrase-env` belongs now to `setup`, `retention --apply` and `delete-snapshots --apply`, and the refusal on the verbs that hold no passphrase says so.
+
+**What it does not do.**
+
+- **It does not record who asked as an account.** The agent's verbs run with no session. The audit record names the agent as who asked, where a sessionless CLI request is named `cli`, so the journal tells the two apart but names no person.
+- **It does not reach a running service.** Like `retention`, the verb takes the writer role for its run, and a running service holding it is refused by name; that service's own clients are the way in while it runs.
+
 ## Alternatives considered
 
 **A separate signed request object, apart from the tombstone.** Rejected by the owner. It would be a second durable record of one decision, and every reader of tombstones would still need to know to look for it.
@@ -199,3 +218,4 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 |------|--------|------|
 | 2026-10 | Accepted | Built in one slice, tests first: the reason and its vectors, the survey's mark and the planner's override, the gate's hold and the ledger's `converged_sequence`, the converge of every copy, the command with its two passes and its audit record, contract 1.51, the CLI verb and the console's dialog. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused as not found; a snapshot whose delete did not happen, or still in its grace, keeps its row. `Agent/ServiceCommandHandler`; `Hosts.Tests/RetentionForgetsWhatItSweepsTests`; `Retention.Tests/SweepFailureTests` |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's `delete-snapshots` verb deletes named snapshots on an installation with no other client, under a grant derived from the passphrase it names; refused without one, under another, for a set it does not have, and for a request naming no set or no snapshot. `Agent/AgentHost`; `Api/Results`; `Cli/OperationGateway`; `Hosts.Tests/AgentDeleteSnapshotsVerbTests` |
