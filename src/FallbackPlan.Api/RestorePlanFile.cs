@@ -110,14 +110,18 @@ public static class RestorePlanFile
     /// <summary>
     /// What a plan made now says that the kept one did not (ADR-0114 §3,
     /// ADR-0118): the files it restores, a name missing or held archived each
-    /// way, and the conflicts. One comparison for both clients, so each says a
-    /// change in the same words.
+    /// way, the conflicts, and each of the set's other copies its run reads
+    /// from, each way (ADR-0114 Amendment 1). One comparison for both
+    /// clients, so each says a change in the same words.
     /// </summary>
     /// <remarks>
     /// What the kept plan already said would fail was part of what was
     /// approved, so it is not a change; nor are the bytes, which follow from
     /// the files, or the room, which moves by the minute and which the run
-    /// itself refuses where it is short.
+    /// itself refuses where it is short. A copy is held by its name alone:
+    /// how many blobs and bytes it serves moves as blobs come and go. Copies
+    /// are held only where both plans say them, which a plan from a service
+    /// before contract 1.102 does not.
     /// </remarks>
     /// <param name="then">The plan as kept.</param>
     /// <param name="now">The plan made now, of the same run.</param>
@@ -140,8 +144,16 @@ public static class RestorePlanFile
             changed.Add(string.Create(CultureInfo.InvariantCulture, $"conflicts: {then.Conflicts} kept, {now.Conflicts} now"));
         }
 
+        if (then.Blobs is not null && now.Blobs is not null)
+        {
+            Differ(changed, "reads from", CopiesOf(then), CopiesOf(now));
+        }
+
         return changed;
     }
+
+    /// <summary>The other copies a plan's run reads from, by name; none where it names none.</summary>
+    private static List<string> CopiesOf(RestorePlanResult plan) => [.. (plan.ReadFrom ?? []).Select(copy => copy.Name)];
 
     /// <summary>The names one plan says and another does not, each way.</summary>
     private static void Differ(List<string> changed, string what, IReadOnlyList<string> then, IReadOnlyList<string> now)

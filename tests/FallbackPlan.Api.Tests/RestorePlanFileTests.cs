@@ -153,6 +153,45 @@ public sealed class RestorePlanFileTests
     }
 
     [TestMethod]
+    public void APlanMadeNow_ReadingFromAnotherCopy_NamesEachCopy_EachWay()
+    {
+        // ADR-0114 Amendment 1: a run that reads from a copy the kept plan
+        // did not name, or no longer from one it did, is not the run approved.
+        var then = new RestorePlanResult(2, 0, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 3)]);
+        var now = new RestorePlanResult(2, 0, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("site-b", 3)]);
+
+        CollectionAssert.AreEquivalent(
+            new[] { "reads from now: site-b", "reads from no longer: vault" },
+            RestorePlanFile.Changes(then, now).ToArray());
+    }
+
+    [TestMethod]
+    public void APlanKeptWhileItsOwnStoreServedEverything_HeldOnceACopyServesSome_NamesTheCopy()
+    {
+        // What a staging trim makes of a kept plan: approved reading the
+        // machine's own copy, held once a destination serves what it let go.
+        var then = new RestorePlanResult(2, 0, [], Blobs: 4);
+        var now = new RestorePlanResult(2, 0, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 3_000)]);
+
+        CollectionAssert.AreEqual(new[] { "reads from now: vault" }, RestorePlanFile.Changes(then, now).ToArray());
+    }
+
+    [TestMethod]
+    public void ACopyServingMoreOrLess_IsNoChange_NorIsAPlanThatSaidNothingOfCopies()
+    {
+        // A copy's blobs and bytes move as blobs come and go, as the run's
+        // read always has. A plan from before contract 1.102 said nothing of
+        // copies, which is not saying it read from none.
+        var kept = new RestorePlanResult(2, 0, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 1, ReadBytes: 1_000)]);
+        var now = new RestorePlanResult(2, 0, [], Blobs: 6, ReadFrom: [new RestoreCopyDescriptor("vault", 5, ReadBytes: 9_000)]);
+        var older = new RestorePlanResult(2, 0, []);
+
+        Assert.IsEmpty(RestorePlanFile.Changes(kept, now));
+        Assert.IsEmpty(RestorePlanFile.Changes(older, now), "a kept plan that said nothing of copies");
+        Assert.IsEmpty(RestorePlanFile.Changes(kept, older), "a plan made now by a service that says nothing of them");
+    }
+
+    [TestMethod]
     public void APlanMadeNow_AsKept_ChangesNothing_EvenWhereItWouldFailFiles()
     {
         // What the kept plan already said would fail was approved, and is not news.
