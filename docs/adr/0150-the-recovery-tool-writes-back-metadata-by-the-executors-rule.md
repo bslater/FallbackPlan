@@ -132,6 +132,8 @@ Twenty is enough to say where to look, and keeps a large recovery's last lines o
 
 Three mutants were killed: the names not kept, the terminal's lines not printed, and "how many more" counted wrong. The 10 000 bound and the bundle's count of names left out past it are not held by any test.
 
+> **2026-12: held now.** `Repository.Tests/RecoveryMetadataTests` restores 10 001 files that do not get their owner back. Every one is counted, and the first 10 000 the tool settled are named, in that order. `Hosts.Tests/RecoveryBundleTests` builds a bundle from a report past the bound and reads how many names it left out. Four mutants were killed: a name kept past the bound, the count stopping at it, the last names kept rather than the first, and none counted as left out.
+
 ## Status history
 
 | Date | Status | Note |
@@ -146,3 +148,4 @@ Three mutants were killed: the names not kept, the terminal's lines not printed,
 | 2026-10 | Accepted | [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md): the tool writes a file's and a folder's security descriptor back through the shared writer. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-tool-names-the-entries-that-did-not-get-an-attribute-back): the report names, per attribute, each item that did not get it back, in the order the tool settled them and at most 10 000 of each; the terminal names the first twenty and how many more, and the bundle carries the names it kept, each rendered as it renders a path. `Recovery/RecoverySession`, `Recovery/RecoveryHost`, `Recovery/RecoveryBundle`; `Repository.Tests/RecoveryMetadataTests`, `Hosts.Tests/RecoveryHostTests`, `Hosts.Tests/RecoveryBundleTests` |
 | 2026-12 | Accepted (related) | [ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended: the tool makes a FIFO again where the platform makes one and gives it its metadata by path, by the shared writer. |
+| 2026-12 | Accepted | Noted: Amendment 1's bound of 10 000 names, and the bundle's count of names left out past it, are held by tests. `Repository.Tests/RecoveryMetadataTests`, `Hosts.Tests/RecoveryBundleTests`. |

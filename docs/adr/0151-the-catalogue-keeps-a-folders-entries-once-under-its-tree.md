@@ -122,6 +122,8 @@ The catalogue projector rebuilds the manifest plane after the index plane: snaps
 
 One mutant was killed, the folder read again however often it was held. One survived: marking a folder whole with a record missing below it. Within one pass that only counts the missing record once rather than once for each snapshot holding it, and leaves the catalogue the same.
 
+> **2026-12: killed now.** `Repository.Tests/ProjectedFolderMissingBelowTests` reads the report. Three snapshots hold one folder whose large file lists a run no blob carries. Each snapshot reads the folder again and counts the run missing, and none holds it. The same three snapshots with every run written read the folder once and hold it for the other two.
+
 ## Status history
 
 | Date | Status | Note |
@@ -131,3 +133,4 @@ One mutant was killed, the folder read again however often it was held. One surv
 | 2026-11 | Accepted | Noted by [ADR-0203](0203-the-catalogue-keeps-no-index-of-locations-by-blob.md): a damage trace also reads every location once, beside the walk of every snapshot's folders this record has it make, since the catalogue keeps no index of locations by blob. |
 | 2026-11 | Accepted | Noted by [ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md): a damage trace reaches a snapshot's trees by the same walk from its root this record has a snapshot's folders reached by, and a chained folder's continuations are kept once under its head, as its entries are. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-projection-reads-a-folder-several-snapshots-hold-once): a projection reads a folder several snapshots hold once a pass, and counts it held for the rest. `Repository/CatalogueProjector`; `Repository.Tests/IncrementalBackupTests` |
+| 2026-12 | Accepted | Noted: the mutant that survived Amendment 1 is killed. A folder with a record missing below it is read again by each snapshot holding it, and none holds it. `Repository.Tests/ProjectedFolderMissingBelowTests`. |

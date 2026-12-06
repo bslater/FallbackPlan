@@ -146,6 +146,8 @@ Four mutants were killed:
 
 That `status` prints the token on its line is not held. As for `full-walk@`, only the token's text is tested.
 
+> **2026-12: held now.** `Hosts.Tests/ChangeJournalRunTests` runs the command line's `status` against the service and reads the set's own line twice. The first time the line gives when the set was last walked in full and when its next full walk falls due. The second time that day has passed, and the line says the full walk is due, judged by the status's own clock. Three mutants were killed: either token left off the line, and the line judging what is due by no clock.
+
 ## Amendment 3 (2026-12) — a set's card says when its next full walk falls due
 
 **Requirements:** FR-SNP-012 (amended: the console says when a set's next full walk falls due)
@@ -216,3 +218,4 @@ Five were in the console:
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due): a set's status says when its next full walk falls due, at contract 1.99, and `status` prints it. `Agent/ChangeHints`, `Agent/ServiceCommandHandler`, `Api/Results`, `Cli/CliApplication`; `Hosts.Tests/ChangeJournalRunTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Cli.Tests/StatusFullWalkTokenTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-sets-card-says-when-its-next-full-walk-falls-due): a set's card in the console says when its next full walk falls due, or that the next backup walks in full. `Web.DomTests/FullWalkDomTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-drafts-full-walk-is-checked-before-the-save): a set draft's full walk is checked before the save, at contract 1.100, and the console's schedule section asks as it is typed. `Api/Commands`, `Agent/ServiceCommandHandler`; `Hosts.Tests/ConfigurationCommandTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.DomTests/FullWalkDomTests` |
+| 2026-12 | Accepted | Noted: that `status` prints both full-walk tokens on the set's line, and says when the walk is due by its own clock, is held. `Hosts.Tests/ChangeJournalRunTests`. |
