@@ -46,7 +46,11 @@ The schema version moves to 12. A catalogue of an older schema is replaced and r
 ## What this does not do
 
 - **Meet NFR-PERF-011.** The catalogue is still five times its budget, and its floor more than twice. A 32-byte object id is still stated in every location, every dedup row, every file version and every tree entry.
+
+  > **2026-12 ([Q26](../open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference), settled as option (a)).** The target was revised to what the schema costs, ≤ 900 B/version at scale M's own shape, and is met at 873.
 - **Shrink the other planes.** `tree_entries` holds each path three times over, in its row and its two indexes, and is the next largest.
+
+  > **2026-10 ([ADR-0148](0148-a-tree-entry-is-keyed-by-its-folder-and-name.md), then [ADR-0151](0151-the-catalogue-keeps-a-folders-entries-once-under-its-tree.md)).** Done: schema 16 kept a tree entry by its snapshot, folder and name with no path and no covering index, and schema 17 keeps a folder's entries once, under its tree, by name alone.
 - **Change the format or the wire.** The catalogue is local, and nothing it names leaves it.
 
 ## Alternatives considered

@@ -68,6 +68,8 @@ Through the service, a run that failed or was stopped says to run it again with 
   > **2026-10 ([ADR-0116](0116-the-console-resumes-a-restore-it-did-not-see-end.md)).** The console resumes such a run too: its snapshots page and the run's notice offer to restore what is left, and the wizard asks the service to resume it by its name alone.
 - **Resume a plan.** A kept plan is still not run.
 
+  > **2026-10 ([ADR-0114](0114-a-kept-plan-is-run-as-it-was-approved.md), [ADR-0118](0118-the-console-runs-a-kept-plan-as-it-was-approved.md)).** Done: a kept plan is run as it was approved, from the command line and from the console.
+
 ## Alternatives considered
 
 - **Read the run's name from the receipt path.** Rejected. A path is where a run is kept. Every client would parse it, and a change to the layout would break each one.

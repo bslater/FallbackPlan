@@ -42,6 +42,8 @@ NFR-PERF-010's figure is the reuse candidate's lookup by object identifier, whic
 ## What this does not do
 
 - **Meet NFR-PERF-011.** The catalogue is still four times its budget, and its floor more than twice.
+
+  > **2026-12 ([Q26](../open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference), settled as option (a)).** The target was revised to what the schema costs, ≤ 900 B/version at scale M's own shape, and is met at 873.
 - **Change how reuse is judged.** It was judged by object identifier before, and still is.
 - **Change the format or the wire.** The map was local, and never left the catalogue.
 
