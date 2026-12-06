@@ -79,6 +79,19 @@ public sealed class ArchiveHandle : IDisposable
     /// </summary>
     public CheckpointCoverage CheckpointCoverage { get; } = new();
 
+    /// <summary>
+    /// What each destination's copies of this archive's checkpoints said of
+    /// themselves when a fan-out pass read their prefixes, so each is read
+    /// once at each destination (ADR-0008 Amendment 7).
+    /// </summary>
+    /// <param name="destinationId">The destination's id.</param>
+    /// <returns>That destination's, the same each time it is asked for.</returns>
+    public CheckpointPrefixes CheckpointPrefixesAt(string destinationId) =>
+        _checkpointPrefixes.GetOrAdd(destinationId, static _ => new CheckpointPrefixes());
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CheckpointPrefixes> _checkpointPrefixes =
+        new(StringComparer.Ordinal);
+
     /// <summary>Where this archive's blobs spool before upload.</summary>
     public required string SpoolDirectory { get; init; }
 
