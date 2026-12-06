@@ -1958,7 +1958,12 @@ function renderRestoreReceiptsCard() {
     const earlier = row.earlierVersions ? `${all}; ${fmtCount(row.earlierVersions)} restored as the version backed up before` : all;
     // What the run read, as its receipt kept it (ADR-0075 Amendment 7); a
     // receipt that kept none says nothing, which is not nothing read.
-    return row.readBytes != null ? `${earlier}; read ${fmtBytes(row.readBytes)}` : earlier;
+    if (row.readBytes == null) return earlier;
+    // How much of it each other copy gave (ADR-0075 Amendment 9); the store
+    // the run restored from gave the rest.
+    const served = (row.readFrom ?? []).map((copy, at) =>
+      `, ${fmtBytes(copy.readBytes)} ${at === 0 ? "of it " : ""}from ${copy.name}`).join("");
+    return `${earlier}; read ${fmtBytes(row.readBytes)}${served}`;
   };
   // Which files a run did not restore are the backup's file names, so they
   // are offered only where the receipt records the set whose passphrase

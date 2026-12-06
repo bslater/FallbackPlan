@@ -1657,7 +1657,8 @@ public sealed partial class ServiceCommandHandler(
             SetId: receipt.SetId,
             ResumedWithin: receipt.Items.Count(item => item.ResumedAt > 0),
             EarlierVersions: Restore.RestoreEarlierVersions.RestoredIn(receipt.Items).Count,
-            ReadBytes: receipt.ReadBytes);
+            ReadBytes: receipt.ReadBytes,
+            ReadFrom: receipt.CopiesRead?.Select(copy => new RestoreCopyDescriptor(copy.Copy, copy.Blobs, copy.ReadBytes)).ToList());
 
     /// <summary>How many of a receipt's files a reading answers where the caller names no limit.</summary>
     private const int ReceiptFilesAnswered = 200;

@@ -1011,8 +1011,15 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// keeps it, null where it kept none. Additive: a pre-1.106 service's
     /// listing says nothing of it.
     /// </para>
+    /// <para>
+    /// 1.107 lists which other copies each kept restore read from (FR-RST-004,
+    /// ADR-0075 Amendment 9). `RestoreReceiptDescriptor` gains `read_from`, as
+    /// the run's receipt keeps it in `copies_read`: each copy's `name`, `blobs`
+    /// and `read_bytes`, null where it read from none. Additive: a pre-1.107
+    /// service's listing names no copy.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 106);
+    public static ContractVersion Current { get; } = new(1, 107);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>
