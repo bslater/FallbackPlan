@@ -31,11 +31,13 @@
   `Restore/RestoreExecutor`.
 - Amendment 7, the kept-receipts listing says what each run read: contract
   1.106, and `Cli/RestoreReceiptReport`.
+- Amendment 8, a direct-mode restore says what it read: `Cli/OperationGateway`.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
   `Api.Tests/ConfigurationContractTests`, `Cli.Tests/GatewayRestoreReportTests`,
-  `Cli.Tests/RestoreReceiptsVerbTests`, `Web.Tests/ConsoleRestoreResultScriptTests`,
+  `Cli.Tests/RestoreReceiptsVerbTests`, `Cli.Tests/RestoreReceiptDirectTests`,
+  `Web.Tests/ConsoleRestoreResultScriptTests`,
   `Web.DomTests/RestoreWizardDomTests` and `Web.DomTests/RestoreReceiptsDomTests`.
 
 ---
@@ -714,6 +716,8 @@ nothing of what the run took.
 - **Meter direct mode.** A restore the command line runs without a service
   keeps a receipt with neither figure.
 
+  > **2026-12 ([Amendment 8](#amendment-8-2026-12--a-direct-mode-restore-says-what-it-read)).** Direct mode meters its store and its receipt keeps `read_bytes`. It reads from no other copy, so it keeps no `copies_read`.
+
 **Built:** `Restore/RestoreExecutor` (`RestoreReceipt`'s two fields and
 `ReceiptCopyRead`, schema 13) and `Agent/ServiceCommandHandler` (the stamp).
 Four tests failed first, as compile errors against the fields that did not
@@ -779,6 +783,8 @@ month's restores against a bill had to open each receipt's file.
 - **Meter direct mode.** As under Amendment 6, a restore the command line runs
   without a service keeps no figure, and its line says nothing of it.
 
+  > **2026-12 ([Amendment 8](#amendment-8-2026-12--a-direct-mode-restore-says-what-it-read)).** It keeps one now, and its line says it.
+
 **Built:** contract 1.106 (`Api/Results.cs`, `Api/ContractVersion.cs`),
 `Agent/ServiceCommandHandler` (the service's listing),
 `Cli/RestoreReceiptReport` (a folder's listing, a service's listing and
@@ -807,6 +813,62 @@ Nine mutants were run against the code as it stands, and all were killed:
 8. The console never printing it.
 9. The contract left at 1.105.
 
+## Amendment 8 (2026-12) — a direct-mode restore says what it read
+
+**Context.** Amendments 5 to 7 have a restore through the service say what it
+read, keep it in its receipt and list it. Amendments 6 and 7 record as not
+done that a restore the command line runs without a service does the same.
+Direct mode reads the same repository through the same reader and keeps a
+receipt in the same folder. Its line in the listing said nothing of what it
+read, which is not nothing read.
+
+**Decision.**
+
+- **The run meters its store at its edge, as the service does.** One meter
+  goes on the store the run restores from, before anything reads it. The
+  reader reads through it, and so do the checks made before a byte is
+  written: whether a folder would open a file wider, whether the run fits,
+  and the earlier-version probe.
+- **The run says it, and its receipt keeps it.** `restore` prints
+  `read: N byte(s)`, counted once the run has read its last, and stamps the
+  same figure into the receipt as `read_bytes`. Direct mode opens no other
+  copy, so it prints no copies' line and the receipt holds no `copies_read`.
+- **No contract change.** Direct mode answers in the command line's own
+  process, and the receipt's fields have been there since schema 13.
+
+**Consequences.**
+
+- A direct-mode run's read sits beside its plan's as a service run's does.
+  In the command line's tests a restore of two files whose plan read
+  202 330 bytes read 202 834. The two differ for the reasons Amendment 5
+  gives, within the hundredth the test allows.
+- `restore-receipts` lists a direct-mode run's read as it lists a service
+  run's, after its counts.
+
+**What this does not do.**
+
+- **Meter the plan.** As under Amendment 5, a plan's read is worked out from
+  the catalogue, and what its own probe reads is counted nowhere.
+
+**Built:** `Cli/OperationGateway` (direct mode's restore: the meter, the line
+and the receipt's stamp). One test failed first, saying no read at all:
+
+- `Cli.Tests/RestoreReceiptDirectTests`: a run says what it read, within a
+  hundredth of its plan's figure and with no copies' line; its receipt keeps
+  the same figure and names no other copy; and `restore-receipts` lists it.
+
+Six mutants were run against the code as it stands, and five were killed:
+
+1. The reader reading the store unmetered.
+2. The receipt kept without the figure.
+3. The receipt kept with a nought.
+4. The line not printed.
+5. The store metered twice.
+
+The sixth, the earlier-version probe reading its store unmetered, survives,
+as it does for the service under Amendment 5: what the probe reads falls
+within the hundredth the test allows between a run and its plan.
+
 ## Status history
 
 | Date | Status | Note |
@@ -824,3 +886,4 @@ Nine mutants were run against the code as it stands, and all were killed:
 | 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--a-run-says-how-many-bytes-it-read-in-all): a restore's run says every byte its stores gave it, the store it restores from and each other copy alike (contract 1.105). |
 | 2026-12 | Amended | [Amendment 6](#amendment-6-2026-12--a-kept-receipt-says-what-its-run-read): the service's receipt keeps what its run read, in all and from each other copy (receipt schema 13). |
 | 2026-12 | Amended | [Amendment 7](#amendment-7-2026-12--the-kept-receipts-listing-says-what-each-run-read): the kept-receipts listing says what each run read, as its receipt keeps it, on the command line and in the console (contract 1.106). |
+| 2026-12 | Amended | [Amendment 8](#amendment-8-2026-12--a-direct-mode-restore-says-what-it-read): a restore the command line runs without a service meters its store, says what it read and keeps it in its receipt. |
