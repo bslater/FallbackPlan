@@ -62,6 +62,8 @@ The cost is space: objects a deleted snapshot alone reached wait for a pass with
   > **Built 2026-10 ([Amendment 1](#amendment-1-2026-10--said-in-bytes)).** Both now say how many bytes a refusal holds. What a refused object reaches, held back with it, is still not sized.
   >
   > **Built 2026-12 ([Amendment 5](#amendment-5-2026-12--what-a-refusal-holds-back-beneath-it-is-sized)).** At a destination it is: the converge counts and sizes what it held back beneath a refusal, and the notice states it. The staging sweep's figure still leaves out the blobs held behind a standing snapshot.
+  >
+  > **Built 2026-12 ([Amendment 6](#amendment-6-2026-12--the-staging-sweep-sizes-what-it-holds-behind-a-standing-snapshot)).** The staging sweep sizes those too, on its "swept:" line.
 - **Tell a versioned bucket's delete marker from a delete.** An S3 bucket with versioning answers a delete with success and keeps the object's bytes, so the space is not freed and nothing says so. The replica is valid, since the object no longer lists or reads.
 
   > **Built 2026-10 ([Amendment 2](#amendment-2-2026-10--a-delete-a-bucket-keeps-is-said)).** The S3 provider reports what a delete marker hid, and the sync says how much the bucket kept. An Azure Blob account that keeps versions or soft-deletes is not yet told apart.
@@ -89,6 +91,8 @@ The review's T-12 asks that reclamation report the space it could not reclaim. T
 
 - **The staging sweep.** A snapshot or blob delete that does not happen is counted as deferred, at the length the store gives the object once it has refused. The report's "swept:" line ends ", N deferred (B byte(s) not reclaimed)" when there are any.
   - The blobs held behind a standing snapshot have their own finding and are not in the figure.
+
+    > **2026-12 ([Amendment 6](#amendment-6-2026-12--the-staging-sweep-sizes-what-it-holds-behind-a-standing-snapshot)).** They are sized now, beside that figure on the same line, and their finding names the bytes.
   - Neither is a tombstone's own delete.
 
 A store that refuses a delete still answers a read, so a length costs one metadata call, and only on a refusal. Where the store will not say, the object is counted and its length is not. Both figures are formatted in the invariant culture.
@@ -203,6 +207,8 @@ A refusing pass now lists the deeper phases, which it used to skip. A pass that 
 - **Size what only the refused objects reach.** That needs the keys the converge does not carry, as in §2.
 - **The staging sweep's figure.** Its "swept:" line still leaves out the blobs held behind a standing snapshot (Amendment 1).
 
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--the-staging-sweep-sizes-what-it-holds-behind-a-standing-snapshot)).** Done: the line and the finding size them.
+
 **Built:** `Replication/StoreToStoreCopier` (the walk and the outcome), `Replication/Log` (event 3007) and `Agent/FanOut` (the notice). The tests:
 - `Replication.Tests/ConvergeRefusalTests`:
   - a refused snapshot's pass counts and sizes the blob beneath it that the policy released, and a healed pass holds back none;
@@ -212,6 +218,33 @@ A refusing pass now lists the deeper phases, which it used to skip. A pass that 
 - `Hosts.Tests/ObjectStoreDestinationTests`, for S3 and Azure Blob: the notice states the held-back figures and no longer says "on top of that figure". In that store's fixture the policy releases nothing beneath the refused snapshot, so the figures there are 0.
 
 Four mutants were killed: a spared object counted as held back, the log's byte figure given the count, a held-back object deleted anyway, and each object sized at a fixed length.
+
+## Amendment 6 (2026-12) — the staging sweep sizes what it holds behind a standing snapshot
+
+**Requirements:** FR-GC-006 (amended: the pass counts and sizes what it holds behind a snapshot whose delete did not happen)
+
+### Context
+
+Amendment 1 had the staging sweep count and size each delete its store refused, on the report's "swept:" line. The sweep then holds back the blobs a refused snapshot still reaches, so that a snapshot still listed still restores ([ADR-0009 Amendment 8](0009-garbage-collection-safety.md#amendment-8-2026-10--a-backup-builds-on-more-than-its-intent-names)). Those blobs had a finding of their own that counted them and did not size them. Amendment 5 sized the same thing at a destination and recorded that the sweep still left them out. A refused snapshot is a few hundred bytes. The blobs held behind it can be a whole day's data, and that is the space a person is weighing.
+
+### Decision
+
+**1. Each blob held is sized from the look the pass already takes.** Before it deletes a condemned blob, the sweep asks the store whether it is still there, and the store's answer carries its length. A held blob costs no request of its own. `SweepOutcome.HeldForStanding` counts the blobs held behind a standing snapshot, and `HeldForStandingBytes` sums their lengths. `HeldBlobs` still counts them, with any held beside a publication in flight.
+
+**2. What is held is what the standing snapshots reach.** Unlike the converge (Amendment 5, §2), the sweep holds the keys and reads the standing snapshots' closure. So the figure is the blobs those snapshots reach, not everything the policy released. Where one of them will not walk, every condemned blob is held (ADR-0009 Amendment 8), and every one is sized.
+
+**3. The line and the finding state it.** After its deferrals, the "swept:" line goes on ", H blob(s) held behind them (B byte(s) not reclaimed)". The finding that says they wait names the bytes as well. Both figures are formatted in the invariant culture, as Amendment 1's are. A pass that holds nothing behind a snapshot says nothing of it.
+
+### What this does not do
+
+- **Size what a pass holds beside a publication in flight.** Those blobs are counted in `HeldBlobs`, as before, and not looked for, so not sized. They go on the next pass that has no backup beside it.
+
+**Built:** `Retention/StagingSweep` (the sizing and the finding) and `Retention/RetentionRunner` (the line). The tests:
+- `Retention.Tests/SweepFailureTests`:
+  - with one snapshot delete refused, the blobs held behind it are counted and sized on the outcome, the line and the finding, and match what the next pass, refused nothing, reclaims;
+  - a pass that refuses nothing holds nothing behind a snapshot and says nothing of it.
+
+Eight mutants were killed: the bytes not added, the count or the bytes left off the outcome, a data blob's or a metadata blob's length dropped, the clause always on the line, the line's figure taken from the deferrals, and the finding's figure taken from the count.
 
 ## Status history
 
@@ -223,3 +256,4 @@ Four mutants were killed: a spared object counted as held back, the log's byte f
 | 2026-10 | Amended | Amendment 3: the direct-ship sink's delete, read against the code, is per key and true. A destination's refusal fails the delete, what it refused stays listed for the next pass, and the metadata store is deleted last. Held as it stands. `Agent/DestinationShipSink`; `Hosts.Tests/DirectShipTests` |
 | 2026-10 | Amended | Amendment 4: a delete an Azure Blob account keeps under soft delete is told apart by the delete's own answer, counted with its bytes from the convergence's listing, and logged, and raises no notice, because the account releases it by itself. One with versioning on gives no sign and is not told apart. `Storage.Abstractions/StoreResults`; `Storage.AzureBlob/AzureBlobObjectStore`; `Replication/StoreToStoreCopier`; `Storage.ContractTests/AzureBlobObjectStoreTests`; `Hosts.Tests/AzureBlobDestinationTests` |
 | 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--what-a-refusal-holds-back-beneath-it-is-sized): a refusing pass walks the phases it holds back, counts what it would have deleted there and sizes it by the destination's listing; event 3007 and the notice state the figures. `Replication/StoreToStoreCopier`, `Replication/Log`, `Agent/FanOut`; `Replication.Tests/ConvergeRefusalTests`, `Hosts.Tests/ObjectStoreDestinationTests` |
+| 2026-12 | Amended | [Amendment 6](#amendment-6-2026-12--the-staging-sweep-sizes-what-it-holds-behind-a-standing-snapshot): the staging sweep counts and sizes the blobs it holds behind a snapshot whose delete did not happen, from the look it already takes, on its "swept:" line and in its finding. `Retention/StagingSweep`, `Retention/RetentionRunner`; `Retention.Tests/SweepFailureTests` |

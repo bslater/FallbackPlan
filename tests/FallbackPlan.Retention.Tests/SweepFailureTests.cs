@@ -340,6 +340,67 @@ public sealed class SweepFailureTests : IDisposable
     }
 
     /// <summary>
+    /// The blobs held behind a snapshot whose delete did not happen are
+    /// counted and sized on the pass's own line too (ADR-0171 Amendment 6).
+    /// A refused snapshot is a few hundred bytes; what waits behind it can be
+    /// a whole day's data, and is what the next pass, refused nothing,
+    /// reclaims.
+    /// </summary>
+    [TestMethod]
+    public async Task TheBlobsHeldBehindARefusedSnapshot_AreCountedInTheReport_InObjectsAndBytes()
+    {
+        var faulting = await ArmedAtSweepAsync(bulky: true);
+        faulting.Store.ArmThrow(FirstSnapshotOnly());
+
+        var report = await RunAsync(faulting.Store, apply: true, now: Day1.AddDays(3).AddHours(1));
+        var swept = report.Swept!;
+        Assert.IsGreaterThan(0, swept.HeldForStanding, "the premise: a blob waits behind the refused snapshot");
+        var sizes = await SizesAsync(faulting.Inner, "blobs/");
+
+        faulting.Store.Heal();
+        await RunAsync(faulting.Store, apply: true, now: Day1.AddDays(3).AddHours(2));
+        var reclaimed = sizes.Keys.Except(await ListAsync(faulting.Inner, "blobs/"), StringComparer.Ordinal).ToList();
+        Assert.HasCount(swept.HeldForStanding, reclaimed, "the premise: the next pass reclaims what was held, and only that");
+
+        var bytes = reclaimed.Sum(key => sizes[key]);
+        Assert.AreEqual(bytes, swept.HeldForStandingBytes);
+        Assert.AreEqual(swept.HeldForStanding, swept.HeldBlobs, "nothing else was held");
+        Assert.Contains(
+            line => line.StartsWith("swept: ", StringComparison.Ordinal)
+                && line.Contains(
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"{swept.HeldForStanding} blob(s) held behind them ({bytes:N0} byte(s) not reclaimed)"),
+                    StringComparison.Ordinal),
+            report.Lines,
+            string.Join(" | ", report.Lines));
+        Assert.Contains(
+            line => line.StartsWith("deferred: ", StringComparison.Ordinal)
+                && line.Contains(
+                    string.Create(CultureInfo.InvariantCulture, $"{swept.HeldForStanding} blob(s) ({bytes:N0} byte(s)) wait for"),
+                    StringComparison.Ordinal),
+            report.Lines,
+            string.Join(" | ", report.Lines));
+    }
+
+    /// <summary>
+    /// A pass that refuses nothing holds nothing behind a snapshot, and its
+    /// line says nothing of it.
+    /// </summary>
+    [TestMethod]
+    public async Task APassThatRefusesNothing_HoldsNothingBehindASnapshot()
+    {
+        var faulting = await ArmedAtSweepAsync(bulky: true);
+
+        var report = await RunAsync(faulting.Store, apply: true, now: Day1.AddDays(3).AddHours(1));
+
+        Assert.IsGreaterThan(0, report.Swept!.Deleted, "the premise: the pass had work to do");
+        Assert.AreEqual(0, report.Swept.HeldForStanding);
+        Assert.AreEqual(0L, report.Swept.HeldForStandingBytes);
+        Assert.DoesNotContain(line => line.Contains("held behind", StringComparison.Ordinal), report.Lines);
+    }
+
+    /// <summary>
     /// The deferral posture holds for fault types no local store throws.
     /// Today's only store fails with <see cref="IOException"/> or
     /// <see cref="UnauthorizedAccessException"/>; the first remote store will
@@ -534,6 +595,18 @@ public sealed class SweepFailureTests : IDisposable
 
         return result as ApiRestoreResult
             ?? throw new InvalidOperationException($"restore refused: {result}");
+    }
+
+    private static async Task<Dictionary<string, long>> SizesAsync(LocalFileSystemObjectStore store, string prefix)
+    {
+        var sizes = new Dictionary<string, long>(StringComparer.Ordinal);
+        await foreach (var entry in store.ListAsync(
+            ObjectPrefix.Parse(prefix), ListOptions.Default, CancellationToken.None))
+        {
+            sizes[entry.Key.Value] = entry.Length;
+        }
+
+        return sizes;
     }
 
     private static async Task<List<string>> ListAsync(LocalFileSystemObjectStore store, string prefix)
