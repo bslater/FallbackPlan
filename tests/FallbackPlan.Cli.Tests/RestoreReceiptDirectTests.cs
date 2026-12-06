@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FallbackPlan.Cli;
 
 namespace FallbackPlan.Cli.Tests;
@@ -11,6 +13,9 @@ namespace FallbackPlan.Cli.Tests;
 /// A run says how many files it restored as a version backed up before,
 /// standing in for one its backup could not fetch, and its receipt names
 /// each with what the backup said of it (ADR-0194 Amendment 1).
+/// A run says every byte its store gave it, within a hundredth of what its
+/// plan said it would read, and its receipt keeps the figure and names no
+/// other copy, so the listing says it too (ADR-0075 Amendment 8).
 /// </summary>
 [TestClass]
 public sealed class RestoreReceiptDirectTests : IDisposable
@@ -111,6 +116,51 @@ public sealed class RestoreReceiptDirectTests : IDisposable
             .ToDictionary(item => item.GetProperty("path").GetString()!, StringComparer.Ordinal);
         Assert.Contains("stands in its place", items["a.cloud"].GetProperty("earlier_version").GetString()!, StringComparison.Ordinal);
         Assert.IsFalse(items["b.txt"].TryGetProperty("earlier_version", out _), "its own version");
+    }
+
+    [TestMethod]
+    public async Task ARestore_SaysWhatItRead_WithinAHundredthOfItsPlan_AndItsReceiptAndTheListingKeepIt()
+    {
+        // ADR-0075 Amendment 8: direct mode meters its store as the service
+        // meters its own. The files are large beside the manifests a run reads
+        // and its plan does not count, so the hundredth holds the run to its
+        // plan and not merely to more than nothing.
+        await _cli.InitAsync();
+        _cli.WriteFile("tree/one.txt", Noise(1, 160 * 1024));
+        _cli.WriteFile("tree/nested/two.txt", Noise(2, 96 * 1024));
+        var backup = await _cli.RunAsync("backup", Path.Combine(_cli.WorkPath, "tree"));
+        Assert.AreEqual(0, backup.ExitCode, backup.All);
+        var snapshot = await NewestSnapshotAsync();
+        var destination = Path.Combine(_cli.WorkPath, "restored");
+
+        var plan = await _cli.RunAsync("restore", snapshot, "--output", destination, "--plan");
+        var run = await _cli.RunAsync("restore", snapshot, "--output", destination);
+        var listed = await CliHarness.RunRawAsync("restore-receipts", "--state", _cli.StatePath);
+
+        Assert.AreEqual(0, plan.ExitCode, plan.All);
+        Assert.AreEqual(0, run.ExitCode, run.All);
+        Assert.AreEqual(0, listed.ExitCode, listed.All);
+        var planned = long.Parse(
+            Regex.Match(plan.Output, @", (\d+) byte\(s\) read").Groups[1].Value,
+            CultureInfo.InvariantCulture);
+        var said = Regex.Match(run.Output, @"^read: (\d+) byte\(s\)$", RegexOptions.Multiline);
+        Assert.IsTrue(said.Success, run.Output);
+        var read = long.Parse(said.Groups[1].Value, CultureInfo.InvariantCulture);
+        Assert.IsLessThan(planned / 100, Math.Abs(read - planned), $"the run read {read} byte(s), its plan said {planned}");
+        Assert.DoesNotContain("read from:", run.Output, StringComparison.Ordinal, "direct mode reads from no other copy");
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(Assert.ContainsSingle(Directory.GetFiles(Receipts, "*.json"))));
+        Assert.AreEqual(read, document.RootElement.GetProperty("read_bytes").GetInt64(), "the receipt keeps what the run said");
+        Assert.IsFalse(document.RootElement.TryGetProperty("copies_read", out _), "it read from no other copy");
+        Assert.Contains($"; read {read} byte(s)", listed.Output, StringComparison.Ordinal);
+    }
+
+    /// <summary>Text that compresses little, so what is stored is about what was written.</summary>
+    private static string Noise(int seed, int length)
+    {
+        var random = new Random(seed);
+        var bytes = new byte[length * 3 / 4];
+        random.NextBytes(bytes);
+        return Convert.ToBase64String(bytes);
     }
 
     private async Task<string> BackUpAsync()
