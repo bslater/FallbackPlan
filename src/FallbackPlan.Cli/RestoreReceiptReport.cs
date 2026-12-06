@@ -56,7 +56,8 @@ internal static class RestoreReceiptReport
                     receipt.Items.Count(item => item.Outcome == "failed"),
                     receipt.Items.Count(item => item.Outcome == "degraded"),
                     RestoreEarlierVersions.RestoredIn(receipt.Items).Count,
-                    receipt.ReadBytes),
+                    receipt.ReadBytes,
+                    CopiesOf(receipt)),
                 receipt.WrittenTo);
         }
 
@@ -439,7 +440,7 @@ internal static class RestoreReceiptReport
             receipt.EndedAt ?? 0,
             receipt.SnapshotId,
             receipt.Set,
-            Counts(receipt.Restored, receipt.FoundInPlace, receipt.ResumedWithin, receipt.Skipped, receipt.Failed, receipt.Degraded, receipt.EarlierVersions, receipt.ReadBytes),
+            Counts(receipt.Restored, receipt.FoundInPlace, receipt.ResumedWithin, receipt.Skipped, receipt.Failed, receipt.Degraded, receipt.EarlierVersions, receipt.ReadBytes, receipt.ReadFrom),
             receipt.WrittenTo);
     }
 
@@ -495,13 +496,19 @@ internal static class RestoreReceiptReport
             SetId: receipt.SetId,
             ResumedWithin: receipt.Items.Count(item => item.ResumedAt > 0),
             EarlierVersions: RestoreEarlierVersions.RestoredIn(receipt.Items).Count,
-            ReadBytes: receipt.ReadBytes);
+            ReadBytes: receipt.ReadBytes,
+            ReadFrom: CopiesOf(receipt));
+
+    /// <summary>The other copies a receipt's run read from, as the service describes them (ADR-0075 Amendment 9).</summary>
+    private static List<RestoreCopyDescriptor>? CopiesOf(RestoreReceipt receipt) =>
+        receipt.CopiesRead?.Select(copy => new RestoreCopyDescriptor(copy.Copy, copy.Blobs, copy.ReadBytes)).ToList();
 
     /// <summary>
     /// The items' outcomes, counted. A file a resume found in place is counted
     /// restored, as its receipt counts it, and said to be.
     /// </summary>
-    private static string Counts(long restored, long found, long resumed, long skipped, long failed, long degraded, long earlier, long? read)
+    private static string Counts(
+        long restored, long found, long resumed, long skipped, long failed, long degraded, long earlier, long? read, IReadOnlyList<RestoreCopyDescriptor>? from)
     {
         // Both are among the files restored: one found in place was left as
         // it stood, and one resumed within was written from its run's part.
@@ -520,6 +527,16 @@ internal static class RestoreReceiptReport
 
         // What the run read, as its receipt kept it (ADR-0075 Amendment 7). A
         // receipt that kept no figure says nothing, which is not nothing read.
-        return read is { } bytes ? string.Create(CultureInfo.InvariantCulture, $"{counts}; read {bytes} byte(s)") : counts;
+        if (read is not { } bytes)
+        {
+            return counts;
+        }
+
+        // How much of it each other copy gave (ADR-0075 Amendment 9); the
+        // store the run restored from gave the rest.
+        var served = (from ?? []).Select((copy, at) => copy.ReadBytes is { } given
+            ? string.Create(CultureInfo.InvariantCulture, $", {given} {(at == 0 ? "of them " : string.Empty)}from {copy.Name}")
+            : string.Create(CultureInfo.InvariantCulture, $", {copy.Blobs} blob(s) from {copy.Name}"));
+        return string.Create(CultureInfo.InvariantCulture, $"{counts}; read {bytes} byte(s){string.Concat(served)}");
     }
 }

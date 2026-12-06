@@ -32,6 +32,8 @@
 - Amendment 7, the kept-receipts listing says what each run read: contract
   1.106, and `Cli/RestoreReceiptReport`.
 - Amendment 8, a direct-mode restore says what it read: `Cli/OperationGateway`.
+- Amendment 9, the kept-receipts listing names the copies each run read from:
+  contract 1.107.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
@@ -780,6 +782,8 @@ month's restores against a bill had to open each receipt's file.
 
 - **List each copy's share.** The listing gives the total. Each other copy's
   blobs and bytes are read from the receipt itself, as `copies_read`.
+
+  > **2026-12 ([Amendment 9](#amendment-9-2026-12--the-kept-receipts-listing-names-the-copies-each-run-read-from)).** The listing names each copy with what it gave, at contract 1.107.
 - **Meter direct mode.** As under Amendment 6, a restore the command line runs
   without a service keeps no figure, and its line says nothing of it.
 
@@ -869,6 +873,73 @@ The sixth, the earlier-version probe reading its store unmetered, survives,
 as it does for the service under Amendment 5: what the probe reads falls
 within the hundredth the test allows between a run and its plan.
 
+## Amendment 9 (2026-12) — the kept-receipts listing names the copies each run read from
+
+**Context.** Amendment 7 has the kept-receipts listing say what each run read
+in all. It records as not done that the listing says which of the set's other
+copies gave part of it. A run that read around damage, or around a staging
+archive trimmed since the backup, read most of its bytes from a destination.
+Where that destination is a cloud store, that share is what the provider bills.
+The receipt has kept it since schema 13, but a person could see it only by
+opening the receipt's file.
+
+**Decision.**
+
+- **The listing carries it at contract 1.107.** `RestoreReceiptDescriptor`
+  gains `read_from`, additively, from the receipt's `copies_read`: each copy's
+  `name`, `blobs` and `read_bytes`, the shape a run's own `read_from` has had
+  since 1.104. It is null where the run read from no other copy, where the
+  receipt kept none, and from a service before 1.107.
+- **Both surfaces say it after the read.** `restore receipts` adds each copy's
+  bytes to the read: `; read 9216 byte(s), 8192 of them from vault, 512 from
+  offsite`. This holds for a folder of receipts and a paired service alike,
+  and `--json` carries `read_from`. The console's Maintenance card does the
+  same in its own byte units: `; read 3.0 MiB, 2.0 MiB of it from vault`.
+- **The store the run restored from is the rest.** Neither surface names it.
+  Its share is the read less the copies'.
+
+**Consequences.**
+
+- Each past run's line says how much of its read came from each destination.
+  In the service's tests a restore after a staging trim is listed naming the
+  vault, with the blobs and bytes its own result gave.
+- A run that read from no other copy is listed as before, and so is every run
+  from an older service.
+
+**What this does not do.**
+
+- **Name the store the run restored from.** As under Amendment 5, the
+  listing names no own store, so its share is still found by subtracting.
+
+**Built:** contract 1.107 (`Api/Results.cs`, `Api/ContractVersion.cs`),
+`Agent/ServiceCommandHandler` (the listing), `Cli/RestoreReceiptReport` (a
+folder's listing, a service's listing and `--json`), and the console's
+Maintenance card. Five tests failed first, with the contract's pin, as compile
+errors against the field that did not exist:
+
+- `Api.Tests/ConfigurationContractTests`: the wire names, and a pre-1.107
+  answer read as naming no copy.
+- `Cli.Tests/RestoreReceiptsVerbTests`: a folder's receipt names two copies
+  with their bytes, in text and in `--json`; through a paired service one copy
+  is named, and a run that read from none says only its total.
+- `Web.DomTests/RestoreReceiptsDomTests`: the row names two copies in the
+  console's units.
+- `Hosts.Tests/RestoreReadAroundTests`: after a staging trim the listing
+  names the vault as the run's result did; with staging whole it names no
+  copy.
+
+Nine mutants were run against the code as it stands, and all were killed:
+
+1. The service's listing naming no copy.
+2. The command line's reading of a folder naming no copy.
+3. The command line's line dropping every copy but the first.
+4. The command line's line saying "of them" for every copy.
+5. A service's line passing no copy.
+6. The console dropping the copies.
+7. The console saying "of it" for every copy.
+8. The console printing a copy's raw byte count, not its units.
+9. The contract left at 1.106.
+
 ## Status history
 
 | Date | Status | Note |
@@ -887,3 +958,4 @@ within the hundredth the test allows between a run and its plan.
 | 2026-12 | Amended | [Amendment 6](#amendment-6-2026-12--a-kept-receipt-says-what-its-run-read): the service's receipt keeps what its run read, in all and from each other copy (receipt schema 13). |
 | 2026-12 | Amended | [Amendment 7](#amendment-7-2026-12--the-kept-receipts-listing-says-what-each-run-read): the kept-receipts listing says what each run read, as its receipt keeps it, on the command line and in the console (contract 1.106). |
 | 2026-12 | Amended | [Amendment 8](#amendment-8-2026-12--a-direct-mode-restore-says-what-it-read): a restore the command line runs without a service meters its store, says what it read and keeps it in its receipt. |
+| 2026-12 | Amended | [Amendment 9](#amendment-9-2026-12--the-kept-receipts-listing-names-the-copies-each-run-read-from): the kept-receipts listing names each other copy a run read from, with the bytes it gave, on the command line and in the console (contract 1.107). |

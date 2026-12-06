@@ -329,6 +329,48 @@ public sealed class RestoreReceiptsVerbTests : IDisposable
     }
 
     [TestMethod]
+    public async Task ARunWhoseReceiptKeptTheCopiesItReadFrom_SaysHowMuchOfItsReadEachServed()
+    {
+        // ADR-0075 Amendment 9: each other copy the run read from, with the
+        // bytes it gave, as its receipt keeps them (Amendment 6).
+        new RestoreReceipt
+        {
+            SchemaVersion = RestoreReceipt.CurrentSchemaVersion,
+            SnapshotId = new string('e', 32),
+            StartedAt = 1_699_999_990_000,
+            CompletedAt = 1_700_000_000_000,
+            Items = [new ReceiptItem { Path = "a.txt", Outcome = "restored", Bytes = 5 }],
+            Displaced = [],
+            WrittenTo = "/srv/restored",
+            Outcome = RestoreOutcome.Complete,
+            ReadBytes = 9_216,
+            CopiesRead = [new ReceiptCopyRead("vault", 2, 8_192), new ReceiptCopyRead("offsite", 1, 512)],
+        }.Keep(Receipts, "0123456789abcdef");
+
+        var listed = await CliHarness.RunRawAsync("restore-receipts", "--state", _cli.StatePath);
+        var json = await CliHarness.RunRawAsync("restore-receipts", "--state", _cli.StatePath, "--json");
+
+        Assert.AreEqual(0, listed.ExitCode, listed.All);
+        Assert.Contains("1 restored, 0 skipped, 0 failed; read 9216 byte(s), 8192 of them from vault, 512 from offsite", listed.Output, StringComparison.Ordinal);
+        Assert.AreEqual(0, json.ExitCode, json.All);
+        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":2,\"read_bytes\":8192},{\"name\":\"offsite\",\"blobs\":1,\"read_bytes\":512}]", json.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ThroughAPairedService_ARunThatReadFromAnotherCopy_SaysHowMuchOfItsReadItServed()
+    {
+        await using var client = new ListingClient(
+            new FallbackPlan.Api.RestoreReceiptDescriptor("0123456789abcdef", "complete", 1_700_000_000_000, new string('e', 32), "/srv/restored", 3, 0, 0, 0, 0, ReadBytes: 2_048, ReadFrom: [new FallbackPlan.Api.RestoreCopyDescriptor("vault", 1, 1_024)]),
+            new FallbackPlan.Api.RestoreReceiptDescriptor("fedcba9876543210", "complete", 1_700_000_000_000, new string('e', 32), "/srv/restored", 1, 0, 0, 0, 0, ReadBytes: 512));
+        using var output = new StringWriter();
+
+        Assert.AreEqual(0, await RestoreReceiptReport.WriteServiceKeptAsync(output, client, null, CancellationToken.None));
+
+        Assert.Contains("3 restored, 0 skipped, 0 failed; read 2048 byte(s), 1024 of them from vault", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("1 restored, 0 skipped, 0 failed; read 512 byte(s)" + Environment.NewLine, output.ToString(), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task ARunAskedByItsName_IsPrintedWholeAsKept()
     {
         var snapshot = await BackUpAsync();

@@ -1174,6 +1174,13 @@ public sealed record RestoreRunsResult(IReadOnlyList<RestoreRunDescriptor> Runs)
 /// direct-mode run's and one kept before receipt schema 13 do not, and from a
 /// service before 1.106.
 /// </param>
+/// <param name="ReadFrom">
+/// Each of the set's other copies its run read from, with the blobs it served
+/// and the bytes it gave, as its receipt keeps them (contract 1.107, ADR-0075
+/// Amendment 9). The store the run restored from gave the rest of
+/// <paramref name="ReadBytes"/>. Null where the run read from no other copy,
+/// where the receipt kept none, and from a service before 1.107.
+/// </param>
 public sealed record RestoreReceiptDescriptor(
     string Run,
     string? Outcome,
@@ -1190,7 +1197,8 @@ public sealed record RestoreReceiptDescriptor(
     string? SetId = null,
     long ResumedWithin = 0,
     long EarlierVersions = 0,
-    long? ReadBytes = null);
+    long? ReadBytes = null,
+    IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null);
 
 /// <summary>
 /// One file a restore did not restore, as its kept receipt says (contract

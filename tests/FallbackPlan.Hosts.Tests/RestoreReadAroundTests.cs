@@ -25,7 +25,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// copy serves (ADR-0075 Amendment 1); and the run says, once it ends, what
 /// it read from each (ADR-0075 Amendment 4) and every byte it read in all
 /// (Amendment 5), keeps both with its receipt (Amendment 6), and is listed
-/// with what it read (Amendment 7).
+/// with what it read (Amendment 7) and what each other copy served
+/// (Amendment 9).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -554,6 +555,29 @@ public sealed class RestoreReadAroundTests : IDisposable
         var run = Assert.ContainsSingle(listed.Receipts.Where(receipt => receipt.Run == restored.Run));
         Assert.IsNotNull(run.ReadBytes, "the listing says what the run read");
         Assert.AreEqual(restored.ReadBytes, run.ReadBytes);
+        Assert.IsNull(run.ReadFrom, "staging served every blob the run opened, so the listing names no other copy");
+    }
+
+    [TestMethod]
+    public async Task Restore_AStagingSetWhoseStagingNoLongerHoldsTheContent_IsListedWithWhatEachOtherCopyServed()
+    {
+        // ADR-0075 Amendment 9: the listing names each other copy the run read
+        // from, with what it served, as its receipt keeps them.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        foreach (var blob in Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        var restored = await RestoreAsync(runtime);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<RestoreReceiptsResult>(await handler.ExecuteAsync(new ListRestoreReceiptsCommand(), Timeout), out var listed);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        var run = Assert.ContainsSingle(listed.Receipts.Where(receipt => receipt.Run == restored.Run));
+        Assert.AreEqual(Assert.ContainsSingle(restored.ReadFrom ?? []), Assert.ContainsSingle(run.ReadFrom ?? []));
     }
 
     public void Dispose()

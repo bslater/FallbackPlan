@@ -38,7 +38,7 @@ public sealed class ConfigurationContractTests : IDisposable
     {
         // Deliberately exact: bumping Current without landing here is how a
         // minor stops meaning anything (the convention since 1.2).
-        Assert.AreEqual("1.106", ContractVersion.Current.ToString());
+        Assert.AreEqual("1.107", ContractVersion.Current.ToString());
     }
 
     [TestMethod]
@@ -188,6 +188,27 @@ public sealed class ConfigurationContractTests : IDisposable
                 FrameCodec.SerializerOptions),
             out var older);
         Assert.IsNull(Assert.ContainsSingle(older.Receipts).ReadBytes, "a pre-1.106 service says nothing of what a kept run read");
+    }
+
+    [TestMethod]
+    public void TheCopiesAKeptReceiptsRunReadFrom_CrossUnderTheirWireNames_AndAPre1107ServiceSaysNothingOfThem()
+    {
+        // Contract 1.107 (FR-RST-004, ADR-0075 Amendment 9): each other copy a
+        // kept run read from, with the blobs and bytes it gave, as its receipt
+        // keeps them.
+        var listed = JsonSerializer.Serialize<ServiceResult>(
+            new RestoreReceiptsResult(
+                [new RestoreReceiptDescriptor("0123456789abcdef", "complete", 1_000, new string('e', 32), "/srv/restored", 3, 0, 0, 0, 0, ReadBytes: 9_216, ReadFrom: [new RestoreCopyDescriptor("vault", 2, 8_192)])],
+                1),
+            FrameCodec.SerializerOptions);
+
+        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":2,\"read_bytes\":8192}]", listed, StringComparison.Ordinal);
+        Assert.IsInstanceOfType<RestoreReceiptsResult>(
+            JsonSerializer.Deserialize<ServiceResult>(
+                """{"result":"restore_receipts","receipts":[{"run":"0123456789abcdef","restored":3,"found_in_place":0,"skipped":0,"failed":0,"degraded":0,"read_bytes":9216}],"total":1}""",
+                FrameCodec.SerializerOptions),
+            out var older);
+        Assert.IsNull(Assert.ContainsSingle(older.Receipts).ReadFrom, "a pre-1.107 service names no copy a kept run read from");
     }
 
     [TestMethod]
