@@ -21,7 +21,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// names no delta for the peer to retire either (FR-MAN-017; ADR-0098 §4).
 /// A state directory imaged between a run's delta and its checkpoint moves
 /// past the checkpoint the peer holds, read over the retrieval session
-/// (ADR-0008 Amendment 6). Does not establish FR-DRL-001.
+/// (ADR-0008 Amendment 6), and another writer's checkpoint is read once at
+/// the peer, what the vault's copy said not taken for the peer's (ADR-0008
+/// Amendment 7). Does not establish FR-DRL-001.
 /// </summary>
 /// <remarks>
 /// <para>

@@ -18,6 +18,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// being brought back, so the archive never lists a snapshot it cannot
 /// restore and the replication gate is never fooled (FR-GC-009;
 /// [ADR-0062 Amendment 2](../../docs/adr/0062-the-destination-is-the-rollback-witness.md)).
+/// Another writer's checkpoint, which the archive never holds, is read once
+/// at the destination, not on every pass (ADR-0008 Amendment 7).
 /// Does not establish FR-DRL-001: nothing here is a recovery of content to a
 /// person; it is the machine's own state being put right from what it
 /// published.

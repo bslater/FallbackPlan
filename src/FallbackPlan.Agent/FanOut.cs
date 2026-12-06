@@ -774,15 +774,20 @@ public static class FanOut
             // its prefix, read over the retrieval session, says whose number
             // it is (ADR-0008 Amendment 6). Nothing deletes a checkpoint, so
             // an archive that is not behind lacks none and no session is
-            // dialled. The keep filter judges blobs and snapshots alone, so a
-            // checkpoint the archive lacks put nothing at the peer at risk in
-            // the push it rode.
+            // dialled, and nor is one for a checkpoint whose prefix an
+            // earlier pass read at this peer (Amendment 7). The keep filter
+            // judges blobs and snapshots alone, so a checkpoint the archive
+            // lacks put nothing at the peer at risk in the push it rode.
             var lacked = await ObservedHead.CheckpointsLackedAsync(peerCheckpoints, archive.Store, cancellationToken)
                 .ConfigureAwait(false);
-            if (lacked.Count > 0
-                && await PeerCheckpointHeadAsync(runtime, set, destination, archive, lacked, pace, cancellationToken)
-                    .ConfigureAwait(false) is var drew
-                && drew > attested)
+            var read = archive.CheckpointPrefixesAt(destination.Id);
+            if (read.Unread(lacked).Count > 0)
+            {
+                await ReadPeerCheckpointsAsync(runtime, set, destination, archive, lacked, read, pace, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (read.HeadOf(lacked, runtime.Writer) is var drew && drew > attested)
             {
                 attested = drew;
                 if (archive.Sequence.AdoptObservedHead(attested) is SequenceAdoption.Adopted raised)
@@ -1412,7 +1417,8 @@ public static class FanOut
         var rolledBack = false;
         if (!replicaRootMissing)
         {
-            var attested = await ObservedHead.WitnessHeadAsync(replica, archive.Store, runtime.Writer, cancellationToken)
+            var attested = await ObservedHead.WitnessHeadAsync(
+                replica, archive.Store, runtime.Writer, archive.CheckpointPrefixesAt(destination.Id), cancellationToken)
                 .ConfigureAwait(false);
             var ahead = archive.Sequence.AdoptObservedHead(attested) as SequenceAdoption.Adopted;
             rolledBack = ahead is not null;
@@ -2299,31 +2305,31 @@ public static class FanOut
     }
 
     /// <summary>
-    /// The highest number this writer drew among the checkpoints a peer holds
-    /// and the archive lacks, read from their prefixes over the retrieval
-    /// session (ADR-0008 Amendment 6). A peer that will not serve the
-    /// session leaves them unread for this pass, as a prefix that will not
-    /// read is skipped, and the next pass asks again.
+    /// Reads, over the retrieval session, the prefixes of the checkpoints a
+    /// peer holds and the archive lacks that <paramref name="read"/> does not
+    /// already hold, and keeps what each names there (ADR-0008 Amendments 6
+    /// and 7). A peer that will not serve the session leaves them unread for
+    /// this pass, as a prefix that will not read is skipped, and the next
+    /// pass asks again.
     /// </summary>
-    private static async ValueTask<ulong> PeerCheckpointHeadAsync(
+    private static async ValueTask ReadPeerCheckpointsAsync(
         ServiceRuntime runtime, BackupSetConfiguration set, DestinationConfiguration destination,
-        ArchiveHandle archive, IReadOnlyList<Storage.Abstractions.ObjectKey> checkpoints, Application.BackgroundPace? pace,
-        CancellationToken cancellationToken)
+        ArchiveHandle archive, IReadOnlyList<Storage.Abstractions.ObjectKey> checkpoints, CheckpointPrefixes read,
+        Application.BackgroundPace? pace, CancellationToken cancellationToken)
     {
         try
         {
             await using var client = await PeerRetrievalClient.DialAsync(
                 runtime, destination, archive.Repository.RepositoryId.ToArray(), cancellationToken)
                 .ConfigureAwait(false);
-            return await ObservedHead.CheckpointHeadAsync(
-                PacedObjectStore.Over(new PeerRetrievalObjectStore(client), pace), checkpoints, runtime.Writer,
-                cancellationToken).ConfigureAwait(false);
+            await ObservedHead.ReadCheckpointsAsync(
+                PacedObjectStore.Over(new PeerRetrievalObjectStore(client), pace), checkpoints, read, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or Protocol.PeerProtocolException)
         {
             Log.PeerCheckpointsUnread(
                 runtime.LoggerFor(typeof(FanOut)), new LogLabel(set.Name), new LogLabel(destination.Name), exception.Message);
-            return 0;
         }
     }
 

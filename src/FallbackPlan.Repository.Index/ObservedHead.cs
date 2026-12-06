@@ -133,9 +133,10 @@ public static class ObservedHead
     /// Nothing deletes a checkpoint, so an archive that is not behind holds
     /// every one its destination does, and the question costs a listing of
     /// each and no read. A checkpoint the archive lacks costs one read of its
-    /// prefix, on every pass until the archive holds it. The prefix is taken
-    /// as a journal key is, unauthenticated: a wrong one can only raise the
-    /// writer's next number.
+    /// prefix, on every pass until the archive holds it, or once in all where
+    /// the caller keeps what was read (ADR-0008 Amendment 7). The prefix is
+    /// taken as a journal key is, unauthenticated: a wrong one can only raise
+    /// the writer's next number.
     /// </para>
     /// </remarks>
     /// <param name="replica">The destination's copy of the repository.</param>
@@ -143,11 +144,29 @@ public static class ObservedHead
     /// <param name="writer">The writer to ask about.</param>
     /// <param name="cancellationToken">Cancels the listings and reads.</param>
     /// <returns>The highest sequence the destination attests, or zero when it attests none.</returns>
+    public static ValueTask<ulong> WitnessHeadAsync(
+        IObjectStore replica, IObjectStore archive, WriterId writer, CancellationToken cancellationToken) =>
+        WitnessHeadAsync(replica, archive, writer, new CheckpointPrefixes(), cancellationToken);
+
+    /// <summary>
+    /// <see cref="WitnessHeadAsync(IObjectStore, IObjectStore, WriterId, CancellationToken)"/>,
+    /// reading only the prefixes <paramref name="read"/> does not already
+    /// hold for this destination, and keeping each one read there
+    /// (ADR-0008 Amendment 7).
+    /// </summary>
+    /// <param name="replica">The destination's copy of the repository.</param>
+    /// <param name="archive">The set's own archive.</param>
+    /// <param name="writer">The writer to ask about.</param>
+    /// <param name="read">What this destination's checkpoints said when read before.</param>
+    /// <param name="cancellationToken">Cancels the listings and reads.</param>
+    /// <returns>The highest sequence the destination attests, or zero when it attests none.</returns>
     public static async ValueTask<ulong> WitnessHeadAsync(
-        IObjectStore replica, IObjectStore archive, WriterId writer, CancellationToken cancellationToken)
+        IObjectStore replica, IObjectStore archive, WriterId writer, CheckpointPrefixes read,
+        CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(replica);
         ThrowHelper.ThrowIfNull(archive);
+        ThrowHelper.ThrowIfNull(read);
 
         var head = await JournalHeadAsync(replica, writer, cancellationToken).ConfigureAwait(false);
 
@@ -159,7 +178,7 @@ public static class ObservedHead
         }
 
         var lacked = await CheckpointsLackedAsync(checkpoints, archive, cancellationToken).ConfigureAwait(false);
-        return Math.Max(head, await CheckpointHeadAsync(replica, lacked, writer, cancellationToken).ConfigureAwait(false));
+        return Math.Max(head, await CheckpointHeadAsync(replica, lacked, writer, read, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>
@@ -221,25 +240,67 @@ public static class ObservedHead
     /// <param name="writer">The writer to ask about.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The highest number the writer drew among them, or zero where none is its.</returns>
+    public static ValueTask<ulong> CheckpointHeadAsync(
+        IObjectStore replica, IEnumerable<ObjectKey> checkpoints, WriterId writer, CancellationToken cancellationToken) =>
+        CheckpointHeadAsync(replica, checkpoints, writer, new CheckpointPrefixes(), cancellationToken);
+
+    /// <summary>
+    /// <see cref="CheckpointHeadAsync(IObjectStore, IEnumerable{ObjectKey}, WriterId, CancellationToken)"/>,
+    /// reading only the prefixes <paramref name="read"/> does not already
+    /// hold (ADR-0008 Amendment 7).
+    /// </summary>
+    /// <param name="replica">Where the checkpoints are read.</param>
+    /// <param name="checkpoints">The checkpoints to count.</param>
+    /// <param name="writer">The writer to ask about.</param>
+    /// <param name="read">What these copies said when read before; each prefix read now is kept in it.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The highest number the writer drew among them, or zero where none is its.</returns>
     public static async ValueTask<ulong> CheckpointHeadAsync(
-        IObjectStore replica, IEnumerable<ObjectKey> checkpoints, WriterId writer, CancellationToken cancellationToken)
+        IObjectStore replica, IEnumerable<ObjectKey> checkpoints, WriterId writer, CheckpointPrefixes read,
+        CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(checkpoints);
+        ThrowHelper.ThrowIfNull(read);
+
+        IReadOnlyList<ObjectKey> named = [.. checkpoints];
+        await ReadCheckpointsAsync(replica, named, read, cancellationToken).ConfigureAwait(false);
+        return read.HeadOf(named, writer);
+    }
+
+    /// <summary>
+    /// Reads, from <paramref name="replica"/>, the cleartext prefix of each of
+    /// <paramref name="checkpoints"/> that <paramref name="read"/> does not
+    /// already hold, and keeps what each one names in it. A prefix that does
+    /// not read is not kept, so a later call asks again.
+    /// </summary>
+    /// <remarks>
+    /// The caller names the checkpoints, so a store that answers no listing,
+    /// a peer over its retrieval session, is asked for nothing but their
+    /// prefixes; a caller that dials such a store can ask
+    /// <see cref="CheckpointPrefixes.Unread"/> first and not dial at all.
+    /// </remarks>
+    /// <param name="replica">Where the checkpoints are read.</param>
+    /// <param name="checkpoints">The checkpoints to read.</param>
+    /// <param name="read">What these copies said when read before.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>A task that completes when every unread prefix has been asked for.</returns>
+    public static async ValueTask ReadCheckpointsAsync(
+        IObjectStore replica, IEnumerable<ObjectKey> checkpoints, CheckpointPrefixes read,
+        CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(replica);
         ThrowHelper.ThrowIfNull(checkpoints);
+        ThrowHelper.ThrowIfNull(read);
 
-        var head = 0UL;
         var prefix = new byte[StandaloneRecordFraming.PrefixLength];
-        foreach (var key in checkpoints)
+        foreach (var key in read.Unread(checkpoints))
         {
             if (await TryReadPrefixAsync(replica, key, prefix, cancellationToken).ConfigureAwait(false)
-                && StandaloneRecordFraming.TryReadWriterAndCounter(prefix, out var drewFor, out var counter)
-                && drewFor == writer)
+                && StandaloneRecordFraming.TryReadWriterAndCounter(prefix, out var drewFor, out var counter))
             {
-                head = Math.Max(head, counter);
+                read.Read(key, drewFor, counter);
             }
         }
-
-        return head;
     }
 
     /// <summary>

@@ -17,7 +17,8 @@ namespace FallbackPlan.Repository.Tests.Index;
 /// attests beyond its journal keys: the number each of this writer's
 /// checkpoints drew, read from the checkpoint's cleartext prefix where the
 /// archive lacks it (ADR-0008 Amendment 5), whether the destination is
-/// listed or a peer names its checkpoints in the inventory it declares.
+/// listed or a peer names its checkpoints in the inventory it declares, and
+/// read once where the caller keeps what was read (ADR-0008 Amendment 7).
 /// </summary>
 [TestClass]
 public sealed class ObservedHeadTests : IDisposable

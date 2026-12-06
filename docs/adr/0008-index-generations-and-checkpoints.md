@@ -539,6 +539,11 @@ should have noticed.
   an archive that is not behind holds every one its destination does, and
   the question costs two listings. A checkpoint the archive lacks costs one
   ranged read of its prefix on each pass until the archive holds it.
+
+  > **2026-12 ([Amendment 7](#amendment-7-2026-12--a-checkpoints-prefix-is-read-once-at-each-destination)).**
+  > Once at each destination while the service holds the archive open.
+  > Another writer's checkpoint, which the archive never holds, is no longer
+  > read on every pass.
 - **The prefix is taken as a journal key is.** Neither is authenticated. A
   wrong one can only raise the writer's next number, which leaves numbers
   unused and hands none out twice.
@@ -608,6 +613,11 @@ test that models the image at a peer-only set found the sequence still at
   case.
 - **Tell the peer's inventory more.** The wire is as it was.
 
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--a-checkpoints-prefix-is-read-once-at-each-destination)).**
+> The first is done. What a prefix said is kept for each destination while
+> the service holds the archive open, and no session is dialled for a
+> checkpoint already read at that peer.
+
 **Built:** `Repository.Index/ObservedHead`, `Agent/FanOut`:
 
 - `Hosts.Tests/PeerRollbackTests`: a peer-only set's state directory imaged
@@ -618,10 +628,63 @@ test that models the image at a peer-only set found the sequence still at
   checkpoints the archive lacks are named; of the checkpoints named, only
   those are read, and only this writer's numbers count.
 
+## Amendment 7 (2026-12) — a checkpoint's prefix is read once at each destination
+
+**Requirements:** NFR-SEC-005, FR-DEST-018
+
+Amendments 5 and 6 read the prefix of each checkpoint a destination holds
+and the archive lacks, on every pass until the archive holds it. Another
+writer's checkpoint is one the archive never holds. A repository with two
+writers paid one read for each of the other's checkpoints on every pass, and
+at a peer a retrieval session dialled for nothing else.
+
+- **What a prefix said is kept.** A checkpoint's key names one immutable
+  object, so what its prefix named once it names on every later read of that
+  copy. The set's archive keeps, for each destination, the writer and the
+  number each prefix read there named. A later pass reads only the
+  checkpoints not yet read there, and counts the rest from what was kept.
+- **No session is dialled for what was read.** A peer's pass dials the
+  retrieval session only where a checkpoint its inventory names and the
+  archive lacks has not been read at that peer.
+- **Kept per destination.** A prefix is read unauthenticated, from one copy.
+  What the vault's copy of a checkpoint said is not taken for the peer's
+  copy, so a damaged copy at one destination hides nothing another
+  destination's copy says. The cost is one read of each checkpoint at each
+  destination, not one in all.
+- **A prefix that did not read is not kept.** It is asked again on the next
+  pass, as before. So is each prefix a peer left unread because it would not
+  serve the session (event 3800).
+- **Kept in memory, while the service holds the archive open.** A service
+  started again reads each once more. Nothing is written to the state
+  directory, so a state directory rolled back takes nothing of this with it.
+  What is kept grows with the checkpoints a destination holds and the
+  archive lacks, which every pass already lists.
+
+**Not done.**
+
+- **Keep it across a restart.** The first pass after a start reads each
+  again.
+- **Tell the peer's inventory more.** The wire is as it was (Amendment 6).
+
+**Built:** `Repository.Index/CheckpointPrefixes`, `Repository.Index/ObservedHead`,
+`Agent/ArchiveHandle`, `Agent/FanOut`:
+
+- `Hosts.Tests/DirectoryRollbackTests` and `Hosts.Tests/PeerRollbackTests`:
+  another writer's checkpoint planted beside this writer's is read by the
+  first pass. Its prefix is then rewritten to name this writer far ahead,
+  which nothing in the product does, and the next pass does not move the
+  sequence. A service started again reads it and does.
+- `Hosts.Tests/PeerRollbackTests`: what the vault's copy of a checkpoint said
+  is not taken for the peer's copy.
+- `Repository.Tests/ObservedHeadTests`: with what it read, a witness reads
+  each prefix once, a prefix that did not read is asked again, only the
+  unread are read, and the head counts only the checkpoints named.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Partly built (amended) | [Amendment 7](#amendment-7-2026-12--a-checkpoints-prefix-is-read-once-at-each-destination): each destination's checkpoint prefixes are read once while the service holds the archive open, so another writer's checkpoint is no longer read on every pass, and a peer's pass dials no session for a checkpoint already read there; what one destination's copy said is not taken for another's (`Repository.Index/CheckpointPrefixes`, `Agent/ArchiveHandle`, `Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`, `Hosts.Tests/DirectoryRollbackTests`, `Repository.Tests/ObservedHeadTests`) |
 | 2026-12 | Partly built (amended) | [Amendment 6](#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks): a peer's checkpoints that its inventory names and the archive lacks are read for their prefixes over the retrieval session after the push, and this writer's numbers count, so a peer-only set imaged between a run's delta and its checkpoint moves past it; no session is dialled where the archive lacks none (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`, `Repository.Tests/ObservedHeadTests`) |
 | 2026-12 | Partly built (amended) | [Amendment 5](#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks): a fan-out pass to a local path or an object store counts the number each of this writer's checkpoints drew where the destination holds the checkpoint and the archive does not, read from its cleartext prefix, so a state directory imaged between a run's delta and its checkpoint moves past it (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/DirectoryRollbackTests`, `Repository.Tests/ObservedHeadTests`). A peer witnesses journal keys alone |
 | 2026-11 | Partly built (amended) | [Amendment 4](#amendment-4-2026-11--the-witness-counts-the-number-a-checkpoint-drew): the rollback witness counts the number each checkpoint drew from its writer's sequence, so a writer whose sequence file is lost just after a backup that checkpointed adopts past it. `Repository.Index/IndexLoader` keeps each checkpoint's writer and number, and the head counts them (`InterruptionTests/SequenceRollbackTests`, `Hosts.Tests/ObservedHeadAdoptionTests`) |

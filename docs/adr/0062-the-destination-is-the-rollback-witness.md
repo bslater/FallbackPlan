@@ -296,6 +296,10 @@ with no second session and no read at all.
 > checkpoint the archive lacks, its prefix is read over the retrieval
 > session after the push, and a second session is dialled for that alone.
 
+> **2026-12 ([ADR-0008 Amendment 7](0008-index-generations-and-checkpoints.md#amendment-7-2026-12--a-checkpoints-prefix-is-read-once-at-each-destination)).**
+> Once at that peer while the service holds the archive open: a later pass
+> dials no session for a checkpoint whose prefix was read there.
+
 What made it more than a listing was the order of events inside a push. The
 retention instruction is decided **before** the inventory arrives: the
 keep-set is computed from local — possibly rolled-back — metadata, filters
@@ -423,6 +427,7 @@ with a file longer than one chunk, byte for byte against the peer's copy.
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Amended | [ADR-0008 Amendment 7](0008-index-generations-and-checkpoints.md#amendment-7-2026-12--a-checkpoints-prefix-is-read-once-at-each-destination): a checkpoint's prefix is read once at each destination while the service holds the archive open, and a peer's pass dials no session for one already read there (`Repository.Index/CheckpointPrefixes`, `Agent/ArchiveHandle`, `Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`, `Hosts.Tests/DirectoryRollbackTests`) |
 | 2026-12 | Amended | [ADR-0008 Amendment 6](0008-index-generations-and-checkpoints.md#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks): a peer's witness counts, beside its journal keys, the number each of this writer's checkpoints drew where the inventory names the checkpoint and the archive lacks it, read over the retrieval session after the push (`Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`) |
 | 2026-12 | Amended | [ADR-0008 Amendment 5](0008-index-generations-and-checkpoints.md#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks): the witness at a local path or an object store counts, beside its journal keys, the number each of this writer's checkpoints drew where the destination holds the checkpoint and the archive does not, read from the checkpoint's cleartext prefix (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/DirectoryRollbackTests`). A peer is witnessed from journal keys alone |
 | 2026-09 | Amended | [Amendment 2](#amendment-2--a-staging-set-is-healed-too-bounded-by-the-history-it-lacks-2026-09): a staging set is healed too — its content and metadata copied back from the destination that is ahead, blobs before the manifests that reference them, bounded by the closure of the snapshots the archive lacks so that history staging retirement shed never returns; over the retrieval session for a peer, which `Agent/PeerRetrievalObjectStore` now serves one chunk at a time. `Agent/ServiceRuntime` (`CopyBackAsync`, the staging arm of `HealFromDestinationAsync`), `Agent/FanOut`; `Hosts.Tests/DirectoryRollbackTests` and `Hosts.Tests/PeerRollbackTests` are the drills |
