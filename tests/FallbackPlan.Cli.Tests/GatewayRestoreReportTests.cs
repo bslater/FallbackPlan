@@ -84,6 +84,36 @@ public sealed class GatewayRestoreReportTests
     }
 
     [TestMethod]
+    public async Task ARestore_SaysHowManyBytesItRead_BeforeWhatItReadFromOtherCopies()
+    {
+        // ADR-0075 Amendment 5: every byte the run's stores gave it, as its
+        // plan said how many it would read.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(new RestoreResult(
+            2, 0, "/out/.fbp-quarantine/run", "complete",
+            ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 2_000)], ReadBytes: 9_216));
+
+        var report = await RestoreAsync(client, timeout.Token);
+
+        Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        var read = report.Lines.ToList().IndexOf("read: 9216 byte(s)");
+        Assert.IsGreaterThan(0, read, string.Join(" | ", report.Lines));
+        Assert.IsTrue(report.Lines[read + 1].StartsWith("read from:", StringComparison.Ordinal), "the other copies' share follows it");
+    }
+
+    [TestMethod]
+    public async Task ARestoreFromAServiceBeforeItsBytesWereCounted_SaysNothingOfThem()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(new RestoreResult(2, 0, "/out/.fbp-quarantine/run", "complete"));
+
+        var report = await RestoreAsync(client, timeout.Token);
+
+        Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        Assert.IsFalse(report.Lines.Any(printed => printed.StartsWith("read:", StringComparison.Ordinal)), string.Join(" | ", report.Lines));
+    }
+
+    [TestMethod]
     public async Task ARestoreThatReadAroundNothing_SaysNothingAboutIt()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));

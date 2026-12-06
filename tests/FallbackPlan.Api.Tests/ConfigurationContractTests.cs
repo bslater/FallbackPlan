@@ -38,7 +38,7 @@ public sealed class ConfigurationContractTests : IDisposable
     {
         // Deliberately exact: bumping Current without landing here is how a
         // minor stops meaning anything (the convention since 1.2).
-        Assert.AreEqual("1.104", ContractVersion.Current.ToString());
+        Assert.AreEqual("1.105", ContractVersion.Current.ToString());
     }
 
     [TestMethod]
@@ -91,6 +91,22 @@ public sealed class ConfigurationContractTests : IDisposable
             FrameCodec.SerializerOptions);
         Assert.IsInstanceOfType<RestoreResult>(older, out var read);
         Assert.IsNull(read.ReadFrom, "a pre-1.104 service's run says nothing of the copies it read from");
+    }
+
+    [TestMethod]
+    public void TheBytesARunRead_CrossUnderTheirWireName_AndAnOlderServicesRunSaysNothingOfThem()
+    {
+        // Contract 1.105 (ADR-0075 Amendment 5): every byte the run's stores
+        // gave it, the store it restores from and each other copy alike.
+        var result = JsonSerializer.Serialize<ServiceResult>(
+            new RestoreResult(2, 0, "/out", "complete", ReadBytes: 9_216), FrameCodec.SerializerOptions);
+        Assert.Contains("\"read_bytes\":9216", result, StringComparison.Ordinal);
+
+        var older = JsonSerializer.Deserialize<ServiceResult>(
+            """{"result":"restore","restored":2,"failed":0,"output_directory":"/out","outcome":"complete"}""",
+            FrameCodec.SerializerOptions);
+        Assert.IsInstanceOfType<RestoreResult>(older, out var read);
+        Assert.IsNull(read.ReadBytes, "a pre-1.105 service's run says nothing of what it read");
     }
 
     [TestMethod]

@@ -647,6 +647,45 @@ public sealed class RestoreWizardDomTests
     }
 
     [TestMethod]
+    public async Task Wizard_ARunThatSaysWhatItRead_ShowsItBesideWhatItWrote_AndAnOlderServicesRunShowsNoFigure()
+    {
+        // ADR-0075 Amendment 5: every byte the run's stores gave it, among
+        // the result's figures as the plan's read is among the plan's. A
+        // service before contract 1.105 says nothing, which is not nothing
+        // read.
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await using var harness = await DomHarness.StartAsync();
+        var fakes = WizardFakes(now);
+        long? readBytes = 3 * 1024 * 1024;
+        harness.Clients.Client.Respond = command => command switch
+        {
+            PlanRestoreCommand => new RestorePlanResult(2, 8_192, [], WriteBytes: 8_192),
+            RunRestoreCommand => new ApiRestoreResult(
+                2, 0, "/restore/out", "complete", ReceiptPath: "/state/receipts/0123456789abcdef.json", ReadBytes: readBytes),
+            _ => fakes(command),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await WalkToThePlanAsync(page, harness);
+        await page.FillAsync("#confirm-word", "restore");
+        await page.Locator("#rst-run-go").ClickAsync();
+
+        await Expect(page.GetByText("Restore complete")).ToBeVisibleAsync();
+        await Expect(page.Locator("#rst-run-read")).ToContainTextAsync("3.0 MiB");
+        await Expect(page.Locator("#rst-run-read")).ToContainTextAsync("read");
+
+        readBytes = null;
+        var older = await context.NewPageAsync();
+        await WalkToThePlanAsync(older, harness);
+        await older.FillAsync("#confirm-word", "restore");
+        await older.Locator("#rst-run-go").ClickAsync();
+
+        await Expect(older.GetByText("Restore complete")).ToBeVisibleAsync();
+        await Expect(older.Locator("#rst-run-read")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod]
     public async Task Wizard_APlanThatDoesNotSayWhatItReads_ShowsNoFigureForIt()
     {
         // A service before contract 1.64 says nothing of it, which is not

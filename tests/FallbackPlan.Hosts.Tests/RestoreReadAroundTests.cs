@@ -22,7 +22,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// file as missing only when no copy holds it (FR-RST-003), and names each
 /// other copy its run reads from, with how many of the blobs it opens that
 /// copy serves (ADR-0075 Amendment 1); and the run says, once it ends, what
-/// it read from each (ADR-0075 Amendment 4).
+/// it read from each (ADR-0075 Amendment 4) and every byte it read in all
+/// (Amendment 5).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -439,6 +440,60 @@ public sealed class RestoreReadAroundTests : IDisposable
 
         Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
         Assert.IsNull(restored.ReadFrom, "staging served every blob the run opened");
+    }
+
+    [TestMethod]
+    public async Task Restore_AStagingSetWhoseStagingNoLongerHoldsTheContent_SaysEveryByteItRead_StagingsShareAndTheDestinations()
+    {
+        // ADR-0075 Amendment 5: the run's read counts every byte its stores
+        // gave it. The vault gave the content, and staging the metadata it
+        // still holds, the smaller share.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        foreach (var blob in Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        var restored = await RestoreAsync(runtime);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        var vault = Assert.ContainsSingle(restored.ReadFrom ?? []);
+        Assert.IsNotNull(restored.ReadBytes, "a 1.105 service says what its run read");
+        Assert.IsNotNull(vault.ReadBytes);
+        var staging = restored.ReadBytes.Value - vault.ReadBytes.Value;
+        Assert.IsGreaterThan(0L, staging, "staging gave the run the metadata it still holds");
+        Assert.IsLessThan(vault.ReadBytes.Value, staging, "and less than the content the vault gave");
+    }
+
+    [TestMethod]
+    public async Task Restore_AStagingSetWhoseStagingHoldsEverything_ReadsWithinAHundredthOfWhatItsPlanSaid()
+    {
+        // The two differ a little either way: the plan counts each blob's
+        // envelope, which a run reading records where the catalogue locates
+        // them need not read, and the run reads manifests the plan does not
+        // count.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
+        Assert.IsInstanceOfType<RestorePlanResult>(
+            await handler.ExecuteAsync(new PlanRestoreCommand(await SnapshotAsync(handler), null, Source: source.SourceId), Timeout),
+            out var plan);
+        await handler.ExecuteAsync(new CloseRestoreSourceCommand(source.SourceId), Timeout);
+
+        var restored = await RestoreAsync(runtime);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        Assert.IsNull(restored.ReadFrom, "staging served every blob the run opened");
+        Assert.IsNotNull(plan.ReadBytes);
+        Assert.IsNotNull(restored.ReadBytes, "a 1.105 service says what its run read");
+        Assert.IsLessThan(
+            plan.ReadBytes.Value / 100,
+            Math.Abs(restored.ReadBytes.Value - plan.ReadBytes.Value),
+            $"staging gave the run {restored.ReadBytes} byte(s) where its plan said {plan.ReadBytes}");
     }
 
     public void Dispose()
