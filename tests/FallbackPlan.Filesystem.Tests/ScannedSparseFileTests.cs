@@ -10,7 +10,11 @@ namespace FallbackPlan.Filesystem.Tests;
 /// and Windows asks NTFS which ranges it allocated. A hole between data, one
 /// at the end, one the whole length of the file and more of them than one of
 /// the filesystem's answers holds are each found where they are; a file
-/// whose zeroes were written has none.
+/// whose zeroes were written has none. On Windows only a sparse file that is
+/// no reparse point and whose content is on this device is asked: a
+/// deduplicated file, one the overlay filter compresses and a cloud
+/// provider's placeholder are each sparse with their data kept elsewhere, so
+/// what NTFS has not allocated in them is not zeroes.
 /// </summary>
 /// <remarks>
 /// Each file is made with <see cref="SparseFile.Create"/>, which marks it
@@ -134,6 +138,19 @@ public sealed class ScannedSparseFileTests : IDisposable
 
         Assert.IsEmpty(await HolesAsync(), "zeroes that were written are data");
     }
+
+    [TestMethod]
+    [DataRow(FileAttributes.SparseFile, true, DisplayName = "a sparse file")]
+    [DataRow(FileAttributes.SparseFile | FileAttributes.Archive | FileAttributes.ReadOnly, true, DisplayName = "a sparse file with other bits")]
+    [DataRow(FileAttributes.Normal, false, DisplayName = "a file not marked sparse")]
+    [DataRow(FileAttributes.Archive, false, DisplayName = "a file with other bits, not sparse")]
+    [DataRow(FileAttributes.SparseFile | FileAttributes.ReparsePoint, false, DisplayName = "a sparse reparse point: deduplicated, overlay-compressed or a placeholder")]
+    [DataRow(FileAttributes.SparseFile | FileAttributes.Offline, false, DisplayName = "a sparse file whose content is offline")]
+    [DataRow(FileAttributes.SparseFile | (FileAttributes)0x4_0000, false, DisplayName = "a sparse file recalled when opened")]
+    [DataRow(FileAttributes.SparseFile | (FileAttributes)0x40_0000, false, DisplayName = "a sparse file recalled when its data is read")]
+    public void NtfsIsAskedForTheHoles_OnlyOfASparseFileThatIsNoReparsePointAndIsOnThisDevice(
+        FileAttributes attributes, bool asked) =>
+        Assert.AreEqual(asked, SparseProbe.AsksNtfsForHoles(attributes));
 
     private static void RequireKeptHoles(string path)
     {
