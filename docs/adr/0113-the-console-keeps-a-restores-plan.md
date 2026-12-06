@@ -61,6 +61,8 @@ The plan step offers Keep plan beside the restore's confirmation, only while a p
 - **Keep the plan the page showed.** The file holds the plan asked when the person kept it. Between showing and keeping, the replica or the free space may have moved, and the kept plan says what they are then.
 - **Keep a resume's plan.** A resume is not planned ([ADR-0109](0109-a-restore-cut-short-is-resumed.md)).
 
+  > **2026-10 ([ADR-0120](0120-a-resume-is-planned.md), [ADR-0121](0121-the-console-plans-a-resume.md)).** A resume is planned now, and the console plans one; its plan is still not kept (ADR-0120 §3).
+
 ## Alternatives considered
 
 - **Build the file in the page from the plan it shows.** Rejected. The page holds the plan in the console's camel-cased words, and rebuilding the contract's words from them is a second description of the same plan that would drift.

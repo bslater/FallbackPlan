@@ -84,6 +84,8 @@ A run that reaches an archived record reads around it to a copy that holds it re
 - **Report an archival tier at a local path or a peer.** Neither has one.
 - **Export a plan or resume one**, which architecture 08 §2 still asks for.
 
+  > **2026-10 ([ADR-0108](0108-a-restores-plan-can-be-kept-in-a-file.md), [ADR-0109](0109-a-restore-cut-short-is-resumed.md), [ADR-0114](0114-a-kept-plan-is-run-as-it-was-approved.md)).** Done: `restore --export` keeps a plan in a file, a kept plan is run as it was approved, and a restore cut short is resumed.
+
 ## Alternatives considered
 
 - **Name archived paths among the missing.** Rejected. Missing says the content is gone, and rehydration is a remedy a person has. One list would hide which files can be brought back.

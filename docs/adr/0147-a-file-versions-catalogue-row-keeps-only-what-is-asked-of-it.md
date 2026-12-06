@@ -55,6 +55,8 @@ The manifest states all of it, unchanged. Anything that comes to need a column t
 ## What this does not do
 
 - **Meet NFR-PERF-011.** The catalogue is still nearly three times its budget, and its floor more than half as much again.
+
+  > **2026-12 ([Q26](../open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference), settled as option (a)).** The target was revised to what the schema costs, ≤ 900 B/version at scale M's own shape, and is met at 873.
 - **Change what a manifest states.** The name, kind, hash, parent and segment count are all still in it.
 - **Change how reuse is judged.** The short-circuit compares the same facts, read from the same row.
 

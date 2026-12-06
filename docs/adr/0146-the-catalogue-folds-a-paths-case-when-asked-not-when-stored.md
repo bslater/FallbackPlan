@@ -45,6 +45,8 @@ The fold is ADR-0026 §8's, applied to a component rather than a path. A separat
 ## What this does not do
 
 - **Meet NFR-PERF-011.** The catalogue is still more than three times its budget, and its floor twice.
+
+  > **2026-12 ([Q26](../open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference), settled as option (a)).** The target was revised to what the schema costs, ≤ 900 B/version at scale M's own shape, and is met at 873.
 - **Change what folds alike.** The fold is ADR-0026 §8's, unchanged.
 - **Change the restore plan's collision check.** It folded in memory before, and still does.
 

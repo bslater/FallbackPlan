@@ -91,6 +91,8 @@ In direct mode a run lands in place and names none, so the verb is refused there
   > **2026-10 ([ADR-0116](0116-the-console-resumes-a-restore-it-did-not-see-end.md)).** The console lists the restores left unfinished on its snapshots page, offers to restore what is left from there and from the notice, and lets one go. Its wizard resumes one by its name alone, through a source of the run's own set.
 - **Name a run in direct mode.** It lands in place and needs no name.
 - **Resume within a file.** A file cut short mid-write never landed, so it is restored whole (ADR-0109).
+
+  > **2026-10 ([ADR-0129](0129-a-restore-cut-short-resumes-within-a-file.md), [ADR-0135](0135-direct-mode-resumes-within-a-file.md)).** Done: a file cut short mid-write is resumed from the part its run had assembled, through the service and in direct mode.
 - **Find a run its folder no longer holds.** A quarantined run whose folder is gone is refused as ADR-0109 refuses it, and can be let go.
 
 ## Alternatives considered
