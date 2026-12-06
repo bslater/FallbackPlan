@@ -122,6 +122,24 @@ public sealed class StoreBesideAPeerTests : IAsyncDisposable
     }
 
     [TestMethod]
+    public async Task TheRoomTheConfigurationNames_IsTheRoomTheRunKeeps()
+    {
+        // The installation's write_behind_room, with no test override: a
+        // room of nothing keeps no copy, so nothing goes up with the run and
+        // the store waits for the sync (ADR-0196 Amendment 9).
+        await using var runtime = await StartAsync(
+            roomBytes: null, committed: () => Task.FromResult(true), configuredRoom: "0 B");
+
+        await RunAloneAsync(runtime);
+
+        Assert.IsEmpty(StoreBlobs(), "with a room of nothing, nothing went up with the run");
+        Assert.IsNotEmpty(Friend.Blobs(), "the premise: the run wrote to the peer");
+        var cloud = Row(runtime, "cloud");
+        Assert.AreEqual(DestinationSyncState.Behind, cloud.State, cloud.LastError);
+        Assert.Contains("room", cloud.LastError!, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task AStoreThatTakesNoUpload_NeverHoldsTheRun_AndNoCopyOutlivesIt()
     {
         // The store holds every upload unanswered, and the run is held after
@@ -292,10 +310,11 @@ public sealed class StoreBesideAPeerTests : IAsyncDisposable
 
     private LoopbackPeer Friend => _friend ?? throw new InvalidOperationException("no peer started");
 
-    private async Task<ServiceRuntime> StartAsync(long? roomBytes, Func<Task<bool>> committed)
+    private async Task<ServiceRuntime> StartAsync(
+        long? roomBytes, Func<Task<bool>> committed, string? configuredRoom = null)
     {
         _friend = LoopbackPeer.Start("friend", Path.Combine(_peersRoot, "friend"));
-        WriteConfiguration();
+        WriteConfiguration(configuredRoom);
         _harness.WriteSourceFile("docs/a.txt", "alpha");
         _harness.WriteSourceFile("docs/b.txt", new string('b', 40_000));
         await _harness.SetupAsync();
@@ -317,7 +336,7 @@ public sealed class StoreBesideAPeerTests : IAsyncDisposable
         return runtime;
     }
 
-    private void WriteConfiguration()
+    private void WriteConfiguration(string? room)
     {
         DestinationConfiguration[] destinations =
         [
@@ -344,6 +363,7 @@ public sealed class StoreBesideAPeerTests : IAsyncDisposable
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            WriteBehindRoom = room,
             Destinations = [.. destinations],
             BackupSets =
             [

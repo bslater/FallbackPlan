@@ -164,8 +164,9 @@ public sealed class CpuShareTests
     {
         // Unknown fields are refused, so a file carrying the limit is a
         // compatibility event for any build that cannot read it, and the
-        // version has to say so.
-        Assert.AreEqual(12, ClientConfiguration.CurrentSchemaVersion);
+        // version has to say so. Schema 13 carries it on
+        // (WriteBehindRoomSettingTests).
+        Assert.IsGreaterThanOrEqualTo(12, ClientConfiguration.CurrentSchemaVersion);
     }
 
     private static CpuShare Parse(string text)
