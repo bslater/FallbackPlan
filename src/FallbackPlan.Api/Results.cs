@@ -350,12 +350,18 @@ public sealed record DestinationsResult(IReadOnlyList<DestinationDescriptor> Des
 /// The background CPU limit's text, or null for none (contract 1.98,
 /// ADR-0200) — which is also what a pre-1.98 service says.
 /// </param>
+/// <param name="WriteBehindRoom">
+/// The write-behind room's size as the file states it, or null for none, which
+/// is 1 GiB (contract 1.101, ADR-0196 Amendment 10) — and what a pre-1.101
+/// service says.
+/// </param>
 public sealed record ServiceSettingsResult(
     string? BackgroundWindow,
     string? BackgroundReadLimit,
     int? MaxConcurrentBackups,
     int EffectiveMaxConcurrentBackups,
-    string? BackgroundCpuLimit = null) : ServiceResult;
+    string? BackgroundCpuLimit = null,
+    string? WriteBehindRoom = null) : ServiceResult;
 
 /// <summary>A configuration change that succeeded and owes the operator facts.</summary>
 /// <param name="Lines">

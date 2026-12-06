@@ -3964,6 +3964,8 @@ function serviceSettingsCard() {
             value="${esc(s.maxConcurrentBackups ?? "")}" placeholder="2"></label>
           <label class="mini">background CPU limit, of this machine's processors <input type="text" id="svc-cpu-limit"
             value="${esc(s.backgroundCpuLimit ?? "")}" placeholder="unlimited — e.g. 25%"></label>
+          <label class="mini">write-behind room, kept for stores beside a peer <input type="text" id="svc-write-behind-room"
+            value="${esc(s.writeBehindRoom ?? "")}" placeholder="1 GiB — e.g. 256 MiB, or 0 B for none"></label>
         </div>
         ${waiting ? `<p class="sub">The pool runs ${esc(s.effectiveMaxConcurrentBackups)} until the service restarts.</p>` : ""}
         <div class="actions-row">
@@ -5741,6 +5743,7 @@ Object.assign(actions, {
       backgroundReadLimit: document.getElementById("svc-read-limit").value.trim(),
       maxConcurrentBackups: widthText === "" ? 0 : Number(widthText),
       backgroundCpuLimit: document.getElementById("svc-cpu-limit").value.trim(),
+      writeBehindRoom: document.getElementById("svc-write-behind-room").value.trim(),
     };
     if (!Number.isInteger(update.maxConcurrentBackups)) {
       toast("warn", "The pool's width is a whole number, 1 to 5."); return;

@@ -967,8 +967,18 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// Additive: a pre-1.100 client's draft asks nothing of the full walk,
     /// and a pre-1.100 service ignores it, so the save still refuses.
     /// </para>
+    /// <para>
+    /// 1.101 sets the write-behind room through the service with the other
+    /// settings (FR-SVC-021, FR-DEST-021, ADR-0196 Amendment 10).
+    /// `update_service_settings` and `service_settings` gain
+    /// `write_behind_room`: on the update, null keeps what the configuration
+    /// file says and an empty text clears it back to 1 GiB; on the answer, the
+    /// room as the file states it, or null for none. Additive: a pre-1.101
+    /// client's update keeps the room, and a pre-1.101 service's answer reads as
+    /// none stated.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 100);
+    public static ContractVersion Current { get; } = new(1, 101);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

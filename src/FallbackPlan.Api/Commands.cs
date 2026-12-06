@@ -226,9 +226,15 @@ public sealed record GetServiceSettingsCommand : ServiceCommand;
 /// clears it, so background work is not held to one. Null keeps it, which is
 /// what a pre-1.98 client's request says by never naming it.
 /// </param>
+/// <param name="WriteBehindRoom">
+/// How much the write-behind room may hold, a whole number and a binary unit
+/// such as <c>256 MiB</c> (contract 1.101, ADR-0196 Amendment 10); <c>0 B</c>
+/// keeps no copy, and empty clears it back to 1 GiB. Null keeps it, which is
+/// what a pre-1.101 client's request says by never naming it.
+/// </param>
 public sealed record UpdateServiceSettingsCommand(
     string? BackgroundWindow, string? BackgroundReadLimit, int? MaxConcurrentBackups,
-    string? BackgroundCpuLimit = null) : ServiceCommand;
+    string? BackgroundCpuLimit = null, string? WriteBehindRoom = null) : ServiceCommand;
 
 /// <summary>
 /// Removes one declared destination (FR-DEST-007). Refused while any set
