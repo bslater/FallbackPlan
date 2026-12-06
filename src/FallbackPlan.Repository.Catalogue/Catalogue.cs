@@ -1665,9 +1665,9 @@ public sealed class Catalogue : IDisposable
     /// <summary>
     /// Forgets snapshots the store no longer holds: their rows, the records
     /// they were made of, and every folder no snapshot left reaches, with its
-    /// access time (FR-GC-013; ADR-0151, ADR-0153). The catalogue is a cache
-    /// of the store, and a snapshot a person deleted is one nothing should
-    /// list, offer to restore, or trace damage to. A folder another snapshot
+    /// access time (FR-GC-006, FR-GC-013; ADR-0151, ADR-0153). The catalogue
+    /// is a cache of the store, and a snapshot a person or retention deleted
+    /// is one nothing should list, offer to restore, or trace damage to. A folder another snapshot
     /// still holds stays, and so does what the forgotten snapshots' files
     /// shared.
     /// </summary>

@@ -15,9 +15,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// list of that backup's blobs still spares them (ADR-0199 Amendment 12).
 /// </summary>
 /// <remarks>
-/// Retention's expiry keeps a backup's row in the catalogue, so the case is a
-/// person's deletion of the backup a destination was proven through, or a
-/// catalogue rebuilt without it. Without the names kept, the next backup's
+/// The case is a person's or retention's deletion of the backup a
+/// destination was proven through, both of which the catalogue forgets
+/// alike (ADR-0080 Amendment 1), or a catalogue rebuilt without it. Without the names kept, the next backup's
 /// proof would ask again about every blob it shares with that backup: at a
 /// peer, an archive's worth over the peer's link, for blobs proven there
 /// already.

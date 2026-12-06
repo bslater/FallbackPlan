@@ -1475,7 +1475,7 @@ public sealed record DestinationStatusDescriptor(
 /// </param>
 /// <param name="ProvenCapturedAt">
 /// When that backup was taken, Unix milliseconds; null with it, and when the
-/// service no longer holds it, a person having deleted it.
+/// service no longer holds it, a person or retention having deleted it.
 /// </param>
 /// <param name="ProvingSnapshotId">The backup whose proof is under way, hex; null when none is.</param>
 /// <param name="ProvingCapturedAt">When that backup was taken, Unix milliseconds; null with it.</param>

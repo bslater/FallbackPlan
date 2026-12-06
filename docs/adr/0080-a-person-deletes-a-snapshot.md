@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-GC-013, FR-GC-008
+**Requirements:** FR-GC-013, FR-GC-008; FR-GC-006 (amended by [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused before it begins)
 **Related:** [ADR-0055](0055-reclaim-authority.md) (the reclaim grant, one per set since Amendment 3), [ADR-0009](0009-garbage-collection-safety.md) (the grace a tombstone waits out), [ADR-0011 Amendment 2](0011-commit-versus-replication-semantics.md#amendment-2--retention-must-not-outrun-replication) (the replication gate), [ADR-0034 §6](0034-hub-and-spoke-destinations.md#6-the-costs-accepted) (a copy drops only what staging still lists), [ADR-0059](0059-session-bound-deletion-authority.md) and [ADR-0063](0063-deletion-receipts.md) (the peer instruction and its receipt), [ADR-0078](0078-implausible-capture-times.md) (which kept a misdated snapshot until a person could delete one), [ADR-0022 Decision 6](0022-standalone-metadata-records-and-index-identifiers.md#decision-6--inner-shapes-left-unspecified) (the audit record's parameters), [specification 11 §3.3](../../specifications/repository-format/11-lifecycle-objects.md#33-a-persons-request), [specification 08 §6](../../specifications/repository-format/08-journal.md#6-audit-record), [architecture 07 §2.2](../architecture/07-retention-and-gc.md#22-a-persons-deletion)
 
 **Built:**
@@ -13,7 +13,7 @@
   - `delete_snapshots` in `Agent/ServiceCommandHandler`, contract 1.51 (`Api/Commands`, `Api/Results`, `Api/ContractVersion`);
   - who asked, stamped by `Agent/AuthenticatingService`;
   - the audit record, in `Repository.Index/Journal/JournalRecordCodec`;
-  - the catalogue forgetting what went, in `Repository.Catalogue/Catalogue`.
+  - the catalogue forgetting what went, in `Repository.Catalogue/Catalogue`, and since Amendment 1 what retention deleted too, in `Agent/ServiceCommandHandler`.
 - The surfaces: `Cli/CliApplication` and `Cli/OperationGateway`. The console's dialog is in `wwwroot/app.js` and its endpoint in `Web/WebConsoleHost`.
 - The tests:
   - `Retention.Tests/SnapshotDeletionPlanTests`
@@ -25,6 +25,7 @@
   - `Application.Tests/DestinationSyncStoreTests` and `Repository.Tests/CatalogueReachTests`
   - `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/AuthenticationGateTests`, `Hosts.Tests/ClientModeTests` and `Cli.Tests/CommandTests`
   - `Web.Tests/SnapshotDeletionCeremonyTests` and `Web.DomTests/SnapshotDeletionDomTests`
+  - Amendment 1: `Hosts.Tests/RetentionForgetsWhatItSweepsTests` and `Retention.Tests/SweepFailureTests`
 
 ---
 
@@ -159,6 +160,25 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 - **A credential that predates the reclaim key's public half is refused**, rather than given a request no scheduled pass could verify. Re-provisioning gives it one.
 - **A retention-expired snapshot keeps its catalogue row**, as it did before. Only a requested snapshot is forgotten when it goes.
 
+  > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)).** No longer so. A snapshot a retention pass deletes is forgotten as a requested one is; one tombstoned and still in its grace keeps its row until a pass deletes it.
+
+## Amendment 1 (2026-12) — a snapshot retention deletes is forgotten too
+
+**Context.** "What this does not do" kept a retention-expired snapshot's catalogue row, as it had been kept before this record. The row outlived the snapshot. After two passes over three backups of one day, `list_snapshots` named all four snapshots the set had taken, the two the archive no longer held among them, with no destinations, because no record carries their sequence any more. A restore of one was accepted and ran. It found none of the records only that snapshot had needed, quarantined what it could not write, and filed a receipt for a restore that could never have worked. The catalogue is a cache of the store, and the reason a person's deletion is forgotten holds for an expiry alike.
+
+**Decision.** A retention pass forgets from the set's catalogue every snapshot its sweep deleted, whether a person asked for it or its policy expired it. What it forgets is what the store confirmed deleted, the sweep's own count, so a snapshot whose delete did not happen keeps its row and stays listed, as FR-GC-006 requires of a snapshot still there. A snapshot tombstoned and still in its grace is still there: it stays listed, and restores, until a pass deletes it. The forgetting is the one a request's has always been: the snapshot's row and its structure, and every folder no remaining snapshot reaches, in one transaction.
+
+**Consequences.**
+
+- The listing names only the snapshots the archive holds, and a restore of one that went is refused as not found before it makes its output directory.
+- A destination proven through a backup retention deleted meets the case [ADR-0199 Amendment 5](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-5-2026-11--the-blobs-a-backup-was-proven-through-outlive-its-deletion) built for a person's deletion. The catalogue no longer holds that backup, and the names kept when its proof ended spare the blobs it was proven through. [Amendment 12](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-12-2026-11--a-rebuilt-catalogue-re-asks-nothing-proven-there-already) of that record already subtracts the kept names whatever the catalogue lists, so the proof is unchanged; that record's words that retention keeps the row are noted where they stand.
+- A destination's status names a proven backup retention deleted by the identity its record key carries, undated, as it names one a person deleted.
+
+**What it does not do.**
+
+- **A pass cut between its sweep and the forgetting leaves the row**, as a request's would be left. No later pass deletes that snapshot again, so nothing forgets it; the row goes when the catalogue is rebuilt.
+- **It forgets nothing at a destination.** A local path, an object store and a peer keep no catalogue of the set's; the rows are the staging archive's, read by the service that lists and restores from it.
+
 ## Alternatives considered
 
 **A separate signed request object, apart from the tombstone.** Rejected by the owner. It would be a second durable record of one decision, and every reader of tombstones would still need to know to look for it.
@@ -178,3 +198,4 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 | Date | Status | Note |
 |------|--------|------|
 | 2026-10 | Accepted | Built in one slice, tests first: the reason and its vectors, the survey's mark and the planner's override, the gate's hold and the ledger's `converged_sequence`, the converge of every copy, the command with its two passes and its audit record, contract 1.51, the CLI verb and the console's dialog. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused as not found; a snapshot whose delete did not happen, or still in its grace, keeps its row. `Agent/ServiceCommandHandler`; `Hosts.Tests/RetentionForgetsWhatItSweepsTests`; `Retention.Tests/SweepFailureTests` |

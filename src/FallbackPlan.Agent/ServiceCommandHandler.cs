@@ -463,12 +463,12 @@ public sealed partial class ServiceCommandHandler(
 
             lines.AddRange(report.Lines.Select(line => $"{set.Name}: {line}"));
 
-            // A person's deletion this pass finished is one nothing should
-            // list any more (FR-GC-013). An expiry's snapshot keeps its row,
-            // as it always has.
+            // A snapshot this pass deleted, a person's request or an
+            // expiry, is one nothing should list, offer to restore, or trace
+            // damage to (FR-GC-006, FR-GC-013). One whose delete did not
+            // happen is still there, and keeps its row.
             catalogue.ForgetSnapshots(
                 [.. (report.Swept?.DeletedSnapshots ?? [])
-                    .Where(fact => fact.DeletionRequest is not null)
                     .Select(fact => Convert.FromHexString(fact.SnapshotId))]);
 
             if (ungranted.Contains(set.Id))
@@ -3746,8 +3746,8 @@ public sealed partial class ServiceCommandHandler(
     /// and none is being proven.
     /// </summary>
     /// <remarks>
-    /// A backup the catalogue no longer holds, a person having deleted it, is
-    /// named by the identity its record key carries, undated. A counted proof
+    /// A backup the catalogue no longer holds, a person or retention having
+    /// deleted it, is named by the identity its record key carries, undated. A counted proof
     /// under way says at least how many more passes it needs at
     /// <paramref name="share"/> (contract 1.95, ADR-0199 Amendment 14).
     /// </remarks>
