@@ -155,15 +155,36 @@ public sealed class ObservedHeadTests : IDisposable
     }
 
     [TestMethod]
-    public async Task WitnessHead_ACheckpointWhosePrefixDoesNotRead_IsSkippedNotGuessed()
+    public async Task WitnessHead_ACheckpointBelowTheJournalHead_DoesNotLowerIt()
     {
         var replica = new LocalFileSystemObjectStore(Path.Combine(_root, "replica"));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        await PutAsync(replica, MetadataStoreKeys.Journal(Writer, 20));
+        await PutAsync(replica, NewCheckpointKey(), CheckpointBytes(Writer, 9));
+
+        Assert.AreEqual(20UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "a store that serves ranges")]
+    [DataRow(false, DisplayName = "a store that serves whole objects")]
+    public async Task WitnessHead_ACheckpointWhosePrefixDoesNotRead_IsSkippedNotGuessed(bool rangedReads)
+    {
+        // A store that serves no ranges, or one that clips a range at the
+        // object's end, hands back fewer bytes than the prefix; the length
+        // read is what refuses them.
+        IObjectStore local = new LocalFileSystemObjectStore(Path.Combine(_root, "replica"));
+        var replica = rangedReads ? local : new WithoutRangedReads(local);
         var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
         await PutAsync(replica, MetadataStoreKeys.Journal(Writer, 4));
         await PutAsync(replica, NewCheckpointKey(), [1, 2, 3]);
         var noMagic = CheckpointBytes(Writer, 50);
         noMagic[0] ^= 0xFF;
         await PutAsync(replica, NewCheckpointKey(), noMagic);
+
+        // Cut inside the counter: the magic and the writer read, the number does not.
+        var cut = CheckpointBytes(Writer, 0x0102030405060708)[..(StandaloneRecordFraming.PrefixLength - 2)];
+        await PutAsync(replica, NewCheckpointKey(), cut);
 
         Assert.AreEqual(4UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
     }
@@ -180,6 +201,31 @@ public sealed class ObservedHeadTests : IDisposable
         Assert.AreEqual(9UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
         Assert.AreEqual(1, replica.Reads);
         Assert.AreEqual(StandaloneRecordFraming.PrefixLength, replica.BytesRead);
+    }
+
+    /// <summary>A store whose capabilities say it serves no ranges, so it is read from each object's start.</summary>
+    private sealed class WithoutRangedReads(IObjectStore inner) : IObjectStore
+    {
+        public StoreCapabilities Capabilities => inner.Capabilities with { RangedReads = false };
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            range is null
+                ? inner.OpenReadAsync(key, null, cancellationToken)
+                : throw new InvalidOperationException("a range was asked of a store that serves none");
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key, Func<CancellationToken, ValueTask<Stream>> openContent, PutConditions conditions,
+            CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken) =>
+            inner.ListAsync(prefix, options, cancellationToken);
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
     }
 
     private static ObjectKey NewCheckpointKey() => MetadataStoreKeys.IndexCheckpoint(1, CheckpointId.NewRandom());

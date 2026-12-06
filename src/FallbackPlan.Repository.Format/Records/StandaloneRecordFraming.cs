@@ -110,6 +110,34 @@ public static class StandaloneRecordFraming
     }
 
     /// <summary>
+    /// Reads the writer and the counter from a standalone record's cleartext
+    /// prefix alone, without the record behind it.
+    /// </summary>
+    /// <remarks>
+    /// Nothing here is authenticated: the counter is bound into the record's
+    /// key, so only opening the record attests it. A caller may take it only
+    /// where a wrong one could raise a writer's next number and nothing more,
+    /// as a journal key's sequence is taken.
+    /// </remarks>
+    /// <param name="prefix">At least the first <see cref="PrefixLength"/> bytes of the object.</param>
+    /// <param name="writerId">The writer the prefix names.</param>
+    /// <param name="counter">The counter the prefix names.</param>
+    /// <returns>False when the bytes are too few or do not begin with the magic.</returns>
+    public static bool TryReadWriterAndCounter(ReadOnlySpan<byte> prefix, out WriterId writerId, out ulong counter)
+    {
+        if (prefix.Length < PrefixLength || !prefix[..8].SequenceEqual(Magic))
+        {
+            writerId = default;
+            counter = 0;
+            return false;
+        }
+
+        writerId = WriterId.FromBytes(prefix.Slice(48, 16));
+        counter = BinaryPrimitives.ReadUInt64BigEndian(prefix[64..]);
+        return true;
+    }
+
+    /// <summary>
     /// Parses a standalone record, validating every cleartext field and
     /// bound before any allocation: the magic (an object without it is not a
     /// standalone record — the caller says so rather than reporting a parse

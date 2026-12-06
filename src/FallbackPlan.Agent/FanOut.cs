@@ -1375,17 +1375,18 @@ public static class FanOut
         // sequence file, this ledger and a direct-ship set's metadata
         // store back together, so nothing local can notice — but the
         // destination still holds what was published, and its journal
-        // keys carry this writer's sequence in the clear. The allocator
-        // is the detector: numbers are handed out before anything is
-        // written, so a destination attesting a number the writer has
-        // not yet allocated is a rollback of the allocation state and
-        // nothing else. Per writer, so a second device writing the same
-        // repository never reads as this one's rollback. Asked before
-        // the gate below, which reads a ledger that rolled back too.
+        // keys carry this writer's sequence in the clear, as does the
+        // prefix of a checkpoint the archive lacks (ADR-0008 Amendment 5).
+        // The allocator is the detector: numbers are handed out before
+        // anything is written, so a destination attesting a number the
+        // writer has not yet allocated is a rollback of the allocation
+        // state and nothing else. Per writer, so a second device writing
+        // the same repository never reads as this one's rollback. Asked
+        // before the gate below, which reads a ledger that rolled back too.
         var rolledBack = false;
         if (!replicaRootMissing)
         {
-            var attested = await ObservedHead.JournalHeadAsync(replica, runtime.Writer, cancellationToken)
+            var attested = await ObservedHead.WitnessHeadAsync(replica, archive.Store, runtime.Writer, cancellationToken)
                 .ConfigureAwait(false);
             var ahead = archive.Sequence.AdoptObservedHead(attested) as SequenceAdoption.Adopted;
             rolledBack = ahead is not null;

@@ -1,6 +1,6 @@
 # ADR-0008 — Index generations, deltas, and checkpoints
 
-**Status:** Accepted (amended 2026-08 after [pressure test](../review/2026-08-fix-pressure-test.md); amended 2026-10 and 2026-11) · Partly built — see [implementation status](../implementation-status.md#0008-0017--the-deltas-are-built-format-5-checkpoints-them-and-two-writers-are-ranked-by-id)
+**Status:** Accepted (amended 2026-08 after [pressure test](../review/2026-08-fix-pressure-test.md); amended 2026-10, 2026-11 and 2026-12) · Partly built — see [implementation status](../implementation-status.md#0008-0017--the-deltas-are-built-format-5-checkpoints-them-and-two-writers-are-ranked-by-id)
 **Date:** 2026-08
 **Requirements:** FR-MAN-008, FR-MAN-013, NFR-SEC-005, NFR-PERF-005
 **Review finding:** [C6](../review/2026-08-architecture-review.md#c6--checkpoint-compaction-requires-a-complete-listing-the-design-forbids-relying-on)
@@ -500,6 +500,12 @@ after its delta and before its checkpoint, holds no checkpoint. A
 destination's journal keys say nothing that image does not, so nothing brings
 the checkpoint back before the next run reissues its number.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks)).**
+> Done for a local path and an object store. A fan-out pass reads the
+> cleartext prefix of each checkpoint the destination holds and the archive
+> lacks, and counts the number this writer's drew. A peer still witnesses
+> journal keys alone.
+
 **Built:** `Repository.Index/IndexLoader`, `Repository.Index/ObservedHead`:
 
 - `InterruptionTests/SequenceRollbackTests`: a checkpoint that drew a
@@ -507,10 +513,61 @@ the checkpoint back before the next run reissues its number.
 - `Hosts.Tests/ObservedHeadAdoptionTests`: a set whose sequence file is lost
   after a backup that checkpointed adopts past the checkpoint's number.
 
+## Amendment 5 (2026-12) — a destination counts the checkpoints the archive lacks
+
+**Requirements:** NFR-SEC-005, FR-DEST-018
+
+Amendment 4 left one window open. A run's checkpoint draws its number after
+the run's delta. A state directory imaged between the two holds the delta,
+no checkpoint, and a sequence file whose next number is the checkpoint's. A
+fan-out pass asked the destination for its journal keys alone
+([ADR-0062](0062-the-destination-is-the-rollback-witness.md) §1), and those
+stop below the checkpoint's number. A test that models the image found the
+sequence still at 12, the checkpoint's own number, after the pass that
+should have noticed.
+
+- **A destination's checkpoints are counted where the archive lacks them.**
+  The pass lists the checkpoints at the destination and in the archive. A
+  checkpoint's key names no writer, so for each one the archive lacks it
+  reads the checkpoint's 72-byte cleartext prefix, which names the writer
+  and the number it drew. This writer's numbers count toward the head the
+  destination attests, beside its journal keys.
+- **The ordinary pass reads nothing more.** Nothing deletes a checkpoint, so
+  an archive that is not behind holds every one its destination does, and
+  the question costs two listings. A checkpoint the archive lacks costs one
+  ranged read of its prefix on each pass until the archive holds it.
+- **The prefix is taken as a journal key is.** Neither is authenticated. A
+  wrong one can only raise the writer's next number, which leaves numbers
+  unused and hands none out twice.
+- **The heal follows.** A destination that attests past the archive's
+  journal head is healed from (ADR-0062 §3). The checkpoint is copied back,
+  and the archive's next opening counts it, as Amendment 4 has it.
+
+**Not done.** A peer is asked from the inventory a push declares
+([ADR-0062 Amendment 1](0062-the-destination-is-the-rollback-witness.md#amendment-1--the-peer-is-a-witness-too-from-the-inventory-it-already-declares-2026-09)).
+The inventory names a checkpoint's key and not its prefix, so a peer still
+witnesses journal keys alone. A set whose only destination is a peer is
+still open to this window.
+
+**Built:** `Repository.Index/ObservedHead`,
+`Repository.Format/Records/StandaloneRecordFraming`, `Agent/FanOut`:
+
+- `Hosts.Tests/DirectoryRollbackTests`: a state directory imaged between a
+  run's delta and its checkpoint moves past the checkpoint at the
+  destination, raises the notice, and gets the checkpoint back.
+- `Repository.Tests/ObservedHeadTests`: a checkpoint the archive lacks counts
+  the number it drew; one the archive holds is not read; another writer's is
+  not this writer's; one whose prefix does not read is skipped, from a store
+  that serves ranges and from one that does not; one below the journal head
+  does not lower it; only its prefix is read.
+- `Repository.Tests/StandaloneRecordTests`: a prefix alone names its writer
+  and counter; one cut short or without its magic names nothing.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Partly built (amended) | [Amendment 5](#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks): a fan-out pass to a local path or an object store counts the number each of this writer's checkpoints drew where the destination holds the checkpoint and the archive does not, read from its cleartext prefix, so a state directory imaged between a run's delta and its checkpoint moves past it (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/DirectoryRollbackTests`, `Repository.Tests/ObservedHeadTests`). A peer witnesses journal keys alone |
 | 2026-11 | Partly built (amended) | [Amendment 4](#amendment-4-2026-11--the-witness-counts-the-number-a-checkpoint-drew): the rollback witness counts the number each checkpoint drew from its writer's sequence, so a writer whose sequence file is lost just after a backup that checkpointed adopts past it. `Repository.Index/IndexLoader` keeps each checkpoint's writer and number, and the head counts them (`InterruptionTests/SequenceRollbackTests`, `Hosts.Tests/ObservedHeadAdoptionTests`) |
 | 2026-10 | Partly built (amended) | Constraint 6 is met at a peer too, under a person's grant: the hub judges the peer's replica over retrieval and names what passes in the signed drop list ([ADR-0098 Amendment 1](0098-a-store-retires-what-its-own-checkpoints-carry.md#amendment-1-2026-10--a-peer-retires-under-a-persons-grant); `Hosts.Tests/PeerDeltaRetirementTests`) |
 | 2026-10 | Partly built (amended) | [Amendment 3](#amendment-3-2026-10--a-store-retires-what-its-own-checkpoints-carry): constraint 6 is met at staging, a metadata store, a local path and an object store, which each retire the deltas their own settled checkpoints carry; a reader lists deltas first and looks again for one gone ([ADR-0098](0098-a-store-retires-what-its-own-checkpoints-carry.md); `Repository.Index/DeltaRetirer`, `Repository.Index/IndexLoader`, `Agent/BackupRunner`, `Agent/FanOut`). A peer keeps every delta |
