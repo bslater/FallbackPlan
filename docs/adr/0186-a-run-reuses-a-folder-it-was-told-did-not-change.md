@@ -80,6 +80,8 @@ The count a run takes before capture, for progress, walks the same folders. It c
 - **Tell a run what changed.** No change source exists yet, so every production run is told nothing and walks every folder. The Windows change journal is the next record, with a full walk on a per-set schedule, daily by default, and after any break in the journal.
 
   > **2026-11: done on Windows ([ADR-0187](0187-a-volumes-change-journal-names-the-folders-that-changed.md), [ADR-0188](0188-the-service-tells-a-backup-what-changed-since-the-sets-last.md)).** The volume's change journal names what changed, and the service tells each backup what it names since the set's last, walking in full at least once a day and on any doubt.
+
+  > **2026-11: done on Linux and macOS too ([ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md), [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md)).** Each platform's own source is asked as the journal is.
 - **Say in the snapshot whether it was walked in full.** The change source owns its schedule, so it keeps when it last walked in full.
 - **Reuse a folder whose tree was written as a chain.** Such a folder, and every folder above it, is walked.
 
@@ -129,3 +131,4 @@ Four mutants were killed:
 |------|--------|------|
 | 2026-11 | Accepted | Built in one slice, tests first: the engine half of architecture 06 §4. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-folder-written-as-a-chain-is-reused): a folder written as a chain is reused, its continuations recorded again with the run. `Repository/FolderReuse`, `Repository/SnapshotPublication`; `Repository.Tests/FolderReuseTests` |
+| 2026-12 | Amended | Records only: the gap for telling a run what changed says it was closed on Linux and macOS too, by [ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md) and [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md). |
