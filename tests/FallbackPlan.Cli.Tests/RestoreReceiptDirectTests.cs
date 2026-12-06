@@ -143,7 +143,7 @@ public sealed class RestoreReceiptDirectTests : IDisposable
         var planned = long.Parse(
             Regex.Match(plan.Output, @", (\d+) byte\(s\) read").Groups[1].Value,
             CultureInfo.InvariantCulture);
-        var said = Regex.Match(run.Output, @"^read: (\d+) byte\(s\)$", RegexOptions.Multiline);
+        var said = Regex.Match(run.Output, @"^read: (\d+) byte\(s\)\s*$", RegexOptions.Multiline);
         Assert.IsTrue(said.Success, run.Output);
         var read = long.Parse(said.Groups[1].Value, CultureInfo.InvariantCulture);
         Assert.IsLessThan(planned / 100, Math.Abs(read - planned), $"the run read {read} byte(s), its plan said {planned}");
