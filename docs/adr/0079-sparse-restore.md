@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-ARCH-013, FR-RST-002, FR-RST-005
+**Requirements:** FR-ARCH-013, FR-RST-002, FR-RST-005; FR-ARCH-013 (amended by [Amendment 1](#amendment-1-2026-12--a-sparse-files-holes-are-captured-on-windows): on Windows the scanner finds a sparse file's holes as the ranges NTFS has not allocated, so a file captured there restores sparse too)
 **Related:** [Q22](../open-questions.md#q22--sparse-restore-materialises-zeroes) (closed by this record), [specification 09 §4](../../specifications/repository-format/09-segmentation.md#4-sparse-extents) (which already said holes restore as holes), [specification 06 §4.2](../../specifications/repository-format/06-manifests.md#42-the-whole-file-hash) (the hash covers the zeroes), [ADR-0026](0026-phase-1-capture-shapes.md) (capture records the extents), [architecture 08 §3](../architecture/08-restore-and-recovery.md#3-restore-verification), [restore review RR-7](../review/2026-08-restore-pipeline-review.md#rr-7--the-restore-materialises-sparse-holes-as-written-zeroes)
 
 **Built:**
@@ -10,10 +10,12 @@
 - The engine's spool and its emission: `Repository/RestoreEngine`. The service's restore reaches it through `Restore/RestoreExecutor`, and the CLI's restore verb through `Cli/CliApplication`.
 - The recovery tool: `Recovery/RecoverySession`.
 - Capture of a file that is one hole: `Repository/SnapshotPublication`.
+- Since Amendment 1, the holes of a file captured on Windows: `Filesystem.Local/SparseProbe`.
 - The tests:
   - `Repository.Tests/SparseRestoreTests`
   - `Domain.Tests/SparseFileTests`
   - the allocation oracle both use, `TestSupport/AllocatedSize`, which writes a file back before it measures
+  - Amendment 1: `Filesystem.Tests/ScannedSparseFileTests` and `Repository.Tests/LocalTreeBackupTests`, on every platform
 
 ---
 
@@ -77,12 +79,32 @@ Capture recorded a file's sparse extents only when the file also had data. A fil
 ## What this does not do
 
 - **It does not capture holes on Windows.** The scanner still reads an NTFS sparse file densely (`Filesystem.Local/SparseProbe`), so a file captured there restores dense. Its zero runs are stored, deduplicated, as zero segments. Only a manifest that records extents restores sparse.
+
+  > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--a-sparse-files-holes-are-captured-on-windows)).** No longer so. On Windows the scanner asks NTFS which ranges a file has allocated, and the gaps are its holes.
 - **It does not make holes out of zero data.** A run of zeroes captured as data is restored as data.
 - **It does not keep a hole APFS will not.** APFS fills a hole shorter than 16 MiB with zeroes when it writes the file back, however the file was written. The restore leaves that choice to the filesystem. `Domain.Tests/SparseFileTests` pins the 16 MiB on macOS, so this record goes stale loudly if APFS changes.
 - **It does not report a target that cannot hold holes.** Specification 09 §4 makes zeroes the expected materialisation there. The file is correct and fully allocated, and nothing is lost.
 - **It does not move the engine's spool.** The spool still lives in the system temporary directory unless a caller names another. A dense file larger than that directory's free space still fails to restore. That matters most where the temporary directory is RAM-backed, and it is recorded as a finding (restore review RR-7) rather than changed here.
 
   > **2026-10 ([ADR-0083](0083-a-restore-says-whether-it-fits-and-what-it-will-not-write-back.md)).** The spool still lives there, but a restore now measures the room its largest file needs there before it starts, and refuses rather than failing at that file. Moving the spool is still not done.
+
+## Amendment 1 (2026-12) — a sparse file's holes are captured on Windows
+
+**Context.** "What this does not do" left capture on Windows reading a sparse file densely: `SparseProbe` returned no holes there. A disk image or a database file NTFS kept sparse was read whole, its zero runs stored as zero segments, and restored dense on every platform. The hole tests were POSIX-only for the same reason, and wrote their files with `File.Create`, which on NTFS allocates and zero-fills whatever a writer skips.
+
+**Decision.** On Windows the scanner asks NTFS for the file's allocated ranges (`FSCTL_QUERY_ALLOCATED_RANGES`) and records the gaps between them as holes, in order, with any range past the last allocated one up to the file's length. A file that is a hole from end to end is answered with no range and is one hole. Only a file marked sparse is asked, and only one that is no reparse point and whose content is on this device: a deduplicated file (its chunks in the volume's chunk store), one the overlay filter compresses (its data in another stream) and a cloud provider's placeholder are each sparse with their data kept elsewhere, and are captured as plain files (ADR-0183, ADR-0185), so what NTFS has not allocated in them is not zeroes. Read as holes, any of them would be captured as zeroes and restored so. An answer carries at most 64 ranges; a file with more is asked again from the end of the last, so finding its holes holds one answer at a time however many it has, as on POSIX (ADR-0201 Amendment 6). The query is made on a synchronous handle, as the mark a restore makes is (§2). A query that fails stops the holes there, and the rest of the file is read as data: what the probe does not call a hole is still captured correctly.
+
+**Consequences.**
+
+- A sparse file captured on Windows records its holes, and restores sparse wherever the target can hold them, as one captured on POSIX does.
+- NTFS allocates a sparse file in units of 16 clusters, 64 KiB at 4 KiB clusters, so a hole begins and ends on one. A range a writer skipped inside a unit it also wrote to is allocated, and is captured as data.
+- The hole tests run on every platform: each makes its file with `SparseFile.Create`, which marks it sparse first on Windows, as a restore does. `Filesystem.Tests/ScannedHolesTests` stays POSIX-only, because its byte every 64 KiB leaves NTFS no hole to keep.
+
+**What it does not do.**
+
+- **It does not measure what an entry keeps for each hole on Windows.** The memory test that does so on POSIX needs a file whose holes NTFS would allocate half a gibibyte for. The enumeration holds one answer of 64 ranges whatever the file, by construction.
+- **It does not make holes on a filesystem that keeps none.** On FAT or exFAT no file is marked sparse, so none is asked.
+- **It does not find the holes of a deduplicated, overlay-compressed or placeholder file.** Those are read whole, as before, and their zero runs stored as zero segments.
 
 ## Alternatives considered
 
@@ -98,3 +120,4 @@ Capture recorded a file's sparse extents only when the file also had data. A fil
 |------|--------|------|
 | 2026-10 | Accepted | Built in one slice with its tests, closing Q22 and RR-7 on option (a). |
 | 2026-10 | Accepted (noted) | [ADR-0083](0083-a-restore-says-whether-it-fits-and-what-it-will-not-write-back.md) measures the spool's room before a restore starts: a dense file larger than the temporary directory's free space is now refused up front, where it failed at that file. The spool itself has not moved. |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-sparse-files-holes-are-captured-on-windows): on Windows the scanner finds a sparse file's holes as the gaps between the ranges NTFS has allocated, asked 64 at a time and only of a sparse file that is no reparse point and whose content is on this device, so a file captured there restores sparse; the hole tests run on every platform. `Filesystem.Local/SparseProbe`; `Filesystem.Tests/ScannedSparseFileTests`; `Repository.Tests/LocalTreeBackupTests` |

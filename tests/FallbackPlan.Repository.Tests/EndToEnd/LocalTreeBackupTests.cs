@@ -88,8 +88,6 @@ public sealed class LocalTreeBackupTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Posix, "hole discovery here uses SEEK_HOLE; Windows capture reads holes as data")]
-    [PlatformTrait(TestPlatforms.Posix)]
     public async Task BackupAndRestore_ASparseFileOnDisk_RecordsTheHolesTheArchiveFound_AndRestoresItByteIdentically()
     {
         // Four stretches of data a page long, with a hole of most of two
@@ -101,7 +99,9 @@ public sealed class LocalTreeBackupTests : ArchiveTestHarness
         var random = new Random(11);
         Directory.CreateDirectory(_sourceRoot);
         var path = Path.Combine(_sourceRoot, "disk.img");
-        using (var file = File.Create(path))
+
+        // Marked sparse first, where NTFS would otherwise fill the gaps.
+        using (var file = SparseFile.Create(path, FileMode.CreateNew, holes: true))
         {
             for (var stretch = 0; stretch < 4; stretch++)
             {
