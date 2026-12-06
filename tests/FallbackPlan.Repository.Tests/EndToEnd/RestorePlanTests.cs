@@ -686,9 +686,13 @@ public sealed class RestorePlanTests : ArchiveTestHarness
             catalogue, snapshotId, string.Empty, PosixTarget() with { CaseSensitive = false, WindowsNamingRules = true }).Conflicts);
 
         // The platform the restore runs on states its limit where it is
-        // Linux, whose filesystems commonly hold 255 bytes in a name.
+        // Linux, whose filesystems commonly hold 255 bytes in a name, and
+        // macOS, whose volumes hold 255 UTF-16 units; Windows' rules judge
+        // its own (ADR-0170 Amendment 13).
         uint? stated = OperatingSystem.IsLinux() ? 255u : null;
         Assert.AreEqual(stated, RestoreTargetProfile.ForLocalPlatform().MaxNameBytes);
+        uint? statedUnits = OperatingSystem.IsMacOS() ? 255u : null;
+        Assert.AreEqual(statedUnits, RestoreTargetProfile.ForLocalPlatform().MaxNameUnits);
     }
 
     /// <summary>A case-sensitive target that keeps POSIX metadata and links, stated rather than taken from the running platform.</summary>
