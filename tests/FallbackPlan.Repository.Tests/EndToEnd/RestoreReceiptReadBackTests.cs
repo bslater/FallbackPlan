@@ -115,6 +115,42 @@ public sealed class RestoreReceiptReadBackTests : IDisposable
         Assert.IsFalse(RestoreReceipt.IsRunName("../config.json..."));
     }
 
+    [TestMethod]
+    public void AReceiptKeepsWhatItsRunRead_UnderItsWireNames_AndReadsItBack()
+    {
+        // ADR-0075 Amendment 6: what the run read, in all and from each other
+        // copy, kept with its receipt at schema 13.
+        var path = (ReceiptOf("read.txt", completedAt: 30) with
+        {
+            ReadBytes = 9_216,
+            CopiesRead = [new ReceiptCopyRead("vault", 3, 2_048)],
+        }).Keep(_receipts, "0123456789abcdef");
+
+        var json = File.ReadAllText(path);
+        Assert.Contains("\"read_bytes\": 9216", json, StringComparison.Ordinal);
+        Assert.Contains("\"copy\": \"vault\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"blobs\": 3", json, StringComparison.Ordinal);
+        Assert.Contains("\"read_bytes\": 2048", json, StringComparison.Ordinal);
+        var kept = Assert.ContainsSingle(RestoreReceipt.ReadKept(_receipts)).Receipt!;
+        Assert.AreEqual(9_216L, kept.ReadBytes);
+        Assert.AreEqual(new ReceiptCopyRead("vault", 3, 2_048), Assert.ContainsSingle(kept.CopiesRead ?? []));
+    }
+
+    [TestMethod]
+    public void AReceiptThatCountedNothing_WritesNeither_AndReadsBackSayingNothingOfIt()
+    {
+        // A run that counted nothing, direct mode's and one kept before
+        // schema 13, says nothing of what it read, which is not nothing read.
+        var json = File.ReadAllText(ReceiptOf("older.txt", completedAt: 10).Keep(_receipts, "0123456789abcdef"));
+
+        Assert.DoesNotContain("read_bytes", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("copies_read", json, StringComparison.Ordinal);
+        var kept = Assert.ContainsSingle(RestoreReceipt.ReadKept(_receipts)).Receipt!;
+        Assert.IsNull(kept.ReadBytes);
+        Assert.IsNull(kept.CopiesRead);
+        Assert.AreEqual(13, RestoreReceipt.CurrentSchemaVersion);
+    }
+
     private static RestoreReceipt ReceiptOf(string path, ulong completedAt) => new()
     {
         SchemaVersion = RestoreReceipt.CurrentSchemaVersion,

@@ -3,6 +3,7 @@ using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
+using FallbackPlan.Restore;
 using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Hosts.Tests;
@@ -23,7 +24,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// other copy its run reads from, with how many of the blobs it opens that
 /// copy serves (ADR-0075 Amendment 1); and the run says, once it ends, what
 /// it read from each (ADR-0075 Amendment 4) and every byte it read in all
-/// (Amendment 5).
+/// (Amendment 5), and keeps both with its receipt (Amendment 6).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -496,6 +497,45 @@ public sealed class RestoreReadAroundTests : IDisposable
             $"staging gave the run {restored.ReadBytes} byte(s) where its plan said {plan.ReadBytes}");
     }
 
+    [TestMethod]
+    public async Task Restore_AStagingSetWhoseStagingNoLongerHoldsTheContent_KeepsWhatItReadInItsReceipt_AsItsResultSaysIt()
+    {
+        // ADR-0075 Amendment 6: the figures a run gives once are kept with its
+        // receipt, so a restore read back long after still says what it took.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        foreach (var blob in Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        var restored = await RestoreAsync(runtime);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        var kept = KeptReceipt(restored);
+        Assert.IsNotNull(kept.ReadBytes, "the receipt keeps the run's read");
+        Assert.AreEqual(restored.ReadBytes, kept.ReadBytes);
+        var read = Assert.ContainsSingle(restored.ReadFrom ?? []);
+        Assert.AreEqual(new ReceiptCopyRead(read.Name, read.Blobs, read.ReadBytes!.Value), Assert.ContainsSingle(kept.CopiesRead ?? []));
+    }
+
+    [TestMethod]
+    public async Task Restore_AStagingSetWhoseStagingHoldsEverything_KeepsItsReadAndNamesNoOtherCopyInItsReceipt()
+    {
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+
+        var restored = await RestoreAsync(runtime);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        var kept = KeptReceipt(restored);
+        Assert.IsNotNull(kept.ReadBytes, "the receipt keeps the run's read");
+        Assert.AreEqual(restored.ReadBytes, kept.ReadBytes);
+        Assert.IsNull(kept.CopiesRead, "staging served every blob the run opened");
+    }
+
     public void Dispose()
     {
         _listener?.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -515,6 +555,11 @@ public sealed class RestoreReadAroundTests : IDisposable
             // Best effort: a test directory that will not delete is not a test failure.
         }
     }
+
+    /// <summary>The receipt a run kept, read back as a state directory keeps it.</summary>
+    private static RestoreReceipt KeptReceipt(RestoreResult restored) =>
+        System.Text.Json.JsonSerializer.Deserialize<RestoreReceipt>(File.ReadAllText(restored.ReceiptPath ?? throw new AssertFailedException("the run kept no receipt")))
+        ?? throw new AssertFailedException("the kept receipt does not read");
 
     private static DestinationSyncRecord Row(ServiceRuntime runtime, string destination) =>
         runtime.DestinationSync.Find(runtime.Configuration.BackupSets.Single().Id, destination)

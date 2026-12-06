@@ -27,6 +27,8 @@
   `Repository/ReadMeteredStore`.
 - Amendment 5, every byte a run read: contract 1.105, and
   `Repository/ReadMeter`.
+- Amendment 6, a kept receipt says what its run read: receipt schema 13, in
+  `Restore/RestoreExecutor`.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
@@ -535,6 +537,8 @@ plan did not name, so the two can differ.
 - **Record it in the receipt.** The receipt already names the copy each file
   came from. The per-copy figures are in the result alone.
 
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--a-kept-receipt-says-what-its-run-read)).** The service's receipt keeps them, at schema 13.
+
 **Built:** `Repository/ReadMeteredStore` (the meter), `Repository/RepositoryReader`
 (`CopiesRead`), `Agent/ServiceCommandHandler` (the result, by destination
 name), contract 1.104 (`Api/Results.cs`, `Api/ContractVersion.cs`),
@@ -623,6 +627,8 @@ and the run said only what came from the other copies.
   restored from, so its share is found by subtracting.
 - **Record it in the receipt.** As under Amendment 4, the figure is in the
   result alone.
+
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--a-kept-receipt-says-what-its-run-read)).** The service's receipt keeps it beside the copies' figures.
 - **Meter the plan.** The plan's read is worked out from the catalogue, and
   what the plan's own probe reads is counted nowhere.
 
@@ -664,6 +670,73 @@ run to at least its plan's read, and killed it, but only because the probe's
 now holds the run within a hundredth of its plan, which the probe's share does
 not reach.
 
+## Amendment 6 (2026-12) — a kept receipt says what its run read
+
+**Context.** Amendments 4 and 5 have a run's result say what it read, from each
+of the set's other copies and in all. Both record as not done that the receipt
+keeps it. A result is said once, to whoever asked. A receipt is kept under the
+run's name and read back long after: by `restore-receipts`, by the console's
+Maintenance view, or by a person checking a bill against the restores that ran
+that month. Without the figures it named the copy each file came from and
+nothing of what the run took.
+
+**Decision.**
+
+- **The receipt keeps both figures, at schema 13.** `read_bytes` is every byte
+  the run's stores gave it. `copies_read` is each other copy the run read
+  from, as `copy`, `blobs` and `read_bytes`, the copy named as the set declares
+  its destination. Both are optional.
+- **The service stamps them where it stamps the set.** The figures are counted
+  once, after the run's last read and before its receipt is kept, so the
+  receipt and the result say the same.
+- **A run that counted nothing writes neither.** Direct mode's run does not
+  meter its store, and a receipt kept before schema 13 has neither field.
+  Neither says nothing was read. `copies_read` is absent, not empty, where the
+  run read from no other copy.
+
+**Consequences.**
+
+- A receipt read back says what its run took from each store, as its result
+  did. In the service's tests the kept figures equal the result's, after a
+  staging trim and with staging whole.
+- An older build reads a schema-13 receipt as it read schema 12, since both
+  fields are optional and unknown ones are passed over.
+
+**What this does not do.**
+
+- **List it.** The kept-receipts listing, through the service and the console,
+  counts what each run did with its files and says nothing yet of what it
+  read.
+- **Meter direct mode.** A restore the command line runs without a service
+  keeps a receipt with neither figure.
+
+**Built:** `Restore/RestoreExecutor` (`RestoreReceipt`'s two fields and
+`ReceiptCopyRead`, schema 13) and `Agent/ServiceCommandHandler` (the stamp).
+Four tests failed first, as compile errors against the fields that did not
+exist, with the receipt's schema pins moved to 13:
+
+- `Repository.Tests/RestoreReceiptReadBackTests`: the figures are kept under
+  their wire names and read back; a receipt that counted nothing writes
+  neither and reads back saying nothing of them; the schema is 13.
+- `Hosts.Tests/RestoreReadAroundTests`: after a staging trim the kept receipt's
+  read and its vault entry equal the result's; with staging whole it keeps the
+  read and names no other copy.
+- `Repository.Tests/RestoreBreadthTests`, `Repository.Tests/OnlineOnlyCaptureTests`,
+  `Repository.Tests/RestoreResumeTests`, `Repository.Tests/RestoreMetadataHonestyTests`
+  and `Repository.Tests/RestoreWithinAFileTests`: the schema pins. The last three
+  were missed at first and failed in CI at 12, which is what a pin is for.
+
+Eight mutants were run against the code as it stands, and all were killed:
+
+1. The receipt kept without the run's read.
+2. The receipt kept without the copies.
+3. A copy kept without its bytes.
+4. A copy kept without its blobs.
+5. An empty list kept for no copy.
+6. The schema left at 12.
+7. A run that counted nothing writing null.
+8. A copy kept under another wire name.
+
 ## Status history
 
 | Date | Status | Note |
@@ -679,3 +752,4 @@ not reach.
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-plan-says-how-much-of-its-read-each-copy-serves): each copy a plan reads from is given with how many of the plan's read bytes it serves, at contract 1.103, on the command line and in the console. `Restore/RestoreBlobSet`, `Restore/FirstHolderStore`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-run-says-what-it-read-from-each-copy): a restore's run says what it read from each of the set's other copies, the blobs it served and every byte its store gave the run, at contract 1.104, on the command line and in the console. `Repository/ReadMeteredStore`, `Repository/RepositoryReader`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |
 | 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--a-run-says-how-many-bytes-it-read-in-all): a restore's run says every byte its stores gave it, the store it restores from and each other copy alike (contract 1.105). |
+| 2026-12 | Amended | [Amendment 6](#amendment-6-2026-12--a-kept-receipt-says-what-its-run-read): the service's receipt keeps what its run read, in all and from each other copy (receipt schema 13). |

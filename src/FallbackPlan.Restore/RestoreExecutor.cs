@@ -243,8 +243,12 @@ public sealed record RestoreReceipt
     /// version is one backed up before, standing in for one its backup could
     /// not fetch, was restored as that version, which its plan said and its
     /// receipt, read back long after, did not.
+    /// Version 13 added the optional <c>read_bytes</c> and <c>copies_read</c>
+    /// (ADR-0075 Amendment 6): what the run read, in all and from each of the
+    /// set's other copies, which its result said once and a receipt read back
+    /// long after did not.
     /// </remarks>
-    public const int CurrentSchemaVersion = 12;
+    public const int CurrentSchemaVersion = 13;
 
     private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
 
@@ -312,6 +316,26 @@ public sealed record RestoreReceipt
     [JsonPropertyName("earlier_versions_unread")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool EarlierVersionsUnread { get; init; }
+
+    /// <summary>
+    /// Every byte the run's stores gave it, the store it restored from and
+    /// each other copy alike (ADR-0075 Amendment 6). Null where the run did
+    /// not count it, as a direct-mode run does not, and in a receipt kept
+    /// before schema 13.
+    /// </summary>
+    [JsonPropertyName("read_bytes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? ReadBytes { get; init; }
+
+    /// <summary>
+    /// Each of the set's other copies the run read from, with the blobs it
+    /// served a record from and every byte its store gave the run (ADR-0075
+    /// Amendment 6). Null where it read from no other copy, where the run did
+    /// not count, and in a receipt kept before schema 13.
+    /// </summary>
+    [JsonPropertyName("copies_read")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ReceiptCopyRead>? CopiesRead { get; init; }
 
     /// <summary>The receipt as indented JSON.</summary>
     public string ToJson() => JsonSerializer.Serialize(this, SerializerOptions);
@@ -504,6 +528,15 @@ public sealed record RestoreReceipt
         return new KeptRestoreReceipt(run, path, receipt, problem);
     }
 }
+
+/// <summary>What a run read from one of the set's other copies, as its receipt keeps it (ADR-0075 Amendment 6).</summary>
+/// <param name="Copy">The copy, named as the set declares its destination.</param>
+/// <param name="Blobs">How many blobs it served a record from.</param>
+/// <param name="ReadBytes">Every byte its store gave the run.</param>
+public sealed record ReceiptCopyRead(
+    [property: JsonPropertyName("copy")] string Copy,
+    [property: JsonPropertyName("blobs")] long Blobs,
+    [property: JsonPropertyName("read_bytes")] long ReadBytes);
 
 /// <summary>A run's receipt as every one was let go (ADR-0161).</summary>
 /// <param name="Run">The run.</param>

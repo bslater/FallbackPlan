@@ -1491,7 +1491,7 @@ public sealed class OnlineOnlyCaptureTests : ArchiveTestHarness
         Assert.IsFalse(stamped.EarlierVersionsUnread);
         using (var kept = JsonDocument.Parse(stamped.ToJson()))
         {
-            Assert.AreEqual(12, kept.RootElement.GetProperty("schema_version").GetInt32());
+            Assert.AreEqual(13, kept.RootElement.GetProperty("schema_version").GetInt32());
             Assert.IsFalse(kept.RootElement.TryGetProperty("earlier_versions_unread", out _), "written only where they would not read");
             var items = kept.RootElement.GetProperty("items");
             Assert.AreEqual(stamped.Items[0].EarlierVersion, items[0].GetProperty("earlier_version").GetString());

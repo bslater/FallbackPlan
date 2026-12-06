@@ -1415,10 +1415,16 @@ public sealed partial class ServiceCommandHandler(
                         slice.LabelPrefix));
                 }
 
+                // What the run read, said once in its result and kept with its
+                // receipt (ADR-0075 Amendment 6), counted once so the two agree.
+                var readBytes = (long)meter.BytesRead;
+                var readFrom = CopiesReadFrom(reader, copies);
                 var receipt = earlier.Stamp(RestoreOriginalLocation.Merge(receipts) with
                 {
                     Set = record.SetName,
                     SetId = context.Source?.SetId ?? context.Set?.Id,
+                    ReadBytes = readBytes,
+                    CopiesRead = readFrom?.Select(copy => new ReceiptCopyRead(copy.Name, copy.Blobs, copy.ReadBytes ?? 0)).ToList(),
                 });
                 var receiptPath = RestoresForADrill ? null : PersistReceipt(receipt, options.RunId);
                 if (copies is not null)
@@ -1483,8 +1489,8 @@ public sealed partial class ServiceCommandHandler(
                     EarlierVersionsSample: earlierVersions.Count == 0
                         ? null
                         : [.. earlierVersions.Take(20).Select(item => $"{item.Path} — {item.EarlierVersion}")],
-                    ReadFrom: CopiesReadFrom(reader, copies),
-                    ReadBytes: (long)meter.BytesRead);
+                    ReadFrom: readFrom,
+                    ReadBytes: readBytes);
                 return answered;
             }
             finally
