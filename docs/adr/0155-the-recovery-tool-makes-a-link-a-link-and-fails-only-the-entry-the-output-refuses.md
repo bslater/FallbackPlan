@@ -59,6 +59,8 @@ A store's fault is not contained. It is an I/O error too, but it says the archiv
 - **Restore a hard-link group as one file, or a special file.** These are still restored as separate files or skipped with a note.
 
   > **2026-10 ([ADR-0156](0156-the-recovery-tool-gives-a-hard-link-group-back-as-one-file-by-the-executors-rule.md)).** A hard-link group now comes back as one file, by the executor's rule.
+
+  > **2026-12 ([ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended).** A FIFO is now made again where the platform makes one, replacing a file or a link at its name as a link does here. A socket and a device are still skipped with a note.
 - **Make a link on Windows.** That needs a privilege the executor does not ask for either.
 
   > **2026-10: taken up by [ADR-0181 Amendment 1](0181-a-restore-on-windows-makes-a-symlink-where-the-account-may.md#amendment-1-2026-10--the-recovery-tool-makes-a-link-on-windows-too)** where the account holds that privilege, or the machine is in developer mode.
@@ -76,3 +78,4 @@ A store's fault is not contained. It is an I/O error too, but it says the archiv
 | 2026-10 | Accepted | Noted by [ADR-0156](0156-the-recovery-tool-gives-a-hard-link-group-back-as-one-file-by-the-executors-rule.md): the tool now gives a hard-link group back as one file. |
 | 2026-10 | Accepted (related) | [ADR-0181 Amendment 1](0181-a-restore-on-windows-makes-a-symlink-where-the-account-may.md#amendment-1-2026-10--the-recovery-tool-makes-a-link-on-windows-too): the tool makes a link on Windows where the account may, as the executor does, and skips it with its note where it may not. |
 | 2026-11 | Accepted | Noted by [ADR-0180 Amendment 7](0180-capture-names-the-file-flags-it-does-not-keep.md#amendment-7-2026-11--a-refusal-where-something-stands-fails-the-item-it-meets-not-the-run): a spool the output will not let go no longer ends the recovery; the file fails alone and its note names the spool. |
+| 2026-12 | Accepted (related) | [ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended: the tool makes a FIFO again, replacing a file or a link at its name as for a link, and a folder there fails that entry alone. |

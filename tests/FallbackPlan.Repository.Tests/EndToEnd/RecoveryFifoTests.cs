@@ -112,6 +112,25 @@ public sealed class RecoveryFifoTests : IDisposable
     }
 
     [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    [PlatformTrait(TestPlatforms.Posix)]
+    public async Task RecoveryRestore_AFifosOwner_WhomNoAccountHereNames_IsCountedAndNamedInWhatDidNotLand()
+    {
+        var source = Source(metadata: new EntryMetadata
+        {
+            ModifiedAt = CapturedModifiedAt, PosixMode = CapturedMode, OwnerName = "fallbackplan-no-such-user",
+        });
+        var output = Path.Combine(_root, "restored");
+
+        var report = await RestoreIntoAsync(source, output);
+
+        Assert.AreEqual((2, 0, 0), (report.Restored, report.Failed, report.Skipped));
+        Assert.AreEqual(1, report.NotApplied.Single(entry => entry.Attribute == "owner").Items);
+        Assert.AreEqual("data/pipe", Assert.ContainsSingle(report.NotAppliedTo["owner"]));
+        Assert.AreEqual(CapturedMode, (await ScanOneAsync(Path.Combine(output, "data"), "pipe")).Metadata.PosixMode!.Value & 0xFFF);
+    }
+
+    [TestMethod]
     [DataRow("special-kind: socket", DisplayName = "socket")]
     [DataRow("special-kind: chardev", DisplayName = "character device")]
     [DataRow("special-kind: blockdev", DisplayName = "block device")]
@@ -187,7 +206,7 @@ public sealed class RecoveryFifoTests : IDisposable
     }
 
     /// <summary>A FIFO, or the special file <paramref name="diagnostics"/> name, beside a plain file.</summary>
-    private static FakeFileSystemSource Source(IReadOnlyList<string>? diagnostics = null)
+    private static FakeFileSystemSource Source(IReadOnlyList<string>? diagnostics = null, EntryMetadata? metadata = null)
     {
         var source = new FakeFileSystemSource();
         source.AddNode(new FakeFileSystemSource.Node
@@ -195,7 +214,7 @@ public sealed class RecoveryFifoTests : IDisposable
             RelativePath = "data/pipe",
             Kind = ScanEntryKind.Special,
             Diagnostics = diagnostics ?? [SpecialFiles.FifoDiagnostic],
-            Metadata = new EntryMetadata { ModifiedAt = CapturedModifiedAt, PosixMode = CapturedMode },
+            Metadata = metadata ?? new EntryMetadata { ModifiedAt = CapturedModifiedAt, PosixMode = CapturedMode },
         });
         source.AddFile("data/plain.bin", [1, 2, 3, 4]);
         return source;

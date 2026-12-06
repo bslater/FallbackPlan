@@ -79,6 +79,8 @@ The exit code is unchanged. Metadata does not fail a recovery.
   > **2026-10 ([ADR-0155](0155-the-recovery-tool-makes-a-link-a-link-and-fails-only-the-entry-the-output-refuses.md)).** The tool now makes a symlink a link where links can be made without a privilege, and gives the link its own metadata onto the link. A special file and a hard-link group are as before.
 
   > **2026-10 ([ADR-0156](0156-the-recovery-tool-gives-a-hard-link-group-back-as-one-file-by-the-executors-rule.md)).** The tool now gives a hard-link group back as one file, by the executor's rule. A special file is as before.
+
+  > **2026-12 ([ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended).** The tool now makes a FIFO again where the platform makes one, and gives it its own metadata by path, never by opening it. A socket and a device are still skipped.
 - **Restore Windows attribute bits, security descriptors or alternate streams.** These are counted as not applied, as the executor lists them.
 
   > **2026-10 ([ADR-0174](0174-a-restore-writes-a-files-alternate-streams-back-where-the-target-keeps-them.md)).** The executor now writes a file's alternate streams back on Windows. The tool still writes none, and counts them as not applied.
@@ -143,3 +145,4 @@ Three mutants were killed: the names not kept, the terminal's lines not printed,
 | 2026-10 | Accepted | [ADR-0175](0175-a-restore-writes-back-the-windows-attribute-bits-it-may.md): the tool writes a file's and a folder's Windows attribute bits back through the shared writer. |
 | 2026-10 | Accepted | [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md): the tool writes a file's and a folder's security descriptor back through the shared writer. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-tool-names-the-entries-that-did-not-get-an-attribute-back): the report names, per attribute, each item that did not get it back, in the order the tool settled them and at most 10 000 of each; the terminal names the first twenty and how many more, and the bundle carries the names it kept, each rendered as it renders a path. `Recovery/RecoverySession`, `Recovery/RecoveryHost`, `Recovery/RecoveryBundle`; `Repository.Tests/RecoveryMetadataTests`, `Hosts.Tests/RecoveryHostTests`, `Hosts.Tests/RecoveryBundleTests` |
+| 2026-12 | Accepted (related) | [ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended: the tool makes a FIFO again where the platform makes one and gives it its metadata by path, by the shared writer. |
