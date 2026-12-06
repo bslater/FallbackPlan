@@ -68,6 +68,8 @@ Reading a journal takes a handle to the volume, which the system account and an 
 - **Read ReFS's journal,** whose records carry longer identities. A set there walks in full.
 - **Name changes on macOS or Linux.** The owner has asked for them once Windows works, each from its own platform's source.
 
+  > **2026-11: done ([ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md), [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md)).** Linux names them from the service's own watch of a set's folders, and macOS from the volume's event history. Each answers as this journal does, and walks in full where it cannot.
+
 ## Alternatives considered
 
 - **Watch for changes while the service runs.** A watcher misses everything while the service is not running, and overflows under load. The journal is the volume's own, and keeps what a watcher would miss.
@@ -123,3 +125,4 @@ Where a folder fails that way, the journal is read again from the same place. It
 | 2026-11 | Accepted | Built in one slice, tests first, with a CI step that gives the Windows runner's test volume a journal. |
 | 2026-11 | Accepted | [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened. |
 | 2026-11 | Accepted | [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted. |
+| 2026-12 | Accepted | Records only: the gap for macOS and Linux says it was closed in 2026-11, by [ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md) on Linux and [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md) on macOS. |

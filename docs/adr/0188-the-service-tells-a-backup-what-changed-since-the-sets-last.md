@@ -74,10 +74,14 @@ A backup that reused folders says so in its outcome: `… file(s), … unchanged
 - **Let a person set how often a set is walked in full.** The day is fixed. A setting for each set, in the console and on the command line, and the last full walk shown in status, are the next record.
 
   > **2026-11 ([ADR-0189](0189-a-sets-full-walk-is-a-setting-of-the-set.md)).** A set's full walk is a setting of the set, carried at contract 1.82, and the command line's status shows the last full walk. The console's editor and status are the next record.
+
+  > **2026-11 ([ADR-0189 Amendment 1](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last)).** The console sets the full walk and shows the last.
 - **Tell a backup in direct mode what changed.** The command line's backup walks in full.
 - **Name changes on macOS or Linux.** The owner has asked for them once Windows works.
 
   > **2026-11 ([ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md)).** Linux names them. macOS is next.
+
+  > **2026-11 ([ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md)).** macOS names them too, from the volume's event history.
 
   > **2026-11 ([ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md)).** macOS names them from the volume's event history.
 - **Let go of a deleted set's kept places.** The file stays until the set's id is used again, and it names a backup no set holds.
@@ -121,3 +125,4 @@ Before the change, all four failed.
 | 2026-11 | Accepted | Noted by [ADR-0195](0195-a-set-may-leave-its-online-only-files-to-their-cloud-provider.md): the places kept say whether the set's last snapshot may lack an online-only file it left, and a set that no longer leaves them walks in full. |
 | 2026-12 | Accepted | Amendment 1: a set deleted through the service lets go of the places its last backup kept, and at start the service lets go of places kept for a set the configuration no longer names; the set's folders are let go of in the journal where no other set names them, and an edited set's former folders too. `Agent/ChangeHints`, `Agent/ServiceCommandHandler`, `Agent/ServiceRuntime`; held by `Hosts.Tests/DeletedSetChangeTrackingTests`. |
 | 2026-12 | Accepted | Noted by [ADR-0190 Amendment 2](0190-on-linux-the-service-watches-a-sets-folders-itself.md#amendment-2-2026-12-a-set-removed-or-edited-in-the-file-by-hand-is-let-go-of-at-the-next-pass): a set removed from the configuration file by hand lets go of its kept places at the service's next pass, not only at its next start. |
+| 2026-12 | Accepted | Records only: the gaps say what closed them in 2026-11, [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md) for macOS's change source and [ADR-0189 Amendment 1](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last) for the console's full-walk setting. |

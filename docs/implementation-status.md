@@ -5924,7 +5924,8 @@ What remains is recorded rather than done:
 
 - no change source tells a run yet, so every production run walks in
   full; the Windows change journal and a per-set full walk, daily by
-  default, are next;
+  default, are next (done: ADR-0187 and ADR-0188 on Windows, ADR-0190 on
+  Linux, ADR-0191 on macOS);
 - a folder whose tree was written as a chain is always walked;
 - a snapshot does not say whether it was walked in full.
 
@@ -5984,7 +5985,7 @@ but a volume keeping no journal fails, naming the step and the error.
 What remains is recorded rather than done:
 
 - nothing asks the journal yet; the service's use of it, keeping a place
-  before each walk and walking in full daily, is next;
+  before each walk and walking in full daily, is next (done: ADR-0188);
 - ReFS's journal, whose records carry longer identities, is not read;
 - macOS and Linux have no change source yet (Linux has had one since ADR-0190, macOS since ADR-0191).
 
@@ -6015,7 +6016,8 @@ What remains is recorded rather than done:
 
 - the full walk's day is fixed; a setting per set, in the console and on
   the command line, and the last full walk in status, are next (the
-  setting, the contract and the command line's status are ADR-0189's);
+  setting, the contract and the command line's status are ADR-0189's,
+  and the console's editor and status its Amendment 1's);
 - direct mode's backup walks in full;
 - macOS and Linux have no change source yet (Linux has had one since ADR-0190, macOS since ADR-0191);
 - a deleted set's kept places stay until its id is used again. Since
