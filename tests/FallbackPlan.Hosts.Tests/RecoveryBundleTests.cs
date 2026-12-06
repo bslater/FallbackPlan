@@ -2,6 +2,7 @@ using System.Text.Json;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Recovery;
 using FallbackPlan.Repository.Format.Descriptor;
+using Microsoft.Extensions.Logging;
 using static FallbackPlan.Hosts.Tests.BundleInspection;
 
 namespace FallbackPlan.Hosts.Tests;
@@ -243,6 +244,31 @@ public sealed class RecoveryBundleTests : IDisposable
         Assert.IsNotNull(named);
         Assert.DoesNotContain(TellingFolder, named, StringComparison.Ordinal);
         Assert.AreEqual(0, modified.GetProperty("paths_left_out").GetInt32());
+    }
+
+    [TestMethod]
+    public void Restore_PastTheMostTheToolNames_TheBundleSaysHowManyNamesItLeftOut()
+    {
+        // A report as a restore past the bound leaves it: every item counted,
+        // the first the tool settled named (ADR-0150 Amendment 1).
+        const int Items = RecoveryRestoreReport.MostNamed + 5;
+        var run = new RecoveryRun(includePaths: false, LogLevel.Information)
+        {
+            Restore = new RecoveryRestoreReport(Items, 0, 0, [], [new RecoveryNotApplied("owner", Items)])
+            {
+                NotAppliedTo = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+                {
+                    ["owner"] = [.. Enumerable.Range(0, RecoveryRestoreReport.MostNamed).Select(item => $"{TellingFolder}/{item:D5}.bin")],
+                },
+            },
+        };
+
+        using var restore = JsonDocument.Parse(Open(RecoveryBundle.Build(run, DateTimeOffset.UtcNow))["restore.json"]);
+
+        var owner = Assert.ContainsSingle(restore.RootElement.GetProperty("not_applied").EnumerateArray().ToList());
+        Assert.AreEqual(Items, owner.GetProperty("items").GetInt32());
+        Assert.AreEqual(RecoveryRestoreReport.MostNamed, owner.GetProperty("paths").GetArrayLength());
+        Assert.AreEqual(5, owner.GetProperty("paths_left_out").GetInt32(), "the items counted past the names");
     }
 
     [TestMethod]

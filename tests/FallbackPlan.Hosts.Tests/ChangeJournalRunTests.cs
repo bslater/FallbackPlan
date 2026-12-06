@@ -1,6 +1,8 @@
+using System.CommandLine;
 using System.Globalization;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
+using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
 using FallbackPlan.Filesystem;
 
@@ -339,6 +341,37 @@ public sealed class ChangeJournalRunTests : IDisposable
     }
 
     [TestMethod]
+    public async Task TheCommandLinesStatus_PrintsWhenTheSetWasWalkedInFull_AndWhenItNextFallsDue_OnTheSetsLine()
+    {
+        WriteTree();
+        await using var runtime = await StartAsync();
+        await BackUpAsync(runtime, DateTimeOffset.Now);
+        var status = await StatusAsync(runtime);
+
+        var line = await SetLineAsync(runtime);
+
+        Assert.Contains($"  full-walk@{Minute(status.LastFullWalkAt!.Value)}Z", line, StringComparison.Ordinal);
+        Assert.Contains($"  next-full-walk@{Minute(status.NextFullWalkAt!.Value)}Z", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("full-walk-due", line, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task TheCommandLinesStatus_SaysOnTheSetsLineThatItsFullWalkIsDue()
+    {
+        // Walked in full two days ago, so the default day has come and gone.
+        WriteTree();
+        await using var runtime = await StartAsync();
+        var walked = DateTimeOffset.Now.AddDays(-2);
+        await BackUpAsync(runtime, walked);
+
+        var line = await SetLineAsync(runtime);
+
+        Assert.Contains($"  full-walk@{Minute((ulong)walked.ToUnixTimeMilliseconds())}Z", line, StringComparison.Ordinal);
+        Assert.Contains("  full-walk-due", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("next-full-walk@", line, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task TheStatus_OfASetWhoseBackupsAskNoJournal_SaysNothingOfAFullWalk()
     {
         // Every backup of such a set walks in full, and the set's last
@@ -436,6 +469,25 @@ public sealed class ChangeJournalRunTests : IDisposable
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         Assert.IsInstanceOfType<StatusResult>(await handler.ExecuteAsync(new GetStatusCommand(), Timeout), out var status);
         return status.Sets.Single();
+    }
+
+    private static string Minute(ulong at) =>
+        DateTimeOffset.FromUnixTimeMilliseconds((long)at).ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>The line <c>status</c> prints for the set, asked of the service as a person would.</summary>
+    private async Task<string> SetLineAsync(ServiceRuntime runtime)
+    {
+        await using var listener = LocalServiceListener.Start(
+            new ServiceCommandHandler(runtime, RemoteBindingState.Off), _harness.StateDirectory);
+        var result = await HostHarness.RunAsync(
+            (a, o, e, c) => Cli.CliApplication.RunAsync(
+                a, new InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
+            "status", "--state", _harness.StateDirectory);
+
+        Assert.AreEqual(0, result.ExitCode, result.All);
+        return Assert.ContainsSingle(
+            result.Output.Split('\n').Where(line => line.StartsWith("docs ", StringComparison.Ordinal)),
+            result.Output);
     }
 
     private void WriteTree()
