@@ -574,6 +574,27 @@ public sealed class DestinationSyncStoreTests
     }
 
     [TestMethod]
+    public void RecordDrill_KeepsWhatItsRestoresRead_ThroughAReopen_AndADrillThatDidNotCompleteKeepsNone()
+    {
+        // ADR-0054 Amendment 8: what the last drill read is kept on the row
+        // beside what it restored. A drill that did not complete read nothing
+        // anyone can stand behind, and one that counted nothing keeps nothing,
+        // which is not nothing read.
+        var store = DestinationSyncStore.Open(_state);
+        store.RecordSuccess(SetId, "vault", objects: 3, nowUnixMilliseconds: 1_000, syncedSequence: 1);
+
+        store.RecordDrill(SetId, "vault", files: 2, bytes: 20, failure: null, limit: null, nowUnixMilliseconds: 2_000, readBytes: 4_096);
+        Assert.AreEqual(4_096L, DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillReadBytes);
+
+        store.RecordIncompleteDrill(SetId, "vault", "the drill did not complete: restoring 'a' was cancelled", 3_000);
+        Assert.IsNull(DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillReadBytes, "a drill that did not complete keeps no read");
+
+        store.RecordDrill(SetId, "vault", files: 2, bytes: 20, failure: null, limit: null, nowUnixMilliseconds: 4_000);
+        Assert.IsNull(DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillReadBytes, "a drill that counted nothing keeps nothing");
+        Assert.DoesNotContain("drill_read_bytes", File.ReadAllText(Path.Combine(_state, "destinations.json")), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void RecordIncompleteDrill_StampsTheTry_CountsIt_AndACompletedDrillEndsTheCount()
     {
         // ADR-0054 Amendment 4. A drill that did not complete is a failed

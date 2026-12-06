@@ -1738,6 +1738,25 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
     }
 
     [TestMethod]
+    public void TheDrillsRead_WireNameAndPre1108Default()
+    {
+        // Contract 1.108 (FR-DRL-002, ADR-0054 Amendment 8): what the last
+        // drill's restores read from the replica, as the pair's row keeps it.
+        var modern = JsonSerializer.Serialize(
+            new DestinationStatusDescriptor(
+                "vault", "local-path", "in-sync", LastSuccessAt: 1_000, Detail: null,
+                "other-drive", "verified", DrilledAt: 7_000, DrillFiles: 3, DrillReadBytes: 1_863),
+            FrameCodec.SerializerOptions);
+
+        Assert.Contains("\"drill_read_bytes\":1863", modern, StringComparison.Ordinal);
+
+        var old = modern.Replace(",\"drill_read_bytes\":1863", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<DestinationStatusDescriptor>(old, FrameCodec.SerializerOptions)!.DrillReadBytes,
+            "a pre-1.108 service says nothing of what a drill read, which is not nothing read");
+    }
+
+    [TestMethod]
     public void TheDrillLimit_WireNameAndPre127Default()
     {
         // Contract 1.27 (ADR-0054 Amendment 2): a drill on a write-only set

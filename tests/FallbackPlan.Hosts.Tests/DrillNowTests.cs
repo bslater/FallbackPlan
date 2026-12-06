@@ -14,7 +14,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// drill belongs to the service, so the person who asked for it giving up
 /// does not cut it short. A drill says how many bytes its restores read from
 /// the replica (ADR-0075 Amendment 5 counts them; ADR-0054 Amendment 7 says
-/// them).
+/// them), and the pair's row and status keep it (Amendment 8).
 /// </summary>
 /// <remarks>
 /// Every set here is write-only, the only shape setup produces, so a drill
@@ -81,6 +81,25 @@ public sealed class DrillNowTests : IDisposable
         var said = System.Text.RegularExpressions.Regex.Match(Assert.ContainsSingle(drilled.Lines), @", reading (\d+) byte\(s\)");
         Assert.IsTrue(said.Success, Assert.ContainsSingle(drilled.Lines));
         Assert.IsGreaterThan(0L, long.Parse(said.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), "the drill's restores read the replica");
+    }
+
+    [TestMethod]
+    public async Task DrillNow_ThePairsRowAndItsStatusKeepWhatTheDrillRead()
+    {
+        // ADR-0054 Amendment 8: the figure a drill's words give is kept on the
+        // pair's row, so the status matrix says what the last drill read,
+        // a scheduled one's as well as a person's.
+        await using var runtime = await StartDrilledAsync();
+
+        var drilled = await DrillAsync(runtime, new RunDrillCommand("docs", "vault"));
+
+        var said = long.Parse(
+            System.Text.RegularExpressions.Regex.Match(Assert.ContainsSingle(drilled.Lines), @", reading (\d+) byte\(s\)").Groups[1].Value,
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.AreEqual(said, Pair(runtime).DrillReadBytes, "the row keeps what the drill said it read");
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<StatusResult>(await handler.ExecuteAsync(new GetStatusCommand(), Timeout), out var status);
+        Assert.AreEqual(said, Assert.ContainsSingle(Assert.ContainsSingle(status.Sets).Destinations).DrillReadBytes);
     }
 
     [TestMethod]
