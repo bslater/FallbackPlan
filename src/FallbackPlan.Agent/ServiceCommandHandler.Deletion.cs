@@ -44,9 +44,11 @@ public sealed partial class ServiceCommandHandler
         var match = archives.FirstOrDefault(pair => string.Equals(pair.Set.Id, command.SetId, StringComparison.OrdinalIgnoreCase));
         if (match.Set is null)
         {
+            var configured = runtime.Configuration.BackupSets.FirstOrDefault(set =>
+                string.Equals(set.Id, command.SetId, StringComparison.OrdinalIgnoreCase));
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No backup set '{command.SetId}' has an archive here, so it holds no snapshot to delete.");
+                $"No backup set '{configured?.Name ?? command.SetId}' has an archive here, so it holds no snapshot to delete.");
         }
 
         var (set, archive) = match;

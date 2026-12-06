@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-GC-013, FR-GC-008; FR-GC-006 (amended by [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused before it begins); FR-GC-013 (amended by [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's own `delete-snapshots` verb deletes named snapshots on an installation with no console or CLI to hand, deriving the set's grant from the passphrase it names as `retention --apply` does)
+**Requirements:** FR-GC-013, FR-GC-008; FR-GC-006 (amended by [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused before it begins); FR-GC-013 (amended by [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's own `delete-snapshots` verb deletes named snapshots on an installation with no console or CLI to hand, deriving the set's grant from the passphrase it names as `retention --apply` does; and by [Amendment 3](#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete): a set with no archive here yet is told it holds nothing to delete, by its name)
 **Related:** [ADR-0055](0055-reclaim-authority.md) (the reclaim grant, one per set since Amendment 3), [ADR-0009](0009-garbage-collection-safety.md) (the grace a tombstone waits out), [ADR-0011 Amendment 2](0011-commit-versus-replication-semantics.md#amendment-2--retention-must-not-outrun-replication) (the replication gate), [ADR-0034 §6](0034-hub-and-spoke-destinations.md#6-the-costs-accepted) (a copy drops only what staging still lists), [ADR-0059](0059-session-bound-deletion-authority.md) and [ADR-0063](0063-deletion-receipts.md) (the peer instruction and its receipt), [ADR-0078](0078-implausible-capture-times.md) (which kept a misdated snapshot until a person could delete one), [ADR-0022 Decision 6](0022-standalone-metadata-records-and-index-identifiers.md#decision-6--inner-shapes-left-unspecified) (the audit record's parameters), [specification 11 §3.3](../../specifications/repository-format/11-lifecycle-objects.md#33-a-persons-request), [specification 08 §6](../../specifications/repository-format/08-journal.md#6-audit-record), [architecture 07 §2.2](../architecture/07-retention-and-gc.md#22-a-persons-deletion)
 
 **Built:**
@@ -14,7 +14,7 @@
   - who asked, stamped by `Agent/AuthenticatingService`;
   - the audit record, in `Repository.Index/Journal/JournalRecordCodec`;
   - the catalogue forgetting what went, in `Repository.Catalogue/Catalogue`, and since Amendment 1 what retention deleted too, in `Agent/ServiceCommandHandler`.
-- The surfaces: `Cli/CliApplication` and `Cli/OperationGateway`. The console's dialog is in `wwwroot/app.js` and its endpoint in `Web/WebConsoleHost`. Since Amendment 2 the agent's verb, in `Agent/AgentHost`, with each snapshot's line said once for both in `Api/Results`.
+- The surfaces: `Cli/CliApplication` and `Cli/OperationGateway`. The console's dialog is in `wwwroot/app.js` and its endpoint in `Web/WebConsoleHost`. Since Amendment 2 the agent's verb, in `Agent/AgentHost`, with each snapshot's line said once for both in `Api/Results`. Since Amendment 3 a set with no archive yet is answered by name, in `Agent/ServiceCommandHandler`, and the agent leaves that answer to the service.
 - The tests:
   - `Retention.Tests/SnapshotDeletionPlanTests`
   - `Retention.Tests/SnapshotDeletionCycleTests`
@@ -26,7 +26,7 @@
   - `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/AuthenticationGateTests`, `Hosts.Tests/ClientModeTests` and `Cli.Tests/CommandTests`
   - `Web.Tests/SnapshotDeletionCeremonyTests` and `Web.DomTests/SnapshotDeletionDomTests`
   - Amendment 1: `Hosts.Tests/RetentionForgetsWhatItSweepsTests` and `Retention.Tests/SweepFailureTests`
-  - Amendment 2: `Hosts.Tests/AgentDeleteSnapshotsVerbTests`
+  - Amendments 2 and 3: `Hosts.Tests/AgentDeleteSnapshotsVerbTests`
 
 ---
 
@@ -186,7 +186,9 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 
 **Context.** "What this does not do" left the agent without a verb for a deletion. An installation set up headless with `fallbackplan-agent setup` has no console and need not have the CLI, so the one way it had to delete a snapshot its policy keeps was to start the service and connect another client to it. The agent already runs `retention --apply` itself, deriving each set's reclaim grant from a passphrase it names by environment variable (ADR-0055 Amendment 3), and a deletion needs only the same grant for one set.
 
-**Decision.** `fallbackplan-agent delete-snapshots --set <name> --snapshot <id> [--snapshot <id> ...] [--passphrase-env <VAR>] [--apply]` sends the `delete_snapshots` command the console and the CLI send, through the agent's own runtime as its other one-shot verbs do. The set is named as the CLI names it, by name or by id. Without `--apply` it is the dry run: what would go and where each snapshot is held, needing no passphrase. With it, the set's grant is derived from the passphrase as `retention --apply` derives its grants and proved against the credential the archive records before anything is sent. An apply with no passphrase, or under one that does not reproduce the installation's credential, is refused before anything is written, and so is a set this installation does not have and a request naming no set or no snapshot. Each snapshot's outcome is one line, worded once for the CLI and the agent alike. The audit record names `agent` as who asked.
+**Decision.** `fallbackplan-agent delete-snapshots --set <name> --snapshot <id> [--snapshot <id> ...] [--passphrase-env <VAR>] [--apply]` sends the `delete_snapshots` command the console and the CLI send, through the agent's own runtime as its other one-shot verbs do. The set is named as the CLI names it, by name or by id. Without `--apply` it is the dry run: what would go and where each snapshot is held, needing no passphrase. With it, the set's grant is derived from the passphrase as `retention --apply` derives its grants and proved against the credential the archive records before anything is sent. An apply with no passphrase, or under one that does not reproduce the installation's credential, is refused before anything is written, and so is a set this installation does not have and a request naming no set or no snapshot.
+
+> **Amended 2026-12 ([Amendment 3](#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete)).** A set the passphrase does not open is refused by name only where the set has an archive here to open. A set configured but never backed up is passed to the service, which says it holds nothing to delete. Each snapshot's outcome is one line, worded once for the CLI and the agent alike. The audit record names `agent` as who asked.
 
 **Consequences.**
 
@@ -197,6 +199,33 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 
 - **It does not record who asked as an account.** The agent's verbs run with no session. The audit record names the agent as who asked, where a sessionless CLI request is named `cli`, so the journal tells the two apart but names no person.
 - **It does not reach a running service.** Like `retention`, the verb takes the writer role for its run, and a running service holding it is refused by name; that service's own clients are the way in while it runs.
+
+## Amendment 3 (2026-12) — a set with no archive yet holds nothing to delete
+
+**Context.** Amendment 2's verb derives a grant for each set whose archive the installation's passphrase reproduces. It refused a named set that got none as made "under another one", the passphrase that does not open it. That is the right answer for a set provisioned under another passphrase, a branch no test reached. A set configured here but never backed up gets no grant either, though, because there is no archive to derive one under. The verb gave that set the same answer, which was false: nothing was made under any passphrase there, and there is nothing to delete. The service's own refusal for that set was right in substance but named it by the 32-character id the command carried, where every other sentence in a deletion names the set as it is configured.
+
+**Decision.**
+
+- **The verb refuses a set as made under another passphrase only when the set has an archive here.** That covers a staging archive or a direct-ship set's metadata store, which is where the grant was sought. A set with neither is sent to the service with no grant. The service finds no archive for it and answers before it asks for a grant, so an apply and a dry run of such a set say the same thing.
+- **The service names a set with no archive by its configured name,** and by the id it was given only when no set here has that id.
+
+**Consequences.** A person running `delete-snapshots` against a set that has not had its first backup learns that, and is not sent looking for another passphrase. The CLI and the console get the set's name in the same sentence.
+
+**What it does not do.** It does not change which sets the passphrase opens, nor what a set made under another passphrase is told. That refusal is now held by a test.
+
+**Built:** `Agent/AgentHost` (the refusal asks for an archive first) and `Agent/ServiceCommandHandler` (the set's name in the no-archive answer). The tests are in `Hosts.Tests/AgentDeleteSnapshotsVerbTests`:
+
+- An apply to a set made under another passphrase is refused by name and writes no request at either set. This was the guard, holding before the change.
+- An apply to a set not yet backed up gets the service's answer by name. This was red: it got the other-passphrase sentence.
+- A dry run of the same set names it as configured. This was red: it named the id.
+
+Five mutants were killed:
+
+1. The archive check dropped.
+2. The archive check inverted.
+3. The refusal never given.
+4. The service naming the id alone.
+5. The service matching the set by name instead of id.
 
 ## Alternatives considered
 
@@ -219,3 +248,4 @@ Who asked is not on the wire. The connection's authentication gate stamps it fro
 | 2026-10 | Accepted | Built in one slice, tests first: the reason and its vectors, the survey's mark and the planner's override, the gate's hold and the ledger's `converged_sequence`, the converge of every copy, the command with its two passes and its audit record, contract 1.51, the CLI verb and the console's dialog. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused as not found; a snapshot whose delete did not happen, or still in its grace, keeps its row. `Agent/ServiceCommandHandler`; `Hosts.Tests/RetentionForgetsWhatItSweepsTests`; `Retention.Tests/SweepFailureTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's `delete-snapshots` verb deletes named snapshots on an installation with no other client, under a grant derived from the passphrase it names; refused without one, under another, for a set it does not have, and for a request naming no set or no snapshot. `Agent/AgentHost`; `Api/Results`; `Cli/OperationGateway`; `Hosts.Tests/AgentDeleteSnapshotsVerbTests` |
+| 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete): a set configured here but never backed up is told it holds no snapshot to delete, by its name, on a dry run and an apply alike; a set made under another passphrase is still refused by name, now under a test. `Agent/AgentHost`, `Agent/ServiceCommandHandler`; `Hosts.Tests/AgentDeleteSnapshotsVerbTests` |
