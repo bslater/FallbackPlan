@@ -323,6 +323,51 @@ public sealed class RestoreReadAroundTests : IDisposable
             "nothing was damaged");
     }
 
+    [TestMethod]
+    public async Task Plan_AStagingSetWhoseStagingNoLongerHoldsTheContent_NamesTheDestinationThatServesIt()
+    {
+        // FR-RST-003's replicas (ADR-0075 Amendment 1): the blobs staging
+        // let go of are read from the vault, and the plan says so, with how
+        // many of the blobs the run opens that is.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        var data = Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs", "data"), "*", SearchOption.AllDirectories);
+        foreach (var blob in data)
+        {
+            File.Delete(blob);
+        }
+
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
+        Assert.IsInstanceOfType<RestorePlanResult>(
+            await handler.ExecuteAsync(new PlanRestoreCommand(await SnapshotAsync(handler), null, Source: source.SourceId), Timeout),
+            out var plan);
+
+        var vault = Assert.ContainsSingle(plan.ReadFrom ?? []);
+        Assert.AreEqual("vault", vault.Name);
+        Assert.AreEqual(data.Length, vault.Blobs);
+        Assert.IsNotNull(plan.Blobs);
+        Assert.IsGreaterThan(vault.Blobs, plan.Blobs.Value, "the metadata blobs staging still holds are read from staging");
+    }
+
+    [TestMethod]
+    public async Task Plan_AStagingSetWhoseStagingHoldsEverything_NamesNoOtherCopy()
+    {
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
+        Assert.IsInstanceOfType<RestorePlanResult>(
+            await handler.ExecuteAsync(new PlanRestoreCommand(await SnapshotAsync(handler), null, Source: source.SourceId), Timeout),
+            out var plan);
+
+        Assert.IsNull(plan.ReadFrom, "staging serves every blob the run opens");
+        Assert.IsGreaterThan(0L, plan.Blobs ?? 0);
+    }
+
     public void Dispose()
     {
         _listener?.DisposeAsync().AsTask().GetAwaiter().GetResult();

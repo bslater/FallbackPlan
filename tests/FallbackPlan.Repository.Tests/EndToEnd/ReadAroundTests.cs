@@ -374,6 +374,47 @@ public sealed class ReadAroundTests : ArchiveTestHarness
         Assert.IsEmpty(withCopies.Missing, string.Join(", ", withCopies.Missing));
     }
 
+    [TestMethod]
+    public async Task APlanThatReadsAround_NamesEachCopyItReadsFrom_WithTheBlobsThatCopyServes()
+    {
+        // FR-RST-003's replicas: the data blobs staging no longer holds come
+        // from the first copy that holds them, and the metadata blobs it still
+        // holds from staging itself. A later copy holding them too serves
+        // none, because the run never asks it.
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+        var later = await MirrorAsync(store, Path.Combine(SpoolDirectory, "later"));
+        var data = Directory.GetFiles(Path.Combine(StoreRoot, "blobs", "data"), "*", SearchOption.AllDirectories);
+        foreach (var blob in data)
+        {
+            File.Delete(blob);
+        }
+
+        var probed = await RestoreBlobSet.ResolveAsync(
+            catalogue, plan, store, [Serve(Sibling, spare), Serve("later", later)], Repo, keys, CancellationToken.None);
+
+        var served = Assert.ContainsSingle(probed.ReadFrom);
+        Assert.AreEqual(Sibling, served.Copy);
+        Assert.AreEqual(data.Length, served.Blobs, "every data blob the plan needs, and nothing staging still holds");
+        Assert.IsGreaterThan(data.Length, probed.Blobs.Count, "the metadata blobs come from staging");
+    }
+
+    [TestMethod]
+    public async Task APlanWhoseOwnStoreHoldsEverything_NamesNoOtherCopy()
+    {
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+
+        var probed = await RestoreBlobSet.ResolveAsync(
+            catalogue, plan, store, [Serve(Sibling, spare)], Repo, keys, CancellationToken.None);
+
+        Assert.IsEmpty(probed.ReadFrom);
+    }
+
     private static CopySource Serve(string name, IObjectStore store) =>
         new(name, _ => ValueTask.FromResult<IObjectStore?>(store));
 
