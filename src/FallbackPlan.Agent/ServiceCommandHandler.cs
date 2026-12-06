@@ -1475,7 +1475,8 @@ public sealed partial class ServiceCommandHandler(
                     EarlierVersions: earlierVersions.Count,
                     EarlierVersionsSample: earlierVersions.Count == 0
                         ? null
-                        : [.. earlierVersions.Take(20).Select(item => $"{item.Path} — {item.EarlierVersion}")]);
+                        : [.. earlierVersions.Take(20).Select(item => $"{item.Path} — {item.EarlierVersion}")],
+                    ReadFrom: CopiesReadFrom(reader, copies));
                 return answered;
             }
             finally
@@ -1487,6 +1488,20 @@ public sealed partial class ServiceCommandHandler(
         {
             context.Source?.Gate.Release();
         }
+    }
+
+    /// <summary>
+    /// What a run read from each of the set's other copies (ADR-0075
+    /// Amendment 4), each named as the set declares its destination, as the
+    /// plan names it; null where it read from none.
+    /// </summary>
+    private static List<RestoreCopyDescriptor>? CopiesReadFrom(RepositoryReader reader, SetCopies? copies)
+    {
+        var read = reader.CopiesRead;
+        return read.Count == 0
+            ? null
+            : [.. read.Select(copy => new RestoreCopyDescriptor(
+                copies?.DestinationNamed(copy.Copy)?.Name ?? copy.Copy, copy.Blobs, (long)copy.Bytes))];
     }
 
     /// <summary>

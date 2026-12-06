@@ -408,6 +408,35 @@ public sealed class ReadAroundTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task ARecordACopyServesThroughItsFooter_CountsTheBlobItCameFrom()
+    {
+        // A location the catalogue holds wrong within the right blob: the
+        // copy's own footer finds the record, and that copy served it.
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+        var (segment, location) = await FirstSegmentAsync(plan, catalogue, store, keys);
+        foreach (var blob in Directory.GetFiles(Path.Combine(StoreRoot, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(objectId => objectId == segment
+            ? location with { PhysicalOffset = location.PhysicalOffset + 1 }
+            : catalogue.ResolveLocation(objectId));
+        reader.UseOtherCopies(Own, [Serve(Sibling, spare)]);
+
+        var read = await reader.ReadSegmentAsync(segment, CancellationToken.None);
+
+        Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome, read.Detail);
+        var served = Assert.ContainsSingle(reader.CopiesRead);
+        Assert.AreEqual(Sibling, served.Copy);
+        Assert.AreEqual(1, served.Blobs);
+    }
+
+    [TestMethod]
     public async Task ARunItsOwnStoreServesWhole_SaysItReadFromNoOtherCopy()
     {
         var (plan, catalogue, store, keys) = await PublishAsync();

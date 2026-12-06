@@ -928,6 +928,15 @@ internal sealed class ServiceGateway(
             lines.AddRange(result.ReadAroundSample ?? []);
         }
 
+        // What the run read from each of the set's other copies, beside what
+        // its plan said it would (ADR-0075 Amendment 4).
+        if (result.ReadFrom is { Count: > 0 } copies)
+        {
+            lines.Add("read from: " + string.Join(", ", copies.Select(copy => copy.ReadBytes is { } bytes
+                ? string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} blob(s) ({bytes} byte(s)) from {copy.Name}")
+                : string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} blob(s) from {copy.Name}"))));
+        }
+
         // What the files came back without, which the receipt names file
         // by file (FR-RST-004).
         lines.AddRange(result.NotApplied ?? []);

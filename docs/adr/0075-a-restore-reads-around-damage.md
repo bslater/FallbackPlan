@@ -23,6 +23,8 @@
   `Cli/RestorePlanReport`.
 - Amendment 2, the console's wizard names them: `Web/wwwroot/app.js`.
 - Amendment 3, each copy's share of the read: contract 1.103.
+- Amendment 4, what a run read from each copy: contract 1.104, and
+  `Repository/ReadMeteredStore`.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
@@ -319,6 +321,9 @@ through the same order the run asks the copies in.
   run, which then reads around it as §5 says, so the run may read from a copy
   the plan did not name. The receipt names what it actually read from.
 
+  > **Amended 2026-12 ([Amendment 4](#amendment-4-2026-12--a-run-says-what-it-read-from-each-copy)).** The
+  > run's result names them too, with the blobs and bytes each served.
+
 **What this does not do.**
 
 - **Show it in the console.** The console's restore wizard shows the plan's
@@ -476,6 +481,98 @@ killed:
 9. The console sizing copies a 1.102 service did not size.
 10. The console giving the read copy the whole figure as its share.
 
+## Amendment 4 (2026-12) — a run says what it read from each copy
+
+**Context.** Amendments 1 to 3 have a plan say which of the set's other copies
+its run will read from, and how much of the read each serves. The run that
+follows said nothing of it. Its result counted files read around damage, and
+named no copy that served a blob staging no longer held: that is where those
+bytes were meant to come from, so it was nothing to warn about. A person who
+planned a restore from a drive or a peer heard what the plan expected, and
+never what happened. Damage the plan cannot foresee moves blobs to a copy the
+plan did not name, so the two can differ.
+
+**Decision.**
+
+- **The reader meters each other copy it opens.** A copy's store is opened
+  once, when the run first reads around to it, and every byte its store gives
+  the run is counted there. That includes footers read to find a record, and
+  a record whose checks then failed at that copy: the copy gave those bytes
+  all the same.
+- **A copy is named only if it served the run.** A copy is counted with the
+  blobs it served a record from. A copy asked and passed over, for damage or
+  because it did not hold the blob, served nothing and is not named, even
+  though its store was read.
+- **The contract carries it at 1.104.** `restore` gains `read_from`,
+  additively. Each entry is a copy named as the set declares its destination,
+  as the plan names it, with `blobs` and `read_bytes`. It is null where the run
+  read from no other copy.
+- **Both surfaces say it after the run.** `restore` prints
+  `read from: 3 blob(s) (2000 byte(s)) from vault, 1 blob(s) (1000 byte(s))
+  from site-b`. The console's wizard gives the same line in binary units under
+  the result.
+
+**Consequences.**
+
+- A person sets what the run read from each copy beside what its plan said it
+  would. After a staging trim the blobs match, since the plan counts each at
+  the first copy holding it readable, which is where the run reads it.
+- The bytes are measured, not estimated. They are what the copy's store gave,
+  and can differ from the plan's share of the read figure. The plan sizes each
+  record as the reader frames it at most, and the run also reads footers it
+  needs to locate a record.
+
+**What this does not do.**
+
+- **Say what the store the run read gave.** Only the other copies are metered.
+  The store the run read serves the rest.
+- **Record it in the receipt.** The receipt already names the copy each file
+  came from. The per-copy figures are in the result alone.
+
+**Built:** `Repository/ReadMeteredStore` (the meter), `Repository/RepositoryReader`
+(`CopiesRead`), `Agent/ServiceCommandHandler` (the result, by destination
+name), contract 1.104 (`Api/Results.cs`, `Api/ContractVersion.cs`),
+`Cli/OperationGateway` and the console's `rstRunReadFrom`. Eight tests failed
+first, as compile errors against the fields that did not exist:
+
+- `Repository.Tests/ReadAroundTests`: after a staging trim the sibling is
+  named with every data blob, and its bytes equal what a counting store at
+  the sibling saw. A copy passed over for damage is not named, only the one
+  that served. A run its own store serves whole names no other copy.
+- `Hosts.Tests/RestoreReadAroundTests`: through the service, the run names the
+  vault by the set's name for it, with the blobs its plan said the vault would
+  serve. With staging whole, it names none.
+- `Api.Tests/ConfigurationContractTests`: the wire name, and a pre-1.104 run
+  read as saying nothing.
+- `Cli.Tests/GatewayRestoreReportTests` and `Web.DomTests/RestoreWizardDomTests`:
+  the line after a run, and none without copies.
+
+A guard was added after them in `Repository.Tests/ReadAroundTests`: a copy
+that serves a record through its own footer, where the location names the
+right blob at the wrong offset, is counted with that blob. Thirteen mutants
+were run against the code as it stands, and twelve were killed:
+
+1. A copy's blob never noted.
+2. A copy's meter never kept.
+3. A copy's bytes given as none.
+4. A record a copy served at its location not counted.
+5. A record a copy served through its footer not counted.
+6. The service sending no copies.
+7. The service naming a copy by its sentence label.
+8. The service sending an empty list for none.
+9. The command line dropping a copy's bytes.
+10. The console showing the line with no copy.
+11. The console dropping a copy's bytes.
+12. The console never placing the line.
+
+The fifth survived the first tests, and the guard killed it. The thirteenth,
+the command line printing its line for an empty list, is equivalent from a
+service at 1.104, which sends null for none, as the eighth shows. A first
+version counted a copy's blob only for a record that read whole. Its mutant,
+counting every answer, survived, since no test can make a copy answer any
+other way. Every answer a copy gives now counts, because the copy gave the
+bytes behind it all the same.
+
 ## Status history
 
 | Date | Status | Note |
@@ -489,3 +586,4 @@ killed:
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-plan-names-the-copies-that-serve-it): a plan says how many blobs its run opens and names each other copy it reads from, with how many of them each serves, at contract 1.102. `Restore/FirstHolderStore`, `Restore/RestoreBlobSet`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-consoles-wizard-names-the-copies-too): the console's restore wizard names the copies a plan reads from, with how many blobs each serves. `Web/wwwroot/app.js`; `Web.DomTests/RestoreWizardDomTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-plan-says-how-much-of-its-read-each-copy-serves): each copy a plan reads from is given with how many of the plan's read bytes it serves, at contract 1.103, on the command line and in the console. `Restore/RestoreBlobSet`, `Restore/FirstHolderStore`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |
+| 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-run-says-what-it-read-from-each-copy): a restore's run says what it read from each of the set's other copies, the blobs it served and every byte its store gave the run, at contract 1.104, on the command line and in the console. `Repository/ReadMeteredStore`, `Repository/RepositoryReader`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |
