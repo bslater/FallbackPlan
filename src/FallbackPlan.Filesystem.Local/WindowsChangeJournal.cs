@@ -15,10 +15,28 @@ namespace FallbackPlan.Filesystem.Local;
 [StructLayout(LayoutKind.Sequential)]
 internal struct FileIdDescriptor
 {
+    /// <summary><c>FileIdType</c>: a 64-bit identity, as NTFS gives.</summary>
+    public const int FileIdType = 0;
+
+    /// <summary><c>ExtendedFileIdType</c>: a 128-bit identity, as ReFS gives (ADR-0187 Amendment 1).</summary>
+    public const int ExtendedFileIdType = 2;
+
     public uint Size;
     public int Type;
     public ulong FileId;
-    public ulong Unused;
+    public ulong FileIdHigh;
+
+    /// <summary>
+    /// The descriptor that opens <paramref name="id"/>: by 64 bits where it
+    /// fits, as NTFS's always does, and by all 128 where it does not.
+    /// </summary>
+    public static FileIdDescriptor For(UInt128 id) => new()
+    {
+        Size = (uint)Marshal.SizeOf<FileIdDescriptor>(),
+        Type = id > ulong.MaxValue ? ExtendedFileIdType : FileIdType,
+        FileId = (ulong)id,
+        FileIdHigh = (ulong)(id >> 64),
+    };
 }
 
 /// <summary>
@@ -58,6 +76,9 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     private const int ErrorDeletePending = 303;
     private const uint FileReadAttributes = 0x80;
     private const int FileHardLinkInformation = 46;
+    private const int FileHardLinkFullIdInformation = 62;
+    private const ushort LowestRecordVersion = 2;
+    private const ushort HighestRecordVersion = 3;
     private const int StatusBufferOverflow = unchecked((int)0x8000_0005);
     private const int StatusBufferTooSmall = unchecked((int)0xC000_0023);
 
@@ -227,7 +248,7 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
         // folders is opened to find its other names: a file another program
         // is writing elsewhere on the volume is never held open under it.
         var named = new HashSet<ChangedFolder>();
-        var inTheSet = new HashSet<ulong>();
+        var inTheSet = new HashSet<UInt128>();
         foreach (var folder in changes.Folders)
         {
             if (changes.Gone.Contains(folder))
@@ -310,17 +331,21 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     {
         var changes = new JournalChanges();
         var buffer = new byte[ReadBufferBytes];
-        var request = new byte[40];
+        var request = new byte[48];
         for (var start = since.Usn; start < until;)
         {
-            // READ_USN_JOURNAL_DATA_V0: from where, for every reason, without
-            // waiting for more, in this journal and no other.
+            // READ_USN_JOURNAL_DATA_V1: from where, for every reason, without
+            // waiting for more, in this journal and no other, in records of
+            // version 2 or 3. ReFS writes only version 3 (ADR-0187 Amendment
+            // 1); the struct is padded to eight, so it is 48 bytes long.
             BinaryPrimitives.WriteInt64LittleEndian(request, start);
             BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(8), EveryReason);
             BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(12), 0);
             BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(16), 0);
             BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(24), 0);
             BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(32), since.JournalId);
+            BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(40), LowestRecordVersion);
+            BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(42), HighestRecordVersion);
 
             uint returned;
             fixed (byte* input = request)
@@ -378,10 +403,10 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     /// none for a file with one, whose folder is its record's, or one gone
     /// since; and null, with why, where they cannot be told.
     /// </summary>
-    private static unsafe List<ulong>? LinkParentsOf(SafeFileHandle hint, ulong fileId, out string? doubt)
+    private static unsafe List<UInt128>? LinkParentsOf(SafeFileHandle hint, UInt128 fileId, out string? doubt)
     {
         doubt = null;
-        var descriptor = new FileIdDescriptor { Size = (uint)Marshal.SizeOf<FileIdDescriptor>(), Type = 0, FileId = fileId };
+        var descriptor = FileIdDescriptor.For(fileId);
         using var handle = OpenFileById(hint, ref descriptor, FileReadAttributes, ShareAll, 0, FileFlagBackupSemantics);
         if (handle.IsInvalid)
         {
@@ -406,13 +431,17 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
             return [];
         }
 
+        // A file whose identity is wider than 64 bits has folders that may
+        // be too: their names are listed by full identity.
+        var wide = fileId > ulong.MaxValue;
         var buffer = new byte[4096];
         for (var attempt = 0; ; attempt++)
         {
             int status;
             fixed (byte* links = buffer)
             {
-                status = NtQueryInformationFile(handle, out _, links, (uint)buffer.Length, FileHardLinkInformation);
+                status = NtQueryInformationFile(
+                    handle, out _, links, (uint)buffer.Length, wide ? FileHardLinkFullIdInformation : FileHardLinkInformation);
             }
 
             if ((status == StatusBufferOverflow || status == StatusBufferTooSmall) && attempt < 4)
@@ -421,7 +450,10 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
                 continue;
             }
 
-            if (status < 0 || HardLinks.ParentsOf(buffer) is not { } parents)
+            IReadOnlyList<UInt128>? parents = status < 0 ? null
+                : wide ? HardLinks.ParentsOfFullIds(buffer)
+                : HardLinks.ParentsOf(buffer)?.Select(static parent => (UInt128)parent).ToList();
+            if (parents is null)
             {
                 doubt = string.Create(CultureInfo.InvariantCulture, $"listing the names of file {fileId:X}: status 0x{status:X8}");
                 return null;
@@ -432,9 +464,9 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     }
 
     /// <summary>The path of the entry whose identity is <paramref name="id"/>, or null with the platform's error.</summary>
-    private static string? PathOfId(SafeFileHandle hint, ulong id, out int error)
+    private static string? PathOfId(SafeFileHandle hint, UInt128 id, out int error)
     {
-        var descriptor = new FileIdDescriptor { Size = (uint)Marshal.SizeOf<FileIdDescriptor>(), Type = 0, FileId = id };
+        var descriptor = FileIdDescriptor.For(id);
         using var handle = OpenFileById(hint, ref descriptor, 0, ShareAll, 0, FileFlagBackupSemantics);
         if (handle.IsInvalid)
         {

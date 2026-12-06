@@ -4,11 +4,13 @@ using System.Text;
 namespace FallbackPlan.Filesystem.Local;
 
 /// <summary>
-/// One record of a Windows change journal, as <c>USN_RECORD_V2</c> carries
-/// it (ADR-0187): its number, the file's and its folder's identities, why it
-/// was written, the entry's attributes, and its name.
+/// One record of a Windows change journal, as <c>USN_RECORD_V2</c> or
+/// <c>USN_RECORD_V3</c> carries it (ADR-0187): its number, the file's and its
+/// folder's identities, why it was written, the entry's attributes, and its
+/// name. An NTFS identity is 64 bits and a ReFS one 128 (Amendment 1); each
+/// is held at 128.
 /// </summary>
-internal readonly record struct UsnRecord(long Usn, ulong FileId, ulong ParentId, uint Reason, uint Attributes, string Name)
+internal readonly record struct UsnRecord(long Usn, UInt128 FileId, UInt128 ParentId, uint Reason, uint Attributes, string Name)
 {
     private const uint DirectoryAttribute = 0x10;
     private const uint FileDeleteReason = 0x200;
@@ -22,7 +24,9 @@ internal readonly record struct UsnRecord(long Usn, ulong FileId, ulong ParentId
 
 /// <summary>
 /// Takes apart what a read of a Windows change journal returns: the number
-/// to read from next, then version 2 records, each as long as it says.
+/// to read from next, then records of version 2 or 3, each as long as it
+/// says. Version 3 is version 2 with each identity widened to 128 bits and
+/// what follows moved on to make room (ADR-0187 Amendment 1).
 /// </summary>
 /// <remarks>
 /// It is a layout, not a platform call, so it is read the same everywhere
@@ -31,7 +35,13 @@ internal readonly record struct UsnRecord(long Usn, ulong FileId, ulong ParentId
 internal static class UsnRecords
 {
     /// <summary>A <c>USN_RECORD_V2</c> up to its name.</summary>
-    private const int HeaderLength = 60;
+    private const int Version2HeaderLength = 60;
+
+    /// <summary>A <c>USN_RECORD_V3</c> up to its name.</summary>
+    private const int Version3HeaderLength = 76;
+
+    /// <summary>What every version begins with: its length and its major and minor versions.</summary>
+    private const int CommonHeaderLength = 8;
 
     /// <summary>
     /// The number to read from next and every record in
@@ -50,31 +60,43 @@ internal static class UsnRecords
         for (var at = sizeof(long); at < buffer.Length;)
         {
             var rest = buffer[at..];
-            if (rest.Length < HeaderLength)
+            if (rest.Length < CommonHeaderLength)
             {
                 return null;
             }
 
             var length = BinaryPrimitives.ReadUInt32LittleEndian(rest);
-            if (length < HeaderLength || length > rest.Length || BinaryPrimitives.ReadUInt16LittleEndian(rest[4..]) != 2)
+            var version = BinaryPrimitives.ReadUInt16LittleEndian(rest[4..]);
+            var headerLength = version switch
+            {
+                2 => Version2HeaderLength,
+                3 => Version3HeaderLength,
+                _ => 0,
+            };
+            if (headerLength == 0 || length < headerLength || length > rest.Length)
             {
                 return null;
             }
 
             var record = rest[..(int)length];
-            var nameLength = BinaryPrimitives.ReadUInt16LittleEndian(record[56..]);
-            var nameOffset = BinaryPrimitives.ReadUInt16LittleEndian(record[58..]);
-            if (nameOffset < HeaderLength || nameOffset + nameLength > record.Length || nameLength % 2 != 0)
+
+            // Version 3 widens each identity by eight bytes, and everything
+            // after the two of them moves on by sixteen.
+            var wide = version == 3;
+            var shift = wide ? 16 : 0;
+            var nameLength = BinaryPrimitives.ReadUInt16LittleEndian(record[(56 + shift)..]);
+            var nameOffset = BinaryPrimitives.ReadUInt16LittleEndian(record[(58 + shift)..]);
+            if (nameOffset < headerLength || nameOffset + nameLength > record.Length || nameLength % 2 != 0)
             {
                 return null;
             }
 
             records.Add(new UsnRecord(
-                BinaryPrimitives.ReadInt64LittleEndian(record[24..]),
-                BinaryPrimitives.ReadUInt64LittleEndian(record[8..]),
-                BinaryPrimitives.ReadUInt64LittleEndian(record[16..]),
-                BinaryPrimitives.ReadUInt32LittleEndian(record[40..]),
-                BinaryPrimitives.ReadUInt32LittleEndian(record[52..]),
+                BinaryPrimitives.ReadInt64LittleEndian(record[(24 + shift)..]),
+                wide ? BinaryPrimitives.ReadUInt128LittleEndian(record[8..]) : BinaryPrimitives.ReadUInt64LittleEndian(record[8..]),
+                wide ? BinaryPrimitives.ReadUInt128LittleEndian(record[24..]) : BinaryPrimitives.ReadUInt64LittleEndian(record[16..]),
+                BinaryPrimitives.ReadUInt32LittleEndian(record[(40 + shift)..]),
+                BinaryPrimitives.ReadUInt32LittleEndian(record[(52 + shift)..]),
                 Encoding.Unicode.GetString(record.Slice(nameOffset, nameLength))));
             at += (int)length;
         }
@@ -91,15 +113,15 @@ internal static class UsnRecords
 /// </summary>
 internal sealed class JournalChanges
 {
-    private readonly HashSet<ulong> _folders = [];
-    private readonly Dictionary<ulong, HashSet<ulong>> _files = [];
-    private readonly HashSet<ulong> _gone = [];
+    private readonly HashSet<UInt128> _folders = [];
+    private readonly Dictionary<UInt128, HashSet<UInt128>> _files = [];
+    private readonly HashSet<UInt128> _gone = [];
 
     /// <summary>The folders whose listing or own metadata changed, by identity.</summary>
-    public IReadOnlySet<ulong> Folders => _folders;
+    public IReadOnlySet<UInt128> Folders => _folders;
 
     /// <summary>The files changed, by identity.</summary>
-    public IReadOnlyCollection<ulong> Files => _files.Keys;
+    public IReadOnlyCollection<UInt128> Files => _files.Keys;
 
     /// <summary>
     /// The files changed through a name in a folder <paramref name="inTheSet"/>
@@ -107,14 +129,14 @@ internal sealed class JournalChanges
     /// another program is writing elsewhere on the volume is never held open
     /// under it.
     /// </summary>
-    public IEnumerable<ulong> FilesIn(Func<ulong, bool> inTheSet)
+    public IEnumerable<UInt128> FilesIn(Func<UInt128, bool> inTheSet)
     {
         ArgumentNullException.ThrowIfNull(inTheSet);
         return _files.Where(file => file.Value.Any(inTheSet)).Select(static file => file.Key);
     }
 
     /// <summary>The entries deleted, folders and files, by identity.</summary>
-    public IReadOnlySet<ulong> Gone => _gone;
+    public IReadOnlySet<UInt128> Gone => _gone;
 
     /// <summary>Takes in one record.</summary>
     public void Add(UsnRecord record)
@@ -167,6 +189,9 @@ internal static class HardLinks
     /// <summary>An entry up to its name: the next entry's offset, padding, the folder's identity, the name's length.</summary>
     private const int EntryHeaderLength = 20;
 
+    /// <summary>A full-identity entry up to its name: the next entry's offset, the folder's sixteen-byte identity, the name's length.</summary>
+    private const int FullIdEntryHeaderLength = 24;
+
     /// <summary>The folder holding each name, or null where an entry does not fit.</summary>
     public static IReadOnlyList<ulong>? ParentsOf(ReadOnlySpan<byte> buffer)
     {
@@ -187,6 +212,43 @@ internal static class HardLinks
 
             var next = BinaryPrimitives.ReadUInt32LittleEndian(buffer[at..]);
             parents.Add(BinaryPrimitives.ReadUInt64LittleEndian(buffer[(at + 8)..]));
+            if (next == 0)
+            {
+                return entry + 1 == entries ? parents : null;
+            }
+
+            at += (int)next;
+        }
+
+        return parents;
+    }
+
+    /// <summary>
+    /// The folder holding each name, by its 128-bit identity, from a
+    /// <c>FILE_LINKS_FULL_ID_INFORMATION</c>, or null where an entry does
+    /// not fit (ADR-0187 Amendment 1). Each entry gives the offset to the
+    /// next, the folder's sixteen-byte identity straight after it, the name's
+    /// length and the name.
+    /// </summary>
+    public static IReadOnlyList<UInt128>? ParentsOfFullIds(ReadOnlySpan<byte> buffer)
+    {
+        if (buffer.Length < 8)
+        {
+            return null;
+        }
+
+        var entries = BinaryPrimitives.ReadUInt32LittleEndian(buffer[4..]);
+        var parents = new List<UInt128>();
+        var at = 8;
+        for (var entry = 0u; entry < entries; entry++)
+        {
+            if (at < 0 || at + FullIdEntryHeaderLength > buffer.Length)
+            {
+                return null;
+            }
+
+            var next = BinaryPrimitives.ReadUInt32LittleEndian(buffer[at..]);
+            parents.Add(BinaryPrimitives.ReadUInt128LittleEndian(buffer[(at + 4)..]));
             if (next == 0)
             {
                 return entry + 1 == entries ? parents : null;
