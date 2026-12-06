@@ -1730,7 +1730,14 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
 
         var slices = SlicesOf(catalogue, snapshotId, plan, request);
         var set = SetForReceipt(catalogue, snapshotId);
-        using var reader = new RepositoryReader(session.Repository.RepositoryId, session.Repository.Keys, session.Store, session.ReadAuthority);
+
+        // Every byte the store gives the run, metered at its edge before
+        // anything reads it, as the service meters its own (ADR-0075
+        // Amendment 8): the reader, the checks before the run and the
+        // earlier-version probe alike.
+        var meter = new ReadMeter();
+        var store = meter.Metered(session.Store);
+        using var reader = new RepositoryReader(session.Repository.RepositoryId, session.Repository.Keys, store, session.ReadAuthority);
 
         // No load at all: the catalogue says where every record is, so the
         // read goes straight there and a blob is opened through its footer
@@ -1779,7 +1786,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         // named them (ADR-0194 Amendment 1), read before it writes: a run
         // stopped part-way still keeps a receipt that says so.
         var earlier = await RestoreBlobSet.EarlierVersionsAsync(
-            catalogue, plan, session.Store, [], session.Repository.RepositoryId, session.Repository.Keys, cancellationToken)
+            catalogue, plan, store, [], session.Repository.RepositoryId, session.Repository.Keys, cancellationToken)
             .ConfigureAwait(false);
 
         var began = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -1857,7 +1864,11 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             hold.Dispose();
         }
 
-        var receipt = earlier.Stamp(RestoreOriginalLocation.Merge(receipts) with { Set = set?.Name, SetId = set?.Id });
+        // Counted once the run has read its last, so the receipt and the
+        // report say the same. Direct mode opens no other copy, so the
+        // receipt names none.
+        var read = (long)meter.BytesRead;
+        var receipt = earlier.Stamp(RestoreOriginalLocation.Merge(receipts) with { Set = set?.Name, SetId = set?.Id, ReadBytes = read });
 
         // A run that completed, or skipped only what the target cannot hold,
         // is finished, as the service has it (ADR-0115): a resume would add
@@ -1919,6 +1930,8 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 ? $"to restore what is left, run it again with --resume; {RestoreSpace.Bytes((ulong)held)} of its files assembled so far are kept under '{parts}' until a run there finishes, or restore-parts --state '{session.StateDirectory}' --forget {Path.GetFileName(parts)} lets them go"
                 : "to restore what is left, run it again with --resume");
         }
+
+        lines.Add(string.Create(CultureInfo.InvariantCulture, $"read: {read} byte(s)"));
 
         // What the files came back without, which the receipt names file by
         // file (FR-RST-004).
