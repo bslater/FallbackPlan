@@ -278,6 +278,7 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
         WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
+        CaptureDay.HoldToOneDay();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
         var now = DateTimeOffset.Now;

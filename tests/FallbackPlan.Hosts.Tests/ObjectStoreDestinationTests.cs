@@ -1072,6 +1072,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
             setRetention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
+        CaptureDay.HoldToOneDay();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -1966,6 +1967,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
+        CaptureDay.HoldToOneDay();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
         var now = DateTimeOffset.Now;
@@ -2017,6 +2019,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
+        CaptureDay.HoldToOneDay();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
         var now = DateTimeOffset.Now;
