@@ -241,6 +241,13 @@ public sealed class AlternateSiteTests : IDisposable
         await WaitForAsync(() =>
             runtimeOne.DestinationSync.Find(_siteOne.DocsSetId, "site-b")?.State == DestinationSyncState.InSync);
 
+        // The sync records its success before its session closes and its job
+        // leaves the queue. A backup that finished in that tail would have its
+        // own sync coalesced into the one ending ("already syncing"), and
+        // nothing would ever record the outage below: wait until the pair's
+        // job identity is free.
+        await WaitForAsync(() => !runtimeOne.Queue.IsActive(FanOut.JobIdFor(_siteOne.DocsSetId, "site-b")));
+
         // ---- Site B goes away. The next backup completes locally — an
         // unreachable destination never blocks a capture — and the ledger
         // stops claiming in-sync, with the failure named.
