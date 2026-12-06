@@ -3729,7 +3729,8 @@ public sealed partial class ServiceCommandHandler(
                 Requests: DescribeRequests(destination),
                 ArchivedMetadata: ledger?.MetadataArchivedKey,
                 ArchivedMetadataSince: ledger?.MetadataArchivedSince,
-                NewBackupProof: DescribeNewBackupProof(ledger, backups, FanOut.NewBackupProofShareAt(destination))));
+                NewBackupProof: DescribeNewBackupProof(ledger, backups, FanOut.NewBackupProofShareAt(destination)),
+                DrillReadBytes: ledger?.DrillReadBytes));
         }
 
         return (inputs, rows, lastCompleted);

@@ -491,6 +491,16 @@ public sealed record DestinationSyncRecord
     public long DrillBytes { get; init; }
 
     /// <summary>
+    /// Every byte the last drill's restores read from the replica (ADR-0054
+    /// Amendment 8); null where that drill failed, did not complete or
+    /// counted nothing, and on a row written before the field. Null is not
+    /// nothing read.
+    /// </summary>
+    [JsonPropertyName("drill_read_bytes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? DrillReadBytes { get; init; }
+
+    /// <summary>
     /// Why the last drill did not come back with a file, in the drill's own
     /// words; null when it did.
     /// </summary>
@@ -1001,14 +1011,17 @@ public sealed class DestinationSyncStore
     /// <param name="failure">Why it did not work, or null when it did.</param>
     /// <param name="limit">What a passing drill could not prove, or null when it proved everything.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
+    /// <param name="readBytes">What the drill's restores read from the replica, or null where it counted nothing.</param>
     public DestinationSyncRecord RecordDrill(
-        string setId, string destination, int files, long bytes, string? failure, string? limit, ulong nowUnixMilliseconds)
+        string setId, string destination, int files, long bytes, string? failure, string? limit, ulong nowUnixMilliseconds,
+        long? readBytes = null)
     {
         return Mutate(setId, destination, previous => Seed(previous, setId, destination, nowUnixMilliseconds, DestinationSyncState.Behind) with
         {
             DrilledAt = nowUnixMilliseconds,
             DrillFiles = files,
             DrillBytes = bytes,
+            DrillReadBytes = readBytes,
             DrillFailure = failure,
             DrillLimit = limit,
             ConsecutiveIncompleteDrills = 0,
@@ -1041,6 +1054,7 @@ public sealed class DestinationSyncStore
             DrilledAt = nowUnixMilliseconds,
             DrillFiles = 0,
             DrillBytes = 0,
+            DrillReadBytes = null,
             DrillFailure = failure,
             DrillLimit = null,
             ConsecutiveIncompleteDrills = (previous?.ConsecutiveIncompleteDrills ?? 0) + 1,

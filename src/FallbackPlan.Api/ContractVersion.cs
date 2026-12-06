@@ -1018,8 +1018,14 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// and `read_bytes`, null where it read from none. Additive: a pre-1.107
     /// service's listing names no copy.
     /// </para>
+    /// <para>
+    /// 1.108 says what each pair's last drill read (FR-DRL-002, ADR-0054
+    /// Amendment 8). `DestinationStatusDescriptor` gains `drill_read_bytes`,
+    /// as the pair's row keeps it, null where that drill failed or counted
+    /// nothing. Additive: a pre-1.108 service's status says nothing of it.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 107);
+    public static ContractVersion Current { get; } = new(1, 108);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

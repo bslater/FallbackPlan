@@ -555,6 +555,8 @@ provider bills for each drill, and a person asking for one could not see it.
 - **Record it.** The pair's row keeps the files and bytes a drill restored,
   not what it read, so the status matrix and the console's destination row
   say nothing of it. A scheduled drill's read is in no answer anyone sees.
+
+  > **2026-12 ([Amendment 8](#amendment-8--the-pairs-row-keeps-what-its-last-drill-read-2026-12)).** The pair's row keeps it, and the status matrix and the console's destination row say it, at contract 1.108.
 - **Count the plans.** At a store with an archival tier each sampled file is
   planned first, and what those plans read is not counted.
 
@@ -582,6 +584,80 @@ Seven mutants were run against the code as it stands, and all were killed:
 6. The words saying a read of none.
 7. A drill under a limit saying nothing of its read.
 
+## Amendment 8 — the pair's row keeps what its last drill read (2026-12)
+
+**Context.** Amendment 7 has a drill say what its restores read from the
+replica, in the line a person's drill answers with. It records as not done
+that the pair's row keeps the figure. The row is what the status matrix and
+the console's destination row are drawn from, so a scheduled drill's read was
+in no answer anyone could see. A scheduled drill runs on every cadence, and
+over time it is most of what drilling a cloud destination costs.
+
+**Decision.**
+
+- **The row keeps the last drill's read.** `drill_read_bytes` is optional on
+  the ledger row, beside the files and bytes the drill restored. It is
+  written for a drill that passed and counted something. A failed drill, a
+  drill that did not complete, and one whose restores counted nothing keep
+  none. A failed drill's read stops wherever it stopped, which is no figure
+  to stand behind. A row written before the field reads as keeping none. The
+  field is optional and needs no new ledger schema.
+- **The status matrix carries it at contract 1.108.** `DestinationStatusDescriptor`
+  gains `drill_read_bytes`, additively. It is null where the row keeps none and
+  from a service before 1.108.
+- **The console's destination row says it.** After the files a drill restored
+  or proved it adds `, read 1.8 KiB`, in the console's byte units. A row with
+  no figure adds nothing.
+
+**Consequences.**
+
+- Each destination says what its last drill took from it, whoever ran it.
+  In the service's tests the row and the status matrix both hold the figure
+  the drill's own words gave.
+- Each drill replaces the last drill's figure, as it replaces the files and
+  bytes. The row says what one drill read, not what drilling has read in all.
+
+**What this does not do.**
+
+- **Sum the drills.** No row or answer keeps what a destination's drills have
+  read over time.
+- **Say it on the command line's status.** `status` prints a drill as
+  `drill:ok@date`, and does not give its files or its read.
+
+**Built:** `Application/DestinationSyncStore` (the row's field and
+`RecordDrill`'s figure), `Agent/RecoveryDrillJob` (the figure recorded),
+contract 1.108 (`Api/Results.cs`, `Api/ContractVersion.cs`),
+`Agent/ServiceCommandHandler` (the status row), and the console's destination
+row. Five tests failed first, with the contract's pin, as compile errors
+against the fields that did not exist:
+
+- `Application.Tests/DestinationSyncStoreTests`: the row keeps a drill's read
+  through a reopen. A drill that did not complete keeps none, and one that
+  counted nothing keeps none and writes no field.
+- `Hosts.Tests/DrillNowTests`: after a person's drill, the pair's row and the
+  status matrix both hold the figure its words gave.
+- `Api.Tests/ContractAdditiveFieldsTests`: the wire name, and a pre-1.108
+  frame read as saying nothing.
+- `Web.DomTests/NewBackupProofDomTests`: the destination row says what the
+  drill read in the console's units. A row that kept none says nothing of it.
+
+A sixth, `Hosts.Tests/RecoveryDrillTests`, was added with the change, so that
+recording a nought in place of nothing has a test to fail. It covers a drill
+whose restores counted nothing, which passes and keeps no read.
+
+Ten mutants were run against the code as it stands, and all were killed:
+
+1. The row ignoring the drill's read.
+2. A drill that did not complete keeping the last drill's read.
+3. The drill recording no read.
+4. The drill recording a nought where it counted nothing.
+5. The status matrix saying none.
+6. The console saying nothing.
+7. The console printing the raw byte count.
+8. The console saying a read where the row kept none.
+9. The console's row under a limit saying nothing of its read.
+10. The contract left at 1.107.
+
 ## Status history
 
 | Date | Status | Note |
@@ -597,5 +673,6 @@ Seven mutants were run against the code as it stands, and all were killed:
 | 2026-10 | Amended | [ADR-0105](0105-a-drill-takes-archived-content-as-a-stated-limit.md): at a store with an archival tier a drill plans each sampled file first, and one whose content the store holds only archived is proved as far as that content under a stated limit, not read and not failed; Amendment 2's bullet on what earns a limit gains a blockquote. |
 | 2026-11 | Amended | [ADR-0115 Amendment 1](0115-a-restore-cut-short-is-named-and-resumed-by-its-name-alone.md#amendment-1-2026-11--a-drills-restores-are-never-on-record): a drill's sampled restores are never on record as runs, noticed, or kept as receipts, so a drill of a write-only set, whose samples end at their sealed content, no longer leaves each as a restore left unfinished. |
 | 2026-12 | Amended | [Amendment 7](#amendment-7--a-drill-says-what-its-restores-read-2026-12): a drill adds up what its sampled restores read from the replica, and a passing drill's words say it. `Agent/RecoveryDrillJob`; `Hosts.Tests/DrillNowTests`, `Hosts.Tests/RecoveryDrillTests` |
+| 2026-12 | Amended | [Amendment 8](#amendment-8--the-pairs-row-keeps-what-its-last-drill-read-2026-12): the pair's row keeps what its last drill read, and the status matrix (contract 1.108) and the console's destination row say it. `Application/DestinationSyncStore`, `Agent/RecoveryDrillJob`, `Agent/ServiceCommandHandler`; `Application.Tests/DestinationSyncStoreTests`, `Hosts.Tests/DrillNowTests` |
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |

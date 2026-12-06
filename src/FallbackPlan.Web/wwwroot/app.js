@@ -808,6 +808,13 @@ function verificationTiers(d) {
   return parts.length ? ` · ${parts.join(", ")}` : "";
 }
 
+// What the pair's last drill read from the replica, as its row keeps it
+// (contract 1.108, ADR-0054 Amendment 8); a row with none says nothing, which
+// is not nothing read.
+function drillRead(d) {
+  return d.drillReadBytes != null ? `, read ${fmtBytes(d.drillReadBytes)}` : "";
+}
+
 function drillLabel(d) {
   if (d.drilledAt == null) {
     return `<span class="detail">never drilled</span>`;
@@ -828,11 +835,11 @@ function drillLabel(d) {
     const proved = sealed
       ? (d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) proved to the sealed content` : "proved to the sealed content")
       : (d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) restored` : "restored");
-    return `${esc(proved)} <span class="detail">${esc(rel(d.drilledAt))} — ${esc(d.drillLimit)}</span>`;
+    return `${esc(proved + drillRead(d))} <span class="detail">${esc(rel(d.drilledAt))} — ${esc(d.drillLimit)}</span>`;
   }
 
   const files = d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) restored` : "restored";
-  return `${esc(files)} <span class="detail">${esc(rel(d.drilledAt))}</span>`;
+  return `${esc(files + drillRead(d))} <span class="detail">${esc(rel(d.drilledAt))}</span>`;
 }
 
 // The deep sweep (contract 1.46): when every stored object at the

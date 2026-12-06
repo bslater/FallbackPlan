@@ -255,6 +255,23 @@ public sealed class RecoveryDrillTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Drill_WhoseRestoresCountedNothing_KeepsNoReadOnItsRow()
+    {
+        // ADR-0054 Amendment 8. A service before the figure answers its
+        // restores with no read; the drill passes, and its row keeps no read
+        // rather than a nought, which would say the drill read nothing.
+        await using var runtime = await StartDrilledAsync();
+
+        var outcome = await DrillThroughAsync(
+            runtime, DateTimeOffset.Now.AddDays(40), command => command is RunRestoreCommand,
+            () => ValueTask.FromResult<ServiceResult>(new RestoreResult(0, 0, "unused", "complete")),
+            once: false);
+
+        Assert.IsNull(outcome.Failure, outcome.Failure);
+        Assert.IsNull(Pair(runtime).DrillReadBytes, "a drill that counted nothing keeps no read");
+    }
+
+    [TestMethod]
     public async Task Drill_ADisposedObjectMetWhileTheServiceRuns_IsADrillThatDidNotComplete()
     {
         // FR-DRL-002 as amended (ADR-0054 Amendment 4). A disposed object means
