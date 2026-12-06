@@ -21,6 +21,7 @@
   `Cli/OperationGateway` and `Web/wwwroot/app.js`.
 - Amendment 1, a plan names the copies that serve it: contract 1.102, and
   `Cli/RestorePlanReport`.
+- Amendment 2, the console's wizard names them: `Web/wwwroot/app.js`.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
@@ -321,6 +322,9 @@ through the same order the run asks the copies in.
 
 - **Show it in the console.** The console's restore wizard shows the plan's
   figures and none of the copies yet.
+
+  > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--the-consoles-wizard-names-the-copies-too)).** The wizard
+  > names them now, beside the plan's figures.
 - **Split the read figure by copy.** Each copy's share of the bytes read is not
   given.
 
@@ -348,6 +352,45 @@ The fourth survived the first tests: an archived copy before a readable one is
 overwritten by the readable one. It was killed once the plan of content
 archived at every copy was asked to name no copy.
 
+## Amendment 2 (2026-12) — the console's wizard names the copies too
+
+**Context.** Amendment 1 put a plan's copies on the wire and on the command
+line, and left the console out. A person who plans a restore in the browser
+saw the plan's figures, and no word that the run would fetch from a drive or a
+peer rather than the store it reads.
+
+**Decision.** The restore wizard's plan step says, under the plan's figures,
+how many of the blobs come from the copy the restore reads, and names each
+other copy with how many it serves, in the order the plan gives them. It is
+the same reading as `restore --plan`'s line: the plan names only a copy that
+serves at least one blob, so what is left of the blob count is the read
+copy's. The line is shown only when the plan names a copy. A plan whose own
+copy serves everything, and a service older than 1.102 that sends neither
+field, show nothing. It is said, and holds nothing back: the typed word alone
+arms the restore, as before.
+
+**Consequences.** The browser and the command line now say the same thing
+about where a planned restore reads. The read figure is still one sum across
+every copy.
+
+**What this does not do.** It does not split the read figure by copy, as
+Amendment 1 left it.
+
+**Built:** `Web/wwwroot/app.js` (`rstReadFrom`, called from the plan step). The
+tests are in `Web.DomTests/RestoreWizardDomTests`. The plan whose copies serve
+part of it failed first, for want of the line; the plan whose own copy serves
+everything holds that no line is shown. Five mutants were killed:
+
+1. The line shown when the plan names no copy.
+2. The read copy credited with every blob.
+3. Only the first other copy named.
+4. The line never placed on the plan step.
+5. Each copy counted as serving one blob.
+
+A plan that names copies always carries its blob count, so the guard on a
+missing count is not reached from a service at 1.102 or later and has no
+mutant.
+
 ## Status history
 
 | Date | Status | Note |
@@ -359,3 +402,4 @@ archived at every copy was asked to name no copy.
 | 2026-10 | Amended (§5) | "Not held" covers a blob that goes from another copy while the run reads around to it, too ([ADR-0172 Amendment 1](0172-a-blob-that-goes-while-a-restore-reads-it-is-one-the-store-no-longer-holds.md#amendment-1-2026-10--at-another-copy-too)). `Repository/RepositoryReader` |
 | 2026-10 | Amended (§5) | With no copy to read it from, a record whose blob the own store does not hold fails as not held, not as a format violation ([ADR-0172 Amendment 2](0172-a-blob-that-goes-while-a-restore-reads-it-is-one-the-store-no-longer-holds.md#amendment-2-2026-10--a-record-no-store-holds-fails-as-not-held)). `Repository.Packing/RecordReadResult`, `Repository/RepositoryReader` |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-plan-names-the-copies-that-serve-it): a plan says how many blobs its run opens and names each other copy it reads from, with how many of them each serves, at contract 1.102. `Restore/FirstHolderStore`, `Restore/RestoreBlobSet`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests` |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-consoles-wizard-names-the-copies-too): the console's restore wizard names the copies a plan reads from, with how many blobs each serves. `Web/wwwroot/app.js`; `Web.DomTests/RestoreWizardDomTests` |

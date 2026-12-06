@@ -6896,6 +6896,7 @@ function rstPlanDetails(plan, arming, planned, offerProven = false) {
       <div class="fig"><b>${fmtCount(plan.missingObjects?.length ?? 0)}</b><span>missing objects</span></div>
       <div class="fig"><b>${fmtCount(plan.conflicts ?? 0)}</b><span>conflicts</span></div>
     </div>
+    ${rstReadFrom(plan)}
     ${space.length ? `<p class="subtle" id="rst-space">${space.map(need => `Needs <b>${fmtBytes(need.neededBytes)}</b>
       ${need.working ? "of working space, to assemble files one at a time, in" : "on the disk holding"}
       <span class="mono">${esc(need.directory)}</span> —
@@ -6919,6 +6920,21 @@ function rstPlanDetails(plan, arming, planned, offerProven = false) {
     ${plan.notProvenAt ? rstNotProven(plan.notProvenAt, planned, offerProven) : ""}
     ${plan.conflictSample?.length ? `<pre class="report">${esc(plan.conflictSample.join("\n"))}</pre>` : ""}
     ${plan.degradations?.length ? `<p class="subtle">${plan.degradations.map(esc).join("<br>")}</p>` : ""}`;
+}
+
+/*
+ * The set's other copies a plan reads around to (contract 1.102, ADR-0075
+ * Amendments 1 and 2). The plan names only a copy that serves at least one
+ * blob, so what is left of its blob count is what the copy it reads holds;
+ * a service older than 1.102 sends neither, and the wizard says nothing.
+ */
+function rstReadFrom(plan) {
+  const copies = plan.readFrom ?? [];
+  if (!copies.length || plan.blobs == null) return "";
+  const own = plan.blobs - copies.reduce((sum, copy) => sum + copy.blobs, 0);
+  return `<p class="subtle" id="rst-read-from">Reads ${fmtCount(own)} of ${fmtCount(plan.blobs)} blobs from the copy
+    this restore reads, ${copies.map(copy => `${fmtCount(copy.blobs)} from <b>${esc(copy.name)}</b>`).join(", ")}:
+    the set's other copies serve what that one does not hold.</p>`;
 }
 
 /*
