@@ -436,8 +436,12 @@ internal static class RecoveryDrillJob
                 outcome = outcome with { Limit = outcome.Limit is null ? notYetProven : $"{outcome.Limit} {notYetProven}" };
             }
 
+            // What the drill's restores read is kept only where it passed and
+            // counted something (ADR-0054 Amendment 8): a failed drill's read
+            // stops wherever it stopped, which is no figure to stand behind.
             runtime.DestinationSync.RecordDrill(
-                set.Id, destinationName, outcome.Files, outcome.Bytes, outcome.Failure, outcome.Limit, nowMs);
+                set.Id, destinationName, outcome.Files, outcome.Bytes, outcome.Failure, outcome.Limit, nowMs,
+                outcome is { Failure: null, ReadBytes: > 0 } ? outcome.ReadBytes : null);
             Announce(runtime, set, destinationName, outcome, nowMs);
 
             // The drill is one of the replica's readers, so what it met held

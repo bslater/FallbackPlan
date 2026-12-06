@@ -1505,6 +1505,12 @@ public sealed record DrillResult(IReadOnlyList<string> Lines, int Failed, int No
 /// has neither, and from services before 1.91. Null is not "proven through
 /// nothing": a client draws nothing for it.
 /// </param>
+/// <param name="DrillReadBytes">
+/// Every byte the last drill's restores read from the replica, as the pair's
+/// row keeps it (contract 1.108, ADR-0054 Amendment 8). Null where that drill
+/// failed or counted nothing, where none has run, and from services before
+/// 1.108. Null is not nothing read.
+/// </param>
 public sealed record DestinationStatusDescriptor(
     string Name,
     string Kind,
@@ -1535,7 +1541,8 @@ public sealed record DestinationStatusDescriptor(
     StoreRequestsDescriptor? Requests = null,
     string? ArchivedMetadata = null,
     ulong? ArchivedMetadataSince = null,
-    NewBackupProofDescriptor? NewBackupProof = null);
+    NewBackupProofDescriptor? NewBackupProof = null,
+    long? DrillReadBytes = null);
 
 /// <summary>
 /// Where a destination's proof of new backups stands, as its status row

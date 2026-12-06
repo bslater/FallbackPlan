@@ -188,7 +188,39 @@ public sealed class NewBackupProofDomTests
         await Expect(vault.GetByText("3 file(s) proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
     }
 
-    private static async Task<DomHarness> StartAsync(NewBackupProofDescriptor proof, (int Files, string Limit)? drill = null)
+    [TestMethod]
+    public async Task ADrillsRead_IsSaidBesideTheFilesItProved_AndNothingWhereTheRowKeptNone()
+    {
+        // ADR-0054 Amendment 8: the pair's row says what its last drill read,
+        // in the console's byte units.
+        await using var harness = await StartAsync(
+            new NewBackupProofDescriptor(Earlier, NowMs - 86_400_000),
+            drill: (3, "content sealed: this set is write-only, so the service could prove the road back only as far as the sealed content."),
+            drillReadBytes: 1_863);
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(context, harness);
+
+        var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
+        await vault.Locator("> summary").ClickAsync();
+        await Expect(vault.GetByText("3 file(s) proved to the sealed content, read 1.8 KiB", new() { Exact = false })).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task ADrillWhoseRowKeptNoRead_SaysOnlyWhatItProved()
+    {
+        await using var harness = await StartAsync(
+            new NewBackupProofDescriptor(Earlier, NowMs - 86_400_000),
+            drill: (3, "content sealed: this set is write-only, so the service could prove the road back only as far as the sealed content."));
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(context, harness);
+
+        var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
+        await vault.Locator("> summary").ClickAsync();
+        await Expect(vault.GetByText("3 file(s) proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText(", read ", new() { Exact = false })).ToHaveCountAsync(0);
+    }
+
+    private static async Task<DomHarness> StartAsync(NewBackupProofDescriptor proof, (int Files, string Limit)? drill = null, long? drillReadBytes = null)
     {
         var harness = await DomHarness.StartAsync();
         harness.Clients.Client.Respond = command => command switch
@@ -205,7 +237,7 @@ public sealed class NewBackupProofDomTests
                                 "vault", "local-path", "in-sync", NowMs, null, "independent", "verified",
                                 FilesHeld: 400, FilesTotal: 400, HoldsNewest: true, NewBackupProof: proof,
                                 DrilledAt: drill is null ? null : NowMs - 60_000, DrillFiles: drill?.Files ?? 0,
-                                DrillLimit: drill?.Limit),
+                                DrillLimit: drill?.Limit, DrillReadBytes: drillReadBytes),
                             new DestinationStatusDescriptor(
                                 "cloud", "s3", "in-sync", NowMs, null, "offsite", "verified",
                                 FilesHeld: 400, FilesTotal: 400, HoldsNewest: true),
