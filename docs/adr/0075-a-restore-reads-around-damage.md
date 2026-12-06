@@ -19,7 +19,10 @@
   set's own archive).
 - The surfaces: contract 1.45 (`Api/Results.cs`, `Api/ContractVersion.cs`),
   `Cli/OperationGateway` and `Web/wwwroot/app.js`.
+- Amendment 1, a plan names the copies that serve it: contract 1.102, and
+  `Cli/RestorePlanReport`.
 - The tests: `Repository.Tests/ReadAroundTests`,
+  `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
   `Api.Tests/ConfigurationContractTests`, `Cli.Tests/GatewayRestoreReportTests`,
   `Web.Tests/ConsoleRestoreResultScriptTests` and
@@ -264,8 +267,86 @@ reason: it would condemn a drive for being unplugged.
 - **Name in the plan which copies will serve.** FR-RST-003's "replicas" is
   still only implicit: a plan says nothing is missing, not where each piece will
   come from.
+
+  > **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--a-plan-names-the-copies-that-serve-it)).**
+  > It does now: a plan says how many blobs its run opens, and names each other
+  > copy the run reads from, with how many of them that copy serves.
 - **Read around for the CLI's own restore without a service.** That path reads
   the one store it opened.
+
+## Amendment 1 (2026-12) — a plan names the copies that serve it
+
+**Context.** FR-RST-003 asks a restore's plan to report the replicas it reads,
+and "What this record does not do" left that implicit. A plan that reads around
+what its own store does not hold counted a file missing only when no copy held
+it. It did not say which copy would serve a file instead. After a staging trim,
+every data blob a restore of history needs comes from a destination. The plan
+said nothing was missing and nothing more, so a person could not tell a plan
+read from the machine from one that would fetch every byte from a drive or a
+peer. The plan's probe already found each blob at the first copy holding it,
+through the same order the run asks the copies in.
+
+**Decision.**
+
+- **A plan says how many blobs its run opens.** That is every blob holding a
+  record the plan needs, readable or held only in an archival tier.
+- **It names each other copy the run reads from, with how many of those blobs
+  that copy serves.** The copies are listed in the order the run asks them. A
+  blob is counted at the first copy that holds it readable, which is where the
+  run reads it while nothing is damaged. A copy that holds a blob only in an
+  archival tier serves none of it, and a copy that serves none is not named.
+  The store the plan reads serves the rest.
+- **A plan whose own store serves everything names no copy,** and nor does a
+  plan read from one copy alone. A destination named as the source is read
+  alone, as before.
+- **A copy is named as the set declares its destination,** as the plan already
+  names one where its backup is not proven. The run's receipt keeps its own
+  wording, naming the copies it read around to.
+- **The contract carries it at 1.102:** `restore_plan` gains `blobs` and
+  `read_from`, additively. `restore --plan` prints one line where a copy serves
+  anything: how many of the blobs come from the store the plan reads, and how
+  many from each other copy.
+
+**Consequences.**
+
+- A person sees before a restore runs that it will fetch from a destination,
+  and from which, and how much of it.
+- The count is of blobs, not bytes. The plan's read figure is still one sum
+  across every copy.
+- Damage is not foreseen. A copy whose blob is damaged is found only by the
+  run, which then reads around it as §5 says, so the run may read from a copy
+  the plan did not name. The receipt names what it actually read from.
+
+**What this does not do.**
+
+- **Show it in the console.** The console's restore wizard shows the plan's
+  figures and none of the copies yet.
+- **Split the read figure by copy.** Each copy's share of the bytes read is not
+  given.
+
+**Built:** `Restore/FirstHolderStore` (the first copy holding each key
+readable), `Restore/RestoreBlobSet` (`ReadFrom`), `Agent/ServiceCommandHandler`
+(the plan's blob count and copies, by destination name), contract 1.102
+(`Api/Results.cs`, `Api/ContractVersion.cs`), and `Cli/RestorePlanReport`. The
+tests are `Repository.Tests/ReadAroundTests`, `Repository.Tests/RestoreArchiveTests`,
+`Hosts.Tests/RestoreReadAroundTests`, `Api.Tests/ConfigurationContractTests` and
+`Cli.Tests/GatewayRestoreReportTests`. They were red first, as compile errors
+against the fields that did not exist. Ten mutants were killed:
+
+1. A copy never recorded as the readable holder.
+2. A copy that serves none still named.
+3. The counts never reaching the result.
+4. A copy holding a blob only archived counted as serving it.
+5. The service naming a copy by its sentence label.
+6. The service sending no copies.
+7. The service sending an empty list for none.
+8. The service sending no blob count.
+9. The command line counting every blob as its own store's.
+10. The command line printing the line with no copy.
+
+The fourth survived the first tests: an archived copy before a readable one is
+overwritten by the readable one. It was killed once the plan of content
+archived at every copy was asked to name no copy.
 
 ## Status history
 
@@ -277,3 +358,4 @@ reason: it would condemn a drive for being unplugged.
 | 2026-10 | Amended (§5) | A blob that goes from the own store while the run reads it is passed over as not held, not damaged, and no longer ends the run ([ADR-0172](0172-a-blob-that-goes-while-a-restore-reads-it-is-one-the-store-no-longer-holds.md)). `Repository/RepositoryReader`; `Repository.Tests/RestoreBesideCollectionTests` |
 | 2026-10 | Amended (§5) | "Not held" covers a blob that goes from another copy while the run reads around to it, too ([ADR-0172 Amendment 1](0172-a-blob-that-goes-while-a-restore-reads-it-is-one-the-store-no-longer-holds.md#amendment-1-2026-10--at-another-copy-too)). `Repository/RepositoryReader` |
 | 2026-10 | Amended (§5) | With no copy to read it from, a record whose blob the own store does not hold fails as not held, not as a format violation ([ADR-0172 Amendment 2](0172-a-blob-that-goes-while-a-restore-reads-it-is-one-the-store-no-longer-holds.md#amendment-2-2026-10--a-record-no-store-holds-fails-as-not-held)). `Repository.Packing/RecordReadResult`, `Repository/RepositoryReader` |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-plan-names-the-copies-that-serve-it): a plan says how many blobs its run opens and names each other copy it reads from, with how many of them each serves, at contract 1.102. `Restore/FirstHolderStore`, `Restore/RestoreBlobSet`, `Agent/ServiceCommandHandler`, `Cli/RestorePlanReport`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests` |

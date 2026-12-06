@@ -116,6 +116,32 @@ public sealed class RestoreArchiveTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task Plan_ContentOneCopyHoldsArchivedAndALaterReadable_IsReadFromTheLaterCopyAlone()
+    {
+        // ADR-0075 Amendment 1: a copy is named for the blobs it serves, and
+        // one holding them only in an archival tier serves none, so the run
+        // reads past it to the copy that holds them readable.
+        var (plan, catalogue, store, keys) = await PublishAsync(TwoFiles(), 0xD5);
+        using (keys)
+        using (catalogue)
+        {
+            var spare = await MirrorAsync(store, SpareRoot);
+            var later = await MirrorAsync(store, Path.Combine(SpoolDirectory, "later"));
+            var data = Directory.GetFiles(Path.Combine(StoreRoot, "blobs", "data"), "*", SearchOption.AllDirectories).Length;
+
+            var probed = await RestoreBlobSet.ResolveAsync(
+                catalogue, plan, new ArchivingObjectStore(store, IsData),
+                [Serve("destination 'spare'", new ArchivingObjectStore(spare, IsData)), Serve("destination 'later'", later)],
+                Repo, keys, CancellationToken.None);
+
+            Assert.IsEmpty(probed.Archived);
+            var served = Assert.ContainsSingle(probed.ReadFrom);
+            Assert.AreEqual("destination 'later'", served.Copy);
+            Assert.AreEqual(data, served.Blobs);
+        }
+    }
+
+    [TestMethod]
     public async Task Plan_ContentArchivedAtEveryCopy_IsNamedArchived()
     {
         var (plan, catalogue, store, keys) = await PublishAsync(TwoFiles(), 0xD4);
@@ -131,6 +157,7 @@ public sealed class RestoreArchiveTests : ArchiveTestHarness
 
             Assert.IsEmpty(probed.Missing);
             Assert.HasCount(2, probed.Archived);
+            Assert.IsEmpty(probed.ReadFrom, "a copy holding it only archived serves the run nothing");
         }
     }
 

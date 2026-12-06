@@ -19,7 +19,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// damage and from where (FR-RST-004), damage found at a destination goes on
 /// the ledger and raises a notice so the next sync can repair it or the
 /// peer's owner can remove it (FR-VER-005, FR-VER-007), and a plan counts a
-/// file as missing only when no copy holds it (FR-RST-003).
+/// file as missing only when no copy holds it (FR-RST-003), and names each
+/// other copy its run reads from, with how many of the blobs it opens that
+/// copy serves (ADR-0075 Amendment 1).
 /// </summary>
 /// <remarks>
 /// <para>
