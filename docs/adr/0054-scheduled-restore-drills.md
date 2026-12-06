@@ -624,6 +624,9 @@ over time it is most of what drilling a cloud destination costs.
 - **Say it on the command line's status.** `status` prints a drill as
   `drill:ok@date`, and does not give its files or its read.
 
+  > **2026-12 ([Amendment 9](#amendment-9--the-command-lines-status-says-what-the-last-drill-read-2026-12)).** It gives the read now, beside a
+  > passed drill's date. It still does not give the files.
+
 **Built:** `Application/DestinationSyncStore` (the row's field and
 `RecordDrill`'s figure), `Agent/RecoveryDrillJob` (the figure recorded),
 contract 1.108 (`Api/Results.cs`, `Api/ContractVersion.cs`),
@@ -658,6 +661,55 @@ Ten mutants were run against the code as it stands, and all were killed:
 9. The console's row under a limit saying nothing of its read.
 10. The contract left at 1.107.
 
+## Amendment 9 — the command line's status says what the last drill read (2026-12)
+
+**Context.** Amendment 8 has the pair's row keep what its last drill read, and
+the status matrix and the console's destination row say it. It records as not
+done that the command line's `status` says it. That command prints each
+destination's drill as one token, `drill:ok@2026-12-06`, and a person who
+manages a cloud destination from a terminal had no way to see what its drills
+read there.
+
+**Decision.**
+
+- **A passed drill's token says what it read.** Where the row kept a read, the
+  token gains it in bytes after the date: `drill:ok@2026-12-06 (read 1863
+  bytes)`. The figure is the one the status matrix carries, in whole bytes, as
+  the command line gives every byte count.
+- **Nothing is said where nothing was kept.** A row that kept no read, which
+  is a drill whose restores counted nothing or a row from before contract
+  1.108, gives the token as it was. A failed drill's token is its failure
+  alone, `drill:FAILED@2026-12-06`, whatever the row holds, and a destination
+  never drilled is still `drill:never`.
+
+**Consequences.**
+
+- The terminal and the console now say the same of a destination's last
+  drill. Neither says what drilling has read in all, as Amendment 8 has it.
+- No contract change. The command line reads the field contract 1.108 put on
+  the status matrix.
+
+**What this does not do.**
+
+- **Give the files.** The token still says only whether the drill passed and
+  when. The files it restored or proved are on the status matrix and in the
+  console, not in the token.
+
+**Built:** `Cli/CliApplication` (the drill's token). Four tests in
+`Cli.Tests/StatusDrillTokenTests` were written first and failed as compile
+errors, since the token's method was private to the command line:
+
+- a passed drill whose row kept a read says it;
+- a passed drill whose row kept none says only that it passed;
+- a failed drill says only that it failed, though its row holds a read;
+- a destination never drilled says so.
+
+Four mutants were run against the code as it stands, and three were killed:
+the read never said, the read said for a failed drill, and a row with no read
+said as a nought. The fourth, a read said beside `drill:never`, survives. No
+row keeps a read without a drill to have read it, since the ledger writes the
+two together.
+
 ## Status history
 
 | Date | Status | Note |
@@ -674,5 +726,6 @@ Ten mutants were run against the code as it stands, and all were killed:
 | 2026-11 | Amended | [ADR-0115 Amendment 1](0115-a-restore-cut-short-is-named-and-resumed-by-its-name-alone.md#amendment-1-2026-11--a-drills-restores-are-never-on-record): a drill's sampled restores are never on record as runs, noticed, or kept as receipts, so a drill of a write-only set, whose samples end at their sealed content, no longer leaves each as a restore left unfinished. |
 | 2026-12 | Amended | [Amendment 7](#amendment-7--a-drill-says-what-its-restores-read-2026-12): a drill adds up what its sampled restores read from the replica, and a passing drill's words say it. `Agent/RecoveryDrillJob`; `Hosts.Tests/DrillNowTests`, `Hosts.Tests/RecoveryDrillTests` |
 | 2026-12 | Amended | [Amendment 8](#amendment-8--the-pairs-row-keeps-what-its-last-drill-read-2026-12): the pair's row keeps what its last drill read, and the status matrix (contract 1.108) and the console's destination row say it. `Application/DestinationSyncStore`, `Agent/RecoveryDrillJob`, `Agent/ServiceCommandHandler`; `Application.Tests/DestinationSyncStoreTests`, `Hosts.Tests/DrillNowTests` |
+| 2026-12 | Amended | [Amendment 9](#amendment-9--the-command-lines-status-says-what-the-last-drill-read-2026-12): the command line's `status` says what a passed drill read, beside its date, and nothing for a drill that failed or a row that kept none. `Cli/CliApplication`; `Cli.Tests/StatusDrillTokenTests` |
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |
