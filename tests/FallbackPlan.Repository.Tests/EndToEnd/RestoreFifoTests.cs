@@ -18,6 +18,12 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// in the plan and skips it, as before. The restored entry is read back by
 /// the product's own scanner, which is what says a FIFO is a FIFO.
 /// </summary>
+/// <remarks>
+/// Where the target takes a FIFO's name and a file's this run restored for
+/// one, the FIFO fails naming the file, which keeps its content, as a second
+/// file does (FR-RST-005; ADR-0170 Amendment 3); only a volume that folds
+/// names, as macOS's does by default, can show that.
+/// </remarks>
 [TestClass]
 public sealed class RestoreFifoTests : ArchiveTestHarness
 {
@@ -160,6 +166,50 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
         Assert.IsFalse(File.Exists(Path.Combine(output, "data", "pipe")));
     }
 
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    [DataRow(ExistingDestinationPolicy.Fail, DisplayName = "fail")]
+    [DataRow(ExistingDestinationPolicy.Preserve, DisplayName = "preserve")]
+    [DataRow(ExistingDestinationPolicy.Replace, DisplayName = "replace")]
+    public async Task AFifo_TheTargetTakesForAFileThisRunRestored_FailsNamingIt_AndTheFileKeepsItsContent(ExistingDestinationPolicy policy)
+    {
+        // The file's name sorts first, so it lands first.
+        var source = Source();
+        source.AddFile("data/Pipe", [5, 5, 5], fileId: 9_302);
+        var seed = (byte)(0xEA + (int)policy);
+        var (store, keys, catalogue, target) = await PublishAsync(seed, $"folded-{policy}", source: source);
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat(seed, 16).ToArray(), string.Empty, target);
+
+        var output = Path.Combine(SpoolDirectory, $"folded-{policy}-out");
+        var receipt = await ExecuteAsync(store, keys, target, plan, output, $"folded-{policy}-run", policy);
+
+        // Judged by the volume the run wrote to, which is the test's own.
+        var item = Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/pipe"));
+        if (!VolumeFoldsCase())
+        {
+            Assert.AreEqual("restored", item.Outcome, item.Detail);
+            Assert.AreEqual(ScanEntryKind.Special, (await ScanOneAsync(Path.Combine(output, "data"), "pipe")).Kind);
+        }
+        else
+        {
+            Assert.AreEqual("failed", item.Outcome);
+            Assert.Contains("this run restored data/Pipe there", item.Detail!, StringComparison.Ordinal);
+        }
+
+        Assert.IsEmpty(receipt.Displaced, "nothing the run restored is moved aside by it");
+        CollectionAssert.AreEqual(new byte[] { 5, 5, 5 }, File.ReadAllBytes(Path.Combine(output, "data", "Pipe")));
+    }
+
+    /// <summary>Whether this test's volume finds a file written in one case when asked for in another.</summary>
+    private bool VolumeFoldsCase()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(SpoolDirectory, $"folds-{Guid.NewGuid():N}")).FullName;
+        File.WriteAllBytes(Path.Combine(folder, "Probe.txt"), []);
+        return File.Exists(Path.Combine(folder, "probe.txt"));
+    }
+
     private static FakeFileSystemSource Source(IReadOnlyList<string>? diagnostics = null)
     {
         var source = new FakeFileSystemSource();
@@ -189,7 +239,7 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
     }
 
     private async Task<(LocalFileSystemObjectStore Store, RepositoryKeySet Keys, CatalogueDb Catalogue, RestoreTargetProfile Target)>
-        PublishAsync(byte seed, string name, IReadOnlyList<string>? diagnostics = null)
+        PublishAsync(byte seed, string name, IReadOnlyList<string>? diagnostics = null, FakeFileSystemSource? source = null)
     {
         var store = CreateStore();
         var keys = CreateKeys();
@@ -204,7 +254,7 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
             .PublishAsync(
                 new SnapshotJob
                 {
-                    Source = Source(diagnostics),
+                    Source = source ?? Source(diagnostics),
                     Roots = [new ScanRoot("/")],
                     DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
                     BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),
