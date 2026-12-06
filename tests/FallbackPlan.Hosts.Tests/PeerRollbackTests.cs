@@ -4,6 +4,8 @@ using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Protocol;
+using FallbackPlan.Repository.Format.Records;
+using FallbackPlan.Repository.Index;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 
@@ -17,7 +19,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// start of every push — which already names every journal key it holds —
 /// so the witness costs no second session. A granted run in that state
 /// names no delta for the peer to retire either (FR-MAN-017; ADR-0098 §4).
-/// Does not establish FR-DRL-001.
+/// A state directory imaged between a run's delta and its checkpoint moves
+/// past the checkpoint the peer holds, read over the retrieval session
+/// (ADR-0008 Amendment 6). Does not establish FR-DRL-001.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -174,6 +178,62 @@ public sealed class PeerRollbackTests : IDisposable
 
         Assert.IsEmpty(before.Except(ReplicaKeys(replica), StringComparer.Ordinal), "the convergence must retire nothing at the peer");
         Assert.ContainsSingle(restarted.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
+    }
+
+    [TestMethod]
+    public async Task AStateDirectoryImagedBetweenARunsDeltaAndItsCheckpoint_MovesPastTheCheckpointAtThePeer()
+    {
+        // A backup that checkpoints draws the checkpoint's number after its
+        // delta's (ADR-0008 Amendment 4). A state directory imaged between
+        // the two holds the delta, no checkpoint, and a sequence file whose
+        // next number is the checkpoint's. The peer's inventory names its
+        // journal keys, which stop below that number, and the checkpoint by
+        // its key alone, which names no writer. Its prefix, read over the
+        // retrieval session, is the one witness left (ADR-0008 Amendment 6).
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, directShip: true);
+        _harness.WriteSourceFile("docs/a.txt", "day one content");
+        await using (var runtime = await StartAsync(checkpointThreshold: 1))
+        {
+            await BackUpAsync(runtime);
+            await SyncAsync(runtime);
+        }
+
+        var replica = await ReplicaPathAsync();
+        var checkpoint = Assert.ContainsSingle(
+            KeysUnder(replica, "index/checkpoint/"),
+            "the premise: the backup published one checkpoint, and the peer holds it");
+        Assert.IsTrue(File.Exists(Path.Combine(MetadataRoot, checkpoint)), "the premise: the set's metadata store holds it too");
+        var drew = CounterOf(Path.Combine(replica, checkpoint));
+
+        // The image: the checkpoint not yet written, and its number not yet drawn.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(Path.Combine(MetadataRoot, checkpoint));
+        var sequence = new FileSequenceStateStore(
+            Assert.ContainsSingle(Directory.GetFiles(_harness.StateDirectory, "sequence-*.txt")));
+        var state = sequence.Load();
+        Assert.AreEqual(drew + 1, state.NextSequence, "the premise: nothing drew a number after the checkpoint");
+        sequence.Save(state with { NextSequence = drew, PendingSequences = [.. state.PendingSequences.Where(n => n != drew)] });
+        var before = ReplicaKeys(replica);
+
+        await using (var runtime = await StartAsync(checkpointThreshold: 1))
+        {
+            await SyncAsync(runtime);
+
+            Assert.IsGreaterThan(drew, sequence.Load().NextSequence, "the next number handed out must be past the checkpoint's own");
+            var notice = Assert.ContainsSingle(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
+            Assert.Contains("restored from an older copy", notice.Message, StringComparison.Ordinal);
+            Assert.IsTrue(File.Exists(Path.Combine(MetadataRoot, checkpoint)), "the checkpoint is copied back from the peer");
+        }
+
+        Assert.IsEmpty(before.Except(ReplicaKeys(replica), StringComparer.Ordinal), "nothing at the peer is deleted");
+    }
+
+    /// <summary>The number a stored checkpoint drew, read from its cleartext prefix.</summary>
+    private static ulong CounterOf(string path)
+    {
+        var prefix = File.ReadAllBytes(path).AsSpan(0, StandaloneRecordFraming.PrefixLength);
+        return System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(prefix[64..]);
     }
 
     private static List<string> KeysUnder(string root, string prefix) =>
