@@ -78,6 +78,7 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
         if (policy == ExistingDestinationPolicy.Fail)
         {
             Assert.AreEqual("failed", item.Outcome);
+            Assert.Contains("the policy is to fail", item.Detail!, StringComparison.Ordinal);
             Assert.AreEqual("someone's file", File.ReadAllText(standing));
             return;
         }
@@ -102,6 +103,44 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    public async Task AFifo_WhereAFolderStands_FailsAlone_AndSaysWhy()
+    {
+        var (store, keys, catalogue, target) = await PublishAsync(0xE8, "folder");
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xE8, 16).ToArray(), string.Empty, target);
+
+        var output = Path.Combine(SpoolDirectory, "folder-out");
+        Directory.CreateDirectory(Path.Combine(output, "data", "pipe"));
+
+        var receipt = await ExecuteAsync(store, keys, target, plan, output, "folder-run", ExistingDestinationPolicy.Replace);
+
+        var item = Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/pipe"));
+        Assert.AreEqual("failed", item.Outcome);
+        Assert.Contains("a directory occupies this destination", item.Detail!, StringComparison.Ordinal);
+        Assert.AreEqual("restored", Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/plain.bin")).Outcome);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    public async Task AFifo_WhoseCaptureNamesFlags_IsMade_AndSaysTheyAreNotGiven()
+    {
+        var (store, keys, catalogue, target) = await PublishAsync(0xE9, "flagged", ["special-kind: fifo", "file-flags: no-dump"]);
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xE9, 16).ToArray(), string.Empty, target);
+
+        var output = Path.Combine(SpoolDirectory, "flagged-out");
+        var receipt = await ExecuteAsync(store, keys, target, plan, output, "flagged-run");
+
+        var item = Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/pipe"));
+        Assert.AreEqual("restored", item.Outcome, item.Detail);
+        Assert.Contains("its file flags are not given", item.Detail!, StringComparison.Ordinal);
+        Assert.Contains("special-kind: fifo", (await ScanOneAsync(Path.Combine(output, "data"), "pipe")).Diagnostics);
+    }
+
+    [TestMethod]
     public async Task AFifo_OnATargetThatMakesNone_IsDeclaredAndSkipped()
     {
         var (store, keys, catalogue, local) = await PublishAsync(0xE7, "none");
@@ -121,14 +160,14 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
         Assert.IsFalse(File.Exists(Path.Combine(output, "data", "pipe")));
     }
 
-    private static FakeFileSystemSource Source()
+    private static FakeFileSystemSource Source(IReadOnlyList<string>? diagnostics = null)
     {
         var source = new FakeFileSystemSource();
         source.AddNode(new FakeFileSystemSource.Node
         {
             RelativePath = "data/pipe",
             Kind = ScanEntryKind.Special,
-            Diagnostics = ["special-kind: fifo"],
+            Diagnostics = diagnostics ?? ["special-kind: fifo"],
             Metadata = new EntryMetadata { ModifiedAt = CapturedModifiedAt, PosixMode = CapturedMode },
         });
         source.AddFile("data/plain.bin", [1, 2, 3, 4], fileId: 9_301);
@@ -150,7 +189,7 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
     }
 
     private async Task<(LocalFileSystemObjectStore Store, RepositoryKeySet Keys, CatalogueDb Catalogue, RestoreTargetProfile Target)>
-        PublishAsync(byte seed, string name)
+        PublishAsync(byte seed, string name, IReadOnlyList<string>? diagnostics = null)
     {
         var store = CreateStore();
         var keys = CreateKeys();
@@ -165,7 +204,7 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
             .PublishAsync(
                 new SnapshotJob
                 {
-                    Source = Source(),
+                    Source = Source(diagnostics),
                     Roots = [new ScanRoot("/")],
                     DeviceId = Enumerable.Repeat((byte)0x22, 16).ToArray(),
                     BackupSetId = Enumerable.Repeat((byte)0x33, 16).ToArray(),

@@ -47,7 +47,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// was (FR-RST-008, ADR-0199 Amendment 10).
 /// </summary>
 [TestClass]
-public sealed partial class RestoreUnfinishedServiceTests : IDisposable
+public sealed class RestoreUnfinishedServiceTests : IDisposable
 {
     private const string NoSuchRun = "0123456789abcdef";
     private const string NoticeKind = "restore-unfinished:";
@@ -76,19 +76,25 @@ public sealed partial class RestoreUnfinishedServiceTests : IDisposable
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind, captured and never materialised")]
+    [PlatformCondition(TestPlatforms.Posix, "a socket node is a POSIX entry kind, captured and never materialised")]
     public async Task ARunThatSkipsOnlyWhatTheTargetCannotHold_IsFinished()
     {
         // A partial run skipped what this target cannot hold, which a resume
-        // would skip again (ADR-0110), so it is not left unfinished.
+        // would skip again (ADR-0110), so it is not left unfinished. A socket
+        // is such an entry; a FIFO a restore now makes again (ADR-0026 §4,
+        // amended 2026-12).
         await _harness.CreateRepositoryAsync();
         _harness.WriteSourceFile("notes.txt", "hello");
-        if (MkFifo(Path.Combine(_harness.SourceRoot, "pipe"), 0x1B6 /* 0666 */) != 0)
+        using (var socket = BoundSocket(Path.Combine(_harness.SourceRoot, "sock")))
         {
-            return; // filesystem refuses FIFOs (some CI mounts) — nothing to assert
+            if (socket is null)
+            {
+                return; // the path is too long for a socket's address, or the filesystem refuses one: nothing to assert
+            }
+
+            await _harness.BackUpAsync();
         }
 
-        await _harness.BackUpAsync();
         _harness.WriteConfiguration("every 1h");
         await _harness.SetupAsync();
         await using var runtime = await StartAsync();
@@ -913,9 +919,25 @@ public sealed partial class RestoreUnfinishedServiceTests : IDisposable
         return sound;
     }
 
-    [System.Runtime.InteropServices.LibraryImport("libc", EntryPoint = "mkfifo", SetLastError = true,
-        StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf8)]
-    private static partial int MkFifo(string path, uint mode);
+    /// <summary>
+    /// A socket bound at <paramref name="path"/>, whose node stands there
+    /// until the socket is disposed, which removes it; null where none binds.
+    /// </summary>
+    private static System.Net.Sockets.Socket? BoundSocket(string path)
+    {
+        var socket = new System.Net.Sockets.Socket(
+            System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+        try
+        {
+            socket.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+            return socket;
+        }
+        catch (Exception exception) when (exception is System.Net.Sockets.SocketException or ArgumentException)
+        {
+            socket.Dispose();
+            return null;
+        }
+    }
 
     private async Task<ServiceRuntime> BackUpAndStartAsync()
     {
