@@ -938,12 +938,17 @@ public sealed record RestorePlanResult(
     IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null) : ServiceResult;
 
 /// <summary>
-/// Another copy a restore's run reads from, and how many of its blobs that
-/// copy serves (contract 1.102, ADR-0075 Amendment 1).
+/// Another copy a restore's run reads from, how many of its blobs that copy
+/// serves (contract 1.102, ADR-0075 Amendment 1), and how many of the plan's
+/// read bytes (contract 1.103, Amendment 3).
 /// </summary>
 /// <param name="Name">The copy's name, as the set names its destination.</param>
 /// <param name="Blobs">How many of the run's blobs it is the first copy to hold readable.</param>
-public sealed record RestoreCopyDescriptor(string Name, long Blobs);
+/// <param name="ReadBytes">
+/// How many of the plan's read bytes those blobs are; null from a service
+/// before 1.103.
+/// </param>
+public sealed record RestoreCopyDescriptor(string Name, long Blobs, long? ReadBytes = null);
 
 /// <summary>
 /// The destination a restore's plan reads through, where the backup it

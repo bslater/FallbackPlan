@@ -402,6 +402,32 @@ public sealed class ReadAroundTests : ArchiveTestHarness
     }
 
     [TestMethod]
+    public async Task APlanThatReadsAround_SaysHowManyBytesEachCopyServes_OfTheSameReadFigure()
+    {
+        // ADR-0075 Amendment 3: the plan's read figure is split by copy. The
+        // whole is the same wherever the blobs are read from, and what staging
+        // alone still serves is what the plan reads with no other copy.
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+        var whole = await RestoreBlobSet.ResolveAsync(catalogue, plan, store, Repo, keys, CancellationToken.None);
+        foreach (var blob in Directory.GetFiles(Path.Combine(StoreRoot, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        var stagingAlone = await RestoreBlobSet.ResolveAsync(catalogue, plan, store, Repo, keys, CancellationToken.None);
+        var probed = await RestoreBlobSet.ResolveAsync(
+            catalogue, plan, store, [Serve(Sibling, spare)], Repo, keys, CancellationToken.None);
+
+        Assert.AreEqual(whole.ReadBytes, probed.ReadBytes, "the read figure does not move with the copy that serves it");
+        var served = Assert.ContainsSingle(probed.ReadFrom);
+        Assert.IsGreaterThan(0UL, stagingAlone.ReadBytes, "the premise: staging still serves the metadata");
+        Assert.AreEqual(whole.ReadBytes - stagingAlone.ReadBytes, served.ReadBytes, "the copy serves the rest, to the byte");
+    }
+
+    [TestMethod]
     public async Task APlanWhoseOwnStoreHoldsEverything_NamesNoOtherCopy()
     {
         var (plan, catalogue, store, keys) = await PublishAsync();

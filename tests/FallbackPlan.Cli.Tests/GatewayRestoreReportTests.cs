@@ -255,6 +255,55 @@ public sealed class GatewayRestoreReportTests
     }
 
     [TestMethod]
+    public async Task APlanThatReadsAround_SaysHowManyOfItsReadBytesEachCopyServes()
+    {
+        // ADR-0075 Amendment 3: beside each copy's blobs, the bytes of the
+        // plan's read that copy serves, and the store's own share of both.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(
+            new RestoreResult(2, 0, "/out", "complete"),
+            new RestorePlanResult(
+                2, 11, [], ReadBytes: 10_000, Blobs: 15,
+                ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 2_000), new RestoreCopyDescriptor("site-b", 1, ReadBytes: 1_000)]));
+
+        var report = await ThroughAsync(
+            client,
+            (gateway, token) => gateway.PlanRestoreAsync(new RestoreRequest(SnapshotId, null, "/out"), token),
+            timeout.Token);
+
+        Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        var line = Assert.ContainsSingle(report.Lines.Where(line => line.StartsWith("read from:", StringComparison.Ordinal)));
+        Assert.AreEqual(
+            "read from: 11 of 15 blob(s) (7000 of 10000 byte(s)) from the store this plan reads, 3 (2000 byte(s)) from vault, 1 (1000 byte(s)) from site-b",
+            line);
+    }
+
+    [TestMethod]
+    public async Task APlanFromAServiceBeforeCopiesWereSized_SaysEachCopysBlobsAndNoBytes()
+    {
+        // ADR-0075 Amendment 3: a 1.102 service states the plan's read figure
+        // but no copy's share of it, and a share the service did not give is
+        // not made up.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(
+            new RestoreResult(2, 0, "/out", "complete"),
+            new RestorePlanResult(
+                2, 11, [], ReadBytes: 10_000, Blobs: 15,
+                ReadFrom: [new RestoreCopyDescriptor("vault", 3), new RestoreCopyDescriptor("site-b", 1)]));
+
+        var report = await ThroughAsync(
+            client,
+            (gateway, token) => gateway.PlanRestoreAsync(new RestoreRequest(SnapshotId, null, "/out"), token),
+            timeout.Token);
+
+        Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        var line = Assert.ContainsSingle(report.Lines.Where(line => line.StartsWith("read from:", StringComparison.Ordinal)));
+        Assert.AreEqual(
+            "read from: 11 of 15 blob(s) from the store this plan reads, 3 from vault, 1 from site-b",
+            line);
+    }
+
+    [TestMethod]
     public async Task APlanThatReadsNoOtherCopy_SaysNothingOfOne()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
