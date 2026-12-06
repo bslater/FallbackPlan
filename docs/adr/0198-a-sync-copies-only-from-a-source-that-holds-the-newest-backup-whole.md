@@ -127,6 +127,8 @@ The owner asked that a store the run sent every blob be brought current without 
 - **A store that missed a blob stays behind,** whatever the run sent it: the check reads what the store holds, not what was sent.
 - **The fallback costs a listing of the destination's blobs,** one request per page at a store.
 
+  > **2026-12 ([Q31]()).** The catalogue keeps a blob's locations after retention lets the blob go, so once retention lets anything go no store holds every located blob, and the store waits for the peer again. Today retention lets nothing go for a set beside a peer, which is what Q31 asks about, so nothing shows it yet.
+
 ### What this does not do
 
 - **Count the store whole on the run's word.** That was the option first asked for: record in the ledger that the run sent the store every blob it wrote, when the store held the backup before whole. It is not enough. A run does not write a blob the index already locates, nor one a backup resumed after a crash shipped before the crash, and the store need not have been sent either. The listing asks the store what it holds, which covers both.
@@ -252,3 +254,4 @@ Ten mutants were run and eight killed: an older backup never judged, the shortcu
 | 2026-11 | Amended (related) | [ADR-0012 Amendment 8](0012-storage-provider-contract.md#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): the archive with a peer's blobs behind it lists the two merged in key order, not one after the other; decision 2 of Amendment 3 noted. |
 | 2026-11 | Amended (related) | [ADR-0199 Amendment 3](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-3-2026-11--a-backup-brought-current-from-the-metadata-here-is-proven-by-the-next-pass): Amendment 1's decision 3 left the next pass to come when a challenge was due. The pass now leaves the newest backup's proof owed, so the pair is due at once and the next pass proves the backup at the store. `Agent/FanOut`; `Hosts.Tests/StoreBesideAPeerTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-pass-checks-every-backup-it-carries): every backup a pass carries is checked, not the newest alone; an older backup's record is held back where the destination lacks a blob a restore of it reads, and the pass is failed; its closure is asked only where the destination lacks some located blob. Amendment 2's and Amendment 3's gaps noted. `Agent/FileHoldingCounter`; `Agent/Log`; `Hosts.Tests/InSyncClosureTests` |
+| 2026-12 | Noted | Amendment 1's consequence noted: the blobs the catalogue locates include those retention has let go, so the check would fail after any collection; it waits on [Q31](), since no collection reaches a set beside a peer yet. |

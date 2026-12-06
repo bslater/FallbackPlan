@@ -1057,6 +1057,16 @@ identified blob the next time. Offering it would park prefixes against the
 peer's quota for a week awaiting a second half that never comes. The fan-out's
 own push still resumes, because it reads from a store that keeps its objects.
 
+**It does not let a direct-ship set's retention walk** (2026-12,
+[Q31](open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer)).
+A set that names a peer and no local path has its folder trees at the peer
+alone, and outside a run the sink reads no peer. Every retention pass reports
+that the protected closure would not walk, with no rule configured too, and
+lets nothing go. Keeping the trees on the machine, as a set of stores alone
+does, was tried in a scratch build and is not enough: the retention reader
+loads blobs from a listing, and a kept copy is never listed. Q31 lays out
+the options.
+
 ### 0059 — the hole under the hole
 
 Built, and it closed two things rather than one.
