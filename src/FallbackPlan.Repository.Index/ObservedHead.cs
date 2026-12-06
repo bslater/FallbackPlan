@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bodu;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 
@@ -113,6 +114,69 @@ public static class ObservedHead
     }
 
     /// <summary>
+    /// The highest sequence a destination attests for <paramref name="writer"/>:
+    /// its journal keys, and the number each of the writer's checkpoints drew,
+    /// for the checkpoints <paramref name="replica"/> holds and
+    /// <paramref name="archive"/> does not (ADR-0008 Amendment 5).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A checkpoint draws its number after the delta it follows, and nothing
+    /// else attests that number until the writer's next run. A state
+    /// directory imaged between the two holds no checkpoint, and the
+    /// destination's journal keys stop below it, so the destination's copy of
+    /// the checkpoint is the only witness left. A checkpoint's key names no
+    /// writer; the writer and the number are in its cleartext prefix, which
+    /// is read alone, with no key.
+    /// </para>
+    /// <para>
+    /// Nothing deletes a checkpoint, so an archive that is not behind holds
+    /// every one its destination does, and the question costs a listing of
+    /// each and no read. A checkpoint the archive lacks costs one read of its
+    /// prefix, on every pass until the archive holds it. The prefix is taken
+    /// as a journal key is, unauthenticated: a wrong one can only raise the
+    /// writer's next number.
+    /// </para>
+    /// </remarks>
+    /// <param name="replica">The destination's copy of the repository.</param>
+    /// <param name="archive">The set's own archive.</param>
+    /// <param name="writer">The writer to ask about.</param>
+    /// <param name="cancellationToken">Cancels the listings and reads.</param>
+    /// <returns>The highest sequence the destination attests, or zero when it attests none.</returns>
+    public static async ValueTask<ulong> WitnessHeadAsync(
+        IObjectStore replica, IObjectStore archive, WriterId writer, CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(replica);
+        ThrowHelper.ThrowIfNull(archive);
+
+        var head = await JournalHeadAsync(replica, writer, cancellationToken).ConfigureAwait(false);
+
+        var held = new HashSet<string>(StringComparer.Ordinal);
+        await foreach (var entry in archive.ListAsync(CheckpointPrefix, ListOptions.Default, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            held.Add(entry.Key.Value);
+        }
+
+        var prefix = new byte[StandaloneRecordFraming.PrefixLength];
+        await foreach (var entry in replica.ListAsync(CheckpointPrefix, ListOptions.Default, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            if (held.Contains(entry.Key.Value)
+                || !await TryReadPrefixAsync(replica, entry.Key, prefix, cancellationToken).ConfigureAwait(false)
+                || !StandaloneRecordFraming.TryReadWriterAndCounter(prefix, out var drewFor, out var counter)
+                || drewFor != writer)
+            {
+                continue;
+            }
+
+            head = Math.Max(head, counter);
+        }
+
+        return head;
+    }
+
+    /// <summary>
     /// <see cref="JournalHeadAsync"/> over keys already in hand — the whole
     /// inventory a peer declares at the start of a push (peer-protocol 03
     /// §3.2), which already names every journal key it holds, so the
@@ -150,6 +214,27 @@ public static class ObservedHead
 
         return head;
     }
+
+    // A checkpoint that will not read, or reads short, is not this method's
+    // damage to report: the index loader names it where it opens one.
+    private static async ValueTask<bool> TryReadPrefixAsync(
+        IObjectStore store, ObjectKey key, byte[] prefix, CancellationToken cancellationToken)
+    {
+        using var read = await store.OpenReadAsync(
+            key,
+            store.Capabilities.RangedReads ? new ObjectRange(0, prefix.Length) : null,
+            cancellationToken).ConfigureAwait(false);
+        if (read.Outcome != OpenReadOutcome.Found)
+        {
+            return false;
+        }
+
+        return await read.Content!.ReadAtLeastAsync(prefix, prefix.Length, throwOnEndOfStream: false, cancellationToken)
+            .ConfigureAwait(false) == prefix.Length;
+    }
+
+    /// <summary>Where every checkpoint lives, whichever writer drew it (specification 07 §5).</summary>
+    private static readonly ObjectPrefix CheckpointPrefix = ObjectPrefix.Parse("index/checkpoint/");
 
     /// <summary>The prefix under which one writer's journal keys live: <c>journal/&lt;writer&gt;/</c>.</summary>
     private static ObjectPrefix JournalPrefixOf(WriterId writer) =>

@@ -1,6 +1,9 @@
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Repository.Tests.EndToEnd;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 
@@ -10,7 +13,10 @@ namespace FallbackPlan.Repository.Tests.Index;
 /// The journal half of the observed head on its own (NFR-SEC-005): how far a
 /// writer had got according to a store's journal keys alone — which is the
 /// question a fan-out pass can put to a destination that holds no index to
-/// load and for which the caller holds no credential.
+/// load and for which the caller holds no credential. And what a destination
+/// attests beyond its journal keys: the number each of this writer's
+/// checkpoints drew, read from the checkpoint's cleartext prefix where the
+/// archive lacks it (ADR-0008 Amendment 5).
 /// </summary>
 [TestClass]
 public sealed class ObservedHeadTests : IDisposable
@@ -105,10 +111,140 @@ public sealed class ObservedHeadTests : IDisposable
         Assert.AreEqual(0UL, ObservedHead.JournalHeadOf([], Writer));
     }
 
-    private static async Task PutAsync(LocalFileSystemObjectStore store, ObjectKey key)
+    [TestMethod]
+    public async Task WitnessHead_ACheckpointTheArchiveLacks_CountsTheNumberItDrew()
+    {
+        // A state directory imaged between a run's delta and its checkpoint
+        // holds no checkpoint, and the destination's journal keys stop below
+        // its number. The checkpoint at the destination is what says it.
+        var replica = new LocalFileSystemObjectStore(Path.Combine(_root, "replica"));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        await PutAsync(replica, MetadataStoreKeys.Journal(Writer, 5));
+        await PutAsync(replica, NewCheckpointKey(), CheckpointBytes(Writer, 9));
+
+        Assert.AreEqual(9UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task WitnessHead_ACheckpointTheArchiveHolds_IsNotRead()
+    {
+        // Nothing deletes a checkpoint, so an archive that is not behind
+        // holds every one its destination does, and the question costs the
+        // two listings and no read.
+        var replica = new CountingObjectStore(new LocalFileSystemObjectStore(Path.Combine(_root, "replica")));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        var key = NewCheckpointKey();
+        await PutAsync(replica, key, CheckpointBytes(Writer, 9));
+        await PutAsync(archive, key, CheckpointBytes(Writer, 9));
+        await PutAsync(replica, MetadataStoreKeys.Journal(Writer, 5));
+
+        Assert.AreEqual(5UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
+        Assert.AreEqual(0, replica.Reads, "a checkpoint the archive holds must not be read");
+    }
+
+    [TestMethod]
+    public async Task WitnessHead_AnotherWritersCheckpoint_IsNotThisWriters()
+    {
+        var replica = new LocalFileSystemObjectStore(Path.Combine(_root, "replica"));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        await PutAsync(replica, NewCheckpointKey(), CheckpointBytes(Other, 40));
+        await PutAsync(replica, MetadataStoreKeys.Journal(Writer, 3));
+
+        Assert.AreEqual(3UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
+        Assert.AreEqual(40UL, await ObservedHead.WitnessHeadAsync(replica, archive, Other, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task WitnessHead_ACheckpointBelowTheJournalHead_DoesNotLowerIt()
+    {
+        var replica = new LocalFileSystemObjectStore(Path.Combine(_root, "replica"));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        await PutAsync(replica, MetadataStoreKeys.Journal(Writer, 20));
+        await PutAsync(replica, NewCheckpointKey(), CheckpointBytes(Writer, 9));
+
+        Assert.AreEqual(20UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "a store that serves ranges")]
+    [DataRow(false, DisplayName = "a store that serves whole objects")]
+    public async Task WitnessHead_ACheckpointWhosePrefixDoesNotRead_IsSkippedNotGuessed(bool rangedReads)
+    {
+        // A store that serves no ranges, or one that clips a range at the
+        // object's end, hands back fewer bytes than the prefix; the length
+        // read is what refuses them.
+        IObjectStore local = new LocalFileSystemObjectStore(Path.Combine(_root, "replica"));
+        var replica = rangedReads ? local : new WithoutRangedReads(local);
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        await PutAsync(replica, MetadataStoreKeys.Journal(Writer, 4));
+        await PutAsync(replica, NewCheckpointKey(), [1, 2, 3]);
+        var noMagic = CheckpointBytes(Writer, 50);
+        noMagic[0] ^= 0xFF;
+        await PutAsync(replica, NewCheckpointKey(), noMagic);
+
+        // Cut inside the counter: the magic and the writer read, the number does not.
+        var cut = CheckpointBytes(Writer, 0x0102030405060708)[..(StandaloneRecordFraming.PrefixLength - 2)];
+        await PutAsync(replica, NewCheckpointKey(), cut);
+
+        Assert.AreEqual(4UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public async Task WitnessHead_ReadsACheckpointsPrefixAlone()
+    {
+        // A checkpoint carries its deltas and may be megabytes; the writer
+        // and the number are in its first 72 bytes, in the clear.
+        var replica = new CountingObjectStore(new LocalFileSystemObjectStore(Path.Combine(_root, "replica")));
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        await PutAsync(replica, NewCheckpointKey(), CheckpointBytes(Writer, 9, length: 64 * 1024));
+
+        Assert.AreEqual(9UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
+        Assert.AreEqual(1, replica.Reads);
+        Assert.AreEqual(StandaloneRecordFraming.PrefixLength, replica.BytesRead);
+    }
+
+    /// <summary>A store whose capabilities say it serves no ranges, so it is read from each object's start.</summary>
+    private sealed class WithoutRangedReads(IObjectStore inner) : IObjectStore
+    {
+        public StoreCapabilities Capabilities => inner.Capabilities with { RangedReads = false };
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            range is null
+                ? inner.OpenReadAsync(key, null, cancellationToken)
+                : throw new InvalidOperationException("a range was asked of a store that serves none");
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key, Func<CancellationToken, ValueTask<Stream>> openContent, PutConditions conditions,
+            CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken) =>
+            inner.ListAsync(prefix, options, cancellationToken);
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
+    }
+
+    private static ObjectKey NewCheckpointKey() => MetadataStoreKeys.IndexCheckpoint(1, CheckpointId.NewRandom());
+
+    /// <summary>A checkpoint as a listing and a prefix see it: the framing's cleartext selectors, then bytes nothing here opens.</summary>
+    private static byte[] CheckpointBytes(WriterId writer, ulong counter, int length = 256)
+    {
+        var bytes = new byte[length];
+        StandaloneRecordFraming.WritePrefix(
+            10, new KeyGeneration(1), new byte[StandaloneRecordFraming.BlobSaltLength], writer, counter, bytes);
+        return bytes;
+    }
+
+    private static Task PutAsync(IObjectStore store, ObjectKey key) => PutAsync(store, key, [1, 2, 3]);
+
+    private static async Task PutAsync(IObjectStore store, ObjectKey key, byte[] content)
     {
         var result = await store.PutAsync(
-            key, _ => ValueTask.FromResult<Stream>(new MemoryStream([1, 2, 3])),
+            key, _ => ValueTask.FromResult<Stream>(new MemoryStream(content)),
             PutConditions.IfNotExists, CancellationToken.None);
         Assert.AreEqual(PutOutcome.Created, result.Outcome);
     }

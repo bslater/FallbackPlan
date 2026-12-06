@@ -12,7 +12,9 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// The FBPKSREC standalone record framing (ADR-0022 §Decision 1;
 /// specification 04 applied at ordinal 0; NFR-SEC-003): round-trips, binds
 /// the repository and object identity into the AAD, and refuses truncation
-/// and oversize before allocation.
+/// and oversize before allocation. Its writer and counter read from the
+/// cleartext prefix alone, which the rollback witness asks of a checkpoint
+/// (NFR-SEC-005; ADR-0008 Amendment 5).
 /// </summary>
 [TestClass]
 public sealed class StandaloneRecordTests
@@ -161,5 +163,29 @@ public sealed class StandaloneRecordTests
             StandaloneRecordCipher.Seal(
                 Repo, MetadataKey, KeyGeneration.Zero, Writer, 1, (ObjectType)0x07,
                 ObjectId.FromBytes(SHA256.HashData(payload)), payload));
+    }
+
+    [TestMethod]
+    public void StandaloneRecord_ItsPrefixAlone_NamesItsWriterAndCounter()
+    {
+        var (sealedBytes, _, _) = SealSample(counter: 0x0102030405060708);
+
+        Assert.IsTrue(StandaloneRecordFraming.TryReadWriterAndCounter(
+            sealedBytes.AsSpan(0, StandaloneRecordFraming.PrefixLength), out var writer, out var counter));
+        Assert.AreEqual(Writer, writer);
+        Assert.AreEqual(0x0102030405060708UL, counter);
+    }
+
+    [TestMethod]
+    public void StandaloneRecord_APrefixCutShortOrWithoutItsMagic_NamesNothing()
+    {
+        var (sealedBytes, _, _) = SealSample();
+
+        Assert.IsFalse(StandaloneRecordFraming.TryReadWriterAndCounter(
+            sealedBytes.AsSpan(0, StandaloneRecordFraming.PrefixLength - 1), out _, out _));
+        Assert.IsFalse(StandaloneRecordFraming.TryReadWriterAndCounter(sealedBytes.AsSpan(0, 3), out _, out _));
+
+        sealedBytes[0] ^= 0xFF;
+        Assert.IsFalse(StandaloneRecordFraming.TryReadWriterAndCounter(sealedBytes, out _, out _));
     }
 }

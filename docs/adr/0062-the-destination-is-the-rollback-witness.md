@@ -5,7 +5,7 @@
 **Requirements:** FR-DEST-018, NFR-SEC-005
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), [ADR-0008](0008-index-generations-and-checkpoints.md), [ADR-0056](0056-incremental-reconciliation.md), [ADR-0058](0058-peer-write-adapter.md), [ADR-0061](0061-adopt-a-destinations-archives.md), [architecture 03 §6](../architecture/03-crypto.md#6-authentication-of-repository-state), [architecture 09 §4](../architecture/09-replication-and-peers.md#4-durability-policy)
 
-**Built:** `Agent/FanOut` (the detector, the protection and the heal's trigger in the local-path pass and, since Amendment 1, in the peer push — for every set since Amendment 2), `Agent/ReplicationInitiator` (the inventory hook a push consults before it filters or drops anything), `Agent/ServiceRuntime` (`HealFromDestinationAsync`, over a local replica or a `PeerRetrievalObjectStore`; since Amendment 2 its staging arm and `CopyBackAsync`, the ordered if-absent copy bounded by the closure of the history the archive lacks), `Agent/PeerRetrievalObjectStore` (a read served one chunk at a time, since Amendment 2), `Repository.Index/ObservedHead` (`JournalHeadAsync`, and `JournalHeadOf` over keys already in hand), `Agent/CatalogueRebuild` (the rebuild in place); `Hosts.Tests/DirectoryRollbackTests`, `Hosts.Tests/PeerRollbackTests`, `Repository.Tests/ObservedHeadTests`.
+**Built:** `Agent/FanOut` (the detector, the protection and the heal's trigger in the local-path pass and, since Amendment 1, in the peer push — for every set since Amendment 2), `Agent/ReplicationInitiator` (the inventory hook a push consults before it filters or drops anything), `Agent/ServiceRuntime` (`HealFromDestinationAsync`, over a local replica or a `PeerRetrievalObjectStore`; since Amendment 2 its staging arm and `CopyBackAsync`, the ordered if-absent copy bounded by the closure of the history the archive lacks), `Agent/PeerRetrievalObjectStore` (a read served one chunk at a time, since Amendment 2), `Repository.Index/ObservedHead` (`JournalHeadAsync`, `JournalHeadOf` over keys already in hand, and since [ADR-0008 Amendment 5](0008-index-generations-and-checkpoints.md#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks) `WitnessHeadAsync`, which counts the checkpoints the archive lacks), `Agent/CatalogueRebuild` (the rebuild in place); `Hosts.Tests/DirectoryRollbackTests`, `Hosts.Tests/PeerRollbackTests`, `Repository.Tests/ObservedHeadTests`.
 
 ---
 
@@ -92,6 +92,15 @@ survey of *all* sequences at the destination — snapshot counters, other
 writers' journals — would trip on the second device's ordinary progress.
 The question is only ever "how far had **I** got, as far as this replica
 knows", and the journal key answers it per writer by construction.
+
+> **Amended 2026-12 ([ADR-0008 Amendment 5](0008-index-generations-and-checkpoints.md#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks)).**
+> The journal key does not answer it alone. A state directory imaged between
+> a run's delta and its checkpoint is behind by the checkpoint's number, and
+> no journal key reaches it. A pass to a local path or an object store now
+> also reads the cleartext prefix of each checkpoint the destination holds
+> and the archive lacks, and counts this writer's number from it. Still per
+> writer: another writer's checkpoint names that writer. A peer is still
+> asked from its inventory's journal keys alone.
 
 The detector runs before the reconciliation gate
 ([ADR-0056](0056-incremental-reconciliation.md)). The gate reads the sync
@@ -405,6 +414,7 @@ with a file longer than one chunk, byte for byte against the peer's copy.
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Amended | [ADR-0008 Amendment 5](0008-index-generations-and-checkpoints.md#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks): the witness at a local path or an object store counts, beside its journal keys, the number each of this writer's checkpoints drew where the destination holds the checkpoint and the archive does not, read from the checkpoint's cleartext prefix (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/DirectoryRollbackTests`). A peer is witnessed from journal keys alone |
 | 2026-09 | Amended | [Amendment 2](#amendment-2--a-staging-set-is-healed-too-bounded-by-the-history-it-lacks-2026-09): a staging set is healed too — its content and metadata copied back from the destination that is ahead, blobs before the manifests that reference them, bounded by the closure of the snapshots the archive lacks so that history staging retirement shed never returns; over the retrieval session for a peer, which `Agent/PeerRetrievalObjectStore` now serves one chunk at a time. `Agent/ServiceRuntime` (`CopyBackAsync`, the staging arm of `HealFromDestinationAsync`), `Agent/FanOut`; `Hosts.Tests/DirectoryRollbackTests` and `Hosts.Tests/PeerRollbackTests` are the drills |
 | 2026-09 | Amended | [Amendment 1](#amendment-1--the-peer-is-a-witness-too-from-the-inventory-it-already-declares-2026-09): a peer destination is witnessed from the inventory every push already reads, before the push filters or drops anything. `Agent/ReplicationInitiator` takes the inventory hook and reports a withheld convergence; `Agent/FanOut` adopts, protects both the sync pass and the granted collection run, and heals a direct-ship set over the retrieval session; `Repository.Index/ObservedHead` folds the head from keys already in hand. `Hosts.Tests/PeerRollbackTests` is the drill, including the mixed-set convergence that would have dropped a shared blob |
 | 2026-09 | Accepted | Built over four commits: the journal head on its own and the catalogue rebuild in one place (`Repository.Index/ObservedHead`, `Agent/CatalogueRebuild`); the detector, the protection and the notice in `Agent/FanOut`; the heal in `Agent/ServiceRuntime`; `Hosts.Tests/DirectoryRollbackTests` is the drill — a direct-ship set's state directory restored from a copy taken between two backups, the next pass noticing, deleting nothing, healing and running a third backup, plus the cry-wolf guard, the staging variant and a failed copy-back retried — with `Repository.Tests/ObservedHeadTests` on the primitive. `eng/recovery-drill.sh` green on the Release binaries |

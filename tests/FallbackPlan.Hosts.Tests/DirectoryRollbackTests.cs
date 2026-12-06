@@ -1,6 +1,8 @@
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
+using FallbackPlan.Repository.Format.Records;
+using FallbackPlan.Repository.Index;
 
 namespace FallbackPlan.Hosts.Tests;
 
@@ -109,6 +111,62 @@ public sealed class DirectoryRollbackTests : IDisposable
         Assert.IsInstanceOfType<SnapshotsResult>(
             await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var relisted);
         Assert.HasCount(3, relisted.Snapshots);
+    }
+
+    [TestMethod]
+    public async Task AStateDirectoryImagedBetweenARunsDeltaAndItsCheckpoint_MovesPastTheCheckpointAtTheDestination()
+    {
+        // A backup that checkpoints draws the checkpoint's number after its
+        // delta's, and nothing else attests it until the set's next backup
+        // (ADR-0008 Amendment 4). A state directory imaged between the two
+        // holds the delta, no checkpoint, and a sequence file whose next
+        // number is the checkpoint's; the destination's journal keys stop
+        // below it. The checkpoint the destination holds is the one witness
+        // left (ADR-0008 Amendment 5).
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true);
+        _harness.WriteSourceFile("docs/a.txt", "day one content");
+        await using (var runtime = await StartAsync(checkpointThreshold: 1))
+        {
+            await BackUpAsync(runtime);
+            await SyncAsync(runtime);
+        }
+
+        var replica = Assert.ContainsSingle(Directory.GetDirectories(Vault));
+        var metadata = Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId);
+        var checkpoint = Assert.ContainsSingle(
+            ReplicaKeys(replica).Where(key => key.StartsWith("index/checkpoint/", StringComparison.Ordinal)),
+            "the premise: the backup published one checkpoint, and the destination holds it");
+        Assert.IsTrue(File.Exists(Path.Combine(metadata, checkpoint)), "the premise: the set's metadata store holds it too");
+        var drew = CounterOf(Path.Combine(replica, checkpoint));
+
+        // The image: the checkpoint not yet written, and its number not yet drawn.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(Path.Combine(metadata, checkpoint));
+        var sequence = new FileSequenceStateStore(
+            Assert.ContainsSingle(Directory.GetFiles(_harness.StateDirectory, "sequence-*.txt")));
+        var state = sequence.Load();
+        Assert.AreEqual(drew + 1, state.NextSequence, "the premise: nothing drew a number after the checkpoint");
+        sequence.Save(state with { NextSequence = drew, PendingSequences = [.. state.PendingSequences.Where(n => n != drew)] });
+
+        await using (var runtime = await StartAsync(checkpointThreshold: 1))
+        {
+            await SyncAsync(runtime);
+
+            Assert.IsGreaterThan(drew, sequence.Load().NextSequence, "the next number handed out must be past the checkpoint's own");
+            var notice = Assert.ContainsSingle(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
+            Assert.Contains("restored from an older copy", notice.Message, StringComparison.Ordinal);
+            Assert.IsTrue(File.Exists(Path.Combine(metadata, checkpoint)), "the checkpoint is copied back from the destination");
+        }
+
+        Assert.IsTrue(File.Exists(Path.Combine(replica, checkpoint)), "nothing at the destination is deleted");
+    }
+
+    /// <summary>The number a stored checkpoint drew, read from its cleartext prefix.</summary>
+    private static ulong CounterOf(string path)
+    {
+        var prefix = File.ReadAllBytes(path).AsSpan(0, StandaloneRecordFraming.PrefixLength);
+        return System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(prefix[64..]);
     }
 
     [TestMethod]
@@ -465,7 +523,7 @@ public sealed class DirectoryRollbackTests : IDisposable
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
     }
 
-    private async Task<ServiceRuntime> StartAsync()
+    private async Task<ServiceRuntime> StartAsync(int? checkpointThreshold = null)
     {
         await _harness.SetupAsync();
 
@@ -474,6 +532,7 @@ public sealed class DirectoryRollbackTests : IDisposable
             {
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
+                CheckpointThresholdOverride = checkpointThreshold,
             },
             Timeout);
     }
