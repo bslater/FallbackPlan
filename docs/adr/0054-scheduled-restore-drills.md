@@ -520,6 +520,68 @@ pair the pass drilled moments ago, clears a failed drill's notice, holds the
 schedule's drill at its first step while an ask joins it, and lets the
 person who asked give up while the drill finishes.
 
+## Amendment 7 — a drill says what its restores read (2026-12)
+
+**Context.** A drill restores sampled files from a destination's replica
+through the same restore verb a person uses. Since [ADR-0075 Amendment
+5](0075-a-restore-reads-around-damage.md#amendment-5-2026-12--a-run-says-how-many-bytes-it-read-in-all)
+that verb's answer says every byte the run's stores gave it. A drill against
+a cloud store reads the replica on every cadence. What it reads is what the
+provider bills for each drill, and a person asking for one could not see it.
+
+**Decision.**
+
+- **The drill adds up its restores' reads.** Each sampled restore's
+  `read_bytes`, from one that brought its file back whole and from one that
+  stopped at the sealed content of a write-only set alike, is added to the
+  drill's outcome. A plan the drill makes first is not counted, as no plan is
+  metered.
+- **A passing drill's words say it.** The line a person's drill answers with
+  adds `, reading N byte(s)` after the files it restored or proved, before
+  any limit. A drill whose restores counted nothing, as one from a service
+  that predates the figure would, says nothing of it. A failed drill's words
+  stay its failure's.
+
+**Consequences.**
+
+- A person who drills a pair sees what that drill took from the destination.
+  In the service's tests a drill of a write-only set that proved one file read
+  1 863 bytes.
+- The figure is the drill's, not the destination's: two drills of the same
+  pair sample different files and read different amounts.
+
+**What this does not do.**
+
+- **Record it.** The pair's row keeps the files and bytes a drill restored,
+  not what it read, so the status matrix and the console's destination row
+  say nothing of it. A scheduled drill's read is in no answer anyone sees.
+- **Count the plans.** At a store with an archival tier each sampled file is
+  planned first, and what those plans read is not counted.
+
+**Built:** `Agent/RecoveryDrillJob` (the outcome's `ReadBytes`, added up over
+the sampled restores, and the words that say it). Three tests failed first,
+as compile errors against the figure that did not exist:
+
+- `Hosts.Tests/DrillNowTests`: a person's drill of a write-only set says how
+  many bytes it read, more than none; the words say the read after the
+  files and before a limit, and say nothing of a read of none or of a failed
+  drill's.
+- `Hosts.Tests/RecoveryDrillTests`: each sampled restore answered as whole
+  with 777 bytes read adds up to 777 for each file the drill counts, over a
+  set of three files so the drill samples more than one.
+
+Seven mutants were run against the code as it stands, and all were killed:
+
+1. A whole restore's read not added.
+2. A sealed restore's read not added.
+3. A whole restore's read kept in place of the sum. This survived until the
+   test's set was given three files: over one file a sum and a single read
+   are the same.
+4. The outcome carrying no read.
+5. The words saying nothing of the read.
+6. The words saying a read of none.
+7. A drill under a limit saying nothing of its read.
+
 ## Status history
 
 | Date | Status | Note |
@@ -534,5 +596,6 @@ person who asked give up while the drill finishes.
 | 2026-10 | Amended | [Amendment 6](#amendment-6--a-person-can-drill-now-2026-10): a person runs a pair's drill now, outside its cadence, from the console, the CLI and the service's own command line, contract 1.58's `run_drill`. A peer with no stated cadence may be drilled by asking; a pair with nothing there to restore is said and not drilled; an ask joins the pair's drill under way; the drill runs on the service's lifetime. `Agent/DrillFlights` holds the drills under way; `Agent/RecoveryDrillJob` runs every drill through it; `Agent/ServiceCommandHandler` answers the command; `Hosts.Tests/DrillNowTests` pins it |
 | 2026-10 | Amended | [ADR-0105](0105-a-drill-takes-archived-content-as-a-stated-limit.md): at a store with an archival tier a drill plans each sampled file first, and one whose content the store holds only archived is proved as far as that content under a stated limit, not read and not failed; Amendment 2's bullet on what earns a limit gains a blockquote. |
 | 2026-11 | Amended | [ADR-0115 Amendment 1](0115-a-restore-cut-short-is-named-and-resumed-by-its-name-alone.md#amendment-1-2026-11--a-drills-restores-are-never-on-record): a drill's sampled restores are never on record as runs, noticed, or kept as receipts, so a drill of a write-only set, whose samples end at their sealed content, no longer leaves each as a restore left unfinished. |
+| 2026-12 | Amended | [Amendment 7](#amendment-7--a-drill-says-what-its-restores-read-2026-12): a drill adds up what its sampled restores read from the replica, and a passing drill's words say it. `Agent/RecoveryDrillJob`; `Hosts.Tests/DrillNowTests`, `Hosts.Tests/RecoveryDrillTests` |
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |

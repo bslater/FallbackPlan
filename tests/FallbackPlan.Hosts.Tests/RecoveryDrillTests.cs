@@ -233,6 +233,28 @@ public sealed class RecoveryDrillTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Drill_SaysWhatEachRestoreItMadeRead_AddedUpAcrossTheFilesItSampled()
+    {
+        // ADR-0054 Amendment 7. Every set here is write-only, so a real drill
+        // stops at the sealed content; each restore is answered here as one
+        // that brought its file back whole, having read 777 bytes, so what is
+        // added up is the drill's and not the engine's. Three files, so the
+        // drill samples more than one and a read kept in place of a sum shows.
+        _harness.WriteSourceFile("docs/second.txt", "the second file");
+        _harness.WriteSourceFile("docs/third.txt", "the third file");
+        await using var runtime = await StartDrilledAsync();
+
+        var outcome = await DrillThroughAsync(
+            runtime, DateTimeOffset.Now.AddDays(40), command => command is RunRestoreCommand,
+            () => ValueTask.FromResult<ServiceResult>(new RestoreResult(0, 0, "unused", "complete", ReadBytes: 777)),
+            once: false);
+
+        Assert.IsNull(outcome.Failure, outcome.Failure);
+        Assert.IsGreaterThan(1, outcome.Files, "the premise: the drill sampled more than one file");
+        Assert.AreEqual(777L * outcome.Files, outcome.ReadBytes, "each restore's read, added up");
+    }
+
+    [TestMethod]
     public async Task Drill_ADisposedObjectMetWhileTheServiceRuns_IsADrillThatDidNotComplete()
     {
         // FR-DRL-002 as amended (ADR-0054 Amendment 4). A disposed object means

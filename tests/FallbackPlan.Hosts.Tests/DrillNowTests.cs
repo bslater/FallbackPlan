@@ -12,7 +12,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// raised. A pair with nothing there to restore is said and not drilled; a
 /// pair being drilled already is joined rather than drilled twice; and the
 /// drill belongs to the service, so the person who asked for it giving up
-/// does not cut it short.
+/// does not cut it short. A drill says how many bytes its restores read from
+/// the replica (ADR-0075 Amendment 5 counts them; ADR-0054 Amendment 7 says
+/// them).
 /// </summary>
 /// <remarks>
 /// Every set here is write-only, the only shape setup produces, so a drill
@@ -63,6 +65,41 @@ public sealed class DrillNowTests : IDisposable
         var row = Assert.ContainsSingle(Assert.ContainsSingle(status.Sets).Destinations);
         Assert.AreEqual(after.DrilledAt, row.DrilledAt);
         Assert.AreEqual(after.DrillLimit, row.DrillLimit);
+    }
+
+    [TestMethod]
+    public async Task DrillNow_SaysHowManyBytesItsRestoresReadFromTheReplica()
+    {
+        // ADR-0054 Amendment 7: a drill's restores read the replica as a
+        // person's do, and where the destination bills a read, what the drill
+        // took is what it cost.
+        await using var runtime = await StartDrilledAsync();
+
+        var drilled = await DrillAsync(runtime, new RunDrillCommand("docs", "vault"));
+
+        Assert.AreEqual(0, drilled.Failed, string.Join(" | ", drilled.Lines));
+        var said = System.Text.RegularExpressions.Regex.Match(Assert.ContainsSingle(drilled.Lines), @", reading (\d+) byte\(s\)");
+        Assert.IsTrue(said.Success, Assert.ContainsSingle(drilled.Lines));
+        Assert.IsGreaterThan(0L, long.Parse(said.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), "the drill's restores read the replica");
+    }
+
+    [TestMethod]
+    public void ADrillsWords_SayWhatItsRestoresRead_WhereTheyReadAnything()
+    {
+        Assert.AreEqual(
+            "restored 3 file(s) from its replica, reading 2048 byte(s)",
+            RecoveryDrillJob.Describe(new RecoveryDrillJob.DrillOutcome(3, 300, null) { ReadBytes = 2_048 }));
+        Assert.AreEqual(
+            "passed, 3 file(s) proved, reading 2048 byte(s) — the content is sealed.",
+            RecoveryDrillJob.Describe(new RecoveryDrillJob.DrillOutcome(3, 0, null, "the content is sealed.") { ReadBytes = 2_048 }));
+        Assert.AreEqual(
+            "restored 3 file(s) from its replica",
+            RecoveryDrillJob.Describe(new RecoveryDrillJob.DrillOutcome(3, 300, null)),
+            "a drill whose restores counted nothing says nothing of it");
+        Assert.AreEqual(
+            "could not restore — the replica would not open",
+            RecoveryDrillJob.Describe(new RecoveryDrillJob.DrillOutcome(0, 0, "the replica would not open") { ReadBytes = 512 }),
+            "a failed drill's words are its failure's");
     }
 
     [TestMethod]
