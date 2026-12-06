@@ -33,6 +33,9 @@ internal sealed class SnapshotClosure
     /// <summary>How many of the snapshot's blobs the destination has not been found holding.</summary>
     public int Lacking => _lacking.Count;
 
+    /// <summary>The names of those blobs.</summary>
+    public IReadOnlyCollection<string> LackingNames => _lacking;
+
     /// <summary>The first of them by name, or null when none is lacking.</summary>
     public string? FirstLacking => _lacking.Count == 0 ? null : _lacking.Min(StringComparer.Ordinal);
 
