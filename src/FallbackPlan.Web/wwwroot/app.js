@@ -6932,8 +6932,13 @@ function rstReadFrom(plan) {
   const copies = plan.readFrom ?? [];
   if (!copies.length || plan.blobs == null) return "";
   const own = plan.blobs - copies.reduce((sum, copy) => sum + copy.blobs, 0);
-  return `<p class="subtle" id="rst-read-from">Reads ${fmtCount(own)} of ${fmtCount(plan.blobs)} blobs from the copy
-    this restore reads, ${copies.map(copy => `${fmtCount(copy.blobs)} from <b>${esc(copy.name)}</b>`).join(", ")}:
+  // A service before contract 1.103 gives no copy's bytes (Amendment 3).
+  const sized = plan.readBytes != null && copies.every(copy => copy.readBytes != null);
+  const ownBytes = sized
+    ? ` (${fmtBytes(plan.readBytes - copies.reduce((sum, copy) => sum + copy.readBytes, 0))} of ${fmtBytes(plan.readBytes)})`
+    : "";
+  return `<p class="subtle" id="rst-read-from">Reads ${fmtCount(own)} of ${fmtCount(plan.blobs)} blobs${ownBytes} from the copy
+    this restore reads, ${copies.map(copy => `${fmtCount(copy.blobs)}${sized ? ` (${fmtBytes(copy.readBytes)})` : ""} from <b>${esc(copy.name)}</b>`).join(", ")}:
     the set's other copies serve what that one does not hold.</p>`;
 }
 

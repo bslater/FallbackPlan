@@ -38,7 +38,7 @@ public sealed class ConfigurationContractTests : IDisposable
     {
         // Deliberately exact: bumping Current without landing here is how a
         // minor stops meaning anything (the convention since 1.2).
-        Assert.AreEqual("1.102", ContractVersion.Current.ToString());
+        Assert.AreEqual("1.103", ContractVersion.Current.ToString());
     }
 
     [TestMethod]
@@ -50,13 +50,30 @@ public sealed class ConfigurationContractTests : IDisposable
             new RestorePlanResult(1, 10, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 3)]),
             FrameCodec.SerializerOptions);
         Assert.Contains("\"blobs\":4", plan, StringComparison.Ordinal);
-        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":3}]", plan, StringComparison.Ordinal);
+        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":3,", plan, StringComparison.Ordinal);
 
         var older = JsonSerializer.Deserialize<ServiceResult>(
             """{"result":"restore_plan","files":1,"bytes":10,"missing_objects":[]}""", FrameCodec.SerializerOptions);
         Assert.IsInstanceOfType<RestorePlanResult>(older, out var read);
         Assert.IsNull(read.Blobs);
         Assert.IsNull(read.ReadFrom);
+    }
+
+    [TestMethod]
+    public void ACopysReadBytes_CrossUnderTheirWireName_AndAnOlderServicesCopySaysNoneOfThem()
+    {
+        // Contract 1.103 (ADR-0075 Amendment 3): how many of the plan's read
+        // bytes each other copy serves, beside how many of its blobs.
+        var plan = JsonSerializer.Serialize<ServiceResult>(
+            new RestorePlanResult(1, 10, [], Blobs: 4, ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 3_072)]),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":3,\"read_bytes\":3072}]", plan, StringComparison.Ordinal);
+
+        var older = JsonSerializer.Deserialize<ServiceResult>(
+            """{"result":"restore_plan","files":1,"bytes":10,"missing_objects":[],"blobs":4,"read_from":[{"name":"vault","blobs":3}]}""",
+            FrameCodec.SerializerOptions);
+        Assert.IsInstanceOfType<RestorePlanResult>(older, out var read);
+        Assert.IsNull(Assert.ContainsSingle(read.ReadFrom!).ReadBytes, "a 1.102 service's copy says nothing of its bytes");
     }
 
     [TestMethod]

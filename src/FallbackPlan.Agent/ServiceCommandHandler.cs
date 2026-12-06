@@ -1009,7 +1009,7 @@ public sealed partial class ServiceCommandHandler(
                 probed.Blobs.Count,
                 probed.ReadFrom.Count == 0
                     ? null
-                    : [.. probed.ReadFrom.Select(copy => new RestoreCopyDescriptor(copy.Copy, copy.Blobs))]);
+                    : [.. probed.ReadFrom.Select(copy => new RestoreCopyDescriptor(copy.Copy, copy.Blobs, (long)copy.ReadBytes))]);
         }
         finally
         {
