@@ -38,7 +38,7 @@ public sealed class ConfigurationContractTests : IDisposable
     {
         // Deliberately exact: bumping Current without landing here is how a
         // minor stops meaning anything (the convention since 1.2).
-        Assert.AreEqual("1.103", ContractVersion.Current.ToString());
+        Assert.AreEqual("1.104", ContractVersion.Current.ToString());
     }
 
     [TestMethod]
@@ -74,6 +74,23 @@ public sealed class ConfigurationContractTests : IDisposable
             FrameCodec.SerializerOptions);
         Assert.IsInstanceOfType<RestorePlanResult>(older, out var read);
         Assert.IsNull(Assert.ContainsSingle(read.ReadFrom!).ReadBytes, "a 1.102 service's copy says nothing of its bytes");
+    }
+
+    [TestMethod]
+    public void TheCopiesARunReadFrom_CrossUnderTheirWireName_AndAnOlderServicesRunSaysNothingOfThem()
+    {
+        // Contract 1.104 (ADR-0075 Amendment 4): each other copy a restore
+        // read from, with the blobs it served and the bytes it gave the run.
+        var result = JsonSerializer.Serialize<ServiceResult>(
+            new RestoreResult(2, 0, "/out", "complete", ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 3_072)]),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"read_from\":[{\"name\":\"vault\",\"blobs\":3,\"read_bytes\":3072}]", result, StringComparison.Ordinal);
+
+        var older = JsonSerializer.Deserialize<ServiceResult>(
+            """{"result":"restore","restored":2,"failed":0,"output_directory":"/out","outcome":"complete"}""",
+            FrameCodec.SerializerOptions);
+        Assert.IsInstanceOfType<RestoreResult>(older, out var read);
+        Assert.IsNull(read.ReadFrom, "a pre-1.104 service's run says nothing of the copies it read from");
     }
 
     [TestMethod]

@@ -614,6 +614,36 @@ public sealed class RestoreWizardDomTests
         await Expect(earlier).ToContainTextAsync("1 file(s) were restored as the version backed up before");
         await Expect(earlier).ToContainTextAsync("the receipt names each");
         await Expect(earlier).ToContainTextAsync("docs/a.txt — the cloud provider timed out");
+        await Expect(page.Locator("#rst-run-read-from")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod]
+    public async Task Wizard_ARunThatReadFromOtherCopies_SaysHowManyBlobsAndBytesItReadFromEach()
+    {
+        // ADR-0075 Amendment 4: what the plan said the set's other copies
+        // would serve, the result says they did.
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await using var harness = await DomHarness.StartAsync();
+        var fakes = WizardFakes(now);
+        harness.Clients.Client.Respond = command => command switch
+        {
+            PlanRestoreCommand => new RestorePlanResult(2, 8_192, [], WriteBytes: 8_192),
+            RunRestoreCommand => new ApiRestoreResult(
+                2, 0, "/restore/out", "complete", ReceiptPath: "/state/receipts/0123456789abcdef.json",
+                ReadFrom: [new RestoreCopyDescriptor("vault", 3, ReadBytes: 2 * 1024 * 1024), new RestoreCopyDescriptor("site-b", 1, ReadBytes: 1024 * 1024)]),
+            _ => fakes(command),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await WalkToThePlanAsync(page, harness);
+        await page.FillAsync("#confirm-word", "restore");
+        await page.Locator("#rst-run-go").ClickAsync();
+
+        await Expect(page.GetByText("Restore complete")).ToBeVisibleAsync();
+        var line = page.Locator("#rst-run-read-from");
+        await Expect(line).ToContainTextAsync("3 blob(s) (2.0 MiB) from vault");
+        await Expect(line).ToContainTextAsync("1 blob(s) (1.0 MiB) from site-b");
     }
 
     [TestMethod]

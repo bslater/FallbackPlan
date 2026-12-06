@@ -21,7 +21,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// peer's owner can remove it (FR-VER-005, FR-VER-007), and a plan counts a
 /// file as missing only when no copy holds it (FR-RST-003), and names each
 /// other copy its run reads from, with how many of the blobs it opens that
-/// copy serves (ADR-0075 Amendment 1).
+/// copy serves (ADR-0075 Amendment 1); and the run says, once it ends, what
+/// it read from each (ADR-0075 Amendment 4).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -394,6 +395,50 @@ public sealed class RestoreReadAroundTests : IDisposable
 
         Assert.IsNull(plan.ReadFrom, "staging serves every blob the run opens");
         Assert.IsGreaterThan(0L, plan.Blobs ?? 0);
+    }
+
+    [TestMethod]
+    public async Task Restore_AStagingSetWhoseStagingNoLongerHoldsTheContent_SaysWhatItReadFromTheDestination()
+    {
+        // ADR-0075 Amendment 4: the run says what it read from each other
+        // copy, as its plan said what it would. The vault serves the blobs
+        // the plan counted there, and their bytes as the vault gave them.
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        foreach (var blob in Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
+        Assert.IsInstanceOfType<RestorePlanResult>(
+            await handler.ExecuteAsync(new PlanRestoreCommand(await SnapshotAsync(handler), null, Source: source.SourceId), Timeout),
+            out var plan);
+        var planned = Assert.ContainsSingle(plan.ReadFrom ?? []);
+
+        var restored = await RestoreAsync(runtime);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        var read = Assert.ContainsSingle(restored.ReadFrom ?? []);
+        Assert.AreEqual("vault", read.Name, "named as the set declares its destination");
+        Assert.AreEqual(planned.Blobs, read.Blobs, "the blobs its plan said the vault would serve");
+        Assert.IsNotNull(read.ReadBytes);
+        Assert.IsGreaterThan(0L, read.ReadBytes.Value);
+    }
+
+    [TestMethod]
+    public async Task Restore_AStagingSetWhoseStagingHoldsEverything_SaysItReadFromNoOtherCopy()
+    {
+        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+
+        var restored = await RestoreAsync(runtime);
+
+        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
+        Assert.IsNull(restored.ReadFrom, "staging served every blob the run opened");
     }
 
     public void Dispose()
