@@ -477,7 +477,9 @@ public sealed class DestinationShipSink : IObjectStore
         {
             room = WriteBehindRoom.Open(
                 Path.Combine(_runtime.Options.StateDirectory, "write-behind", set.Id),
-                _runtime.Options.WriteBehindRoomOverride ?? WriteBehindRoom.DefaultCapacityBytes,
+                _runtime.Options.WriteBehindRoomOverride
+                    ?? _runtime.Configuration.EffectiveWriteBehindRoom?.Bytes
+                    ?? WriteBehindRoom.DefaultCapacityBytes,
                 AvailableBytesOn,
                 _log);
             if (room is not null)

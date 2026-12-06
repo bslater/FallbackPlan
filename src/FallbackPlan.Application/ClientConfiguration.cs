@@ -267,7 +267,7 @@ public sealed record LoggingConfiguration
 public sealed record ClientConfiguration
 {
     /// <summary>The current schema version; a mismatch is an error, never a guess.</summary>
-    public const int CurrentSchemaVersion = 12;
+    public const int CurrentSchemaVersion = 13;
 
     /// <summary>
     /// The clock skew margin, in hours, a configuration that states none
@@ -398,6 +398,30 @@ public sealed record ClientConfiguration
         BackgroundCpuLimit is { } text && CpuShare.TryParse(text, out var share, out _) ? share : null;
 
     /// <summary>
+    /// How much the write-behind room under the state directory may hold, as a
+    /// size, e.g. <c>256 MiB</c> (ADR-0196 Amendment 9). A direct-ship run
+    /// beside a peer alone keeps a copy of each blob there until the set's
+    /// stores have it. **Absent means 1 GiB**, the size Amendment 8 fixed and
+    /// what every file written before schema 13 says by not mentioning it.
+    /// <c>0 B</c> keeps no copy: the sync after each run fills the store.
+    /// </summary>
+    /// <remarks>
+    /// Installation-wide, because the room's volume is the state directory's.
+    /// </remarks>
+    [JsonPropertyName("write_behind_room")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WriteBehindRoom { get; init; }
+
+    /// <summary>
+    /// The parsed room, or null where none is set. Validation has already
+    /// refused a defective one, so a null here from a non-null
+    /// <see cref="WriteBehindRoom"/> cannot arise on a loaded configuration.
+    /// </summary>
+    [JsonIgnore]
+    public ByteSize? EffectiveWriteBehindRoom =>
+        WriteBehindRoom is { } text && ByteSize.TryParse(text, out var size, out _) ? size : null;
+
+    /// <summary>
     /// How far, in hours, a collector allows its clock to disagree with the
     /// clock that stamped a write intent before the intent may expire
     /// (specification 08 §7, ADR-0009 Amendment 7), 1..8760. **Absent means
@@ -526,10 +550,14 @@ public sealed record ClientConfiguration
     /// <b>11 → 12</b> (ADR-0200): the file gains an optional
     /// <c>background_cpu_limit</c>. Nothing moves — absent means unlimited.
     /// </para>
+    /// <para>
+    /// <b>12 → 13</b> (ADR-0196 Amendment 9): the file gains an optional
+    /// <c>write_behind_room</c>. Nothing moves — absent means 1 GiB.
+    /// </para>
     /// </remarks>
     private static ClientConfiguration Migrate(ClientConfiguration configuration, string path)
     {
-        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or CurrentSchemaVersion))
+        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or CurrentSchemaVersion))
         {
             return configuration; // Validate names the version defect
         }
@@ -620,6 +648,12 @@ public sealed record ClientConfiguration
         {
             throw new ClientStateException(
                 Strings.FormatClientConfiguration_BackgroundCpuLimitInvalid(path, cpuDefect!));
+        }
+
+        if (WriteBehindRoom is { } room && !ByteSize.TryParse(room, out _, out var roomDefect))
+        {
+            throw new ClientStateException(
+                Strings.FormatClientConfiguration_WriteBehindRoomInvalid(path, roomDefect!));
         }
 
         // An hour to a year. Zero is the assumption that every clock agrees,

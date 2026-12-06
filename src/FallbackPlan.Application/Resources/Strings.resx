@@ -166,6 +166,9 @@
   <data name="ClientConfiguration_BackgroundCpuLimitInvalid" xml:space="preserve">
     <value>'{0}' declares a background_cpu_limit this build cannot read: {1}</value>
   </data>
+  <data name="ClientConfiguration_WriteBehindRoomInvalid" xml:space="preserve">
+    <value>'{0}' declares a write_behind_room this build cannot read: {1}</value>
+  </data>
   <data name="BackgroundPace_NeedsALimit" xml:space="preserve">
     <value>A pace needs a byte rate, a CPU limit or both; a seam with neither has no pace.</value>
   </data>
