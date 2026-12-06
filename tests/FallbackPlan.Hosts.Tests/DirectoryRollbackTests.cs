@@ -436,30 +436,34 @@ public sealed class DirectoryRollbackTests : IDisposable
         }
     }
 
-    private void WriteConfiguration(bool directShip, int minGenerations = 1) => new ClientConfiguration
+    private void WriteConfiguration(bool directShip, int minGenerations = 1)
     {
-        SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
-        Destinations =
-        [
-            new DestinationConfiguration
-            {
-                Id = new string('1', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
-            },
-        ],
-        BackupSets =
-        [
-            new BackupSetConfiguration
-            {
-                Id = _harness.DocsSetId,
-                Name = "docs",
-                Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
-                Schedule = "every 4h",
-                Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = minGenerations },
-                Destinations = [new SetDestinationReference { Ref = "vault" }],
-                DirectShip = directShip,
-            },
-        ],
-    }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+        CaptureDay.HoldToOneDay();
+        new ClientConfiguration
+        {
+            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            Destinations =
+            [
+                new DestinationConfiguration
+                {
+                    Id = new string('1', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
+                },
+            ],
+            BackupSets =
+            [
+                new BackupSetConfiguration
+                {
+                    Id = _harness.DocsSetId,
+                    Name = "docs",
+                    Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
+                    Schedule = "every 4h",
+                    Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = minGenerations },
+                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = directShip,
+                },
+            ],
+        }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+    }
 
     private async Task<ServiceRuntime> StartAsync()
     {

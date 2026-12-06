@@ -127,39 +127,43 @@ public sealed class ConvergenceBesideARestoreTests : IDisposable
                 .Select(path => Path.GetRelativePath(replica, path))]
             : [];
 
-    private void WriteConfiguration() => new ClientConfiguration
+    private void WriteConfiguration()
     {
-        SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
-        Destinations =
-        [
-            new DestinationConfiguration
-            {
-                Id = new string('1', 32),
-                Name = "vault",
-                Kind = DestinationKind.LocalPath,
-                Path = Vault,
-            },
-        ],
-        BackupSets =
-        [
-            new BackupSetConfiguration
-            {
-                Id = _harness.DocsSetId,
-                Name = "docs",
-                Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
-                Schedule = "every 4h",
-                Retention = new RetentionConfiguration { MinGenerations = 10 },
-                Destinations =
-                [
-                    new SetDestinationReference
-                    {
-                        Ref = "vault",
-                        Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
-                    },
-                ],
-            },
-        ],
-    }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+        CaptureDay.HoldToOneDay();
+        new ClientConfiguration
+        {
+            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            Destinations =
+            [
+                new DestinationConfiguration
+                {
+                    Id = new string('1', 32),
+                    Name = "vault",
+                    Kind = DestinationKind.LocalPath,
+                    Path = Vault,
+                },
+            ],
+            BackupSets =
+            [
+                new BackupSetConfiguration
+                {
+                    Id = _harness.DocsSetId,
+                    Name = "docs",
+                    Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
+                    Schedule = "every 4h",
+                    Retention = new RetentionConfiguration { MinGenerations = 10 },
+                    Destinations =
+                    [
+                        new SetDestinationReference
+                        {
+                            Ref = "vault",
+                            Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+                        },
+                    ],
+                },
+            ],
+        }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+    }
 
     private async Task<ServiceRuntime> StartAsync()
     {

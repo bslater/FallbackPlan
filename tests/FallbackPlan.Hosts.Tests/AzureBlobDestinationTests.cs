@@ -611,6 +611,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
+        CaptureDay.HoldToOneDay();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
         var now = DateTimeOffset.Now;

@@ -147,39 +147,43 @@ public sealed class PeerConvergenceBesideARestoreTests : IDisposable
             .Select(file => Path.GetRelativePath(path, file).Replace(Path.DirectorySeparatorChar, '/'))
             .Order(StringComparer.Ordinal)];
 
-    private void WriteConfiguration() => new ClientConfiguration
+    private void WriteConfiguration()
     {
-        SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
-        Destinations =
-        [
-            new DestinationConfiguration
-            {
-                Id = new string('1', 32),
-                Name = "friend",
-                Kind = DestinationKind.Peer,
-                Fingerprint = _destinationIdentity!.Fingerprint,
-                Endpoint = $"{_endpoint!.Address}:{_endpoint.Port}",
-            },
-        ],
-        BackupSets =
-        [
-            new BackupSetConfiguration
-            {
-                Id = _source.DocsSetId,
-                Name = "docs",
-                Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
-                Schedule = "every 4h",
-                Destinations =
-                [
-                    new SetDestinationReference
-                    {
-                        Ref = "friend",
-                        Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
-                    },
-                ],
-            },
-        ],
-    }.Save(Path.Combine(_source.StateDirectory, "config.json"));
+        CaptureDay.HoldToOneDay();
+        new ClientConfiguration
+        {
+            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            Destinations =
+            [
+                new DestinationConfiguration
+                {
+                    Id = new string('1', 32),
+                    Name = "friend",
+                    Kind = DestinationKind.Peer,
+                    Fingerprint = _destinationIdentity!.Fingerprint,
+                    Endpoint = $"{_endpoint!.Address}:{_endpoint.Port}",
+                },
+            ],
+            BackupSets =
+            [
+                new BackupSetConfiguration
+                {
+                    Id = _source.DocsSetId,
+                    Name = "docs",
+                    Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
+                    Schedule = "every 4h",
+                    Destinations =
+                    [
+                        new SetDestinationReference
+                        {
+                            Ref = "friend",
+                            Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+                        },
+                    ],
+                },
+            ],
+        }.Save(Path.Combine(_source.StateDirectory, "config.json"));
+    }
 
     private void StartDestination()
     {
