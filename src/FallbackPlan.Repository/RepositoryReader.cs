@@ -155,7 +155,7 @@ public sealed class RepositoryReader : IDisposable
 
     // What each other copy gave the run (ADR-0075 Amendment 4): every byte
     // its store served, and the blobs it served a record from.
-    private readonly Dictionary<int, ReadMeteredStore> _meteredCopies = [];
+    private readonly Dictionary<int, ReadMeter> _meteredCopies = [];
     private readonly Dictionary<int, HashSet<ObjectKey>> _servedFrom = [];
 
     /// <summary>Creates a reader; call <see cref="LoadBlobsAsync(CancellationToken)"/> (or the targeted overload) before reading.</summary>
@@ -812,13 +812,13 @@ public sealed class RepositoryReader : IDisposable
             return null;
         }
 
-        var metered = new ReadMeteredStore(store);
+        var meter = new ReadMeter();
         lock (_gate)
         {
-            _meteredCopies[index] = metered;
+            _meteredCopies[index] = meter;
         }
 
-        return metered;
+        return meter.Metered(store);
     }
 
     /// <summary>Notes the blob a copy answered for a record from.</summary>

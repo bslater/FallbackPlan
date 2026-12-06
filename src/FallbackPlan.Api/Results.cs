@@ -1065,6 +1065,13 @@ public sealed record RestoreSpaceDescriptor(
 /// its destination. The store the run read serves the rest. Null where it
 /// read from no other copy, and from a service before 1.104.
 /// </param>
+/// <param name="ReadBytes">
+/// Every byte the run's stores gave it (contract 1.105, ADR-0075 Amendment
+/// 5): the store it restores from and each other copy, manifests, footers and
+/// records alike, and a record that then failed its checks. More than its
+/// plan's read where the run read a manifest or a footer, or read around
+/// damage. Null from a service before 1.105.
+/// </param>
 public sealed record RestoreResult(
     long Restored,
     long Failed,
@@ -1084,7 +1091,8 @@ public sealed record RestoreResult(
     long ResumedWithin = 0,
     long EarlierVersions = 0,
     IReadOnlyList<string>? EarlierVersionsSample = null,
-    IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null) : ServiceResult;
+    IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null,
+    long? ReadBytes = null) : ServiceResult;
 
 /// <summary>
 /// One restore run the service began and has not seen finish (contract 1.71,

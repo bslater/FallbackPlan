@@ -928,6 +928,14 @@ internal sealed class ServiceGateway(
             lines.AddRange(result.ReadAroundSample ?? []);
         }
 
+        // Every byte the run's stores gave it, as its plan said how many it
+        // would read (ADR-0075 Amendment 5); a service before contract 1.105
+        // says nothing, which is not nothing read.
+        if (result.ReadBytes is { } read)
+        {
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"read: {read} byte(s)"));
+        }
+
         // What the run read from each of the set's other copies, beside what
         // its plan said it would (ADR-0075 Amendment 4).
         if (result.ReadFrom is { Count: > 0 } copies)

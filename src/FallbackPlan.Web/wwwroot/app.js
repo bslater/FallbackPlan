@@ -6696,6 +6696,7 @@ function rstStep6() {
         <div class="fig"><b>${fmtCount(W.result.failed)}</b><span>failures</span></div>
         <div class="fig"><b>${fmtCount(W.result.writtenBeside)}</b><span>kept beside</span></div>
         <div class="fig"><b>${fmtCount(W.result.displaced)}</b><span>moved aside</span></div>
+        ${W.result.readBytes != null ? `<div class="fig" id="rst-run-read"><b>${fmtBytes(W.result.readBytes)}</b><span>read</span></div>` : ""}
       </div>
       <p class="dlg-sub">Written on the service's machine to
         <span class="mono">${esc(W.result.outputDirectory)}</span>.
