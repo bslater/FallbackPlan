@@ -120,33 +120,37 @@ public sealed class DirectShipRetentionTests : IDisposable
             ? [.. Directory.GetFiles(Path.Combine(replica, "blobs"), "*", SearchOption.AllDirectories)]
             : [];
 
-    private void WriteConfiguration() => new ClientConfiguration
+    private void WriteConfiguration()
     {
-        SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
-        Destinations =
-        [
-            new DestinationConfiguration
-            {
-                Id = new string('1', 32),
-                Name = "vault-a",
-                Kind = DestinationKind.LocalPath,
-                Path = VaultA,
-            },
-        ],
-        BackupSets =
-        [
-            new BackupSetConfiguration
-            {
-                Id = _harness.DocsSetId,
-                Name = "docs",
-                Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
-                Schedule = "every 4h",
-                Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
-                Destinations = [new SetDestinationReference { Ref = "vault-a" }],
-                DirectShip = true,
-            },
-        ],
-    }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+        CaptureDay.HoldToOneDay();
+        new ClientConfiguration
+        {
+            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            Destinations =
+            [
+                new DestinationConfiguration
+                {
+                    Id = new string('1', 32),
+                    Name = "vault-a",
+                    Kind = DestinationKind.LocalPath,
+                    Path = VaultA,
+                },
+            ],
+            BackupSets =
+            [
+                new BackupSetConfiguration
+                {
+                    Id = _harness.DocsSetId,
+                    Name = "docs",
+                    Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
+                    Schedule = "every 4h",
+                    Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+                    Destinations = [new SetDestinationReference { Ref = "vault-a" }],
+                    DirectShip = true,
+                },
+            ],
+        }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+    }
 
     private async Task<ServiceRuntime> StartAsync()
     {

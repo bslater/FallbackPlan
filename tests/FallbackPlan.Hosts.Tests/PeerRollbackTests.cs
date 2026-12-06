@@ -491,6 +491,7 @@ public sealed class PeerRollbackTests : IDisposable
 
     private void WriteConfiguration(string fingerprint, bool directShip, bool withVault = false)
     {
+        CaptureDay.HoldToOneDay();
         List<DestinationConfiguration> destinations =
         [
             new()
