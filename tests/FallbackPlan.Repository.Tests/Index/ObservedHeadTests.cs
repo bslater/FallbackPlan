@@ -16,7 +16,8 @@ namespace FallbackPlan.Repository.Tests.Index;
 /// load and for which the caller holds no credential. And what a destination
 /// attests beyond its journal keys: the number each of this writer's
 /// checkpoints drew, read from the checkpoint's cleartext prefix where the
-/// archive lacks it (ADR-0008 Amendment 5).
+/// archive lacks it (ADR-0008 Amendment 5), whether the destination is
+/// listed or a peer names its checkpoints in the inventory it declares.
 /// </summary>
 [TestClass]
 public sealed class ObservedHeadTests : IDisposable
@@ -201,6 +202,49 @@ public sealed class ObservedHeadTests : IDisposable
         Assert.AreEqual(9UL, await ObservedHead.WitnessHeadAsync(replica, archive, Writer, CancellationToken.None));
         Assert.AreEqual(1, replica.Reads);
         Assert.AreEqual(StandaloneRecordFraming.PrefixLength, replica.BytesRead);
+    }
+
+    [TestMethod]
+    public async Task CheckpointsLacked_NamesTheCheckpointsAmongTheKeysThatTheArchiveDoesNotHold()
+    {
+        // A peer's inventory names every key it holds; only its checkpoints
+        // can attest a number its journal keys do not, and only one the
+        // archive lacks can be one the state directory never heard of.
+        var archive = new LocalFileSystemObjectStore(Path.Combine(_root, "archive"));
+        var held = NewCheckpointKey();
+        var lacked = NewCheckpointKey();
+        await PutAsync(archive, held, CheckpointBytes(Writer, 9));
+        var inventory = new[]
+        {
+            MetadataStoreKeys.Journal(Writer, 5).Value,
+            held.Value,
+            "snapshots/aaaa/bbbb/cccc",
+            lacked.Value,
+        };
+
+        var checkpoints = ObservedHead.CheckpointsAmong(inventory);
+        CollectionAssert.AreEquivalent(new[] { held.Value, lacked.Value }, checkpoints.ToArray());
+        Assert.AreEqual(
+            lacked, Assert.ContainsSingle(await ObservedHead.CheckpointsLackedAsync(checkpoints, archive, CancellationToken.None)));
+    }
+
+    [TestMethod]
+    public async Task CheckpointHead_ReadsTheCheckpointsNamedAlone_AndCountsThisWritersNumbers()
+    {
+        // The checkpoints are named by the caller, from an inventory already
+        // in hand, so a peer is asked for no listing: only the prefixes of
+        // the ones named are read.
+        var replica = new CountingObjectStore(new LocalFileSystemObjectStore(Path.Combine(_root, "replica")));
+        var mine = NewCheckpointKey();
+        var theirs = NewCheckpointKey();
+        var unnamed = NewCheckpointKey();
+        await PutAsync(replica, mine, CheckpointBytes(Writer, 9));
+        await PutAsync(replica, theirs, CheckpointBytes(Other, 40));
+        await PutAsync(replica, unnamed, CheckpointBytes(Writer, 30));
+
+        Assert.AreEqual(9UL, await ObservedHead.CheckpointHeadAsync(replica, [mine, theirs], Writer, CancellationToken.None));
+        Assert.AreEqual(2, replica.Reads);
+        Assert.AreEqual(0UL, await ObservedHead.CheckpointHeadAsync(replica, [], Writer, CancellationToken.None));
     }
 
     /// <summary>A store whose capabilities say it serves no ranges, so it is read from each object's start.</summary>

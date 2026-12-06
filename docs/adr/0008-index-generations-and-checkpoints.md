@@ -506,6 +506,9 @@ the checkpoint back before the next run reissues its number.
 > lacks, and counts the number this writer's drew. A peer still witnesses
 > journal keys alone.
 
+> **2026-12 ([Amendment 6](#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks)).**
+> Done for a peer too, over its retrieval session.
+
 **Built:** `Repository.Index/IndexLoader`, `Repository.Index/ObservedHead`:
 
 - `InterruptionTests/SequenceRollbackTests`: a checkpoint that drew a
@@ -549,6 +552,9 @@ The inventory names a checkpoint's key and not its prefix, so a peer still
 witnesses journal keys alone. A set whose only destination is a peer is
 still open to this window.
 
+> **2026-12 ([Amendment 6](#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks)).**
+> Done. The prefix is read over the retrieval session, after the push.
+
 **Built:** `Repository.Index/ObservedHead`,
 `Repository.Format/Records/StandaloneRecordFraming`, `Agent/FanOut`:
 
@@ -563,10 +569,60 @@ still open to this window.
 - `Repository.Tests/StandaloneRecordTests`: a prefix alone names its writer
   and counter; one cut short or without its magic names nothing.
 
+## Amendment 6 (2026-12) — a peer counts the checkpoints the archive lacks
+
+**Requirements:** NFR-SEC-005, FR-DEST-018
+
+Amendment 5 left a peer witnessing journal keys alone. A peer is asked from
+the inventory it declares at the start of a push
+([ADR-0062 Amendment 1](0062-the-destination-is-the-rollback-witness.md#amendment-1--the-peer-is-a-witness-too-from-the-inventory-it-already-declares-2026-09)),
+and the inventory names a checkpoint by its key, which names no writer. A
+test that models the image at a peer-only set found the sequence still at
+12, the checkpoint's own number, after the pass.
+
+- **The inventory says which checkpoints to ask about.** The push already
+  hands the pass every key the peer holds. The checkpoints among them that
+  the archive lacks are the only ones whose number a state directory can
+  have missed, since nothing deletes a checkpoint.
+- **Their prefixes are read over the retrieval session, after the push.**
+  The session the heal dials serves ranged reads, so each costs one read of
+  72 bytes. This writer's numbers count toward the head the peer attests,
+  beside its journal keys, and the heal follows as it does for them.
+- **No session is dialled where the archive lacks none.** An archive that
+  is not behind holds every checkpoint its peer does, so the ordinary pass
+  costs one listing of the archive's checkpoints and nothing at the peer.
+- **After the push, not before it.** The inventory is answered before the
+  push, and nothing is dialled while the push holds its session. Moving the
+  answer after the push risks nothing: the keep filter judges blobs and
+  snapshots alone, so a checkpoint the archive lacks is never dropped at
+  the peer, and the push draws no number.
+- **A peer that will not serve the session leaves the prefixes unread.**
+  The pass goes on, says so in the log (event 3800), and the next pass
+  asks again, as a prefix that does not read is skipped at a local path.
+
+**Not done.**
+
+- **Remember what it read.** Another writer's checkpoint that the archive
+  never holds is read on every pass, and costs a session where the archive
+  lacks nothing else. A repository with two writers into one peer is the
+  case.
+- **Tell the peer's inventory more.** The wire is as it was.
+
+**Built:** `Repository.Index/ObservedHead`, `Agent/FanOut`:
+
+- `Hosts.Tests/PeerRollbackTests`: a peer-only set's state directory imaged
+  between a run's delta and its checkpoint moves past the checkpoint at the
+  peer, raises the notice, gets the checkpoint back, and deletes nothing at
+  the peer.
+- `Repository.Tests/ObservedHeadTests`: of an inventory's keys, only the
+  checkpoints the archive lacks are named; of the checkpoints named, only
+  those are read, and only this writer's numbers count.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Partly built (amended) | [Amendment 6](#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks): a peer's checkpoints that its inventory names and the archive lacks are read for their prefixes over the retrieval session after the push, and this writer's numbers count, so a peer-only set imaged between a run's delta and its checkpoint moves past it; no session is dialled where the archive lacks none (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`, `Repository.Tests/ObservedHeadTests`) |
 | 2026-12 | Partly built (amended) | [Amendment 5](#amendment-5-2026-12--a-destination-counts-the-checkpoints-the-archive-lacks): a fan-out pass to a local path or an object store counts the number each of this writer's checkpoints drew where the destination holds the checkpoint and the archive does not, read from its cleartext prefix, so a state directory imaged between a run's delta and its checkpoint moves past it (`Repository.Index/ObservedHead`, `Agent/FanOut`, `Hosts.Tests/DirectoryRollbackTests`, `Repository.Tests/ObservedHeadTests`). A peer witnesses journal keys alone |
 | 2026-11 | Partly built (amended) | [Amendment 4](#amendment-4-2026-11--the-witness-counts-the-number-a-checkpoint-drew): the rollback witness counts the number each checkpoint drew from its writer's sequence, so a writer whose sequence file is lost just after a backup that checkpointed adopts past it. `Repository.Index/IndexLoader` keeps each checkpoint's writer and number, and the head counts them (`InterruptionTests/SequenceRollbackTests`, `Hosts.Tests/ObservedHeadAdoptionTests`) |
 | 2026-10 | Partly built (amended) | Constraint 6 is met at a peer too, under a person's grant: the hub judges the peer's replica over retrieval and names what passes in the signed drop list ([ADR-0098 Amendment 1](0098-a-store-retires-what-its-own-checkpoints-carry.md#amendment-1-2026-10--a-peer-retires-under-a-persons-grant); `Hosts.Tests/PeerDeltaRetirementTests`) |
