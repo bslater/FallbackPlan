@@ -1955,7 +1955,10 @@ function renderRestoreReceiptsCard() {
     const counts = `${restored}, ${fmtCount(row.skipped)} skipped, ${fmtCount(row.failed)} failed`;
     const all = row.degraded ? `${counts}, ${fmtCount(row.degraded)} degraded` : counts;
     // Apart from the counts, as the command line says it (ADR-0194 Amendment 2).
-    return row.earlierVersions ? `${all}; ${fmtCount(row.earlierVersions)} restored as the version backed up before` : all;
+    const earlier = row.earlierVersions ? `${all}; ${fmtCount(row.earlierVersions)} restored as the version backed up before` : all;
+    // What the run read, as its receipt kept it (ADR-0075 Amendment 7); a
+    // receipt that kept none says nothing, which is not nothing read.
+    return row.readBytes != null ? `${earlier}; read ${fmtBytes(row.readBytes)}` : earlier;
   };
   // Which files a run did not restore are the backup's file names, so they
   // are offered only where the receipt records the set whose passphrase
