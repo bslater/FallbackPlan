@@ -2561,6 +2561,11 @@ reclaim public key, which holds while nothing rotates reclaim keys. A
 destination that never returns holds the deletion until it is removed from
 the set.
 
+> **2026-12 ([ADR-0080 Amendment 2](adr/0080-a-person-deletes-a-snapshot.md#amendment-2-2026-12--the-agent-deletes-named-snapshots)).**
+> The agent has a verb for it now, `fallbackplan-agent delete-snapshots`. A
+> request still cannot be withdrawn. This note said the agent had none until
+> 2026-12.
+
 > **2026-12 ([Amendment 1](adr/0080-a-person-deletes-a-snapshot.md#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)).**
 > A retention-expired snapshot kept its catalogue row after a pass deleted
 > it. Two passes over three backups of one day left the listing naming all
@@ -2843,6 +2848,10 @@ content lands and not what comes back. Architecture 08 §3.1, the threat model
 and SECURITY.md say what that means for the folder, and that a historical
 system tree restored as root belongs in one only the restoring account can
 reach ([ADR-0085 Amendment 1](adr/0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md#amendment-1-2026-10--a-quarantine-restore-keeps-set-id-bits)).
+
+> **2026-10 ([0101](#0101--a-links-own)).** A symlink's owner and group are
+> given back too, through `lchown`, with the rest of its own metadata. This
+> note said they were owed until 2026-12.
 
 Writing owner and group apart cost every file two calls, the price of a
 refused owner not taking a group with it. Where the account's rule lets it
@@ -3570,6 +3579,11 @@ derivation still keys on the device and not the filesystem, so a collision
 restores as two files. The recovery tool and the CLI's `restore-file` make
 no links.
 
+> **2026-10 ([0156](#0156--the-recovery-tool-gives-a-hard-link-group-back-as-one-file)).**
+> The recovery tool gives a group back as one file now, by the executor's
+> rule. The CLI's `restore-file` restores one name, so it has no group to
+> make. This note said neither made links until 2026-12.
+
 ### 0103 — held, but cold
 
 Both cloud stores the product writes to have a tier that costs a fraction
@@ -3603,6 +3617,10 @@ which is billed to the store's owner and chosen per object and speed. A
 sync's read-back and the deep sweep met the same refusal and took it as a
 failure and a stall, until [0104](#0104--cold-is-not-broken); a drill still
 does.
+
+> **2026-10 ([0105](#0105--a-limit-not-a-failure)).** A drill takes a file
+> whose content is archived as a stated limit, not a failure, too. This note
+> said a drill still failed on one until 2026-12.
 
 ### 0104 — cold is not broken
 
@@ -3717,6 +3735,12 @@ or not at all.
 What remains is recorded rather than done. A kept plan is not run, since
 running one means planning again, and the console's wizard keeps none.
 
+> **2026-10 ([0113](#0113--a-restores-plan-kept-from-the-console),
+> [0114](#0114--a-kept-plan-run-as-approved),
+> [0118](#0118--the-console-runs-a-kept-plan-as-it-was-approved)).** The
+> console keeps a plan in the same file, and a kept plan runs as it was
+> approved from either client. This note said otherwise until 2026-12.
+
 ### 0109 — a restore resumed
 
 A restore cut short was run again from the start. In place, its existing-file
@@ -3745,6 +3769,12 @@ restored whole, the console's wizard resumes nothing, and through the service
 the run is named rather than found. ADR-0129 has since resumed such a file
 from the part its run had assembled, through the service.
 
+> **2026-10 ([0110](#0110--a-restore-resumed-from-the-console),
+> [0115](#0115--a-restore-cut-short-named-and-resumed-by-name)).** The
+> console's wizard resumes a run, and the service names each run before it
+> writes and lists those it has not seen finish, so a run is found rather
+> than named. This note said otherwise until 2026-12.
+
 ### 0110 — a restore resumed from the console
 
 The console could not resume a restore: its result step offered only Close,
@@ -3760,6 +3790,14 @@ use it.
 What remains is recorded rather than done. A run cut short before it answers
 is resumed by its folder's name, from the command line, and a kept plan is not
 run.
+
+> **2026-10 ([0115](#0115--a-restore-cut-short-named-and-resumed-by-name),
+> [0116](#0116--the-console-resumes-a-restore-it-did-not-see-end),
+> [0114](#0114--a-kept-plan-run-as-approved),
+> [0118](#0118--the-console-runs-a-kept-plan-as-it-was-approved)).** A run
+> cut short before it answers is named by the service and resumed by that
+> name, from the command line and from the console, and a kept plan runs as
+> it was approved from either. This note said otherwise until 2026-12.
 
 ### 0111 — what a cloud destination's store was asked
 
@@ -3811,6 +3849,11 @@ wizard offers it while a plan is on screen.
 What remains is recorded rather than done. A kept plan is still not run, from
 either client.
 
+> **2026-10 ([0114](#0114--a-kept-plan-run-as-approved),
+> [0118](#0118--the-console-runs-a-kept-plan-as-it-was-approved)).** A kept
+> plan runs as it was approved, from the command line and from the console.
+> This note said otherwise until 2026-12.
+
 ### 0114 — a kept plan run as approved
 
 A plan was kept so someone could decide whether to run it, and nothing tied
@@ -3852,6 +3895,10 @@ a resume only for the result in front of it, so a run it did not see end is
 resumed from the command line, and a quarantined run whose folder is gone is
 refused, and can be let go.
 
+> **2026-10 ([0116](#0116--the-console-resumes-a-restore-it-did-not-see-end)).**
+> The console resumes a run it did not see end too, from its snapshots page
+> and the run's notice. This note said otherwise until 2026-12.
+
 **A drill's restores are never on record** ([Amendment 1](adr/0115-a-restore-cut-short-is-named-and-resumed-by-its-name-alone.md#amendment-1-2026-11--a-drills-restores-are-never-on-record)).
 A drill restores its samples through the service's own restore, and a drill
 of a write-only set restores each only as far as its sealed content, which
@@ -3879,6 +3926,9 @@ What remains is recorded rather than done. A resume is still not planned, and
 what a run left unfinished was asked for is not shown file by file, which
 would need the passphrase. ADR-0120 has since planned a resume from the
 command line.
+
+> **2026-10 ([0121](#0121--the-console-plans-a-resume)).** The console plans
+> a resume too. This note named only the command line until 2026-12.
 
 ### 0117 — the command line asks a restore as the console does
 
@@ -4335,6 +4385,12 @@ catalogue of an older schema is rebuilt on its first open.
 What remains is recorded rather than done. The catalogue is still five
 times its budget; `tree_entries` is now its largest plane.
 
+> **2026-12 ([Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference)).**
+> The target was revised to what the schema costs, option (a): NFR-PERF-011
+> asks at most 900 B a file version at scale M's own shape, and the
+> catalogue costs 873, so it is within its budget. This note measured
+> against the 400 B the target asked before until 2026-12.
+
 ### 0145 — the catalogue keeps no map from content to object
 
 Publication wrote each archived segment's content identifier beside its
@@ -4348,6 +4404,12 @@ falls from 2 001 B/version to 1 607.
 
 What remains is recorded rather than done. The catalogue is still four
 times its budget.
+
+> **2026-12 ([Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference)).**
+> The target was revised to what the schema costs, option (a): NFR-PERF-011
+> asks at most 900 B a file version at scale M's own shape, and the
+> catalogue costs 873, so it is within its budget. This note measured
+> against the 400 B the target asked before until 2026-12.
 
 ### 0146 — the catalogue folds a path's case when asked, not when stored
 
@@ -4363,6 +4425,12 @@ from 1 607 to 1 373.
 What remains is recorded rather than done. The catalogue is still more
 than three times its budget.
 
+> **2026-12 ([Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference)).**
+> The target was revised to what the schema costs, option (a): NFR-PERF-011
+> asks at most 900 B a file version at scale M's own shape, and the
+> catalogue costs 873, so it is within its budget. This note measured
+> against the 400 B the target asked before until 2026-12.
+
 ### 0147 — a file version's catalogue row keeps only what is asked of it
 
 Each route that fills a catalogue wrote twelve of a file version's
@@ -4377,6 +4445,12 @@ alternate-streams flag and metadata digest, and the identity index.
 
 What remains is recorded rather than done. The catalogue is still nearly
 three times its budget.
+
+> **2026-12 ([Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference)).**
+> The target was revised to what the schema costs, option (a): NFR-PERF-011
+> asks at most 900 B a file version at scale M's own shape, and the
+> catalogue costs 873, so it is within its budget. This note measured
+> against the 400 B the target asked before until 2026-12.
 
 ### 0148 — a tree entry is keyed by its folder and name
 
@@ -4394,6 +4468,12 @@ What remains is recorded rather than done. The catalogue is still more
 than twice its budget, and what is over it is the segment references.
 An entry has since been keyed by its folder's tree, not its snapshot
 ([0151](#0151--the-catalogue-keeps-a-folders-entries-once)).
+
+> **2026-12 ([Q26](open-questions.md#q26--what-the-catalogue-keeps-for-each-segment-reference)).**
+> The target was revised to what the schema costs, option (a): NFR-PERF-011
+> asks at most 900 B a file version at scale M's own shape, and the
+> catalogue costs 873, so it is within its budget. This note measured
+> against the 400 B the target asked before until 2026-12.
 
 ### 0149 — the single-file restore writes back a file's metadata
 
