@@ -2,16 +2,17 @@
 
 **Status:** Accepted
 **Date:** 2026-11
-**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted)
+**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted); FR-SNP-011 (amended by [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and every journal test holds on a ReFS volume)
 **Related:** [architecture 06 §4](../architecture/06-filesystem-capture.md#4-change-detection) (journals are hints only, and a full walk follows any break in one), [ADR-0186](0186-a-run-reuses-a-folder-it-was-told-did-not-change.md) (a run told which folders changed walks only those)
 
 **Built:**
 - The answer: `Filesystem/ChangeJournal` says what a place in a journal is and what a journal answers, or that it cannot.
 - The records: `Filesystem.Local/UsnRecords` takes apart a read of the journal and says which folders and files its records name.
-- The journal: `Filesystem.Local/WindowsChangeJournal` reads an NTFS volume's journal and finds each folder named.
+- The journal: `Filesystem.Local/WindowsChangeJournal` reads an NTFS volume's journal and finds each folder named, and since Amendment 3 a ReFS volume's.
 - The tests:
-  - `Filesystem.Tests/UsnRecordsTests` — on every platform: a read's next number and records are taken apart; a record of another version, one running past the buffer, or a name running past its record makes the read unreadable; a file's record names its folder and the file, a folder's names itself and its folder, and an entry deleted is known gone; the layout `OpenFileById` reads is the native one.
+  - `Filesystem.Tests/UsnRecordsTests` — on every platform: a read's next number and records are taken apart; a record of another version, one running past the buffer, or a name running past its record makes the read unreadable; a file's record names its folder and the file, a folder's names itself and its folder, and an entry deleted is known gone; the layout `OpenFileById` reads is the native one. Since Amendment 3: a version 3 record is read with both its 128-bit identities, a file's names are listed by full identity, and an identity is opened by 64 bits where it fits and by 128 where it does not.
   - `Filesystem.Tests/WindowsChangeJournalTests` — on Windows, against the volume's own journal: nothing done names nothing; a file written names its folder and no other; a folder made, moved or deleted names the folders around it; a folder's permissions changed names it; a file changed through one name names every folder holding one; a folder outside the roots is never named; a root spelled in another case is still the root; a place in another journal cannot be answered, and neither can a path that is no folder. On every platform: a place the journal no longer holds, has not reached, or is another journal's is not answered.
+  - `Filesystem.Tests/ReFSChangeJournalTests` — since Amendment 3, every one of those asked again of a ReFS volume's journal, which CI builds from a virtual disk, and the folder checked to be on ReFS.
 
 ---
 
@@ -44,6 +45,9 @@ The journal answers nothing where:
 - it is another journal than the place's;
 - it no longer holds every record since the place, or has not come that far;
 - a record is of a version this reader does not read, as ReFS's identities are;
+
+  > **Amended 2026-12 ([Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read)).** ReFS's version 3 records are read now. A version other than 2 or 3 is still no answer.
+
 - a root is on another volume;
 - a folder its records name cannot be found and was not deleted; or
 - it names more than 200,000 entries, past which a walk is the cheaper way to find them.
@@ -66,6 +70,8 @@ Reading a journal takes a handle to the volume, which the system account and an 
 
   > **2026-11: done ([ADR-0188](0188-the-service-tells-a-backup-what-changed-since-the-sets-last.md)).** A backup keeps the journal's places before it walks, and the next asks from there; a set is walked in full at least once a day.
 - **Read ReFS's journal,** whose records carry longer identities. A set there walks in full.
+
+  > **2026-12 ([Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read)).** Too broad as written: a ReFS journal that supports version 2 was read already, as a ReFS volume on CI showed. Version 3 records are read now too, and their folders opened and their files' names listed by 128-bit identity.
 - **Name changes on macOS or Linux.** The owner has asked for them once Windows works, each from its own platform's source.
 
   > **2026-11: done ([ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md), [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md)).** Linux names them from the service's own watch of a set's folders, and macOS from the volume's event history. Each answers as this journal does, and walks in full where it cannot.
@@ -118,6 +124,52 @@ Where a folder fails that way, the journal is read again from the same place. It
 
 **Built:** `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/WindowsChangeJournalTests` — a folder elsewhere deleted after the records are read and before they are followed is no doubt, the root that changed named still.
 
+## Amendment 3 (2026-12) — a ReFS volume's journal is read
+
+### Context
+
+"What this does not do" said a set on ReFS walks in full, because ReFS's records carry longer identities. ReFS writes them as version 3, `USN_RECORD_V3`. That is version 2 with each of the two identities widened from 64 bits to 128 and everything after them moved on by sixteen bytes. The reader asked for no version, and took any record but version 2 for a read it could not vouch for (§3). No test had read a ReFS journal. The journal tests read the volume the temporary folder is on, and the Windows runners' disks are NTFS.
+
+A ReFS volume built on the Windows runner showed the claim was too broad. Its journal supports record versions 2 to 3. Asked for no version, it gave version 2, and the reader passed every journal test against it. What the reader could not do was read version 3. A journal that gives version 3 got no answer, and nor did any record whose identity is wider than 64 bits, since version 2 cannot carry one.
+
+### Decision
+
+- **The journal is asked for records of version 2 to 3.** NTFS gives version 2, and a ReFS journal gives version 3 where asked. Each is read; any other version is still no answer.
+- **Every identity is held at 128 bits.** An NTFS identity is a 64-bit one widened, and a ReFS one is all 128.
+- **An identity is opened by 64 bits where it fits and by 128 where it does not.** The first is how every NTFS identity was opened before; the second is `ExtendedFileIdType`.
+- **A file whose identity is wider than 64 bits has its names listed by full identity,** `FileHardLinkFullIdInformation`, so the folders holding them are found by their own 128-bit identities. A file with a 64-bit identity is listed as before.
+
+### Consequences
+
+- **A journal that gives version 3 is read, not doubted,** with each entry's full identity, so a set on such a volume walks only the folders that changed between its full walks, as one on NTFS does.
+- **CI builds a ReFS volume.** A Windows step makes one from an expandable 4 GiB virtual disk with diskpart, keeps a journal on it, and names a folder there for the tests. Every journal test asked of NTFS is asked of it, and one test checks the folder is on ReFS. A runner that cannot make one fails that step by name. The reader before this amendment passed them all there, so on CI they guard ReFS rather than show the change.
+- **NTFS is read as it was.** Its records, its opens and its names are the same calls as before.
+
+### What this does not do
+
+- **Read a journal at version 4.** Version 4 records the ranges of a file that changed, which a run does not use, and the reader does not ask for it.
+
+### Built
+
+`Filesystem.Local/UsnRecords` (version 3 records, identities at 128 bits, full-identity link lists) and `Filesystem.Local/WindowsChangeJournal` (the versions asked for, the open by either width, the names by full identity).
+
+The tests:
+
+- `Filesystem.Tests/UsnRecordsTests` — a version 3 record read with its identities beside a version 2 one, full-identity link entries read and an entry cut short refused, and the descriptor choosing its width.
+- `Filesystem.Tests/ReFSChangeJournalTests` — every Windows journal test again on a ReFS volume.
+
+The version 3 record test was red first on every platform, Windows CI among them. The ReFS class was not: it passed on the reader before this amendment as on this one, because the runner's ReFS journal answered a request naming no version with version 2. Seven mutants of the layouts and the descriptor were killed locally:
+
+1. Version 3 not read.
+2. Its fields shifted by eight, not sixteen.
+3. The folder's identity read from the file's.
+4. A full-identity entry read eight bytes in.
+5. Every identity opened by 64 bits.
+6. The high half dropped.
+7. A full-identity entry's length not checked.
+
+Which versions are asked for, and which list a file's names come from, are held by no test: a journal on CI's ReFS volume answers a request for version 2 as well as one for 2 to 3, and whether it hands this reader 128-bit identities is not observed.
+
 ## Status history
 
 | Date | Status | Note |
@@ -126,3 +178,4 @@ Where a folder fails that way, the journal is read again from the same place. It
 | 2026-11 | Accepted | [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened. |
 | 2026-11 | Accepted | [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted. |
 | 2026-12 | Accepted | Records only: the gap for macOS and Linux says it was closed in 2026-11, by [ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md) on Linux and [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md) on macOS. |
+| 2026-12 | Accepted | [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and CI builds a ReFS volume that every journal test is asked of; that volume's journal was read before this too. `Filesystem.Local/UsnRecords`, `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/UsnRecordsTests`, `Filesystem.Tests/ReFSChangeJournalTests` |
