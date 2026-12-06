@@ -7,7 +7,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// The installation's own settings over the command contract (contract 1.44):
 /// the background window, the background read limit and the backup pool's
-/// width, and since 1.98 the background CPU limit (ADR-0200 Amendment 1),
+/// width, since 1.98 the background CPU limit (ADR-0200 Amendment 1), and
+/// since 1.101 the write-behind room (FR-DEST-021, ADR-0196 Amendment 10),
 /// read and written through the service rather than only in the
 /// configuration file. A setting the request leaves out keeps its value; an
 /// empty text or a zero width clears one; every refusal is asserted on its
@@ -40,6 +41,7 @@ public sealed class ServiceSettingsCommandTests : IDisposable
         Assert.IsNull(settings.BackgroundReadLimit);
         Assert.IsNull(settings.MaxConcurrentBackups);
         Assert.IsNull(settings.BackgroundCpuLimit);
+        Assert.IsNull(settings.WriteBehindRoom);
         Assert.AreEqual(2, settings.EffectiveMaxConcurrentBackups, "absent, the pool runs at its default width");
     }
 
@@ -110,6 +112,72 @@ public sealed class ServiceSettingsCommandTests : IDisposable
 
         Assert.AreEqual(ServiceErrorReason.InvalidArgument, error.Reason);
         Assert.Contains("background_cpu_limit", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(_harness.StateDirectory, error.Message, StringComparison.Ordinal);
+        CollectionAssert.AreEqual(
+            before, await File.ReadAllBytesAsync(ConfigurationPath, _timeout.Token),
+            "the window beside it must not land either: the request is one decision");
+    }
+
+    [TestMethod]
+    public async Task UpdateServiceSettings_TheWriteBehindRoom_IsSavedAndSaidBack()
+    {
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(
+            await handler.ExecuteAsync(
+                new UpdateServiceSettingsCommand(null, null, null, WriteBehindRoom: " 256 MiB "), _timeout.Token),
+            out var change);
+
+        Assert.AreEqual("256 MiB", ClientConfiguration.Load(ConfigurationPath).WriteBehindRoom, "stored as the parser read it");
+        var line = Assert.ContainsSingle(change.Lines);
+        Assert.Contains("256 MiB", line, StringComparison.Ordinal);
+        Assert.Contains("next run", line, StringComparison.Ordinal);
+
+        Assert.IsInstanceOfType<ServiceSettingsResult>(
+            await handler.ExecuteAsync(new GetServiceSettingsCommand(), _timeout.Token), out var settings);
+        Assert.AreEqual("256 MiB", settings.WriteBehindRoom);
+    }
+
+    [TestMethod]
+    public async Task UpdateServiceSettings_TheWriteBehindRoom_IsKeptByARequestThatLeavesItOut_AndClearedByAnEmptyOne()
+    {
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsNotInstanceOfType<ServiceError>(await handler.ExecuteAsync(
+            new UpdateServiceSettingsCommand(null, null, null, WriteBehindRoom: "0 B"), _timeout.Token));
+
+        // A pre-1.101 client's request carries no room, so it must keep the
+        // one the file has rather than put it back to 1 GiB.
+        Assert.IsNotInstanceOfType<ServiceError>(await handler.ExecuteAsync(
+            new UpdateServiceSettingsCommand("22:00-06:00", null, null, BackgroundCpuLimit: "25%"), _timeout.Token));
+        Assert.AreEqual("0 B", ClientConfiguration.Load(ConfigurationPath).WriteBehindRoom);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(
+            await handler.ExecuteAsync(
+                new UpdateServiceSettingsCommand(null, null, null, WriteBehindRoom: ""), _timeout.Token),
+            out var change);
+        Assert.IsNull(ClientConfiguration.Load(ConfigurationPath).WriteBehindRoom, "an empty room clears it");
+        Assert.Contains("1 GiB", Assert.ContainsSingle(change.Lines), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("1 GB")]
+    [DataRow("lots")]
+    [DataRow("-1 MiB")]
+    public async Task UpdateServiceSettings_AnUnreadableWriteBehindRoom_IsRefusedNamingItButNotTheFile(string room)
+    {
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var before = await File.ReadAllBytesAsync(ConfigurationPath, _timeout.Token);
+
+        Assert.IsInstanceOfType<ServiceError>(
+            await handler.ExecuteAsync(
+                new UpdateServiceSettingsCommand("22:00-06:00", null, null, WriteBehindRoom: room), _timeout.Token),
+            out var error);
+
+        Assert.AreEqual(ServiceErrorReason.InvalidArgument, error.Reason);
+        Assert.Contains("write_behind_room", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(_harness.StateDirectory, error.Message, StringComparison.Ordinal);
         CollectionAssert.AreEqual(
             before, await File.ReadAllBytesAsync(ConfigurationPath, _timeout.Token),

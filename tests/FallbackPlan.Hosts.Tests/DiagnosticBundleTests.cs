@@ -95,7 +95,8 @@ public sealed class DiagnosticBundleTests : IDisposable
 
     private async Task<ServiceRuntime> StartAsync(
         int ringCapacity = 1024, bool withLogging = true, bool durable = true, RetentionConfiguration? retention = null,
-        int? proofShare = null, int? rotationSample = null, bool stores = false, string? cpuLimit = null)
+        int? proofShare = null, int? rotationSample = null, bool stores = false, string? cpuLimit = null,
+        string? writeBehindRoom = null)
     {
         if (withLogging)
         {
@@ -115,6 +116,7 @@ public sealed class DiagnosticBundleTests : IDisposable
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
             BackgroundCpuLimit = cpuLimit,
+            WriteBehindRoom = writeBehindRoom,
             Destinations =
             [
                 new DestinationConfiguration
@@ -454,6 +456,32 @@ public sealed class DiagnosticBundleTests : IDisposable
         if (sample is { } value)
         {
             Assert.AreEqual(value, stated.GetInt32());
+        }
+        else
+        {
+            Assert.AreEqual(JsonValueKind.Null, stated.ValueKind);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("256 MiB")]
+    [DataRow(null)]
+    public async Task ExportDiagnostics_TheConfiguration_CarriesTheWriteBehindRoom(string? room)
+    {
+        // A store beside a peer left behind after every run is the first
+        // thing the room is asked about (ADR-0196 Amendment 10); none stated
+        // is said as none, which is 1 GiB.
+        await using var runtime = await StartAsync(writeBehindRoom: room);
+
+        var entries = Open(await ExportAsync(runtime, includePaths: false));
+
+        using var configuration = JsonDocument.Parse(entries["configuration.json"]);
+        Assert.IsTrue(
+            configuration.RootElement.TryGetProperty("write_behind_room", out var stated),
+            "the bundle says nothing of the write-behind room");
+        if (room is { } value)
+        {
+            Assert.AreEqual(value, stated.GetString());
         }
         else
         {

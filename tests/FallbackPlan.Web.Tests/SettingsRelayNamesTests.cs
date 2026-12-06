@@ -27,7 +27,9 @@ public sealed class SettingsRelayNamesTests
     {
         await using var harness = await ConsoleHarness.StartAsync();
         harness.Clients.Client.Respond = _ =>
-            new ServiceSettingsResult("22:00-06:00", "40 MiB/s", 3, EffectiveMaxConcurrentBackups: 2, BackgroundCpuLimit: "25%");
+            new ServiceSettingsResult(
+                "22:00-06:00", "40 MiB/s", 3, EffectiveMaxConcurrentBackups: 2, BackgroundCpuLimit: "25%",
+                WriteBehindRoom: "256 MiB");
 
         using var request = harness.Command("""{"command":"get_service_settings"}""");
         using var response = await harness.Http.SendAsync(request);
@@ -40,6 +42,7 @@ public sealed class SettingsRelayNamesTests
         Assert.AreEqual(3, root.GetProperty("maxConcurrentBackups").GetInt32());
         Assert.AreEqual(2, root.GetProperty("effectiveMaxConcurrentBackups").GetInt32());
         Assert.AreEqual("25%", root.GetProperty("backgroundCpuLimit").GetString());
+        Assert.AreEqual("256 MiB", root.GetProperty("writeBehindRoom").GetString());
     }
 
     [TestMethod]
@@ -52,7 +55,7 @@ public sealed class SettingsRelayNamesTests
         harness.Clients.Client.Respond = _ => new ConfigurationChangeResult(["done"]);
 
         using var request = harness.Command(
-            """{"command":"update_service_settings","backgroundWindow":"22:00-06:00","backgroundReadLimit":"","maxConcurrentBackups":0,"backgroundCpuLimit":""}""");
+            """{"command":"update_service_settings","backgroundWindow":"22:00-06:00","backgroundReadLimit":"","maxConcurrentBackups":0,"backgroundCpuLimit":"","writeBehindRoom":""}""");
         using var response = await harness.Http.SendAsync(request);
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
 
@@ -62,6 +65,7 @@ public sealed class SettingsRelayNamesTests
         Assert.AreEqual("", command.BackgroundReadLimit);
         Assert.AreEqual(0, command.MaxConcurrentBackups);
         Assert.AreEqual("", command.BackgroundCpuLimit, "an emptied CPU limit must arrive empty, which clears it");
+        Assert.AreEqual("", command.WriteBehindRoom, "an emptied room must arrive empty, which clears it");
     }
 
     [TestMethod]
