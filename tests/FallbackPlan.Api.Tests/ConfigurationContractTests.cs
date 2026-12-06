@@ -38,7 +38,7 @@ public sealed class ConfigurationContractTests : IDisposable
     {
         // Deliberately exact: bumping Current without landing here is how a
         // minor stops meaning anything (the convention since 1.2).
-        Assert.AreEqual("1.105", ContractVersion.Current.ToString());
+        Assert.AreEqual("1.106", ContractVersion.Current.ToString());
     }
 
     [TestMethod]
@@ -168,6 +168,26 @@ public sealed class ConfigurationContractTests : IDisposable
         Assert.AreEqual(
             """{"command":"forget_restore_receipt","run":"0123456789abcdef"}""",
             JsonSerializer.Serialize<ServiceCommand>(new ForgetRestoreReceiptCommand("0123456789abcdef"), FrameCodec.SerializerOptions));
+    }
+
+    [TestMethod]
+    public void WhatAKeptReceiptsRunRead_CrossesUnderItsWireName_AndAPre1106ServiceSaysNothingOfIt()
+    {
+        // Contract 1.106 (FR-RST-004, ADR-0075 Amendment 7): every byte a kept
+        // run's stores gave it, as its receipt keeps it.
+        var listed = JsonSerializer.Serialize<ServiceResult>(
+            new RestoreReceiptsResult(
+                [new RestoreReceiptDescriptor("0123456789abcdef", "complete", 1_000, new string('e', 32), "/srv/restored", 3, 0, 0, 0, 0, ReadBytes: 9_216)],
+                1),
+            FrameCodec.SerializerOptions);
+
+        Assert.Contains("\"read_bytes\":9216", listed, StringComparison.Ordinal);
+        Assert.IsInstanceOfType<RestoreReceiptsResult>(
+            JsonSerializer.Deserialize<ServiceResult>(
+                """{"result":"restore_receipts","receipts":[{"run":"0123456789abcdef","restored":3,"found_in_place":0,"skipped":0,"failed":0,"degraded":0}],"total":1}""",
+                FrameCodec.SerializerOptions),
+            out var older);
+        Assert.IsNull(Assert.ContainsSingle(older.Receipts).ReadBytes, "a pre-1.106 service says nothing of what a kept run read");
     }
 
     [TestMethod]

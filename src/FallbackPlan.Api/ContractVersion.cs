@@ -1005,8 +1005,14 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// manifests and footers among them. Additive: a pre-1.105 service's run
     /// says nothing of it.
     /// </para>
+    /// <para>
+    /// 1.106 lists what each kept restore read (FR-RST-004, ADR-0075 Amendment
+    /// 7). `RestoreReceiptDescriptor` gains `read_bytes`, as the run's receipt
+    /// keeps it, null where it kept none. Additive: a pre-1.106 service's
+    /// listing says nothing of it.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 105);
+    public static ContractVersion Current { get; } = new(1, 106);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

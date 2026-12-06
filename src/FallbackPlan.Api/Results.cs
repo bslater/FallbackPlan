@@ -1168,6 +1168,12 @@ public sealed record RestoreRunsResult(IReadOnlyList<RestoreRunDescriptor> Runs)
 /// files written that its receipt names so. Zero from a service before 1.88,
 /// and for a receipt kept before receipt schema 12, which says nothing of it.
 /// </param>
+/// <param name="ReadBytes">
+/// Every byte its run's stores gave it, as its receipt keeps it (contract
+/// 1.106, ADR-0075 Amendment 7). Null where the receipt kept none, as a
+/// direct-mode run's and one kept before receipt schema 13 do not, and from a
+/// service before 1.106.
+/// </param>
 public sealed record RestoreReceiptDescriptor(
     string Run,
     string? Outcome,
@@ -1183,7 +1189,8 @@ public sealed record RestoreReceiptDescriptor(
     string? Set = null,
     string? SetId = null,
     long ResumedWithin = 0,
-    long EarlierVersions = 0);
+    long EarlierVersions = 0,
+    long? ReadBytes = null);
 
 /// <summary>
 /// One file a restore did not restore, as its kept receipt says (contract

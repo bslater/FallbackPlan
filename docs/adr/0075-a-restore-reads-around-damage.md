@@ -29,12 +29,14 @@
   `Repository/ReadMeter`.
 - Amendment 6, a kept receipt says what its run read: receipt schema 13, in
   `Restore/RestoreExecutor`.
+- Amendment 7, the kept-receipts listing says what each run read: contract
+  1.106, and `Cli/RestoreReceiptReport`.
 - The tests: `Repository.Tests/ReadAroundTests`,
   `Repository.Tests/RestoreArchiveTests`,
   `Repository.Tests/RestoreBreadthTests`, `Hosts.Tests/RestoreReadAroundTests`,
   `Api.Tests/ConfigurationContractTests`, `Cli.Tests/GatewayRestoreReportTests`,
-  `Web.Tests/ConsoleRestoreResultScriptTests` and
-  `Web.DomTests/RestoreWizardDomTests`.
+  `Cli.Tests/RestoreReceiptsVerbTests`, `Web.Tests/ConsoleRestoreResultScriptTests`,
+  `Web.DomTests/RestoreWizardDomTests` and `Web.DomTests/RestoreReceiptsDomTests`.
 
 ---
 
@@ -707,6 +709,8 @@ nothing of what the run took.
 - **List it.** The kept-receipts listing, through the service and the console,
   counts what each run did with its files and says nothing yet of what it
   read.
+
+  > **2026-12 ([Amendment 7](#amendment-7-2026-12--the-kept-receipts-listing-says-what-each-run-read)).** The listing says each run's read, at contract 1.106. Each copy's share stays in the receipt.
 - **Meter direct mode.** A restore the command line runs without a service
   keeps a receipt with neither figure.
 
@@ -737,6 +741,72 @@ Eight mutants were run against the code as it stands, and all were killed:
 7. A run that counted nothing writing null.
 8. A copy kept under another wire name.
 
+## Amendment 7 (2026-12) — the kept-receipts listing says what each run read
+
+**Context.** Amendment 6 has the service's receipt keep what its run read. It
+records as not done that the listing of kept receipts says so. That listing,
+`restore receipts` on the command line and the console's Maintenance card, is
+where a person looks back over the runs that went before. It counted what each
+run did with its files and said nothing of what it read. A person checking a
+month's restores against a bill had to open each receipt's file.
+
+**Decision.**
+
+- **The listing carries it at contract 1.106.** `RestoreReceiptDescriptor`
+  gains `read_bytes`, additively, as the run's receipt keeps it. It is null
+  where the receipt kept none, as a direct-mode run's and one kept before
+  receipt schema 13 do not, and from a service before 1.106. Null is not
+  nothing read.
+- **Both surfaces say it after the counts.** `restore receipts` adds
+  `; read 9216 byte(s)` after a run's counts, and after the files it restored
+  as the version backed up before. It does so for a folder of receipts and for
+  a paired service's listing alike, and `--json` carries `read_bytes`. The
+  console's Maintenance card adds `; read 3.0 MiB`, in its own byte units.
+- **A receipt that kept no figure adds nothing.** Neither surface prints a
+  nought for it.
+
+**Consequences.**
+
+- Each past run's read is on its line beside its counts. In the service's
+  tests the listed figure equals the run's own result.
+- A 1.106 client reading an older service's listing says nothing of the
+  figure, as it says nothing for a receipt that kept none.
+
+**What this does not do.**
+
+- **List each copy's share.** The listing gives the total. Each other copy's
+  blobs and bytes are read from the receipt itself, as `copies_read`.
+- **Meter direct mode.** As under Amendment 6, a restore the command line runs
+  without a service keeps no figure, and its line says nothing of it.
+
+**Built:** contract 1.106 (`Api/Results.cs`, `Api/ContractVersion.cs`),
+`Agent/ServiceCommandHandler` (the service's listing),
+`Cli/RestoreReceiptReport` (a folder's listing, a service's listing and
+`--json`), and the console's Maintenance card. Five tests failed first, with
+the contract's pin, as compile errors against the field that did not exist:
+
+- `Api.Tests/ConfigurationContractTests`: the wire name, and a pre-1.106
+  answer read as saying nothing.
+- `Cli.Tests/RestoreReceiptsVerbTests`: a folder's receipt with the figure
+  says it, in text and in `--json`, and one without says nothing; through a
+  paired service the figure follows the files restored as an earlier version.
+- `Web.DomTests/RestoreReceiptsDomTests`: the row says it in the console's
+  units, and the row whose receipt kept none says nothing.
+- `Hosts.Tests/RestoreReadAroundTests`: a restore through the service is
+  listed with the figure its result gave.
+
+Nine mutants were run against the code as it stands, and all were killed:
+
+1. The service's listing dropping the figure.
+2. The command line's reading of a folder dropping it from `--json`.
+3. A folder's line passing no figure.
+4. A service's line passing no figure.
+5. The command line printing a nought where the receipt kept none.
+6. The console printing a nought where the receipt kept none.
+7. The console printing the raw byte count, not its units.
+8. The console never printing it.
+9. The contract left at 1.105.
+
 ## Status history
 
 | Date | Status | Note |
@@ -753,3 +823,4 @@ Eight mutants were run against the code as it stands, and all were killed:
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-run-says-what-it-read-from-each-copy): a restore's run says what it read from each of the set's other copies, the blobs it served and every byte its store gave the run, at contract 1.104, on the command line and in the console. `Repository/ReadMeteredStore`, `Repository/RepositoryReader`, `Agent/ServiceCommandHandler`, `Cli/OperationGateway`; `Repository.Tests/ReadAroundTests`, `Hosts.Tests/RestoreReadAroundTests`, `Cli.Tests/GatewayRestoreReportTests`, `Web.DomTests/RestoreWizardDomTests` |
 | 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--a-run-says-how-many-bytes-it-read-in-all): a restore's run says every byte its stores gave it, the store it restores from and each other copy alike (contract 1.105). |
 | 2026-12 | Amended | [Amendment 6](#amendment-6-2026-12--a-kept-receipt-says-what-its-run-read): the service's receipt keeps what its run read, in all and from each other copy (receipt schema 13). |
+| 2026-12 | Amended | [Amendment 7](#amendment-7-2026-12--the-kept-receipts-listing-says-what-each-run-read): the kept-receipts listing says what each run read, as its receipt keeps it, on the command line and in the console (contract 1.106). |
