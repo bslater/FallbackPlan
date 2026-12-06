@@ -506,6 +506,34 @@ Without an answer, the cost stays as (a) describes it.
 
 ---
 
+## Q31 — How does retention walk a direct-ship set beside a peer?
+
+**Owner:** maintainer · **Blocks:** retention, compaction and deletion for a direct-ship set that names a peer and no local path · **Related:** [ADR-0058](adr/0058-peer-write-adapter.md) §5, §9 and the alternative "let the sink dial peers outside a run", [ADR-0196 Amendment 3](adr/0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-3-2026-11--a-store-only-set-keeps-its-folder-trees-on-the-machine), [ADR-0198 Amendment 1](adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md#amendment-1-2026-11--a-destination-that-holds-every-blob-is-brought-current-without-the-peer)
+
+A retention pass marks what the backups it keeps still need. It reads their folder trees and file manifests through the set's archive, and for a direct-ship set the archive is the ship sink. Outside a run the sink reads a local path, and the stores of a set whose stores are all it has. It never reads a peer, and it never reads a store beside a peer.
+
+So a direct-ship set that names a peer and no local path has nothing to walk. Every retention pass, and every dry-run report, says:
+
+> NO DELETION — protected closure would not walk: … No loaded blob carries a record for object …
+
+and retention lets nothing go. The set grows for as long as it backs up. A scratch test with a store beside the peer and a rule keeping one backup ran four backups, the last three each followed by a sync and a retention pass, and the store held all four at the end. No rule is needed to see the report: a set with no retention rule configured says the same.
+
+Such a set is the person's choice. A peer-only set is born staging ([ADR-0058](adr/0058-peer-write-adapter.md) §9), and so is a set naming a store and a peer ([ADR-0196 Amendment 1](adr/0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-1-2026-11--a-new-sets-shape-follows-its-destinations)). §9 states the costs of the choice; this is one it does not state.
+
+Keeping the trees on the machine is not enough on its own. A scratch build kept a copy of each metadata blob for every set that names no local path, as Amendment 3 does for a set of stores alone, and the walk still failed. The retention reader loads blobs from a listing, and a kept copy is never listed: a listing says what the destinations hold, and a catch-up copy taken from it would put back at a store what the store had dropped.
+
+**(a) Keep the trees here, and read them by location.** Every set that names no local path keeps a copy of each metadata blob it ships, as a set of stores alone does. The retention reader is handed the catalogue's locations, as a restore's is ([NFR-PERF-009](requirements/non-functional.md)), and reads a record where the catalogue says it is, which for a metadata blob is the copy here. The machine holds the set's metadata blobs, which are small beside its data. A set made direct-ship before this keeps only the trees its runs write or read from then on, so its retention walks once every backup it keeps was written or read since.
+
+**(b) Let retention read the peer.** A retention pass dials the peer's retrieval session, as the sync does where only a peer holds the newest backup ([ADR-0198](adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md)), and reads the trees there. Nothing more is kept on the machine. A pass with the peer away walks nothing, and every pass costs a session and the trees' bytes over the peer's link. ADR-0058 set aside the sink dialling peers outside a run, for the union everywhere; a read for retention alone is narrower.
+
+**(c) Leave it, and say so.** A direct-ship set beside a peer keeps everything. The set's card and the retention report say why, and §9 names it as a fourth cost of the choice.
+
+Whichever is chosen, [ADR-0198 Amendment 1](adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md#amendment-1-2026-11--a-destination-that-holds-every-blob-is-brought-current-without-the-peer) follows. It brings a store beside a peer current without the peer where the store holds every blob the catalogue locates any object in. The catalogue keeps a blob's locations after retention lets the blob go, so once retention lets anything go, no store holds every located blob, and the store waits for the peer again. Today nothing is let go, so nothing shows it.
+
+Without an answer, (c) holds without the saying.
+
+---
+
 ## Closed
 
 | Question | Resolution |

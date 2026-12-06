@@ -226,6 +226,11 @@ direct-ship and have it work, which it could not before. That is a choice with
 three stated costs, and it is the person's to make rather than a default to
 impose on them.
 
+> **2026-12 ([Q31]()).** There is a fourth, unstated: retention cannot
+> walk such a set. Outside a run the sink reads no peer, so its folder trees
+> are nowhere a retention pass reads, and every pass reports that the
+> protected closure would not walk and lets nothing go. Q31 asks how it should.
+
 ### 10 A peer deletes nothing through the store
 
 `DeleteAsync` answers not-found. A replica shrinks when its owner instructs it
@@ -305,3 +310,4 @@ is that it has none.
 | 2026-09 | Noted | The digest tier (`Replication/ReplicaVerifier`, fed by `Repository.Catalogue/Catalogue`'s signed digests) proves a write-only set's sealed data plane at a destination; over a peer it rides the §8 read-back as a whole-blob read |
 | 2026-09 | Amended (the proof arrives) | Amendment at §8: a set whose only destination is a peer is no longer unprovable. `Replication/ReplicaVerifier` gained `ProveSealedAsync`, the copy-free half of its own verification exposed on its own, and `Agent/FanOut` reaches it through the retrieval session when there is no ground truth to challenge against. The red that named the gap is the one worth remembering: every data blob at the peer rotted, a pass ran, and the destination was recorded in sync. `Hosts.Tests/PeerReadBackVerificationTests` holds it |
 | 2026-11 | Amended (related) | [ADR-0198](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md): a sync whose only whole source is a peer reads that peer's blobs over the retrieval session, and a destination none can seed is left behind with nothing copied; §5's consequence that the local sibling answers holds only where the sibling is whole. |
+| 2026-12 | Noted | [Q31]() opened: retention cannot walk a direct-ship set that names a peer and no local path, since outside a run the sink reads no peer, so nothing is ever let go of; §9 noted with this fourth cost. |
