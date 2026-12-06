@@ -1235,7 +1235,29 @@ public sealed record DeleteSnapshotsResult(
 /// The destinations that have not been brought in line since the request,
 /// or, for a dry run, the ones that would have to be. Empty when none.
 /// </param>
-public sealed record SnapshotDeletionOutcome(string SnapshotId, string State, IReadOnlyList<string> Awaiting);
+public sealed record SnapshotDeletionOutcome(string SnapshotId, string State, IReadOnlyList<string> Awaiting)
+{
+    /// <summary>
+    /// The outcome as one line a person reads, the same from the CLI and the
+    /// agent's verb: deleted, what would go and where it is held, or what
+    /// the deletion still waits on.
+    /// </summary>
+    /// <returns>The line.</returns>
+    public string Describe()
+    {
+        var held = Awaiting.Count > 0 ? string.Join(", ", Awaiting) : null;
+        return State switch
+        {
+            "deleted" => $"{SnapshotId}: deleted",
+            "would-delete" => held is null
+                ? $"{SnapshotId}: would delete from staging"
+                : $"{SnapshotId}: would delete from staging and from {held}",
+            _ => held is null
+                ? $"{SnapshotId}: deletion pending"
+                : $"{SnapshotId}: deletion pending, waiting on {held}",
+        };
+    }
+}
 
 /// <summary>An on-demand sync's report, one line per (set, destination) pair (FR-DEST-002/004).</summary>
 /// <param name="Lines">Where each pair stands after its sync ran — read from the refreshed ledger.</param>

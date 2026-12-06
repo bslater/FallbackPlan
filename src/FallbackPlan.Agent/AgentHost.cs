@@ -77,6 +77,8 @@ public static class AgentHost
                   fallbackplan-agent drill  --archives <root> --state <dir>
                                             [--set <name>] [--destination <name>]
                   fallbackplan-agent retention --archives <root> --state <dir> [--passphrase-env <VAR>] [--apply]
+                  fallbackplan-agent delete-snapshots --archives <root> --state <dir> --set <name>
+                                            --snapshot <id> [--snapshot <id> ...] [--passphrase-env <VAR>] [--apply]
                   fallbackplan-agent notices --state <dir> [--ack <id>]
                   fallbackplan-agent receipts --state <dir> [--kind deletion|replication] [--set <name>]
                                             [--repository <hex>] [--limit <n>] [--json]
@@ -144,6 +146,14 @@ public static class AgentHost
                 the key that authorises a deletion, and the passphrase derives
                 that authority for the one run (ADR-0055).
 
+                `delete-snapshots` deletes the snapshots named, by the hex ids
+                the console and `fallbackplan snapshots` list, from staging and
+                from every copy of the set (ADR-0080): without --apply it says
+                what would go and where each is held; with it, it needs
+                --passphrase-env as `retention --apply` does. A set keeps at
+                least one complete snapshot, and a copy that cannot be reached
+                holds the deletion until it can; asking again finishes it.
+
                 `reattribute` is this machine's operator re-pointing a replica a
                 peer stores here at a different paired device (ADR-0053 §3) —
                 for a replica attributed before its owner's claim key was
@@ -169,6 +179,20 @@ public static class AgentHost
         if (args.Length == 0 || args[0].StartsWith('-'))
         {
             args = ["run", .. args];
+        }
+
+        List<string> All(string name)
+        {
+            var values = new List<string>();
+            for (var i = 1; i < args.Length - 1; i++)
+            {
+                if (args[i] == name)
+                {
+                    values.Add(args[i + 1]);
+                }
+            }
+
+            return values;
         }
 
         string? Get(string name)
@@ -239,10 +263,10 @@ public static class AgentHost
             return 1;
         }
 
-        if (args[0] is not ("run" or "setup" or "pair" or "pairings" or "unpair" or "reattribute" or "acknowledge-claim" or "install" or "sync" or "notices" or "receipts" or "retention" or "upgrade-format" or "verify-destination" or "drill"))
+        if (args[0] is not ("run" or "setup" or "pair" or "pairings" or "unpair" or "reattribute" or "acknowledge-claim" or "install" or "sync" or "notices" or "receipts" or "retention" or "delete-snapshots" or "upgrade-format" or "verify-destination" or "drill"))
         {
             error.WriteLine(
-                "error: usage is `run`, `setup`, `pair`, `pairings`, `unpair`, `reattribute`, `acknowledge-claim`, `install`, `sync`, `verify-destination`, `drill`, `notices`, `receipts`, `retention`, or `upgrade-format` — no other verb exists.");
+                "error: usage is `run`, `setup`, `pair`, `pairings`, `unpair`, `reattribute`, `acknowledge-claim`, `install`, `sync`, `verify-destination`, `drill`, `notices`, `receipts`, `retention`, `delete-snapshots`, or `upgrade-format` — no other verb exists.");
             return 1;
         }
 
@@ -417,8 +441,9 @@ public static class AgentHost
             // the service holds something it does not (ADR-0042 §5).
             error.WriteLine(
                 $"error: `{args[0]}` takes no --passphrase-env — the service never holds the passphrase; it opens "
-                + "every archive with the credential `setup` stored. The flag belongs to `setup` and to "
-                + "`retention --apply`, which derive an authority from it for one run.");
+                + "every archive with the credential `setup` stored. The flag belongs to `setup`, to "
+                + "`retention --apply` and to `delete-snapshots --apply`, which derive an authority from it for "
+                + "one run.");
             return 1;
         }
 
@@ -524,7 +549,7 @@ public static class AgentHost
         // records BEFORE a grant is built. A dry run authors nothing and needs
         // nothing, and neither does a run with no archive yet.
         (IReadOnlyDictionary<string, string>? Grants, bool Refused) ReclaimGrantsFor(
-            ServiceRuntime verbRuntime, bool apply)
+            ServiceRuntime verbRuntime, bool apply, string verb = "retention --apply")
         {
             if (!apply)
             {
@@ -543,10 +568,9 @@ public static class AgentHost
             if (passphraseValue is null)
             {
                 error.WriteLine(
-                    "error: `retention --apply` on a set-up installation needs --passphrase-env <VAR>: applying "
-                    + "retention authors deletions, and this service holds the key that publishes, not the key "
-                    + "that authorises a deletion. The passphrase derives that authority for this run only "
-                    + "(ADR-0055).");
+                    $"error: `{verb}` on a set-up installation needs --passphrase-env <VAR>: it authors "
+                    + "deletions, and this service holds the key that publishes, not the key that authorises a "
+                    + "deletion. The passphrase derives that authority for this run only (ADR-0055).");
                 return (null, true);
             }
 
@@ -796,6 +820,59 @@ public static class AgentHost
                     ? new Api.RetentionCommand(apply, ReclaimGrants: grants)
                     : null,
                 result => (result as Api.RetentionResult)?.Lines).ConfigureAwait(false);
+        }
+
+        // `delete-snapshots --set <name> --snapshot <id>... [--apply]` is a
+        // person's deletion of named snapshots (FR-GC-013, ADR-0080
+        // Amendment 2), through the same command the console and the CLI
+        // send, under a grant derived here from the passphrase as
+        // `retention --apply` derives its own.
+        if (args[0] == "delete-snapshots")
+        {
+            var named = All("--snapshot");
+            if (Get("--set") is not { } setName || named.Count == 0)
+            {
+                error.WriteLine(
+                    "error: `delete-snapshots` needs --set <name> and at least one --snapshot <id>, the hex id "
+                    + "the snapshot listing gives.");
+                return 1;
+            }
+
+            var apply = args.Contains("--apply");
+            return await ServiceVerbAsync(
+                verbRuntime =>
+                {
+                    var set = verbRuntime.Configuration.BackupSets.FirstOrDefault(candidate =>
+                        string.Equals(candidate.Name, setName, StringComparison.Ordinal)
+                        || string.Equals(candidate.Id, setName, StringComparison.OrdinalIgnoreCase));
+                    if (set is null)
+                    {
+                        error.WriteLine($"error: no backup set '{setName}' is configured here.");
+                        return null;
+                    }
+
+                    var (grants, refused) = ReclaimGrantsFor(verbRuntime, apply, "delete-snapshots --apply");
+                    if (refused)
+                    {
+                        return null;
+                    }
+
+                    string? grant = null;
+                    if (grants is not null && (grant = grants.GetValueOrDefault(set.Id)) is null)
+                    {
+                        error.WriteLine(
+                            $"error: the passphrase does not open set '{set.Name}': it was made under another "
+                            + "one. Nothing was requested.");
+                        return null;
+                    }
+
+                    // No session names who asked here, and the audit record is not to
+                    // read as a CLI's sessionless request.
+                    return new Api.DeleteSnapshotsCommand(set.Id, named, apply, grant) { Actor = "agent" };
+                },
+                result => result is Api.DeleteSnapshotsResult deleted
+                    ? [.. deleted.Snapshots.Select(outcome => outcome.Describe()), .. deleted.Lines]
+                    : null).ConfigureAwait(false);
         }
 
         // `verify-destination [--set] [--destination] [--probe|--full]` asks
