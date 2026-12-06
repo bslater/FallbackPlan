@@ -857,8 +857,11 @@ public static class AgentHost
                         return null;
                     }
 
+                    // A set with no archive here yet was made under no passphrase at
+                    // all; the service answers that it holds nothing to delete.
                     string? grant = null;
-                    if (grants is not null && (grant = grants.GetValueOrDefault(set.Id)) is null)
+                    if (grants is not null && (grant = grants.GetValueOrDefault(set.Id)) is null
+                        && ServiceCommandHandler.LocalDescriptorOf(verbRuntime, set) is not null)
                     {
                         error.WriteLine(
                             $"error: the passphrase does not open set '{set.Name}': it was made under another "

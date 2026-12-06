@@ -2558,6 +2558,15 @@ the set.
 > --apply` derives its own (`Hosts.Tests/AgentDeleteSnapshotsVerbTests`).
 > Each snapshot's line is worded once, for the CLI and the agent alike.
 
+> **2026-12 ([Amendment 3](adr/0080-a-person-deletes-a-snapshot.md#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete)).**
+> The verb's refusal of a set the passphrase does not open, as made under
+> another passphrase, had no test, and it caught a set never backed up too.
+> That set has no archive to open, so the refusal sent a person looking for
+> a passphrase that does not exist. Such a set now goes to the service, which
+> says it holds no snapshot to delete and names it as configured rather than
+> by its id. The refusal is held by a test for a set provisioned under
+> another passphrase. Five mutants were killed.
+
 ### 0081 — a bundle needed the redaction to be true first
 
 The diagnostic bundle architecture 10 §4 promised is mostly the log, and the

@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
+using FallbackPlan.Domain.Configuration;
+using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 
@@ -16,8 +19,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// `retention --apply` derives its own, and the audit record names the agent
 /// as who asked, where a sessionless CLI request is named `cli`. An apply
 /// without a passphrase, or under one that is not the installation's, is
-/// refused before anything is written, and so is a set or a request this
-/// installation cannot name.
+/// refused before anything is written, and so is an apply to a set made under
+/// another passphrase than the one that opens the installation's others, and a
+/// set or a request this installation cannot name. A set configured here but
+/// never backed up holds no snapshot, and is told so by its name, dry run or
+/// apply, as the service tells every client (ADR-0080 Amendment 3).
 /// </summary>
 [TestClass]
 public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
@@ -148,6 +154,59 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
     }
 
     [TestMethod]
+    public async Task AnApply_ToASetMadeUnderAnotherPassphrase_IsRefusedByName_ThoughThePassphraseOpensTheOthers()
+    {
+        // The passphrase reproduces the credential the installation's own set
+        // records, so it derives a grant, but not for a set provisioned under
+        // another passphrase: that set is named, and nothing is asked of it.
+        await TwoBackupsAsync();
+        var photos = await AddSetMadeUnderAnotherPassphraseAsync("photos");
+        Environment.SetEnvironmentVariable(_variable, PassphraseText);
+
+        var (exit, output, error) = await RunAsync(
+            "--set", "photos", "--snapshot", new string('0', 64), "--passphrase-env", _variable, "--apply");
+
+        Assert.AreEqual(1, exit, output);
+        Assert.Contains("the passphrase does not open set 'photos'", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("reproduce this installation's credential", error, StringComparison.Ordinal);
+        Assert.IsEmpty(await ListAsync(new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, photos)), "tombstones/"));
+        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"), "a refused apply wrote a request for the other set");
+    }
+
+    [TestMethod]
+    public async Task AnApply_ToASetNotYetBackedUp_SaysItHoldsNoSnapshot_NotThatAnotherPassphraseMadeIt()
+    {
+        // The passphrase opens the set that has an archive; the set beside it
+        // has none yet, so nothing was made under any passphrase there and
+        // there is nothing to delete.
+        await TwoBackupsAsync();
+        AddSet("photos");
+        Environment.SetEnvironmentVariable(_variable, PassphraseText);
+
+        var (exit, output, error) = await RunAsync(
+            "--set", "photos", "--snapshot", new string('0', 64), "--passphrase-env", _variable, "--apply");
+
+        // The service's own answer, as the CLI and the console are given it.
+        Assert.AreEqual(2, exit, output);
+        Assert.Contains("No backup set 'photos' has an archive here, so it holds no snapshot to delete", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("made under another one", error, StringComparison.Ordinal);
+        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"), "a refused apply wrote a request for the other set");
+    }
+
+    [TestMethod]
+    public async Task ADryRun_OfASetNotYetBackedUp_NamesTheSetAsItIsConfigured()
+    {
+        await TwoBackupsAsync();
+        var photos = AddSet("photos");
+
+        var (exit, output, error) = await RunAsync("--set", "photos", "--snapshot", new string('0', 64));
+
+        Assert.AreEqual(2, exit, output);
+        Assert.Contains("No backup set 'photos' has an archive here", error, StringComparison.Ordinal);
+        Assert.DoesNotContain(photos, error, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task ASetThisInstallationDoesNotHave_IsRefusedByName()
     {
         var (older, _) = await TwoBackupsAsync();
@@ -186,6 +245,57 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
         var ordered = listed.Snapshots.OrderBy(snapshot => snapshot.CapturedAt).Select(snapshot => snapshot.SnapshotId).ToList();
         Assert.HasCount(2, ordered, "the premise: two snapshots");
         return (ordered[0], ordered[1]);
+    }
+
+    /// <summary>
+    /// Configures a second set and provisions it write-only under a passphrase
+    /// that is not the installation's, with a salt of its own; its id.
+    /// </summary>
+    private async Task<string> AddSetMadeUnderAnotherPassphraseAsync(string name)
+    {
+        var id = AddSet(name);
+
+        await using var runtime = await ServiceRuntime.StartAsync(
+            new ServiceOptions { ArchivesRoot = ArchivesRoot, StateDirectory = StateDirectory }, CancellationToken.None);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<ServiceDescriptionResult>(
+            await handler.ExecuteAsync(new DescribeServiceCommand(), CancellationToken.None), out var description);
+
+        var salt = RandomNumberGenerator.GetBytes(KekDerivation.SaltLength);
+        var parameters = RepositoryCreationSettings.Default.KdfParameters;
+        using var passphrase = Passphrase.Create("another-passphrase-entirely!!");
+        using var authority = WriteOnlyDerivation.Derive(passphrase, parameters, salt, KdfValidationMode.OpenRepository);
+        var envelope = Convert.ToHexStringLower(WriteOnlyProvisioning.SealProvision(
+            Convert.FromHexString(description.RestoreGrantRecipient!), authority, salt, parameters));
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(
+            await handler.ExecuteAsync(new ProvisionWriteOnlySetCommand(name, envelope), CancellationToken.None));
+        return id;
+    }
+
+    /// <summary>Configures a second set, never backed up, beside the first; its id.</summary>
+    private string AddSet(string name)
+    {
+        var id = new string('b', 32);
+        var configurationPath = Path.Combine(StateDirectory, "config.json");
+        var configuration = ClientConfiguration.Load(configurationPath);
+        new ClientConfiguration
+        {
+            SchemaVersion = configuration.SchemaVersion,
+            Destinations = configuration.Destinations,
+            BackupSets =
+            [
+                .. configuration.BackupSets,
+                new BackupSetConfiguration
+                {
+                    Id = id,
+                    Name = name,
+                    Roots = [new BackupRootConfiguration { Path = SourceRoot }],
+                    Schedule = "every 4h",
+                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                },
+            ],
+        }.Save(configurationPath);
+        return id;
     }
 
     private async Task<HashSet<string>> ListSnapshotsAsync()
