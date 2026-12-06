@@ -71,6 +71,10 @@ The space measure counts a later name of a group as writing nothing, from the ma
 - **Link to a file already at the destination.** A name lands beside, over or instead of what stands there, by the policy, and is never made a further name for it.
 - **The recovery tool and the CLI's `restore-file`**, which restore one file or a tree by their own paths and make no links.
 
+  > **2026-10 ([ADR-0156](0156-the-recovery-tool-gives-a-hard-link-group-back-as-one-file-by-the-executors-rule.md)).**
+  > The recovery tool gives a group back as one file by this record's rule.
+  > The CLI's `restore-file` restores one name, so it has no group to make.
+
 ## Alternatives considered
 
 - **Link on the group alone.** Rejected. Two files of two filesystems that share a group would become one, and an edit to either would change both.
