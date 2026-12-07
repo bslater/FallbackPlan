@@ -202,6 +202,19 @@ Eleven mutants were run, and ten were caught:
 
 The eleventh, the fan-out not passing every location, is equivalent today. Without it the keep-set names no blob by location, and the peer drops only keys this machine lists, which for this set is no blob, so nothing at the peer changes. It would matter the moment the catalogue vouched for a blob ([Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer)), and a test of that would hold it.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--a-reached-object-placed-nowhere-is-held-end-to-end)).** It was not equivalent. Without every location the keep-set never takes the whole copy for an object placed nowhere, so a catalogue that has lost where file content is lets the peer converge on it. A test of exactly that now holds it.
+
+## Amendment 5 (2026-12) — a reached object placed nowhere is held end to end
+
+**What changed.** Nothing in the product. Amendment 4's refusal, a keep-set that reaches an object the catalogue places nowhere takes the whole copy, was held by a unit test of the keep-set alone. Its wiring through the fan-out and the notice's wording were held by nothing.
+
+**Held by** `Hosts.Tests/DirectShipPeerTests`: a peer-only set, two backups of one day under a daily policy. The catalogue then forgets every location it holds in a data blob, so the trees still walk but the file content they reach is placed nowhere. A granted apply sends the peer a whole copy: it still holds both backups. The notice for the peer says it received a whole copy, and that the keep-set reaches an object the catalogue places in no blob.
+
+Three mutants were caught by it:
+- the notice without a reason of its own for an object placed nowhere;
+- the keep-set refusing nothing for an object placed nowhere;
+- the fan-out passing no locations. This is Amendment 4's eleventh mutant, recorded there as equivalent. It was not: without every location, the keep-set never refuses, and a catalogue that has lost where file content is lets the peer converge on it.
+
 ## Status history
 
 | Date | Status | Note |
@@ -209,5 +222,6 @@ The eleventh, the fan-out not passing every location, is equivalent today. Witho
 | 2026-12 | Accepted (specified only) | Q31 answered as (a). Nothing built yet. |
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--5-is-built-by-the-blobs-state): §5 is built by the blob's state. A blob a retention pass deletes is marked deleted in the set's catalogue (`Retention/StagingSweep`, `Agent/ServiceCommandHandler`), and the list of located blobs leaves it out (`Repository.Catalogue/Catalogue`). Held by `Repository.Tests/CatalogueReachTests`, `Retention.Tests/RetentionCycleTests` and `Hosts.Tests/RetentionForgetsWhatItSweepsTests`. §1 to §4 are next. |
 | 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--1-and-2-are-built): §1 and §2 are built. A set keeps its metadata blobs here where it names no local path (`Agent/DestinationShipSink`), at a run, outside one and when made direct-ship from staging (`Agent/ServiceRuntime`), and a run keeps a tree it reads from a peer once it verifies. Held by `Hosts.Tests/DirectShipPeerTests` and `Hosts.Tests/StoreBesideAPeerTests`. §3 and §4 are next. |
+| 2026-12 | Accepted (partly built) | [Amendment 5](#amendment-5-2026-12--a-reached-object-placed-nowhere-is-held-end-to-end): Amendment 4's refusal for a reached object placed nowhere is held end to end, with its notice, by `Hosts.Tests/DirectShipPeerTests`; the mutant Amendment 4 called equivalent is caught. No change to the product. |
 | 2026-12 | Accepted (partly built) | [Amendment 4](#amendment-4-2026-12--a-peers-keep-set-reads-by-location): a peer's keep-set reads by location (`Retention/DestinationConvergence`, `Agent/FanOut`, `Repository.Catalogue/Catalogue`). The peer lets go of the snapshots its policy drops and keeps every blob it was sent; whether the catalogue may vouch for a blob is [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer). Held by `Hosts.Tests/DirectShipPeerTests`, `Retention.Tests/DestinationConvergenceTests`, `Repository.Tests/CatalogueReachTests`. |
 | 2026-12 | Accepted (partly built) | [Amendment 3](#amendment-3-2026-12--3-and-4-are-built-for-the-pass-here): §3 and §4 are built for the pass here. A retention pass reads by the catalogue's locations through a view of the archive that finds a metadata blob kept here (`Retention/RetentionRunner`, `Agent/KeptMetadataFirstStore`), and the report's line is §4's (`Agent/ServiceCommandHandler`). A destination's keep-set still reads the listing alone, so a peer keeps a whole copy; mapping its closure by location is next. Held by `Hosts.Tests/DirectShipPeerTests`. |

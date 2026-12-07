@@ -30,6 +30,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// copy of each metadata blob it ships, each folder tree a run reads from the
 /// peer once it verifies, and its staging archive's trees when it is made
 /// direct-ship, where a set with a local path keeps none (ADR-0232 §1 and §2).
+/// Holds FR-GC-010 for such a set: its peer lets go of the snapshots its
+/// policy drops by where the catalogue places what the keep-set reaches, and
+/// is sent a whole copy, with a notice that says why, where the catalogue
+/// places a reached object nowhere (ADR-0232 Amendment 4).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -299,6 +303,41 @@ public sealed class DirectShipPeerTests : IDisposable
         var report = string.Join(" | ", requested.Lines);
         Assert.DoesNotContain("would not walk", report, StringComparison.Ordinal);
         Assert.DoesNotContain("names a peer and no local path", report, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_AKeepSetReachingAnObjectPlacedNowhere_SendsAWholeCopyAndSaysWhy()
+    {
+        // The peer's keep-set is drawn from where the catalogue places what
+        // it reaches. With the data blobs' locations forgotten, the trees
+        // still walk, but the file content they reach is placed nowhere: no
+        // blob that holds it can be named, so the peer is sent a whole copy
+        // and lets nothing go, and the notice says why (ADR-0232 Amendment 4).
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(
+            fingerprint, withVault: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
+        CaptureDay.HoldToOneDay();
+        await _harness.SetupAsync();
+        await using var runtime = await StartRuntimeAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
+        await BackUpAsync(runtime, "first");
+        await BackUpAsync(runtime, "second");
+        var replica = await ReplicaPathAsync();
+        var held = SnapshotsUnder(replica);
+        Assert.HasCount(2, held, "the premise: the peer holds both backups");
+        Assert.IsGreaterThan(0, await ForgetWhereDataIsAsync(runtime), "the premise: the catalogue placed file content");
+
+        Assert.IsInstanceOfType<RetentionResult>(
+            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var pass);
+
+        var report = string.Join(" | ", pass.Lines);
+        CollectionAssert.AreEquivalent(held, SnapshotsUnder(replica), "the peer let nothing go: " + report);
+        var notice = Assert.ContainsSingle(
+            runtime.Notices.Unacknowledged.Where(notice => notice.Key == $"convergence-unavailable:{_harness.DocsSetId}:friend"),
+            report);
+        Assert.Contains("received a whole copy", notice.Message, StringComparison.Ordinal);
+        Assert.Contains("places in no blob", notice.Message, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -643,6 +682,25 @@ public sealed class DirectShipPeerTests : IDisposable
         }
 
         return restored;
+    }
+
+    /// <summary>
+    /// Forgets every location the set's catalogue holds in a data blob, so the
+    /// trees still read but the file content they reach is placed nowhere.
+    /// </summary>
+    /// <returns>How many locations were forgotten.</returns>
+    private async Task<int> ForgetWhereDataIsAsync(ServiceRuntime runtime)
+    {
+        var archive = await runtime.ExistingArchiveAsync(_harness.DocsSetId, Timeout);
+        Assert.IsNotNull(archive, "the premise: the set has an archive");
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={archive.CataloguePath}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            DELETE FROM object_locations WHERE blob_ref IN (
+                SELECT n.blob_ref FROM location_blobs n JOIN blobs b ON b.blob_id = n.blob_id WHERE b.blob_class = 1);
+            """;
+        return command.ExecuteNonQuery();
     }
 
     private async Task<byte[]?> ReadAsync(LocalFileSystemObjectStore store, ObjectKey key)
