@@ -463,6 +463,18 @@ public sealed partial class ServiceCommandHandler(
 
             lines.AddRange(report.Lines.Select(line => $"{set.Name}: {line}"));
 
+            // A direct-ship set's archive is its ship sink, which outside a
+            // run reads a local path or the stores of a set of stores alone,
+            // never a peer or a store beside one (Q31). Where the walk failed,
+            // that is why, and the report says so beside what it failed on.
+            if (report.ClosureWouldNotWalk && NamesAPeerAndNoLocalPath(runtime.Configuration, set))
+            {
+                lines.Add(
+                    $"{set.Name}: this set ships straight to its destinations and names a peer and no local path. "
+                    + "Outside a backup its archive reads neither the peer nor a store beside it, so retention "
+                    + "cannot walk the folder trees its backups keep, and it lets nothing go (open question Q31).");
+            }
+
             // A snapshot this pass deleted, a person's request or an
             // expiry, is one nothing should list, offer to restore, or trace
             // damage to (FR-GC-006, FR-GC-013). One whose delete did not
@@ -764,6 +776,24 @@ public sealed partial class ServiceCommandHandler(
     private static bool ShipsDirectly(DestinationConfiguration? destination) =>
         destination?.Kind is DestinationKind.LocalPath or DestinationKind.Peer
         || (destination?.Kind.IsObjectStore() ?? false);
+
+    /// <summary>
+    /// Whether a set ships straight to its destinations and names a peer and
+    /// no local path: the shape whose backups retention cannot walk outside a
+    /// run (Q31).
+    /// </summary>
+    internal static bool NamesAPeerAndNoLocalPath(ClientConfiguration configuration, BackupSetConfiguration set)
+    {
+        ThrowHelper.ThrowIfNull(configuration);
+        ThrowHelper.ThrowIfNull(set);
+        if (!set.DirectShip)
+        {
+            return false;
+        }
+
+        var kinds = set.Destinations.Select(reference => configuration.FindDestination(reference.Ref)?.Kind).ToList();
+        return kinds.Contains(DestinationKind.Peer) && !kinds.Contains(DestinationKind.LocalPath);
+    }
 
     /// <summary>
     /// The shape a new set that names none is born with: straight to its

@@ -121,9 +121,15 @@ against a set's staging archive for unflagged sets, and for a direct-ship set
 against the metadata store **through the ship sink** — the keep-set and its
 closure walked out of destination-held metadata blobs, a traversal proven in
 that shape ([ADR-0009 Amendment 6](../adr/0009-garbage-collection-safety.md#amendment-6-2026-08--marking-without-a-staging-archive),
-[ADR-0046](../adr/0046-direct-to-destination-publication.md)). Destinations
-are never collected; they are **converged**: the hub computes what a
-destination should hold — that destination's keep-set closure, under its
+[ADR-0046](../adr/0046-direct-to-destination-publication.md)).
+
+> **2026-12 ([Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer)).** Not for a direct-ship set that names a
+> peer and no local path. Outside a run the sink reads neither the peer nor a
+> store beside it, so the closure does not walk, the pass lets nothing go, and
+> its report says why beside what the walk failed on.
+
+Destinations are never collected; they are **converged**: the hub computes
+what a destination should hold — that destination's keep-set closure, under its
 policy override if it has one — and executes the difference as plain store
 operations against a local-path destination, or as deletion instructions to a
 peer, who deletes exactly what it is told and nothing else, bounded below by

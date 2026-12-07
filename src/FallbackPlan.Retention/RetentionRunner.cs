@@ -37,6 +37,14 @@ public sealed record RetentionReport(
     /// <see cref="Held"/>.
     /// </summary>
     public IReadOnlyList<ImplausibleCapture> Implausible { get; init; } = [];
+
+    /// <summary>
+    /// Whether the kept backups' closure would not walk: a reference led to
+    /// something the pass could not read, so it vetoed itself and let nothing
+    /// go. The report names what it failed on; a caller that knows why the
+    /// archive cannot read it says so beside it.
+    /// </summary>
+    public bool ClosureWouldNotWalk { get; init; }
 }
 
 /// <summary>
@@ -220,6 +228,7 @@ public static class RetentionRunner
 
         var (reachable, unwalkable) = await StagingMark.MarkAsync(reader, protectedSnapshots, cancellationToken)
             .ConfigureAwait(false);
+        var closureWouldNotWalk = unwalkable.Count > 0;
 
         var plan = CollectionPlanner.Plan(
             survey, selection, gate, reader, reachable, unwalkable, intents,
@@ -263,6 +272,7 @@ public static class RetentionRunner
             return new RetentionReport(lines, gate.Held, 0, null, compaction.Candidates)
             {
                 Implausible = selection.Implausible,
+                ClosureWouldNotWalk = closureWouldNotWalk,
             };
         }
 
@@ -354,6 +364,7 @@ public static class RetentionRunner
         return new RetentionReport(lines, gate.Held, written, swept, compaction.Candidates)
         {
             Implausible = selection.Implausible,
+            ClosureWouldNotWalk = closureWouldNotWalk,
         };
     }
 }

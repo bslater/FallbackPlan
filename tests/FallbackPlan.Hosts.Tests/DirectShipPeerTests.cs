@@ -20,7 +20,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// being told that peer shipping follows later. Establishes the peer shape of
 /// FR-DEST-013 and FR-DEST-015, the direct-ship shape of FR-REP-001, and
 /// FR-VER-001's rule that a pass with no evidence independent of the
-/// destination claims nothing.
+/// destination claims nothing. Holds FR-GC-005's report for a set retention
+/// cannot walk: one that names a peer and no local path is told why it lets
+/// nothing go (Q31).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -97,6 +99,49 @@ public sealed class DirectShipPeerTests : IDisposable
             DestinationSyncState.InSync, record.State, $"state={record.State} error={record.LastError}");
 
         await AssertRestoresFromAsync(replica, "docs/report.txt", "the words worth keeping");
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_RetentionSaysWhyItLetsNothingGo()
+    {
+        // Outside a run this set's archive reads no peer, so a retention
+        // pass cannot walk the folder trees its backups keep, and lets
+        // nothing go (Q31). The veto names an object it could not find; the
+        // report must also name the cause, which is the set's shape.
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, withVault: false);
+        _harness.WriteSourceFile("docs/report.txt", "the words worth keeping");
+        await RunOnceAsync();
+
+        var lines = await RetentionDryRunAsync();
+
+        Assert.IsTrue(
+            lines.Any(line => line.Contains("protected closure would not walk", StringComparison.Ordinal)),
+            "the premise: the walk fails for this shape. " + string.Join(" | ", lines));
+        var cause = Assert.ContainsSingle(
+            lines.Where(line => line.Contains("names a peer and no local path", StringComparison.Ordinal)));
+        Assert.StartsWith("docs: ", cause, StringComparison.Ordinal);
+        Assert.Contains("lets nothing go", cause, StringComparison.Ordinal);
+        Assert.Contains("Q31", cause, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_APeerBesideALocalPath_RetentionWalksAndNamesNoSuchCause()
+    {
+        // The local path is what the archive reads outside a run, so the
+        // walk succeeds and there is no cause to name.
+        Directory.CreateDirectory(Vault);
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, withVault: true);
+        _harness.WriteSourceFile("docs/report.txt", "kept in two places");
+        await RunOnceAsync();
+
+        var lines = await RetentionDryRunAsync();
+
+        Assert.IsFalse(
+            lines.Any(line => line.Contains("would not walk", StringComparison.Ordinal)), string.Join(" | ", lines));
+        Assert.IsFalse(
+            lines.Any(line => line.Contains("Q31", StringComparison.Ordinal)), string.Join(" | ", lines));
     }
 
     [TestMethod]
@@ -455,6 +500,23 @@ public sealed class DirectShipPeerTests : IDisposable
         var outcome = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true)
             .WaitAsync(Timeout);
         Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+    }
+
+    private async Task<IReadOnlyList<string>> RetentionDryRunAsync()
+    {
+        await using var runtime = await ServiceRuntime.StartAsync(
+            new ServiceOptions
+            {
+                ArchivesRoot = _harness.ArchivesRoot,
+                StateDirectory = _harness.StateDirectory,
+                VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,
+            },
+            Timeout);
+        Assert.IsInstanceOfType<RetentionResult>(
+            await new ServiceCommandHandler(runtime, RemoteBindingState.Off)
+                .ExecuteAsync(new RetentionCommand(Apply: false), Timeout),
+            out var result);
+        return result.Lines;
     }
 
     private void WriteConfiguration(string fingerprint, bool withVault, string? address = null)

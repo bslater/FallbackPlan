@@ -530,7 +530,7 @@ Keeping the trees on the machine is not enough on its own. A scratch build kept 
 
 Whichever is chosen, [ADR-0198 Amendment 1](adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md#amendment-1-2026-11--a-destination-that-holds-every-blob-is-brought-current-without-the-peer) follows. It brings a store beside a peer current without the peer where the store holds every blob the catalogue locates any object in. The catalogue keeps a blob's locations after retention lets the blob go, so once retention lets anything go, no store holds every located blob, and the store waits for the peer again. Today nothing is let go, so nothing shows it.
 
-Without an answer, (c) holds without the saying.
+Without an answer, (c) holds, half said. Since 2026-12 the retention report says why beside what it failed on: the set ships straight to its destinations and names a peer and no local path, so outside a backup its archive reads neither the peer nor a store beside it, and it lets nothing go. The set's card says nothing, and §9 does not yet name the cost as its own; both wait on the answer.
 
 ---
 
