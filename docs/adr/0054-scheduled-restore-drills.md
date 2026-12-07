@@ -764,6 +764,9 @@ prove.
   `drill:FAILED@date`. Its reason is on the status matrix, in the console and
   in the notice the failure raised, not in a line under the row.
 
+  > **2026-12 ([Amendment 11](#amendment-11--the-command-lines-status-says-why-the-last-drill-failed-2026-12)).** It gives them now, on a line under
+  > the row.
+
 **Built:** `Cli/CliApplication` (the token's qualifier and the line under the
 row), `Api/DrillLimits` (the words), `Agent/RecoveryDrillJob` (its limit built
 from them). Eight tests failed first, seven in `Cli.Tests/StatusDrillLimitTests`:
@@ -789,6 +792,56 @@ Seven mutants were run against the code as it stands, and all were killed:
 6. The limit line left out of `status`. Only the host test killed this one.
 7. A failed drill given its qualifiers.
 
+## Amendment 11 — the command line's status says why the last drill failed (2026-12)
+
+**Context.** Amendment 10 records as not done that the command line's
+`status` gives a failed drill's words. Its token says `drill:FAILED@date`.
+That tells a person that recovery from the destination is not known to
+work, and nothing of what to look at. The console says why beside the
+failure, and the notice the failure raised says it too. A person at a
+terminal had to open one of them to learn it.
+
+**Decision.**
+
+- **The failure's words go on a line under the row.** It reads `drill
+  failed: …` with the drill's own words, beside the line Amendment 10 gives
+  a limit. The token is unchanged.
+- **Only a drill that failed has the line.** A passed drill has none,
+  whatever else its row holds, and a destination never drilled has none.
+- **The words go where the status matrix goes.** A drill's words name no
+  file ([ADR-0105](0105-a-drill-takes-archived-content-as-a-stated-limit.md)),
+  so the line gives nothing a person signed in to the service could not
+  already read there.
+
+**Consequences.**
+
+- The terminal says what the console says of a destination's last drill:
+  whether it passed, when, what it read, what it could not prove, and why
+  it failed.
+- No contract change. The command line reads `drill_failure`, on the status
+  matrix since contract 1.25.
+
+**What this does not do.**
+
+- **Say a drill that did not complete apart from one that failed.** The row
+  records both as a failure (Amendment 4), and the line gives either's words.
+  The words say which it was.
+
+**Built:** `Cli/CliApplication` (the line under the row). Four tests failed
+first:
+
+- `Cli.Tests/StatusDrillFailureTests` failed as compile errors. It covers a
+  failed drill's words under the row, no line for a passed drill even with a
+  limit, and no line for a destination never drilled.
+- `Hosts.Tests/RecoveryDrillTests` failed against the code as it stood. It
+  fails a drill on a write-only set whose plan finds an object missing, runs
+  the real `status` against the service, and reads the failure's words on
+  the line under the row.
+
+Three mutants were run, and all were killed: no failure line, a failure line
+for a passed drill, and the line left out of `status`. Only the host test
+killed the last.
+
 ## Status history
 
 | Date | Status | Note |
@@ -807,5 +860,6 @@ Seven mutants were run against the code as it stands, and all were killed:
 | 2026-12 | Amended | [Amendment 8](#amendment-8--the-pairs-row-keeps-what-its-last-drill-read-2026-12): the pair's row keeps what its last drill read, and the status matrix (contract 1.108) and the console's destination row say it. `Application/DestinationSyncStore`, `Agent/RecoveryDrillJob`, `Agent/ServiceCommandHandler`; `Application.Tests/DestinationSyncStoreTests`, `Hosts.Tests/DrillNowTests` |
 | 2026-12 | Amended | [Amendment 9](#amendment-9--the-command-lines-status-says-what-the-last-drill-read-2026-12): the command line's `status` says what a passed drill read, beside its date, and nothing for a drill that failed or a row that kept none. `Cli/CliApplication`; `Cli.Tests/StatusDrillTokenTests` |
 | 2026-12 | Amended | [Amendment 10](#amendment-10--the-command-lines-status-says-a-pass-with-a-limit-as-one-2026-12): the command line's `status` no longer folds a pass with a stated limit into a plain pass. Its token says how far a write-only set's drill proved, or that another drill had a limit, and the limit's words go under the row. `Cli/CliApplication`, `Api/DrillLimits`, `Agent/RecoveryDrillJob`; `Cli.Tests/StatusDrillLimitTests`, `Hosts.Tests/RecoveryDrillTests` |
+| 2026-12 | Amended | [Amendment 11](#amendment-11--the-command-lines-status-says-why-the-last-drill-failed-2026-12): the command line's `status` gives a failed drill's words on a line under the row; its token is unchanged. `Cli/CliApplication`; `Cli.Tests/StatusDrillFailureTests`, `Hosts.Tests/RecoveryDrillTests` |
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |
