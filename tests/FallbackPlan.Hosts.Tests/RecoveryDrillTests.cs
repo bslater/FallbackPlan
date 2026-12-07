@@ -150,6 +150,34 @@ public sealed class RecoveryDrillTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Drill_ThatFailed_TheCommandLinesStatusGivesItsWordsUnderTheRow()
+    {
+        // The token says only drill:FAILED; why is what a person acts on, and
+        // the drill's words name no file (ADR-0054 Amendment 11).
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true);
+        _harness.WriteSourceFile("docs/content.txt", new string('c', 90_000) + "the bytes a restore needs");
+
+        await using var runtime = await StartAsync();
+        await PassAsync(runtime, DateTimeOffset.Now);
+        var outcome = await DrillThroughAsync(
+            runtime, DateTimeOffset.Now.AddDays(40), command => command is PlanRestoreCommand,
+            () => ValueTask.FromResult<ServiceResult>(new RestorePlanResult(1, 0, ["docs/content.txt"])), once: false);
+        Assert.IsNotNull(outcome.Failure, "the premise: the drill failed");
+
+        await using var listener = LocalServiceListener.Start(
+            new ServiceCommandHandler(runtime, RemoteBindingState.Off), _harness.StateDirectory);
+        var result = await HostHarness.RunAsync(
+            (a, o, e, c) => Cli.CliApplication.RunAsync(
+                a, new InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
+            "status", "--state", _harness.StateDirectory);
+
+        Assert.AreEqual(0, result.ExitCode, result.All);
+        Assert.Contains(" drill:FAILED@", result.All, StringComparison.Ordinal);
+        Assert.Contains($"     drill failed: {outcome.Failure}", result.All, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task Drill_NothingRestoredFromTheReplica_IsRecordedAsAFailure()
     {
         Directory.CreateDirectory(Vault);
