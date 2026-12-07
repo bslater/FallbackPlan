@@ -242,6 +242,19 @@ Q32 named the risk: a blob whose contents the catalogue knows only in part. An o
 
 The first failed to compile before the change. The second failed on the peer, which still held the second backup's data. The guard passed before the change, as it must after.
 
+Twelve mutants were run, and nine were caught:
+- the drop half ignoring what the catalogue vouches for; naming a key only where it is both listed and vouched for, caught by both host tests;
+- the fan-out vouching for every blob, caught by the guard alone;
+- the scope turned round, so a peer-only set vouches for nothing;
+- no data key vouched for; no metadata key vouched for, caught by the peer letting the second backup's trees go;
+- the fan-out passing nothing;
+- the catalogue naming a blob known deleted, or taking a placeholder's id for a store key.
+
+Three survived, each for a stated reason:
+- the drop half asking only of a blob key. The catalogue vouches for blob keys alone, so the guard can change nothing today; it keeps a later filter from naming anything else.
+- vouching for a set with a local path too. That path lists what a run lands there, so the scope is the decision's and no test tells the two apart.
+- deriving every key rather than taking the one recorded. The writer records the key it derives, so the two agree wherever a blob was written here.
+
 ## Status history
 
 | Date | Status | Note |
