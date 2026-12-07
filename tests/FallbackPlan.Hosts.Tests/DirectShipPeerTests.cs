@@ -21,9 +21,12 @@ namespace FallbackPlan.Hosts.Tests;
 /// being told that peer shipping follows later. Establishes the peer shape of
 /// FR-DEST-013 and FR-DEST-015, the direct-ship shape of FR-REP-001, and
 /// FR-VER-001's rule that a pass with no evidence independent of the
-/// destination claims nothing. Holds FR-GC-005's report for a set retention
-/// cannot walk: one that names a peer and no local path is told why it lets
-/// nothing go (Q31). Holds FR-DEST-021's copies for such a set: it keeps a
+/// destination claims nothing. Holds FR-GC-006 and FR-GC-005 for a set that
+/// names a peer and no local path: its retention walks the folder trees kept
+/// here, reading each record where the catalogue locates it, and lets an
+/// expired backup go here; a backup whose trees are nowhere here
+/// still stops the pass, and the report says why (ADR-0232 §3 and §4). Holds
+/// FR-DEST-021's copies for such a set: it keeps a
 /// copy of each metadata blob it ships, each folder tree a run reads from the
 /// peer once it verifies, and its staging archive's trees when it is made
 /// direct-ship, where a set with a local path keeps none (ADR-0232 §1 and §2).
@@ -178,12 +181,12 @@ public sealed class DirectShipPeerTests : IDisposable
     }
 
     [TestMethod]
-    public async Task DirectShipSet_ItsOnlyDestinationAPeer_RetentionSaysWhyItLetsNothingGo()
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_RetentionWalksTheTreesKeptHere()
     {
-        // Outside a run this set's archive reads no peer, so a retention
-        // pass cannot walk the folder trees its backups keep, and lets
-        // nothing go (Q31). The veto names an object it could not find; the
-        // report must also name the cause, which is the set's shape.
+        // Outside a run the archive reads no peer, and a copy here is never
+        // listed. The pass reads each record where the catalogue says it is,
+        // and the archive answers a metadata blob from the copy here
+        // (ADR-0232 §3).
         var fingerprint = await StartDestinationAsync();
         WriteConfiguration(fingerprint, withVault: false);
         _harness.WriteSourceFile("docs/report.txt", "the words worth keeping");
@@ -191,14 +194,98 @@ public sealed class DirectShipPeerTests : IDisposable
 
         var lines = await RetentionDryRunAsync();
 
+        var report = string.Join(" | ", lines);
+        Assert.DoesNotContain("would not walk", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("names a peer and no local path", report, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_ABackupWhoseTreesAreNowhereHere_StopsThePass_AndSaysWhy()
+    {
+        // A backup kept from before this build named trees only the peer
+        // holds. Its walk fails, the pass lets nothing go, and the report
+        // says why beside what the walk failed on (ADR-0232 §4).
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, withVault: false);
+        _harness.WriteSourceFile("docs/report.txt", "the words worth keeping");
+        await RunOnceAsync();
+        Directory.Delete(Path.Combine(MetadataRoot, "blobs"), recursive: true);
+
+        var lines = await RetentionDryRunAsync();
+
         Assert.IsTrue(
             lines.Any(line => line.Contains("protected closure would not walk", StringComparison.Ordinal)),
-            "the premise: the walk fails for this shape. " + string.Join(" | ", lines));
+            "the premise: the walk fails for a backup whose trees are nowhere here. " + string.Join(" | ", lines));
         var cause = Assert.ContainsSingle(
             lines.Where(line => line.Contains("names a peer and no local path", StringComparison.Ordinal)));
         Assert.StartsWith("docs: ", cause, StringComparison.Ordinal);
         Assert.Contains("lets nothing go", cause, StringComparison.Ordinal);
-        Assert.Contains("Q31", cause, StringComparison.Ordinal);
+        Assert.Contains("neither written nor read here since", cause, StringComparison.Ordinal);
+        Assert.DoesNotContain("Q31", cause, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_RetentionLetsExpiredBackupsGoHere()
+    {
+        // Three backups of one day, of which the policy keeps the newest. The
+        // first pass tombstones the two older, a fourth backup is the grace
+        // they wait out, and the second deletes them here. The peer keeps a
+        // whole copy until its keep-set can be told by location too.
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(
+            fingerprint, withVault: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
+        CaptureDay.HoldToOneDay();
+        await _harness.SetupAsync();
+        await using var runtime = await StartRuntimeAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
+
+        await BackUpAsync(runtime, "first");
+        await BackUpAsync(runtime, "second");
+        await BackUpAsync(runtime, "third");
+        Assert.HasCount(3, SnapshotsUnder(MetadataRoot), "the premise: three snapshots before any pass");
+
+        Assert.IsInstanceOfType<RetentionResult>(
+            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var first);
+        await BackUpAsync(runtime, "fourth");
+        Assert.IsInstanceOfType<RetentionResult>(
+            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var second);
+
+        var report = string.Join(" | ", first.Lines.Concat(second.Lines));
+        Assert.DoesNotContain("would not walk", report, StringComparison.Ordinal);
+        Assert.HasCount(2, SnapshotsUnder(MetadataRoot), "the second pass deleted the two older snapshots: " + report);
+        CollectionAssert.IsSubsetOf(
+            SnapshotsUnder(MetadataRoot), SnapshotsUnder(await ReplicaPathAsync()),
+            "the peer still holds every snapshot the set kept: " + report);
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_APersonsDeletionWalksTheTreesKeptHere()
+    {
+        // A person's deletion runs a pass of its own, and it reads each
+        // record where the catalogue says it is, as an expiry's does
+        // (ADR-0232 §3).
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, withVault: false);
+        await _harness.SetupAsync();
+        await using var runtime = await StartRuntimeAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
+        await BackUpAsync(runtime, "first");
+        await BackUpAsync(runtime, "second");
+        Assert.IsInstanceOfType<SnapshotsResult>(await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
+        var oldest = listed.Snapshots
+            .Where(snapshot => snapshot.BackupSetId == _harness.DocsSetId)
+            .MinBy(snapshot => snapshot.CapturedAt)!.SnapshotId;
+
+        Assert.IsInstanceOfType<DeleteSnapshotsResult>(
+            await handler.ExecuteAsync(
+                new DeleteSnapshotsCommand(_harness.DocsSetId, [oldest], Apply: true, ReclaimGrant: grant), Timeout),
+            out var requested);
+
+        var report = string.Join(" | ", requested.Lines);
+        Assert.DoesNotContain("would not walk", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("names a peer and no local path", report, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -563,6 +650,27 @@ public sealed class DirectShipPeerTests : IDisposable
 
     private const string MetadataPlane = "blobs/meta/";
 
+    /// <summary>Each snapshot object in the repository at <paramref name="root"/>, by its key from <c>snapshots/</c> on.</summary>
+    private static List<string> SnapshotsUnder(string root)
+    {
+        var snapshots = Path.Combine(root, "snapshots");
+        return Directory.Exists(snapshots)
+            ? [.. Directory.GetFiles(snapshots, "*", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))]
+            : [];
+    }
+
+    private async Task BackUpAsync(ServiceRuntime runtime, string content)
+    {
+        // At the clock's time: a run dated ahead of it would leave the peer's
+        // last success behind the last completed run, and the next run would
+        // leave the peer to catch-up.
+        _harness.WriteSourceFile("docs/a.txt", content);
+        var set = runtime.Configuration.BackupSets.Single();
+        var outcome = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout);
+        Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+    }
+
     private const string DataPlane = "blobs/data/";
 
     /// <summary>Each metadata blob kept in the set's metadata store, by its key from <c>blobs/</c> on.</summary>
@@ -621,7 +729,9 @@ public sealed class DirectShipPeerTests : IDisposable
         return result.Lines;
     }
 
-    private void WriteConfiguration(string fingerprint, bool withVault, string? address = null, bool directShip = true)
+    private void WriteConfiguration(
+        string fingerprint, bool withVault, string? address = null, bool directShip = true,
+        RetentionConfiguration? retention = null)
     {
         List<DestinationConfiguration> destinations =
         [
@@ -659,6 +769,7 @@ public sealed class DirectShipPeerTests : IDisposable
                     Schedule = "every 1h",
                     Destinations = references,
                     DirectShip = directShip,
+                    Retention = retention,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
