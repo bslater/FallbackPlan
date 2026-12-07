@@ -4063,13 +4063,27 @@ public static class CliApplication
     /// recover from this destination" is very much something to report — it
     /// means the same thing a failure does about whether recovery is known to
     /// work, and differs only in whether anything is known to be wrong.
+    /// <para>
+    /// A passed drill whose row kept what it read says so beside the token
+    /// (contract 1.108, ADR-0054 Amendment 9). A row that kept none says
+    /// nothing, which is not the same as nothing read.
+    /// </para>
     /// </remarks>
-    private static string DescribeDrill(DestinationStatusDescriptor row) =>
-        row.DrilledAt is not { } drilled
-            ? "drill:never"
-            : string.Create(
-                CultureInfo.InvariantCulture,
-                $"drill:{(row.DrillFailure is null ? "ok" : "FAILED")}@{DateTimeOffset.FromUnixTimeMilliseconds((long)drilled):yyyy-MM-dd}");
+    internal static string DescribeDrill(DestinationStatusDescriptor row)
+    {
+        ThrowHelper.ThrowIfNull(row);
+        if (row.DrilledAt is not { } drilled)
+        {
+            return "drill:never";
+        }
+
+        var token = string.Create(
+            CultureInfo.InvariantCulture,
+            $"drill:{(row.DrillFailure is null ? "ok" : "FAILED")}@{DateTimeOffset.FromUnixTimeMilliseconds((long)drilled):yyyy-MM-dd}");
+        return row is { DrillFailure: null, DrillReadBytes: { } read }
+            ? string.Create(CultureInfo.InvariantCulture, $"{token} (read {read} bytes)")
+            : token;
+    }
 
     // The specification's own vocabulary (06 §6), not a friendlier
     // paraphrase: "best-effort live capture" and "application-consistent"
