@@ -22,7 +22,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// <c>diagnostics-export</c>. Its configuration carries a destination's share
 /// of a new backup's blobs a pass, so a bundle explains a slow proof
 /// (FR-VER-002, ADR-0199 Amendment 15), and its rotating sample a pass
-/// (ADR-0035 Amendment 4). An object store's address travels by the class of
+/// (ADR-0035 Amendment 4). Its status carries what each destination's last
+/// drill read, which a destination that bills its reads charged for it
+/// (FR-DRL-002, ADR-0054 Amendment 12). An object store's address travels by the class of
 /// each part: its region and addressing as written, its prefix as a path, its
 /// bucket, account and container only as identifiers that do not spell them,
 /// and which credential the service holds and when a signature lapses, never
@@ -414,6 +416,34 @@ public sealed class DiagnosticBundleTests : IDisposable
         var retention = configuration.RootElement.GetProperty("backup_sets")[0].GetProperty("retention");
         Assert.AreEqual(7, retention.GetProperty("keep_daily").GetInt32());
         Assert.AreEqual(90, retention.GetProperty("keep_deleted_days").GetInt32());
+    }
+
+    [TestMethod]
+    [DataRow(1_863L)]
+    [DataRow(null)]
+    public async Task ExportDiagnostics_TheStatus_CarriesWhatADestinationsLastDrillRead(long? read)
+    {
+        // What a drill read is what a destination that bills its reads
+        // charged for it (ADR-0054 Amendment 12); a bundle sent about a cloud
+        // bill must carry it. A row that kept none is said as none.
+        await using var runtime = await StartAsync();
+        runtime.DestinationSync.RecordDrill(
+            _harness.DocsSetId, "vault", files: 1, bytes: 0, failure: null, limit: null,
+            (ulong)DateTimeOffset.Now.ToUnixTimeMilliseconds(), readBytes: read);
+
+        var entries = Open(await ExportAsync(runtime, includePaths: false));
+
+        using var status = JsonDocument.Parse(entries["status.json"]);
+        var vault = status.RootElement.GetProperty("sets")[0].GetProperty("destinations")[0];
+        Assert.IsTrue(vault.TryGetProperty("drill_read_bytes", out var stated), "the bundle says nothing of the drill's read");
+        if (read is { } value)
+        {
+            Assert.AreEqual(value, stated.GetInt64());
+        }
+        else
+        {
+            Assert.AreEqual(JsonValueKind.Null, stated.ValueKind);
+        }
     }
 
     [TestMethod]
