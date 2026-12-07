@@ -427,7 +427,11 @@ public sealed partial class ServiceCommandHandler(
                     // A restore of the set under way, here or in direct mode,
                     // reads the blobs of the snapshot it restores as it goes
                     // (ADR-0172 Amendments 3 and 6).
-                    restoreInFlight: runtime.RestoreUnderWayOf(set, archive)).ConfigureAwait(false);
+                    restoreInFlight: runtime.RestoreUnderWayOf(set, archive),
+                    // Read where the catalogue says each record is, with a
+                    // metadata blob kept here found here (ADR-0232 §3).
+                    locationSource: catalogue.ResolveLocation,
+                    readFrom: archive.ShipSink?.ForReading()).ConfigureAwait(false);
 
                 // A set's peers converge here and nowhere else (ADR-0055 §6):
                 // the scheduled sync holds no authority to delete, so it
@@ -464,16 +468,18 @@ public sealed partial class ServiceCommandHandler(
 
             lines.AddRange(report.Lines.Select(line => $"{set.Name}: {line}"));
 
-            // A direct-ship set's archive is its ship sink, which outside a
-            // run reads a local path or the stores of a set of stores alone,
-            // never a peer or a store beside one (Q31). Where the walk failed,
-            // that is why, and the report says so beside what it failed on.
+            // Outside a run such a set's archive reads no peer, nor a store
+            // beside one, so a walk reads the trees kept here (ADR-0232). One
+            // that failed met a backup whose trees are at the peer alone,
+            // kept from before the set kept them, and the report says so
+            // beside what it failed on (§4).
             if (report.ClosureWouldNotWalk && NamesAPeerAndNoLocalPath(runtime.Configuration, set))
             {
                 lines.Add(
                     $"{set.Name}: this set ships straight to its destinations and names a peer and no local path. "
-                    + "Outside a backup its archive reads neither the peer nor a store beside it, so retention "
-                    + "cannot walk the folder trees its backups keep, and it lets nothing go (open question Q31).");
+                    + "It keeps its folder trees here from this build on, and a backup it keeps whose trees were "
+                    + "neither written nor read here since is not walked until a backup that builds on them reads "
+                    + "them, so it lets nothing go.");
             }
 
             // A snapshot this pass deleted, a person's request or an

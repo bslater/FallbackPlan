@@ -123,15 +123,15 @@ closure walked out of destination-held metadata blobs, a traversal proven in
 that shape ([ADR-0009 Amendment 6](../adr/0009-garbage-collection-safety.md#amendment-6-2026-08--marking-without-a-staging-archive),
 [ADR-0046](../adr/0046-direct-to-destination-publication.md)).
 
-> **2026-12 ([Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer)).** Not for a direct-ship set that names a
-> peer and no local path. Outside a run the sink reads neither the peer nor a
-> store beside it, so the closure does not walk, the pass lets nothing go, and
-> its report says why beside what the walk failed on.
->
-> [ADR-0232](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md),
-> answers Q31: such a set keeps its folder trees here (built), and its
-> retention will read them by location (not yet built). The catalogue no
-> longer counts a blob retention deleted among those it locates (built).
+> **2026-12 ([ADR-0232](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md), answering [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer)).** A direct-ship
+> set that names a peer and no local path keeps its folder trees on the
+> machine, since outside a run the sink reads neither the peer nor a store
+> beside it. A pass reads each record where the catalogue says it is, through
+> a view of the archive that finds a kept metadata blob, and lets an expired
+> backup go here. A backup whose trees are at the peer alone stops the pass,
+> and its report says why. A peer's keep-set still reads the listing alone, so
+> the peer keeps a whole copy for now. The catalogue no longer counts a blob
+> retention deleted among those it locates.
 
 Destinations are never collected; they are **converged**: the hub computes
 what a destination should hold — that destination's keep-set closure, under its

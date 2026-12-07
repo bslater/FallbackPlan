@@ -234,6 +234,13 @@ impose on them.
 > **2026-12.** Until Q31 is answered, the report says why beside what it
 > failed on: the set ships straight to its destinations and names a peer and
 > no local path, so its archive reads neither the peer nor a store beside it.
+
+> **2026-12 ([ADR-0232 Amendment 3](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-3-2026-12--3-and-4-are-built-for-the-pass-here)).**
+> Q31 is answered, and the fourth cost is gone from the pass here. A
+> retention pass walks the folder trees such a set keeps on the machine, by
+> location, and lets an expired backup go here. The peer keeps a whole copy
+> until its keep-set reads by location too. A backup whose trees are at the
+> peer alone still stops the pass, and the line now says so.
 > The set's card says nothing yet.
 >
 > **2026-12 ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md)).** Q31 is answered as its option (a), specified and not yet built: such a set will keep its folder trees here and its retention will read them by location, so this cost goes once that is built.
@@ -319,4 +326,5 @@ is that it has none.
 | 2026-11 | Amended (related) | [ADR-0198](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md): a sync whose only whole source is a peer reads that peer's blobs over the retrieval session, and a destination none can seed is left behind with nothing copied; §5's consequence that the local sibling answers holds only where the sibling is whole. |
 | 2026-12 | Noted | [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer) opened: retention cannot walk a direct-ship set that names a peer and no local path, since outside a run the sink reads no peer, so nothing is ever let go of; §9 noted with this fourth cost. |
 | 2026-12 | Noted | Until [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer) is answered, a retention pass over such a set says why it lets nothing go. `Retention/RetentionRunner`'s report says when the kept backups' closure would not walk, and `Agent/ServiceCommandHandler` names the set's shape and Q31 beside what the walk failed on, for that shape alone: a local path anywhere in the set, or a staged set, is walked and names no such cause. Held by `Hosts.Tests/DirectShipPeerTests`, `Hosts.Tests/RetentionWalkShapeTests` and `Retention.Tests/RetentionCycleTests`. Q31 stays open |
+| 2026-12 | Noted | [ADR-0232 Amendment 3](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-3-2026-12--3-and-4-are-built-for-the-pass-here): a retention pass over such a set walks the trees kept here by location (`Retention/RetentionRunner`, `Agent/KeptMetadataFirstStore`) and lets an expired backup go here; the line beside a walk that fails is §4's. The peer keeps a whole copy until its keep-set reads by location. |
 | 2026-12 | Noted | [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer) answered as option (a) by [ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md), specified only: every direct-ship set that names no local path will keep its folder trees here, and retention will read them by location. §9's fourth cost stands until it is built. |

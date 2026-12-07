@@ -111,6 +111,17 @@ public static class RetentionRunner
     /// restores as it goes, and nothing in the store says so, so the pass
     /// holds every blob while one is, as beside a backup.
     /// </param>
+    /// <param name="locationSource">
+    /// Where the catalogue says each object is, which the walk reads a record
+    /// from before the blobs the listing loaded (ADR-0232 §3); null reads from
+    /// the listing alone.
+    /// </param>
+    /// <param name="readFrom">
+    /// The store the walk reads records through, where it differs from
+    /// <paramref name="store"/>: a direct-ship set's archive as a reader sees
+    /// it, which finds a metadata blob kept on this machine (ADR-0232 §3).
+    /// What is listed, condemned and swept is still <paramref name="store"/>'s.
+    /// </param>
     /// <returns>The report.</returns>
     /// <exception cref="NewerFormatException">An apply in a repository at a format newer than this build writes.</exception>
     public static async ValueTask<RetentionReport> RunAsync(
@@ -133,7 +144,9 @@ public static class RetentionRunner
         bool requestsOnly = false,
         bool backupInFlight = false,
         Func<ObjectId, bool>? relocationStands = null,
-        bool restoreInFlight = false)
+        bool restoreInFlight = false,
+        Func<ObjectId, Repository.Catalogue.ResolvedLocation?>? locationSource = null,
+        IObjectStore? readFrom = null)
     {
         var log = logger ?? NullLogger.Instance;
         var set = setName ?? "the set";
@@ -177,8 +190,18 @@ public static class RetentionRunner
 
         Log.PlanningRetention(log, new LogLabel(set), survey.Snapshots.Count);
 
-        using var reader = new RepositoryReader(repository.RepositoryId, repository.Keys, store);
+        using var reader = new RepositoryReader(repository.RepositoryId, repository.Keys, readFrom ?? store);
         await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
+
+        // A listing says what the destinations hold, and a copy kept on this
+        // machine is never in one, so a set whose archive lists no destination
+        // outside a run has its trees read where the catalogue locates them
+        // (ADR-0232 §3). The listing stays the fallback, and what the sweep
+        // condemns is still drawn from it alone.
+        if (locationSource is not null)
+        {
+            reader.UseLocationSource(locationSource);
+        }
 
         // A policy with no rule keeps everything, so under it the requests are
         // all that expires.
