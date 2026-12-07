@@ -3883,6 +3883,11 @@ public static class CliApplication
                         {
                             output.WriteLine(
                                 $"  -> {row.Name,-18} {row.Kind,-11} {row.State,-13} {row.FailureDomain,-13} {row.Verification,-21} {DescribeDrill(row)}{(DescribeSweep(row) is { Length: > 0 } sweep ? $" {sweep}" : string.Empty)}{(row.Detail is null ? string.Empty : $" {row.Detail}")}");
+                            if (DescribeDrillFailure(row) is { } drillFailure)
+                            {
+                                output.WriteLine($"     {drillFailure}");
+                            }
+
                             if (DescribeDrillLimit(row) is { } drillLimit)
                             {
                                 output.WriteLine($"     {drillLimit}");
@@ -4121,6 +4126,21 @@ public static class CliApplication
     {
         ThrowHelper.ThrowIfNull(row);
         return row is { DrilledAt: not null, DrillFailure: null, DrillLimit: { } limit } ? $"drill limit: {limit}" : null;
+    }
+
+    /// <summary>
+    /// Why the last drill failed, in its own words, for a line under the
+    /// destination's row (ADR-0054 Amendment 11): the token says only that
+    /// it failed. Null where the drill passed and where none has run.
+    /// </summary>
+    /// <remarks>
+    /// A drill's words name no file (ADR-0105), so they go wherever the
+    /// status matrix goes.
+    /// </remarks>
+    internal static string? DescribeDrillFailure(DestinationStatusDescriptor row)
+    {
+        ThrowHelper.ThrowIfNull(row);
+        return row is { DrilledAt: not null, DrillFailure: { } failure } ? $"drill failed: {failure}" : null;
     }
 
     // The specification's own vocabulary (06 §6), not a friendlier
