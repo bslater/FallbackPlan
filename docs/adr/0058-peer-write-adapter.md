@@ -235,21 +235,21 @@ impose on them.
 > failed on: the set ships straight to its destinations and names a peer and
 > no local path, so its archive reads neither the peer nor a store beside it.
 
+> **2026-12 ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md)).** Q31 is answered as its option (a), specified and not yet built: such a set will keep its folder trees here and its retention will read them by location, so this cost goes once that is built.
+
 > **2026-12 ([ADR-0232 Amendment 3](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-3-2026-12--3-and-4-are-built-for-the-pass-here)).**
 > Q31 is answered, and the fourth cost is gone from the pass here. A
 > retention pass walks the folder trees such a set keeps on the machine, by
 > location, and lets an expired backup go here. The peer keeps a whole copy
 > until its keep-set reads by location too. A backup whose trees are at the
 > peer alone still stops the pass, and the line now says so.
+> The set's card says nothing yet.
 
 > **2026-12 ([ADR-0232 Amendment 4](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-4-2026-12--a-peers-keep-set-reads-by-location)).**
 > The peer's keep-set reads by location too, and the peer lets go of the
 > snapshots its policy drops. It keeps every blob it was sent, since it drops
 > only what this machine lists; whether the catalogue may vouch for a blob is
 > [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer).
-> The set's card says nothing yet.
->
-> **2026-12 ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md)).** Q31 is answered as its option (a), specified and not yet built: such a set will keep its folder trees here and its retention will read them by location, so this cost goes once that is built.
 
 ### 10 A peer deletes nothing through the store
 
