@@ -2631,6 +2631,56 @@ public sealed class Catalogue : IDisposable
     public ResolvedLocation? WinningLocation(ObjectId objectId) => QueryWinners(objectId).Live;
 
     /// <summary>
+    /// Every location of <paramref name="objectId"/> whose blob is not known
+    /// deleted: each copy of it, not only the one
+    /// <see cref="ResolveLocation"/> resolves to.
+    /// </summary>
+    /// <remarks>
+    /// For a destination's keep-set, which must keep every blob that holds
+    /// what it keeps, as it cannot know which copy a later read will take
+    /// (ADR-0232 §3). Empty where nothing places the object, which a caller
+    /// must read as "not known", never as "held nowhere".
+    /// </remarks>
+    public IReadOnlyList<ResolvedLocation> LiveLocations(ObjectId objectId)
+    {
+        var command = Held(
+            """
+            SELECT n.blob_id,
+                   CASE WHEN b.store_blob_key = b.blob_id THEN NULL ELSE b.store_blob_key END,
+                   l.physical_offset, l.stored_length,
+                   l.compression_profile, l.encryption_profile, l.generation,
+                   (SELECT writer_id FROM location_writers WHERE writer_ref = l.writer_ref), l.sequence,
+                   CASE WHEN b.blob_class = 0 THEN NULL ELSE b.key_generation END
+            FROM object_locations l
+            JOIN location_blobs n ON n.blob_ref = l.blob_ref
+            LEFT JOIN blobs b ON b.blob_id = n.blob_id
+            WHERE l.object_id = $object AND COALESCE(b.state, 1) <> 3;
+            """,
+            _batch,
+            "$object");
+        command.Parameters["$object"].Value = objectId.ToArray();
+
+        var locations = new List<ResolvedLocation>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            locations.Add(new ResolvedLocation(
+                BlobId.FromBytes((byte[])reader.GetValue(0)),
+                reader.IsDBNull(1) ? null : StoreBlobKey.FromBytes((byte[])reader.GetValue(1)),
+                (ulong)reader.GetInt64(2),
+                (uint)reader.GetInt64(3),
+                (ushort)reader.GetInt64(4),
+                (ushort)reader.GetInt64(5),
+                (ulong)reader.GetInt64(6),
+                WriterId.FromBytes((byte[])reader.GetValue(7)),
+                (ulong)reader.GetInt64(8),
+                reader.IsDBNull(9) ? null : new KeyGeneration((uint)reader.GetInt64(9))));
+        }
+
+        return locations;
+    }
+
+    /// <summary>
     /// Whether any live index entry locates <paramref name="objectId"/> —
     /// the segment-reuse test (NFR-PERF-010). Keyed by object identifier
     /// rather than content identifier so the answer survives a catalogue

@@ -129,8 +129,9 @@ that shape ([ADR-0009 Amendment 6](../adr/0009-garbage-collection-safety.md#amen
 > beside it. A pass reads each record where the catalogue says it is, through
 > a view of the archive that finds a kept metadata blob, and lets an expired
 > backup go here. A backup whose trees are at the peer alone stops the pass,
-> and its report says why. A peer's keep-set still reads the listing alone, so
-> the peer keeps a whole copy for now. The catalogue no longer counts a blob
+> and its report says why. A peer's keep-set reads by location too, so the
+> peer lets go of the snapshots its policy drops; it keeps every blob it was
+> sent until [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer) is answered. The catalogue no longer counts a blob
 > retention deleted among those it locates.
 
 Destinations are never collected; they are **converged**: the hub computes

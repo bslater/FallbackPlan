@@ -536,6 +536,24 @@ Without an answer, (c) holds, half said. Since 2026-12 the retention report says
 
 ---
 
+## Q32 — May the catalogue vouch for a blob at a peer?
+
+**Owner:** maintainer · **Blocks:** a direct-ship set beside a peer reclaiming space at the peer · **Related:** [ADR-0232](adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md) Amendment 4, [ADR-0034](adr/0034-hub-and-spoke-destinations.md) §6
+
+A peer drops a key only where this machine lists it ([ADR-0034](adr/0034-hub-and-spoke-destinations.md) §6). A key only the peer holds may be the one copy left of something trimmed here, and a keep-set computed here cannot vouch for it, so the peer keeps it.
+
+A direct-ship set that names a peer and no local path lists no blob outside a run, because its data is at the peer alone. Since [ADR-0232](adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-4-2026-12--a-peers-keep-set-reads-by-location) Amendment 4 its peer's keep-set is drawn from the catalogue, and the peer lets go of the snapshots its policy drops. It keeps every blob it was sent. The data an expired backup alone held stays at the peer, and the peer grows for as long as the set backs up.
+
+**(a) The catalogue vouches for the blobs it locates.** For such a set, the peer also drops a blob the catalogue locates something in and the keep-set does not keep. The keep-set keeps every blob a reached object is placed in, and takes the whole copy where one is placed nowhere. A blob the catalogue knows nothing of, written by another machine or not yet projected, is not vouched for and stays. The risk is a blob whose contents the catalogue knows only in part: an object held at the peer only in it, and placed by the catalogue only in another blob the peer lacks, would be lost there. The writer records a blob's entries in the delta that seals it, so the catalogue learns all of a blob or none of it.
+
+**(b) The peer keeps its blobs.** As built. A blob only an expired backup held stays at the peer, and nothing reclaims it.
+
+**(c) The peer asks before it drops.** The peer is sent the blobs the catalogue would drop, and drops one only once it has read the blob's footer and found every record in it unreached. The peer cannot read a footer's records without the set's keys, so the hub would read them over the retrieval session, at the cost of the blobs' footers over the peer's link.
+
+Without an answer, (b) holds.
+
+---
+
 ## Closed
 
 | Question | Resolution |
