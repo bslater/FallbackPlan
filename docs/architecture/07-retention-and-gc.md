@@ -127,6 +127,10 @@ that shape ([ADR-0009 Amendment 6](../adr/0009-garbage-collection-safety.md#amen
 > peer and no local path. Outside a run the sink reads neither the peer nor a
 > store beside it, so the closure does not walk, the pass lets nothing go, and
 > its report says why beside what the walk failed on.
+>
+> [ADR-0232](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md),
+> specified and not yet built, answers Q31: such a set will keep its folder
+> trees here, and its retention will read them by location.
 
 Destinations are never collected; they are **converged**: the hub computes
 what a destination should hold — that destination's keep-set closure, under its
