@@ -10,7 +10,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// listing names only the snapshots the archive still holds, and a restore
 /// of one that went is refused before it begins rather than failing on
 /// records that are no longer there. A snapshot tombstoned and still in its
-/// grace stays listed and restores, because it is still there.
+/// grace stays listed and restores, because it is still there. A blob the
+/// pass deletes is one the catalogue stops naming among the blobs it locates
+/// anything in (ADR-0232 §5), which is what a sync asks a store to hold.
 /// </summary>
 [TestClass]
 public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
@@ -66,6 +68,22 @@ public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
         Assert.IsInstanceOfType<ServiceError>(answer, out var refused, answer.GetType().Name);
         Assert.AreEqual(ServiceErrorReason.NotFound, refused.Reason, refused.Message);
         Assert.IsFalse(Directory.Exists(output), "a refused restore made its output directory");
+    }
+
+    [TestMethod]
+    public async Task ABlobRetentionDeleted_IsNoLongerOneTheCatalogueLocates()
+    {
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        _ = await SweepTwoAsync(runtime, handler);
+
+        var archive = await runtime.ExistingArchiveAsync(_harness.DocsSetId, Timeout);
+        Assert.IsNotNull(archive);
+        using var catalogue = archive.OpenReadCatalogue();
+        Assert.HasCount(
+            StagingBlobCount(), catalogue.LocatedBlobs(),
+            "the catalogue names a blob the pass deleted among those it locates");
     }
 
     [TestMethod]
@@ -128,6 +146,9 @@ public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
             await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
         return listed.Snapshots;
     }
+
+    private int StagingBlobCount() =>
+        Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs"), "*", SearchOption.AllDirectories).Length;
 
     private int StagingSnapshotCount() =>
         Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "snapshots"), "*", SearchOption.AllDirectories).Length;

@@ -395,6 +395,20 @@ public sealed class CatalogueReachTests : IDisposable
     }
 
     [TestMethod]
+    public void LocatedBlobs_LeavesOutABlobKnownDeleted_AndNamesOneTombstoned()
+    {
+        // A blob retention deleted is one no store holds and no read takes
+        // from (ADR-0232 §5); one tombstoned is still there until its grace
+        // runs, and is named.
+        using var catalogue = Open();
+        Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)), (Object(0x02), Blob(0xD2)), (Object(0x03), Blob(0xD3)));
+        catalogue.SetBlobState(Blob(0xD2), BlobState.Deleted);
+        catalogue.SetBlobState(Blob(0xD3), BlobState.Tombstoned);
+
+        CollectionAssert.AreEquivalent(new[] { Blob(0xD1), Blob(0xD3) }, catalogue.LocatedBlobs().ToList());
+    }
+
+    [TestMethod]
     public void LocatedBlobs_NamesABlobOnce_HoweverOftenAndByWhomItsObjectsArePlacedAgain()
     {
         // The same object placed in the same blob by a later delta, a second

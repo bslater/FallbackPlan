@@ -108,8 +108,16 @@ public sealed class RetentionCycleTests : IDisposable
         // Sweep: exactly the two condemned snapshots go, revalidated against
         // a world read after the grace check. Day three's snapshot is newly
         // expired and newly tombstoned — its grace starts now, so it stays.
+        var blobsBefore = await ListAsync(store, "blobs/");
         var second = await RunAsync(store, apply: true, now: day1.AddDays(3).AddHours(1));
         Assert.IsGreaterThanOrEqualTo(2, second.Swept!.Deleted);
+
+        // The sweep names each blob it deleted, and no other, so a caller
+        // can forget what was in it (ADR-0232 §5).
+        var blobsGone = blobsBefore.Count - (await ListAsync(store, "blobs/")).Count;
+        Assert.IsGreaterThan(0, blobsGone, "the premise: the sweep deleted blobs");
+        Assert.HasCount(blobsGone, second.Swept.DeletedBlobs);
+        Assert.HasCount(blobsGone, second.Swept.DeletedBlobs.Distinct().ToList());
         var remaining = await ListAsync(store, "snapshots/");
         Assert.HasCount(2, remaining);
 
