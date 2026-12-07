@@ -226,10 +226,15 @@ direct-ship and have it work, which it could not before. That is a choice with
 three stated costs, and it is the person's to make rather than a default to
 impose on them.
 
-> **2026-12 ([Q31]()).** There is a fourth, unstated: retention cannot
+> **2026-12 ([Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer)).** There is a fourth, unstated: retention cannot
 > walk such a set. Outside a run the sink reads no peer, so its folder trees
 > are nowhere a retention pass reads, and every pass reports that the
 > protected closure would not walk and lets nothing go. Q31 asks how it should.
+>
+> **2026-12.** Until Q31 is answered, the report says why beside what it
+> failed on: the set ships straight to its destinations and names a peer and
+> no local path, so its archive reads neither the peer nor a store beside it.
+> The set's card says nothing yet.
 
 ### 10 A peer deletes nothing through the store
 
@@ -310,4 +315,5 @@ is that it has none.
 | 2026-09 | Noted | The digest tier (`Replication/ReplicaVerifier`, fed by `Repository.Catalogue/Catalogue`'s signed digests) proves a write-only set's sealed data plane at a destination; over a peer it rides the §8 read-back as a whole-blob read |
 | 2026-09 | Amended (the proof arrives) | Amendment at §8: a set whose only destination is a peer is no longer unprovable. `Replication/ReplicaVerifier` gained `ProveSealedAsync`, the copy-free half of its own verification exposed on its own, and `Agent/FanOut` reaches it through the retrieval session when there is no ground truth to challenge against. The red that named the gap is the one worth remembering: every data blob at the peer rotted, a pass ran, and the destination was recorded in sync. `Hosts.Tests/PeerReadBackVerificationTests` holds it |
 | 2026-11 | Amended (related) | [ADR-0198](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md): a sync whose only whole source is a peer reads that peer's blobs over the retrieval session, and a destination none can seed is left behind with nothing copied; §5's consequence that the local sibling answers holds only where the sibling is whole. |
-| 2026-12 | Noted | [Q31]() opened: retention cannot walk a direct-ship set that names a peer and no local path, since outside a run the sink reads no peer, so nothing is ever let go of; §9 noted with this fourth cost. |
+| 2026-12 | Noted | [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer) opened: retention cannot walk a direct-ship set that names a peer and no local path, since outside a run the sink reads no peer, so nothing is ever let go of; §9 noted with this fourth cost. |
+| 2026-12 | Noted | Until [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer) is answered, a retention pass over such a set says why it lets nothing go. `Retention/RetentionRunner`'s report says when the kept backups' closure would not walk, and `Agent/ServiceCommandHandler` names the set's shape and Q31 beside what the walk failed on, for that shape alone: a local path anywhere in the set, or a staged set, is walked and names no such cause. Held by `Hosts.Tests/DirectShipPeerTests`, `Hosts.Tests/RetentionWalkShapeTests` and `Retention.Tests/RetentionCycleTests`. Q31 stays open |

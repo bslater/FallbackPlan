@@ -20,7 +20,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// being told that peer shipping follows later. Establishes the peer shape of
 /// FR-DEST-013 and FR-DEST-015, the direct-ship shape of FR-REP-001, and
 /// FR-VER-001's rule that a pass with no evidence independent of the
-/// destination claims nothing.
+/// destination claims nothing. Holds FR-GC-005's report for a set retention
+/// cannot walk: one that names a peer and no local path is told why it lets
+/// nothing go (Q31).
 /// </summary>
 /// <remarks>
 /// <para>

@@ -199,6 +199,30 @@ public sealed class RetentionCycleTests : IDisposable
         }
     }
 
+    [TestMethod]
+    public async Task RetentionPass_SaysWhetherTheClosureWouldNotWalk_FalseOverAWholeArchive_TrueOnceItsBlobsAreGone()
+    {
+        // A caller that knows why an archive cannot be read names the cause
+        // beside the veto (Q31); it needs to know the veto was this one.
+        var day1 = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
+        await BackUpAsync(day1);
+        var store = new LocalFileSystemObjectStore(RepoPath);
+
+        var whole = await RunAsync(store, apply: false, now: day1.AddHours(1));
+        Assert.IsFalse(whole.ClosureWouldNotWalk, string.Join(" | ", whole.Lines));
+
+        foreach (var blob in Directory.GetFiles(Path.Combine(RepoPath, "blobs"), "*", SearchOption.AllDirectories))
+        {
+            File.Delete(blob);
+        }
+
+        var broken = await RunAsync(store, apply: false, now: day1.AddHours(1));
+        Assert.IsTrue(broken.ClosureWouldNotWalk, string.Join(" | ", broken.Lines));
+        Assert.Contains(
+            line => line.StartsWith("NO DELETION — protected closure would not walk", StringComparison.Ordinal),
+            broken.Lines);
+    }
+
     private async Task<(int ExitCode, string Output, string Error)> RunVerbAsync(string variable, params string[] extra)
     {
         var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
