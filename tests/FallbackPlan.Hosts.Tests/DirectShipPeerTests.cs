@@ -240,8 +240,8 @@ public sealed class DirectShipPeerTests : IDisposable
         // so the peer lets their snapshots go too, and what it keeps still
         // restores (ADR-0232 §3). Outside a run this machine lists no data
         // blob for this set, so the catalogue vouches for each it places
-        // something in: the peer lets go of the data only the expired backups
-        // held (ADR-0232 Amendment 6).
+        // something in: the peer lets go of the data and the trees only the
+        // expired backups held (ADR-0232 Amendment 6).
         var fingerprint = await StartDestinationAsync();
         WriteConfiguration(
             fingerprint, withVault: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
@@ -255,10 +255,13 @@ public sealed class DirectShipPeerTests : IDisposable
         var first = SnapshotsUnder(MetadataRoot).Single();
         var replica = await ReplicaPathAsync();
         var dataAfterFirst = BlobsUnder(replica, DataPlane);
+        var treesAfterFirst = BlobsUnder(replica, MetadataPlane);
         await BackUpAsync(runtime, "second");
         var second = SnapshotsUnder(MetadataRoot).Except([first]).Single();
         var secondsOwnData = BlobsUnder(replica, DataPlane).Except(dataAfterFirst).ToList();
+        var secondsOwnTrees = BlobsUnder(replica, MetadataPlane).Except(treesAfterFirst).ToList();
         Assert.IsNotEmpty(secondsOwnData, "the premise: the second backup shipped data of its own");
+        Assert.IsNotEmpty(secondsOwnTrees, "the premise: the second backup shipped trees of its own");
         await BackUpAsync(runtime, "third");
         Assert.HasCount(3, SnapshotsUnder(MetadataRoot), "the premise: three snapshots before any pass");
 
@@ -278,6 +281,9 @@ public sealed class DirectShipPeerTests : IDisposable
         Assert.IsEmpty(
             secondsOwnData.Intersect(BlobsUnder(replica, DataPlane)),
             "the peer let go of the data only the second backup held: " + report);
+        Assert.IsEmpty(
+            secondsOwnTrees.Intersect(BlobsUnder(replica, MetadataPlane)),
+            "the peer let go of the trees only the second backup held: " + report);
         var restored = await RestoredFromEachAsync(replica, "docs/a.txt");
         CollectionAssert.Contains(restored, "fourth", "the newest backup restores from the peer");
         CollectionAssert.IsSubsetOf(restored, new[] { "third", "fourth" }, "each backup the peer keeps restores");
