@@ -30,8 +30,6 @@ namespace FallbackPlan.Domain;
 /// </remarks>
 public static partial class SparseFile
 {
-    private const int BufferSize = 64 * 1024;
-
     /// <summary>
     /// Creates <paramref name="path"/> for reading and writing, ready for its
     /// holes to be skipped rather than written when <paramref name="holes"/>
@@ -58,7 +56,10 @@ public static partial class SparseFile
                 _ = AllowHoles(handle);
             }
 
-            return new FileStream(handle, FileAccess.ReadWrite, BufferSize);
+            // No buffer of its own: its writers write whole segments, and a
+            // buffer made for each file is garbage a restore of many small
+            // files makes for every one of them.
+            return new FileStream(handle, FileAccess.ReadWrite, bufferSize: 0);
         }
         catch
         {

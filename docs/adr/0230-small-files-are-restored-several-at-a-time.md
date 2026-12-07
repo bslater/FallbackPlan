@@ -238,6 +238,24 @@ The window is now slower than one file at a time, at both formats, for 23 to 53 
 
   Scratch builds of the first two took 1 and 3 µs off a file. That is below what single runs of `restore-rate` can tell apart here.
 
+> **2026-12 ([Amendment 3](#amendment-3-2026-12-the-last-two-trims)).** All four trims are now built.
+
+## Amendment 3 (2026-12): the last two trims
+
+The first two trims were built and recorded in this record's status history. The other two are built now.
+
+**The metadata's calls** were taken by [ADR-0084 Amendment 1](0084-a-restore-writes-back-the-times-it-can-set.md#amendment-1-2026-12-both-times-in-one-call-on-linux-and-macos) and [ADR-0085 Amendment 2](0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md#amendment-2-2026-12-owner-and-group-in-one-call-where-the-account-may-give-both). A file's two times go in one `utimensat` on Linux and macOS, and its owner and group in one `lchown` where the account may give both. A file's calls fell from 39.6 to 35.5 under `strace`.
+
+**The spool's buffer** is gone. The stream a restore writes a file's spool through, and the one the recovery tool writes through, holds no buffer of its own: its writers write whole segments, and the 64 KiB buffer it made for every file was used for one write. Each segment is written in the call, not handed to the thread pool. The handle is synchronous, so an asynchronous write without the buffer only moved the same `pwrite` to another thread. Built that way first, the restore of 80 000 files spent 20.5–22.8 s of processor time against 18.4–18.7 s.
+
+As built:
+- assembling a small file where it lands allocates 21 040 bytes for the median of 47 files of 8 000 bytes, against 86 760 before, its segment held ahead as the read ahead holds a batch's (`Repository.Tests/RestoreAllocationTests`);
+- `restore-rate`'s 80 000 files of 8 000 bytes at format 10, alternated three times on memory-backed storage, took 16.88, 18.30 and 17.76 s of processor time before and 17.57, 18.14 and 16.85 s after, at 11 360, 10 743 and 10 755 files a second before and 11 247, 10 759 and 11 916 after. That is the same, within what single runs tell apart here.
+
+A mutant that gave the stream its 64 KiB buffer back failed the allocation test. Whether a segment is written in the call or handed to the thread pool shows only in time, so no test holds it.
+
+None of §1, §2 or §5 changes: the window stays held back, on Amendment 2's condition.
+
 ## Status history
 
 | Date | Status | Note |
@@ -250,3 +268,4 @@ The window is now slower than one file at a time, at both formats, for 23 to 53 
 | 2026-12 | Accepted (partly built) | Related: [ADR-0231](0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) takes the largest piece of the executor's own work for each file, the wait for the read ahead's next batch, off the restore's task: the next batch is filled beside the restore. §4's reader asks its location source under a lock of its own, not under the lock over what it holds; a scoped note at §4 says so. |
 | 2026-12 | Accepted (partly built) | Amendment 2: the window measured again after ADR-0231, which moved the read ahead's next batch beside the restore. It is now slower than one file at a time, at both formats, for 23 to 92 % more processor time, so it stays held back. A file's work after ADR-0231 is attributed: no single step is more than a fifth of its 96 µs at format 10; 43.6 calls into the operating system a file, half of them checking paths; 110 KB allocated a file, 64 KiB of it the spool's buffer. |
 | 2026-12 | Accepted (partly built) | Two of Amendment 2's trims are built: the fence asks a folder one question and the check for a name the target takes for one asks the disk only where a landed name folds onto the path. A restored file's path lookups fell from 22.4 to 13.3 under `strace`, all its calls from 43.6 to 39.6. |
+| 2026-12 | Accepted (partly built) | Amendment 3: the last two trims are built. The metadata's calls were taken by ADR-0084 Amendment 1 and ADR-0085 Amendment 2, from 39.6 calls a file to 35.5. The spool's stream holds no buffer and its writers write each segment in the call (`Domain/SparseFile`, `Repository/RestoreEngine`, `Recovery/RecoverySession`): a small file assembled where it lands allocates 21 040 bytes against 86 760 (`Repository.Tests/RestoreAllocationTests`), and `restore-rate`'s 80 000 files take the same processor time and the same elapsed time. |
