@@ -8,6 +8,7 @@ using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Domain.Status;
 using FallbackPlan.Repository;
+using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Index.Journal;
 using FallbackPlan.Restore;
 using FallbackPlan.Storage.Abstractions;
@@ -482,6 +483,14 @@ public sealed partial class ServiceCommandHandler(
             catalogue.ForgetSnapshots(
                 [.. (report.Swept?.DeletedSnapshots ?? [])
                     .Select(fact => Convert.FromHexString(fact.SnapshotId))]);
+
+            // A blob this pass deleted is held nowhere, and a sync asks a
+            // store to hold every blob the catalogue locates (ADR-0198
+            // Amendment 1), so the catalogue is told it is gone.
+            foreach (var blob in report.Swept?.DeletedBlobs ?? [])
+            {
+                catalogue.SetBlobState(blob, BlobState.Deleted);
+            }
 
             if (ungranted.Contains(set.Id))
             {

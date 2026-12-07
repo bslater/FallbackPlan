@@ -131,6 +131,8 @@ The owner asked that a store the run sent every blob be brought current without 
 
   > **2026-12 ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md) §5).** Q31 is answered: the catalogue will forget the locations in a blob retention deletes, so the check asks only about blobs that still exist. Specified, not yet built.
 
+  > **Built 2026-12 ([ADR-0232 Amendment 1](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-1-2026-12--5-is-built-by-the-blobs-state)).** A blob a retention pass deletes is marked deleted in the set's catalogue, and the list of located blobs this check reads leaves it out.
+
 ### What this does not do
 
 - **Count the store whole on the run's word.** That was the option first asked for: record in the ledger that the run sent the store every blob it wrote, when the store held the backup before whole. It is not enough. A run does not write a blob the index already locates, nor one a backup resumed after a crash shipped before the crash, and the store need not have been sent either. The listing asks the store what it holds, which covers both.
@@ -258,3 +260,4 @@ Ten mutants were run and eight killed: an older backup never judged, the shortcu
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-pass-checks-every-backup-it-carries): every backup a pass carries is checked, not the newest alone; an older backup's record is held back where the destination lacks a blob a restore of it reads, and the pass is failed; its closure is asked only where the destination lacks some located blob. Amendment 2's and Amendment 3's gaps noted. `Agent/FileHoldingCounter`; `Agent/Log`; `Hosts.Tests/InSyncClosureTests` |
 | 2026-12 | Noted | Amendment 1's consequence noted: the blobs the catalogue locates include those retention has let go, so the check would fail after any collection; it waits on [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer), since no collection reaches a set beside a peer yet. |
 | 2026-12 | Noted | [ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md) §5, specified: the catalogue will forget the locations in a blob retention deletes, which keeps Amendment 1's check true once retention lets blobs go. |
+| 2026-12 | Noted | [ADR-0232 Amendment 1](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-1-2026-12--5-is-built-by-the-blobs-state) built §5: a blob a retention pass deletes is marked deleted in the set's catalogue, and the list of located blobs Amendment 1's check reads leaves it out (`Repository.Catalogue/Catalogue`). |

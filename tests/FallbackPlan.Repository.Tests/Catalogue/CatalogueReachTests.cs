@@ -13,7 +13,9 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// versions that need those objects, and so the snapshots and paths a restore
 /// of which would meet the damage. The reverse of what the manifests say,
 /// kept beside them because the manifests are sealed. A snapshot a person
-/// deleted is forgotten, and nothing else with it (FR-GC-013).
+/// deleted is forgotten, and nothing else with it (FR-GC-013). A blob
+/// retention deleted is no longer among those it locates anything in
+/// (FR-GC-006).
 /// </summary>
 /// <remarks>
 /// Rows written by hand, so each rule is seen alone: a version is reached
@@ -392,6 +394,20 @@ public sealed class CatalogueReachTests : IDisposable
         Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)), (Object(0x02), Blob(0xD1)), (Object(0x03), Blob(0xD2)));
 
         CollectionAssert.AreEquivalent(new[] { Blob(0xD1), Blob(0xD2) }, catalogue.LocatedBlobs().ToList());
+    }
+
+    [TestMethod]
+    public void LocatedBlobs_LeavesOutABlobKnownDeleted_AndNamesOneTombstoned()
+    {
+        // A blob retention deleted is one no store holds and no read takes
+        // from (ADR-0232 §5); one tombstoned is still there until its grace
+        // runs, and is named.
+        using var catalogue = Open();
+        Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)), (Object(0x02), Blob(0xD2)), (Object(0x03), Blob(0xD3)));
+        catalogue.SetBlobState(Blob(0xD2), BlobState.Deleted);
+        catalogue.SetBlobState(Blob(0xD3), BlobState.Tombstoned);
+
+        CollectionAssert.AreEquivalent(new[] { Blob(0xD1), Blob(0xD3) }, catalogue.LocatedBlobs().ToList());
     }
 
     [TestMethod]
