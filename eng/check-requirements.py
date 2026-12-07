@@ -232,7 +232,11 @@ def uncredited(traceability: str) -> list[str]:
         cells = [cell.strip() for cell in match.group(2).split("|")]
         cell = cells[2] if len(cells) > 2 else ""
         named = set(re.findall(r"`([^`]+)`", cell))
-        if not named:
+        # A row marked untested, unbuilt or unmet already says no class
+        # establishes it; a class it names there explains the gap, and
+        # holding that class to declaring the requirement would report the
+        # marker as a fault.
+        if not named or UNTESTED_PATTERN.search(cell):
             continue
 
         for rid in sorted(traced_ids(match.group(1))):
