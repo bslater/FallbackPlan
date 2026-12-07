@@ -38,6 +38,12 @@ public sealed record SweepOutcome(
     public IReadOnlyList<SnapshotFact> DeletedSnapshots { get; init; } = [];
 
     /// <summary>
+    /// The blobs this pass deleted, so a caller can stop counting what was in
+    /// them (ADR-0232 §5). One whose delete did not happen is not among them.
+    /// </summary>
+    public IReadOnlyList<BlobId> DeletedBlobs { get; init; } = [];
+
+    /// <summary>
     /// Blobs whose grace had run and which this pass left in place: beside a
     /// publication in flight, or for a snapshot whose delete did not happen
     /// (ADR-0009 Amendment 8). Their tombstones stand for the next pass.
@@ -258,6 +264,7 @@ public static class StagingSweep
         var findings = new List<string>();
         var deferrals = new Deferrals();
         var deletedSnapshots = new List<SnapshotFact>();
+        var deletedBlobs = new List<BlobId>();
 
         // Blob tombstones wait until every snapshot has been tried, so the
         // blobs a refused snapshot still reaches are known before any goes.
@@ -419,6 +426,7 @@ public static class StagingSweep
                 .ConfigureAwait(false) == Removal.Deleted)
             {
                 deleted++;
+                deletedBlobs.Add(blobId);
             }
         }
 
@@ -433,6 +441,7 @@ public static class StagingSweep
         return new SweepOutcome(deleted, notYet, cleared, findings)
         {
             DeletedSnapshots = deletedSnapshots,
+            DeletedBlobs = deletedBlobs,
             HeldBlobs = held + heldForStanding,
             HeldForStanding = heldForStanding,
             HeldForStandingBytes = heldForStandingBytes,

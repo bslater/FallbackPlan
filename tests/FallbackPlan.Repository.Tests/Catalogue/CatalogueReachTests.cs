@@ -13,7 +13,9 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// versions that need those objects, and so the snapshots and paths a restore
 /// of which would meet the damage. The reverse of what the manifests say,
 /// kept beside them because the manifests are sealed. A snapshot a person
-/// deleted is forgotten, and nothing else with it (FR-GC-013).
+/// deleted is forgotten, and nothing else with it (FR-GC-013). A blob
+/// retention deleted is no longer among those it locates anything in
+/// (FR-GC-006).
 /// </summary>
 /// <remarks>
 /// Rows written by hand, so each rule is seen alone: a version is reached

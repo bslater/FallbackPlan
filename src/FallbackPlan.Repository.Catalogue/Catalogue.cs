@@ -1280,12 +1280,18 @@ public sealed class Catalogue : IDisposable
     /// <summary>Every blob some object is located in, once each — what a store key names is matched against.</summary>
     /// <remarks>
     /// A blob is numbered only in the command that places a location in it,
-    /// and no location is ever removed, so every blob numbered holds one.
+    /// and no location is ever removed, so every blob numbered holds one. A
+    /// blob known deleted is left out: no store holds it and no read takes
+    /// from it (precedence rule 3), so nothing may be asked to hold it.
     /// </remarks>
     public IReadOnlyList<BlobId> LocatedBlobs()
     {
         using var command = CreateCommand();
-        command.CommandText = "SELECT blob_id FROM location_blobs;";
+        command.CommandText = """
+            SELECT n.blob_id FROM location_blobs n
+            LEFT JOIN blobs b ON b.blob_id = n.blob_id
+            WHERE COALESCE(b.state, 1) <> 3;
+            """;
 
         var blobs = new List<BlobId>();
         using var reader = command.ExecuteReader();

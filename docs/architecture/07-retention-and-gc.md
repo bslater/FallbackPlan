@@ -14,7 +14,7 @@ These are separate operations with separate authority, and keeping them separate
 
 **Garbage collection** finds objects unreachable from any protected snapshot and — after safety checks and grace periods — removes them.
 
-A snapshot a pass deletes, expired or requested, is forgotten by the set's catalogue in the same command, so the listing names only the snapshots the archive holds and no restore begins from one that went ([ADR-0080 Amendment 1](../adr/0080-a-person-deletes-a-snapshot.md#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)). One tombstoned and still in its grace is still there, and stays listed.
+A snapshot a pass deletes, expired or requested, is forgotten by the set's catalogue in the same command, so the listing names only the snapshots the archive holds and no restore begins from one that went ([ADR-0080 Amendment 1](../adr/0080-a-person-deletes-a-snapshot.md#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too)). One tombstoned and still in its grace is still there, and stays listed. A blob a pass deletes is marked deleted there too, so the catalogue no longer counts it among the blobs it locates anything in, which is what a sync asks a store beside a peer to hold ([ADR-0232 Amendment 1](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-1-2026-12--5-is-built-by-the-blobs-state)).
 
 A retention policy change therefore has no immediate physical effect. It becomes visible as reclaimed space only after a subsequent collection, which is separately authorised, separately reported, and separately reversible during the grace window.
 
@@ -129,7 +129,7 @@ that shape ([ADR-0009 Amendment 6](../adr/0009-garbage-collection-safety.md#amen
 > its report says why beside what the walk failed on.
 >
 > [ADR-0232](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md),
-> specified and not yet built, answers Q31: such a set will keep its folder
+> built so far only in its §5, answers Q31: such a set will keep its folder
 > trees here, and its retention will read them by location.
 
 Destinations are never collected; they are **converged**: the hub computes
