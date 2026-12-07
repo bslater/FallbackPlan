@@ -33,7 +33,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// Holds FR-GC-010 for such a set: its peer lets go of the snapshots its
 /// policy drops by where the catalogue places what the keep-set reaches, and
 /// is sent a whole copy, with a notice that says why, where the catalogue
-/// places a reached object nowhere (ADR-0232 Amendment 4).
+/// places a reached object nowhere (ADR-0232 Amendment 4). The peer lets go
+/// of a blob the catalogue places something in and the keep-set does not
+/// keep, and keeps one the catalogue knows nothing of (ADR-0232 Amendment 6).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -236,9 +238,10 @@ public sealed class DirectShipPeerTests : IDisposable
         // they wait out, and the second deletes them here. The peer's
         // keep-set is drawn from where the catalogue places what it reaches,
         // so the peer lets their snapshots go too, and what it keeps still
-        // restores (ADR-0232 §3). It keeps every blob it was sent: a peer
-        // drops only what this machine lists, and outside a run it lists no
-        // blob for this set (ADR-0034 §6).
+        // restores (ADR-0232 §3). Outside a run this machine lists no data
+        // blob for this set, so the catalogue vouches for each it places
+        // something in: the peer lets go of the data only the expired backups
+        // held (ADR-0232 Amendment 6).
         var fingerprint = await StartDestinationAsync();
         WriteConfiguration(
             fingerprint, withVault: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
@@ -250,12 +253,14 @@ public sealed class DirectShipPeerTests : IDisposable
 
         await BackUpAsync(runtime, "first");
         var first = SnapshotsUnder(MetadataRoot).Single();
+        var replica = await ReplicaPathAsync();
+        var dataAfterFirst = BlobsUnder(replica, DataPlane);
         await BackUpAsync(runtime, "second");
         var second = SnapshotsUnder(MetadataRoot).Except([first]).Single();
+        var secondsOwnData = BlobsUnder(replica, DataPlane).Except(dataAfterFirst).ToList();
+        Assert.IsNotEmpty(secondsOwnData, "the premise: the second backup shipped data of its own");
         await BackUpAsync(runtime, "third");
         Assert.HasCount(3, SnapshotsUnder(MetadataRoot), "the premise: three snapshots before any pass");
-        var replica = await ReplicaPathAsync();
-        var shipped = BlobsUnder(replica, "blobs/");
 
         Assert.IsInstanceOfType<RetentionResult>(
             await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var firstPass);
@@ -270,10 +275,54 @@ public sealed class DirectShipPeerTests : IDisposable
         CollectionAssert.IsSubsetOf(atThePeer, SnapshotsUnder(MetadataRoot), "the peer holds no snapshot the set let go: " + report);
         CollectionAssert.DoesNotContain(atThePeer, first, "the peer let the first backup go: " + report);
         CollectionAssert.DoesNotContain(atThePeer, second, "the peer let the second backup go: " + report);
-        CollectionAssert.IsSubsetOf(shipped, BlobsUnder(replica, "blobs/"), "the peer keeps every blob it was sent: " + report);
+        Assert.IsEmpty(
+            secondsOwnData.Intersect(BlobsUnder(replica, DataPlane)),
+            "the peer let go of the data only the second backup held: " + report);
         var restored = await RestoredFromEachAsync(replica, "docs/a.txt");
         CollectionAssert.Contains(restored, "fourth", "the newest backup restores from the peer");
         CollectionAssert.IsSubsetOf(restored, new[] { "third", "fourth" }, "each backup the peer keeps restores");
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_ABlobTheCatalogueKnowsNothingOf_StaysAtThePeer()
+    {
+        // The catalogue vouches only for a blob it places something in
+        // (ADR-0232 Amendment 6). One it knows nothing of may hold the only
+        // copy of something trimmed here, or be another machine's, so the
+        // peer keeps it though no backup it keeps reaches it. Here the
+        // catalogue forgets the data only the second backup held, and the
+        // peer still lets the second backup's snapshot go.
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(
+            fingerprint, withVault: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
+        CaptureDay.HoldToOneDay();
+        await _harness.SetupAsync();
+        await using var runtime = await StartRuntimeAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
+
+        await BackUpAsync(runtime, "first");
+        var replica = await ReplicaPathAsync();
+        var dataAfterFirst = BlobsUnder(replica, DataPlane);
+        await BackUpAsync(runtime, "second");
+        var secondsOwnData = BlobsUnder(replica, DataPlane).Except(dataAfterFirst).ToList();
+        Assert.IsNotEmpty(secondsOwnData, "the premise: the second backup shipped data of its own");
+        await BackUpAsync(runtime, "third");
+        Assert.AreEqual(secondsOwnData.Count, await ForgetBlobsAsync(runtime, secondsOwnData), "the premise: the catalogue forgot them");
+
+        Assert.IsInstanceOfType<RetentionResult>(
+            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var firstPass);
+        await BackUpAsync(runtime, "fourth");
+        Assert.IsInstanceOfType<RetentionResult>(
+            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var secondPass);
+
+        var report = string.Join(" | ", firstPass.Lines.Concat(secondPass.Lines));
+        CollectionAssert.IsSubsetOf(
+            SnapshotsUnder(replica), SnapshotsUnder(MetadataRoot), "the peer holds no snapshot the set let go: " + report);
+        CollectionAssert.IsSubsetOf(
+            secondsOwnData, BlobsUnder(replica, DataPlane), "the peer keeps a blob the catalogue knows nothing of: " + report);
+        CollectionAssert.Contains(
+            await RestoredFromEachAsync(replica, "docs/a.txt"), "fourth", "the newest backup restores from the peer");
     }
 
     [TestMethod]
@@ -701,6 +750,47 @@ public sealed class DirectShipPeerTests : IDisposable
                 SELECT n.blob_ref FROM location_blobs n JOIN blobs b ON b.blob_id = n.blob_id WHERE b.blob_class = 1);
             """;
         return command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Forgets each of <paramref name="blobKeys"/> in the set's catalogue: the
+    /// blob, the number its locations name it by, and every location in it.
+    /// </summary>
+    /// <returns>How many of the blobs the catalogue had known.</returns>
+    private async Task<int> ForgetBlobsAsync(ServiceRuntime runtime, IReadOnlyCollection<string> blobKeys)
+    {
+        var archive = await runtime.ExistingArchiveAsync(_harness.DocsSetId, Timeout);
+        Assert.IsNotNull(archive, "the premise: the set has an archive");
+        var names = blobKeys.Select(key => key[(key.LastIndexOf('/') + 1)..]).ToHashSet(StringComparer.Ordinal);
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={archive.CataloguePath}");
+        connection.Open();
+        var forgotten = new List<byte[]>();
+        using (var read = connection.CreateCommand())
+        {
+            read.CommandText = "SELECT blob_id, store_blob_key FROM blobs;";
+            using var rows = read.ExecuteReader();
+            while (rows.Read())
+            {
+                if (names.Contains(Domain.Identifiers.StoreBlobKey.FromBytes((byte[])rows.GetValue(1)).ToBase32()))
+                {
+                    forgotten.Add((byte[])rows.GetValue(0));
+                }
+            }
+        }
+
+        foreach (var blobId in forgotten)
+        {
+            using var forget = connection.CreateCommand();
+            forget.CommandText = """
+                DELETE FROM object_locations WHERE blob_ref IN (SELECT blob_ref FROM location_blobs WHERE blob_id = $blob);
+                DELETE FROM location_blobs WHERE blob_id = $blob;
+                DELETE FROM blobs WHERE blob_id = $blob;
+                """;
+            forget.Parameters.AddWithValue("$blob", blobId);
+            forget.ExecuteNonQuery();
+        }
+
+        return forgotten.Count;
     }
 
     private async Task<byte[]?> ReadAsync(LocalFileSystemObjectStore store, ObjectKey key)
