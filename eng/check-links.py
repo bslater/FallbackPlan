@@ -49,7 +49,7 @@ for p in md_files:
             s.add(a)
     anchors[os.path.realpath(p)] = s
 
-LINK = re.compile(r'\[[^\]]*\]\(([^)\s]+)\)')
+LINK = re.compile(r'\[[^\]]*\]\(([^)\s]*)\)')
 bad = []
 checked = 0
 for p in md_files:
@@ -59,6 +59,10 @@ for p in md_files:
     for target in LINK.findall(src):
         if target.startswith(('http://', 'https://', 'mailto:')): continue
         checked += 1
+        # A link written with no target points nowhere, which a reader meets
+        # as a dead link exactly as they would a missing file.
+        if not target:
+            bad.append((p, target, "empty target")); continue
         if target.startswith('#'):
             fpath = os.path.realpath(p); frag = target[1:]
         else:
