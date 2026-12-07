@@ -21,10 +21,16 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
 
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(300);
 
+    // The session tests' own TLS handshakes are set-up, not what they test,
+    // and on a loaded runner they have taken past twenty seconds.
+    private static readonly TimeSpan Setup = TimeSpan.FromMinutes(2);
+
     private readonly string _stateDirectory =
         Path.Combine(Path.GetTempPath(), "fbp-establishment-tests", Guid.NewGuid().ToString("n"));
 
-    private readonly CancellationTokenSource _cts = new(TimeSpan.FromSeconds(20));
+    // Longer than any deadline a test here runs under, so a slow step fails
+    // as the deadline that bounds it, never as this token's cancellation.
+    private readonly CancellationTokenSource _cts = new(TimeSpan.FromMinutes(3));
 
     private CancellationToken Cancellation => _cts.Token;
 
@@ -80,6 +86,7 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
         var grants = PeerGrantStore.Open(Path.Combine(_stateDirectory, "ours"));
         Pin(grants, theirs.Identity);
 
+        PeerTlsConnection.EstablishmentDeadline = Setup;
         using var listener = Listen(out var endpoint);
         var silent = Task.Run(async () =>
             await PeerTlsConnection.AcceptAsync(await listener.AcceptAsync(Cancellation), Now, Cancellation));
@@ -104,6 +111,7 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
         using var ours = PeerKeypair.Generate();
         var grants = PeerGrantStore.Open(Path.Combine(_stateDirectory, "ours"));
 
+        PeerTlsConnection.EstablishmentDeadline = Setup;
         using var listener = Listen(out var endpoint);
         var silent = Task.Run(async () =>
             await PeerTlsConnection.DialAsync(endpoint.Address.ToString(), endpoint.Port, Now, Cancellation));

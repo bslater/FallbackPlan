@@ -842,6 +842,31 @@ Three mutants were run, and all were killed: no failure line, a failure line
 for a passed drill, and the line left out of `status`. Only the host test
 killed the last.
 
+## Amendment 12 — the diagnostic bundle carries what the last drill read (2026-12)
+
+**Context.** Amendment 8 put what a pair's last drill read on the row and the
+status matrix, and every surface since says it. The diagnostic bundle
+([ADR-0081](0081-diagnostic-bundle.md)) did not. Its `status.json` carries
+each destination's last drill: when, how many files, why it failed, and what
+it could not prove. It left out what the drill read. A bundle is what a
+person sends to whoever is helping them, and a question about what a cloud
+destination charged is one the read answers.
+
+**Decision.** Each destination in the bundle's `status.json` carries
+`drill_read_bytes`, beside the drill's other fields. It is the figure the
+status matrix carries, as a number, and null where the row kept none. A
+byte count says nothing of a path or a name, so it crosses in every mode the
+bundle has ([ADR-0081 §1](0081-diagnostic-bundle.md)).
+
+**Consequences.** A bundle says of a destination's last drill everything the
+status matrix does. No contract change, since the bundle is built inside the
+service from the same status it answers with.
+
+**Built:** `Agent/DiagnosticBundle` (the field on each destination's status
+entry). `Hosts.Tests/DiagnosticBundleTests` failed first: a row that kept a
+read gives it, and one that kept none gives null. Two mutants were run, and
+both were killed: the field always null, and none written as a nought.
+
 ## Status history
 
 | Date | Status | Note |
@@ -861,5 +886,6 @@ killed the last.
 | 2026-12 | Amended | [Amendment 9](#amendment-9--the-command-lines-status-says-what-the-last-drill-read-2026-12): the command line's `status` says what a passed drill read, beside its date, and nothing for a drill that failed or a row that kept none. `Cli/CliApplication`; `Cli.Tests/StatusDrillTokenTests` |
 | 2026-12 | Amended | [Amendment 10](#amendment-10--the-command-lines-status-says-a-pass-with-a-limit-as-one-2026-12): the command line's `status` no longer folds a pass with a stated limit into a plain pass. Its token says how far a write-only set's drill proved, or that another drill had a limit, and the limit's words go under the row. `Cli/CliApplication`, `Api/DrillLimits`, `Agent/RecoveryDrillJob`; `Cli.Tests/StatusDrillLimitTests`, `Hosts.Tests/RecoveryDrillTests` |
 | 2026-12 | Amended | [Amendment 11](#amendment-11--the-command-lines-status-says-why-the-last-drill-failed-2026-12): the command line's `status` gives a failed drill's words on a line under the row; its token is unchanged. `Cli/CliApplication`; `Cli.Tests/StatusDrillFailureTests`, `Hosts.Tests/RecoveryDrillTests` |
+| 2026-12 | Amended | [Amendment 12](#amendment-12--the-diagnostic-bundle-carries-what-the-last-drill-read-2026-12): the diagnostic bundle's `status.json` carries what each destination's last drill read. `Agent/DiagnosticBundle`; `Hosts.Tests/DiagnosticBundleTests` |
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |
