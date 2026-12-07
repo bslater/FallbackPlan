@@ -38,6 +38,11 @@ never a silent skip, until the peer write adapter lands.
 > a bounded room under the state directory until the store has it. A blob
 > that finds the room full is the sync's, read from the peer.
 
+> **2026-12 ([ADR-0232 Amendment 2](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-2-2026-12--1-and-2-are-built)).** A direct-ship set
+> that names no local path, a peer among its destinations or not, keeps a copy
+> of each metadata blob it ships on the machine, and each folder tree a run
+> reads from a peer once it verifies. Its data stays at the destinations.
+
 Exchange sequence:
 
 1. repository identity and compatible format capabilities;

@@ -5,7 +5,7 @@
 **Requirements:** FR-GC-005 (the report, which today says why such a set lets nothing go), FR-GC-006 (a retention pass deletes what no kept backup reaches), FR-DEST-021 (a set keeps a copy of each metadata blob it ships, today only where its stores are all it has), FR-DEST-004 (a sync's source holds the newest backup whole)
 **Related:** [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer), which this answers as its option (a); [ADR-0058](0058-peer-write-adapter.md) §9, the cost this removes; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 3 and 5, the copies this widens; [ADR-0068](0068-the-catalogue-directed-restore-read.md), the located read this gives retention; [ADR-0198](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md) Amendment 1, whose check this keeps true; [ADR-0080](0080-a-person-deletes-a-snapshot.md) Amendment 1, the catalogue forgetting what retention deletes
 
-**Built:** §5, by the deleted blob's state ([Amendment 1](#amendment-1-2026-12--5-is-built-by-the-blobs-state)): a blob a retention pass deletes is marked deleted in the set's catalogue, which no longer counts it among the blobs it locates anything in. §1 to §4 are not built; [Building it](#building-it) orders them.
+**Built:** §5, by the deleted blob's state ([Amendment 1](#amendment-1-2026-12--5-is-built-by-the-blobs-state)): a blob a retention pass deletes is marked deleted in the set's catalogue, which no longer counts it among the blobs it locates anything in. §1 and §2 ([Amendment 2](#amendment-2-2026-12--1-and-2-are-built)): every direct-ship set that names no local path keeps a copy of each metadata blob it ships, of the folder trees its staging archive held when it is made direct-ship, and of each tree a run reads from a peer once it verifies. §3 and §4 are not built; [Building it](#building-it) orders them.
 
 ---
 
@@ -31,9 +31,13 @@ Two findings from Q31 shape the decision:
 
 A set with a local path is unchanged: it reads its trees there.
 
+> **Built 2026-12 ([Amendment 2](#amendment-2-2026-12--1-and-2-are-built)).** The rule is read from the destinations the set names, at a run's start and outside one. A set made direct-ship from staging copies its staging archive's trees too, as ADR-0196 Amendment 4 has a set of stores alone do.
+
 ### 2. A tree read from a peer is kept once it verifies
 
 [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendment 5's rule, widened the same way. A run that builds on a folder tree it has no copy of reads the tree over the peer's retrieval session, as it does today, and keeps it once it verifies. So a set made direct-ship before this keeps the trees its runs write or read from then on.
+
+> **Built 2026-12 ([Amendment 2](#amendment-2-2026-12--1-and-2-are-built)).** A run reads a tree it has no copy of from the first destination in it that holds it, the peer among them, and keeps it once the sweep's own check passes. Outside a run nothing reads the peer, so nothing is kept from it.
 
 ### 3. A retention pass reads a record where the catalogue says it is
 
@@ -92,9 +96,47 @@ Which blobs went is the sweep's own word. A blob whose delete threw, was refused
 
 Before the change, the first and third failed: 3 located blobs where 2 were left, and 8 where staging held 5. The second did not compile. Each of four mutants was caught: leaving out the marking, leaving out the record of a deleted blob, and two changes to the query's filter.
 
+## Amendment 2 (2026-12) — §1 and §2 are built
+
+**Decision, as built.** Whether a set keeps its metadata blobs here is one rule: it names no local path among its destinations. Before, the rule was that it writes through its stores, so it named no peer either. The same rule now decides three things:
+- **A run.** Its start reads the rule. A metadata blob that lands at a destination is kept here, and a tree the run has no copy of is read from the first destination in the run that holds it. That includes a peer over the run's session. The tree is kept once the sweep's own check passes.
+- **Outside a run.** A metadata blob put through the archive outside a run, as compaction puts what it packs, is kept here by the same rule.
+- **Made direct-ship from staging.** A set copies its staging archive's folder trees with its metadata at its first open, as [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendment 4 had a set of stores alone do.
+
+Nothing else in ADR-0196 Amendments 3 and 5 changes:
+- a data blob is never kept;
+- a copy is never listed;
+- whether a blob is held is the destinations' to say;
+- a delete removes the copy first.
+
+A set beside a peer and a store keeps these copies beside the write-behind room's ([ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendment 8). The room's copies still go once the store has each blob.
+
+**What it does not do.**
+- **Keep a tree outside a run from a peer.** Outside a run the archive reads no peer, so a tree no run has read since stays at the peer alone. §4 is about such a backup.
+- **Copy the trees of a set adopted from a peer.** Adoption copies a replica's trees only from a store ([ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendment 3). A set adopted from a peer keeps the trees its runs ship or read from then on.
+
+**Held by.**
+- `Hosts.Tests/DirectShipPeerTests`:
+  - a set whose only destination is a peer keeps a copy of each metadata blob the peer took, and no data blob;
+  - with no tree kept here, a backup that builds on the first backup's trees reads them from the peer and keeps each one, alongside those it ships;
+  - a staging set beside a peer, made direct-ship, keeps every tree its staging archive holds;
+  - a set beside a local path keeps none.
+- `Hosts.Tests/StoreBesideAPeerTests`: a run beside a peer and a store keeps a copy of each metadata blob the peer took, and no data blob, in the set's metadata store.
+
+The first three cases and the store case failed before the change: nothing was kept. The guard passed before and after.
+
+Four of five mutants were caught:
+- the run's flag taken from the old rule;
+- a peer counted as a local path;
+- every set keeping;
+- the migration taking the old rule.
+
+The fifth, the old rule outside a run, is equivalent. The rules differ only for a set that names a peer and no local path, and outside a run such a set's archive reads no destination, so nothing it puts lands and nothing it reads is found to keep.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (specified only) | Q31 answered as (a). Nothing built yet. |
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--5-is-built-by-the-blobs-state): §5 is built by the blob's state. A blob a retention pass deletes is marked deleted in the set's catalogue (`Retention/StagingSweep`, `Agent/ServiceCommandHandler`), and the list of located blobs leaves it out (`Repository.Catalogue/Catalogue`). Held by `Repository.Tests/CatalogueReachTests`, `Retention.Tests/RetentionCycleTests` and `Hosts.Tests/RetentionForgetsWhatItSweepsTests`. §1 to §4 are next. |
+| 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--1-and-2-are-built): §1 and §2 are built. A set keeps its metadata blobs here where it names no local path (`Agent/DestinationShipSink`), at a run, outside one and when made direct-ship from staging (`Agent/ServiceRuntime`), and a run keeps a tree it reads from a peer once it verifies. Held by `Hosts.Tests/DirectShipPeerTests` and `Hosts.Tests/StoreBesideAPeerTests`. §3 and §4 are next. |

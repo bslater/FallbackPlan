@@ -129,8 +129,9 @@ that shape ([ADR-0009 Amendment 6](../adr/0009-garbage-collection-safety.md#amen
 > its report says why beside what the walk failed on.
 >
 > [ADR-0232](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md),
-> built so far only in its §5, answers Q31: such a set will keep its folder
-> trees here, and its retention will read them by location.
+> answers Q31: such a set keeps its folder trees here (built), and its
+> retention will read them by location (not yet built). The catalogue no
+> longer counts a blob retention deleted among those it locates (built).
 
 Destinations are never collected; they are **converged**: the hub computes
 what a destination should hold — that destination's keep-set closure, under its
