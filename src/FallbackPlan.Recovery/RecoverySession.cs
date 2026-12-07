@@ -1188,7 +1188,9 @@ public sealed class RecoverySession : IDisposable
                                         return null;
                                     }
 
-                                    await output.WriteAsync(read.Plaintext!, cancellationToken).ConfigureAwait(false);
+                                    // In the call, as the engine writes its spool: the
+                                    // handle is synchronous and the stream holds no buffer.
+                                    output.Write(read.Plaintext!);
                                     wholeFile.AppendData(read.Plaintext!);
                                 }
                                 else if (extent is { } hole)

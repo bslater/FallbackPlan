@@ -193,7 +193,10 @@ public sealed class RestoreEngine
                                         $"Segment at offset {segment.LogicalOffset} restored {read.Plaintext.Length} bytes; the reference declares {segment.LogicalLength}.");
                                 }
 
-                                await spool.WriteAsync(read.Plaintext, cancellationToken).ConfigureAwait(false);
+                                // In the call: the spool's handle is synchronous and
+                                // it holds no buffer, so an asynchronous write would
+                                // only hand the same call to another thread.
+                                spool.Write(read.Plaintext);
                                 wholeFile.AppendData(read.Plaintext);
                             }
                             else if (extent is { } sparse)

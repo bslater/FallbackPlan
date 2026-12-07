@@ -1592,6 +1592,8 @@ Neither cost is taken off yet. In order of size:
 > | All | 39.59 | 35.53 |
 >
 > Three alternated runs of 80 000 files on memory-backed storage took 6.59, 6.93 and 7.25 s before and 6.78, 6.74 and 7.21 s after: below what a whole restore's time tells apart here.
+>
+> The spool's stream now holds no buffer, and each segment is written in the call ([ADR-0230 Amendment 3](adr/0230-small-files-are-restored-several-at-a-time.md#amendment-3-2026-12-the-last-two-trims)). A small file assembled where it lands allocates 21 040 bytes for the median, against 86 760. Three alternated runs of 80 000 files took 16.88, 18.30 and 17.76 s of processor time before and 17.57, 18.14 and 16.85 s after, at 10 743–11 360 files a second before and 10 759–11 916 after. Written through the thread pool instead, the same restore took 20.5–22.8 s of processor time.
 
 ---
 
