@@ -15,7 +15,8 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// kept beside them because the manifests are sealed. A snapshot a person
 /// deleted is forgotten, and nothing else with it (FR-GC-013). A blob
 /// retention deleted is no longer among those it locates anything in
-/// (FR-GC-006).
+/// (FR-GC-006), nor among an object's live locations, each of which a
+/// destination's keep-set keeps (FR-GC-010).
 /// </summary>
 /// <remarks>
 /// Rows written by hand, so each rule is seen alone: a version is reached
@@ -408,6 +409,24 @@ public sealed class CatalogueReachTests : IDisposable
         catalogue.SetBlobState(Blob(0xD3), BlobState.Tombstoned);
 
         CollectionAssert.AreEquivalent(new[] { Blob(0xD1), Blob(0xD3) }, catalogue.LocatedBlobs().ToList());
+    }
+
+    [TestMethod]
+    public void LiveLocations_NamesEveryBlobAnObjectIsPlacedIn_ButOneKnownDeleted()
+    {
+        // A destination's keep-set keeps each blob that holds a copy of what
+        // it reaches, not only the copy a read resolves to (ADR-0232 §3).
+        using var catalogue = Open();
+        Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)));
+        Locate(catalogue, 2, 1, (Object(0x01), Blob(0xD2)));
+        Locate(catalogue, 3, 2, (Object(0x01), Blob(0xD3)), (Object(0x02), Blob(0xD3)));
+        catalogue.SetBlobState(Blob(0xD3), BlobState.Deleted);
+
+        CollectionAssert.AreEquivalent(
+            new[] { Blob(0xD1), Blob(0xD2) },
+            catalogue.LiveLocations(Object(0x01)).Select(location => location.BlobId).ToList());
+        Assert.IsEmpty(catalogue.LiveLocations(Object(0x02)), "its only blob is known deleted");
+        Assert.IsEmpty(catalogue.LiveLocations(Object(0x09)), "nothing places it");
     }
 
     [TestMethod]

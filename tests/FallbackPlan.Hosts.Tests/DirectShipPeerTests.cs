@@ -225,12 +225,16 @@ public sealed class DirectShipPeerTests : IDisposable
     }
 
     [TestMethod]
-    public async Task DirectShipSet_ItsOnlyDestinationAPeer_RetentionLetsExpiredBackupsGoHere()
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_RetentionLetsExpiredBackupsGoHereAndAtThePeer()
     {
         // Three backups of one day, of which the policy keeps the newest. The
         // first pass tombstones the two older, a fourth backup is the grace
-        // they wait out, and the second deletes them here. The peer keeps a
-        // whole copy until its keep-set can be told by location too.
+        // they wait out, and the second deletes them here. The peer's
+        // keep-set is drawn from where the catalogue places what it reaches,
+        // so the peer lets their snapshots go too, and what it keeps still
+        // restores (ADR-0232 §3). It keeps every blob it was sent: a peer
+        // drops only what this machine lists, and outside a run it lists no
+        // blob for this set (ADR-0034 §6).
         var fingerprint = await StartDestinationAsync();
         WriteConfiguration(
             fingerprint, withVault: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
@@ -241,22 +245,31 @@ public sealed class DirectShipPeerTests : IDisposable
         var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
 
         await BackUpAsync(runtime, "first");
+        var first = SnapshotsUnder(MetadataRoot).Single();
         await BackUpAsync(runtime, "second");
+        var second = SnapshotsUnder(MetadataRoot).Except([first]).Single();
         await BackUpAsync(runtime, "third");
         Assert.HasCount(3, SnapshotsUnder(MetadataRoot), "the premise: three snapshots before any pass");
+        var replica = await ReplicaPathAsync();
+        var shipped = BlobsUnder(replica, "blobs/");
 
         Assert.IsInstanceOfType<RetentionResult>(
-            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var first);
+            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var firstPass);
         await BackUpAsync(runtime, "fourth");
         Assert.IsInstanceOfType<RetentionResult>(
-            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var second);
+            await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var secondPass);
 
-        var report = string.Join(" | ", first.Lines.Concat(second.Lines));
+        var report = string.Join(" | ", firstPass.Lines.Concat(secondPass.Lines));
         Assert.DoesNotContain("would not walk", report, StringComparison.Ordinal);
         Assert.HasCount(2, SnapshotsUnder(MetadataRoot), "the second pass deleted the two older snapshots: " + report);
-        CollectionAssert.IsSubsetOf(
-            SnapshotsUnder(MetadataRoot), SnapshotsUnder(await ReplicaPathAsync()),
-            "the peer still holds every snapshot the set kept: " + report);
+        var atThePeer = SnapshotsUnder(replica);
+        CollectionAssert.IsSubsetOf(atThePeer, SnapshotsUnder(MetadataRoot), "the peer holds no snapshot the set let go: " + report);
+        CollectionAssert.DoesNotContain(atThePeer, first, "the peer let the first backup go: " + report);
+        CollectionAssert.DoesNotContain(atThePeer, second, "the peer let the second backup go: " + report);
+        CollectionAssert.IsSubsetOf(shipped, BlobsUnder(replica, "blobs/"), "the peer keeps every blob it was sent: " + report);
+        var restored = await RestoredFromEachAsync(replica, "docs/a.txt");
+        CollectionAssert.Contains(restored, "fourth", "the newest backup restores from the peer");
+        CollectionAssert.IsSubsetOf(restored, new[] { "third", "fourth" }, "each backup the peer keeps restores");
     }
 
     [TestMethod]
@@ -608,6 +621,28 @@ public sealed class DirectShipPeerTests : IDisposable
         Assert.AreEqual(
             expected,
             await File.ReadAllTextAsync(Path.Combine(into, relativePath.Replace('/', Path.DirectorySeparatorChar)), Timeout));
+    }
+
+    /// <summary>What <paramref name="relativePath"/> holds in each snapshot the repository lists, restored from it.</summary>
+    private async Task<List<string>> RestoredFromEachAsync(string repositoryPath, string relativePath)
+    {
+        var listing = await RunRecoveryAsync(
+            "snapshots", "--repo", repositoryPath, "--passphrase-env", _harness.PassphraseVariable);
+        Assert.AreEqual(0, listing.ExitCode, listing.Error);
+        var restored = new List<string>();
+        foreach (var line in listing.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var snapshot = line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+            var into = Path.Combine(_harness.WorkPath, "recovered-" + Guid.NewGuid().ToString("n")[..8]);
+            var restore = await RunRecoveryAsync(
+                "restore", "--repo", repositoryPath, "--passphrase-env", _harness.PassphraseVariable,
+                "--snapshot", snapshot, "--output", into);
+            Assert.AreEqual(0, restore.ExitCode, restore.Error);
+            restored.Add(await File.ReadAllTextAsync(
+                Path.Combine(into, relativePath.Replace('/', Path.DirectorySeparatorChar)), Timeout));
+        }
+
+        return restored;
     }
 
     private async Task<byte[]?> ReadAsync(LocalFileSystemObjectStore store, ObjectKey key)
