@@ -2378,19 +2378,4 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         return await ServiceRuntime.StartAsync(
             changeJournal is null ? options : options with { ChangeJournal = changeJournal }, Timeout);
     }
-
-    /// <summary>
-    /// A change journal that always answers, naming one folder below each
-    /// root as changed since any place it gave.
-    /// </summary>
-    /// <param name="folder">The folder named, below each root.</param>
-    private sealed class NamingJournal(string folder) : IChangeJournal
-    {
-        private long _next = 100;
-
-        public JournalPosition? PositionOf(string root) => new(@"\\?\Volume{test}\", 7, Interlocked.Increment(ref _next));
-
-        public IReadOnlyList<ChangedFolder>? ChangedSince(JournalPosition since, IReadOnlyCollection<string> roots) =>
-            [.. roots.Select(root => new ChangedFolder(root, folder))];
-    }
 }

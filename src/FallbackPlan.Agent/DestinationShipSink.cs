@@ -432,7 +432,7 @@ public sealed class DestinationShipSink : IObjectStore
             _capabilities = StoreCapabilities.Intersect(
                 [_metadata.Capabilities, .. seeded.Select(shipment => shipment.Store.Capabilities)]);
             _runActive = true;
-            _keepsMetadataBlobsThisRun = throughStores;
+            _keepsMetadataBlobsThisRun = NamesNoLocalPath(configuration, set);
             _droppedThisRun.Clear();
             foreach (var (name, drop) in dropped)
             {
@@ -928,7 +928,7 @@ public sealed class DestinationShipSink : IObjectStore
 
             if (KeepsMetadataBlobs()
                 && VerifiesMetadataBlob is { } verifies
-                && await KeepFromAStoreAsync(key, verifies, cancellationToken).ConfigureAwait(false))
+                && await KeepFromADestinationAsync(key, verifies, cancellationToken).ConfigureAwait(false))
             {
                 return await _metadata.OpenReadAsync(key, range, cancellationToken).ConfigureAwait(false);
             }
@@ -1081,6 +1081,23 @@ public sealed class DestinationShipSink : IObjectStore
         ThrowHelper.ThrowIfNull(set);
         return !set.Destinations.Any(reference =>
             configuration.FindDestination(reference.Ref)?.Kind is DestinationKind.LocalPath or DestinationKind.Peer);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="set"/> names no local path, and so keeps a
+    /// copy of each metadata blob it ships (ADR-0232 §1). Outside a run its
+    /// archive reads a local path and the stores it writes through, never a
+    /// peer nor a store beside one, so a set with no local path has nowhere
+    /// else to read the folder trees its backups build on.
+    /// </summary>
+    /// <param name="configuration">The configuration the set's destinations are declared in.</param>
+    /// <param name="set">The set.</param>
+    internal static bool NamesNoLocalPath(ClientConfiguration configuration, BackupSetConfiguration set)
+    {
+        ThrowHelper.ThrowIfNull(configuration);
+        ThrowHelper.ThrowIfNull(set);
+        return !set.Destinations.Any(reference =>
+            configuration.FindDestination(reference.Ref)?.Kind is DestinationKind.LocalPath);
     }
 
     /// <summary>
@@ -1387,14 +1404,15 @@ public sealed class DestinationShipSink : IObjectStore
 
     /// <summary>
     /// Reads a metadata blob this set has no copy of whole from the first
-    /// store that holds it, and keeps it once it verifies (ADR-0196
+    /// destination that holds it, and keeps it once it verifies (ADR-0196
     /// Amendment 5): a set made direct-ship before it kept its trees, or
-    /// healed from a replica, keeps each tree it reads. A copy is answered
-    /// before any store, so one that does not verify is not kept, and the
-    /// read is answered from the store as before.
+    /// healed from a replica, keeps each tree it reads. In a run the peers in
+    /// it are among them, read over the run's session (ADR-0232 §2). A copy
+    /// is answered before any destination, so one that does not verify is
+    /// not kept, and the read is answered from the destination as before.
     /// </summary>
     /// <returns>Whether a copy is kept here now.</returns>
-    private async ValueTask<bool> KeepFromAStoreAsync(
+    private async ValueTask<bool> KeepFromADestinationAsync(
         ObjectKey key,
         Func<IObjectStore, ObjectKey, long, CancellationToken, ValueTask<bool>> verifies,
         CancellationToken cancellationToken)
@@ -1443,8 +1461,8 @@ public sealed class DestinationShipSink : IObjectStore
 
     /// <summary>
     /// Whether this set keeps a copy of each metadata blob it ships: where it
-    /// writes through its stores, which are then all it has (ADR-0196
-    /// Amendment 3). Beside a local path or a peer, they are read there.
+    /// names no local path (ADR-0232 §1). Beside a local path, they are read
+    /// there.
     /// </summary>
     private bool KeepsMetadataBlobs()
     {
@@ -1459,6 +1477,6 @@ public sealed class DestinationShipSink : IObjectStore
         var configuration = _runtime.Configuration;
         return configuration.BackupSets.FirstOrDefault(candidate =>
                 string.Equals(candidate.Id, _setId, StringComparison.Ordinal)) is { } set
-            && WritesThroughStores(configuration, set);
+            && NamesNoLocalPath(configuration, set);
     }
 }

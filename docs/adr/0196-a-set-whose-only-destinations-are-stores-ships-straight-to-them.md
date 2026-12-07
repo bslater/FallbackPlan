@@ -205,6 +205,8 @@ The owner asked for the split another backup tool uses: the data at the remote s
 
   > **2026-12: beside a peer, specified ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md)).** Every direct-ship set that names no local path will keep its trees here, a peer among its destinations or not, so that its retention can walk them outside a run. Beside a local path nothing changes.
 
+  > **2026-12: beside a peer, built ([ADR-0232 Amendment 2](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-2-2026-12--1-and-2-are-built)).** The rule this amendment and Amendments 4 and 5 apply is now that a set names no local path. A set beside a peer keeps the trees it ships, those its staging archive held when it is made direct-ship, and each one a run reads from the peer once it verifies.
+
 ## Amendment 4 (2026-11) — a staging set of stores alone is told it could ship straight
 
 **Requirements:** FR-DEST-021 (amended: a staging set whose destinations are all stores is named in a notice saying it could ship straight to them and where to change it; once it does, its staging archive's folder trees are copied here with its metadata)
@@ -249,6 +251,8 @@ Keeping each tree as it is read would end that, but Amendment 3 answers a read f
 **A tree a set has no copy of is kept the first time it is read from a store,** where the set keeps its trees. The sink reads the whole blob once from the first store that holds it, into a scratch store under the state directory, and verifies it there.
 
 **Only a tree that verifies is kept.** The check is the sweep's own: the blob is whole and authentic, and it is the blob its key names. A tree that verifies is copied into the metadata store, and the read is answered from the copy. One that does not verify is not kept, and the read is answered from the store as before. An unverified copy is never where a read would find it.
+
+> **2026-12 ([ADR-0232 Amendment 2](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-2-2026-12--1-and-2-are-built)).** In a run, the first destination that holds the tree may be a peer, read over the run's session. The tree is kept on the same check.
 
 ### Consequences
 
@@ -457,3 +461,4 @@ Nine mutants were killed: the update ignoring the room, its validation dropped, 
 | 2026-12 | Amended | [Amendment 9](#amendment-9-2026-12--the-write-behind-rooms-size-is-a-setting): the write-behind room's size is the installation's `write_behind_room`, a size in binary units, 1 GiB where it names none and none at `0 B`; the configuration moves to schema 13 with nothing to migrate. Amendment 8's decision 2, consequence and gap noted. `Application/ByteSize`; `Application/ClientConfiguration`; `Agent/DestinationShipSink`; `Application.Tests/WriteBehindRoomSettingTests`; `Hosts.Tests/StoreBesideAPeerTests` |
 | 2026-12 | Amended | [Amendment 10](#amendment-10-2026-12--the-room-is-set-through-the-service): contract 1.101 sets the room through the service with the installation's other settings — null keeps, empty clears back to 1 GiB, judged whole and refused naming the setting — and the CLI's `settings` verb, the console's settings card and the diagnostic bundle carry it. Amendment 8's gap and Amendment 9's two gaps noted. `Agent/ServiceCommandHandler.Configuration.cs`; `Agent/DiagnosticBundle`; `Cli/CliApplication`; `Web/wwwroot/app.js`; `Hosts.Tests/ServiceSettingsCommandTests`; `Api.Tests/ConfigurationContractTests`; `Hosts.Tests/ClientModeTests`; `Hosts.Tests/DiagnosticBundleTests` |
 | 2026-12 | Noted | Amendment 3's rule widened by [ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md), specified only: every direct-ship set that names no local path will keep a copy of each metadata blob it ships, a peer among its destinations or not. |
+| 2026-12 | Amended (related) | [ADR-0232 Amendment 2](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-2-2026-12--1-and-2-are-built) built that widening. Amendments 3 to 5 now apply where a set names no local path (`Agent/DestinationShipSink`, `Agent/ServiceRuntime`), and a run keeps a tree it reads from a peer once it verifies. Scoped notes at Amendments 3 and 5. |

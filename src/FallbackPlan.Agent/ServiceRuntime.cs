@@ -1037,15 +1037,15 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// flip (ADR-0046). Idempotent: every put is if-absent.
     /// </summary>
     /// <remarks>
-    /// A set whose stores are all it has keeps its folder trees here too
-    /// (ADR-0196 Amendment 3). Its staging archive holds every tree it wrote,
-    /// so they come with the metadata (Amendment 4).
+    /// A set that names no local path keeps its folder trees here too
+    /// (ADR-0232 §1). Its staging archive holds every tree it wrote, so they
+    /// come with the metadata (ADR-0196 Amendment 4).
     /// </remarks>
     private async ValueTask MigrateStagingMetadataAsync(
         string setId, LocalFileSystemObjectStore metadata, CancellationToken cancellationToken)
     {
         var keepsTrees = FindConfiguredSet(setId) is { } set
-            && DestinationShipSink.WritesThroughStores(Configuration, set);
+            && DestinationShipSink.NamesNoLocalPath(Configuration, set);
         _ = await CopyBackAsync(
             new LocalFileSystemObjectStore(ArchivePath(setId), LoggerFor<LocalFileSystemObjectStore>()),
             metadata,
