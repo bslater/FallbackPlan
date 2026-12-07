@@ -16,7 +16,8 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// deleted is forgotten, and nothing else with it (FR-GC-013). A blob
 /// retention deleted is no longer among those it locates anything in
 /// (FR-GC-006), nor among an object's live locations, each of which a
-/// destination's keep-set keeps (FR-GC-010).
+/// destination's keep-set keeps (FR-GC-010), nor among the blobs a peer may
+/// be told to drop beside what this machine lists (FR-GC-010).
 /// </summary>
 /// <remarks>
 /// Rows written by hand, so each rule is seen alone: a version is reached
@@ -427,6 +428,36 @@ public sealed class CatalogueReachTests : IDisposable
             catalogue.LiveLocations(Object(0x01)).Select(location => location.BlobId).ToList());
         Assert.IsEmpty(catalogue.LiveLocations(Object(0x02)), "its only blob is known deleted");
         Assert.IsEmpty(catalogue.LiveLocations(Object(0x09)), "nothing places it");
+    }
+
+    [TestMethod]
+    public void LocatedBlobKeys_NamesEachBlobSomethingIsPlacedIn_WithTheStoreKeyRecordedForIt_ButOneKnownDeleted()
+    {
+        // What a peer may be told to drop beside what this machine lists
+        // (ADR-0232 Amendment 6): each blob the catalogue places something
+        // in, once, by the store key it was recorded under. A blob with no
+        // store key on record gives none, for the caller to derive, and so
+        // does one whose row only a state gave; a blob known deleted, or one
+        // nothing is placed in, is not named.
+        using var catalogue = Open();
+        Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)), (Object(0x02), Blob(0xD1)));
+        Locate(catalogue, 2, 1, (Object(0x03), Blob(0xD2)), (Object(0x04), Blob(0xD3)), (Object(0x05), Blob(0xD5)));
+        var recorded = StoreBlobKey.FromBytes([.. Enumerable.Repeat((byte)0xE1, StoreBlobKey.Size)]);
+        catalogue.RecordBlob(Blob(0xD1), recorded, BlobClass.Data, new KeyGeneration(1), 2, 200, []);
+        catalogue.RecordBlob(
+            Blob(0xD4), StoreBlobKey.FromBytes([.. Enumerable.Repeat((byte)0xE4, StoreBlobKey.Size)]),
+            BlobClass.Data, new KeyGeneration(1), 1, 100, []);
+        catalogue.SetBlobState(Blob(0xD3), BlobState.Deleted);
+        catalogue.SetBlobState(Blob(0xD5), BlobState.Tombstoned);
+
+        var located = catalogue.LocatedBlobKeys();
+
+        Assert.HasCount(3, located);
+        Assert.AreEqual(recorded, located.Single(blob => blob.BlobId.Equals(Blob(0xD1))).StoreBlobKey);
+        Assert.IsNull(located.Single(blob => blob.BlobId.Equals(Blob(0xD2))).StoreBlobKey, "no store key is on record for it");
+        Assert.IsNull(
+            located.Single(blob => blob.BlobId.Equals(Blob(0xD5))).StoreBlobKey,
+            "its row holds only a state, and the id its store key column was given is no store key");
     }
 
     [TestMethod]

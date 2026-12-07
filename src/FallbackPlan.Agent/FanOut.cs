@@ -592,6 +592,7 @@ public static class FanOut
             var deletion = await PendingDeletionAsync(archive, cancellationToken).ConfigureAwait(false);
 
             Func<string, bool>? keeps = null;
+            Func<string, bool>? vouches = null;
             var pushOnly = false;
             if ((Retention.DestinationConvergence.HasRules(effective) || deletion is not null)
                 && session.Supports(Protocol.PeerSessionNegotiation.RetentionInstructionFeature))
@@ -614,8 +615,8 @@ public static class FanOut
                     // the requested snapshots hold, and keeps everything else.
                     if (deletion is not null)
                     {
-                        var withheld = await PeerKeepsAsync(
-                            archive, new RetentionConfiguration(), nowMs,
+                        var (withheld, _) = await PeerKeepsAsync(
+                            runtime, set, archive, new RetentionConfiguration(), nowMs,
                             runtime.Configuration.EffectiveClockSkewMargin, cancellationToken).ConfigureAwait(false);
                         keeps = withheld.Keeps;
                         pushOnly = true;
@@ -623,10 +624,11 @@ public static class FanOut
                 }
                 else
                 {
-                    var convergence = await PeerKeepsAsync(
-                        archive, effective ?? new RetentionConfiguration(), nowMs,
+                    var (convergence, vouched) = await PeerKeepsAsync(
+                        runtime, set, archive, effective ?? new RetentionConfiguration(), nowMs,
                         runtime.Configuration.EffectiveClockSkewMargin, cancellationToken).ConfigureAwait(false);
                     keeps = convergence.Keeps;
+                    vouches = vouched is null ? null : vouched.Contains;
                     ReportConvergence(
                         runtime, set, destination.Name, archive.Repository.EffectiveFormatVersion,
                         convergence.Refusal, nowMs);
@@ -756,7 +758,8 @@ public static class FanOut
                 pushOnly,
                 count is null ? null : count.Holds,
                 session.Supports(Protocol.PeerSessionNegotiation.RetentionInstructionFeature) ? retire : null,
-                count is null ? null : count.Withholds)
+                count is null ? null : count.Withholds,
+                vouches)
                 .ConfigureAwait(false);
 
             // The receipt is dealt with before anything else is judged: the
@@ -1045,7 +1048,15 @@ public static class FanOut
     /// and the keep-set keeps every blob the catalogue places what it reaches
     /// in (ADR-0232 §3). A staging archive lists all it holds.
     /// </summary>
-    private static async ValueTask<Retention.ConvergencePlan> PeerKeepsAsync(
+    /// <returns>
+    /// The keep-set, and for a direct-ship set that names no local path the
+    /// key of every blob its catalogue places something in, which the peer
+    /// may drop beside what this machine lists (ADR-0232 Amendment 6); null
+    /// for any other set.
+    /// </returns>
+    private static async ValueTask<(Retention.ConvergencePlan Plan, HashSet<string>? Vouched)> PeerKeepsAsync(
+        ServiceRuntime runtime,
+        BackupSetConfiguration set,
         ArchiveHandle archive,
         RetentionConfiguration policy,
         ulong nowMs,
@@ -1055,18 +1066,45 @@ public static class FanOut
         var now = DateTimeOffset.FromUnixTimeMilliseconds((long)nowMs);
         if (archive.ShipSink is not { } sink)
         {
-            return await Retention.DestinationConvergence.ComputeKeepsAsync(
-                archive.Store, archive.Repository, policy, now, cancellationToken, clockSkewMargin).ConfigureAwait(false);
+            return (await Retention.DestinationConvergence.ComputeKeepsAsync(
+                archive.Store, archive.Repository, policy, now, cancellationToken, clockSkewMargin)
+                .ConfigureAwait(false), null);
         }
 
         // A connection of the pass's own: the set's backup may be writing
         // through the archive's (ADR-0010 Amendment 5).
         using var catalogue = archive.OpenReadCatalogue();
-        return await Retention.DestinationConvergence.ComputeKeepsAsync(
+
+        // Read before the keep-set: a blob a backup lands after this read is
+        // not vouched for, so the keep-set never judges less than is vouched.
+        var vouched = DestinationShipSink.NamesNoLocalPath(runtime.Configuration, set)
+            ? VouchedBlobKeys(catalogue, archive)
+            : null;
+        var plan = await Retention.DestinationConvergence.ComputeKeepsAsync(
             archive.Store, archive.Repository, policy, now, cancellationToken, clockSkewMargin,
             everyLocation: catalogue.LiveLocations,
             locationSource: catalogue.WinningLocation,
             readFrom: sink.ForReading()).ConfigureAwait(false);
+        return (plan, vouched);
+    }
+
+    /// <summary>
+    /// The key of every blob the catalogue places something in, under both
+    /// classes, as the keep-set keeps a location's blob: a location names no
+    /// class, and a blob is held under one key or the other, never both.
+    /// </summary>
+    private static HashSet<string> VouchedBlobKeys(Repository.Catalogue.Catalogue catalogue, ArchiveHandle archive)
+    {
+        using var deriver = new Repository.Crypto.StoreBlobKeyDeriver(archive.Repository.Keys.KeyIdKey);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var blob in catalogue.LocatedBlobKeys())
+        {
+            var storeBlobKey = blob.StoreBlobKey ?? deriver.Derive(blob.BlobId);
+            keys.Add(Repository.Packing.BlobStoreKeys.ForBlob(Domain.BlobClass.Data, storeBlobKey).Value);
+            keys.Add(Repository.Packing.BlobStoreKeys.ForBlob(Domain.BlobClass.Metadata, storeBlobKey).Value);
+        }
+
+        return keys;
     }
 
     private static async ValueTask<ulong?> PendingDeletionAsync(ArchiveHandle archive, CancellationToken cancellationToken)

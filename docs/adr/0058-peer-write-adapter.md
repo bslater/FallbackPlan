@@ -251,6 +251,11 @@ impose on them.
 > only what this machine lists; whether the catalogue may vouch for a blob is
 > [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer).
 
+> **2026-12 ([ADR-0232 Amendment 6](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-6-2026-12--the-catalogue-vouches-for-a-blob-at-a-peer)).**
+> Q32 is answered as (a), and built: the catalogue vouches for each blob it
+> places something in, so the peer lets go of the data only an expired backup
+> held. A blob the catalogue knows nothing of stays.
+
 ### 10 A peer deletes nothing through the store
 
 `DeleteAsync` answers not-found. A replica shrinks when its owner instructs it
