@@ -4,6 +4,7 @@ using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Jobs;
+using FallbackPlan.Filesystem;
 using FallbackPlan.Protocol;
 using FallbackPlan.Recovery;
 using FallbackPlan.Repository;
@@ -22,7 +23,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// FR-VER-001's rule that a pass with no evidence independent of the
 /// destination claims nothing. Holds FR-GC-005's report for a set retention
 /// cannot walk: one that names a peer and no local path is told why it lets
-/// nothing go (Q31).
+/// nothing go (Q31). Holds FR-DEST-021's copies for such a set: it keeps a
+/// copy of each metadata blob it ships, each folder tree a run reads from the
+/// peer once it verifies, and its staging archive's trees when it is made
+/// direct-ship, where a set with a local path keeps none (ADR-0232 §1 and §2).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -81,11 +85,7 @@ public sealed class DirectShipPeerTests : IDisposable
         // The agent kept the planning copy and no file content at all — the
         // direct-ship promise, unchanged by the destination's kind.
         Assert.IsTrue(File.Exists(Path.Combine(MetadataRoot, "repository-format")));
-        var localBlobs = Path.Combine(MetadataRoot, "blobs");
-        Assert.IsTrue(
-            !Directory.Exists(localBlobs)
-                || Directory.GetFiles(localBlobs, "*", SearchOption.AllDirectories).Length == 0,
-            "the agent's state must hold no blob content");
+        Assert.IsEmpty(DataBlobsHere(), "the agent's state must hold no file content");
 
         var replica = await ReplicaPathAsync();
         Assert.IsTrue(
@@ -99,6 +99,82 @@ public sealed class DirectShipPeerTests : IDisposable
             DestinationSyncState.InSync, record.State, $"state={record.State} error={record.LastError}");
 
         await AssertRestoresFromAsync(replica, "docs/report.txt", "the words worth keeping");
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_KeepsACopyOfEachMetadataBlobItShips()
+    {
+        // Outside a run nothing reads the peer, so the folder trees the set's
+        // backups build on are kept here, as a set of stores alone keeps them
+        // (ADR-0232 §1). The data stays at the peer alone.
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, withVault: false);
+        _harness.WriteSourceFile("docs/report.txt", "the words worth keeping");
+        _harness.WriteSourceFile("docs/big.bin", new string('b', 300_000));
+
+        await RunOnceAsync();
+
+        var shipped = BlobsUnder(await ReplicaPathAsync(), MetadataPlane);
+        Assert.IsNotEmpty(shipped, "the premise: the run shipped metadata blobs");
+        CollectionAssert.AreEquivalent(
+            shipped, MetadataBlobsHere(), "each metadata blob the peer took is kept here, and nothing else");
+        Assert.IsEmpty(DataBlobsHere(), "no data blob is kept here");
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_ItsOnlyDestinationAPeer_ATreeWithNoCopyHere_IsKeptOnceReadFromThePeer()
+    {
+        // A set made direct-ship before it kept its trees has none of them
+        // here. A backup reads the trees it builds on from the peer, over the
+        // run's session, and keeps each once it verifies (ADR-0232 §2). The
+        // journal names only the folder that changed, so the backup builds on
+        // the others' trees rather than walking them again.
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, withVault: false);
+        _harness.WriteSourceFile("docs/report.txt", "the first draft");
+        _harness.WriteSourceFile("notes/list.txt", "the same in both backups");
+        await RunOnceAsync(new NamingJournal("docs"));
+
+        var replica = await ReplicaPathAsync();
+        var first = BlobsUnder(replica, MetadataPlane);
+        Assert.IsNotEmpty(first, "the premise: the first backup shipped metadata blobs");
+        var kept = Path.Combine(MetadataRoot, "blobs");
+        if (Directory.Exists(kept))
+        {
+            Directory.Delete(kept, recursive: true);
+        }
+
+        Assert.IsEmpty(MetadataBlobsHere(), "the premise: no tree is kept here");
+
+        _harness.WriteSourceFile("docs/report.txt", "the second draft");
+        await RunOnceAsync(new NamingJournal("docs"));
+
+        CollectionAssert.IsSubsetOf(
+            first, MetadataBlobsHere(), "each tree the second backup read from the peer is kept here");
+        CollectionAssert.AreEquivalent(
+            BlobsUnder(replica, MetadataPlane), MetadataBlobsHere(), "with those it shipped, and nothing else");
+        Assert.IsEmpty(DataBlobsHere(), "no data blob is kept here");
+    }
+
+    [TestMethod]
+    public async Task StagingSet_ItsOnlyDestinationAPeer_MadeDirectShip_KeepsTheStagingArchivesTrees()
+    {
+        // The staging archive holds every folder tree the set wrote, so the
+        // switch copies them into the metadata store with the metadata, as
+        // it does for a set of stores alone (ADR-0232 §1, ADR-0196
+        // Amendment 4).
+        var fingerprint = await StartDestinationAsync();
+        WriteConfiguration(fingerprint, withVault: false, directShip: false);
+        _harness.WriteSourceFile("docs/report.txt", "written through staging");
+        await RunOnceAsync();
+        var staged = BlobsUnder(Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId), MetadataPlane);
+        Assert.IsNotEmpty(staged, "the premise: the staging archive holds the set's trees");
+
+        WriteConfiguration(fingerprint, withVault: false, directShip: true);
+        await using var runtime = await StartRuntimeAsync();
+        Assert.IsNotNull(await runtime.ExistingArchiveAsync(_harness.DocsSetId, Timeout));
+
+        CollectionAssert.AreEquivalent(staged, MetadataBlobsHere(), "each tree the staging archive holds is kept here");
     }
 
     [TestMethod]
@@ -160,6 +236,7 @@ public sealed class DirectShipPeerTests : IDisposable
         var local = Assert.ContainsSingle(Directory.GetDirectories(Vault));
         var replica = await ReplicaPathAsync();
         await AssertReplicaHoldsTheMetadataPlaneAsync(replica);
+        Assert.IsEmpty(MetadataBlobsHere(), "a set with a local path reads its trees there, and keeps none here");
 
         var ledger = DestinationSyncStore.Open(_harness.StateDirectory);
         foreach (var name in new[] { "vault", "friend" })
@@ -484,17 +561,42 @@ public sealed class DirectShipPeerTests : IDisposable
         }
     }
 
-    private async Task RunOnceAsync()
+    private const string MetadataPlane = "blobs/meta/";
+
+    private const string DataPlane = "blobs/data/";
+
+    /// <summary>Each metadata blob kept in the set's metadata store, by its key from <c>blobs/</c> on.</summary>
+    private List<string> MetadataBlobsHere() => BlobsUnder(MetadataRoot, MetadataPlane);
+
+    private List<string> DataBlobsHere() => BlobsUnder(MetadataRoot, DataPlane);
+
+    /// <summary>Each blob of one plane in the repository at <paramref name="root"/>, by its key from <c>blobs/</c> on.</summary>
+    private static List<string> BlobsUnder(string root, string plane)
+    {
+        var blobs = Path.Combine(root, "blobs");
+        return Directory.Exists(blobs)
+            ? [.. Directory.GetFiles(blobs, "*", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+                .Where(key => key.StartsWith(plane, StringComparison.Ordinal))]
+            : [];
+    }
+
+    private async Task<ServiceRuntime> StartRuntimeAsync(IChangeJournal? changeJournal = null)
+    {
+        var options = new ServiceOptions
+        {
+            ArchivesRoot = _harness.ArchivesRoot,
+            StateDirectory = _harness.StateDirectory,
+            VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,
+        };
+        return await ServiceRuntime.StartAsync(
+            changeJournal is null ? options : options with { ChangeJournal = changeJournal }, Timeout);
+    }
+
+    private async Task RunOnceAsync(IChangeJournal? changeJournal = null)
     {
         await _harness.SetupAsync();
-        await using var runtime = await ServiceRuntime.StartAsync(
-            new ServiceOptions
-            {
-                ArchivesRoot = _harness.ArchivesRoot,
-                StateDirectory = _harness.StateDirectory,
-                VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,
-            },
-            Timeout);
+        await using var runtime = await StartRuntimeAsync(changeJournal);
 
         var set = runtime.Configuration.BackupSets.Single();
         var outcome = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true)
@@ -519,7 +621,7 @@ public sealed class DirectShipPeerTests : IDisposable
         return result.Lines;
     }
 
-    private void WriteConfiguration(string fingerprint, bool withVault, string? address = null)
+    private void WriteConfiguration(string fingerprint, bool withVault, string? address = null, bool directShip = true)
     {
         List<DestinationConfiguration> destinations =
         [
@@ -556,7 +658,7 @@ public sealed class DirectShipPeerTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = references,
-                    DirectShip = true,
+                    DirectShip = directShip,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

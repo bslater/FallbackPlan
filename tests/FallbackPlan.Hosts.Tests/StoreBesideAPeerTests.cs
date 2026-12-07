@@ -13,6 +13,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// until the store has it. Beside a local path the run reads a blob back from
 /// there; beside a peer alone there is nothing on this machine to read, and
 /// reading the blob back from the peer would cross the peer's link twice.
+/// Such a set names no local path, so it keeps a copy of each metadata blob
+/// it ships here, as a set of stores alone does (FR-DEST-021, ADR-0232 §1).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -72,6 +74,24 @@ public sealed class StoreBesideAPeerTests : IAsyncDisposable
         Assert.AreEqual(DestinationSyncState.Behind, cloud.State, cloud.LastError);
         Assert.Contains("went up as the run went", cloud.LastError!, StringComparison.Ordinal);
         Assert.IsEmpty(CopiesKept(), "the copies kept for the store are gone once the run ends");
+    }
+
+    [TestMethod]
+    public async Task TheRun_KeepsACopyOfEachMetadataBlobThePeerTook_AndNoData()
+    {
+        // Outside a run the set's archive reads neither the peer nor a store
+        // beside it, so the folder trees its backups build on are kept here
+        // (ADR-0232 §1). The room's copies are another thing: each goes once
+        // the store has it.
+        await using var runtime = await StartAsync(roomBytes: null, committed: EveryBlobAtTheStoreAsync);
+
+        await RunAloneAsync(runtime);
+
+        var shipped = Friend.Blobs().Where(key => key.StartsWith(MetadataPlane, StringComparison.Ordinal)).ToList();
+        Assert.IsNotEmpty(shipped, "the premise: the peer took metadata blobs");
+        CollectionAssert.AreEquivalent(
+            shipped, KeptHere(MetadataPlane), "each metadata blob the peer took is kept here, and nothing else");
+        Assert.IsEmpty(KeptHere("blobs/data/"), "no data blob is kept in the set's metadata store");
     }
 
     [TestMethod]
@@ -424,6 +444,20 @@ public sealed class StoreBesideAPeerTests : IAsyncDisposable
             Friend.Blobs().Count > 0
             && !Friend.Blobs().Except(StoreBlobs(), StringComparer.Ordinal).Any()
             && CopiesKept().Count == 0);
+
+    private const string MetadataPlane = "blobs/meta/";
+
+    /// <summary>Each blob of one plane in the set's metadata store, by its key from <c>blobs/</c> on.</summary>
+    private List<string> KeptHere(string plane)
+    {
+        var store = Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId);
+        var blobs = Path.Combine(store, "blobs");
+        return Directory.Exists(blobs)
+            ? [.. Directory.GetFiles(blobs, "*", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(store, path).Replace('\\', '/'))
+                .Where(key => key.StartsWith(plane, StringComparison.Ordinal))]
+            : [];
+    }
 
     private List<string> CopiesKept() =>
         Directory.Exists(Room) ? [.. Directory.GetFiles(Room, "*", SearchOption.AllDirectories)] : [];
