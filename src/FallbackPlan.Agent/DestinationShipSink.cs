@@ -1084,6 +1084,13 @@ public sealed class DestinationShipSink : IObjectStore
     }
 
     /// <summary>
+    /// This archive as a reader of records sees it, a metadata blob kept here
+    /// found here (ADR-0232 §3). For reading alone: what is held is still
+    /// this sink's to say.
+    /// </summary>
+    internal IObjectStore ForReading() => new KeptMetadataFirstStore(this, _metadata);
+
+    /// <summary>
     /// Whether <paramref name="set"/> names no local path, and so keeps a
     /// copy of each metadata blob it ships (ADR-0232 §1). Outside a run its
     /// archive reads a local path and the stores it writes through, never a
