@@ -1,8 +1,12 @@
 using System.Runtime.Versioning;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
+using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
+using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Packing;
 using FallbackPlan.Replication;
 using FallbackPlan.Retention;
 using FallbackPlan.Storage.Abstractions;
@@ -425,6 +429,73 @@ public sealed class DestinationConvergenceTests : IDisposable
         Assert.IsNull(convergence.Keeps, "a damaged graph must still take the conservative whole copy");
         Assert.AreEqual(ConvergenceRefusal.UndecodableSnapshots, convergence.Refusal);
     }
+
+    [TestMethod]
+    public async Task ComputeKeeps_GivenEveryLocation_KeepsEachBlobAReachedObjectIsPlacedIn_BesideWhatIsListed()
+    {
+        // A direct-ship set's archive lists no blob outside a run, so a
+        // keep-set for its peer is drawn from the catalogue: each blob any
+        // live location of a reached object names is kept, the copy a read
+        // takes or not (ADR-0232 §3).
+        var day1 = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
+        await BackUpAsync(day1);
+        var elsewhere = Located(0xE1);
+        var store = new LocalFileSystemObjectStore(RepoPath);
+        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+
+        var convergence = await DestinationConvergence.ComputeKeepsAsync(
+            store, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+            day1.AddHours(1), CancellationToken.None, everyLocation: _ => [elsewhere]);
+
+        Assert.IsNull(convergence.Refusal);
+        Assert.IsNotNull(convergence.Keeps);
+        Assert.IsTrue(convergence.Keeps(BlobKey(BlobClass.Data, elsewhere)), "a data blob the catalogue places it in");
+        Assert.IsTrue(convergence.Keeps(BlobKey(BlobClass.Metadata, elsewhere)), "a metadata blob the catalogue places it in");
+        Assert.IsFalse(convergence.Keeps(BlobKey(BlobClass.Data, Located(0xE2))), "a blob nothing places a reached object in");
+        foreach (var listed in BlobKeysIn(RepoPath))
+        {
+            Assert.IsTrue(convergence.Keeps(listed), listed);
+        }
+    }
+
+    [TestMethod]
+    public async Task ComputeKeeps_GivenEveryLocation_AReachedObjectItPlacesNowhere_TakesTheWholeCopy()
+    {
+        // The keep-set cannot name the blob that holds an object the
+        // catalogue places nowhere, and dropping that blob would lose it.
+        var day1 = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
+        await BackUpAsync(day1);
+        var store = new LocalFileSystemObjectStore(RepoPath);
+        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+        var asked = 0;
+
+        var convergence = await DestinationConvergence.ComputeKeepsAsync(
+            store, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+            day1.AddHours(1), CancellationToken.None,
+            everyLocation: _ => asked++ == 1 ? Array.Empty<ResolvedLocation>() : [Located(0xE1)]);
+
+        Assert.IsGreaterThan(1, asked, "the premise: an object placed somewhere was asked about before it");
+        Assert.IsNull(convergence.Keeps, "one object placed nowhere is enough to take the whole copy");
+        Assert.AreEqual(ConvergenceRefusal.UnlocatedObjects, convergence.Refusal);
+    }
+
+    private static ResolvedLocation Located(byte seed) => new(
+        BlobId.FromBytes([.. Enumerable.Repeat(seed, BlobId.Size)]),
+        StoreBlobKey.FromBytes([.. Enumerable.Repeat(seed, StoreBlobKey.Size)]),
+        PhysicalOffset: 0,
+        StoredLength: 1,
+        CompressionProfileValue: 0,
+        EncryptionProfileValue: 0,
+        Generation: 0,
+        WriterId.FromBytes([.. Enumerable.Repeat(seed, WriterId.Size)]),
+        Sequence: 0);
+
+    private static string BlobKey(BlobClass blobClass, ResolvedLocation location) =>
+        BlobStoreKeys.ForBlob(blobClass, location.StoreBlobKey!.Value).Value;
+
+    private static List<string> BlobKeysIn(string root) =>
+        [.. Directory.GetFiles(Path.Combine(root, "blobs"), "*", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))];
 
     [TestMethod]
     public async Task FanOut_AStagingGraphThatWillNotWalk_NamesTheDestinationAndClearsWhenRepaired()

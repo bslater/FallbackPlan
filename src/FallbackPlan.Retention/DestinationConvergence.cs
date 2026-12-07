@@ -2,7 +2,12 @@ using System.Security.Cryptography;
 using System.Text;
 using Bodu;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
+using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
+using FallbackPlan.Repository.Catalogue;
+using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Retention;
@@ -46,6 +51,13 @@ public enum ConvergenceRefusal
     /// 11 §5.3).
     /// </summary>
     NewerFormat = 3,
+
+    /// <summary>
+    /// The keep-set was drawn from the catalogue's locations, and an object
+    /// its closure reaches is placed nowhere there: the blob that holds it
+    /// cannot be named, so none may be dropped (ADR-0232 §3).
+    /// </summary>
+    UnlocatedObjects = 4,
 }
 
 /// <summary>
@@ -102,6 +114,22 @@ public static class DestinationConvergence
     /// <param name="now">The clock the policy windows evaluate against.</param>
     /// <param name="cancellationToken">Cancels the walk.</param>
     /// <param name="clockSkewMargin">How far a capture time may stray before it is implausible (FR-GC-012); a day when omitted.</param>
+    /// <param name="everyLocation">
+    /// Every live location the set's catalogue holds for an object. Given, the
+    /// keep-set also keeps each blob a reached object is placed in, and takes
+    /// the whole copy where one is placed nowhere (ADR-0232 §3); null draws
+    /// the keep-set from the listing alone.
+    /// </param>
+    /// <param name="locationSource">
+    /// Where the catalogue says each object is, which the walk reads a record
+    /// from before the blobs the listing loaded; null reads from the listing
+    /// alone.
+    /// </param>
+    /// <param name="readFrom">
+    /// The store the walk reads records through, where it differs from
+    /// <paramref name="store"/>; what is surveyed and listed is still
+    /// <paramref name="store"/>'s.
+    /// </param>
     /// <returns>The filter, or the reason the conservative whole copy is being demanded.</returns>
     public static async ValueTask<ConvergencePlan> ComputeKeepsAsync(
         IObjectStore store,
@@ -109,7 +137,10 @@ public static class DestinationConvergence
         RetentionConfiguration policy,
         DateTimeOffset now,
         CancellationToken cancellationToken,
-        TimeSpan? clockSkewMargin = null)
+        TimeSpan? clockSkewMargin = null,
+        Func<ObjectId, IReadOnlyList<ResolvedLocation>>? everyLocation = null,
+        Func<ObjectId, ResolvedLocation?>? locationSource = null,
+        IObjectStore? readFrom = null)
     {
         ThrowHelper.ThrowIfNull(store);
         ThrowHelper.ThrowIfNull(repository);
@@ -126,8 +157,12 @@ public static class DestinationConvergence
             return ConvergencePlan.Refused(ConvergenceRefusal.UndecodableSnapshots);
         }
 
-        using var reader = new RepositoryReader(repository.RepositoryId, repository.Keys, store);
+        using var reader = new RepositoryReader(repository.RepositoryId, repository.Keys, readFrom ?? store);
         await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
+        if (locationSource is not null)
+        {
+            reader.UseLocationSource(locationSource);
+        }
 
         var deletedFiles = await DeletedFileSurvey.SurveyAsync(
             reader, survey.Snapshots, [policy], now, cancellationToken, clockSkewMargin).ConfigureAwait(false);
@@ -173,6 +208,33 @@ public static class DestinationConvergence
             .Select(blob => blob.StoreKey.Value)
             .Concat(reader.SkippedBlobs.Select(skipped => skipped.Key.Value))
             .ToHashSet(StringComparer.Ordinal);
+
+        // A set whose archive lists no blob outside a run has its keep-set
+        // drawn from the catalogue: every blob that holds a copy of what is
+        // kept is kept, as which copy a later read takes is not known here.
+        // A location names no blob class, so both keys are kept.
+        if (everyLocation is not null)
+        {
+            using var deriver = new StoreBlobKeyDeriver(repository.Keys.KeyIdKey);
+            foreach (var objectId in reachable)
+            {
+                var locations = everyLocation(objectId);
+                if (locations.Count == 0)
+                {
+                    return ConvergencePlan.Refused(ConvergenceRefusal.UnlocatedObjects) with
+                    {
+                        Implausible = selection.Implausible,
+                    };
+                }
+
+                foreach (var location in locations)
+                {
+                    var storeBlobKey = location.StoreBlobKey ?? deriver.Derive(location.BlobId);
+                    keptBlobKeys.Add(BlobStoreKeys.ForBlob(BlobClass.Data, storeBlobKey).Value);
+                    keptBlobKeys.Add(BlobStoreKeys.ForBlob(BlobClass.Metadata, storeBlobKey).Value);
+                }
+            }
+        }
 
         return ConvergencePlan.Filter(
             key =>

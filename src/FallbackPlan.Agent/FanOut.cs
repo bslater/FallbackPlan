@@ -614,20 +614,18 @@ public static class FanOut
                     // the requested snapshots hold, and keeps everything else.
                     if (deletion is not null)
                     {
-                        var withheld = await Retention.DestinationConvergence.ComputeKeepsAsync(
-                            archive.Store, archive.Repository, new RetentionConfiguration(),
-                            DateTimeOffset.FromUnixTimeMilliseconds((long)nowMs), cancellationToken,
-                            runtime.Configuration.EffectiveClockSkewMargin).ConfigureAwait(false);
+                        var withheld = await PeerKeepsAsync(
+                            archive, new RetentionConfiguration(), nowMs,
+                            runtime.Configuration.EffectiveClockSkewMargin, cancellationToken).ConfigureAwait(false);
                         keeps = withheld.Keeps;
                         pushOnly = true;
                     }
                 }
                 else
                 {
-                    var convergence = await Retention.DestinationConvergence.ComputeKeepsAsync(
-                        archive.Store, archive.Repository, effective ?? new RetentionConfiguration(),
-                        DateTimeOffset.FromUnixTimeMilliseconds((long)nowMs), cancellationToken,
-                        runtime.Configuration.EffectiveClockSkewMargin).ConfigureAwait(false);
+                    var convergence = await PeerKeepsAsync(
+                        archive, effective ?? new RetentionConfiguration(), nowMs,
+                        runtime.Configuration.EffectiveClockSkewMargin, cancellationToken).ConfigureAwait(false);
                     keeps = convergence.Keeps;
                     ReportConvergence(
                         runtime, set, destination.Name, archive.Repository.EffectiveFormatVersion,
@@ -1040,6 +1038,37 @@ public static class FanOut
     /// the replication gate can tell a copy brought in line since the request
     /// from one that was not. Null when nothing is requested.
     /// </summary>
+    /// <summary>
+    /// A peer's keep-set under <paramref name="policy"/>. A direct-ship set's
+    /// archive lists no blob outside a run, so its walk reads where the
+    /// catalogue places each record, through the archive as a reader sees it,
+    /// and the keep-set keeps every blob the catalogue places what it reaches
+    /// in (ADR-0232 §3). A staging archive lists all it holds.
+    /// </summary>
+    private static async ValueTask<Retention.ConvergencePlan> PeerKeepsAsync(
+        ArchiveHandle archive,
+        RetentionConfiguration policy,
+        ulong nowMs,
+        TimeSpan clockSkewMargin,
+        CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.FromUnixTimeMilliseconds((long)nowMs);
+        if (archive.ShipSink is not { } sink)
+        {
+            return await Retention.DestinationConvergence.ComputeKeepsAsync(
+                archive.Store, archive.Repository, policy, now, cancellationToken, clockSkewMargin).ConfigureAwait(false);
+        }
+
+        // A connection of the pass's own: the set's backup may be writing
+        // through the archive's (ADR-0010 Amendment 5).
+        using var catalogue = archive.OpenReadCatalogue();
+        return await Retention.DestinationConvergence.ComputeKeepsAsync(
+            archive.Store, archive.Repository, policy, now, cancellationToken, clockSkewMargin,
+            everyLocation: catalogue.LiveLocations,
+            locationSource: catalogue.WinningLocation,
+            readFrom: sink.ForReading()).ConfigureAwait(false);
+    }
+
     private static async ValueTask<ulong?> PendingDeletionAsync(ArchiveHandle archive, CancellationToken cancellationToken)
     {
         var requests = await Retention.SnapshotDeletion.ReadRequestsAsync(archive.Store, archive.Repository, cancellationToken)
@@ -2770,6 +2799,9 @@ public static class FanOut
             Retention.ConvergenceRefusal.LaggingListing =>
                 "the archive's store cannot promise that a listing shows everything it holds, so a keep-set "
                 + "built from one could trim away a snapshot this machine simply has not seen yet",
+            Retention.ConvergenceRefusal.UnlocatedObjects =>
+                "the keep-set reaches an object the set's catalogue places in no blob, so which of the "
+                + "destination's blobs holds it cannot be said",
             _ => "the keep-set's closure would not walk cleanly in the staging archive",
         };
         runtime.Notices.Raise(
