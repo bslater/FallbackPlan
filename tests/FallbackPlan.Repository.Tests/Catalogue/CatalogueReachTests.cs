@@ -436,23 +436,28 @@ public sealed class CatalogueReachTests : IDisposable
         // What a peer may be told to drop beside what this machine lists
         // (ADR-0232 Amendment 6): each blob the catalogue places something
         // in, once, by the store key it was recorded under. A blob with no
-        // store key on record gives none, for the caller to derive; a blob
-        // known deleted, or one nothing is placed in, is not named.
+        // store key on record gives none, for the caller to derive, and so
+        // does one whose row only a state gave; a blob known deleted, or one
+        // nothing is placed in, is not named.
         using var catalogue = Open();
         Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)), (Object(0x02), Blob(0xD1)));
-        Locate(catalogue, 2, 1, (Object(0x03), Blob(0xD2)), (Object(0x04), Blob(0xD3)));
+        Locate(catalogue, 2, 1, (Object(0x03), Blob(0xD2)), (Object(0x04), Blob(0xD3)), (Object(0x05), Blob(0xD5)));
         var recorded = StoreBlobKey.FromBytes([.. Enumerable.Repeat((byte)0xE1, StoreBlobKey.Size)]);
         catalogue.RecordBlob(Blob(0xD1), recorded, BlobClass.Data, new KeyGeneration(1), 2, 200, []);
         catalogue.RecordBlob(
             Blob(0xD4), StoreBlobKey.FromBytes([.. Enumerable.Repeat((byte)0xE4, StoreBlobKey.Size)]),
             BlobClass.Data, new KeyGeneration(1), 1, 100, []);
         catalogue.SetBlobState(Blob(0xD3), BlobState.Deleted);
+        catalogue.SetBlobState(Blob(0xD5), BlobState.Tombstoned);
 
         var located = catalogue.LocatedBlobKeys();
 
-        Assert.HasCount(2, located);
+        Assert.HasCount(3, located);
         Assert.AreEqual(recorded, located.Single(blob => blob.BlobId.Equals(Blob(0xD1))).StoreBlobKey);
         Assert.IsNull(located.Single(blob => blob.BlobId.Equals(Blob(0xD2))).StoreBlobKey, "no store key is on record for it");
+        Assert.IsNull(
+            located.Single(blob => blob.BlobId.Equals(Blob(0xD5))).StoreBlobKey,
+            "its row holds only a state, and the id its store key column was given is no store key");
     }
 
     [TestMethod]

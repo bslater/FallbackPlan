@@ -129,6 +129,11 @@ public sealed record ResolvedLocation(
     ulong Sequence,
     KeyGeneration? BlobKeyGeneration = null);
 
+/// <summary>A blob the catalogue locates something in, and the store key recorded for it, if any.</summary>
+/// <param name="BlobId">The blob.</param>
+/// <param name="StoreBlobKey">The key a store holds it under, or null where none is recorded and it derives from the blob.</param>
+public sealed record LocatedBlob(BlobId BlobId, StoreBlobKey? StoreBlobKey);
+
 /// <summary>
 /// What damaged blobs are needed by, as far as the catalogue can trace it
 /// (FR-VER-005, specification 04 §7): the snapshots a restore of which would
@@ -1298,6 +1303,39 @@ public sealed class Catalogue : IDisposable
         while (reader.Read())
         {
             blobs.Add(BlobId.FromBytes((byte[])reader.GetValue(0)));
+        }
+
+        return blobs;
+    }
+
+    /// <summary>
+    /// Every blob some object is located in and that is not known deleted,
+    /// once each, with the store key recorded for it: null where none is,
+    /// for the caller to derive, as <see cref="LiveLocations"/> gives it.
+    /// </summary>
+    /// <remarks>
+    /// What a peer may be told to drop beside what this machine lists
+    /// (ADR-0232 Amendment 6). A blob the catalogue numbers nowhere is not
+    /// named, so whatever holds one the catalogue never learned of keeps it.
+    /// </remarks>
+    public IReadOnlyList<LocatedBlob> LocatedBlobKeys()
+    {
+        using var command = CreateCommand();
+        command.CommandText = """
+            SELECT n.blob_id,
+                   CASE WHEN b.store_blob_key IS NULL OR b.store_blob_key = b.blob_id THEN NULL ELSE b.store_blob_key END
+            FROM location_blobs n
+            LEFT JOIN blobs b ON b.blob_id = n.blob_id
+            WHERE COALESCE(b.state, 1) <> 3;
+            """;
+
+        var blobs = new List<LocatedBlob>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            blobs.Add(new LocatedBlob(
+                BlobId.FromBytes((byte[])reader.GetValue(0)),
+                reader.IsDBNull(1) ? null : StoreBlobKey.FromBytes((byte[])reader.GetValue(1))));
         }
 
         return blobs;

@@ -257,6 +257,13 @@ internal static class ReplicationInitiator
     /// order, so every blob has been offered before the first record is asked
     /// about.
     /// </param>
+    /// <param name="vouches">
+    /// Answers for a blob key the source does not list: true where the
+    /// caller's own record places something in that blob, so the keep filter
+    /// may drop it beside what the source lists (ADR-0232 Amendment 6).
+    /// Asked only of a blob key the destination declared; null vouches for
+    /// nothing, and only what the source lists is dropped (ADR-0034 §6).
+    /// </param>
     /// <returns>What moved and what went.</returns>
     public static async Task<PushOutcome> PushAndConvergeAsync(
         IObjectStore source, ReadOnlyMemory<byte> repositoryId, Stream stream,
@@ -272,7 +279,8 @@ internal static class ReplicationInitiator
         bool pushOnly = false,
         Action<string>? delivered = null,
         IReadOnlyCollection<string>? retire = null,
-        Func<string, bool>? withholds = null)
+        Func<string, bool>? withholds = null,
+        Func<string, bool>? vouches = null)
     {
         ThrowHelper.ThrowIfNull(source);
         ThrowHelper.ThrowIfNull(stream);
@@ -453,7 +461,11 @@ internal static class ReplicationInitiator
             // after the push: an hours-long exchange must not condemn on the
             // strength of a stale opening walk (ADR-0029 Amendment 2). A
             // retired delta is the one key named that staging does not list:
-            // it was judged from the spoke's own copies, not from staging's.
+            // it was judged from the spoke's own copies, not from staging's. A
+            // blob the caller vouches for is named as though staging listed
+            // it: a direct-ship set lists no blob its peer alone holds, and
+            // its catalogue says which of those it placed what in (ADR-0232
+            // Amendment 6).
             var filtering = keeps is not null && !pushOnly;
             var sourceKeys = new HashSet<string>(StringComparer.Ordinal);
             if (filtering)
@@ -466,7 +478,9 @@ internal static class ReplicationInitiator
             }
 
             var drops = held
-                .Where(key => filtering && sourceKeys.Contains(key) && (!keeps!(key) || IsStagingOnly(key)))
+                .Where(key => filtering
+                    && (sourceKeys.Contains(key) || (vouches is not null && IsBlobKey(key) && vouches(key)))
+                    && (!keeps!(key) || IsStagingOnly(key)))
                 .Concat(retiring)
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(DropRank)
@@ -779,6 +793,9 @@ internal static class ReplicationInitiator
     private static bool IsStagingOnly(string key) =>
         key.StartsWith("tombstones/", StringComparison.Ordinal)
         || key.StartsWith("leases/", StringComparison.Ordinal);
+
+    /// <summary>Whether a key names a blob, the one kind of key a caller may vouch for.</summary>
+    private static bool IsBlobKey(string key) => key.StartsWith("blobs/", StringComparison.Ordinal);
 
     /// <summary>Reverse dependency order for deletion: snapshots first, blobs last.</summary>
     private static int DropRank(string key) =>

@@ -133,6 +133,11 @@ that shape ([ADR-0009 Amendment 6](../adr/0009-garbage-collection-safety.md#amen
 > peer lets go of the snapshots its policy drops; it keeps every blob it was
 > sent until [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer) is answered. The catalogue no longer counts a blob
 > retention deleted among those it locates.
+>
+> **2026-12 ([ADR-0232 Amendment 6](../adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-6-2026-12--the-catalogue-vouches-for-a-blob-at-a-peer)).** Q32 is answered: the catalogue vouches
+> for each blob it places something in, so the peer of such a set lets go of
+> the data only an expired backup held. A blob the catalogue knows nothing of
+> stays at the peer.
 
 Destinations are never collected; they are **converged**: the hub computes
 what a destination should hold — that destination's keep-set closure, under its

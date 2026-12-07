@@ -1,11 +1,11 @@
 # ADR-0232 — A direct-ship set beside a peer keeps its folder trees here, and retention reads them by location
 
-**Status:** Accepted (partly built)
+**Status:** Accepted (built)
 **Date:** 2026-12
 **Requirements:** FR-GC-005 (the report, which today says why such a set lets nothing go), FR-GC-006 (a retention pass deletes what no kept backup reaches), FR-DEST-021 (a set keeps a copy of each metadata blob it ships, today only where its stores are all it has), FR-DEST-004 (a sync's source holds the newest backup whole)
 **Related:** [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer), which this answers as its option (a); [ADR-0058](0058-peer-write-adapter.md) §9, the cost this removes; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 3 and 5, the copies this widens; [ADR-0068](0068-the-catalogue-directed-restore-read.md), the located read this gives retention; [ADR-0198](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md) Amendment 1, whose check this keeps true; [ADR-0080](0080-a-person-deletes-a-snapshot.md) Amendment 1, the catalogue forgetting what retention deletes
 
-**Built:** §5, by the deleted blob's state ([Amendment 1](#amendment-1-2026-12--5-is-built-by-the-blobs-state)): a blob a retention pass deletes is marked deleted in the set's catalogue, which no longer counts it among the blobs it locates anything in. §1 and §2 ([Amendment 2](#amendment-2-2026-12--1-and-2-are-built)): every direct-ship set that names no local path keeps a copy of each metadata blob it ships, of the folder trees its staging archive held when it is made direct-ship, and of each tree a run reads from a peer once it verifies. §3 and §4 for the pass here ([Amendment 3](#amendment-3-2026-12--3-and-4-are-built-for-the-pass-here)): a retention pass reads each record where the catalogue says it is, through a view of the archive that finds a metadata blob kept here, and a backup whose trees are nowhere here stops it with a line that says so. A peer's keep-set reads by location too ([Amendment 4](#amendment-4-2026-12--a-peers-keep-set-reads-by-location)): the peer lets go of the snapshots its policy drops, and keeps every blob it was sent until [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer) is answered.
+**Built:** §5, by the deleted blob's state ([Amendment 1](#amendment-1-2026-12--5-is-built-by-the-blobs-state)): a blob a retention pass deletes is marked deleted in the set's catalogue, which no longer counts it among the blobs it locates anything in. §1 and §2 ([Amendment 2](#amendment-2-2026-12--1-and-2-are-built)): every direct-ship set that names no local path keeps a copy of each metadata blob it ships, of the folder trees its staging archive held when it is made direct-ship, and of each tree a run reads from a peer once it verifies. §3 and §4 for the pass here ([Amendment 3](#amendment-3-2026-12--3-and-4-are-built-for-the-pass-here)): a retention pass reads each record where the catalogue says it is, through a view of the archive that finds a metadata blob kept here, and a backup whose trees are nowhere here stops it with a line that says so. A peer's keep-set reads by location too ([Amendment 4](#amendment-4-2026-12--a-peers-keep-set-reads-by-location)): the peer lets go of the snapshots its policy drops. Q32 answered as (a) ([Amendment 6](#amendment-6-2026-12--the-catalogue-vouches-for-a-blob-at-a-peer)): the peer also lets go of a blob the catalogue places something in and the keep-set does not keep, and keeps one the catalogue knows nothing of.
 
 ---
 
@@ -185,6 +185,8 @@ A staging set's keep-set is unchanged: its archive lists all it holds. The keep-
 **What it does not do.**
 - **Let blobs go at the peer.** A peer drops a key only where this machine lists it ([ADR-0034](0034-hub-and-spoke-destinations.md) §6). A key only the peer holds may be the one copy left of something trimmed here, and nothing computed here can vouch for it. Outside a run this set lists no blob, so the peer lets go of the snapshots its policy drops and keeps every blob it was sent. The data an expired backup alone held stays at the peer. Whether the catalogue may vouch for a blob it locates is a decision about deleting what may be the only copy, and it is [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer).
 
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--the-catalogue-vouches-for-a-blob-at-a-peer)).** Q32 is answered as (a): the peer also lets go of a blob the catalogue places something in and the keep-set does not keep.
+
 **Held by:**
 - `Repository.Tests/CatalogueReachTests`: every live location of an object is named, a blob known deleted left out, and none for an object nothing places;
 - `Retention.Tests/DestinationConvergenceTests`: a keep-set given every location keeps each blob a reached object is placed in, beside every blob listed, and no blob nothing places a reached object in. One reached object placed nowhere takes the whole copy, though one asked about before it was placed;
@@ -215,10 +217,36 @@ Three mutants were caught by it:
 - the keep-set refusing nothing for an object placed nowhere;
 - the fan-out passing no locations. This is Amendment 4's eleventh mutant, recorded there as equivalent. It was not: without every location, the keep-set never refuses, and a catalogue that has lost where file content is lets the peer converge on it.
 
+## Amendment 6 (2026-12) — the catalogue vouches for a blob at a peer
+
+[Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer) is answered as its option (a). The maintainer chose it.
+
+**Decision, as built.** For a direct-ship set that names a peer and no local path, the peer also lets go of a blob the set's catalogue places something in and the keep-set does not keep (`Agent/FanOut`, `Agent/ReplicationInitiator`, `Repository.Catalogue/Catalogue`):
+- the catalogue names each blob it places something in and does not know deleted, once, with the store key recorded for it, or none where none is and the key derives from the blob;
+- the fan-out reads them before the keep-set, so a blob a backup lands after that read is not vouched for, and the keep-set never judges less than is vouched for;
+- each is vouched for under both classes' keys, as the keep-set keeps a location's blob, since a location names no class and a blob is held under one key or the other;
+- the drop half names a key the peer declared where this machine lists it or the catalogue vouches for it, and the keep-set does not keep it. Only a blob key may be vouched for.
+
+Nothing else is dropped that was not before. A pass whose inventory says this machine rolled back, a push with no grant, and a keep-set that takes the whole copy instruct no drop at all. A blob the catalogue knows nothing of, written by another machine or not yet projected, is not vouched for and stays. A set with a local path is unchanged: what a run lands there, that path lists.
+
+Q32 named the risk: a blob whose contents the catalogue knows only in part. An object the peer holds only in one blob, which the catalogue places only in another the peer lacks, would go with the first. The writer records a blob's entries in the delta that seals it, and no location is removed once recorded, so the catalogue knows all of a blob's records or none of them. Every blob it vouches for is one whose every record it places, and the keep-set keeps a blob wherever a reached record is placed.
+
+**What it does not do.**
+- **Vouch for a blob the catalogue knows deleted.** This machine lists no blob of such a set, not even the metadata blobs it keeps a copy of, since the sink lists blobs only where a local path or a store holds them. So the catalogue vouches for those too, and the peer lets an expired backup's trees go in the pass that drops its snapshot, before the grace a pass here waits out. A blob a pass here has already deleted is no longer located, and a peer that missed every pass between holds it still.
+- **Read a blob before it drops it.** Option (c) would have the peer drop a blob only once its footer showed nothing reached. The catalogue's word stands instead.
+- **Vouch for a set with a local path.** Its local path lists what a run lands there, and the decision is for a set that lists no blob its peer alone holds.
+
+**Held by:**
+- `Repository.Tests/CatalogueReachTests`: each blob the catalogue places something in is named once, with the store key on record for it, or none where none is or only a placeholder row is; a blob known deleted, and one nothing is placed in, are not named;
+- `Hosts.Tests/DirectShipPeerTests`: a peer-only set, three backups of one day under a daily policy, two granted passes and a backup between. The peer lets go of the data only the second backup held, holds no snapshot the set let go, and every backup it keeps restores from it. Where the catalogue forgets that data, the peer keeps it.
+
+The first failed to compile before the change. The second failed on the peer, which still held the second backup's data. The guard passed before the change, as it must after.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Accepted (built) | [Amendment 6](#amendment-6-2026-12--the-catalogue-vouches-for-a-blob-at-a-peer): [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer) answered as (a). For a direct-ship set that names a peer and no local path, the peer also lets go of a blob the catalogue places something in and the keep-set does not keep (`Agent/FanOut`, `Agent/ReplicationInitiator`, `Repository.Catalogue/Catalogue`); a blob the catalogue knows nothing of stays. Held by `Repository.Tests/CatalogueReachTests` and `Hosts.Tests/DirectShipPeerTests`. Every section is built. |
 | 2026-12 | Accepted (specified only) | Q31 answered as (a). Nothing built yet. |
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--5-is-built-by-the-blobs-state): §5 is built by the blob's state. A blob a retention pass deletes is marked deleted in the set's catalogue (`Retention/StagingSweep`, `Agent/ServiceCommandHandler`), and the list of located blobs leaves it out (`Repository.Catalogue/Catalogue`). Held by `Repository.Tests/CatalogueReachTests`, `Retention.Tests/RetentionCycleTests` and `Hosts.Tests/RetentionForgetsWhatItSweepsTests`. §1 to §4 are next. |
 | 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--1-and-2-are-built): §1 and §2 are built. A set keeps its metadata blobs here where it names no local path (`Agent/DestinationShipSink`), at a run, outside one and when made direct-ship from staging (`Agent/ServiceRuntime`), and a run keeps a tree it reads from a peer once it verifies. Held by `Hosts.Tests/DirectShipPeerTests` and `Hosts.Tests/StoreBesideAPeerTests`. §3 and §4 are next. |

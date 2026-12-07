@@ -538,6 +538,8 @@ Without an answer, (c) holds, half said. Since 2026-12 the retention report says
 
 ## Q32 — May the catalogue vouch for a blob at a peer?
 
+**Closed (2026-12): option (a), built.** The maintainer chose it ([ADR-0232 Amendment 6](adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-6-2026-12--the-catalogue-vouches-for-a-blob-at-a-peer)). For a direct-ship set that names a peer and no local path, the peer also lets go of a blob the set's catalogue places something in and the keep-set does not keep. A blob the catalogue knows nothing of stays.
+
 **Owner:** maintainer · **Blocks:** a direct-ship set beside a peer reclaiming space at the peer · **Related:** [ADR-0232](adr/0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md) Amendment 4, [ADR-0034](adr/0034-hub-and-spoke-destinations.md) §6
 
 A peer drops a key only where this machine lists it ([ADR-0034](adr/0034-hub-and-spoke-destinations.md) §6). A key only the peer holds may be the one copy left of something trimmed here, and a keep-set computed here cannot vouch for it, so the peer keeps it.

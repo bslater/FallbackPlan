@@ -216,6 +216,13 @@ history does not come back.
 > peer's own copies were judged to carry it ([ADR-0098 Amendment 1](0098-a-store-retires-what-its-own-checkpoints-carry.md#amendment-1-2026-10--a-peer-retires-under-a-persons-grant)). It
 > is never the only copy left, because the checkpoint carrying it stays.
 
+> **2026-12 ([ADR-0232 Amendment 6](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-6-2026-12--the-catalogue-vouches-for-a-blob-at-a-peer)).**
+> A second kind of key this machine does not list may be condemned at a peer:
+> for a direct-ship set that names the peer and no local path, a blob the
+> set's catalogue places something in and the keep-set does not keep. Such a
+> set lists no blob its peer alone holds. A blob the catalogue knows nothing
+> of is still kept.
+
 Two residual costs, accepted and stated: restoring
 a trimmed snapshot **from staging** is impossible and the restore plan says so
 (`MissingObjects` names the files whose data lives only at destinations — the
