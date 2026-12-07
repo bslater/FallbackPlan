@@ -314,6 +314,12 @@ qualifier, not a fourth state: a surface shows the limit, and must not fold it
 into "could not restore" — which it is not — or into a plain pass, which
 overstates by exactly what the limit says.
 
+> **2026-12 ([Amendment 10](#amendment-10--the-command-lines-status-says-a-pass-with-a-limit-as-one-2026-12)).** The command line's `status` folded it
+> into a plain pass until then: its token said `drill:ok@date` and the limit
+> was in no line it printed. It now says how far a write-only set's drill
+> proved, or that any other drill had a limit, and gives the limit's words
+> under the row.
+
 ## Amendment 3 — a peer is drilled on a stated cadence and under a byte cap (2026-09)
 
 §6 excluded peers on consent, not on mechanism, and the mechanism was
@@ -710,6 +716,79 @@ said as a nought. The fourth, a read said beside `drill:never`, survives. No
 row keeps a read without a drill to have read it, since the ledger writes the
 two together.
 
+## Amendment 10 — the command line's status says a pass with a limit as one (2026-12)
+
+**Context.** Amendment 2 makes a pass with a stated limit the second answer
+with a qualifier: a surface shows the limit, and must not fold it into a plain
+pass. The console's destination row has done that since contract 1.27. The
+command line's `status` had not. Its token said `drill:ok@2026-12-06` for a
+write-only set's drill, which is every drill on every installation setup
+produces, and the limit's words were in no line it printed. A person reading
+the terminal was told the drill passed and nothing of what it could not
+prove.
+
+**Decision.**
+
+- **The token says the limit is there.** A passed drill whose row states a
+  limit keeps `drill:ok@date`, since a pass with a limit is still a pass, and
+  gains a qualifier in the brackets Amendment 9 opened:
+  - a write-only set's limit, which opens with `content sealed:`, says
+    `as far as the sealed content`, the words §3's limit is stated in;
+  - any other limit says `with a limit`.
+
+  The read follows it where the row kept one:
+  `drill:ok@2026-12-06 (as far as the sealed content, read 1863 bytes)`.
+- **The limit's words go on a line under the row.** It reads
+  `drill limit: content sealed: this set is write-only, …`, beside the lines
+  for requests, archived objects and a new backup's proof. The drill's own
+  sentence is too long for a token, and it is what says what to do: the
+  content drill is the recovery tool with the passphrase.
+- **One set of words tells the limits apart.** `Api/DrillLimits` holds the
+  words a write-only set's limit opens with. `Agent/RecoveryDrillJob` builds
+  its limit from them, and the command line reads by them, so neither can
+  change them alone. The console matches the same words.
+- **A failed drill and a drill never run are unchanged.** A failed drill's
+  token is its failure alone and it has no limit line. A destination never
+  drilled is `drill:never`.
+
+**Consequences.**
+
+- No surface reads a pass with a limit as a plain pass. The terminal says
+  what the console says, in its own words.
+- No contract change. The command line reads `drill_limit`, on the status
+  matrix since contract 1.27.
+
+**What this does not do.**
+
+- **Give the failure's words.** A failed drill's token still says only
+  `drill:FAILED@date`. Its reason is on the status matrix, in the console and
+  in the notice the failure raised, not in a line under the row.
+
+**Built:** `Cli/CliApplication` (the token's qualifier and the line under the
+row), `Api/DrillLimits` (the words), `Agent/RecoveryDrillJob` (its limit built
+from them). Eight tests failed first, seven in `Cli.Tests/StatusDrillLimitTests`:
+
+- a write-only set's pass says how far it proved, with and without a read;
+- any other limit says the drill had one;
+- the limit's words go under the row, and a pass with no limit has no line;
+- a failed drill has no limit on its token or under the row, though its row
+  holds one;
+- a destination never drilled has no line.
+
+The eighth, in `Hosts.Tests/RecoveryDrillTests`, drills a write-only set and
+runs the real `status` against the service. The token says how far the drill
+proved, and the limit's words are on the line under the row.
+
+Seven mutants were run against the code as it stands, and all were killed:
+
+1. The limit left off the token.
+2. Every limit called sealed content.
+3. The sealed content called only a limit.
+4. A limit line for a failed drill.
+5. No limit line at all.
+6. The limit line left out of `status`. Only the host test killed this one.
+7. A failed drill given its qualifiers.
+
 ## Status history
 
 | Date | Status | Note |
@@ -727,5 +806,6 @@ two together.
 | 2026-12 | Amended | [Amendment 7](#amendment-7--a-drill-says-what-its-restores-read-2026-12): a drill adds up what its sampled restores read from the replica, and a passing drill's words say it. `Agent/RecoveryDrillJob`; `Hosts.Tests/DrillNowTests`, `Hosts.Tests/RecoveryDrillTests` |
 | 2026-12 | Amended | [Amendment 8](#amendment-8--the-pairs-row-keeps-what-its-last-drill-read-2026-12): the pair's row keeps what its last drill read, and the status matrix (contract 1.108) and the console's destination row say it. `Application/DestinationSyncStore`, `Agent/RecoveryDrillJob`, `Agent/ServiceCommandHandler`; `Application.Tests/DestinationSyncStoreTests`, `Hosts.Tests/DrillNowTests` |
 | 2026-12 | Amended | [Amendment 9](#amendment-9--the-command-lines-status-says-what-the-last-drill-read-2026-12): the command line's `status` says what a passed drill read, beside its date, and nothing for a drill that failed or a row that kept none. `Cli/CliApplication`; `Cli.Tests/StatusDrillTokenTests` |
+| 2026-12 | Amended | [Amendment 10](#amendment-10--the-command-lines-status-says-a-pass-with-a-limit-as-one-2026-12): the command line's `status` no longer folds a pass with a stated limit into a plain pass. Its token says how far a write-only set's drill proved, or that another drill had a limit, and the limit's words go under the row. `Cli/CliApplication`, `Api/DrillLimits`, `Agent/RecoveryDrillJob`; `Cli.Tests/StatusDrillLimitTests`, `Hosts.Tests/RecoveryDrillTests` |
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |

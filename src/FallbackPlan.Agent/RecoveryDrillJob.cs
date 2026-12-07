@@ -129,7 +129,7 @@ internal static class RecoveryDrillJob
     /// as the sealed content and no further.
     /// </summary>
     public const string SealedContentLimit =
-        "content sealed: this set is write-only, so the service could prove the road back only as far as the "
+        DrillLimits.SealedContentPrefix + " this set is write-only, so the service could prove the road back only as far as the "
         + "sealed content — the replica opens, its index and catalogue rebuild, and every sampled file's manifest "
         + "and segment records were found — and could not read the content itself without the passphrase. A "
         + "content drill is the recovery tool with the passphrase (ADR-0054).";

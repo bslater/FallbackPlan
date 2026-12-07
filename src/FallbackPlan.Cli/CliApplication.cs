@@ -3883,6 +3883,11 @@ public static class CliApplication
                         {
                             output.WriteLine(
                                 $"  -> {row.Name,-18} {row.Kind,-11} {row.State,-13} {row.FailureDomain,-13} {row.Verification,-21} {DescribeDrill(row)}{(DescribeSweep(row) is { Length: > 0 } sweep ? $" {sweep}" : string.Empty)}{(row.Detail is null ? string.Empty : $" {row.Detail}")}");
+                            if (DescribeDrillLimit(row) is { } drillLimit)
+                            {
+                                output.WriteLine($"     {drillLimit}");
+                            }
+
                             if (DescribeRequests(row) is { } requests)
                             {
                                 output.WriteLine($"     {requests}");
@@ -4068,6 +4073,12 @@ public static class CliApplication
     /// (contract 1.108, ADR-0054 Amendment 9). A row that kept none says
     /// nothing, which is not the same as nothing read.
     /// </para>
+    /// <para>
+    /// A pass with a stated limit is still a pass, and its token must not
+    /// read as a plain one (ADR-0054 Amendment 2, Amendment 10): a write-only
+    /// set's says how far it proved, and any other says it had a limit, whose
+    /// words <see cref="DescribeDrillLimit"/> gives under the row.
+    /// </para>
     /// </remarks>
     internal static string DescribeDrill(DestinationStatusDescriptor row)
     {
@@ -4080,9 +4091,36 @@ public static class CliApplication
         var token = string.Create(
             CultureInfo.InvariantCulture,
             $"drill:{(row.DrillFailure is null ? "ok" : "FAILED")}@{DateTimeOffset.FromUnixTimeMilliseconds((long)drilled):yyyy-MM-dd}");
-        return row is { DrillFailure: null, DrillReadBytes: { } read }
-            ? string.Create(CultureInfo.InvariantCulture, $"{token} (read {read} bytes)")
-            : token;
+        if (row.DrillFailure is not null)
+        {
+            return token;
+        }
+
+        var qualifiers = new List<string>(2);
+        if (row.DrillLimit is { } limit)
+        {
+            qualifiers.Add(limit.StartsWith(DrillLimits.SealedContentPrefix, StringComparison.Ordinal)
+                ? "as far as the sealed content"
+                : "with a limit");
+        }
+
+        if (row.DrillReadBytes is { } read)
+        {
+            qualifiers.Add(string.Create(CultureInfo.InvariantCulture, $"read {read} bytes"));
+        }
+
+        return qualifiers.Count == 0 ? token : $"{token} ({string.Join(", ", qualifiers)})";
+    }
+
+    /// <summary>
+    /// What a passed drill could not prove, in its own words, for a line
+    /// under the destination's row (ADR-0054 Amendment 10). Null where the
+    /// drill stated no limit, where it failed, and where none has run.
+    /// </summary>
+    internal static string? DescribeDrillLimit(DestinationStatusDescriptor row)
+    {
+        ThrowHelper.ThrowIfNull(row);
+        return row is { DrilledAt: not null, DrillFailure: null, DrillLimit: { } limit } ? $"drill limit: {limit}" : null;
     }
 
     // The specification's own vocabulary (06 §6), not a friendlier
