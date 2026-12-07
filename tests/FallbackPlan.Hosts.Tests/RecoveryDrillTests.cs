@@ -1,5 +1,7 @@
+using System.CommandLine;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
+using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Hosts.Tests;
@@ -91,6 +93,35 @@ public sealed class RecoveryDrillTests : IDisposable
         // meant to hold.
         Assert.IsEmpty(
             runtime.Notices.Notices.Where(notice => notice.Key.StartsWith("drill-failed:", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task Drill_AWriteOnlySet_TheCommandLinesStatusSaysHowFarItProved_AndGivesTheLimitsWords()
+    {
+        // A pass with a limit must not read as a plain pass on any surface
+        // (ADR-0054 Amendment 2); the command line's token said only
+        // drill:ok until Amendment 10.
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true);
+        _harness.WriteSourceFile("docs/content.txt", new string('c', 90_000) + "the bytes a restore needs");
+
+        await using var runtime = await StartAsync();
+        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        await pass.Transfers.WaitAsync(Timeout);
+        await pass.Drills.WaitAsync(Timeout);
+        var record = runtime.DestinationSync.Find(_harness.DocsSetId, "vault");
+        Assert.IsNotNull(record?.DrillLimit, "the premise: the drill passed with the write-only set's limit");
+
+        await using var listener = LocalServiceListener.Start(
+            new ServiceCommandHandler(runtime, RemoteBindingState.Off), _harness.StateDirectory);
+        var result = await HostHarness.RunAsync(
+            (a, o, e, c) => Cli.CliApplication.RunAsync(
+                a, new InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
+            "status", "--state", _harness.StateDirectory);
+
+        Assert.AreEqual(0, result.ExitCode, result.All);
+        Assert.Contains(" (as far as the sealed content", result.All, StringComparison.Ordinal);
+        Assert.Contains($"     drill limit: {record!.DrillLimit}", result.All, StringComparison.Ordinal);
     }
 
     [TestMethod]
