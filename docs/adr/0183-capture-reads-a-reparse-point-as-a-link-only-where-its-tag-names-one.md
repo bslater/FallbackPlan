@@ -63,6 +63,8 @@ The tag is read only where the bit is set, so an entry without a reparse point c
   > **2026-11: and a restore on Windows makes it a junction again ([Amendment 2](#amendment-2-2026-11--a-restore-on-windows-makes-a-junction-again)).**
 - **A placeholder left unfetched.** A file a cloud provider has not brought down is read like any other, which fetches it. Leaving it as a placeholder would mean capturing it as one, which no format key keeps.
 
+  > **2026-11 ([ADR-0195](0195-a-set-may-leave-its-online-only-files-to-their-cloud-provider.md)).** A set may now leave its online-only files to their provider. Its backups then fetch none, and a new or changed one is left out of the snapshot rather than captured as a placeholder. A set that does not choose it still reads such a file, which fetches it.
+
 ## Alternatives considered
 
 - **Leave every reparse point a link.** Rejected. It loses the content of every file a filter keeps, without a word.

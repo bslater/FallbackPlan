@@ -5077,8 +5077,11 @@ What remains is recorded rather than done:
 
 - a refused name is not restored under a mapped one;
 - a POSIX volume's own component limit is not judged, until Amendment
-  1 for Linux;
-- the flag follows the platform, not the volume a destination lies on.
+  1 for Linux (and since Amendment 9 a volume that counts a name in UTF-16
+  units is held to 255 of them, and since Amendment 13 macOS's volumes
+  are);
+- the flag follows the platform, not the volume a destination lies on
+  (since Amendment 5 it is read from the volume, where the volume says).
 
 Amendment 1 judges a Linux target's limit. Windows counts a name in
 UTF-16 units and Linux in bytes, so a Windows name can be one Linux
@@ -5238,7 +5241,9 @@ is busy or unreachable still fails the pass.
 What remains is recorded rather than done:
 
 - an Azure Blob account that keeps versions or soft-deletes keeps what its
-  deletes hid, and nothing says so;
+  deletes hid, and nothing says so (since Amendment 4 an account under soft
+  delete is told apart, counted and logged, with no notice; one that keeps
+  versions still gives no sign);
 - a direct-ship sink reports a delete done when any one destination did.
   [Amendment 3](adr/0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md#amendment-3-2026-10--the-sinks-delete-is-not-done-where-a-destination-refused-it)
   holds that as it stands: a destination that refuses fails the delete, and
@@ -5770,10 +5775,15 @@ catalogue record the same digest, and the source comparer judges by it.
 
 What remains is recorded rather than done:
 
-- a restore gives no flag back, as no format key keeps them;
+- a restore gives no flag back, as no format key keeps them (since
+  Amendment 3 format 6 keeps them, since Amendment 4 a restore gives them
+  back where it may, and since Amendment 5 the recovery tool and the
+  single-file restore do too);
 - the plan and the receipt do not yet name a file whose flags were not
   given back (taken up for the engine's restore by Amendment 1, below);
-- a folder's flags are not named, as a tree carries no diagnostics.
+- a folder's flags are not named, as a tree carries no diagnostics (since
+  Amendment 3 format 6 keeps a folder's flags, and since Amendment 4 a plan
+  and its receipt name those that do not land).
 
 Amendment 1 has the engine's restore say what it did not give back. Each
 item's facts carry the flags its manifest names, and the plan declares the
@@ -5896,7 +5906,9 @@ What remains is recorded rather than done:
 
 - the recovery tool still makes no link on Windows (taken up by Amendment 1, below);
 - a link's own times on Windows are not set (taken up by Amendment 2, below);
-- a junction comes back as a folder's symbolic link.
+- a junction comes back as a folder's symbolic link (since ADR-0183
+  Amendments 2 and 3 a restore on Windows, and the recovery tool, make it a
+  junction again).
 
 Amendment 1 has the recovery tool make links on Windows where the account
 may, by the same rule. It walks one tree at a time, so a link captured
@@ -5970,9 +5982,12 @@ be read is a link, so a folder's link is never walked through.
 What remains is recorded rather than done:
 
 - a mount point is still captured as a link, and a junction comes back
-  as a folder's symbolic link;
+  as a folder's symbolic link (since Amendment 1 a junction's form is kept
+  from format 6, and since Amendments 2 and 3 a restore on Windows, and the
+  recovery tool, make it a junction again);
 - a file a cloud provider keeps only as a placeholder is fetched when
-  it is read.
+  it is read (since ADR-0195 a set may leave such a file to its provider,
+  which keeps a new or changed one out of the backup rather than fetch it).
 
 Format 6 ([0184](#0184--format-6)) gives a mount point a key, manifest key
 14. Nothing writes it yet, so a junction is still captured as a link.
@@ -6095,7 +6110,8 @@ What remains is recorded rather than done:
 - the provider's bits were part of a file's attributes, so a file going
   between online-only and on the device was a metadata change (done:
   Amendment 1);
-- the run does not say before it starts how much it must fetch;
+- the run does not say before it starts how much it must fetch (done: a
+  set's status says it, ADR-0192 Amendment 2);
 - macOS names no online-only file, and its walk opens each file it
   classifies, which may itself fetch one (done: Amendment 5).
 
@@ -6225,7 +6241,8 @@ What remains is recorded rather than done:
   full; the Windows change journal and a per-set full walk, daily by
   default, are next (done: ADR-0187 and ADR-0188 on Windows, ADR-0190 on
   Linux, ADR-0191 on macOS);
-- a folder whose tree was written as a chain is always walked;
+- a folder whose tree was written as a chain is always walked (done:
+  Amendment 1, below);
 - a snapshot does not say whether it was walked in full.
 
 Amendment 1 (2026-12) reuses a folder written as a chain. Since
@@ -6299,7 +6316,8 @@ What remains is recorded rather than done:
 
 - nothing asks the journal yet; the service's use of it, keeping a place
   before each walk and walking in full daily, is next (done: ADR-0188);
-- ReFS's journal, whose records carry longer identities, is not read;
+- ReFS's journal, whose records carry longer identities, is not read
+  (done: Amendment 3);
 - macOS and Linux have no change source yet (Linux has had one since ADR-0190, macOS since ADR-0191).
 
 ### 0188 — backups told what changed
@@ -6755,7 +6773,9 @@ What remains is recorded rather than done:
   console does not say which it does (done: Amendment 1);
 - a set adopted from a store is still staged (done: Amendment 2);
 - existing store-only sets are not moved; a person changes the shape and
-  retires the staging archive;
+  retires the staging archive (since Amendment 4 such a set is named in a
+  notice saying it could ship straight to its stores, and where to change
+  it);
 - the metadata blobs are not kept on the machine, so each backup reads the
   trees it builds on from the store (done: Amendment 3).
 
@@ -6986,7 +7006,9 @@ What remains is recorded rather than done:
 
 - each blob of a store beside a peer crosses the peer's link twice, once in
   the run and once back in the sync; a run that sent its blobs on to the
-  store as it went, as it does beside a local path, would save the second;
+  store as it went, as it does beside a local path, would save the second
+  (done: ADR-0196 Amendment 8 sends each blob on from a copy kept in a
+  bounded room here);
 - the ledger's word is trusted: the sync does not walk the newest
   snapshot's closure at the source before copying.
 
