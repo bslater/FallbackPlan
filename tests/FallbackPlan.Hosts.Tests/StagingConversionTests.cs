@@ -10,9 +10,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// configuration saved, as a person's flip does. Its staging archive is the
 /// seed source the catch-up carries its history to its destinations from.
 /// A set with a live run is converted once the run settles, and a set naming
-/// nowhere a run can write keeps its shape. The service and <c>agent run</c>
-/// convert; a runtime started without asking leaves a staging set as it
-/// stands. Establishes FR-DEST-015's conversion at upgrade.
+/// nowhere a run can write is converted too, keeping no copy here. The
+/// service, <c>agent run</c> and every one-shot verb convert; a runtime a
+/// test starts without asking leaves a staging set as it stands. Establishes
+/// FR-DEST-015's conversion at upgrade.
 /// </summary>
 [TestClass]
 public sealed class StagingConversionTests : IDisposable
@@ -189,19 +190,61 @@ public sealed class StagingConversionTests : IDisposable
     }
 
     [TestMethod]
-    public async Task AStagingSetNamingNoDestinationARunCanWriteTo_KeepsItsShape()
+    public async Task AStagingSetNamingNoDestinationARunCanWriteTo_IsConvertedToo_AndKeepsNoCopyHere()
     {
-        // The flip's own rule (FR-DEST-015): a set with nowhere a run can
-        // write would back up nothing once converted, where its staging
-        // archive still holds each backup it takes.
+        // No set stages (ADR-0233 §1), one naming only a reserved kind
+        // included. It backs up nothing until it names somewhere a run can
+        // write: its scheduled run is skipped (§3) rather than taking a copy
+        // into a staging archive here.
         WriteConfiguration(directShip: false, DestinationKind.Dropbox);
+        _harness.WriteSourceFile("docs/report.txt", "nowhere to go yet");
 
         await using var runtime = await StartAsync(converts: true);
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
         await pass.Transfers.WaitAsync(Timeout);
 
-        Assert.IsFalse(runtime.Configuration.BackupSets.Single().DirectShip);
-        Assert.IsFalse(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
+        Assert.IsTrue(runtime.Configuration.BackupSets.Single().DirectShip);
+        Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
+        Assert.IsFalse(
+            Directory.Exists(Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId)),
+            "a staging archive was made for a set that no longer stages");
+    }
+
+    [TestMethod]
+    public async Task AOneShotVerb_ConvertsAStagingSet()
+    {
+        // A verb run before the service first starts after an upgrade acts
+        // on the set as the service would, rather than on a staging archive
+        // no pass will keep (ADR-0233 §2).
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: false);
+        await _harness.SetupAsync();
+
+        var run = await HostHarness.RunAsync(
+            AgentHost.RunAsync,
+            "sync", "--archives", _harness.ArchivesRoot, "--state", _harness.StateDirectory);
+
+        Assert.AreEqual(0, run.ExitCode, run.All);
+        Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
+    }
+
+    [TestMethod]
+    public async Task AStandingNoticeThatAStagingSetCouldShipStraight_IsResolvedByAPass()
+    {
+        // The notice ADR-0196 Amendment 4 raised for a staging set naming
+        // only stores is moot once every set ships straight; one raised
+        // before the upgrade does not stand after it.
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true);
+        await using var runtime = await StartAsync(converts: true);
+        var key = $"staging-could-ship:{_harness.DocsSetId}";
+        runtime.Notices.RaiseUnlessAcknowledged(
+            key, "Set 'docs' names only S3 or Azure stores…", (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        await pass.Transfers.WaitAsync(Timeout);
+
+        Assert.IsFalse(runtime.Notices.Unacknowledged.Any(notice => notice.Key == key));
     }
 
     private void WriteConfiguration(bool directShip, DestinationKind kind = DestinationKind.LocalPath) =>
