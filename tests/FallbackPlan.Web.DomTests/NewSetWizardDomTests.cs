@@ -18,15 +18,15 @@ namespace FallbackPlan.Web.DomTests;
 /// in it draws its whole focus ring, and its folder tree shows a folder
 /// nothing in which is captured a shade lighter rather than struck through,
 /// with toggles large enough to hit. Its retention step, and an existing
-/// set's, say how long a deleted file stays restorable (FR-GC-014). A new
-/// set's storage shape follows the destinations chosen until the person sets
-/// it, as the service's default does: straight to them where one is a local
-/// path or every one is a store, staged where a peer is all a run could ship
-/// to; and the step that shows it says a set of stores alone is written
-/// through as it runs (ADR-0196 Amendment 1), and that a store beside a local
-/// path is sent each backup's data as it runs (ADR-0196 Amendment 7), and
-/// one beside a peer alone too, from a copy kept on the machine until the
-/// store has it (ADR-0196 Amendment 8).
+/// set's, say how long a deleted file stays restorable (FR-GC-014). No set
+/// stages (ADR-0233 §1, FR-DEST-015): every new set ships straight to its
+/// destinations, whatever they are, and the wizard offers no choice of shape.
+/// An existing set's edit names no shape, so the service keeps what stands.
+/// The last step says a set of stores alone is written through as it runs
+/// (ADR-0196 Amendment 1), and that a store beside a local path is sent each
+/// backup's data as it runs (ADR-0196 Amendment 7), and one beside a peer
+/// alone too, from a copy kept on the machine until the store has it
+/// (ADR-0196 Amendment 8).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -83,13 +83,12 @@ public sealed class NewSetWizardDomTests
         await page.FillAsync("#ret-deleted", "90");
         await page.ClickAsync("[data-action=\"wiz-next\"]");
 
-        // 6. The rest: when it runs, how it ranks, and its storage shape.
+        // 6. The rest: when it runs and how it ranks.
         await Expect(step).ToHaveAttributeAsync("data-section", "other");
         await Expect(page.Locator("[data-action=\"wiz-next\"]")).ToHaveCountAsync(0);
         await page.CheckAsync("input[name=sched-mode][value=daily]");
         await page.FillAsync("#sched-time", "03:15");
         await page.FillAsync("#set-priority", "5");
-        await page.UncheckAsync("#set-direct-ship");
         await page.ClickAsync("[data-action=\"wiz-create\"]");
 
         var upsert = await harness.ReceivedAsync<UpsertBackupSetCommand>();
@@ -102,7 +101,7 @@ public sealed class NewSetWizardDomTests
             new RetentionPolicyDescriptor(KeepDaily: 7, MinGenerations: 3, KeepDeletedDays: 90), upsert.Set.Retention);
         Assert.AreEqual("daily at 03:15", upsert.Set.Schedule);
         Assert.AreEqual(5, upsert.Set.Priority);
-        Assert.IsFalse(upsert.Set.DirectShip);
+        Assert.IsTrue(upsert.Set.DirectShip);
 
         await Expect(page.Locator("#dialog").GetByText("Backup set 'docs' saved")).ToBeVisibleAsync();
         Assert.AreEqual(1, UpsertsSent(harness), "the six steps send one upsert, at Create");
@@ -188,10 +187,10 @@ public sealed class NewSetWizardDomTests
     }
 
     [TestMethod]
-    [DataRow("vault", true)]
-    [DataRow("bucket", true)]
-    [DataRow("friend", false)]
-    public async Task ANewSetsStorageShape_FollowsItsDestinations_WhereThePersonLeavesIt(string destination, bool directShip)
+    [DataRow("vault")]
+    [DataRow("bucket")]
+    [DataRow("friend")]
+    public async Task ANewSet_ShipsStraightToItsDestinations_WhateverItNames(string destination)
     {
         await using var harness = await DomHarness.StartAsync();
         harness.Clients.Client.Respond = Service(destinations: [Vault, Bucket, Friend]);
@@ -206,14 +205,13 @@ public sealed class NewSetWizardDomTests
         await page.ClickAsync("[data-action=\"wiz-create\"]");
 
         var upsert = await harness.ReceivedAsync<UpsertBackupSetCommand>();
-        Assert.AreEqual(directShip, upsert.Set.DirectShip, destination);
+        Assert.IsTrue(upsert.Set.DirectShip, destination);
     }
 
     [TestMethod]
-    [DataRow("bucket", true)]
-    [DataRow("friend", false)]
-    public async Task TheOtherSettingsStep_ShowsTheShapeTheDestinationsGive_AndSaysAStoreAloneIsWrittenThrough(
-        string destination, bool directShip)
+    [DataRow("bucket")]
+    [DataRow("friend")]
+    public async Task TheOtherSettingsStep_OffersNoShape_AndSaysAStoreAloneIsWrittenThrough(string destination)
     {
         await using var harness = await DomHarness.StartAsync();
         harness.Clients.Client.Respond = Service(destinations: [Vault, Bucket, Friend]);
@@ -233,14 +231,8 @@ public sealed class NewSetWizardDomTests
         await Expect(step).ToHaveAttributeAsync("data-section", "other");
         await Expect(step).ToContainTextAsync(
             "A set whose only destinations are stores writes through them as each backup runs");
-        if (directShip)
-        {
-            await Expect(page.Locator("#set-direct-ship")).ToBeCheckedAsync();
-        }
-        else
-        {
-            await Expect(page.Locator("#set-direct-ship")).Not.ToBeCheckedAsync();
-        }
+        await Expect(step).ToContainTextAsync("Every set ships straight to its destinations");
+        await Expect(page.Locator("#set-direct-ship")).ToHaveCountAsync(0);
     }
 
     [TestMethod]

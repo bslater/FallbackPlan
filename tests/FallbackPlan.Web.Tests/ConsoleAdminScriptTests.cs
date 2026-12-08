@@ -129,22 +129,19 @@ public sealed class ConsoleAdminScriptTests
     }
 
     [TestMethod]
-    public void TheSetEditor_OffersTheStorageShape()
+    public void TheSetEditor_OffersNoStorageShape()
     {
-        // Contract 1.23: direct-ship stops being a config-file secret. The
-        // editor states the trade honestly and the payload carries the
-        // explicit choice — null never leaves this editor, because an
-        // explicit editor must not depend on preserve-by-omission. The
-        // control lives in the "other" section's template since the editor
-        // became a summary with per-section dialogs.
+        // No set stages (ADR-0233 §1): the editor offers no choice of shape.
+        // A new set is sent direct-ship, and an edit names none, so the
+        // service keeps what stands.
         var script = AppJs();
         var sections = FunctionBody(script, "setSectionHtml");
 
-        Assert.Contains("set-direct-ship", sections, StringComparison.Ordinal,
-            "the storage shape is no longer editable anywhere a user can find");
-        Assert.Contains("no local staging copy", sections, StringComparison.Ordinal);
-        Assert.Contains("directShip:", script, StringComparison.Ordinal,
-            "the upsert payload no longer carries the choice");
+        Assert.DoesNotContain("set-direct-ship", sections, StringComparison.Ordinal,
+            "the editor still offers a staging shape");
+        Assert.Contains("Every set ships straight to its destinations", sections, StringComparison.Ordinal);
+        Assert.Contains("directShip: E.isNew ? true : null", script, StringComparison.Ordinal,
+            "a new set is sent direct-ship and an edit names no shape");
     }
 
     [TestMethod]
