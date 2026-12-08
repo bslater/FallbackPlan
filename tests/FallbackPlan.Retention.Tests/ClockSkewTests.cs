@@ -42,6 +42,13 @@ public sealed class ClockSkewTests : IDisposable
         Path.Combine(Path.GetTempPath(), "fbp-clock-skew-tests", Guid.NewGuid().ToString("n"));
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
+
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
 
@@ -74,7 +81,11 @@ public sealed class ClockSkewTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = Policy,
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -88,7 +99,7 @@ public sealed class ClockSkewTests : IDisposable
         await BackUpAsync(PassDay, "day one content");
         await BackUpAsync(PassDay.AddDays(1), "day two content");
         await BackUpAsync(PassDay.AddDays(2), "day three content");
-        var store = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
+        var store = new LocalFileSystemObjectStore(RepoPath);
         var writer = DateTimeOffset.UtcNow;
 
         var decided = await RunAsync(store, apply: true, writer);
@@ -120,7 +131,7 @@ public sealed class ClockSkewTests : IDisposable
         // the mark keeps everything it needs.
         await BackUpAsync(PassDay, "day one content");
         await BackUpAsync(PassDay.AddDays(1), "day two content");
-        var store = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
+        var store = new LocalFileSystemObjectStore(RepoPath);
 
         var report = await RunAsync(store, apply: false, DateTimeOffset.UtcNow.AddDays(365));
 
@@ -200,7 +211,7 @@ public sealed class ClockSkewTests : IDisposable
         // intents is what somebody reading the log afterwards needs, and what
         // the service's wiring is held to.
         await BackUpAsync(PassDay, "day one content");
-        var store = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
+        var store = new LocalFileSystemObjectStore(RepoPath);
 
         var configured = new RecordingLogger();
         await RunAsync(store, apply: false, DateTimeOffset.UtcNow, configured, TimeSpan.FromHours(6));
@@ -235,9 +246,6 @@ public sealed class ClockSkewTests : IDisposable
     {
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), content);
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, passTime, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
@@ -251,8 +259,8 @@ public sealed class ClockSkewTests : IDisposable
     {
         using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
-            store, opened.Repository, Policy,
+        return await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, opened.Repository, Policy,
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
@@ -262,7 +270,7 @@ public sealed class ClockSkewTests : IDisposable
             "docs",
             logger,
             reclaim: opened.Reclaim,
-            clockSkewMargin: clockSkewMargin);
+            clockSkewMargin: clockSkewMargin));
     }
 
     private static object? SurveyedMargin(RecordingLogger log)

@@ -8,7 +8,7 @@ using FallbackPlan.Storage.Local;
 namespace FallbackPlan.Retention.Tests;
 
 /// <summary>
-/// A collection pass over the staging archive, cut in front of each write it
+/// A collection pass over a set's archive, cut in front of each write it
 /// makes, leaves every snapshot still listed restoring whole, and the pass
 /// run again leaves exactly the store an uncut pass leaves (FR-GC-006,
 /// ADR-0009).
@@ -46,9 +46,27 @@ public sealed class CollectionInterruptionTests : IDisposable
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
 
     private string PristinePath => Path.Combine(_root, "pristine");
+
+    /// <summary>
+    /// The set's local metadata copy (ADR-0046), which a pass changes beside
+    /// the vault and which a cut is reset from along with it.
+    /// </summary>
+    private string MetadataPath => Path.Combine(StateDirectory, "sets", SetId);
+
+    private string PristineMetadataPath => Path.Combine(_root, "pristine-metadata");
+
+    /// <summary>The set's store, which the cut this suite makes is wrapped around.</summary>
+    private SetStore SetStore => _setStore ??= new SetStore(ArchivesRoot, StateDirectory, SetId);
+
+    private SetStore? _setStore;
 
     private string StateDirectory => Path.Combine(_root, "state");
 
@@ -82,7 +100,11 @@ public sealed class CollectionInterruptionTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = Policy,
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -93,6 +115,7 @@ public sealed class CollectionInterruptionTests : IDisposable
     {
         var days = await LiveUpToTheMeasuredPassAsync();
         CutOracle.CopyDirectory(RepoPath, PristinePath);
+        CutOracle.CopyDirectory(MetadataPath, PristineMetadataPath);
 
         var (uncut, asked) = await RunPassAsync(cut: int.MaxValue);
         var finished = CutOracle.StoredKeys(RepoPath);
@@ -123,6 +146,7 @@ public sealed class CollectionInterruptionTests : IDisposable
         {
             var at = $"cut in front of write {cut} of {asked.Count}, {asked[cut - 1]}";
             CutOracle.ResetTo(PristinePath, RepoPath);
+            CutOracle.ResetTo(PristineMetadataPath, MetadataPath);
 
             await Assert.ThrowsAsync<OperationCanceledException>(async () => await RunPassAsync(cut), at);
             await CutOracle.AssertEveryListedSnapshotRestoresAsync(
@@ -194,12 +218,11 @@ public sealed class CollectionInterruptionTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), Text(day));
         File.WriteAllBytes(Path.Combine(SourceRoot, "bulk.bin"), Bulk(day));
 
-        var before = Directory.Exists(RepoPath) ? await CutOracle.ListedSnapshotsAsync(RepoPath, PassphraseText) : [];
+        var before = Directory.EnumerateDirectories(Path.Combine(_root, "vault")).Any()
+            ? await CutOracle.ListedSnapshotsAsync(RepoPath, PassphraseText)
+            : [];
         using (var passphrase = Passphrase.Create(PassphraseText))
         {
-            // This holds the staging path that ADR-0233's last step removes, so the
-            // agent leaves the set staging rather than converting it (§2).
-            AgentHost.KeepsStagingSets = true;
             var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, Day1.AddDays(day), CancellationToken.None);
             Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
         }
@@ -207,19 +230,19 @@ public sealed class CollectionInterruptionTests : IDisposable
         return (await CutOracle.ListedSnapshotsAsync(RepoPath, PassphraseText)).Except(before).Single();
     }
 
-    /// <summary>One apply pass over the archive, through a store that dies in front of write <paramref name="cut"/>.</summary>
+    /// <summary>One apply pass over the set's archive, through a store that dies in front of write <paramref name="cut"/>.</summary>
     private async Task<(RetentionReport? Report, IReadOnlyList<string> Asked)> RunPassAsync(int cut, DateTimeOffset? now = null)
     {
-        var plain = new LocalFileSystemObjectStore(RepoPath);
-        using var opened = await WriteOnlyInstallation.OpenAsync(plain, PassphraseText, CancellationToken.None);
+        using var opened = await WriteOnlyInstallation.OpenAsync(
+            new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
         using var process = new CancellationTokenSource();
-        var store = new DiesBeforeWriteStore(plain, cut, process);
+        var store = new DiesBeforeWriteStore(SetStore, cut, process);
 
         var sync = DestinationSyncStore.Open(StateDirectory);
-        var report = await RetentionRunner.RunAsync(
+        var report = await SetStore.OpenForAsync(() => RetentionRunner.RunAsync(
             store, opened.Repository, Policy, [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name), Writer, apply: true,
-            (ulong)(now ?? MeasuredPassAt).ToUnixTimeMilliseconds(), process.Token, reclaim: opened.Reclaim);
+            (ulong)(now ?? MeasuredPassAt).ToUnixTimeMilliseconds(), process.Token, reclaim: opened.Reclaim));
 
         return (report, store.Asked);
     }

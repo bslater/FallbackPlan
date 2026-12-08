@@ -16,8 +16,8 @@ using FallbackPlan.Storage.Local;
 namespace FallbackPlan.Retention.Tests;
 
 /// <summary>
-/// A person's request that a snapshot be deleted, against a real staging
-/// archive (FR-GC-013, ADR-0080): the request is the snapshot manifest's
+/// A person's request that a snapshot be deleted, against a real archive
+/// (FR-GC-013, ADR-0080): the request is the snapshot manifest's
 /// tombstone with reason <c>requested</c>, signed under the reclaim key, and
 /// the audit record published after it, naming who asked and for what, is the
 /// publication that makes it eligible. Every later survey reads it, so the
@@ -39,7 +39,12 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
     private static readonly DateTimeOffset Day1 = new(2026, 9, 28, 10, 0, 0, TimeSpan.Zero);
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
 
@@ -72,7 +77,11 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = KeepsEverything,
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -205,8 +214,8 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
     {
         // The vault was synced by every backup, all of them before the
         // request, so it may hold the snapshot and has not been told to drop
-        // it. Staging keeps the snapshot until it has: once staging lets go,
-        // the vault's copy is one nothing would ever remove (ADR-0034 §6).
+        // it. Retention holds the snapshot until every copy has converged
+        // since the request, so none is left holding it (FR-GC-013).
         await BackUpThreeAsync();
         var store = new LocalFileSystemObjectStore(RepoPath);
         using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
@@ -235,7 +244,11 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
     {
         // The manifest goes in the pass that releases it. The blobs only it
         // reached are condemned in that pass, as unreferenced, and wait out
-        // their own grace like any other garbage.
+        // their own grace like any other garbage. The vault's copy goes in
+        // the backup pass that carries the next publication there: a
+        // standing request converges the vault to everything but what was
+        // requested (FR-GC-013), so the pass after it finds them gone and
+        // clears what condemned them.
         await BackUpAsync(Day1);
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "what should never have been backed up");
         await BackUpAsync(Day1.AddDays(1));
@@ -252,17 +265,18 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
         var first = await RunAsync(store, opened, apply: true, Day1.AddDays(2).AddHours(1), convergedSince: request.Generation);
         Assert.HasCount(2, await ListAsync(store, "snapshots/"));
         Assert.IsGreaterThanOrEqualTo(1, first.Swept!.Deleted);
-        Assert.IsNotEmpty(
-            await ListAsync(store, $"tombstones/{Tombstone.BlobTypeCode:x2}/"),
-            "nothing the snapshot alone held was condemned");
-        Assert.AreEqual(blobsBefore, (await ListAsync(store, "blobs/")).Count, "a blob went before its own grace");
+        var condemned = await ListAsync(store, $"tombstones/{Tombstone.BlobTypeCode:x2}/");
+        Assert.IsNotEmpty(condemned, "nothing the snapshot alone held was condemned");
+        var held = await ListAsync(store, "blobs/");
+        Assert.HasCount(blobsBefore, held, "a blob went before its own grace");
 
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day four content");
         await BackUpAsync(Day1.AddDays(3));
 
         var second = await RunAsync(store, opened, apply: true, Day1.AddDays(3).AddHours(1), convergedSince: request.Generation);
-        Assert.IsGreaterThanOrEqualTo(1, second.Swept!.Deleted);
-        Assert.IsFalse(second.Swept.Findings.Any(finding => finding.StartsWith("damage:", StringComparison.Ordinal)));
+        Assert.HasCount(condemned.Count, held.Except(await ListAsync(store, "blobs/")), "the condemned blobs are not all gone");
+        Assert.IsEmpty(await ListAsync(store, "tombstones/"));
+        Assert.IsFalse(second.Swept!.Findings.Any(finding => finding.StartsWith("damage:", StringComparison.Ordinal)));
         Assert.IsEmpty(await SnapshotDeletion.ReadRequestsAsync(store, opened.Repository, CancellationToken.None));
 
         // What remains is a working archive: a dry run walks clean.
@@ -281,9 +295,6 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
 
     private async Task BackUpAsync(DateTimeOffset now)
     {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
@@ -298,9 +309,9 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
         var sequence = new WriterSequence(new FileSequenceStateStore(Path.Combine(
             StateDirectory, $"sequence-{Convert.ToHexStringLower(opened.Repository.RepositoryId.ToArray())}.txt")));
 
-        return await SnapshotDeletion.RequestAsync(
-            store, opened.Repository, Writer, sequence, snapshots, actor,
-            (ulong)Day1.AddDays(2).AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, opened.Reclaim);
+        return await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => SnapshotDeletion.RequestAsync(
+            set, opened.Repository, Writer, sequence, snapshots, actor,
+            (ulong)Day1.AddDays(2).AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, opened.Reclaim));
     }
 
     /// <summary>
@@ -313,8 +324,8 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
         ulong? convergedSince, RetentionConfiguration? policy = null)
     {
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
-            store, opened.Repository,
+        return await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, opened.Repository,
             policy ?? KeepsEverything,
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name) is { } row && convergedSince is { } converged
@@ -325,7 +336,7 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
             (ulong)now.ToUnixTimeMilliseconds(),
             CancellationToken.None,
             "docs",
-            reclaim: opened.Reclaim);
+            reclaim: opened.Reclaim));
     }
 
     private static async Task<IReadOnlyList<JournalRecord>> LoadJournalAsync(
@@ -362,11 +373,13 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
             repository.RepositoryId, metadataKey, KeyGeneration.Zero, Writer, counter: 0,
             ObjectType.Tombstone, objectId, encoded);
 
-        var put = await store.PutAsync(
+        // Written where the set's own writes go, as a forger holding the
+        // write credential would write it.
+        var put = await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => set.PutAsync(
             ObjectKey.Parse($"tombstones/04/{Base32.Encode(snapshot.ManifestObjectId.ToArray())}"),
             _ => ValueTask.FromResult<Stream>(new MemoryStream(sealedObject, writable: false)),
             PutConditions.IfNotExists,
-            CancellationToken.None);
+            CancellationToken.None));
         Assert.AreEqual(PutOutcome.Created, put.Outcome);
     }
 

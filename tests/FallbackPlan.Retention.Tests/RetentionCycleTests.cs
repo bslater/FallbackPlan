@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace FallbackPlan.Retention.Tests;
 
 /// <summary>
-/// The whole cycle against a real staging archive (architecture 07,
+/// The whole cycle against a real archive (architecture 07,
 /// FR-GC-001/005/006): the dry run deletes nothing, the apply tombstones and
 /// still deletes nothing, the grace runs only when the writer publishes
 /// again, and the sweep then removes exactly what the plan condemned while
@@ -30,7 +30,12 @@ public sealed class RetentionCycleTests : IDisposable
     private static readonly string SetId = new('a', 32);
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
 
@@ -63,7 +68,11 @@ public sealed class RetentionCycleTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -151,8 +160,8 @@ public sealed class RetentionCycleTests : IDisposable
         using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
         var repository = opened.Repository;
 
-        var report = await RetentionRunner.RunAsync(
-            store, repository,
+        var report = await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, repository,
             new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             [new SetDestinationReference
             {
@@ -163,7 +172,7 @@ public sealed class RetentionCycleTests : IDisposable
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
             apply: true,
             (ulong)day1.AddDays(1).AddHours(1).ToUnixTimeMilliseconds(),
-            CancellationToken.None, reclaim: opened.Reclaim);
+            CancellationToken.None, reclaim: opened.Reclaim));
 
         Assert.AreEqual(0, report.TombstonesWritten);
         Assert.ContainsSingle(report.Held);
@@ -232,9 +241,6 @@ public sealed class RetentionCycleTests : IDisposable
 
     private async Task<(int ExitCode, string Output, string Error)> RunVerbAsync(string variable, params string[] extra)
     {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
         var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
         var exit = await AgentHost.RunAsync(
@@ -246,9 +252,6 @@ public sealed class RetentionCycleTests : IDisposable
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
@@ -260,8 +263,8 @@ public sealed class RetentionCycleTests : IDisposable
         var repository = opened.Repository;
 
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
-            store, repository,
+        return await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, repository,
             new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
@@ -270,7 +273,7 @@ public sealed class RetentionCycleTests : IDisposable
             (ulong)now.ToUnixTimeMilliseconds(),
             CancellationToken.None,
             "docs",
-            logger, reclaim: opened.Reclaim);
+            logger, reclaim: opened.Reclaim));
     }
 
     [TestMethod]
