@@ -15,7 +15,7 @@ namespace FallbackPlan.Retention.Tests;
 /// already converges, and its keep-set leaves the requested snapshot out. One
 /// without rules gets a whole copy and never drops anything (ADR-0034 §6), so
 /// while a request is pending it converges as well, under a keep-set of
-/// everything but what was requested. A converge records the staging sequence
+/// everything but what was requested. A converge records the archive sequence
 /// it began at, which is what tells the replication gate the destination has
 /// been brought in line since the request.
 /// </summary>
@@ -30,7 +30,12 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
     private static readonly DateTimeOffset Day1 = new(2026, 9, 28, 10, 0, 0, TimeSpan.Zero);
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(VaultPath).Single();
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
     private string VaultPath => Path.Combine(_root, "vault");
@@ -102,7 +107,7 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
     }
 
     [TestMethod]
-    public async Task Retention_OnceTheDestinationHasConverged_TakesTheSnapshotOutOfStaging()
+    public async Task Retention_OnceTheDestinationHasConverged_LetsTheSnapshotGo()
     {
         await BackUpThreeAsync();
         var (_, target) = await RequestMiddleAsync();
@@ -118,9 +123,41 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
         var after = await RunAsync(apply: true, Day1.AddDays(3).AddHours(1));
 
         Assert.IsEmpty(after.Held);
-        var staging = await ListAsync(new LocalFileSystemObjectStore(RepoPath), "snapshots/");
-        Assert.HasCount(3, staging);
-        Assert.DoesNotContain(target.StoreKey.Value, staging);
+        Assert.IsEmpty(after.Lines.Where(line => line.StartsWith("NO DELETION", StringComparison.Ordinal)));
+        var listed = await SetArchive.WithStoreAsync(
+            ArchivesRoot, StateDirectory, SetId, async set => await ListAsync(set, "snapshots/"));
+        Assert.HasCount(3, listed);
+        Assert.DoesNotContain(target.StoreKey.Value, listed);
+    }
+
+    [TestMethod]
+    public async Task ComputeSpares_ASnapshotAPersonAskedToDelete_IsOwedToNoDestination()
+    {
+        await BackUpThreeAsync();
+        var (_, target) = await RequestMiddleAsync();
+
+        // A sibling that has never synced is owed everything it would keep,
+        // so the spare holds the other two back at the vault. The requested
+        // snapshot is owed to nobody: sparing it would stop the very converge
+        // the replication gate waits on before it lets the snapshot go.
+        var (spares, standing) = await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, async set =>
+        {
+            using var opened = await WriteOnlyInstallation.OpenAsync(set, PassphraseText, CancellationToken.None);
+            var survey = await StagingMark.SurveyAsync(set, opened.Repository, CancellationToken.None);
+            var plan = await DestinationConvergence.ComputeSparesAsync(
+                set, opened.Repository,
+                [new SetDestinationReference { Ref = "vault" }, new SetDestinationReference { Ref = "late" }],
+                setPolicy: null,
+                _ => null,
+                (ulong)Day1.AddDays(2).AddHours(2).ToUnixTimeMilliseconds(),
+                CancellationToken.None);
+            return (plan, survey.Snapshots.Where(snapshot => snapshot.Fact.DeletionRequest is null).ToList());
+        });
+
+        Assert.IsNotNull(spares.Spares, "a sibling that never synced is owed what it would keep");
+        Assert.HasCount(2, standing);
+        Assert.IsTrue(standing.All(snapshot => spares.Spares(snapshot.StoreKey.Value)));
+        Assert.IsFalse(spares.Spares(target.StoreKey.Value), "a requested snapshot is owed to no destination");
     }
 
     private async Task<(SnapshotDeletionRequest Request, SurveyedSnapshot Target)> RequestMiddleAsync()
@@ -131,9 +168,9 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
         var sequence = new WriterSequence(new FileSequenceStateStore(Path.Combine(
             StateDirectory, $"sequence-{Convert.ToHexStringLower(opened.Repository.RepositoryId.ToArray())}.txt")));
 
-        var request = await SnapshotDeletion.RequestAsync(
-            store, opened.Repository, Writer, sequence, [target], "cli",
-            (ulong)Day1.AddDays(2).AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, opened.Reclaim);
+        var request = await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => SnapshotDeletion.RequestAsync(
+            set, opened.Repository, Writer, sequence, [target], "cli",
+            (ulong)Day1.AddDays(2).AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, opened.Reclaim));
         return (request, target);
     }
 
@@ -142,12 +179,12 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
         var store = new LocalFileSystemObjectStore(RepoPath);
         using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
-            store, opened.Repository, policy: null,
+        return await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, opened.Repository, policy: null,
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
             Writer, apply, (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, "docs",
-            reclaim: opened.Reclaim);
+            reclaim: opened.Reclaim));
     }
 
     private WriterId Writer => WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId);
@@ -177,6 +214,7 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
                 Destinations = withLateDestination
                     ? [new SetDestinationReference { Ref = "vault" }, new SetDestinationReference { Ref = "late" }]
                     : [new SetDestinationReference { Ref = "vault" }],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -192,9 +230,6 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
 
     private async Task BackUpAsync(DateTimeOffset now)
     {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
@@ -217,7 +252,7 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
         Assert.IsEmpty(unwalkable);
     }
 
-    private static async Task<List<string>> ListAsync(LocalFileSystemObjectStore store, string prefix)
+    private static async Task<List<string>> ListAsync(IObjectStore store, string prefix)
     {
         var keys = new List<string>();
         await foreach (var entry in store.ListAsync(

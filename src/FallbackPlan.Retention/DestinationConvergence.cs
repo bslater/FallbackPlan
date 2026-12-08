@@ -412,9 +412,12 @@ public static class DestinationConvergence
         // sequence, proof over record of sending (FR-GC-009) — applied to
         // every snapshot rather than an expire-set: what it holds is what is
         // owed. A destination that has never synced owes everything, which is
-        // exactly the conservatism a fresh ledger deserves.
+        // exactly the conservatism a fresh ledger deserves. A snapshot a
+        // person asked to delete (FR-GC-013) is owed to no one: the gate holds
+        // it until every destination has converged past the request, and a
+        // spare that kept it would stop the very converge the gate waits on.
         var owed = ReplicationGate.Apply(
-            facts,
+            [.. facts.Where(fact => fact.DeletionRequest is null)],
             [.. destinations.Select(reference => reference.Ref)],
             recordFor,
             keptBy: (name, snapshot) =>
