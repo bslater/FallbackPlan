@@ -788,7 +788,7 @@ public sealed partial class ServiceCommandHandler(
     /// by nothing.
     /// </summary>
     /// <param name="destination">The destination's declaration, or null when the reference dangles.</param>
-    private static bool ShipsDirectly(DestinationConfiguration? destination) =>
+    internal static bool ShipsDirectly(DestinationConfiguration? destination) =>
         destination?.Kind is DestinationKind.LocalPath or DestinationKind.Peer
         || (destination?.Kind.IsObjectStore() ?? false);
 

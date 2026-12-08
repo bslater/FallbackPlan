@@ -28,6 +28,10 @@ public sealed class UnattendedWorkTests : IDisposable
         await _harness.SetupAsync();
         _harness.WriteConfiguration("every 1h");
 
+        // The set is converted to ship straight to the vault (ADR-0233 §2),
+        // so the vault must be there for its run to land.
+        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
+
         var result = await HostHarness.RunAsync(
             AgentHost.RunAsync,
             "run", "--once", "--archives", _harness.ArchivesRoot, "--state", _harness.StateDirectory);

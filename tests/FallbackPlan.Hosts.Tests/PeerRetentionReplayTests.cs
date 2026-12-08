@@ -350,6 +350,9 @@ public sealed class PeerRetentionReplayTests : IDisposable
         _source.WriteSourceFile("notes.txt", "something worth keeping");
         WriteConfiguration();
 
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var run = await HostHarness.RunAsync(
             AgentHost.RunAsync,
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,

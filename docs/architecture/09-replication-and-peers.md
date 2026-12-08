@@ -25,6 +25,10 @@ never a silent skip, until the peer write adapter lands.
 >
 > **2026-12 ([ADR-0233 Amendment 1](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-1-2026-12--1-is-built)).** No longer: every new
 > set is born direct-ship, a peer-only one too.
+>
+> **2026-12 ([ADR-0233 Amendment 3](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-3-2026-12--2s-conversion-is-built)).** And a staging set made
+> before is converted: the service makes it direct-ship as it starts and at
+> each pass, its staging archive staying as a seed source.
 
 > **2026-11 ([ADR-0196](../adr/0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md)).** A direct-ship set
 > whose only destinations are object stores writes through them as it goes,

@@ -294,6 +294,9 @@ public sealed class PeerQuotaTests : IDisposable
     {
         var output = new StringWriter(new StringBuilder(), System.Globalization.CultureInfo.InvariantCulture);
         var error = new StringWriter(new StringBuilder(), System.Globalization.CultureInfo.InvariantCulture);
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var exit = await AgentHost.RunAsync(args, output, error, CancellationToken.None);
         return (exit, output.ToString(), error.ToString());
     }

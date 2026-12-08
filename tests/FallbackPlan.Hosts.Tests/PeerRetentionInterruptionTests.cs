@@ -203,6 +203,9 @@ public sealed class PeerRetentionInterruptionTests : IDisposable
         }
 
         var before = Directory.Exists(_source.RepositoryPath) ? await ListedSnapshotsAsync(_source.RepositoryPath) : [];
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var pass = await AgentPass.RunAsync(
             _source.ArchivesRoot, _source.StateDirectory,
             new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero).AddDays(day), Timeout);

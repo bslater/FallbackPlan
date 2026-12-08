@@ -216,6 +216,10 @@ public sealed class AgentHostTests : IDisposable
         _harness.WriteSourceFile("notes.txt", "agent host");
         _harness.WriteConfiguration("every 4h");
 
+        // The set is converted to ship straight to the vault (ADR-0233 §2),
+        // so the vault must be there for its run to land.
+        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
+
         var result = await RunAsync(
             "run",
             "--archives", _harness.ArchivesRoot,
@@ -252,6 +256,10 @@ public sealed class AgentHostTests : IDisposable
         await _harness.CreateRepositoryAsync();
         _harness.WriteSourceFile("notes.txt", "agent host");
         _harness.WriteConfiguration("every 4h");
+
+        // The set is converted to ship straight to the vault (ADR-0233 §2),
+        // so the vault must be there for its run to land.
+        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         string[] arguments =
         [

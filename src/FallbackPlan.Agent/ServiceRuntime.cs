@@ -92,6 +92,16 @@ public sealed record ServiceOptions
     internal bool? SameDrivePlacementOverride { get; init; }
 
     /// <summary>
+    /// Whether the runtime converts every staging set to ship straight to its
+    /// destinations (ADR-0233 §2): at start, and at each pass for one written
+    /// into the configuration file by hand. The service and <c>agent run</c>
+    /// do. Off by default because the staging code stays until ADR-0233's
+    /// last slice removes it, and a runtime a test starts to exercise it must
+    /// find its staging sets as it wrote them.
+    /// </summary>
+    public bool ConvertsStagingSets { get; init; }
+
+    /// <summary>
     /// How many uncovered index deltas make a checkpoint due after a format-5
     /// set's backup (ADR-0097). A test harness's knob, so a suite reaches a
     /// checkpoint in a few backups; null, the production value, is
@@ -917,6 +927,19 @@ public sealed class ServiceRuntime : IAsyncDisposable
             try
             {
                 started = ClientConfiguration.Load(Path.Combine(options.StateDirectory, "config.json"));
+
+                // No run is live and no archive open yet, so a staging set is
+                // converted here by saving the configuration alone; its next
+                // open migrates it, and the first pass seeds it.
+                if (options.ConvertsStagingSets)
+                {
+                    started = StagingConversion.Convert(
+                        Path.Combine(options.StateDirectory, "config.json"),
+                        started,
+                        _ => false,
+                        Logger(options, typeof(ServiceRuntime))).Configuration;
+                }
+
                 new JournalPlaceStore(options.StateDirectory).LetGoOfAllBut(started.BackupSets.Select(set => set.Id));
             }
             catch (Exception exception) when (exception is ClientStateException or IOException or UnauthorizedAccessException)
@@ -1355,8 +1378,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 Notices.Raise(
                     $"staging-retirable:{setId}",
                     $"Set '{setId}' now publishes straight to its destinations; its staging archive remains as "
-                    + "a seed source. Once a scheduler pass has finished seeding, retire it with the "
-                    + "retire_staging verb to reclaim the space (ADR-0046).",
+                    + "a seed source. The service retires it once a pass has seeded every destination from "
+                    + "it; the retire_staging verb retires it sooner, and says what that would cost (ADR-0233).",
                     (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             }
 

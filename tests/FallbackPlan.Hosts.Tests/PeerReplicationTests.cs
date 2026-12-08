@@ -601,8 +601,13 @@ public sealed class PeerReplicationTests : IDisposable
         }
     }
 
-    private static Task<(int ExitCode, string Output, string Error)> RunAgentAsync(params string[] args) =>
-        RunAsync(AgentHost.RunAsync, args);
+    private static async Task<(int ExitCode, string Output, string Error)> RunAgentAsync(params string[] args)
+    {
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
+        return await RunAsync(AgentHost.RunAsync, args);
+    }
 
     private static Task<(int ExitCode, string Output, string Error)> RunRecoveryAsync(params string[] args) =>
         RunAsync(RecoveryHost.RunAsync, args);
