@@ -61,6 +61,12 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         Assert.AreEqual("would-delete", outcome.State);
         Assert.AreEqual("vault", Assert.ContainsSingle(outcome.Awaiting));
 
+        // No set stages (ADR-0233): what goes, goes from this machine and
+        // from the copies that hold it.
+        Assert.AreEqual($"{snapshots[1]}: would delete from this machine and from vault", outcome.Describe());
+        var line = Assert.ContainsSingle(result.Lines);
+        Assert.EndsWith(" from this machine and from vault", line, StringComparison.Ordinal);
+
         Assert.IsEmpty(await SetListAsync("tombstones/"));
         Assert.HasCount(3, await SetListAsync("snapshots/"));
         Assert.HasCount(3, await ListAsync(Vault, "snapshots/"));

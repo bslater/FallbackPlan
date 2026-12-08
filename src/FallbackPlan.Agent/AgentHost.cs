@@ -37,22 +37,6 @@ public static class AgentHost
     /// </summary>
     internal const string PassLostNoticeKey = "scheduler-pass-lost";
 
-    private static readonly AsyncLocal<bool> KeepsStagingSetsInFlow = new();
-
-    /// <summary>
-    /// Whether the agent leaves a staging set as it stands rather than
-    /// converting it (ADR-0233 §2). A suite holding the staging code that
-    /// ADR-0233's last step removes sets it before it drives the agent; the
-    /// service never sets it. A value set belongs to the flow that set it and
-    /// to the work that flow starts afterwards, so such a suite runs beside
-    /// any other.
-    /// </summary>
-    internal static bool KeepsStagingSets
-    {
-        get => KeepsStagingSetsInFlow.Value;
-        set => KeepsStagingSetsInFlow.Value = value;
-    }
-
     /// <summary>Runs the service with the given command line.</summary>
     /// <param name="args">The command line, as the process received it.</param>
     /// <param name="output">Where run lines and help are written.</param>
@@ -156,15 +140,15 @@ public static class AgentHost
                 `sync` converges declared destinations now, outside the schedule
                 (ADR-0034 §3): one pass per matching (set, destination) pair,
                 reported from the sync ledger. `retention` runs one pass per set
-                — the report either way, tombstones, sweep and staging trim only
-                with --apply (FR-GC-005). On a set-up installation --apply needs
+                — the report either way, tombstones and sweep only with --apply
+                (FR-GC-005). On a set-up installation --apply needs
                 --passphrase-env: the service holds the key that publishes, not
                 the key that authorises a deletion, and the passphrase derives
                 that authority for the one run (ADR-0055).
 
                 `delete-snapshots` deletes the snapshots named, by the hex ids
-                the console and `fallbackplan snapshots` list, from staging and
-                from every copy of the set (ADR-0080): without --apply it says
+                the console and `fallbackplan snapshots` list, from this machine
+                and from every copy of the set (ADR-0080): without --apply it says
                 what would go and where each is held; with it, it needs
                 --passphrase-env as `retention --apply` does. A set keeps at
                 least one complete snapshot, and a copy that cannot be reached
@@ -498,7 +482,7 @@ public static class AgentHost
                         ArchivesRoot = archivesRoot!,
                         StateDirectory = stateDirectory,
                         Logging = logging,
-                        ConvertsStagingSets = !KeepsStagingSets,
+                        ConvertsStagingSets = true,
                     },
                     cancellationToken).ConfigureAwait(false);
 
@@ -998,7 +982,7 @@ public static class AgentHost
             StateDirectory = stateDirectory,
             PollSeconds = pollSeconds,
             Logging = logging,
-            ConvertsStagingSets = !KeepsStagingSets,
+            ConvertsStagingSets = true,
         };
 
         try

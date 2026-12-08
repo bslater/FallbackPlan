@@ -43,6 +43,8 @@ public sealed class SnapshotDeletionDomTests
         // The dry run is the first thing the dialog says.
         var dialog = page.Locator("#dialog");
         await Expect(dialog).ToContainTextAsync("vault");
+        await Expect(dialog.Locator(".dlg-sub").First).ToContainTextAsync("from this machine and from every copy that holds it");
+        await Expect(dialog.Locator(".dlg-sub").First).Not.ToContainTextAsync("staging");
         var go = page.Locator("#delete-snapshot-go");
         await Expect(go).ToBeDisabledAsync();
 
@@ -54,6 +56,7 @@ public sealed class SnapshotDeletionDomTests
         await go.ClickAsync();
 
         await Expect(dialog).ToContainTextAsync("docs: snap-2 deleted (fake)");
+        await Expect(dialog).ToContainTextAsync("Gone from this machine and from every copy.");
 
         var sent = await harness.ReceivedAsync<DeleteSnapshotsCommand>(command => command.Apply);
         Assert.AreEqual(Wire.SetId, sent.SetId);

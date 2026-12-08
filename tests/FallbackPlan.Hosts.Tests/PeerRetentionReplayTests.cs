@@ -306,6 +306,7 @@ public sealed class PeerRetentionReplayTests : IDisposable
         // statement of what the peer says it holds.
         await SeedAsync();
         var replica = await ReplicaPathAsync();
+        var seeded = ReplicationReceiptStore.Open(_destinationState).List(await RepositoryIdHexAsync()).Count;
 
         _ = await InstructAsync(async binding => [await SignedDropAsync(binding, Condemned.Value)]);
 
@@ -331,10 +332,12 @@ public sealed class PeerRetentionReplayTests : IDisposable
         Assert.AreEqual((ulong)held.Count, receipt.HeldObjects, "the receipt does not say what the replica holds");
         Assert.AreEqual((ulong)held.Sum(), receipt.HeldBytes);
 
-        // The seeding backup's push filed a receipt of its own; this
-        // session's is the one to find, and it must be on file beside it.
+        // The seeding run filed receipts of its own, for the run's exchange
+        // and the sync's push after it; this session's is the one to find,
+        // and it must be on file beside them.
         var listed = ReplicationReceiptStore.Open(_destinationState).List(await RepositoryIdHexAsync());
-        Assert.HasCount(2, listed);
+        Assert.IsGreaterThan(0, seeded);
+        Assert.HasCount(seeded + 1, listed);
         var filed = Assert.ContainsSingle(
             listed.Where(entry => entry.Receipt is not null && entry.Receipt.SessionId.Span.SequenceEqual(_lastSessionId.Span)));
         Assert.AreEqual(DeletionReceiptRole.Destination, filed.Role);
@@ -350,9 +353,6 @@ public sealed class PeerRetentionReplayTests : IDisposable
         _source.WriteSourceFile("notes.txt", "something worth keeping");
         WriteConfiguration();
 
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var run = await HostHarness.RunAsync(
             AgentHost.RunAsync,
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
@@ -385,7 +385,7 @@ public sealed class PeerRetentionReplayTests : IDisposable
         using var passphrase = Passphrase.Create(
             Environment.GetEnvironmentVariable(_source.PassphraseVariable)!);
         var (repository, authority) = await RepositoryLifecycle.OpenForReadAsync(
-            new LocalFileSystemObjectStore(_source.RepositoryPath), passphrase, Timeout);
+            new LocalFileSystemObjectStore(_source.MetadataPath), passphrase, Timeout);
         using var _repository = repository;
         using var _authority = authority;
 
@@ -436,7 +436,7 @@ public sealed class PeerRetentionReplayTests : IDisposable
         using var passphrase = Passphrase.Create(
             Environment.GetEnvironmentVariable(_source.PassphraseVariable)!);
         var (repository, authority) = await RepositoryLifecycle.OpenForReadAsync(
-            new LocalFileSystemObjectStore(_source.RepositoryPath), passphrase, Timeout);
+            new LocalFileSystemObjectStore(_source.MetadataPath), passphrase, Timeout);
         using var _repository = repository;
         using var _authority = authority;
         var reclaimPublicKey = repository.Credential.ReclaimPublicKey.ToArray();
@@ -545,6 +545,7 @@ public sealed class PeerRetentionReplayTests : IDisposable
                 Name = "docs",
                 Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
                 Schedule = "every 4h",
+                DirectShip = true,
                 Destinations = [new SetDestinationReference { Ref = "friend" }],
             },
         ],
