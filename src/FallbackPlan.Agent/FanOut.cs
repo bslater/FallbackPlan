@@ -2322,6 +2322,25 @@ public static class FanOut
     /// does not stop having done so.
     /// </para>
     /// </remarks>
+    /// <summary>
+    /// The shortfall finding for a local destination of a set that ships
+    /// straight (ADR-0035 Amendment 5): its run writes there before this
+    /// fan-out asks after the replica root, so the run asks first and says so.
+    /// </summary>
+    /// <param name="runtime">The service runtime whose notices carry the finding.</param>
+    /// <param name="set">The set whose archive the destination lost.</param>
+    /// <param name="destinationName">The destination's configured name.</param>
+    /// <param name="nowMs">The clock.</param>
+    internal static void ReportReplicaRootLost(
+        ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, ulong nowMs) =>
+        runtime.Notices.Raise(
+            $"destination-shortfall:{set.Id}:{destinationName}",
+            $"destination '{destinationName}' of set '{set.Name}' had lost this set's data — its replica directory "
+            + "was gone, though a previous sync had succeeded against it. The pass that found it writes the set's "
+            + "archive there again, but it discarded a backup once and may do so again: check the device, the "
+            + "filesystem, and anything else that writes there before counting on it.",
+            nowMs);
+
     private static void ReportShortfall(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName,
         bool priorSuccess, bool replicaRootMissing, long heldAtStart, long copied, ulong nowMs)

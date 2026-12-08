@@ -22,7 +22,13 @@ public sealed class AgentPassTests : IDisposable
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
-    private string RepoPath => Path.Combine(ArchivesRoot, new string('a', 32));
+    /// <summary>
+    /// The set's metadata copy here: the set ships straight to its
+    /// destinations, and every object that is not a blob is kept here too.
+    /// </summary>
+    private string RepoPath => MetadataPathOf(new string('a', 32));
+
+    private string MetadataPathOf(string setId) => Path.Combine(StateDirectory, "sets", setId);
 
     private string StateDirectory => Path.Combine(_root, "state");
 
@@ -35,21 +41,6 @@ public sealed class AgentPassTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "hello agent");
         Directory.CreateDirectory(Path.Combine(SourceRoot, "sub"));
         File.WriteAllBytes(Path.Combine(SourceRoot, "sub", "b.bin"), [.. Enumerable.Range(0, 5000).Select(i => (byte)i)]);
-    }
-
-    // The installation is set up and the "docs" archive created the way the
-    // service creates one on a set's first backup: from the installation
-    // credential, under the installation's salt (ADR-0044).
-    private async Task CreateRepositoryAsync()
-    {
-        WriteOnlyInstallation.Provision(StateDirectory, PassphraseText);
-        using var provisioning = new InstallationCredentialStore(StateDirectory).TryLoad();
-        Assert.IsNotNull(provisioning);
-        (await RepositoryLifecycle.CreateAsync(
-            new LocalFileSystemObjectStore(RepoPath), provisioning.Credential,
-            provisioning.KdfSalt.ToArray(), provisioning.KdfParameters,
-            createdBy: "fallbackplan-tests/1.0",
-            createdAtUnixMilliseconds: 1_722_600_000_000, CancellationToken.None)).Dispose();
     }
 
     private DestinationConfiguration Vault => new()
@@ -75,6 +66,7 @@ public sealed class AgentPassTests : IDisposable
                 Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                 Schedule = schedule,
                 Destinations = [VaultRef],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -95,9 +87,6 @@ public sealed class AgentPassTests : IDisposable
             }
         }
 
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         return await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
     }
 
@@ -111,7 +100,6 @@ public sealed class AgentPassTests : IDisposable
         // intended folder stayed empty. The pass must refuse the declaration
         // as needing a person (Failed, not the retried-forever Unavailable)
         // and write nothing anywhere.
-        await CreateRepositoryAsync();
         var relative = "relative-vault-" + Guid.NewGuid().ToString("n")[..8];
         new ClientConfiguration
         {
@@ -126,12 +114,17 @@ public sealed class AgentPassTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Destinations = [VaultRef],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
 
+        // The set's only destination refused, it has nowhere to write: the
+        // run fails naming why, and nothing is captured anywhere.
         var pass = await RunPassAsync(new DateTimeOffset(2026, 8, 4, 10, 0, 0, TimeSpan.Zero));
-        Assert.AreEqual("ran", Assert.ContainsSingle(pass.Sets).Outcome);
+        var outcome = Assert.ContainsSingle(pass.Sets);
+        Assert.AreEqual("failed", outcome.Outcome);
+        Assert.Contains("relative", outcome.Detail!, StringComparison.Ordinal);
 
         var row = DestinationSyncStore.Open(StateDirectory).Find(new string('a', 32), "vault");
         Assert.IsNotNull(row);
@@ -146,7 +139,7 @@ public sealed class AgentPassTests : IDisposable
     [TestMethod]
     public async Task AgentPass_ABackupSetIsDue_RunsItOnceAndSkipsItOnTheNextPass()
     {
-        await CreateRepositoryAsync();
+        Directory.CreateDirectory(Vault.Path!);
         WriteConfiguration("every 4h");
         var now = new DateTimeOffset(2026, 8, 4, 10, 0, 0, TimeSpan.Zero);
 
@@ -189,7 +182,6 @@ public sealed class AgentPassTests : IDisposable
     [TestMethod]
     public async Task AgentPass_ABackupSetHasNoSchedule_ReportsManualOnlyRatherThanAnError()
     {
-        await CreateRepositoryAsync();
         WriteConfiguration(schedule: null!);
         var result = await RunPassAsync(DateTimeOffset.UtcNow);
         Assert.AreEqual("manual-only", Assert.ContainsSingle(result.Sets).Outcome);
@@ -197,13 +189,14 @@ public sealed class AgentPassTests : IDisposable
     }
 
     [TestMethod]
-    public async Task AgentPass_TwoSets_GetTwoIndependentStagingArchives()
+    public async Task AgentPass_TwoSets_GetTwoIndependentArchives()
     {
-        // No CreateRepositoryAsync: staging archives are the service's own to
-        // create, one per set on first backup (ADR-0034 §1, FR-DEST-002).
+        // Archives are the service's own to create, one per set on its first
+        // backup (FR-DEST-002).
         var secondSource = Path.Combine(_root, "source-2");
         Directory.CreateDirectory(secondSource);
         File.WriteAllText(Path.Combine(secondSource, "p.txt"), "second set");
+        Directory.CreateDirectory(Vault.Path!);
 
         new ClientConfiguration
         {
@@ -215,13 +208,13 @@ public sealed class AgentPassTests : IDisposable
                 {
                     Id = new string('a', 32), Name = "docs",
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
-                    Schedule = "every 4h", Destinations = [VaultRef],
+                    Schedule = "every 4h", Destinations = [VaultRef], DirectShip = true,
                 },
                 new BackupSetConfiguration
                 {
                     Id = new string('f', 32), Name = "pics",
                     Roots = [new BackupRootConfiguration { Path = secondSource }],
-                    Schedule = "every 4h", Destinations = [VaultRef],
+                    Schedule = "every 4h", Destinations = [VaultRef], DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -229,14 +222,14 @@ public sealed class AgentPassTests : IDisposable
         var result = await RunPassAsync(new DateTimeOffset(2026, 8, 4, 10, 0, 0, TimeSpan.Zero));
         Assert.AreEqual(2, result.Ran, Outcomes(result));
 
-        // Two archives on disk, each a complete repository with its own
+        // Two archives, each a complete repository with its own
         // identity — and therefore its own writer sequence and catalogue,
         // named by that identity.
         var identities = new List<string>();
         foreach (var setId in new[] { new string('a', 32), new string('f', 32) })
         {
             using var opened = await WriteOnlyInstallation.OpenAsync(
-                new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, setId)), PassphraseText, CancellationToken.None);
+                new LocalFileSystemObjectStore(MetadataPathOf(setId)), PassphraseText, CancellationToken.None);
             var identity = opened.Repository.RepositoryId.ToString();
             identities.Add(identity);
 
@@ -277,18 +270,19 @@ public sealed class AgentPassTests : IDisposable
         Assert.IsNotNull(record);
         Assert.AreEqual(DestinationSyncState.InSync, record.State);
 
-        // Byte-for-byte the same archive: every object key the staging
-        // archive holds, the destination holds (FR-DEST-002). The replica
-        // lands under the archive's repository id, like a peer's would.
+        // The whole archive: every object the set keeps here the destination
+        // holds, and the blobs only a destination holds (FR-DEST-002). The
+        // replica lands under the archive's repository id, like a peer's would.
         using var opened = await WriteOnlyInstallation.OpenAsync(
             new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
         var repository = opened.Repository;
         var replicaRoot = Path.Combine(Vault.Path!, repository.RepositoryId.ToString());
 
-        var stagingKeys = await KeysOfAsync(RepoPath);
+        var keptHere = await KeysOfAsync(RepoPath);
         var replicaKeys = await KeysOfAsync(replicaRoot);
-        Assert.IsTrue(stagingKeys.SetEquals(replicaKeys));
-        Assert.IsNotEmpty(stagingKeys);
+        Assert.IsTrue(keptHere.SetEquals(replicaKeys.Where(key => !key.StartsWith("blobs/", StringComparison.Ordinal))));
+        Assert.IsNotEmpty(keptHere);
+        Assert.Contains(key => key.StartsWith("blobs/data/", StringComparison.Ordinal), replicaKeys);
 
         // And it is a repository in its own right: it opens with nothing but
         // the path and the passphrase.
@@ -298,26 +292,31 @@ public sealed class AgentPassTests : IDisposable
     }
 
     [TestMethod]
-    public async Task AgentPass_AnOfflineDestination_IsRecordedAndCatchesUpWhenItReturns()
+    public async Task AgentPass_AnOfflineDestination_IsRecordedAndTheBackupRunsWhenItReturns()
     {
         // The vault's directory deliberately does not exist: an unplugged
-        // drive, in this harness's terms.
+        // drive, in this harness's terms. The set ships straight to it, so
+        // with it away there is nowhere to write: the run fails saying so,
+        // and the destination is recorded unavailable.
         WriteConfiguration("every 4h");
         var now = new DateTimeOffset(2026, 8, 4, 10, 0, 0, TimeSpan.Zero);
 
         var first = await RunPassAsync(now);
-        Assert.AreEqual(1, first.Ran);
+        Assert.AreEqual(0, first.Ran, Outcomes(first));
+        var failed = Assert.ContainsSingle(first.Sets);
+        Assert.AreEqual("failed", failed.Outcome);
+        Assert.Contains("no reachable destination", failed.Detail!, StringComparison.Ordinal);
 
         var offline = DestinationSyncStore.Open(StateDirectory).Find(new string('a', 32), "vault");
         Assert.IsNotNull(offline);
         Assert.AreEqual(DestinationSyncState.Unavailable, offline.State);
         Assert.IsNull(offline.LastSuccessAt);
 
-        // The drive comes back; the next pass closes the gap with no command
-        // issued (FR-DEST-003). No backup is due — this is pure catch-up.
+        // The drive comes back; the next pass runs the backup that could not
+        // be written, with no command issued (FR-DEST-003).
         Directory.CreateDirectory(Vault.Path!);
         var second = await RunPassAsync(now.AddMinutes(30));
-        Assert.AreEqual(0, second.Ran);
+        Assert.AreEqual(1, second.Ran, Outcomes(second));
 
         var caughtUp = DestinationSyncStore.Open(StateDirectory).Find(new string('a', 32), "vault");
         Assert.IsNotNull(caughtUp);
@@ -350,6 +349,7 @@ public sealed class AgentPassTests : IDisposable
                     Id = new string('a', 32), Name = "docs", Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Destinations = [VaultRef, new SetDestinationReference { Ref = "vault-2" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -361,21 +361,20 @@ public sealed class AgentPassTests : IDisposable
         Assert.AreEqual(DestinationSyncState.InSync, ledger.Find(new string('a', 32), "vault")!.State);
         Assert.AreEqual(DestinationSyncState.InSync, ledger.Find(new string('a', 32), "vault-2")!.State);
 
-        var stagingKeys = await KeysOfAsync(RepoPath);
+        // Each holds the whole archive, the same one.
+        var keptHere = await KeysOfAsync(RepoPath);
         using var opened = await WriteOnlyInstallation.OpenAsync(
             new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
         var repository = opened.Repository;
-        foreach (var root in new[] { Vault.Path!, second })
-        {
-            var keys = await KeysOfAsync(Path.Combine(root, repository.RepositoryId.ToString()));
-            Assert.IsTrue(stagingKeys.SetEquals(keys));
-        }
+        var first = await KeysOfAsync(Path.Combine(Vault.Path!, repository.RepositoryId.ToString()));
+        var other = await KeysOfAsync(Path.Combine(second, repository.RepositoryId.ToString()));
+        Assert.IsTrue(first.SetEquals(other));
+        Assert.IsTrue(keptHere.SetEquals(first.Where(key => !key.StartsWith("blobs/", StringComparison.Ordinal))));
     }
 
     [TestMethod]
     public async Task AgentPass_AMissingRootAndABadSchedule_AreClassifiedRecoverableAndPermanent()
     {
-        await CreateRepositoryAsync();
 
         new ClientConfiguration
         {
@@ -389,12 +388,14 @@ public sealed class AgentPassTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = Path.Combine(_root, "unmounted") }],
                     Schedule = "every 1h",
                     Destinations = [VaultRef],
+                    DirectShip = true,
                 },
                 new BackupSetConfiguration
                 {
                     Id = new string('c', 32), Name = "typo",
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }], Schedule = "hourly",
                     Destinations = [VaultRef],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));

@@ -404,6 +404,13 @@ public sealed class DirectShipTests : IDisposable
         Assert.IsNotNull(row.LastError);
         Assert.IsNotNull(row.BaselineCompletedAt, "a drop must not erase the baseline");
 
+        // A destination refusing writes has failed; it has not lost the set's
+        // data, and is not named as having lost it (ADR-0035 Amendment 5).
+        Assert.IsFalse(
+            runtime.Notices.Unacknowledged.Any(notice =>
+                notice.Key.StartsWith("destination-shortfall:", StringComparison.Ordinal)),
+            "a replica root a file squats on is a failure, not a loss");
+
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         Assert.IsInstanceOfType<LogRecordsResult>(
             await handler.ExecuteAsync(new ReadLogCommand(0, int.MaxValue), Timeout), out var log);

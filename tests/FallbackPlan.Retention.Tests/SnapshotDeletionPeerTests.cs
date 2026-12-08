@@ -31,7 +31,6 @@ public sealed class SnapshotDeletionPeerTests : IDisposable
     private static readonly DateTimeOffset Start = new(2026, 9, 28, 10, 0, 0, TimeSpan.Zero);
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
     private string DestinationState => Path.Combine(_root, "destination");
@@ -61,7 +60,8 @@ public sealed class SnapshotDeletionPeerTests : IDisposable
         var held = await ListAsync(Replica, "snapshots/");
         Assert.HasCount(2, held);
         Assert.DoesNotContain(snapshots[1].StoreKey.Value, held);
-        Assert.HasCount(2, await ListAsync(new LocalFileSystemObjectStore(RepoPath), "snapshots/"));
+        Assert.HasCount(2, await SetArchive.WithStoreAsync(
+            ArchivesRoot, StateDirectory, SetId, async set => await ListAsync(set, "snapshots/")));
 
         // The peer attested what it did, as it does for retention.
         var filed = Assert.ContainsSingle(DeletionReceiptStore.Open(StateDirectory).List());
@@ -97,18 +97,18 @@ public sealed class SnapshotDeletionPeerTests : IDisposable
     private LocalFileSystemObjectStore Replica =>
         new(Directory.GetDirectories(Path.Combine(DestinationState, "replicas")).Single());
 
-    private async Task<SnapshotDeletionRequest> RequestAsync(SurveyedSnapshot target)
-    {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
-        var sequence = new WriterSequence(new FileSequenceStateStore(Path.Combine(
-            StateDirectory, $"sequence-{Convert.ToHexStringLower(opened.Repository.RepositoryId.ToArray())}.txt")));
+    private Task<SnapshotDeletionRequest> RequestAsync(SurveyedSnapshot target) =>
+        SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, async set =>
+        {
+            using var opened = await WriteOnlyInstallation.OpenAsync(set, PassphraseText, CancellationToken.None);
+            var sequence = new WriterSequence(new FileSequenceStateStore(Path.Combine(
+                StateDirectory, $"sequence-{Convert.ToHexStringLower(opened.Repository.RepositoryId.ToArray())}.txt")));
 
-        return await SnapshotDeletion.RequestAsync(
-            store, opened.Repository, WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
-            sequence, [target], "cli",
-            (ulong)Start.AddDays(2).AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, opened.Reclaim);
-    }
+            return await SnapshotDeletion.RequestAsync(
+                set, opened.Repository, WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
+                sequence, [target], "cli",
+                (ulong)Start.AddDays(2).AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, opened.Reclaim);
+        });
 
     private async Task<DeleteSnapshotsResult> DeleteAsync(string snapshotId)
     {
@@ -139,16 +139,15 @@ public sealed class SnapshotDeletionPeerTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day three content");
         await BackUpAsync(Start.AddDays(2));
 
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
-        return [.. (await StagingMark.SurveyAsync(store, opened.Repository, CancellationToken.None)).Snapshots.Reverse()];
+        return await SetArchive.WithStoreAsync<IReadOnlyList<SurveyedSnapshot>>(ArchivesRoot, StateDirectory, SetId, async set =>
+        {
+            using var opened = await WriteOnlyInstallation.OpenAsync(set, PassphraseText, CancellationToken.None);
+            return [.. (await StagingMark.SurveyAsync(set, opened.Repository, CancellationToken.None)).Snapshots.Reverse()];
+        });
     }
 
     private async Task BackUpAsync(DateTimeOffset now)
     {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
@@ -176,6 +175,7 @@ public sealed class SnapshotDeletionPeerTests : IDisposable
                 Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                 Schedule = "every 4h",
                 Destinations = [new SetDestinationReference { Ref = "friend" }],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -203,7 +203,7 @@ public sealed class SnapshotDeletionPeerTests : IDisposable
         return destinationKeypair.Identity.Fingerprint;
     }
 
-    private static async Task<List<string>> ListAsync(LocalFileSystemObjectStore store, string prefix)
+    private static async Task<List<string>> ListAsync(IObjectStore store, string prefix)
     {
         var keys = new List<string>();
         await foreach (var entry in store.ListAsync(
