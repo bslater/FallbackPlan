@@ -103,7 +103,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     {
         var expires = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(30), TimeSpan.Zero);
         var token = Azure.IssueSas(Namespace, expires: expires);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -134,7 +134,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task SetDestinationCredentials_ASignatureThatHasAlreadyLapsed_IsRefusedByName_AndNothingIsStored()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -153,7 +153,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // A signature says in clear when it stops being honoured. Past that,
         // every request is one the store will refuse, so none is sent, and
         // the person is told what to replace rather than shown a refusal.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -175,7 +175,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // stored it. The notice is for whoever looks after the installation
         // in the days that are left.
         var expires = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(10), TimeSpan.Zero);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -196,7 +196,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task APass_NamesASignature_OnlyOnceItIsWithinTwoWeeksOfItsLapse()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -217,7 +217,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // The window holds back work that loads the machine or the link. A
         // signature's expiry is read from the token the service holds, and
         // asks nothing of either.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         var opens = DateTimeOffset.Now.AddHours(3);
         var configuration = Path.Combine(Harness.StateDirectory, "config.json");
         (ClientConfiguration.Load(configuration) with
@@ -240,7 +240,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task StoringANewSignature_ResolvesTheNotice_AndKeepsItOnRecord()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -260,7 +260,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task StoringTheAccountKeyInstead_ResolvesTheNotice()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -276,7 +276,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task AnAcknowledgedNotice_IsNotAskedAgain_UntilTheSignatureLapses_AndThenSaysItHas()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -303,7 +303,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // A destination nothing is synced to for weeks, or one kept only to
         // restore from, fails nothing when its signature lapses. The notice
         // says so all the same.
-        WriteConfiguration(directShip: false, referenced: false);
+        WriteConfiguration(directShip: true, referenced: false);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -322,7 +322,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task ASignatureThatStatesNoExpiry_IsNeverNamed()
     {
-        WriteConfiguration(directShip: false, referenced: false);
+        WriteConfiguration(directShip: true, referenced: false);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -337,7 +337,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task RemovingTheDestination_ResolvesItsNotice()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -362,7 +362,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // The destination's kind was changed after its signature was
         // stored. Nothing is sent under a credential its kind cannot use,
         // so that credential's expiry is nobody's concern.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         runtime.DestinationCredentials.Save(
@@ -388,7 +388,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task APass_ResolvesOnlyItsOwnNotices()
     {
-        WriteConfiguration(directShip: false, referenced: false);
+        WriteConfiguration(directShip: true, referenced: false);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -403,7 +403,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     [TestMethod]
     public async Task ACredentialThatWillNotRead_LosesNoPass_AndLeavesTheNoticeStanding()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -425,7 +425,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // stored holds an access key a container cannot use. It is told it
         // holds none, the way it would be if nothing had been stored, rather
         // than listed as ready and failing at the store.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -449,7 +449,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     public async Task SetDestinationCredentials_WhatCannotBeStored_IsRefusedByName()
     {
         Directory.CreateDirectory(Path.Combine(Harness.WorkPath, "vault"));
-        WriteConfiguration(directShip: false, withVault: true);
+        WriteConfiguration(directShip: true, withVault: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -608,7 +608,7 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // The replica is whole. A notice would stand on every default
         // account for space that comes back on its own, so none is raised;
         // the sync's log says what was kept.
-        WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
+        WriteConfiguration(directShip: true, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
         CaptureDay.HoldToOneDay();

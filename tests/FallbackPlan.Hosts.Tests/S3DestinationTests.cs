@@ -100,7 +100,7 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
     public async Task SetDestinationCredentials_WhatCannotBeStored_IsRefusedByName()
     {
         Directory.CreateDirectory(Path.Combine(Harness.WorkPath, "vault"));
-        WriteConfiguration(directShip: false, withVault: true);
+        WriteConfiguration(directShip: true, withVault: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -208,7 +208,7 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
         // the object it could not place, leaving every one before it whole,
         // and it is a gap that closes itself once room is made, as a full
         // disk at a local path is.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -242,7 +242,7 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
         // person raises it or keeps less there: a failure with a notice, told
         // apart from a full store and from a throttle; and the replica the
         // store had is untouched.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -275,7 +275,7 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
         // versioning on: each delete the store's retention asks for is
         // answered, and the bytes stay behind a delete marker. The replica
         // is whole, and only a notice can say the space did not come back.
-        WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
+        WriteConfiguration(directShip: true, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
         CaptureDay.HoldToOneDay();

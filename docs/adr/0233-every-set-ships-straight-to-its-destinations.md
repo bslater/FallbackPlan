@@ -151,6 +151,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: a deletion says a snapshot goes from this machine, not from staging ([ADR-0080 Amendment 5](0080-a-person-deletes-a-snapshot.md#amendment-5-2026-12--a-deletion-says-it-goes-from-this-machine-not-from-staging)).**
 
+   > **2026-12: the object-store suites ship straight, the store beside a local path or alone. Only the case that converts a staging set whose one destination is a store keeps a staging premise, as the conversion suites do.**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)
