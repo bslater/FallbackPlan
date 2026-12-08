@@ -431,9 +431,6 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// <summary>The per-(set, destination) sync ledger (FR-DEST-004).</summary>
     public DestinationSyncStore DestinationSync { get; private set; } = null!;
 
-    /// <summary>Each staging set's sweep of its own staging archive (FR-VER-009).</summary>
-    public StagingSweepStore StagingSweeps { get; private set; } = null!;
-
     /// <summary>When each destination was first seen and last reached by a probe (ADR-0233 §4).</summary>
     public DestinationContactStore DestinationContacts { get; private set; } = null!;
 
@@ -978,7 +975,6 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 {
                     _configurationRead = started,
                     DestinationSync = DestinationSyncStore.Open(options.StateDirectory, options.DestinationSyncObserver),
-                    StagingSweeps = StagingSweepStore.Open(options.StateDirectory),
                     DestinationContacts = DestinationContactStore.Open(options.StateDirectory),
                     StoreRequests = StoreRequestLedger.Open(options.StateDirectory),
                     Notices = notices,

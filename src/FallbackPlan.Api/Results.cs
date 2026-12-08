@@ -1700,12 +1700,6 @@ public sealed record DeepSweepDescriptor(
 /// and from older services.
 /// </param>
 /// <param name="Destinations">The matrix rows, in declaration order.</param>
-/// <param name="StagingSweep">
-/// The sweep of the set's own staging archive, reported as a destination's
-/// deep sweep is (contract 1.63, FR-VER-009): when its circuit last closed,
-/// how far the one under way has read, and whether it has stopped. Null for a
-/// set with no staging archive, and from older services.
-/// </param>
 /// <param name="LastFullWalkAt">
 /// When the set was last walked in full, every folder looked at whatever the
 /// change journal said, Unix milliseconds (contract 1.82, FR-SNP-012). Null
@@ -1745,7 +1739,6 @@ public sealed record BackupSetStatusDescriptor(
     string? NextRun,
     IReadOnlyList<DestinationStatusDescriptor> Destinations,
     ulong? LastCompletedAt = null,
-    DeepSweepDescriptor? StagingSweep = null,
     ulong? LastFullWalkAt = null,
     PendingChangesDescriptor? PendingChanges = null,
     NotFetchedDescriptor? NotFetched = null,

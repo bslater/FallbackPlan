@@ -5,8 +5,8 @@ namespace FallbackPlan.Web.Tests;
 /// per destination, read from the service's own figures (contract 1.24) and
 /// never re-derived, with the uncounted case drawn as uncounted rather than
 /// as empty; the deep sweep's row (contract 1.46), the console half of
-/// FR-VER-003's report of a circuit, and the staging archive's own sweep on
-/// its set's card (contract 1.63, FR-VER-009); the drill's row with its
+/// FR-VER-003's report of a circuit, and none for a staging archive, whose
+/// sweep contract 1.111 withdrew (ADR-0233 Amendment 14); the drill's row with its
 /// drill-now button (contract 1.58), the console half of FR-DRL-003; and
 /// the row saying what a cloud destination's store was asked (contract 1.69),
 /// the console half of FR-DEST-019; and the badge and note saying nothing
@@ -206,26 +206,15 @@ public sealed class ConsoleDestinationCardTests
     }
 
     [TestMethod]
-    public void Card_TheStagingArchivesSweep_HasALineOfItsOwn_DrawnAsADestinationsIs()
+    public void Card_DrawsNoStagingArchiveSweep_EvenOneAnOlderServiceSends()
     {
+        // Contract 1.111 withdrew it (ADR-0233 Amendment 14): no set has a
+        // staging archive to sweep, so a line for one could only repeat what a
+        // service from 1.63 to 1.110 said of a set that has since converted.
         var script = AppJs();
 
-        Assert.Contains("stagingSweepLabel(set)", FunctionBody(script, "renderSetCard"), StringComparison.Ordinal);
-        Assert.Contains("Staging archive", FunctionBody(script, "renderSetCard"), StringComparison.Ordinal);
-
-        // One wording for a circuit wherever it is read, so the staging
-        // archive's can never claim what a destination's would not.
-        Assert.Contains("sweepLabel({ deepSweep: set.stagingSweep })", FunctionBody(script, "stagingSweepLabel"), StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    public void StagingSweepLabel_ASetWithNoStagingArchive_DrawsNoLine()
-    {
-        // A direct-ship set, or a service older than 1.63.
-        var body = FunctionBody(AppJs(), "stagingSweepLabel");
-
-        Assert.Contains("set.stagingSweep == null", body, StringComparison.Ordinal);
-        Assert.Contains("return null", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("stagingSweep", FunctionBody(script, "renderSetCard"), StringComparison.Ordinal);
+        Assert.DoesNotContain("function stagingSweepLabel", script, StringComparison.Ordinal);
     }
 
     [TestMethod]

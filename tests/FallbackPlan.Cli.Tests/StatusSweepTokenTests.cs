@@ -79,32 +79,6 @@ public sealed class StatusSweepTokenTests
         Assert.AreEqual(string.Empty, CliApplication.DescribeSweep(Row(sweep: null)));
     }
 
-    [TestMethod]
-    public void AStagingArchiveWhoseCircuitClosed_PrintsTheDayItClosed_OnTheSetsLine()
-    {
-        var closed = (ulong)DateTimeOffset.Parse("2026-09-25T10:00:00Z", CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
-
-        Assert.AreEqual(
-            "staging-sweep:ok@2026-09-25",
-            CliApplication.DescribeStagingSweep(Set(new DeepSweepDescriptor(IntervalDays: 7, CircuitClosedAt: closed))));
-    }
-
-    [TestMethod]
-    public void AStagingSweepThatStalled_SaysStalled() =>
-        Assert.AreEqual(
-            "staging-sweep:STALLED",
-            CliApplication.DescribeStagingSweep(Set(new DeepSweepDescriptor(
-                IntervalDays: 7, CircuitClosedAt: 5_000, Stalls: 1, StalledOn: "blobs/data/ab/abcdef"))));
-
-    [TestMethod]
-    public void ASetWithNoStagingArchive_PrintsNoStagingToken() =>
-        // A direct-ship set, or a service older than 1.63.
-        Assert.AreEqual(string.Empty, CliApplication.DescribeStagingSweep(Set(sweep: null)));
-
-    private static BackupSetStatusDescriptor Set(DeepSweepDescriptor? sweep) =>
-        new("docs", new FallbackPlan.Domain.Status.BackupSetStatus(FallbackPlan.Domain.Status.ProtectionState.Protected, null, []),
-            NextRun: null, Destinations: [], StagingSweep: sweep);
-
     private static DestinationStatusDescriptor Row(DeepSweepDescriptor? sweep) =>
         new("vault", "local-path", "in-sync", LastSuccessAt: 1_000, Detail: null, "other-drive", "proven", DeepSweep: sweep);
 }

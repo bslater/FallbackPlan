@@ -944,15 +944,6 @@ function archivedMetadataNote(d) {
   return `<b class="bad">Nothing can be restored from here.</b> The store has held ${esc(d.archivedMetadata)} only in an archival tier${esc(since)}, and every restore opens the replica through it. Rehydrate it at the store, and keep everything but blobs/data/ out of the store's lifecycle rule: only the data blobs may be held archived.`;
 }
 
-// A staging set's own staging archive, swept as a destination is (contract
-// 1.63): drawn by the same words, so it can never claim what a destination's
-// sweep would not, and not drawn at all for a set with no staging archive or
-// from a service older than 1.63.
-function stagingSweepLabel(set) {
-  if (set.stagingSweep == null) return null;
-  return sweepLabel({ deepSweep: set.stagingSweep });
-}
-
 // When the set was last walked in full, every folder looked at whatever the
 // change journal said (contract 1.82), and when the next falls due (contract
 // 1.99), or that the next backup walks in full once it has. Nothing for a set
@@ -1113,7 +1104,6 @@ function renderSetCard(set) {
             ? `${finishingHtml(lp)} · ${lm.ratio}%`
             : `${fmtCount(lm.handled)} processed · ${fmtCount(lm.stored)} of ${fmtCount(lm.total)} files stored · ${lm.ratio}%${lpTail}`}</span>
     </div>` : "";
-  const staging = stagingSweepLabel(set);
   const verification = set.status.verification
     ? `<span class="chip" title="Verification coverage and age — never a bare tick">
          ${Math.round(set.status.verification.coverage * 100)}% verified ${esc(rel(set.status.verification.verifiedAtUnixMilliseconds))}
@@ -1235,7 +1225,6 @@ function renderSetCard(set) {
          ${verification}</p>
       ${notFetchedLine(set)}
       ${leavesOnlineOnlyLine(set)}
-      ${staging ? `<p class="sub"><span class="detail">Staging archive</span> ${staging}</p>` : ""}
       ${destinations}
       ${set.status.warnings?.length ? `<ul class="warnings">${set.status.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
       ${liveRow}

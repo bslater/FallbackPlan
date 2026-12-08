@@ -19,6 +19,8 @@
   - `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests` — the wire name and its pre-1.63 default, and the version pin
   - `Cli.Tests/StatusSweepTokenTests`, `Web.Tests/ConsoleDestinationCardTests`, `Web.Tests/StatusRelayNamesTests`, `Web.DomTests/ConsoleViewsDomTests` — the CLI's token, the console's line, and the names the console reads
 
+> **2026-12: the sweep is withdrawn ([ADR-0233 Amendment 14](0233-every-set-ships-straight-to-its-destinations.md#amendment-14-2026-12--the-staging-archives-sweep-is-removed)).** No set stages, so nothing sweeps, repairs or reports a staging archive. The sweep, its record, the repairs other finders handed it, the staging damage on a set's status, and contract 1.63's `staging_sweep` with the CLI's token and the console's line are removed (contract 1.111), with the suites above that held them. The proof stands: the key binding in `Repository/VerifyEngine`, and the source proof in `Repository/ReplicaSweep` that keeps a destination's sweep from failing a destination for its source's copy.
+
 ---
 
 ## Context
@@ -94,3 +96,4 @@ Three facts shaped the design.
 |------|--------|------|
 | 2026-10 | Accepted | Built tests first: the key binding in `Repository/VerifyEngine`, the sweep's source proof in `Repository/ReplicaSweep`, `Agent/StagingSweepJob` and its record in `Application/StagingSweepStore`, the repair through `Agent/ReplicaRepairer`, the destination sweep's and the restore's findings handed to it, outstanding damage in `Application/StatusModel`, and contract 1.63's staging sweep with the CLI and the console. Amends [ADR-0035](0035-destination-fitness.md) §4 and [ADR-0075](0075-a-restore-reads-around-damage.md) §7 |
 | 2026-10 | Amended (related) | [ADR-0100](0100-a-peer-replaces-what-its-own-check-finds-damaged.md) repairs a peer's replica, which this record listed as not done: from a copy here proven sound, taken by the peer only where its own check of its copy agrees the copy is damaged. Phase 4's healing criterion is met for every destination kind. `Agent/PeerRepairTarget`; `Hosts.Tests/PeerDeepSweepTests` |
+| 2026-12 | Amended (partly withdrawn) | [ADR-0233 Amendment 14](0233-every-set-ships-straight-to-its-destinations.md#amendment-14-2026-12--the-staging-archives-sweep-is-removed) withdraws the staging archive's sweep, its record, its repairs and its report, contract 1.63's `staging_sweep` among them (contract 1.111): no set stages. FR-VER-009 is withdrawn. The key binding and the source proof stand |

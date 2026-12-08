@@ -414,6 +414,13 @@ is recorded first and kept until its repair returns, because a backup takes no
 gate and may reference it: found empty after a stop or a refused put between
 the delete and the put, it is refilled, while a key the trim let go is not.
 
+> **Withdrawn 2026-12 ([ADR-0233 Amendment 14](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-14-2026-12--the-staging-archives-sweep-is-removed)).**
+> No set stages, so no staging archive is swept, and a destination's sweep
+> repairs no staging copy: a length that differs because the source's copy is
+> unsound is still the source's finding, and the destination is not failed
+> for it. A converted set's staging archive is a seed its catch-up reads,
+> proven where what it held lands.
+
 A blob that will not be read is not damage, since a disk gone from under the
 run fails every read the same way one bad sector fails one. The run stops at
 it, keeping what it read, and the next attempt waits the sync's back-off
