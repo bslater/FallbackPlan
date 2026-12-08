@@ -28,19 +28,15 @@ internal static class StagingConversion
         Func<string, bool> isLive,
         ILogger logger)
     {
-        // The shape rule a person's flip meets holds here too. A live run's
-        // archive would be swapped out beneath it, so such a set waits for a
-        // pass after the run has settled. A set naming nowhere a run can
-        // write would back up nothing once converted, where its staging
-        // archive still takes each backup, so it keeps its shape until it
-        // names somewhere.
+        // A live run's archive would be swapped out beneath it, so such a
+        // set waits for a pass after the run has settled. A set naming
+        // nowhere a run can write is converted all the same: no set stages
+        // (ADR-0233 §1), and its scheduled runs are skipped until it names
+        // somewhere (§3).
         List<BackupSetConfiguration> converted =
         [
             .. configuration.BackupSets
-                .Where(set => !set.DirectShip
-                    && !isLive(set.Id)
-                    && set.Destinations.Any(reference =>
-                        ServiceCommandHandler.ShipsDirectly(configuration.FindDestination(reference.Ref))))
+                .Where(set => !set.DirectShip && !isLive(set.Id))
                 .Select(set => set with { DirectShip = true }),
         ];
         if (converted.Count == 0)

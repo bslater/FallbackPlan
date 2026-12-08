@@ -498,6 +498,7 @@ public static class AgentHost
                         ArchivesRoot = archivesRoot!,
                         StateDirectory = stateDirectory,
                         Logging = logging,
+                        ConvertsStagingSets = !KeepsStagingSets,
                     },
                     cancellationToken).ConfigureAwait(false);
 

@@ -112,7 +112,7 @@ public sealed class RetentionTrimVerbTests : IDisposable
             // blobs, and both do.
             var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
             var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-            var exit = await AgentHost.RunAsync(
+            var exit = await RunAgentAsync(
                 ["retention", "--archives", ArchivesRoot, "--state", StateDirectory,
                     "--passphrase-env", variable, "--apply"],
                 output, error, CancellationToken.None);
@@ -164,7 +164,7 @@ public sealed class RetentionTrimVerbTests : IDisposable
 
             var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
             var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-            var exit = await AgentHost.RunAsync(
+            var exit = await RunAgentAsync(
                 ["retention", "--archives", ArchivesRoot, "--state", StateDirectory,
                     "--passphrase-env", variable, "--apply"],
                 output, error, CancellationToken.None);
@@ -207,7 +207,7 @@ public sealed class RetentionTrimVerbTests : IDisposable
 
             var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
             var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-            var exit = await AgentHost.RunAsync(
+            var exit = await RunAgentAsync(
                 ["retention", "--archives", ArchivesRoot, "--state", StateDirectory,
                     "--passphrase-env", variable, "--apply"],
                 output, error, CancellationToken.None);
@@ -235,14 +235,14 @@ public sealed class RetentionTrimVerbTests : IDisposable
 
         var dryOutput = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
         var dryError = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        var dry = await AgentHost.RunAsync(
+        var dry = await RunAgentAsync(
             ["retention", "--archives", ArchivesRoot, "--state", StateDirectory],
             dryOutput, dryError, CancellationToken.None);
         Assert.AreEqual(0, dry, dryError.ToString());
 
         var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
         var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        var exit = await AgentHost.RunAsync(
+        var exit = await RunAgentAsync(
             ["retention", "--archives", ArchivesRoot, "--state", StateDirectory, "--apply"],
             output, error, CancellationToken.None);
 
@@ -267,6 +267,15 @@ public sealed class RetentionTrimVerbTests : IDisposable
             ],
             BackupSets = configuration.BackupSets,
         }.Save(path);
+    }
+
+    private static Task<int> RunAgentAsync(
+        string[] arguments, StringWriter output, StringWriter error, CancellationToken cancellationToken)
+    {
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
+        return AgentHost.RunAsync(arguments, output, error, cancellationToken);
     }
 
     private async Task BackUpAsync(DateTimeOffset now)
