@@ -2,10 +2,10 @@
 
 **Status:** Accepted (partly built)
 **Date:** 2026-12
-**Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine)
+**Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine), FR-DEST-022 (a destination away too long is warned of), FR-DEST-023 (where the warning is emailed)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. §4's time through the service ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)): a client sees and sets it on the destination's descriptor (contract 1.110), the CLI and the console's destination form among them. [Building it](#building-it) orders the rest.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. §4's time through the service ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)): a client sees and sets it on the destination's descriptor (contract 1.110), the CLI and the console's destination form among them. §4's email setting and client ([Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it)): an installation names an SMTP server, its security, sender, recipients and account, and the service's own client sends over STARTTLS or TLS, never in clear. §4's email ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email)): each pass sends the warnings it raised, once, and a send that fails is logged, said beside the warning and tried again. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -70,6 +70,10 @@ The warning is also sent by email, once, when it is raised. The configuration na
 
 > **Built ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service), 2026-12).** The time is set through the service: the destination's descriptor carries it (contract 1.110), and the CLI's `destination-settings` and the console's destination form show and change it. Nothing is sent by email yet.
 
+> **Built in part ([Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it), 2026-12).** The setting, `email` (configuration schema 15), and the client that sends: STARTTLS on 587 by default or TLS from the first byte on 465, a certificate this machine trusts, a sign-in only over TLS, and the password read from the variable `password_env` names. The warning is not sent yet.
+
+> **Built ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email), 2026-12).** Each pass sends the warnings still owed a message, once, every one in one message; the notice keeps when it was sent. A send that fails is logged and said in a notice beside each warning it carried, and tried again at each pass until it goes, the warning resolves, or no email is named.
+
 ### 5. A local destination is on a different physical disk, or is refused
 
 [ADR-0051](0051-local-destination-placement.md) §1's rule loses "where the platform can name physical drives". Choosing a local destination is refused unless its physical disk is established and is not the disk of any of the set's roots. A volume over several disks counts as all of them, and is refused where any is a root's.
@@ -120,6 +124,10 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: done. Setting it through the contract, the CLI and the console ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)).**
 5. **§4, the email.** The SMTP settings, and the warning sent once.
+
+   > **2026-12: the SMTP setting and the client are done ([Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it)); sending the warning is not.**
+
+   > **2026-12: done. The warning is sent once, and a failed send is said and tried again ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email)).**
 6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
 7. **The staging code no set reaches is removed.**
 
@@ -362,6 +370,108 @@ Past its time, the pass raises a notice (`Agent/OfflineWatch`). The notice names
   - the console accepting a value below zero;
   - the console not showing the stored time.
 
+## Amendment 8 (2026-12) — §4's email setting and the client that sends it
+
+**Requirements:** FR-DEST-023 (new: where a warning is emailed, and how it is sent)
+
+### Decision
+
+**The installation names where its warnings go, in `email` (configuration schema 15).** The block names `server`, `port`, `security`, `from`, `to`, `user` and `password_env`:
+- `security` is `starttls`, the default, on port 587, or `tls` from the first byte, on 465. A stated `port` is the one used. Any other security is refused at load, naming the field, because mail is never sent in clear.
+- The password is read from the environment variable `password_env` names, when a message is sent, never from the file. `user` and `password_env` are named together or not at all. An account with no variable is refused, saying where the password is read; with neither, the mail is sent without signing in.
+- `to` names at least one recipient. Each recipient and the sender is a local part, one `@` and a domain, with nothing a mail command would take as its own syntax. Whether an address is deliverable is the server's to judge.
+- A port outside TCP's range, a server that is not named, and a variable name that is not one are refused by name.
+- A file written before schema 15 names no `email`, and sends none. There is nothing to migrate.
+
+**The service sends with its own SMTP client (`Agent/SmtpMailer`).** The platform's `SmtpClient` does not speak TLS from the first byte, which port 465 needs, and a library is a dependency to argue for ([ADR-0019](0019-third-party-dependency-policy.md)). The client sends one message:
+- **Nothing crosses in clear but the greeting, EHLO and STARTTLS.** A server that offers no STARTTLS is not sent to, since the alternative is the password and the message in clear.
+- **The certificate must be one this machine trusts, naming the server,** as any TLS client's must.
+- **It signs in only over TLS and only where an account is named,** with PLAIN, or LOGIN where PLAIN is not offered.
+- **Every recipient must be accepted.** A refused one is named, in the server's words.
+- **The body goes as base64 UTF-8,** so no line of it can be read as the end of the message or as a header. A subject beyond ASCII goes as RFC 2047 encoded words.
+- **It introduces itself by its address literal,** not the machine's name.
+- **A message not accepted within sixty seconds is not sent.**
+
+Every failure is an `EmailNotSentException` saying why: the server unreachable, no STARTTLS, a certificate not trusted, a sign-in, a recipient or the message refused in the server's words, or the password's variable not set, which is found before anything is connected.
+
+### Consequences
+
+- **Nothing is sent yet.** The pass that raises an offline warning sending it once, and trying again until it goes, is the next step.
+- The diagnostic bundle does not carry the setting yet.
+- Held by:
+  - `Application.Tests/EmailSettingTests`:
+    - a file naming no `email` sends none;
+    - the block is read and kept, STARTTLS on 587 where it names neither security nor port;
+    - TLS from the first byte is on 465 where it names no port, and a stated port is the one used;
+    - an account with no variable sends without signing in;
+    - a security that is not TLS, no server, a port outside TCP, a sender or a recipient that is no address, no recipient, an account with no variable, a variable with no account, and a variable name that is not one are each refused, naming the field, and not saved;
+    - a schema-14 file loads, sending no email; the schema is 15;
+  - `Hosts.Tests/SmtpMailerTests`, against a loopback server with a certificate made for the test (`Hosts.Tests/FakeSmtpServer`):
+    - over STARTTLS it signs in and sends only once the connection is secured;
+    - over TLS from the first byte nothing crosses in clear;
+    - a server offering no STARTTLS, and one whose certificate is not trusted, are refused, and neither the password nor the message crosses;
+    - a refused sign-in is said in the server's words, and no message is sent;
+    - a refused recipient is named in the server's words;
+    - a password variable that is not set is named, and nothing is connected;
+    - with no account it sends without signing in;
+    - a subject beyond ASCII arrives as written.
+- Seventeen mutants were run, and all seventeen were caught:
+  - on the setting: no defect checked; any security accepted; a port of zero accepted; a sender with a space accepted; no recipient accepted; an account with no variable accepted; the variable's name unchecked; TLS from the first byte on 587;
+  - on the client: a server offering no STARTTLS sent to all the same; the certificate not judged; a refused recipient passed over; a refused sign-in passed over; an unset password variable not caught; a sign-in with no account; the subject never encoded; only the first recipient sent to; TLS from the first byte skipped.
+
+  The analyzer refused the first form of "the certificate not judged", a callback returning true (CA5359), so it was run as a callback the analyzer cannot see through. The subject's test held only that the subject arrived as written, and the fake server, which reads UTF-8, gave that for a raw subject too. The test now holds the message to seven-bit ASCII, since the client never asks for SMTPUTF8, and caught the mutant once it did.
+
+## Amendment 9 (2026-12) — §4's warning is sent by email
+
+**Requirements:** FR-DEST-023 (amended: the warning is sent once when it is raised, and a failed send is tried again and said beside it)
+
+### Decision
+
+**Each pass sends the offline warnings still owed a message (`Agent/WarningMail`).** It runs after the pass has raised and resolved the warnings.
+- **A warning is owed a message from the pass that raises it until the mail server takes one.** The notice keeps when it was sent (`mailed_at` in `notices.json`), so no later pass sends it again, after a restart neither.
+- **A warning acknowledged and raised again is a new warning,** owed a message of its own, as a new notice is.
+- **Every warning a pass owes goes in one message.** A mail server that cannot be reached holds the pass for one send's sixty seconds, not one for each destination. The subject names the destination, or how many destinations are away; the body carries each warning's text.
+- **An installation naming no `email` sends nothing,** and says no failure.
+
+**A send that fails is said, and tried again.** The failure is logged (event 3805, with the client's reason). It is also said in a notice beside each warning the message carried, keyed `destination-offline-email:` and the destination's identifier. The notice names the destination and says that the warning is tried again at each pass, in the client's words, the server's own where it refused. The next pass tries again. The notice goes:
+- once the warning is sent;
+- once the warning resolves, and a warning that resolved is not sent;
+- once the installation names no email.
+
+A message sent is logged too (event 3806).
+
+**The password is read from the service's environment when a message is sent,** through the variable `password_env` names. The mail server's certificate is judged by this machine's trust. `ServiceOptions.EmailCertificateValidation` lets a test trust its loopback server instead, and is null in the service.
+
+### Consequences
+
+- §4 is built.
+- **A pass waits on the mail server.** At most sixty seconds, once a pass, and only while a warning is owed a message.
+- **A lost notice ledger sends a standing warning again,** as it raises it again; it never loses one.
+- Held by `Hosts.Tests/OfflineWarningEmailTests`, against `Hosts.Tests/FakeSmtpServer`:
+  - the pass that raises the warning sends one message, naming the destination in its subject and the destination, eight days and the set in its body, to the recipient; a pass a day later, the warning's text now saying nine days, sends nothing more;
+  - with no email named, nothing is sent and no failure is said;
+  - a send the server refuses is logged and said beside the warning, naming the destination and the server's words; the next pass, the server taking mail again, sends it and the notice goes;
+  - a failed send whose warning resolves is not tried again, and its notice goes;
+  - a failed send is no longer said once the installation names no email, and nothing more is sent;
+  - a warning sent is not sent again by the pass after a restart;
+  - a warning acknowledged and raised again is sent again;
+  - the warnings one pass raises go in one message, its subject saying two destinations, its body naming both.
+- Twelve mutants were run, and all twelve were caught:
+  - a warning already sent owed a message again;
+  - a warning never recorded as sent;
+  - the time it was sent not kept on disk;
+  - a warning whose text changed forgetting it was sent;
+  - a failure not said;
+  - a failure not logged;
+  - a failure's notice kept once the warning was sent;
+  - a failure's notice kept once the warning resolved;
+  - a warning sent with no email named;
+  - the body without the warnings;
+  - the subject never counting the destinations;
+  - the pass never sending.
+
+  Two of the tests were written to catch a mutant planned before it ran. The first test's second pass falls a day on, where the warning's text changes, because a pass on the same day would not notice a refreshed warning forgetting it was sent. The test of a failure no longer said once no email is named was added because nothing else would notice a send attempted with no email named.
+
 ## Status history
 
 | Date | Status | Note |
@@ -374,3 +484,5 @@ Past its time, the pass raises a notice (`Agent/OfflineWatch`). The notice names
 | 2026-12 | Amended (partly built) | [Amendment 5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain): §2 built. `Agent/StagingRetirement` counts what an object store lists and what a peer declared at the end of the pass's own push to it, which `Agent/FanOut` keeps in `Agent/PeerDeclarations` when the push's receipt verified; the retirement command refuses a set naming a peer, which the pass retires. Held by `Hosts.Tests/StagingDrainBeyondALocalPathTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built): §4's warning on the console built. `Application/DestinationConfiguration` states how long a destination may be away (`offline_warning_days`, seven where absent; configuration schema 14); `Application/DestinationContactStore` keeps when each was first seen and last reached by a probe; `Agent/OfflineWatch` raises and resolves the notice at each pass. Held by `Hosts.Tests/DestinationOfflineWarningTests`, `Application.Tests/OfflineWarningSettingTests` and `Application.Tests/DestinationContactStoreTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service): §4's time set through the service. `Api/Results` gives the destination's descriptor `offline_warning_days` (contract 1.110), which `Agent/ServiceCommandHandler` lists and sets, null keeping, zero clearing and below zero refused; the CLI's `destination-settings` and the console's destination form show and change it, and `Agent/DiagnosticBundle` carries it. Held by `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/ClientModeTests`, `Hosts.Tests/DiagnosticBundleTests` and `Web.DomTests/ConfigEditingDomTests`. |
+| 2026-12 | Amended (partly built) | [Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it): §4's email setting and client built. `Application/EmailConfiguration` names the SMTP server, security, sender, recipients and account (configuration schema 15), refusing by name any security that is not TLS; `Agent/SmtpMailer` sends one message over STARTTLS or TLS from the first byte, to a certificate this machine trusts, signing in only over TLS. Nothing sends the warning yet. Held by `Application.Tests/EmailSettingTests` and `Hosts.Tests/SmtpMailerTests`. |
+| 2026-12 | Amended (partly built) | [Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email): §4 built. `Agent/WarningMail` sends each pass's warnings still owed a message through `Agent/SmtpMailer`, once, in one message, and `Application/NoticeStore` keeps when each was sent; a send that fails is logged and said in a notice beside each warning, and tried again until it goes, the warning resolves or no email is named. Held by `Hosts.Tests/OfflineWarningEmailTests`. |

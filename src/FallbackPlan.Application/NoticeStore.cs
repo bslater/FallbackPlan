@@ -50,6 +50,14 @@ public sealed record Notice
     public IReadOnlyList<string>? Names { get; init; }
 
     /// <summary>
+    /// When the notice was sent by email (ADR-0233 §4), or null while it has
+    /// not been. Kept with the notice so a restart does not send it again.
+    /// </summary>
+    [JsonPropertyName("mailed_at")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ulong? MailedAt { get; init; }
+
+    /// <summary>
     /// What kind of notice this is: the key up to its first colon, a word the
     /// code chose (<c>terms-narrowed</c>, <c>staging-retirable</c>) and so
     /// safe to show anywhere (ADR-0081).
@@ -318,6 +326,29 @@ public sealed class NoticeStore
             }
 
             _notices[index] = _notices[index] with { AcknowledgedAt = nowUnixMilliseconds };
+            Save();
+            return true;
+        }
+    }
+
+    /// <summary>Records that the unacknowledged notice <paramref name="id"/> was sent by email.</summary>
+    /// <param name="id">The notice's identity.</param>
+    /// <param name="nowUnixMilliseconds">When the mail server took it.</param>
+    /// <returns><see langword="false"/> when no unacknowledged notice has that identity.</returns>
+    public bool MarkMailed(string id, ulong nowUnixMilliseconds)
+    {
+        ThrowHelper.ThrowIfNullOrWhiteSpace(id);
+
+        lock (_gate)
+        {
+            var index = _notices.FindIndex(notice =>
+                notice.AcknowledgedAt is null && string.Equals(notice.Id, id, StringComparison.Ordinal));
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _notices[index] = _notices[index] with { MailedAt = nowUnixMilliseconds };
             Save();
             return true;
         }
