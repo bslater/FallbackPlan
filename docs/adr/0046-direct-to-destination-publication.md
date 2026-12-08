@@ -144,6 +144,9 @@ blob key), the rename-manifest optimisation, and collision read-backs.
    > refused, and a staging set is converted at upgrade. Its staging archive
    > is retired by the service once retiring it costs nothing, as well as by
    > the command.
+   >
+   > **2026-12 ([ADR-0233 Amendment 1](0233-every-set-ships-straight-to-its-destinations.md#amendment-1-2026-12--1-is-built)).** The new set's shape and the
+   > refusal are built; the conversion and the retirement are not yet.
 
 ## Consequences
 

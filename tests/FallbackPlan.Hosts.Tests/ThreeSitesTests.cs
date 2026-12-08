@@ -50,8 +50,8 @@ public sealed class ThreeSitesTests : IDisposable
 
         var atB = siteB.ReplicaOf(source);
         var atC = siteC.ReplicaOf(source);
-        await PeerSite.AssertReplicaMatchesAsync(_source.RepositoryPath, atB, Timeout);
-        await PeerSite.AssertReplicaMatchesAsync(_source.RepositoryPath, atC, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_source.MetadataPath, atB, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_source.MetadataPath, atC, Timeout);
 
         // ---- Site C goes away. The next capture still completes, site B
         // still receives and proves it, and only site C's row says otherwise.
@@ -65,7 +65,7 @@ public sealed class ThreeSitesTests : IDisposable
             source.Runtime.DestinationSync.Find(_source.DocsSetId, "site-c") is { } row
             && row.State != DestinationSyncState.InSync);
 
-        await PeerSite.AssertReplicaMatchesAsync(_source.RepositoryPath, atB, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_source.MetadataPath, atB, Timeout);
         var offline = source.Runtime.DestinationSync.Find(_source.DocsSetId, "site-c")!;
         Assert.IsNotNull(offline.LastError, "an outage is a named failure, not a silent gap");
         Assert.AreEqual(firstAtC.SyncedSequence, offline.SyncedSequence, "site C cannot hold what it never received");
@@ -86,7 +86,7 @@ public sealed class ThreeSitesTests : IDisposable
         Assert.IsInstanceOfType<SyncResult>(
             await source.Operator.ExecuteAsync(new SyncCommand("docs", "site-c"), Timeout), out var synced);
         Assert.Contains(line => line.Contains("in sync", StringComparison.Ordinal), synced.Lines, string.Join(" | ", synced.Lines));
-        await PeerSite.AssertReplicaMatchesAsync(_source.RepositoryPath, atC, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_source.MetadataPath, atC, Timeout);
 
         // The catch-up carried the outage's capture: the file written while
         // site C was down comes back from site C.

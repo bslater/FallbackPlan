@@ -68,6 +68,12 @@ public sealed class HostHarness : IDisposable
     /// <summary>The client-local state directory (config, jobs, catalogue, spool).</summary>
     public string StateDirectory => Path.Combine(_scratch, "state");
 
+    /// <summary>
+    /// The docs set's metadata store: everything its destinations hold but
+    /// the data blobs, where the set ships straight to them (ADR-0046).
+    /// </summary>
+    public string MetadataPath => Path.Combine(StateDirectory, "sets", DocsSetId);
+
     /// <summary>The directory a backup set points at.</summary>
     public string SourceRoot => Path.Combine(_scratch, "source");
 

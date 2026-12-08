@@ -1,11 +1,11 @@
 # ADR-0233 — Every set ships straight to its destinations
 
-**Status:** Accepted (specified only)
+**Status:** Accepted (partly built)
 **Date:** 2026-12
 **Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** nothing yet. [Building it](#building-it) orders the slices.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -96,6 +96,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 ## Building it
 
 1. **§1, the new set's shape.** Held by a save naming only a peer giving a direct-ship set, a save asking for a staged set refused, and the console offering no choice.
+
+   > **2026-12: done ([Amendment 1](#amendment-1-2026-12--1-is-built)).**
 2. **§3, a scheduled run with nowhere to write is skipped.** Held by a scheduled pass with every destination detached recording a skip, not a failure, and a person's run still refused.
 3. **§2, conversion at upgrade and the drain.** Held by a configuration naming a staging set loading as direct-ship, and the staging archive retired by a pass once seeded, with no command issued.
 4. **§4, the offline warning on the console.** The setting through the configuration and the contract, and the notice raised and resolved.
@@ -103,8 +105,29 @@ A root whose disk cannot be established, such as a network share, is judged by i
 6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
 7. **The staging code no set reaches is removed.**
 
+## Amendment 1 (2026-12) — §1 is built
+
+**Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)
+
+### Decision
+
+**A new set is born direct-ship whatever it names.** The service gives a set that names no shape the direct-ship one. A set naming only a peer is no longer born staging, nor is one naming a store and a peer.
+
+**A save that would make a set stage is refused.** It is refused for a new set that asks to stage, and for a direct-ship set asked to. The refusal says that no set stages, and why, and the set is not saved. A staging set made before this record may still be saved as it stands, its shape unnamed or named as staging, until §2 converts it. Refusing that save would leave the set uneditable until then.
+
+**The console offers no choice of shape.** The set's Other settings say that every set ships straight to its destinations. The new-set wizard sends a new set as direct-ship. An edit names no shape, so the service keeps what stands.
+
+### Consequences
+
+- A new set keeps no staging copy of its backups here.
+- A set made before this record keeps its shape until §2 converts it, and the console's summary still says it stages.
+- **The peer-site tests ship straight to their peers.** They made their sets through the service, which now makes them direct-ship. Their sites are set up without a staging archive, as a new set is. A replica is held to the set's metadata store, which holds every object the peer does but the data blobs. The outage test now asks for a backup while the only peer is away, sees it refused by the peer's name, and sees the next one reach the peer when it returns.
+- **A peer's read-back no longer asks about what it was just told to drop.** Shipping straight to the peer, a person's deletion failed its proof and did not converge: the read-back sampled the keys the peer declared before the push, the vouched-for blobs it then dropped among them ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md) Amendment 6). It now samples only what the peer still holds.
+- Held by `Hosts.Tests/DirectShipTests`, `Web.DomTests/NewSetWizardDomTests` and `Web.DomTests/LeaveOnlineOnlyDomTests`. Seven mutants of the service's rule and the console's save were killed. The one that made the console's own default staging survived until the wizard test read the shape that Create leaves as it stands.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (specified only) | The owner's direction: no set stages, a destination offline at a scheduled backup is skipped, one offline too long is warned of on the console and by email, and a local destination's physical disk must be established and differ from the roots'. Existing staging sets are converted at upgrade; an unknown disk is refused. Nothing built yet. |
+| 2026-12 | Amended (partly built) | [Amendment 1](#amendment-1-2026-12--1-is-built): §1 built. `Agent/ServiceCommandHandler` gives a set that names no shape the direct-ship one and refuses a save that would make a set stage; the console's set editor offers no shape and sends a new set as direct-ship. Held by `Hosts.Tests/DirectShipTests`, `Web.DomTests/NewSetWizardDomTests`, `Web.DomTests/LeaveOnlineOnlyDomTests` and `Web.Tests/ConsoleAdminScriptTests` |

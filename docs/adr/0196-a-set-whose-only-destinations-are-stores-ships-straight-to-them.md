@@ -117,6 +117,8 @@ The console did not follow the service's default at all. Its new-set wizard sent
 **A new set's shape follows its destinations.** Where a set names no shape, it is born direct-ship where one of its destinations is a local path, or where every one is a store. It is born staging where a peer is all a run could ship to. Beside a peer, a store is filled after the run and the run ships to the peer alone, so the peer's reasons hold.
 
 > **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only).** Superseded: every new set is born direct-ship, a peer-only one too, and the console offers no choice of shape.
+>
+> **2026-12 ([ADR-0233 Amendment 1](0233-every-set-ships-straight-to-its-destinations.md#amendment-1-2026-12--1-is-built)).** Built.
 
 **The console gives a new set the same shape** until the person sets it in the set's Other settings. The summary, the wizard's account of what Create leaves, the checkbox and the upsert all read that one shape.
 

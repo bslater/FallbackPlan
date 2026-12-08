@@ -4165,8 +4165,8 @@ function newDraft(set) {
     retention: set?.retention ?? null,
     overrides: { ...(set?.destinationRetention ?? {}) },
     priority: set?.priority ?? null,
-    // A new set's shape follows its destinations until the person sets it
-    // (null), as the service's default does (ADR-0196 Amendment 1).
+    // No set stages (ADR-0233): a new set ships straight to its
+    // destinations. An existing set shows the shape the service reports.
     directShip: set ? (set.directShip ?? false) : null,
     leaveOnlineOnly: set?.leaveOnlineOnly ?? false, // false: fetched, as every set before 1.89
     touched: new Set(),       // sections staged by their dialogs, pending the one confirm
@@ -4526,21 +4526,16 @@ function setSectionHtml(key) {
         always outranks any priority.</p>
         <label class="mini">priority <input type="text" id="set-priority" class="num" value="${E.priority ?? ""}"></label>
         <label class="field">Storage shape</label>
-        <p class="subtle">Ship straight to destinations — no local staging copy: each backup writes into its
-        reachable destinations as it runs, and this machine keeps only the catalogue. A local path or a paired
-        peer is written as the backup runs. An S3-compatible store or an Azure Blob container beside a local path
-        is sent each backup's data as it runs, without the backup waiting on it, and the sync after each run sends
-        the rest. Beside a peer alone, a store is sent each backup's data as it runs too, from a copy this machine
-        keeps until the store has it, in a bounded room; what finds no room, the sync after each run reads back from the peer.
+        <p class="subtle">Every set ships straight to its destinations — no staging copy on this machine: each
+        backup writes into its reachable destinations as it runs, and this machine keeps only the catalogue. A
+        local path or a paired peer is written as the backup runs. An S3-compatible store or an Azure Blob
+        container beside a local path is sent each backup's data as it runs, without the backup waiting on it,
+        and the sync after each run sends the rest. Beside a peer alone, a store is sent each backup's data as it
+        runs too, from a copy this machine keeps until the store has it, in a bounded room; what finds no room,
+        the sync after each run reads back from the peer.
         A set whose only destinations are stores writes through them as each backup runs, each write a request. A backup waits when nothing it can write
         to is reachable. With only a peer to ship to, there is no second copy here to check its content against,
-        so it is never reported as verified. Unticked, backups stage into a local archive first and copy outward
-        after — a local buffer at the cost of a second copy on this machine. A new set ships straight to its
-        destinations where one is a local path or every one is a store, and stages where a peer is all it could
-        ship to, until you set it here. Changing this on an existing set migrates it; its staging archive stays
-        as a read-only seed until you retire it from the notice.</p>
-        <label class="mini"><input type="checkbox" id="set-direct-ship" ${directShipOf(E) ? "checked" : ""}>
-          ship straight to destinations</label>
+        so it is never reported as verified.</p>
         <label class="field">Online-only files</label>
         <p class="subtle">A cloud provider can keep a file's content off this device until it is opened. Backups
         download such a file when it is new or changed, since the cloud copy is not a backup: a deletion, an
@@ -4632,10 +4627,9 @@ function payloadFromDraft() {
     retention: E.retention,  // all-null clears; values set — always explicit from this editor
     destinationRetention: E.overrides,
     priority: E.priority,
-    // Always explicit from this editor (contract 1.23): null is the
-    // preserve-by-omission a pre-1.23 client sends, and an editor that
-    // shows the checkbox must say what it shows.
-    directShip: directShipOf(E),
+    // No set stages (ADR-0233), and the editor offers no shape: a new set
+    // is sent direct-ship, and an edit sends null, which keeps what stands.
+    directShip: E.isNew ? true : null,
     // Always explicit from this editor (contract 1.89): null keeps what
     // stands, and the editor says what it shows.
     leaveOnlineOnly: E.leaveOnlineOnly,
@@ -4708,7 +4702,6 @@ function stageSection(key, { lenient = false } = {}) {
         toast("warn", "Priority is a whole number."); return false;
       }
       E.priority = priority;
-      E.directShip = document.getElementById("set-direct-ship")?.checked ?? false;
       E.leaveOnlineOnly = document.getElementById("set-leave-online-only")?.checked ?? false;
       // The wizard's last step carries the schedule; the summary's Other
       // settings dialog does not, and leaves it as staged.
@@ -6032,20 +6025,10 @@ function isObjectStore(destination) {
   return destination.kind === "s3" || destination.kind === "azure-blob";
 }
 
-// The shape a new set is born with where the person leaves it, as the
-// service gives a set that names none (ADR-0196 Amendment 1): straight to its
-// destinations where one is a local path or every one is a store, staged where
-// a peer is all a run could ship to (ADR-0058 §8).
-function bornDirectShip(names) {
-  const chosen = [...names].map(name => S.destinations.find(destination => destination.name === name)).filter(Boolean);
-  return chosen.some(destination => destination.kind === "local-path")
-    || (chosen.length > 0 && chosen.every(isObjectStore));
-}
-
-// The shape the editor shows and sends: the person's, or the one the set's
-// destinations give it.
+// The shape the editor shows: the one the service reports for an existing
+// set, and straight to its destinations for a new one (ADR-0233).
 function directShipOf(editor) {
-  return editor.directShip ?? bornDirectShip(editor.destinations);
+  return editor.directShip ?? true;
 }
 
 // A held shared access signature past the expiry it states: every request

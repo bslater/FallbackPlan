@@ -263,6 +263,9 @@ impose on them.
 > re-sent from its start remain. The capture with every destination away is
 > answered by ADR-0233 §3 and §4: a scheduled run is skipped, and a
 > destination offline too long is warned of on the console and by email.
+>
+> **2026-12 ([ADR-0233 Amendment 1](0233-every-set-ships-straight-to-its-destinations.md#amendment-1-2026-12--1-is-built)).** A new peer-only set is born
+> direct-ship, and a save asking for staging is refused.
 
 ### 10 A peer deletes nothing through the store
 

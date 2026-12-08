@@ -45,7 +45,7 @@ public sealed class AlternateSiteTests : IDisposable
     public async Task AlternateSite_PairedByInviteAndBackedUpTo_RestoresTheSourceAfterItsLoss()
     {
         // ---- Site A: the household machine with the data.
-        await _siteOne.CreateRepositoryAsync();
+        await _siteOne.SetupAsync();
         var originalNotes = "the original notes";
         _siteOne.WriteSourceFile("notes.txt", originalNotes);
         _siteOne.WriteSourceFile("nested/data.bin", new string('é', 4_096) + "binary-ish payload");
@@ -53,7 +53,7 @@ public sealed class AlternateSiteTests : IDisposable
 
         // ---- Site B: the other household — a full live service, its listener
         // serving invites, commands and replication on one socket.
-        await _siteTwo.CreateRepositoryAsync();
+        await _siteTwo.SetupAsync();
         await using var runtimeTwo = await StartAsync(_siteTwo);
         using var keypairTwo = PeerKeypairStore.Open(_siteTwo.StateDirectory);
         var grantsTwo = PeerGrantStore.Open(_siteTwo.StateDirectory);
@@ -127,9 +127,11 @@ public sealed class AlternateSiteTests : IDisposable
         Assert.AreEqual("in-sync", row.State);
         Assert.AreEqual("proven", row.Verification);
 
-        // ---- The replica on site B is the archive, byte for byte.
+        // ---- The replica on site B holds the set's records, byte for byte,
+        // and its data, which site A keeps nowhere: the set ships straight to
+        // site B (ADR-0233).
         var replicaPath = Directory.GetDirectories(Path.Combine(_siteTwo.StateDirectory, "replicas")).Single();
-        await AssertReplicaMatchesAsync(replicaPath);
+        await PeerSite.AssertReplicaMatchesAsync(_siteOne.MetadataPath, replicaPath, _timeout.Token);
 
         // ---- The incremental leg: the delta of a changed file and a new one
         // catches up the same unattended way.
@@ -151,13 +153,14 @@ public sealed class AlternateSiteTests : IDisposable
             { State: DestinationSyncState.InSync, VerifiedAt: not null } refreshed
             && refreshed.SyncedSequence > syncedBefore
             && refreshed.VerifiedSequence == refreshed.SyncedSequence);
-        await AssertReplicaMatchesAsync(replicaPath);
+        await PeerSite.AssertReplicaMatchesAsync(_siteOne.MetadataPath, replicaPath, _timeout.Token);
 
         // ---- The drill that justifies the feature: site A is gone. Its
-        // runtime stops and its archive is deleted; what remains is the
+        // runtime stops and its records are deleted; what remains is the
         // passphrase and the other site.
         await runtimeOne.DisposeAsync();
-        Directory.Delete(_siteOne.ArchivesRoot, recursive: true);
+        Directory.Delete(_siteOne.MetadataPath, recursive: true);
+        Assert.IsFalse(Directory.Exists(_siteOne.ArchivesRoot), "the set staged nothing here to delete");
 
         var listing = await HostHarness.RunAsync(
             RecoveryHost.RunAsync,
@@ -201,12 +204,12 @@ public sealed class AlternateSiteTests : IDisposable
     }
 
     [TestMethod]
-    public async Task AlternateSite_OfflineWhenTheBackupRan_CatchesUpWhenItReturns()
+    public async Task AlternateSite_OfflineWhenABackupIsAsked_RefusesIt_AndTheNextBackupReachesItWhenItReturns()
     {
-        await _siteOne.CreateRepositoryAsync();
+        await _siteOne.SetupAsync();
         _siteOne.WriteSourceFile("notes.txt", "before the outage");
 
-        await _siteTwo.CreateRepositoryAsync();
+        await _siteTwo.SetupAsync();
         await using var runtimeTwo = await StartAsync(_siteTwo);
         using var keypairTwo = PeerKeypairStore.Open(_siteTwo.StateDirectory);
         var grantsTwo = PeerGrantStore.Open(_siteTwo.StateDirectory);
@@ -255,37 +258,31 @@ public sealed class AlternateSiteTests : IDisposable
         // job identity is free.
         await WaitForAsync(() => !runtimeOne.Queue.IsActive(FanOut.JobIdFor(_siteOne.DocsSetId, "site-b")));
 
-        // ---- Site B goes away. The next backup completes locally — an
-        // unreachable destination never blocks a capture — and the ledger
-        // stops claiming in-sync, with the failure named.
+        // ---- Site B goes away. Site A keeps no copy of its data, so a
+        // backup asked for now has nowhere to write: it is refused, naming
+        // site B, and the ledger stops claiming in-sync (ADR-0233 §3).
         var boundPort = listener.Endpoint.Port;
         await listener.DisposeAsync();
 
         // Gone means refused, and the address stays site B's until it
         // returns: a socket bound to the port and never listening refuses
         // every connection, and holds the port from a listener that asks for
-        // any free one, as the test runner's own channels do. Released, the
-        // port can be handed to one of those, and the outage-era sync then
-        // waits on a handshake nothing answers instead of being refused.
+        // any free one, as the test runner's own channels do.
         using var outage = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         outage.Bind(new IPEndPoint(IPAddress.Loopback, boundPort));
 
         _siteOne.WriteSourceFile("during-outage.txt", "written while site B was down");
-        await RunBackupAndWaitAsync(runtimeOne, handlerOne);
-        await WaitForAsync(() =>
-            runtimeOne.DestinationSync.Find(_siteOne.DocsSetId, "site-b") is { } row
-            && row.State != DestinationSyncState.InSync);
+        var set = runtimeOne.Configuration.BackupSets.Single();
+        var refused = await Scheduler.Enqueue(runtimeOne, set, DateTimeOffset.Now, userInitiated: true)
+            .WaitAsync(_timeout.Token);
+        Assert.AreEqual("failed", refused.Outcome, refused.Detail);
+        Assert.Contains("site-b", refused.Detail!, StringComparison.Ordinal);
         var offline = runtimeOne.DestinationSync.Find(_siteOne.DocsSetId, "site-b")!;
+        Assert.AreNotEqual(DestinationSyncState.InSync, offline.State);
         Assert.IsNotNull(offline.LastError, "an outage is a named failure, not a silent gap");
 
-        // The failed sync recorded its outcome a moment before its job left
-        // the queue; the on-demand sync below would be coalesced away
-        // ("already syncing") if it caught that tail. Deterministic, not a
-        // sleep: wait until the pair's job identity is free.
-        await WaitForAsync(() => !runtimeOne.Queue.IsActive(FanOut.JobIdFor(_siteOne.DocsSetId, "site-b")));
-
-        // ---- Site B returns on the same address; an on-demand sync converges
-        // the backlog — nothing is re-commanded, nothing re-backed-up.
+        // ---- Site B returns on the same address, and the next backup
+        // reaches it, the file written while it was down with it.
         outage.Dispose();
         var revived = RemoteServiceListener.Start(
             keypairTwo, grantsTwo, new IPEndPoint(IPAddress.Loopback, boundPort), "fallbackplan-agent/test",
@@ -294,20 +291,26 @@ public sealed class AlternateSiteTests : IDisposable
         {
             revived.Bind(handlerTwo);
 
-            Assert.IsInstanceOfType<SyncResult>(
-                await handlerOne.ExecuteAsync(new SyncCommand("docs", "site-b"), _timeout.Token), out var synced);
-            Assert.IsTrue(
-                synced.Lines.Any(line => line.Contains("in sync", StringComparison.Ordinal)),
-                string.Join(" | ", synced.Lines));
+            var reached = await Scheduler.Enqueue(runtimeOne, set, DateTimeOffset.Now.AddMinutes(1), userInitiated: true)
+                .WaitAsync(_timeout.Token);
+            Assert.AreEqual("ran", reached.Outcome, reached.Detail);
 
-            Assert.AreEqual(
-                DestinationSyncState.InSync,
-                runtimeOne.DestinationSync.Find(_siteOne.DocsSetId, "site-b")!.State);
-
-            // The catch-up carried the outage-era delta: the replica equals
-            // the archive again, including the file written while B was down.
             var replicaPath = Directory.GetDirectories(Path.Combine(_siteTwo.StateDirectory, "replicas")).Single();
-            await AssertReplicaMatchesAsync(replicaPath);
+            await PeerSite.AssertReplicaMatchesAsync(_siteOne.MetadataPath, replicaPath, _timeout.Token);
+            var listing = await HostHarness.RunAsync(
+                RecoveryHost.RunAsync,
+                "snapshots", "--repo", replicaPath, "--passphrase-env", _siteOne.PassphraseVariable);
+            Assert.AreEqual(0, listing.ExitCode, listing.Error);
+            var newest = listing.Output
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0])
+                .ToList();
+            Assert.HasCount(2, newest, "the refused backup left no snapshot, and the next one reached site B");
+            var restoredA = await RestoreFromReplicaAsync(replicaPath, newest[0], "after-outage-a");
+            var restoredB = await RestoreFromReplicaAsync(replicaPath, newest[1], "after-outage-b");
+            Assert.IsTrue(
+                FindFile(restoredA, "during-outage.txt") is not null || FindFile(restoredB, "during-outage.txt") is not null,
+                "the file written while site B was down reached it with the next backup");
         }
     }
 
@@ -345,40 +348,6 @@ public sealed class AlternateSiteTests : IDisposable
         {
             Assert.Contains(JobState.Complete, seen);
         }
-    }
-
-    /// <summary>The replica holds exactly the archive's objects, byte for byte.</summary>
-    private async Task AssertReplicaMatchesAsync(string replicaPath)
-    {
-        var source = await ReadAllAsync(new LocalFileSystemObjectStore(_siteOne.RepositoryPath));
-        var replica = await ReadAllAsync(new LocalFileSystemObjectStore(replicaPath));
-
-        // Staging-only planes (tombstones, leases) never cross; nothing else
-        // may be missing or differ.
-        var expected = source.Where(pair =>
-            !pair.Key.StartsWith("tombstones/", StringComparison.Ordinal)
-            && !pair.Key.StartsWith("leases/", StringComparison.Ordinal)).ToList();
-        Assert.AreEqual(expected.Count, replica.Count,
-            $"replica holds {replica.Count} object(s); the archive holds {expected.Count}");
-        foreach (var (key, bytes) in expected)
-        {
-            Assert.IsTrue(replica.TryGetValue(key, out var copied), $"replica lacks {key}");
-            Assert.IsTrue(bytes.AsSpan().SequenceEqual(copied), $"replica differs at {key}");
-        }
-    }
-
-    private async Task<Dictionary<string, byte[]>> ReadAllAsync(LocalFileSystemObjectStore store)
-    {
-        Dictionary<string, byte[]> objects = [];
-        await foreach (var entry in store.ListAsync(ObjectPrefix.All, ListOptions.Default, _timeout.Token))
-        {
-            using var read = await store.OpenReadAsync(entry.Key, range: null, _timeout.Token);
-            using var buffer = new MemoryStream();
-            await read.Content!.CopyToAsync(buffer, _timeout.Token);
-            objects[entry.Key.Value] = buffer.ToArray();
-        }
-
-        return objects;
     }
 
     private async Task<string> RestoreFromReplicaAsync(string replicaPath, string snapshot, string name)

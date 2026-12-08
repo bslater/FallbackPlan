@@ -91,6 +91,26 @@ public sealed class LeaveOnlineOnlyDomTests
     }
 
     [TestMethod]
+    public async Task AnExistingSetsEdit_NamesNoShape()
+    {
+        // No set stages (ADR-0233 §1), and the editor offers no choice of
+        // shape, so an edit sends none and the service keeps what stands: a
+        // set made before converts by the service's hand, not the editor's.
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(sets: [Wire.Set() with { DirectShip = false }]);
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenSummaryAsync(harness, context);
+
+        await page.ClickAsync("[data-action=\"sec-other\"]");
+        await Expect(page.Locator("#set-direct-ship")).ToHaveCountAsync(0);
+        await page.ClickAsync("[data-action=\"sec-save\"]");
+        await page.ClickAsync("[data-action=\"set-confirm-all\"]");
+
+        var upsert = await harness.ReceivedAsync<UpsertBackupSetCommand>();
+        Assert.IsNull(upsert.Set.DirectShip);
+    }
+
+    [TestMethod]
     public async Task TheNewSetWizard_TakesItOnItsLastStep()
     {
         await using var harness = await DomHarness.StartAsync();

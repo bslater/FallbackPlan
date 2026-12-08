@@ -55,11 +55,16 @@ internal sealed class PeerSite : IAsyncDisposable
 
     public string Fingerprint => _keypair.Identity.Fingerprint;
 
-    /// <summary>Sets the installation up, creates its "docs" archive and starts its service and listener.</summary>
+    /// <summary>
+    /// Sets the installation up and starts its service and listener. The
+    /// "docs" set's repository is made at its first backup, as a new set's
+    /// is: it ships straight to its destinations and stages nothing
+    /// (ADR-0233).
+    /// </summary>
     public static async Task<PeerSite> StartAsync(
         HostHarness harness, CancellationToken cancellationToken, int? checkpointThreshold = null)
     {
-        await harness.CreateRepositoryAsync();
+        await harness.SetupAsync();
         var runtime = await ServiceRuntime.StartAsync(
             new ServiceOptions
             {
@@ -192,15 +197,15 @@ internal sealed class PeerSite : IAsyncDisposable
         _listener.Bind(_remote);
     }
 
-    /// <summary>The replica this site holds of <paramref name="owner"/>'s archive.</summary>
+    /// <summary>The replica this site holds of <paramref name="owner"/>'s "docs" set.</summary>
     /// <remarks>
     /// Which directory holds which owner is the listener's business (03 §8);
-    /// the replica of an archive is the one holding its descriptor, byte for
-    /// byte.
+    /// the replica of a set is the one holding its descriptor, byte for byte,
+    /// as the set's metadata store holds it.
     /// </remarks>
     public string ReplicaOf(PeerSite owner)
     {
-        var descriptor = File.ReadAllBytes(Path.Combine(owner.Harness.RepositoryPath, RepositoryLifecycle.DescriptorKey.Value));
+        var descriptor = File.ReadAllBytes(Path.Combine(owner.Harness.MetadataPath, RepositoryLifecycle.DescriptorKey.Value));
         return Assert.ContainsSingle(Replicas().Where(replica =>
             File.Exists(Path.Combine(replica, RepositoryLifecycle.DescriptorKey.Value))
             && File.ReadAllBytes(Path.Combine(replica, RepositoryLifecycle.DescriptorKey.Value)).AsSpan().SequenceEqual(descriptor)));
@@ -279,19 +284,42 @@ internal sealed class PeerSite : IAsyncDisposable
         return objects;
     }
 
-    /// <summary>The replica holds exactly the archive's replicable objects, byte for byte.</summary>
-    public static async Task AssertReplicaMatchesAsync(string archivePath, string replicaPath, CancellationToken cancellationToken)
-    {
-        var archive = await ReadReplicableAsync(archivePath, cancellationToken);
-        var replica = await ReadReplicableAsync(replicaPath, cancellationToken);
+    /// <summary>
+    /// The replica holds exactly the set's metadata store, byte for byte, and
+    /// beside it the data blobs, which a set that ships straight to its
+    /// destinations keeps nowhere here (ADR-0046, ADR-0233).
+    /// </summary>
+    public static Task AssertReplicaMatchesAsync(string metadataPath, string replicaPath, CancellationToken cancellationToken) =>
+        AssertReplicaMatchesAsync(metadataPath, replicaPath, "blobs/data/", cancellationToken);
 
-        Assert.AreEqual(archive.Count, replica.Count,
-            $"replica holds {replica.Count} object(s); the archive holds {archive.Count}");
-        foreach (var (key, bytes) in archive)
+    /// <summary>
+    /// The replica holds exactly the set's records, byte for byte: every
+    /// object but the blobs, which a caller compares itself where a deletion
+    /// let a blob go at the peer whose copy here waits for the sweep.
+    /// </summary>
+    public static Task AssertReplicaRecordsMatchAsync(string metadataPath, string replicaPath, CancellationToken cancellationToken) =>
+        AssertReplicaMatchesAsync(metadataPath, replicaPath, "blobs/", cancellationToken);
+
+    private static async Task AssertReplicaMatchesAsync(
+        string metadataPath, string replicaPath, string beside, CancellationToken cancellationToken)
+    {
+        var metadata = (await ReadReplicableAsync(metadataPath, cancellationToken))
+            .Where(pair => !pair.Key.StartsWith(beside, StringComparison.Ordinal))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var replica = await ReadReplicableAsync(replicaPath, cancellationToken);
+        var beyondData = replica.Where(pair => !pair.Key.StartsWith(beside, StringComparison.Ordinal)).ToList();
+
+        Assert.AreEqual(metadata.Count, beyondData.Count,
+            $"replica holds {beyondData.Count} object(s) beside its data; the metadata store holds {metadata.Count}. "
+            + $"Only here: {string.Join(", ", metadata.Keys.Where(key => !replica.ContainsKey(key)))}. "
+            + $"Only there: {string.Join(", ", beyondData.Select(pair => pair.Key).Where(key => !metadata.ContainsKey(key)))}");
+        foreach (var (key, bytes) in metadata)
         {
             Assert.IsTrue(replica.TryGetValue(key, out var copied), $"replica lacks {key}");
             Assert.IsTrue(bytes.AsSpan().SequenceEqual(copied), $"replica differs at {key}");
         }
+
+        Assert.IsNotEmpty(DataBlobs(replica), "the replica holds no data");
     }
 
     /// <summary>The data blobs of a store's object map, by key.</summary>

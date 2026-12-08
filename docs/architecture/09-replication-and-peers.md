@@ -22,6 +22,9 @@ never a silent skip, until the peer write adapter lands.
 > so a direct-ship set's captures write to its peers too. A set whose only
 > destinations are peers still defaults to staging
 > ([ADR-0058](../adr/0058-peer-write-adapter.md) §9).
+>
+> **2026-12 ([ADR-0233 Amendment 1](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-1-2026-12--1-is-built)).** No longer: every new
+> set is born direct-ship, a peer-only one too.
 
 > **2026-11 ([ADR-0196](../adr/0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md)).** A direct-ship set
 > whose only destinations are object stores writes through them as it goes,

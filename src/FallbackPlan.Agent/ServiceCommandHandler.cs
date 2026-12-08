@@ -810,21 +810,6 @@ public sealed partial class ServiceCommandHandler(
         return kinds.Contains(DestinationKind.Peer) && !kinds.Contains(DestinationKind.LocalPath);
     }
 
-    /// <summary>
-    /// The shape a new set that names none is born with: straight to its
-    /// destinations where one is a local path, or where every one is an
-    /// object store; staged otherwise (ADR-0046, ADR-0058 §8, ADR-0196
-    /// Amendment 1).
-    /// </summary>
-    /// <param name="destinations">The set's destinations, null where one is not declared.</param>
-    internal static bool BornDirectShip(IReadOnlyList<DestinationConfiguration?> destinations)
-    {
-        ThrowHelper.ThrowIfNull(destinations);
-        return destinations.Any(destination => destination?.Kind == DestinationKind.LocalPath)
-            || (destinations.Count > 0
-                && destinations.All(destination => destination?.Kind.IsObjectStore() == true));
-    }
-
     private static bool TryParseLevel(string text, out VerifyLevel level, out string canonical, out ServiceError? error)
     {
         (level, canonical, error) = text switch
@@ -2027,32 +2012,21 @@ public sealed partial class ServiceCommandHandler(
         var existing = configuration.BackupSets
             .FirstOrDefault(set => string.Equals(set.Id, command.Set.Id, StringComparison.Ordinal));
 
-        // The storage shape (ADR-0046, contract 1.23): null preserves — a
-        // pre-1.23 client cannot see the field and must not convert a set —
-        // and an explicit value sets it.
-        //
-        // What a NEW set defaults to is a judgement rather than a capability
-        // question, and the two came apart with the peer write adapter
-        // ([ADR-0058](../../docs/adr/0058-peer-write-adapter.md)). A peer can
-        // now be shipped to directly, so the refusal below asks only whether
-        // the set references anything the sink can write to at all. The
-        // default still asks for a LOCAL PATH, because for a set whose only
-        // destination is a peer the staging archive is buying three things
-        // direct-ship gives up: a capture that does not wait on the link, a
-        // transfer that resumes after the link dies mid-object, and — the one
-        // that matters most — an independent copy to check the replica's
-        // content against, without which no pass can honestly call it
-        // verified (ADR-0058 §8). Direct-ship remains available to a peer-only
-        // set as a stated choice, for a machine with no room for the second
-        // copy; it is not one to make on a person's behalf. A set whose only
-        // destinations are stores is born direct-ship too: they are written
-        // through as the run goes, a put lands whole or not at all, and a
-        // sampled blob is proved with a key the store never held
-        // (ADR-0196 Amendment 1). Beside a peer, a store is filled after the
-        // run and the run ships to the peer alone, so the peer's reasons hold.
-        var directShip = command.Set.DirectShip
-            ?? existing?.DirectShip
-            ?? BornDirectShip(command.Set.Destinations.Select(configuration.FindDestination).ToList());
+        // The storage shape (ADR-0046, contract 1.23): null preserves, so a
+        // pre-1.23 client cannot convert a set, and a new set naming none
+        // ships straight to its destinations. No set stages (ADR-0233 §1): a
+        // save that would make a set stage that does not already is refused.
+        // A staging set made before ADR-0233 keeps its shape until §2
+        // converts it, so a save that leaves it as it stands is not refused.
+        var directShip = command.Set.DirectShip ?? existing?.DirectShip ?? true;
+        if (!directShip && existing is not { DirectShip: false })
+        {
+            return new ServiceError(
+                ServiceErrorReason.InvalidArgument,
+                "No set stages: a backup set ships straight to its destinations, keeping no staging copy of its "
+                + "backups on this machine (ADR-0233). Save it without asking for a staging archive.");
+        }
+
         if (directShip && !command.Set.Destinations.Any(name =>
                 ShipsDirectly(configuration.FindDestination(name))))
         {

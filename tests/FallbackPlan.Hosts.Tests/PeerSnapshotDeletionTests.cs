@@ -83,12 +83,15 @@ public sealed class PeerSnapshotDeletionTests : IDisposable
             dataSentFirst.SetEquals(afterDeletion.Keys),
             $"the peer holds {afterDeletion.Count} data blob(s) after the deletion; the first capture sent {dataSentFirst.Count}");
 
-        // The next pass carries the deletion's own records, and the peer is
-        // the archive again.
+        // The next pass carries the deletion's own records, and the peer
+        // holds the set's records again. The metadata blob only the deleted
+        // snapshot held went at the peer with it; the copy kept here goes
+        // with the sweep, after the grace period, so the blobs are compared
+        // above and not here.
         Assert.IsInstanceOfType<SyncResult>(
             await source.Operator.ExecuteAsync(new SyncCommand("docs", "site-b"), Timeout), out var resynced);
         Assert.Contains(line => line.Contains("in sync", StringComparison.Ordinal), resynced.Lines, string.Join(" | ", resynced.Lines));
-        await PeerSite.AssertReplicaMatchesAsync(_source.RepositoryPath, replicaPath, Timeout);
+        await PeerSite.AssertReplicaRecordsMatchAsync(_source.MetadataPath, replicaPath, Timeout);
 
         // ---- What stays restores from the peer, and the draft is in none
         // of it.

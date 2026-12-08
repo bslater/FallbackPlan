@@ -23,9 +23,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// FR-DEST-004 and FR-DEST-014. A delete through the sink that a
 /// destination refuses is not done, and what was refused stays listed for
 /// the next pass: the sink's half of FR-GC-010. A set naming only object
-/// stores may be direct-ship (FR-DEST-021), and a new one is born so, while a
-/// new set naming a peer and no local path is still born staging (ADR-0196
-/// Amendment 1).
+/// stores may be direct-ship (FR-DEST-021). Every new set is born
+/// direct-ship whatever it names, a peer-only one too, and a save that would
+/// make a set stage is refused (ADR-0233 §1, FR-DEST-015).
 /// </summary>
 [TestClass]
 public sealed class DirectShipTests : IDisposable
@@ -677,17 +677,11 @@ public sealed class DirectShipTests : IDisposable
     }
 
     [TestMethod]
-    public async Task UpsertBackupSet_ANewPeerOnlySet_StillDefaultsToStaging()
+    public async Task UpsertBackupSet_ANewPeerOnlySet_IsBornDirectShip()
     {
-        // The sink CAN ship to a peer since the write adapter
-        // ([ADR-0058](../../docs/adr/0058-peer-write-adapter.md)), and a
-        // peer-only set still defaults to staging — the capability question
-        // and the default are different questions. For a set whose only
-        // destination is a peer the staging archive buys a capture that does
-        // not wait on the link, a transfer that resumes after the link dies
-        // mid-object, and an independent copy to verify the replica's content
-        // against. Direct-ship is available to such a set as a stated choice;
-        // it is not one to make on a person's behalf.
+        // No set stages (ADR-0233 §1). A set whose only destination is a
+        // peer used to default to staging (ADR-0058 §9); it is now born
+        // shipping straight to the peer, as every new set is.
         Directory.CreateDirectory(VaultA);
         WriteDirectShipConfiguration(vaultBToo: false);
         _harness.WriteSourceFile("docs/report.txt", "peer-bound");
@@ -708,9 +702,7 @@ public sealed class DirectShipTests : IDisposable
         var saved = ClientConfiguration.Load(Path.Combine(_harness.StateDirectory, "config.json"))
             .FindSet("outbound");
         Assert.IsNotNull(saved);
-        Assert.IsFalse(
-            saved.DirectShip,
-            "a peer-only set keeps its staging archive by default — the link, the resume and the second copy");
+        Assert.IsTrue(saved.DirectShip, "a new peer-only set ships straight to the peer");
     }
 
     [TestMethod]
@@ -738,11 +730,11 @@ public sealed class DirectShipTests : IDisposable
     }
 
     [TestMethod]
-    public async Task UpsertBackupSet_ANewSetNamingAStoreAndAPeer_StillDefaultsToStaging()
+    public async Task UpsertBackupSet_ANewSetNamingAStoreAndAPeer_IsBornDirectShip()
     {
-        // Beside a peer a store is filled by the sync after the run, and the
-        // run ships only to the peer: the peer-only set's reasons to stage
-        // (ADR-0058 §8) hold for it.
+        // Beside a peer a store is sent each backup's data from a copy kept
+        // here in a bounded room (ADR-0196 Amendment 8), and the run ships to
+        // the peer: no staging archive for it either (ADR-0233 §1).
         Directory.CreateDirectory(VaultA);
         WriteDirectShipConfiguration(vaultBToo: false);
         await using var runtime = await StartAsync();
@@ -762,7 +754,79 @@ public sealed class DirectShipTests : IDisposable
         var saved = ClientConfiguration.Load(Path.Combine(_harness.StateDirectory, "config.json"))
             .FindSet("outbound");
         Assert.IsNotNull(saved);
-        Assert.IsFalse(saved.DirectShip, "a peer beside a store keeps the set staging by default");
+        Assert.IsTrue(saved.DirectShip, "a new set naming a store and a peer ships straight to them");
+    }
+
+    [TestMethod]
+    public async Task UpsertBackupSet_ANewSetAskingToStage_IsRefusedAndNotSaved()
+    {
+        // No set stages (ADR-0233 §1): a save that names the staged shape
+        // for a new set is refused, and says that no set stages.
+        Directory.CreateDirectory(VaultA);
+        WriteDirectShipConfiguration(vaultBToo: false);
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        Assert.IsInstanceOfType<ServiceError>(await handler.ExecuteAsync(
+            new UpsertBackupSetCommand(new BackupSetDescriptor(
+                new string('f', 32), "staged", _harness.SourceRoot, null, [], [], ["vault-a"], DirectShip: false)),
+            Timeout), out var refused);
+        Assert.AreEqual(ServiceErrorReason.InvalidArgument, refused.Reason);
+        Assert.Contains("No set stages", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("ADR-0233", refused.Message, StringComparison.Ordinal);
+        Assert.IsNull(
+            ClientConfiguration.Load(Path.Combine(_harness.StateDirectory, "config.json")).FindSet("staged"),
+            "a refused save leaves no set behind");
+    }
+
+    [TestMethod]
+    public async Task UpsertBackupSet_ADirectShipSetAskedToStage_IsRefusedAndKeepsItsShape()
+    {
+        // A set that ships straight to its destinations is not turned back
+        // into a staging set (ADR-0233 §1).
+        Directory.CreateDirectory(VaultA);
+        WriteDirectShipConfiguration(vaultBToo: false);
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var set = runtime.Configuration.BackupSets.Single();
+        Assert.IsTrue(set.DirectShip, "the fixture ships straight to its destination");
+
+        Assert.IsInstanceOfType<ServiceError>(await handler.ExecuteAsync(
+            new UpsertBackupSetCommand(new BackupSetDescriptor(
+                set.Id, set.Name, _harness.SourceRoot, set.Schedule, [], [], ["vault-a"], DirectShip: false)),
+            Timeout), out var refused);
+        Assert.AreEqual(ServiceErrorReason.InvalidArgument, refused.Reason);
+        Assert.Contains("No set stages", refused.Message, StringComparison.Ordinal);
+        Assert.IsTrue(
+            ClientConfiguration.Load(Path.Combine(_harness.StateDirectory, "config.json")).BackupSets.Single().DirectShip,
+            "the set keeps shipping straight to its destination");
+    }
+
+    [TestMethod]
+    public async Task UpsertBackupSet_AStagingSetSavedAsItStands_IsAccepted()
+    {
+        // A set made before ADR-0233 may still stage until it is converted
+        // (ADR-0233 §2). A save that keeps its shape asks for no new staging
+        // set, so it is not refused for it.
+        Directory.CreateDirectory(VaultA);
+        WriteDirectShipConfiguration(vaultBToo: false);
+        var configurationPath = Path.Combine(_harness.StateDirectory, "config.json");
+        var staged = ClientConfiguration.Load(configurationPath);
+        (staged with
+        {
+            BackupSets = [.. staged.BackupSets.Select(set => set with { DirectShip = false })],
+        }).Save(configurationPath);
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var set = runtime.Configuration.BackupSets.Single();
+
+        Assert.IsInstanceOfType<AcknowledgedResult>(await handler.ExecuteAsync(
+            new UpsertBackupSetCommand(new BackupSetDescriptor(
+                set.Id, set.Name, _harness.SourceRoot, "every 2h", [], [], ["vault-a"], DirectShip: false)),
+            Timeout));
+        var saved = ClientConfiguration.Load(configurationPath).BackupSets.Single();
+        Assert.AreEqual("every 2h", saved.Schedule);
+        Assert.IsFalse(saved.DirectShip);
     }
 
     /// <summary>Declares a bucket and a container.</summary>
@@ -848,6 +912,12 @@ public sealed class DirectShipTests : IDisposable
         // rule, applied to the one edit that re-homes the repository.
         Directory.CreateDirectory(VaultA);
         WriteDirectShipConfiguration(vaultBToo: false);
+        var configurationPath = Path.Combine(_harness.StateDirectory, "config.json");
+        var staged = ClientConfiguration.Load(configurationPath);
+        (staged with
+        {
+            BackupSets = [.. staged.BackupSets.Select(set => set with { DirectShip = false })],
+        }).Save(configurationPath);
         for (var i = 0; i < 24; i++)
         {
             _harness.WriteSourceFile($"docs/bulk-{i:d2}.bin", RandomText(seed: i, length: 1_000_000));
@@ -863,7 +933,7 @@ public sealed class DirectShipTests : IDisposable
 
         Assert.IsInstanceOfType<ServiceError>(await handler.ExecuteAsync(
             new UpsertBackupSetCommand(new BackupSetDescriptor(
-                set.Id, set.Name, _harness.SourceRoot, set.Schedule, [], [], ["vault-a"], DirectShip: false)),
+                set.Id, set.Name, _harness.SourceRoot, set.Schedule, [], [], ["vault-a"], DirectShip: true)),
             Timeout), out var refused);
         Assert.AreEqual(ServiceErrorReason.Refused, refused.Reason);
         Assert.Contains("run", refused.Message, StringComparison.OrdinalIgnoreCase);
