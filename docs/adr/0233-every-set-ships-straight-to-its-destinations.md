@@ -153,6 +153,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: the object-store suites ship straight, the store beside a local path or alone. Only the case that converts a staging set whose one destination is a store keeps a staging premise, as the conversion suites do.**
 
+   > **2026-12: the deep-sweep, peer deep-sweep, read-around and in-sync suites ship straight wherever a case is not about a staging archive. The 45 cases that sync, repair or restore from a staging archive keep that premise, and go with the code they test.**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)

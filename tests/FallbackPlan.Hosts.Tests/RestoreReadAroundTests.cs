@@ -348,7 +348,7 @@ public sealed class RestoreReadAroundTests : IDisposable
     [TestMethod]
     public async Task Plan_AStagingSetWhoseStagingHoldsEverything_NamesNoOtherCopy()
     {
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
 
@@ -396,7 +396,7 @@ public sealed class RestoreReadAroundTests : IDisposable
     [TestMethod]
     public async Task Restore_AStagingSetWhoseStagingHoldsEverything_SaysItReadFromNoOtherCopy()
     {
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
 
@@ -438,7 +438,7 @@ public sealed class RestoreReadAroundTests : IDisposable
         // envelope, which a run reading records where the catalogue locates
         // them need not read, and the run reads manifests the plan does not
         // count.
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -486,7 +486,7 @@ public sealed class RestoreReadAroundTests : IDisposable
     [TestMethod]
     public async Task Restore_AStagingSetWhoseStagingHoldsEverything_KeepsItsReadAndNamesNoOtherCopyInItsReceipt()
     {
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
 
@@ -504,7 +504,7 @@ public sealed class RestoreReadAroundTests : IDisposable
     {
         // ADR-0075 Amendment 7: the kept-receipts listing says what each run
         // read, as its receipt keeps it.
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
 
