@@ -9,11 +9,13 @@ using FallbackPlan.Protocol;
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// Destination verification end to end (peer-protocol 04, FR-VER-001/005):
-/// "verified" traces to bytes read back off the destination's own disk, so a
-/// byte that rots or is withheld there — at a peer or at a plain directory —
-/// is caught by the next sync, recorded as a failure, and surfaced as a
-/// durable notice. The destination's word is never the evidence.
+/// Destination verification end to end (peer-protocol 04, FR-VER-001,
+/// FR-VER-002, FR-VER-005), for sets that ship straight to their destinations
+/// as every set does (ADR-0233): "verified" traces to bytes read back off the
+/// destination's own disk, so a byte that rots or is withheld there — at a
+/// peer or at a plain directory, the newest backup's own record included — is
+/// caught by the next sync, recorded as a failure, and surfaced as a durable
+/// notice. The destination's word is never the evidence.
 /// </summary>
 [TestClass]
 public sealed class DestinationVerificationTests : IDisposable
@@ -32,10 +34,10 @@ public sealed class DestinationVerificationTests : IDisposable
         // pass proved, and which publication sequence the sample covered —
         // the same currency the replication gate speaks.
         _source.WriteSourceFile("notes.txt", "stamp me");
-        await _source.CreateRepositoryAsync();
+        await _source.SetupAsync();
         _source.WriteConfiguration("every 4h");
-        Directory.CreateDirectory(Path.Combine(_source.StateDirectory, "vault"));
-        await _source.BackUpAsync();
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.All);
 
         var sync = await RunSyncAsync();
         Assert.AreEqual(0, sync.ExitCode, sync.Error);
@@ -61,17 +63,11 @@ public sealed class DestinationVerificationTests : IDisposable
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
         WritePeerConfiguration(destinationFingerprint);
 
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
 
-        // The agent pass captures under the configured set and fans out —
-        // the same path the schedule drives (FR-DEST-002).
-        var run = await HostHarness.RunAsync(
-            AgentHost.RunAsync,
-            "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
-            "--once");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
+        // The agent pass captures straight to the peer — the same path the
+        // schedule drives (FR-DEST-002).
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.All);
 
         var sync = await RunSyncAsync();
         Assert.AreEqual(0, sync.ExitCode, sync.Error);
@@ -109,17 +105,15 @@ public sealed class DestinationVerificationTests : IDisposable
             PeerRole.StoresHere, offeredFeatures: FeaturesWithoutVerification);
         WritePeerConfiguration(destinationFingerprint);
 
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
-        var run = await HostHarness.RunAsync(
-            AgentHost.RunAsync,
-            "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
-            "--once");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
+        // The set ships straight to this peer and nowhere else, so refusing
+        // the peer leaves the backup nowhere to go: the pass fails, and says
+        // which destination would not take it.
+        var run = await RunOnceAsync();
+        Assert.AreEqual(2, run.ExitCode, run.All);
+        Assert.Contains("'friend'", run.Output, StringComparison.Ordinal);
 
-        // Exit 0: the backup itself succeeded. The destination's state is the
-        // ledger's and the notice's to carry, never the pass's.
+        // The sync is refused for the same reason. The destination's state is
+        // the ledger's and the notice's to carry, never the pass's.
         var sync = await RunSyncAsync();
         Assert.AreEqual(0, sync.ExitCode, sync.Error);
 
@@ -154,20 +148,16 @@ public sealed class DestinationVerificationTests : IDisposable
         // The escape hatch, and the shape of it: keeping an unprovable
         // destination takes a word in the configuration that nobody types by
         // accident. Having typed it, the copy is made and counts as a copy —
-        // but it is never dressed up as proven.
+        // but it is never dressed up as proven. This peer predates retrieval
+        // too, so for a set that ships straight to it and keeps no copy of
+        // its content here, nothing can examine the content at all.
         _source.WriteSourceFile("notes.txt", "knowingly unprovable");
         var destinationFingerprint = await StartDestinationAsync(
             PeerRole.StoresHere, offeredFeatures: FeaturesWithoutVerification);
         WritePeerConfiguration(destinationFingerprint, VerificationPolicy.AcknowledgedNone);
 
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
-        var run = await HostHarness.RunAsync(
-            AgentHost.RunAsync,
-            "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
-            "--once");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.All);
 
         var sync = await RunSyncAsync();
         Assert.AreEqual(0, sync.ExitCode, sync.Error);
@@ -186,7 +176,13 @@ public sealed class DestinationVerificationTests : IDisposable
         Assert.IsNull(record.VerifiedAt, "an unchallenged destination must carry no proof date");
         Assert.AreEqual(0UL, record.VerifiedSequence);
         Assert.AreEqual(0, record.VerifiedObjects);
-        Assert.IsEmpty(NoticeStore.Open(_source.StateDirectory).Unacknowledged);
+
+        // Excused from the challenge is not the same as checked. The peer
+        // holds the set's only copy of its content and will not serve the
+        // read-back that would examine it, so the person is told it stands
+        // unchecked — the acknowledgement covered the challenge, not that.
+        var notice = Assert.ContainsSingle(NoticeStore.Open(_source.StateDirectory).Unacknowledged);
+        Assert.StartsWith("content-unverifiable:", notice.Key, StringComparison.Ordinal);
 
         var status = await RunStatusAsync();
         Assert.AreEqual(0, status.ExitCode, status.Error);
@@ -204,12 +200,11 @@ public sealed class DestinationVerificationTests : IDisposable
         // must (FR-VER-001), and the finding must outlive the pass
         // (FR-VER-005).
         _source.WriteSourceFile("notes.txt", "verify me");
-        await _source.CreateRepositoryAsync();
-        // This holds the staging path that ADR-0233's last step removes.
-        _source.WriteConfiguration("every 4h", directShip: false);
+        await _source.SetupAsync();
+        _source.WriteConfiguration("every 4h");
         var vault = Path.Combine(_source.StateDirectory, "vault");
-        Directory.CreateDirectory(vault);
-        await _source.BackUpAsync();
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.All);
 
         var first = await RunSyncAsync();
         Assert.AreEqual(0, first.ExitCode, first.Error);
@@ -237,14 +232,18 @@ public sealed class DestinationVerificationTests : IDisposable
     [TestMethod]
     public async Task Sync_ATamperedByteAtThePeerReplica_FailsVerificationDurably()
     {
-        // The peer twin: the challenge crosses the wire (04 §2), and a peer
-        // whose replica no longer matches cannot produce the proof — however
-        // sincerely its software answers "held".
+        // The peer twin: the peer holds the set's only copy of its content,
+        // so its replica is read back over the retrieval session rather than
+        // challenged (ADR-0058 §8). The newest backup's own record is in
+        // every sample (FR-VER-002), and a peer whose copy of it no longer
+        // matches the copy kept here cannot pass — however sincerely its
+        // software answers "held".
         _source.WriteSourceFile("notes.txt", "verify me remotely");
-        await _source.CreateRepositoryAsync();
-        await _source.BackUpAsync();
+        await _source.SetupAsync();
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
         WritePeerConfiguration(destinationFingerprint);
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.All);
 
         var first = await RunSyncAsync();
         Assert.AreEqual(0, first.ExitCode, first.Error);
@@ -321,6 +320,7 @@ public sealed class DestinationVerificationTests : IDisposable
                 Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
                 Schedule = "every 4h",
                 Destinations = [new SetDestinationReference { Ref = "friend" }],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(_source.StateDirectory, "config.json"));
@@ -412,16 +412,15 @@ public sealed class DestinationVerificationTests : IDisposable
         "verify-destination", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
         "--destination", "friend", "--probe");
 
+    /// <summary>Runs one agent pass, which backs the set up straight to its destinations.</summary>
+    private Task<HostHarness.Invocation> RunOnceAsync() => HostHarness.RunAsync(
+        AgentHost.RunAsync,
+        "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory, "--once");
+
     /// <summary>Runs the agent `sync` verb against the harness's archives and state.</summary>
-    private Task<HostHarness.Invocation> RunSyncAsync()
-    {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
-        return HostHarness.RunAsync(
-            AgentHost.RunAsync,
-            "sync", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory);
-    }
+    private Task<HostHarness.Invocation> RunSyncAsync() => HostHarness.RunAsync(
+        AgentHost.RunAsync,
+        "sync", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory);
 
     /// <summary>Runs the CLI `status` verb in direct mode, output captured.</summary>
     private async Task<(int ExitCode, string Output, string Error)> RunStatusAsync()
@@ -430,7 +429,7 @@ public sealed class DestinationVerificationTests : IDisposable
         var error = new StringWriter(new StringBuilder(), System.Globalization.CultureInfo.InvariantCulture);
         var exit = await Cli.CliApplication.RunAsync(
             [
-                "status", "--repo", _source.RepositoryPath,
+                "status", "--repo", _source.MetadataPath,
                 "--passphrase-env", _source.PassphraseVariable, "--state", _source.StateDirectory,
             ],
             new System.CommandLine.InvocationConfiguration
