@@ -292,7 +292,8 @@ public sealed class RestoreUnfinishedServiceTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
         _harness.WriteSourceFile("notes.txt", "hello");
         _harness.WriteSourceFile("nested/deeper.txt", "deeper");
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         await _harness.SetupAsync();
         await using var runtime = await StartAsync();
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, _timeout.Token);

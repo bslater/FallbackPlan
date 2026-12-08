@@ -32,7 +32,8 @@ public sealed class RestoreSourceTests : IDisposable
         await _harness.CreateRepositoryAsync();
         _harness.WriteSourceFile("notes.txt", "the notes to come back");
         _harness.WriteSourceFile("photos/beach.jpg", new string('p', 4_000));
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         string snapshotId;

@@ -230,7 +230,7 @@ public sealed class PendingChangesTests : IDisposable
 
         // The snapshot's metadata is gone from the store, its failures with
         // it: the next backup cannot tell which folders to try again.
-        Directory.Delete(Path.Combine(_harness.RepositoryPath, "blobs", "meta"), recursive: true);
+        Directory.Delete(Path.Combine(_harness.ArchivePath, "blobs", "meta"), recursive: true);
         var pending = await CountAsync(runtime, start.AddMinutes(10));
 
         Assert.IsNull(pending!.Files);
@@ -249,7 +249,7 @@ public sealed class PendingChangesTests : IDisposable
         await BackUpAsync(runtime, start);
         Assert.AreEqual(0L, (await CountAsync(runtime, start.AddMinutes(10)))!.Files);
 
-        Directory.Delete(Path.Combine(_harness.RepositoryPath, "blobs", "meta"), recursive: true);
+        Directory.Delete(Path.Combine(_harness.ArchivePath, "blobs", "meta"), recursive: true);
 
         Assert.AreEqual(0L, (await CountAsync(runtime, start.AddMinutes(20)))!.Files, "read once for the snapshot");
     }

@@ -59,11 +59,22 @@ public sealed class HostHarness : IDisposable
 
     /// <summary>
     /// The "docs" set's staging archive — the path CLI direct-mode verbs and
-    /// recovery assertions aim at. The harness's "docs" set stages
-    /// (ADR-0034), so this is the archive the service opens for it; a
-    /// direct-ship fixture keeps its store under <c>state/sets</c> instead.
+    /// recovery assertions aim at. A set <see cref="WriteConfiguration"/>
+    /// writes ships straight to the vault (ADR-0233 §1), so the service
+    /// opens a staging archive here only for a set written to stage, or for
+    /// one converted with this archive as its seed.
     /// </summary>
     public string RepositoryPath => Path.Combine(ArchivesRoot, DocsSetId);
+
+    /// <summary>
+    /// Where the "docs" set's archive is: its staging archive while there is
+    /// one, and otherwise the vault's copy, which is the archive of a set
+    /// that ships straight to it.
+    /// </summary>
+    public string ArchivePath =>
+        File.Exists(Path.Combine(RepositoryPath, RepositoryLifecycle.DescriptorKey.Value))
+            ? RepositoryPath
+            : Directory.GetDirectories(Path.Combine(StateDirectory, "vault")).Single();
 
     /// <summary>The client-local state directory (config, jobs, catalogue, spool).</summary>
     public string StateDirectory => Path.Combine(_scratch, "state");
@@ -288,8 +299,25 @@ public sealed class HostHarness : IDisposable
         return full;
     }
 
-    /// <summary>Writes a configuration with one backup set on the given schedule.</summary>
-    public void WriteConfiguration(string schedule, bool withSecondSet = false) => new ClientConfiguration
+    /// <summary>
+    /// Writes a configuration with one backup set on the given schedule, its
+    /// vault made, so that a set shipping straight to it has somewhere to
+    /// write.
+    /// </summary>
+    /// <param name="schedule">The set's schedule.</param>
+    /// <param name="withSecondSet">Whether a second set over the same root is written too.</param>
+    /// <param name="directShip">
+    /// Whether the sets ship straight to the vault, as every set does
+    /// (ADR-0233 §1). False holds a staging set, for a test of a staging path
+    /// that ADR-0233's last step removes.
+    /// </param>
+    public void WriteConfiguration(string schedule, bool withSecondSet = false, bool directShip = true)
+    {
+        Directory.CreateDirectory(Path.Combine(StateDirectory, "vault"));
+        WriteConfigurationFile(schedule, withSecondSet, directShip);
+    }
+
+    private void WriteConfigurationFile(string schedule, bool withSecondSet, bool directShip) => new ClientConfiguration
     {
         SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
         Destinations =
@@ -311,6 +339,7 @@ public sealed class HostHarness : IDisposable
                 Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                 Schedule = schedule,
                 Destinations = [new SetDestinationReference { Ref = "vault" }],
+                DirectShip = directShip,
             },
             // A second set over the same root, for suites that need two jobs
             // contending for the writer lane — per-set coalescing means one
@@ -325,6 +354,7 @@ public sealed class HostHarness : IDisposable
                         Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                         Schedule = schedule,
                         Destinations = [new SetDestinationReference { Ref = "vault" }],
+                        DirectShip = directShip,
                     },
                 }
                 : Array.Empty<BackupSetConfiguration>(),

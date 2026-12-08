@@ -436,7 +436,7 @@ public sealed class InstallationCredentialTests : IDisposable
 
     private async Task<FallbackPlan.Repository.Format.Descriptor.RepositoryDescriptor> ReadDescriptorAsync() =>
         await RepositoryLifecycle.ReadDescriptorAsync(
-            new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
+            new LocalFileSystemObjectStore(_harness.ArchivePath), _timeout.Token);
 
     /// <summary>Runs the "docs" backup and waits for the terminal observation.</summary>
     private async Task<JobState> RunBackupAsync(ServiceRuntime runtime, ServiceCommandHandler handler)

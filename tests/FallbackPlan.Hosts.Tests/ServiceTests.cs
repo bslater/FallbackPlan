@@ -170,13 +170,14 @@ public sealed class ServiceTests : IDisposable
         Assert.IsInstanceOfType<SnapshotsResult>(await handler.ExecuteAsync(new ListSnapshotsCommand(), _timeout.Token), out var snapshots);
         Assert.ContainsSingle(snapshots.Snapshots);
 
-        // The backup chains a fan-out; once the ledger says the vault is in
-        // sync, the snapshot listing carries the per-destination vocabulary
-        // (FR-SNP-003) — verified, because a local-path sync reads its
-        // sampled bytes back before recording success (peer-protocol 04).
+        // The run wrote the vault itself and left it in sync, so in sync says
+        // nothing about proof: the sync after the run reads the vault's
+        // sampled bytes back (peer-protocol 04), and once it has stamped
+        // them the snapshot listing carries the per-destination vocabulary
+        // (FR-SNP-003) as verified.
         await WaitForAsync(() =>
-            runtime.DestinationSync.Find(_harness.DocsSetId, "vault")?.State
-                == FallbackPlan.Application.DestinationSyncState.InSync);
+            runtime.DestinationSync.Find(_harness.DocsSetId, "vault") is
+                { State: FallbackPlan.Application.DestinationSyncState.InSync, VerifiedAt: not null });
         Assert.IsInstanceOfType<SnapshotsResult>(
             await handler.ExecuteAsync(new ListSnapshotsCommand(), _timeout.Token), out var replicated);
         var row = Assert.ContainsSingle(replicated.Snapshots);
@@ -201,7 +202,8 @@ public sealed class ServiceTests : IDisposable
         // each one is a state some reader could have read.
         await _harness.CreateRepositoryAsync();
         _harness.WriteSourceFile("notes.txt", new string('x', 200_000));
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         var written = new List<DestinationSyncRecord>();

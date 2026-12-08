@@ -196,7 +196,7 @@ public sealed class FirstRunSetupTests : IDisposable
         Assert.AreEqual("ready", (await DescribeAsync(handler)).SetupState);
 
         var descriptor = await RepositoryLifecycle.ReadDescriptorAsync(
-            new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
+            new LocalFileSystemObjectStore(_harness.ArchivePath), _timeout.Token);
         Assert.AreEqual(FormatLimits.FormatVersion, descriptor.FormatVersion);
 
         using var passphrase = Passphrase.Create(PassphraseText);

@@ -205,7 +205,8 @@ public sealed class DestinationVerificationTests : IDisposable
         // (FR-VER-005).
         _source.WriteSourceFile("notes.txt", "verify me");
         await _source.CreateRepositoryAsync();
-        _source.WriteConfiguration("every 4h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _source.WriteConfiguration("every 4h", directShip: false);
         var vault = Path.Combine(_source.StateDirectory, "vault");
         Directory.CreateDirectory(vault);
         await _source.BackUpAsync();

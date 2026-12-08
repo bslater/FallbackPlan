@@ -511,7 +511,8 @@ public sealed class ClientModeTests : IDisposable
     {
         await _harness.CreateRepositoryAsync();
         _harness.WriteSourceFile("notes.txt", "hello");
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
 
         // Nothing is listening, so the CLI does the work itself.
         var direct = await RunBackupAsync("--set", "docs");

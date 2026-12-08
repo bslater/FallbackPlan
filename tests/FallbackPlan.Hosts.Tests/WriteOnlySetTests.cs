@@ -135,7 +135,8 @@ public sealed class WriteOnlySetTests : IDisposable
     {
         _harness.WriteSourceFile("notes.txt", "sealed away and brought back");
         _harness.WriteSourceFile("photos/beach.jpg", new string('p', 4_000));
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -279,7 +280,8 @@ public sealed class WriteOnlySetTests : IDisposable
     public async Task WriteOnlySet_MovedToAFreshStateDirectory_NeedsAdoptionAndRefusesTheWrongPassphrase()
     {
         _harness.WriteSourceFile("notes.txt", "survives the migration");
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         string snapshotId;
@@ -414,7 +416,8 @@ public sealed class WriteOnlySetTests : IDisposable
     public async Task ProvisionWriteOnlySet_MalformedOrCrossPurposeEnvelopes_AreRefusedAndReProvisionIsAdoption()
     {
         _harness.WriteSourceFile("notes.txt", "the envelope gauntlet");
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -472,7 +475,8 @@ public sealed class WriteOnlySetTests : IDisposable
     public async Task OpenRestoreSource_MalformedWrongServiceOrWrongPassphraseGrants_AreRefusedByName()
     {
         _harness.WriteSourceFile("notes.txt", "granted or refused, never confused");
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -682,7 +686,8 @@ public sealed class WriteOnlySetTests : IDisposable
     [TestMethod]
     public async Task Retention_AReclaimGrantFromAnotherPassphrase_IsRefusedBeforeItAuthorsAnything()
     {
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -788,7 +793,8 @@ public sealed class WriteOnlySetTests : IDisposable
     [TestMethod]
     public async Task Retention_AGrantSentUnderAnotherSetsId_IsRefusedBeforeItAuthorsAnything()
     {
-        _harness.WriteConfiguration("every 1h", withSecondSet: true);
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", withSecondSet: true, directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -820,7 +826,8 @@ public sealed class WriteOnlySetTests : IDisposable
         // shape, so a restore grant opens where a reclaim grant should. What
         // it carries is the sealing scalar, and the credential's reclaim
         // public key tells the two apart before any tombstone exists.
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);

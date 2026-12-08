@@ -219,7 +219,8 @@ public sealed class ConfigurationCommandTests : IDisposable
     public async Task DeleteBackupSet_RemovesTheEntry_AndNamesWhatRemains()
     {
         await _harness.CreateRepositoryAsync();
-        _harness.WriteConfiguration("every 1h");
+        // This holds the staging path that ADR-0233's last step removes.
+        _harness.WriteConfiguration("every 1h", directShip: false);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
