@@ -48,6 +48,8 @@ Absence means **not stated** — no quota in force, or a destination implementin
 
 A source MUST NOT convert a small headroom into a refusal of its own. The boundary stop below is exact, arrives at the exact moment, and preserves everything committed before it; an early refusal would discard that partial progress to say something vaguer, sooner. What headroom buys is warning, not enforcement.
 
+> **Noted 2026-12 ([ADR-0058 Amendment 1](../../docs/adr/0058-peer-write-adapter.md#amendment-1-2026-12--a-run-that-ships-straight-to-a-peer-hears-its-refusals)).** The stop arrives at the exact moment only for a source that reads the stream as it sends. A source that holds one exchange open for a whole backup run sends every object first and reads only when it completes the exchange. By then it has reported the run. Such a source stops itself at the same boundary: it does not send an object whose declared length exceeds the stated headroom, less what it has sent in this exchange, and it treats that as `terms_refused`. This is not the early refusal forbidden above. An object that fills the headroom exactly is sent, everything sent before it stays committed, and the destination's own check remains the one that binds, for a quota that other sessions of the same source spend too.
+
 ## 4 Disk trouble is not policy
 
 A destination that cannot **store** — the underlying store refuses a write, the replica directory cannot be created, the disk is full — MUST refuse `storage_exhausted` (code 12, [02 §8](02-session.md#8-errors-and-refusal)), never `terms_refused`: the quota said yes and the hardware said no, and telling the source "policy" would send the human to renegotiate terms when the fix is a disk on the other side of the wire.

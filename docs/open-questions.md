@@ -554,6 +554,29 @@ A direct-ship set that names a peer and no local path lists no blob outside a ru
 
 Without an answer, (b) holds.
 
+## Q33 — What does a run report when its only peer refuses at the close?
+
+**Owner:** maintainer · **Blocks:** a set whose only destination is a peer being told the truth when the peer fails part way through a run · **Related:** [ADR-0058](adr/0058-peer-write-adapter.md) §7 and Amendment 1, [ADR-0233](adr/0233-every-set-ships-straight-to-its-destinations.md)
+
+A run that ships straight to a peer holds one replication exchange open, and it reads nothing from the exchange until it completes it ([ADR-0058](adr/0058-peer-write-adapter.md) §1). The peer may refuse part way through, and its refusal stops it taking anything more. The run hears that refusal only at the close, after the job has been recorded as run.
+
+[Amendment 1](adr/0058-peer-write-adapter.md#amendment-1-2026-12--a-run-that-ships-straight-to-a-peer-hears-its-refusals) closed the window for the refusal most likely to come: the run now stops itself at the quota the peer stated. Two refusals remain that the run cannot foresee:
+
+- a peer whose storage fails part way through;
+- a quota that another session of the same source spends at the same time.
+
+§7 records such a peer as failed and lets the run stand. That was right while a staging archive held every run. Under [ADR-0233](adr/0233-every-set-ships-straight-to-its-destinations.md) no set stages, so where the peer is the set's only destination, what it refused is held nowhere.
+
+The run has already published two things to the set's metadata copy here: its snapshot record, and the index entries that say where its objects are. A later run reuses what those entries locate.
+
+**(a) Settle before the run is reported, and withdraw what no destination holds.** Close each peer's exchange after the run's last object and before the job is recorded. If, once every exchange is closed, no destination holds the run, the run fails. It takes its own snapshot record and index deltas back out of the metadata copy, so that nothing here names objects held nowhere. This is the exact answer. It costs the withdrawal path, and a run waits for its slowest peer's acknowledgement before it is reported.
+
+**(b) Read refusals as they arrive.** Keep a read pending on the exchange while the run writes. A put after a refusal fails at once, and the run drops the peer there, as a full disk is dropped. This narrows the window to a refusal of the run's last objects, which still comes at the close.
+
+**(c) As built.** The ledger records the peer failed and the run stands. Until the peer is healed it holds a backup the metadata copy names but the peer lacks. Catch-up cannot heal it, because nothing whole holds what was refused.
+
+Without an answer, (c) holds.
+
 ---
 
 ## Closed

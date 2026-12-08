@@ -515,6 +515,8 @@ Disk-full on the *destination's* underlying store is reported distinctly from qu
 
 > **2026-12 ([ADR-0012 Amendment 9](../adr/0012-storage-provider-contract.md#amendment-9-2026-12--a-local-destination-over-its-quota-says-so)).** A local destination keeps the same distinction: a volume with no room reads unavailable, and a quota on the volume that refuses a put reads failed with a notice for the person who can raise it, as an object store's quota does.
 
+> **2026-12 ([ADR-0058 Amendment 1](../adr/0058-peer-write-adapter.md#amendment-1-2026-12--a-run-that-ships-straight-to-a-peer-hears-its-refusals)).** No set stages any more ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md)), so "continuing to protect locally" holds only where another destination holds the run. A run shipping straight to a peer stops itself at the headroom the peer stated, before the object the peer would refuse. Where the peer is the set's only destination, the run fails and names the quota. A peer's refusal reads the same in the ledger and the notices whether it reached a run or a sync. A refusal the headroom cannot foresee is still read only when the run closes the exchange ([Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close)).
+
 ## 7. Relay
 
 A relay forwards encrypted traffic between peers that cannot connect directly. It:
