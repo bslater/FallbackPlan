@@ -41,8 +41,18 @@ public sealed class EventualListingTests : IDisposable
     private static readonly string SetId = new('c', 32);
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
     private string StateDirectory => Path.Combine(_root, "state");
+
+    /// <summary>The set's store, which the lag this suite injects is wrapped around.</summary>
+    private SetStore SetStore => _setStore ??= new SetStore(ArchivesRoot, StateDirectory, SetId);
+
+    private SetStore? _setStore;
     private string SourceRoot => Path.Combine(_root, "source");
 
     public EventualListingTests()
@@ -74,7 +84,11 @@ public sealed class EventualListingTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -89,16 +103,16 @@ public sealed class EventualListingTests : IDisposable
         // Every snapshot is protected, so a pass over an honest listing has
         // nothing to do: this is the baseline the lagging pass is measured
         // against, and it is what makes the lag the only variable.
-        var honest = await RunAsync(inner, apply: false, day1.AddDays(2).AddHours(1));
+        var honest = await RunAsync(SetStore, apply: false, day1.AddDays(2).AddHours(1));
         Assert.Contains("would delete: 0 snapshot object(s), 0 blob(s)", honest.Lines);
         Assert.IsEmpty(honest.Lines.Where(NoDeletion));
 
         var newest = (await ListAsync(inner, "snapshots/"))
             .OrderBy(key => key, StringComparer.Ordinal).Last();
 
-        var lagging = new LaggingObjectStore(inner);
+        var lagging = new LaggingObjectStore(SetStore);
         lagging.Conceal(key => string.Equals(key, newest, StringComparison.Ordinal));
-        Assert.HasCount(2, await ListAsync(lagging, "snapshots/"));
+        Assert.HasCount(2, await SetStore.OpenForAsync(async () => await ListAsync(lagging, "snapshots/")));
 
         var lagged = await RunAsync(lagging, apply: true, day1.AddDays(2).AddHours(1));
 
@@ -131,7 +145,7 @@ public sealed class EventualListingTests : IDisposable
         var day1 = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
         var inner = await ThreeDaysAsync(day1);
 
-        var lagging = new LaggingObjectStore(inner);
+        var lagging = new LaggingObjectStore(SetStore);
         lagging.Conceal(_ => false);
 
         var stillRefused = await RunAsync(lagging, apply: true, day1.AddDays(2).AddHours(1));
@@ -139,7 +153,7 @@ public sealed class EventualListingTests : IDisposable
         Assert.AreEqual(0, stillRefused.TombstonesWritten);
 
         // The same archive through a store that promises Strong collects.
-        var honest = await RunAsync(inner, apply: true, day1.AddDays(2).AddHours(1));
+        var honest = await RunAsync(SetStore, apply: true, day1.AddDays(2).AddHours(1));
         Assert.IsEmpty(honest.Lines.Where(NoDeletion));
     }
 
@@ -195,18 +209,20 @@ public sealed class EventualListingTests : IDisposable
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
 
+    /// <summary>
+    /// One pass over <paramref name="store"/>: the set's store, or a lag
+    /// wrapped around it, with the set's archive open under it for the pass.
+    /// </summary>
     private async Task<RetentionReport> RunAsync(IObjectStore store, bool apply, DateTimeOffset now)
     {
-        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+        using var opened = await WriteOnlyInstallation.OpenAsync(
+            new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
+        return await SetStore.OpenForAsync(() => RetentionRunner.RunAsync(
             store, opened.Repository,
             new RetentionConfiguration { KeepDaily = 1, MinGenerations = 3 },
             [new SetDestinationReference { Ref = "vault" }],
@@ -216,7 +232,7 @@ public sealed class EventualListingTests : IDisposable
             (ulong)now.ToUnixTimeMilliseconds(),
             CancellationToken.None,
             "docs",
-            reclaim: opened.Reclaim);
+            reclaim: opened.Reclaim));
     }
 
     private static async Task<List<string>> ListAsync(IObjectStore store, string prefix)

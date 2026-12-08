@@ -70,7 +70,12 @@ public sealed class CompactionCollectionTests : IDisposable
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
 
     private string StateDirectory => Path.Combine(_root, "state");
 
@@ -109,8 +114,11 @@ public sealed class CompactionCollectionTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
-                    DirectShip = false,
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -120,8 +128,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task ABlobCompactionDrained_IsCondemnedAndSwept_AndEverySurvivingSnapshotStillReads()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store);
+        var store = await ChurnAsync();
 
         var (drained, produced) = await CompactAsync(store);
 
@@ -163,8 +170,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task ASupersessionIntoABlobTheStoreDoesNotHold_CondemnsNothing()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store);
+        var store = await ChurnAsync();
 
         var (drained, produced) = await CompactAsync(store);
 
@@ -202,8 +208,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task ADrainedBlobIsTombstonedCompacted_AndOneNothingReachesIsTombstonedUnreferenced()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store);
+        var store = await ChurnAsync();
 
         // Before any compaction: every condemnation is an ordinary expiry, so
         // every reason is reason 1. This half also pins that the new reason is
@@ -267,8 +272,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task ADryRun_NamesWhatItWouldRewrite_AndRewritesNothing()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store);
+        var store = await ChurnAsync();
 
         var before = await StoredBlobIdsAsync(store);
 
@@ -301,8 +305,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task AtFormatThree_TwoWriters_ACompactionUnderAnIdThatSortsHigher_Stands()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store, FormatVersions.RelocatableRecords);
+        var store = await ChurnAsync(FormatVersions.RelocatableRecords);
 
         using var catalogue = OpenCatalogue(await RepositoryIdAsync(store), live: true);
         var (drained, produced) = await CompactAsync(store, catalogue, SecondWriter(sortsAboveTheFirst: true));
@@ -322,8 +325,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task AtFormatThree_TwoWriters_ACompactionUnderAnIdThatSortsLower_IsDeclined_AndWritesNothing()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store, FormatVersions.RelocatableRecords);
+        var store = await ChurnAsync(FormatVersions.RelocatableRecords);
         var repositoryId = await RepositoryIdAsync(store);
         var keysBefore = await StoredKeysAsync(store);
 
@@ -350,8 +352,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task AtFormatThree_TwoWriters_UnderAnIdThatSortsLower_TheDryRunLeavesTheBlobWhole_AndSaysWhy()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store, FormatVersions.RelocatableRecords);
+        var store = await ChurnAsync(FormatVersions.RelocatableRecords);
 
         var lower = SecondWriter(sortsAboveTheFirst: false);
         var report = await RetainAsync(
@@ -380,8 +381,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task AtFormatFour_TwoWriters_ACompactionUnderAnIdThatSortsLower_Stands()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store, FormatVersions.IndexGenerations);
+        var store = await ChurnAsync(FormatVersions.IndexGenerations);
 
         using var catalogue = OpenCatalogue(await RepositoryIdAsync(store), live: true);
         var (drained, produced) = await CompactAsync(store, catalogue, SecondWriter(sortsAboveTheFirst: false));
@@ -399,8 +399,7 @@ public sealed class CompactionCollectionTests : IDisposable
     [TestMethod]
     public async Task AtFormatFour_TwoWriters_UnderAnIdThatSortsLower_TheDryRunOffersTheBlob()
     {
-        var store = new LocalFileSystemObjectStore(RepoPath);
-        await ChurnAsync(store, FormatVersions.IndexGenerations);
+        var store = await ChurnAsync(FormatVersions.IndexGenerations);
 
         var report = await RetainAsync(
             store, Day1.AddDays(3).AddHours(1), live: true, apply: false, writer: SecondWriter(sortsAboveTheFirst: false),
@@ -415,16 +414,24 @@ public sealed class CompactionCollectionTests : IDisposable
     /// <summary>
     /// Four backups with churn, so some records in the early blobs die, into
     /// an archive created at <paramref name="formatVersion"/> when one is
-    /// named and at the format new sets are born at when not.
+    /// named and at the format new sets are born at when not; returns the
+    /// vault's copy, which the first backup created and named.
     /// </summary>
-    private async Task ChurnAsync(LocalFileSystemObjectStore store, ushort? formatVersion = null)
+    private async Task<LocalFileSystemObjectStore> ChurnAsync(ushort? formatVersion = null)
     {
         if (formatVersion is { } version)
         {
-            await WriteOnlyInstallation.CreateArchiveAsync(StateDirectory, RepoPath, version);
+            ServiceRuntime.ArchiveFormatVersion = version;
         }
 
         await BackUpAsync(Day1);
+        var store = new LocalFileSystemObjectStore(RepoPath);
+        if (formatVersion is { } pinned)
+        {
+            using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+            Assert.AreEqual(pinned, opened.Repository.EffectiveFormatVersion);
+        }
+
         File.WriteAllText(Path.Combine(SourceRoot, "churn.txt"), new string('2', 200_000));
         await BackUpAsync(Day1.AddDays(1));
         File.WriteAllText(Path.Combine(SourceRoot, "churn.txt"), new string('3', 200_000));
@@ -435,6 +442,7 @@ public sealed class CompactionCollectionTests : IDisposable
         await RetainAsync(store, Day1.AddDays(2).AddHours(1));
         await BackUpAsync(Day1.AddDays(3));
         await RetainAsync(store, Day1.AddDays(3).AddMinutes(30));
+        return store;
     }
 
     /// <summary>
@@ -476,13 +484,13 @@ public sealed class CompactionCollectionTests : IDisposable
                     $"sequence-{Convert.ToHexStringLower(opened.Repository.RepositoryId.ToArray())}.txt")
                 : Path.Combine(_root, "second-writer-sequence.txt")));
 
-        var outcome = await CompactionPass.RunAsync(
+        var outcome = await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => CompactionPass.RunAsync(
             [new CompactionSource(candidate.StoreKey, candidate.BlobId, candidate.Live)],
-            opened.Repository, store, store,
+            opened.Repository, set, set,
             writer ?? WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
             CapturePolicy.Default, sequence, catalogue, SpoolDirectory,
             (ulong)Day1.AddDays(3).AddHours(1).ToUnixTimeMilliseconds(),
-            declaredMaxDurationMs: 3_600_000, expiryGeneration: 16, CancellationToken.None);
+            declaredMaxDurationMs: 3_600_000, expiryGeneration: 16, CancellationToken.None));
 
         return (candidate, outcome);
     }
@@ -688,9 +696,6 @@ public sealed class CompactionCollectionTests : IDisposable
             Directory.SetLastAccessTimeUtc(folder, read);
         }
 
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
@@ -710,15 +715,15 @@ public sealed class CompactionCollectionTests : IDisposable
         // is, and judges each candidate by the rule the compaction pass uses.
         var running = writer ?? WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId);
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
-            store, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+        return await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
             running, apply,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim,
             resolveLocation: objectId => catalogue.ResolveLocation(objectId)?.BlobId,
             compactionPolicy: compaction,
-            relocationStands: CompactionPass.RelocationStands(opened.Repository, running, catalogue));
+            relocationStands: CompactionPass.RelocationStands(opened.Repository, running, catalogue)));
     }
 
     private static async Task<List<string>> StoredKeysAsync(LocalFileSystemObjectStore store)
@@ -740,14 +745,14 @@ public sealed class CompactionCollectionTests : IDisposable
         using var catalogue = OpenCatalogue(opened.Repository.RepositoryId);
 
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
-            store, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+        return await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: false,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None,
             resolveLocation: objectId => catalogue.ResolveLocation(objectId)?.BlobId,
-            compactionPolicy: policy);
+            compactionPolicy: policy));
     }
 
     public void Dispose()

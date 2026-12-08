@@ -41,7 +41,12 @@ public sealed class PartialCaptureRetentionTests : IDisposable
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
 
     private string StateDirectory => Path.Combine(_root, "state");
 
@@ -78,7 +83,11 @@ public sealed class PartialCaptureRetentionTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = new RetentionConfiguration { MinGenerations = 1 },
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -157,13 +166,16 @@ public sealed class PartialCaptureRetentionTests : IDisposable
         var repository = opened.Repository;
 
         var sync = DestinationSyncStore.Open(StateDirectory);
-        var report = await RetentionRunner.RunAsync(
-            store, repository, new RetentionConfiguration { MinGenerations = 1 },
+        var report = await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => RetentionRunner.RunAsync(
+            set, repository, new RetentionConfiguration { MinGenerations = 1 },
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: true,
-            (ulong)partialAt.AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim);
+            (ulong)partialAt.AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim));
 
+        // Both reached the pass: one it never saw would protect nothing and
+        // delete nothing just the same.
+        Assert.Contains("protected: 2 snapshot(s)", report.Lines, string.Join(" | ", report.Lines));
         Assert.Contains(
             line => line.StartsWith("would delete: 0 snapshot", StringComparison.Ordinal),
             report.Lines,
@@ -262,9 +274,12 @@ public sealed class PartialCaptureRetentionTests : IDisposable
                 snapshot, signer.Sign(SnapshotManifestCodec.EncodeForSigning(snapshot)));
         }
 
+        // Published where the set's own writes go, as the cut-short run
+        // would have published it.
+        await using var set = await SetArchive.OpenAsync(ArchivesRoot, StateDirectory, SetId);
         var builder = new ManifestBuilder(
             repository.RepositoryId, WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
-            generation, repository.Keys, store, new MonotonicBlobCounterAllocator(9000), SpoolDirectory,
+            generation, repository.Keys, set.Store, new MonotonicBlobCounterAllocator(9000), SpoolDirectory,
             BlobWriteProfile.LocalDefault,
             FormatVersions.SealedDataPlane);
 
@@ -280,9 +295,6 @@ public sealed class PartialCaptureRetentionTests : IDisposable
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }

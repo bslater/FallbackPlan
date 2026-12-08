@@ -60,11 +60,23 @@ public sealed class CollectionBesideABackupTests : IDisposable
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, where this suite reads what a
+    /// pass left: the set ships straight there, and what changes the archive
+    /// goes through the set's own store (<see cref="SetArchive"/>).
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
 
     private string StateDirectory => Path.Combine(_root, "state");
 
     private string SourceRoot => Path.Combine(_root, "source");
+
+    /// <summary>
+    /// The set's archive while a backup this suite runs itself is in flight,
+    /// so a pass run beside it writes where it does: the runtime under it
+    /// holds the state directory, and a second could not be opened.
+    /// </summary>
+    private SetArchive? _inFlight;
 
     /// <summary>First in the scan, so its bytes are matched before any new blob is sealed.</summary>
     private string ReturningPath => Path.Combine(SourceRoot, "a-returning.bin");
@@ -97,7 +109,11 @@ public sealed class CollectionBesideABackupTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Retention = Policy,
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    // The vault states no rules of its own, so a pass carries
+                    // every snapshot there and leaves collecting them to
+                    // retention, which this suite drives (FR-GC-010).
+                    Destinations = [new SetDestinationReference { Ref = "vault", Retention = new RetentionConfiguration() }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -225,10 +241,10 @@ public sealed class CollectionBesideABackupTests : IDisposable
         await File.WriteAllBytesAsync(ReturningPath, Interim);
         await BackUpAsync(Day1.AddDays(2));
 
-        var counting = new CountingObjectStore(new LocalFileSystemObjectStore(RepoPath));
-        await RunAsync(Day1.AddDays(2).AddHours(1), counting);
+        CountingObjectStore? counting = null;
+        await RunAsync(Day1.AddDays(2).AddHours(1), over: store => counting = new CountingObjectStore(store));
 
-        var listings = counting.Listings.ToList();
+        var listings = counting!.Listings.ToList();
         var clock = listings.IndexOf("journal/");
         var snapshots = listings.IndexOf("snapshots/");
         Assert.IsGreaterThanOrEqualTo(0, clock, "the pass never read the journal");
@@ -344,7 +360,26 @@ public sealed class CollectionBesideABackupTests : IDisposable
     {
         var plain = new LocalFileSystemObjectStore(RepoPath);
         using var opened = await WriteOnlyInstallation.OpenAsync(plain, PassphraseText, CancellationToken.None);
-        var repository = opened.Repository;
+        await using var set = await SetArchive.OpenAsync(ArchivesRoot, StateDirectory, SetId);
+        _inFlight = set;
+        try
+        {
+            return await PublishAsync(opened.Repository, set.Store, now, observer, wrap, smallBlobs);
+        }
+        finally
+        {
+            _inFlight = null;
+        }
+    }
+
+    private async Task<(ReadOnlyMemory<byte> SnapshotId, IReadOnlyList<ArchivedBlob> ContentBlobs)> PublishAsync(
+        OpenedRepository repository,
+        IObjectStore store,
+        DateTimeOffset now,
+        IPublicationObserver? observer,
+        Func<IObjectStore, IObjectStore>? wrap,
+        bool smallBlobs)
+    {
         var repositoryIdHex = repository.RepositoryId.ToString();
         var state = LocalState.LoadOrCreate(StateDirectory);
         var generation =
@@ -378,7 +413,7 @@ public sealed class CollectionBesideABackupTests : IDisposable
             generation,
             repository.Keys,
             repository.Credential,
-            wrap is null ? plain : wrap(plain),
+            wrap is null ? store : wrap(store),
             new WriterSequence(new FileSequenceStateStore(Path.Combine(StateDirectory, $"sequence-{repositoryIdHex}.txt"))),
             Path.Combine(StateDirectory, "spool", repositoryIdHex),
             repository.EffectiveFormatVersion,
@@ -408,25 +443,30 @@ public sealed class CollectionBesideABackupTests : IDisposable
     }
 
     private async Task<RetentionReport> RunAsync(
-        DateTimeOffset now, IObjectStore? store = null, bool backupInFlight = false, bool restoreInFlight = false)
+        DateTimeOffset now,
+        Func<IObjectStore, IObjectStore>? over = null,
+        bool backupInFlight = false,
+        bool restoreInFlight = false)
     {
-        var plain = new LocalFileSystemObjectStore(RepoPath);
-        using var opened = await WriteOnlyInstallation.OpenAsync(plain, PassphraseText, CancellationToken.None);
+        using var opened = await WriteOnlyInstallation.OpenAsync(
+            new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
         var sync = DestinationSyncStore.Open(StateDirectory);
-        return await RetentionRunner.RunAsync(
-            store ?? plain, opened.Repository, Policy, [new SetDestinationReference { Ref = "vault" }],
+
+        ValueTask<RetentionReport> Pass(IObjectStore store) => RetentionRunner.RunAsync(
+            over?.Invoke(store) ?? store, opened.Repository, Policy, [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: true,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim,
             backupInFlight: backupInFlight, restoreInFlight: restoreInFlight);
+
+        return _inFlight is { } inFlight
+            ? await Pass(inFlight.Store)
+            : await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, Pass);
     }
 
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
