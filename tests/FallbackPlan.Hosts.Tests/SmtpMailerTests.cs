@@ -177,7 +177,7 @@ public sealed class SmtpMailerTests : IDisposable
         return Encoding.UTF8.GetString(Convert.FromBase64String(parts[2]));
     }
 
-    private static string Subject(string message)
+    internal static string Subject(string message)
     {
         // A header may be folded onto lines that begin with white space.
         var headers = message[..message.IndexOf("\r\n\r\n", StringComparison.Ordinal)].Replace("\r\n ", " ", StringComparison.Ordinal);
@@ -202,7 +202,7 @@ public sealed class SmtpMailerTests : IDisposable
         }));
     }
 
-    private static string Body(string message)
+    internal static string Body(string message)
     {
         var split = message.IndexOf("\r\n\r\n", StringComparison.Ordinal);
         Assert.IsGreaterThan(0, split, "a message has headers, an empty line, then its body");

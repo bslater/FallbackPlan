@@ -21,6 +21,7 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     private readonly List<(string Command, bool Secure)> _commands = [];
     private readonly List<string> _messages = [];
     private int _connections;
+    private bool _refusingMail;
 
     private FakeSmtpServer(bool tlsFromTheStart, bool offerStartTls, string authReply, string? refusedRecipient)
     {
@@ -68,6 +69,13 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     }
 
     public int Connections => Volatile.Read(ref _connections);
+
+    /// <summary>Whether MAIL is refused, as a server short of room refuses it for now (RFC 5321 §4.2.5).</summary>
+    public bool RefusingMail
+    {
+        get => Volatile.Read(ref _refusingMail);
+        set => Volatile.Write(ref _refusingMail, value);
+    }
 
     /// <summary>Accepts the server's own certificate and no other.</summary>
     public RemoteCertificateValidationCallback Trusting =>
@@ -165,7 +173,7 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
                     await WriteAsync(stream, AuthReply);
                     break;
                 case "MAIL":
-                    await WriteAsync(stream, "250 2.1.0 Ok");
+                    await WriteAsync(stream, RefusingMail ? "452 4.3.1 Insufficient system storage" : "250 2.1.0 Ok");
                     break;
                 case "RCPT":
                     await WriteAsync(
