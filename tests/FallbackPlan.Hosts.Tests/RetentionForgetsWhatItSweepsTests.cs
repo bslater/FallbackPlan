@@ -43,7 +43,7 @@ public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
         Assert.IsFalse(
             listed.Any(snapshot => swept.Contains(snapshot.SnapshotId)),
             "a snapshot the pass deleted is still listed: " + string.Join(", ", listed.Select(snapshot => snapshot.SnapshotId[..12])));
-        Assert.HasCount(StagingSnapshotCount(), listed, "the listing and the archive disagree about how many snapshots there are");
+        Assert.HasCount(VaultSnapshotCount(), listed, "the listing and the archive disagree about how many snapshots there are");
     }
 
     [TestMethod]
@@ -82,7 +82,7 @@ public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
         Assert.IsNotNull(archive);
         using var catalogue = archive.OpenReadCatalogue();
         Assert.HasCount(
-            StagingBlobCount(), catalogue.LocatedBlobs(),
+            VaultBlobCount(), catalogue.LocatedBlobs(),
             "the catalogue names a blob the pass deleted among those it locates");
     }
 
@@ -133,7 +133,7 @@ public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
         Assert.IsInstanceOfType<RetentionResult>(
             await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout), out var second);
         Assert.AreEqual(
-            2, StagingSnapshotCount(),
+            2, VaultSnapshotCount(),
             "the premise: the second pass deleted the two older snapshots and kept the third in its grace: "
             + string.Join(" | ", first.Lines.Concat(second.Lines)));
 
@@ -147,11 +147,14 @@ public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
         return listed.Snapshots;
     }
 
-    private int StagingBlobCount() =>
-        Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "blobs"), "*", SearchOption.AllDirectories).Length;
+    /// <summary>The blobs at the vault, the one place the set's blobs are held.</summary>
+    private int VaultBlobCount() =>
+        Directory.GetFiles(Path.Combine(VaultReplica(), "blobs"), "*", SearchOption.AllDirectories).Length;
 
-    private int StagingSnapshotCount() =>
-        Directory.GetFiles(Path.Combine(_harness.RepositoryPath, "snapshots"), "*", SearchOption.AllDirectories).Length;
+    private int VaultSnapshotCount() =>
+        Directory.GetFiles(Path.Combine(VaultReplica(), "snapshots"), "*", SearchOption.AllDirectories).Length;
+
+    private string VaultReplica() => Assert.ContainsSingle(Directory.GetDirectories(Vault));
 
     private async Task BackUpAsync(ServiceRuntime runtime, string content)
     {
@@ -189,6 +192,7 @@ public sealed class RetentionForgetsWhatItSweepsTests : IDisposable
                     Schedule = "every 4h",
                     Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

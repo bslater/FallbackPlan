@@ -157,6 +157,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: the background-limit, background-window, stop, drill-proof and newer-format suites ship straight, as does the delta-retirement case of a busy set. The six delta-retirement cases about the staging plane, its sync and its retirement keep that premise.**
 
+   > **2026-12: the new-backup proof suites (the proof, its share, its status, its failure, the blobs proven after a deletion, a restore plan's word on it), the rotation sample, the drill kept off the record, retention forgetting what it sweeps and the catalogue rebuilt at open ship straight. Damage a case needs is made at the vault, or in every copy that holds the record. The cases about a staging set's peer keep that premise.**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)
