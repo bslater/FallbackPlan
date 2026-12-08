@@ -356,6 +356,7 @@ public static class Scheduler
         // After the catch-up, so a destination this pass reached is not
         // warned of as away (ADR-0233 §4).
         OfflineWatch.Check(runtime, now);
+        await WarningMail.SendAsync(runtime, now, cancellationToken).ConfigureAwait(false);
 
         var sweeps = new List<Task>();
         foreach (var set in runtime.Configuration.BackupSets)

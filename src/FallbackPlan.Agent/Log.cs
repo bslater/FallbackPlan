@@ -572,4 +572,14 @@ internal static partial class Log
         EventId = 3804, Level = LogLevel.Debug,
         Message = "Set {SetName}'s staging archive was kept: {Reason}")]
     internal static partial void StagingArchiveKept(ILogger logger, LogLabel setName, string reason);
+
+    [LoggerMessage(
+        EventId = 3805, Level = LogLevel.Warning,
+        Message = "{Count} offline warning(s) could not be sent by email ({Reason}); the next pass tries again")]
+    internal static partial void OfflineWarningsNotMailed(ILogger logger, int count, string reason);
+
+    [LoggerMessage(
+        EventId = 3806, Level = LogLevel.Information,
+        Message = "{Count} offline warning(s) sent by email")]
+    internal static partial void OfflineWarningsMailed(ILogger logger, int count);
 }

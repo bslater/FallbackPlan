@@ -92,6 +92,14 @@ public sealed record ServiceOptions
     internal bool? SameDrivePlacementOverride { get; init; }
 
     /// <summary>
+    /// How the mail server's certificate is judged when a warning is sent by
+    /// email (ADR-0233 §4). A test harness's knob, for a loopback server whose
+    /// certificate no machine trusts. Null, the production value, is this
+    /// machine's trust and the server's name.
+    /// </summary>
+    internal System.Net.Security.RemoteCertificateValidationCallback? EmailCertificateValidation { get; init; }
+
+    /// <summary>
     /// Whether the runtime converts every staging set to ship straight to its
     /// destinations (ADR-0233 §2): at start, and at each pass for one written
     /// into the configuration file by hand. The service and <c>agent run</c>

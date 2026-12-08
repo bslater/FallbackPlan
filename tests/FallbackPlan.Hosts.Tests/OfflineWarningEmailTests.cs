@@ -12,7 +12,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// every warning one pass raises goes in one message. A send that fails is
 /// logged, said in a notice beside the warning it was for, and tried again at
 /// each pass until it goes or the warning resolves. An installation naming no
-/// email sends none.
+/// email sends none, and says no failure.
 /// </summary>
 [TestClass]
 public sealed class OfflineWarningEmailTests : IDisposable
@@ -49,7 +49,9 @@ public sealed class OfflineWarningEmailTests : IDisposable
         Directory.Delete(Vault, recursive: true);
 
         await PassAsync(runtime, _start.AddDays(8).AddMinutes(1));
-        await PassAsync(runtime, _start.AddDays(8).AddHours(1));
+
+        // A day on, the warning's text says nine days; it is the same warning.
+        await PassAsync(runtime, _start.AddDays(9).AddMinutes(1));
 
         var message = Assert.ContainsSingle(server.Messages);
         Assert.Contains("'vault'", SmtpMailerTests.Subject(message), StringComparison.Ordinal);
@@ -117,6 +119,26 @@ public sealed class OfflineWarningEmailTests : IDisposable
         Assert.IsFalse(Standing(runtime, Warning(VaultId)), "the premise: the destination answered");
         Assert.IsFalse(Standing(runtime, Failure(VaultId)));
         Assert.AreEqual(tried, server.Connections, "a warning that resolved is not sent");
+    }
+
+    [TestMethod]
+    public async Task AFailedSend_IsNoLongerSaid_OnceTheInstallationNamesNoEmail()
+    {
+        await using var server = FakeSmtpServer.Start();
+        await using var runtime = await StartAsync(server, email: true, "vault");
+        await PassAsync(runtime, _start);
+        Directory.Delete(Vault, recursive: true);
+        server.RefusingMail = true;
+        await PassAsync(runtime, _start.AddDays(8).AddMinutes(1));
+        Assert.IsTrue(Standing(runtime, Failure(VaultId)), "the premise: the send failed");
+        var tried = server.Connections;
+
+        WriteConfiguration(server, email: false, ["vault"]);
+        await PassAsync(runtime, _start.AddDays(8).AddHours(1));
+
+        Assert.IsTrue(Standing(runtime, Warning(VaultId)), "the premise: still warned");
+        Assert.IsFalse(Standing(runtime, Failure(VaultId)));
+        Assert.AreEqual(tried, server.Connections, "nothing is sent where no email is named");
     }
 
     [TestMethod]
