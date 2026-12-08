@@ -155,6 +155,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: the deep-sweep, peer deep-sweep, read-around and in-sync suites ship straight wherever a case is not about a staging archive. The 45 cases that sync, repair or restore from a staging archive keep that premise, and go with the code they test.**
 
+   > **2026-12: the background-limit, background-window, stop, drill-proof and newer-format suites ship straight, as does the delta-retirement case of a busy set. The six delta-retirement cases about the staging plane, its sync and its retirement keep that premise.**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)

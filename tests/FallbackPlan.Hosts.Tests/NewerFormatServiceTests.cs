@@ -45,7 +45,7 @@ public sealed class NewerFormatServiceTests : IDisposable
     {
         await BackUpTwiceAsync();
         await UpgradePastThisBuildAsync();
-        var before = await KeysAsync(_harness.RepositoryPath);
+        var before = await WrittenAsync();
 
         _harness.WriteSourceFile("docs/third.txt", "a change the refused backup must not carry");
         await using var runtime = await StartAsync();
@@ -62,7 +62,7 @@ public sealed class NewerFormatServiceTests : IDisposable
             "nothing but a newer build can make this backup run, so retrying it is not the answer");
 
         CollectionAssert.AreEquivalent(
-            before, await KeysAsync(_harness.RepositoryPath), "the refused backup wrote into the repository");
+            before, await WrittenAsync(), "the refused backup wrote into the repository or at the vault");
     }
 
     [TestMethod]
@@ -109,7 +109,7 @@ public sealed class NewerFormatServiceTests : IDisposable
         }
 
         File.Delete(Path.Combine(
-            _harness.RepositoryPath,
+            _harness.MetadataPath,
             ObjectKeyFor(NewerBuildUpgrade.UnknownVersion).Replace('/', Path.DirectorySeparatorChar)));
 
         await using var reopened = await StartAsync();
@@ -125,7 +125,7 @@ public sealed class NewerFormatServiceTests : IDisposable
     {
         await BackUpTwiceAsync();
         await UpgradePastThisBuildAsync();
-        var before = await KeysAsync(_harness.RepositoryPath);
+        var before = await WrittenAsync();
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -137,7 +137,7 @@ public sealed class NewerFormatServiceTests : IDisposable
         Assert.Contains(Newer, refused.Message, StringComparison.Ordinal);
 
         CollectionAssert.AreEquivalent(
-            before, await KeysAsync(_harness.RepositoryPath), "the refused apply wrote into the repository");
+            before, await WrittenAsync(), "the refused apply wrote into the repository or at the vault");
     }
 
     [TestMethod]
@@ -145,7 +145,7 @@ public sealed class NewerFormatServiceTests : IDisposable
     {
         await BackUpTwiceAsync();
         await UpgradePastThisBuildAsync();
-        var before = await KeysAsync(_harness.RepositoryPath);
+        var before = await WrittenAsync();
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -162,7 +162,7 @@ public sealed class NewerFormatServiceTests : IDisposable
         Assert.Contains(Newer, refused.Message, StringComparison.Ordinal);
 
         CollectionAssert.AreEquivalent(
-            before, await KeysAsync(_harness.RepositoryPath), "the refused deletion wrote into the repository");
+            before, await WrittenAsync(), "the refused deletion wrote into the repository or at the vault");
     }
 
     [TestMethod]
@@ -244,13 +244,17 @@ public sealed class NewerFormatServiceTests : IDisposable
             "ran", (await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout)).Outcome);
     }
 
-    /// <summary>What a newer build leaves in the set's staging archive when it upgrades it.</summary>
+    /// <summary>
+    /// What a newer build leaves in the set's metadata store when it upgrades
+    /// it: its record, which the next sync carries to each destination, as
+    /// this build's own upgrade does.
+    /// </summary>
     private async Task UpgradePastThisBuildAsync()
     {
         using var provisioning = new InstallationCredentialStore(_harness.StateDirectory).TryLoad();
         Assert.IsNotNull(provisioning, "the installation is not set up");
         await NewerBuildUpgrade.PlantAsync(
-            new LocalFileSystemObjectStore(_harness.RepositoryPath), provisioning.Credential,
+            new LocalFileSystemObjectStore(_harness.MetadataPath), provisioning.Credential,
             FormatLimits.LatestFormatVersion, Timeout);
     }
 
@@ -259,6 +263,20 @@ public sealed class NewerFormatServiceTests : IDisposable
         await using var runtime = await StartAsync();
         var set = runtime.Configuration.BackupSets.Single();
         await Task.WhenAll(FanOut.EnqueueAll(runtime, set, DateTimeOffset.Now, userInitiated: true)).WaitAsync(Timeout);
+    }
+
+    /// <summary>
+    /// Every key the set holds: its metadata store here, and the vault's copy,
+    /// which the set's backups ship straight to.
+    /// </summary>
+    private async Task<List<string>> WrittenAsync()
+    {
+        var replica = Assert.ContainsSingle(Directory.GetDirectories(Vault));
+        return
+        [
+            .. await KeysAsync(_harness.MetadataPath),
+            .. (await KeysAsync(replica)).Select(key => "vault:" + key),
+        ];
     }
 
     private async Task<List<string>> KeysAsync(string root, string prefix = "")
@@ -303,6 +321,7 @@ public sealed class NewerFormatServiceTests : IDisposable
                             Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
                         },
                     ],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

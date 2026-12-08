@@ -7,8 +7,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// The disk and network limits of NFR-PERF-013 in a running service: a
 /// destination's <c>transfer_limit</c> paces every background byte to or from
-/// it — the fan-out's copy, a direct-ship capture's writes, the deep sweep's
-/// reads and a drill's — and <c>background_read_limit</c> paces what a
+/// it — a background capture's writes, the fan-out's copies and read-backs,
+/// the deep sweep's reads and a drill's — and <c>background_read_limit</c> paces what a
 /// background capture reads from the source. A person is never paced. And a
 /// job waiting on its limit does not hold the service's stop (FR-SVC-017).
 /// </summary>
@@ -67,16 +67,19 @@ public sealed class BackgroundRateLimitTests : IDisposable
         await using var runtime = await StartAsync(transferLimit: Limit);
         var set = runtime.Configuration.BackupSets.Single();
 
-        // Captured into staging first, which moves nothing to the destination.
+        // A person's run first, which ships straight to the vault through no
+        // limit.
         var captured = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout);
         Assert.AreEqual("ran", captured.Outcome, captured.Detail);
         var limiter = runtime.Pacing.ForDestination(VaultIn(runtime));
         Assert.IsNotNull(limiter);
         Assert.AreEqual(0L, limiter.BytesPaced);
 
-        // Then the scheduler's fan-out alone. Not a whole pass: its drill phase
-        // reads the replica back through the same limit, and would pay for
-        // bytes this case means the copy to have paid.
+        // Then the scheduler's fan-out alone, which reads the new backup's
+        // blobs back at the vault to prove it there (ADR-0199). Not a whole
+        // pass: its drill phase reads the replica back through the same
+        // limit, and would pay for bytes this case means the sync to have
+        // paid.
         var sync = FanOut.Enqueue(runtime, set, "vault", DateTimeOffset.Now, userInitiated: false);
         Assert.IsNotNull(sync, "the pair had a sync to run");
         await sync.WaitAsync(Timeout);
@@ -136,12 +139,12 @@ public sealed class BackgroundRateLimitTests : IDisposable
     }
 
     [TestMethod]
-    public async Task ADirectShipCapture_ToALimitedDestination_IsPaced()
+    public async Task AScheduledCapture_ToALimitedDestination_IsPaced()
     {
-        // With no staging archive the capture's own writes are the transfer:
-        // the ship sink writes each blob to the destination as it seals, so
-        // that is where the limit has to bite.
-        await using var runtime = await StartAsync(transferLimit: Limit, directShip: true);
+        // The capture's own writes are the transfer: the ship sink writes
+        // each blob to the destination as it seals, so that is where the
+        // limit has to bite.
+        await using var runtime = await StartAsync(transferLimit: Limit);
 
         // The background capture alone, for the reason the sync case runs its
         // fan-out alone: a pass's drill would read the replica back through
@@ -153,7 +156,7 @@ public sealed class BackgroundRateLimitTests : IDisposable
         var limiter = runtime.Pacing.ForDestination(VaultIn(runtime));
         Assert.IsNotNull(limiter);
         var blobs = BlobBytes();
-        Assert.IsGreaterThan(0L, blobs, "the direct-ship run must have written blobs to the destination");
+        Assert.IsGreaterThan(0L, blobs, "the run must have written blobs to the destination");
         Assert.IsGreaterThanOrEqualTo(blobs, limiter.BytesPaced);
         AssertPacedFor(blobs);
     }
@@ -390,7 +393,7 @@ public sealed class BackgroundRateLimitTests : IDisposable
         File.WriteAllBytes(path, content);
     }
 
-    private void WriteConfiguration(string? transferLimit = null, string? readLimit = null, bool directShip = false) =>
+    private void WriteConfiguration(string? transferLimit = null, string? readLimit = null) =>
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -412,7 +415,7 @@ public sealed class BackgroundRateLimitTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -421,12 +424,12 @@ public sealed class BackgroundRateLimitTests : IDisposable
     private static TimeSpan Bound => TimeSpan.FromSeconds(30);
 
     private async Task<ServiceRuntime> StartAsync(
-        string? transferLimit = null, string? readLimit = null, bool directShip = false, PacingClock? clock = null)
+        string? transferLimit = null, string? readLimit = null, PacingClock? clock = null)
     {
         Directory.CreateDirectory(Vault);
         WriteRandomSourceFile("docs/content.bin", 256 * 1024);
         _harness.WriteSourceFile("docs/notes.txt", "a file small enough to ride in the burst");
-        WriteConfiguration(transferLimit, readLimit, directShip);
+        WriteConfiguration(transferLimit, readLimit);
 
         await _harness.SetupAsync();
 

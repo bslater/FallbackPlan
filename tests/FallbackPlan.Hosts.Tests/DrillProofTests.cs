@@ -112,7 +112,7 @@ public sealed class DrillProofTests : IAsyncDisposable
         var pass = await Scheduler.RunPassAsync(runtime, _start, Timeout);
         await pass.Transfers.WaitAsync(Timeout);
         await pass.Drills.WaitAsync(Timeout);
-        var only = Assert.ContainsSingle(StagingRecords(runtime));
+        var only = Assert.ContainsSingle(SnapshotRecords(runtime));
         Assert.IsNull(Row(runtime).ProvenSnapshot, "the premise: one blob a pass leaves the first backup's proof under way");
 
         var (outcome, restored) = await DrillRecordingAsync(runtime);
@@ -276,18 +276,18 @@ public sealed class DrillProofTests : IAsyncDisposable
         Assert.AreEqual(1, pass.Ran, "the pass ran no backup");
         await pass.Transfers.WaitAsync(Timeout);
         await pass.Drills.WaitAsync(Timeout);
-        await SyncUntilProvenAsync(runtime, Assert.ContainsSingle(StagingRecords(runtime)));
+        await SyncUntilProvenAsync(runtime, Assert.ContainsSingle(SnapshotRecords(runtime)));
     }
 
     /// <summary>Another backup, of one more file, sent to the vault by one sync: its proof is under way after it.</summary>
     private async Task<string> BackUpAndSyncAsync(ServiceRuntime runtime)
     {
-        var before = StagingRecords(runtime);
+        var before = SnapshotRecords(runtime);
         _harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
         var ran = await Scheduler.Enqueue(runtime, runtime.Configuration.BackupSets.Single(), _start.AddHours(1), userInitiated: true)
             .WaitAsync(Timeout);
         Assert.AreEqual("ran", ran.Outcome, ran.Detail);
-        var taken = Assert.ContainsSingle(StagingRecords(runtime).Except(before, StringComparer.Ordinal));
+        var taken = Assert.ContainsSingle(SnapshotRecords(runtime).Except(before, StringComparer.Ordinal));
         await SyncAsync(runtime);
         return taken;
     }
@@ -342,6 +342,7 @@ public sealed class DrillProofTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -369,9 +370,9 @@ public sealed class DrillProofTests : IAsyncDisposable
     private DestinationSyncRecord Row(ServiceRuntime runtime) =>
         runtime.DestinationSync.Find(_harness.DocsSetId, "vault") ?? throw new AssertFailedException("no ledger row for the vault");
 
-    private List<string> StagingRecords(ServiceRuntime runtime)
+    private List<string> SnapshotRecords(ServiceRuntime runtime)
     {
-        var root = runtime.ArchivePath(_harness.DocsSetId);
+        var root = runtime.SetMetadataPath(_harness.DocsSetId);
         var folder = Path.Combine(root, "snapshots");
         return Directory.Exists(folder)
             ? [.. Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
