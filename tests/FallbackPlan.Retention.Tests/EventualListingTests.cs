@@ -211,7 +211,6 @@ public sealed class EventualListingTests : IDisposable
             new RetentionConfiguration { KeepDaily = 1, MinGenerations = 3 },
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
-            _ => TrimVerification.None,
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
             apply,
             (ulong)now.ToUnixTimeMilliseconds(),

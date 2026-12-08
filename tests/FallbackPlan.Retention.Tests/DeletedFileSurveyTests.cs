@@ -249,7 +249,7 @@ public sealed class DeletedFileSurveyTests : IDisposable
         var report = await RetentionRunner.RunAsync(
             store, opened.Repository, new RetentionConfiguration { MinGenerations = 1 },
             [new SetDestinationReference { Ref = "offline", Retention = Policy }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None,
+            name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: false,
             (ulong)CapturedAt(newest).ToUnixTimeMilliseconds(), CancellationToken.None);
 
@@ -419,7 +419,7 @@ public sealed class DeletedFileSurveyTests : IDisposable
         var sync = DestinationSyncStore.Open(StateDirectory);
         return await RetentionRunner.RunAsync(
             store, opened.Repository, Policy, [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None,
+            name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: false,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None);
     }

@@ -218,7 +218,7 @@ public sealed class CollectionInterruptionTests : IDisposable
         var sync = DestinationSyncStore.Open(StateDirectory);
         var report = await RetentionRunner.RunAsync(
             store, opened.Repository, Policy, [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None, Writer, apply: true,
+            name => sync.Find(SetId, name), Writer, apply: true,
             (ulong)(now ?? MeasuredPassAt).ToUnixTimeMilliseconds(), process.Token, reclaim: opened.Reclaim);
 
         return (report, store.Asked);

@@ -450,7 +450,7 @@ public sealed class SweepFailureTests : IDisposable
         await Assert.ThrowsExactlyAsync<OperationCanceledException>(async () =>
             await RetentionRunner.RunAsync(
                 faulting.Store, repository, Policy, [new SetDestinationReference { Ref = "vault" }],
-                _ => null, _ => TrimVerification.None, Writer, apply: true,
+                _ => null, Writer, apply: true,
                 (ulong)Day1.AddDays(3).AddHours(1).ToUnixTimeMilliseconds(), cancellation.Token, reclaim: opened.Reclaim));
     }
 
@@ -574,7 +574,7 @@ public sealed class SweepFailureTests : IDisposable
         var sync = DestinationSyncStore.Open(StateDirectory);
         return await RetentionRunner.RunAsync(
             store, repository, Policy, [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None, Writer, apply,
+            name => sync.Find(SetId, name), Writer, apply,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim);
     }
 

@@ -98,7 +98,6 @@ public sealed class NewerFormatRetentionTests : IDisposable
             Narrow,
             [],
             _ => null,
-            _ => TrimVerification.None,
             Writer,
             apply,
             1_800_000_100_000,
