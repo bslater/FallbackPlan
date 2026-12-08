@@ -1,0 +1,110 @@
+# ADR-0233 — Every set ships straight to its destinations
+
+**Status:** Accepted (specified only)
+**Date:** 2026-12
+**Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine)
+**Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
+
+**Built:** nothing yet. [Building it](#building-it) orders the slices.
+
+---
+
+## Context
+
+[ADR-0034](0034-hub-and-spoke-destinations.md) §1 gave every set a staging archive. A backup landed on this machine first, and was copied to the destinations afterwards. [ADR-0046](0046-direct-to-destination-publication.md) added the other shape: a backup written straight to its destinations, with nothing of its content kept here. It left staging as the default and then as an opt-out, set by set. [ADR-0058](0058-peer-write-adapter.md) §9 kept a set whose only destination is a peer staged by default, for three things staging bought it: a capture that does not wait on the link, a transfer that resumes inside an object, and a copy here to verify the peer against. [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendment 1 made a new set's shape follow its destinations. Since then a set is born direct-ship where one destination is a local path or every one is a store. It is born staged where a peer is all a run could ship to.
+
+Asked whether a new peer-only set should still stage by default, the owner answered more widely:
+- **No set stages.** A backup goes to a local destination or a remote one, never through a staging copy.
+- **A local destination must be on a different physical disk.**
+- **A destination offline at a scheduled backup is skipped over.**
+- **A destination offline for longer than a configured time is warned of,** by email and on the console.
+
+Two further answers settle what that leaves open:
+- **A staging set that already exists is converted at upgrade.** Its staging archive is drained to the destinations and then removed, without a person.
+- **A local destination whose physical disk cannot be established is refused.** The owner chose this knowing it refuses a network share or a virtual disk used as a local destination.
+
+Of staging's reasons, two are already gone. Verification of a peer holding the only copy is the copy-free proof ([ADR-0058](0058-peer-write-adapter.md) §8's 2026-09 amendment). Retention of a set beside a peer reads the trees it keeps here ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md)).
+
+## Decision
+
+### 1. No set stages
+
+Every set ships straight to its destinations, a local path, a peer or a store. A new set is born direct-ship, whatever it names. A save that asks for a staged set is refused, and says that no set stages and why. The console offers no choice of shape.
+
+What a direct-ship set keeps on the machine is unchanged ([ADR-0046](0046-direct-to-destination-publication.md) §1 and §5, FR-DEST-013): its metadata store, the spool's in-flight blobs, the folder trees kept where it names no local path ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md)), and the bounded write-behind room for a store beside a peer ([ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendment 8). None of these is a copy of the backup.
+
+### 2. A staging set is converted at upgrade, and its staging archive drained and removed
+
+At the first load of a configuration naming a staging set, the set is made direct-ship and the configuration saved, as a person's flip does today ([ADR-0046](0046-direct-to-destination-publication.md) §7's 2026-08 amendment). The flip's own rules stand:
+- the set's next open migrates its metadata;
+- its staging archive stays as a read-only fallback;
+- the catch-up seeds each destination from it.
+
+A set with a live run is converted once the run settles.
+
+The staging archive is retired by the service once retiring it costs nothing. That is the check the retirement command makes today (FR-DEST-016): no blob a listed snapshot reaches is held by the archive alone, and nothing the migration needed is left in it. Each pass asks again, and a pass that finds the archive drained retires it. The notice that announced it is resolved, saying it was retired and what it held. The command stays, for a person who wants it gone sooner and is told what that would cost.
+
+### 3. A destination offline at a scheduled backup is skipped over
+
+A scheduled run ships to the set's destinations it can reach, as today (FR-DEST-003). A destination it cannot reach is skipped over, and the catch-up brings it current when it answers.
+
+A scheduled run that can reach none of the set's destinations is skipped, not failed. It is recorded as skipped, with each destination and why it could not be reached. It raises no failure, and the next scheduled time tries again. The capture never starts, so nothing is read from the source.
+
+A run a person asks for is answered as today: refused, naming each destination and why. A person who pressed the button is told.
+
+### 4. A destination offline longer than its stated time is warned of, on the console and by email
+
+Each destination has a time it may stay offline before a warning, a setting with a default of seven days. The service records when each destination last answered: a run, a sync, a drill or a probe that reached it. A destination that has not answered for longer than its time raises a warning naming it, how long it has been offline, and the sets that back up to it. The warning shows on the console as a notice. A destination never reached is measured from when it was added. The warning resolves once the destination answers.
+
+The warning is also sent by email, once, when it is raised. The configuration names an SMTP server, the sender, the recipients and the account. The password is read from an environment variable the configuration names, never from the file, as every secret here is. The mail goes over TLS and is never sent in clear. A send that fails is tried again on later passes until it goes or the warning resolves. The failure is logged and said on the console, beside the warning it was for.
+
+### 5. A local destination is on a different physical disk, or is refused
+
+[ADR-0051](0051-local-destination-placement.md) §1's rule loses "where the platform can name physical drives". Choosing a local destination is refused unless its physical disk is established and is not the disk of any of the set's roots. A volume over several disks counts as all of them, and is refused where any is a root's.
+- **Linux** answers today (`Filesystem.Local/PhysicalDisk`).
+- **Windows and macOS** gain a probe each.
+- **A destination whose disk no probe can establish is refused,** and the refusal says so. This includes a network share mounted as a folder, and a virtual disk.
+
+A root whose disk cannot be established, such as a network share, is judged by its volume as today. The answer says the disk could not be compared.
+
+[ADR-0051](0051-local-destination-placement.md) §3 stands: only the choosing is gated. A standing binding that fails the rule keeps loading and keeps backing up, and its status warns. Stopping a backup would cost more than the warning does. A Debug build lets a failing binding stand and says so ([ADR-0051](0051-local-destination-placement.md) Amendment 2).
+
+## Consequences
+
+**Positive**
+- **No set keeps a second copy of its backup on the machine.** The disk staging held is freed once each converted set's archive drains.
+- **One shape.** The staging paths go once no set can reach them: the staging sweep, its trim, the read-only fallback once every archive is retired, and the notice naming a staging set that could ship straight.
+- **An offline destination is a warning, not a stream of failures.** A laptop away from its disk records skipped runs, and its owner hears about it once it has been away too long.
+
+**Negative**
+- **A set whose destinations are all away backs up nothing.** This was [ADR-0046](0046-direct-to-destination-publication.md) §4's trade for direct-ship sets, and it is now every set's. §4's warning is what stands in for the capture staging would have taken.
+- **A peer-only set's capture waits on the link, and a blob cut short by a dropped link is sent again from its start** ([ADR-0058](0058-peer-write-adapter.md) §9's first two costs, decision 4).
+- **A network share or a virtual disk cannot be chosen as a local destination.** It is the owner's stated choice.
+- **The service sends email,** so it holds an SMTP account's name, and reads its password from the environment.
+
+**Neutral**
+- FR-DEST-016's "never automatically" becomes "once it costs nothing". The command stays, for a person.
+- A set converted at upgrade refuses a capture until a destination holds its history, as a flipped set does today ([ADR-0046](0046-direct-to-destination-publication.md) §7). Under §3 a scheduled run there is skipped, and says so.
+
+## Alternatives considered
+
+- **Keep staging as a choice, defaulting to direct-ship.** Rejected by the owner's "NEVER".
+- **Leave existing staging sets staged until a person converts each.** Offered, and not chosen. A notice would have named each set until it was converted.
+- **Accept a local destination whose disk cannot be established, with a warning.** Offered, and not chosen.
+- **Capture into a bounded room here while the destinations are away.** Not offered. It is staging under another name, and a room that fills fails the same way.
+
+## Building it
+
+1. **§1, the new set's shape.** Held by a save naming only a peer giving a direct-ship set, a save asking for a staged set refused, and the console offering no choice.
+2. **§3, a scheduled run with nowhere to write is skipped.** Held by a scheduled pass with every destination detached recording a skip, not a failure, and a person's run still refused.
+3. **§2, conversion at upgrade and the drain.** Held by a configuration naming a staging set loading as direct-ship, and the staging archive retired by a pass once seeded, with no command issued.
+4. **§4, the offline warning on the console.** The setting through the configuration and the contract, and the notice raised and resolved.
+5. **§4, the email.** The SMTP settings, and the warning sent once.
+6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
+7. **The staging code no set reaches is removed.**
+
+## Status history
+
+| Date | Status | Note |
+|------|--------|------|
+| 2026-12 | Accepted (specified only) | The owner's direction: no set stages, a destination offline at a scheduled backup is skipped, one offline too long is warned of on the console and by email, and a local destination's physical disk must be established and differ from the roots'. Existing staging sets are converted at upgrade; an unknown disk is refused. Nothing built yet. |

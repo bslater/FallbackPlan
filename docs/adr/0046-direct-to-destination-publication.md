@@ -81,6 +81,12 @@ blob key), the rename-manifest optimisation, and collision read-backs.
    capture must never block on destination availability — is hereby
    consciously given up for direct-ship sets.
 
+   > **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only).** Every set is now
+   > direct-ship, so the trade is every set's. A scheduled run that can
+   > reach no destination will be skipped rather than failed, and a
+   > destination offline longer than its stated time warned of on the
+   > console and by email. A person's run is still refused.
+
    > **2026-11 ([ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md)).** The refusal now names each
    > destination the run tried and why it could not be written. A set whose
    > only destinations are object stores writes through them, so for it the
@@ -132,6 +138,12 @@ blob key), the rename-manifest optimisation, and collision read-backs.
    > the replication gate already holds expiry until every entitled
    > destination's keep-set has dropped the snapshot (FR-GC-010) — with the
    > staging fallback never touched (retire_staging is its one deleter).
+
+   > **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only).** No set stages. A new
+   > set is born direct-ship whatever it names, a save asking for staging is
+   > refused, and a staging set is converted at upgrade. Its staging archive
+   > is retired by the service once retiring it costs nothing, as well as by
+   > the command.
 
 ## Consequences
 
@@ -302,3 +314,4 @@ A direct-ship set whose only destination was a FAT32 drive met this ([ADR-0012 A
 | 2026-11 | Amended (related) | [ADR-0196 Amendment 4](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-4-2026-11--a-staging-set-of-stores-alone-is-told-it-could-ship-straight): the migration at a set's first open after it is made direct-ship copies the staging archive's folder trees too, where the set writes through its stores; and a staging set whose destinations are all stores is named in a notice saying it could ship straight. |
 | 2026-11 | Amended (related) | [ADR-0198](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md): the union §2 describes is what a sync reads only while a destination it can read holds the newest backup whole. Where only a peer does, the sync reads the peer's blobs over the retrieval session; where no whole destination can be read, the destination is left behind and nothing is copied. |
 | 2026-11 | Amended (related) | [ADR-0012 Amendment 8](0012-storage-provider-contract.md#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): the sink's listing merges its metadata, its destinations in read order and the staging copy awaiting retirement in key order, a key more than one holds listed once as the first lists it, so a listing of the sink may be resumed. |
+| 2026-12 | Superseded in part | [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only: no set stages, so §7's opt-out goes and a staging set is converted at upgrade, its archive retired by the service once that costs nothing; a scheduled run with no reachable destination is skipped rather than failed (§4). |

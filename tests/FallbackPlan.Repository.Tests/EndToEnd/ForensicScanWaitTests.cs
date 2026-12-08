@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Filesystem;
@@ -21,19 +20,13 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// <c>PerformanceTests/ForensicFirstFileBenchmark</c> scales to scale M.
 /// </summary>
 /// <remarks>
-/// <para>
 /// The scan's time at scale M is the number of footers it opens, times the
 /// reads each costs, times a round trip, divided by how many it reads at
-/// once. The first two are counted here exactly. The last is held only
-/// loosely, because the wait is real time: a store that holds every read
-/// a moment, and a scan eight wide, waits well under the time a scan one
-/// wide does.
-/// </para>
-/// <para>
-/// The second case measures real durations, so the class runs alone.
-/// </para>
+/// once. Each is counted here exactly: the reads by a counting store, and how
+/// many are read at once by the most reads a store with a round trip holds
+/// together. A count is the same on a loaded machine, which a timed wait is
+/// not.
 /// </remarks>
-[DoNotParallelize]
 [TestClass]
 public sealed class ForensicScanWaitTests : ArchiveTestHarness
 {
@@ -61,32 +54,31 @@ public sealed class ForensicScanWaitTests : ArchiveTestHarness
     }
 
     [TestMethod]
-    public async Task AScanEightWide_WaitsAFractionOfWhatAScanOneWideDoes_ThroughAStoreWithARoundTrip()
+    public async Task AScanEightWide_HoldsEightReadsAtOnce_ThroughAStoreWithARoundTrip_AndOneWideOne()
     {
         var (store, credential) = await PublishWithoutTheIndexAsync();
         using var _credential = credential;
         var target = await LastDataRecordInListingOrderAsync(store);
-        var latent = new LatentObjectStore(store, TimeSpan.FromMilliseconds(20));
 
-        var one = await TimeAsync(latent, credential, target, width: 1, "one");
-        var eight = await TimeAsync(latent, credential, target, width: 8, "eight");
+        // The scan starts a footer's first read as it lists the blob, so the
+        // eight it starts are all held long before the first is let go.
+        var one = new LatentObjectStore(store, TimeSpan.FromMilliseconds(5));
+        await ScanAsync(one, credential, target, width: 1, "one");
+        var eight = new LatentObjectStore(store, TimeSpan.FromMilliseconds(200));
+        await ScanAsync(eight, credential, target, width: 8, "eight");
 
-        // One wide is about fifteen footers of three round trips each, some
-        // 900 ms; eight wide, about a quarter of that.
-        Assert.IsLessThan(one.TotalMilliseconds * 0.6, eight.TotalMilliseconds, $"one wide {one.TotalMilliseconds:F0} ms, eight wide {eight.TotalMilliseconds:F0} ms");
+        Assert.AreEqual(1, one.PeakReadsHeld, "a scan one wide reads one footer at a time");
+        Assert.AreEqual(8, eight.PeakReadsHeld, "a scan eight wide reads eight footers at once");
     }
 
-    private async Task<TimeSpan> TimeAsync(
+    private async Task ScanAsync(
         LatentObjectStore store, RepositoryWriteCredential credential, ObjectId target, int width, string name)
     {
         using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, name + ".db"), Repo);
         using var rebuilder = new ForensicRebuilder(store, Repo, credential) { FootersInFlight = width };
-        var started = Stopwatch.GetTimestamp();
         var report = await rebuilder.RebuildAsync(
             catalogue, new ForensicTarget.Objects(new HashSet<ObjectId> { target }), CancellationToken.None);
-        var elapsed = Stopwatch.GetElapsedTime(started);
         Assert.IsTrue(report.TargetSatisfied);
-        return elapsed;
     }
 
     /// <summary>

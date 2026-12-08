@@ -256,6 +256,14 @@ impose on them.
 > places something in, so the peer lets go of the data only an expired backup
 > held. A blob the catalogue knows nothing of stays.
 
+> **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only).** Superseded. The owner
+> decided that no set stages, so a new peer-only set is born direct-ship and
+> a staging one is converted at upgrade. Of the costs above, verification
+> and retention are already gone. A capture that waits on the link and a blob
+> re-sent from its start remain. The capture with every destination away is
+> answered by ADR-0233 §3 and §4: a scheduled run is skipped, and a
+> destination offline too long is warned of on the console and by email.
+
 ### 10 A peer deletes nothing through the store
 
 `DeleteAsync` answers not-found. A replica shrinks when its owner instructs it
@@ -340,3 +348,4 @@ is that it has none.
 | 2026-12 | Noted | [ADR-0232 Amendment 3](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-3-2026-12--3-and-4-are-built-for-the-pass-here): a retention pass over such a set walks the trees kept here by location (`Retention/RetentionRunner`, `Agent/KeptMetadataFirstStore`) and lets an expired backup go here; the line beside a walk that fails is §4's. The peer keeps a whole copy until its keep-set reads by location. |
 | 2026-12 | Noted | [ADR-0232 Amendment 4](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-4-2026-12--a-peers-keep-set-reads-by-location): a peer of such a set lets go of the snapshots its policy drops, its keep-set read by location (`Retention/DestinationConvergence`, `Agent/FanOut`); it keeps every blob it was sent, which is [Q32](../open-questions.md#q32--may-the-catalogue-vouch-for-a-blob-at-a-peer). |
 | 2026-12 | Noted | [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer) answered as option (a) by [ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md), specified only: every direct-ship set that names no local path will keep its folder trees here, and retention will read them by location. §9's fourth cost stands until it is built. |
+| 2026-12 | Superseded in part | §9 superseded by [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only: no set stages, so a new peer-only set is born direct-ship and a staging set is converted at upgrade. |

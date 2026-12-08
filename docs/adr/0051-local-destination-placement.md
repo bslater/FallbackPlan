@@ -45,6 +45,11 @@ destination that satisfies it **earn protection**.
    > Release build refuses and why. Every build CI makes, and every build
    > that ships, is a Release build and refuses.
 
+   > **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md) §5, specified only).** "Where the
+   > platform can name physical drives" goes. Windows and macOS gain a
+   > probe each, and a local destination whose physical disk no probe can
+   > establish is refused, a network share or a virtual disk among them.
+
 2. **"Where possible", honestly.** Volume separation is the hard core of
    the condition — judged by volume identity via the nearest existing
    ancestor. The physical-drive refinement applies only where the platform
@@ -225,3 +230,4 @@ they expect refused. Their assertions are unchanged.
 | 2026-10 | Amended | Amendment 1: the Windows volume probe read the wrong field of `BY_HANDLE_FILE_INFORMATION` and called every path volume 0, so every local destination was refused. The struct has its native layout again, held by `Filesystem.Tests/WindowsFileIdentityTests` and `Hosts.Tests/LocalPlacementRealVolumeTests` |
 | 2026-10 | Amended | §1's refusal is said in the draft too, under ADR-0037 Amendment 2: a draft that names its set is answered with the refusal its save would give, from the same judgement in `Agent/ServiceCommandHandler`, held by `Hosts.Tests/LocalPlacementTests` |
 | 2026-10 | Amended | Amendment 2: a Debug build lets a binding that fails §1 stand and says what a Release build refuses and why, at every door §1 guards. A Release build refuses as before. The volume probe and status are untouched. `Agent/BuildConfiguration` answers per build and `ServiceOptions.SameDrivePlacementOverride` lets a suite say which it means. Held by `Hosts.Tests/LocalPlacementTests`, `Hosts.Tests/DestinationAdoptionTests` and `Web.DomTests/ConfigEditingDomTests` |
+| 2026-12 | Superseded in part | §1 and §2 tightened by [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md) §5, specified only: a local destination's physical disk must be established and differ from every root's, on Windows and macOS by probes of their own, and one no probe can establish is refused. §3 stands. |
