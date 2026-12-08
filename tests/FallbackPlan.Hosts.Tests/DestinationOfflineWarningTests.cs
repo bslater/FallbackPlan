@@ -164,6 +164,10 @@ public sealed class DestinationOfflineWarningTests : IDisposable
     {
         var pass = await Scheduler.RunPassAsync(runtime, now, Timeout);
         await pass.Transfers.WaitAsync(Timeout);
+
+        // The pass's drill reads the vault after its transfers, and Windows
+        // will not delete a folder holding a file that is open.
+        await pass.Drills.WaitAsync(Timeout);
     }
 
     private async Task<ServiceRuntime> StartAsync(bool vaultPresent, int? offlineWarningDays = null)
