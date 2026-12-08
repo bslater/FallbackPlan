@@ -10,7 +10,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// The condition of choosing a local destination (ADR-0051, FR-DEST-017),
 /// enforced at the command boundary: binding a set to a local-path
 /// destination on any root's volume — or, where the platform can say, on
-/// the same physical drive — is refused with both paths named. Existing
+/// the same physical drive — is refused with both paths named. One whose
+/// drive cannot be established is refused too, saying so, and a root whose
+/// drive cannot be is judged by its volume, the answer saying it was not
+/// compared (ADR-0233 §5). Existing
 /// configuration files keep loading and keep their warnings (ADR-0035);
 /// only the choosing is gated. A Debug build allows the binding instead and
 /// says what a Release build would refuse (ADR-0051 Amendment 2); the
@@ -84,7 +87,7 @@ public sealed class LocalPlacementTests : IDisposable
         {
             VolumeIdentityOverride = path =>
                 path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
-            PhysicalDiskOverride = _ => "disk-a",
+            PhysicalDiskOverride = _ => ["disk-a"],
         });
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
 
@@ -296,7 +299,7 @@ public sealed class LocalPlacementTests : IDisposable
         {
             VolumeIdentityOverride = path =>
                 path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
-            PhysicalDiskOverride = _ => "disk-a",
+            PhysicalDiskOverride = _ => ["disk-a"],
             SameDrivePlacementOverride = true,
         });
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -358,6 +361,188 @@ public sealed class LocalPlacementTests : IDisposable
         Assert.Contains($"Moving '{declared.Name}' to '{moved}'", said, StringComparison.Ordinal);
         Assert.Contains("a Release build refuses", said, StringComparison.Ordinal);
         Assert.AreEqual(moved, runtime.Configuration.Destinations.Single().Path);
+    }
+
+    [TestMethod]
+    public async Task Upsert_ALocalDestinationWhoseDisksCannotBeEstablished_IsRefusedSayingSo()
+    {
+        // A network share or a virtual disk: a volume of its own, on a drive
+        // no probe can name (ADR-0233 §5).
+        Directory.CreateDirectory(VaultPath);
+        _harness.WriteConfiguration("every 4h");
+        AddVaultDeclaration();
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? null : ["disk-a"],
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        var result = await handler.ExecuteAsync(new UpsertBackupSetCommand(new BackupSetDescriptor(
+            new string('b', 32), "second", _harness.SourceRoot, null, [], [], ["vault-b"])), Timeout);
+
+        Assert.IsInstanceOfType<ServiceError>(result, out var error);
+        Assert.AreEqual(ServiceErrorReason.InvalidArgument, error.Reason);
+        Assert.Contains("'vault-b'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("could not be established", error.Message, StringComparison.Ordinal);
+        Assert.IsFalse(runtime.Configuration.BackupSets.Any(set => set.Name == "second"));
+    }
+
+    [TestMethod]
+    public async Task Upsert_ALocalDestinationWhoseDisksCannotBeEstablished_WhereTheBuildAllowsIt_IsAcceptedAndSaysSo()
+    {
+        Directory.CreateDirectory(VaultPath);
+        _harness.WriteConfiguration("every 4h");
+        AddVaultDeclaration();
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? null : ["disk-a"],
+            SameDrivePlacementOverride = true,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        var result = await handler.ExecuteAsync(new UpsertBackupSetCommand(new BackupSetDescriptor(
+            new string('b', 32), "second", _harness.SourceRoot, null, [], [], ["vault-b"])), Timeout);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var saved, (result as ServiceError)?.Message);
+        var said = Assert.ContainsSingle(line => line.Contains("Debug build", StringComparison.Ordinal), saved.Lines);
+        Assert.Contains("'vault-b'", said, StringComparison.Ordinal);
+        Assert.Contains("could not be established", said, StringComparison.Ordinal);
+        Assert.Contains("a Release build refuses", said, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task Upsert_ARootWhoseDisksCannotBeEstablished_IsJudgedByItsVolume_AndTheAnswerSaysSo()
+    {
+        // A root on a network share: judged by volume as before, and the
+        // answer says its drive could not be compared (ADR-0233 §5).
+        Directory.CreateDirectory(VaultPath);
+        _harness.WriteConfiguration("every 4h");
+        AddVaultDeclaration();
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? ["disk-b"] : null,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        var result = await handler.ExecuteAsync(new UpsertBackupSetCommand(new BackupSetDescriptor(
+            new string('b', 32), "second", _harness.SourceRoot, null, [], [], ["vault-b"])), Timeout);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var saved, (result as ServiceError)?.Message);
+        var said = Assert.ContainsSingle(
+            line => line.Contains("could not be established", StringComparison.Ordinal), saved.Lines);
+        Assert.Contains($"root '{_harness.SourceRoot}'", said, StringComparison.Ordinal);
+        Assert.Contains("'vault-b'", said, StringComparison.Ordinal);
+        Assert.Contains("by volume", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("Debug build", said, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task UpsertDestination_APathEditOntoADiskThatCannotBeEstablished_IsRefused()
+    {
+        _harness.WriteConfiguration("every 4h");
+        var moved = Path.Combine(_harness.WorkPath, "vault-moved");
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path => path.StartsWith(moved, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path => path.StartsWith(moved, StringComparison.Ordinal) ? null : ["disk-a"],
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var declared = runtime.Configuration.Destinations.Single();
+
+        var result = await handler.ExecuteAsync(new UpsertDestinationCommand(new DestinationDescriptor(
+            declared.Id, declared.Name, "local-path", moved, null, null)), Timeout);
+
+        Assert.IsInstanceOfType<ServiceError>(result, out var error);
+        Assert.AreEqual(ServiceErrorReason.InvalidArgument, error.Reason);
+        Assert.Contains($"Moving '{declared.Name}' to '{moved}'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("could not be established", error.Message, StringComparison.Ordinal);
+        Assert.AreNotEqual(moved, runtime.Configuration.Destinations.Single().Path);
+    }
+
+    [TestMethod]
+    public async Task UpsertDestination_APathEditBesideARootWhoseDisksCannotBeEstablished_IsAcceptedAndSaysSo()
+    {
+        _harness.WriteConfiguration("every 4h");
+        var moved = Path.Combine(_harness.WorkPath, "vault-moved");
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path => path.StartsWith(moved, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path => path.StartsWith(moved, StringComparison.Ordinal) ? ["disk-b"] : null,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var declared = runtime.Configuration.Destinations.Single();
+        var root = runtime.Configuration.BackupSets.Single().Roots.Single().Path;
+
+        var result = await handler.ExecuteAsync(new UpsertDestinationCommand(new DestinationDescriptor(
+            declared.Id, declared.Name, "local-path", moved, null, null)), Timeout);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var saved, (result as ServiceError)?.Message);
+        var said = Assert.ContainsSingle(
+            line => line.Contains("could not be established", StringComparison.Ordinal), saved.Lines);
+        Assert.Contains($"root '{root}'", said, StringComparison.Ordinal);
+        Assert.Contains("by volume", said, StringComparison.Ordinal);
+        Assert.AreEqual(moved, runtime.Configuration.Destinations.Single().Path);
+    }
+
+    [TestMethod]
+    public async Task Draft_ForANewSet_ADestinationWhoseDisksCannotBeEstablished_IsTheDefectTheSaveWouldRefuseWith()
+    {
+        Directory.CreateDirectory(VaultPath);
+        _harness.WriteConfiguration("every 4h");
+        AddVaultDeclaration();
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? null : ["disk-a"],
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var id = new string('b', 32);
+
+        var draft = await ValidateAsync(handler, id, [_harness.SourceRoot], ["vault-b"]);
+        var refusal = await handler.ExecuteAsync(new UpsertBackupSetCommand(new BackupSetDescriptor(
+            id, "second", _harness.SourceRoot, null, [], [], ["vault-b"])), Timeout);
+
+        Assert.IsInstanceOfType<ServiceError>(refusal, out var error);
+        Assert.AreEqual(error.Message, Assert.ContainsSingle(draft.Defects));
+    }
+
+    [TestMethod]
+    public async Task Draft_ForANewSet_ARootWhoseDisksCannotBeEstablished_WarnsInTheSavesWords()
+    {
+        Directory.CreateDirectory(VaultPath);
+        _harness.WriteConfiguration("every 4h");
+        AddVaultDeclaration();
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path =>
+                path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? ["disk-b"] : null,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var id = new string('b', 32);
+
+        var draft = await ValidateAsync(handler, id, [_harness.SourceRoot], ["vault-b"]);
+        var saved = await handler.ExecuteAsync(new UpsertBackupSetCommand(new BackupSetDescriptor(
+            id, "second", _harness.SourceRoot, null, [], [], ["vault-b"])), Timeout);
+
+        Assert.IsEmpty(draft.Defects);
+        Assert.IsNotNull(draft.Warnings);
+        var warned = Assert.ContainsSingle(
+            warning => warning.Contains("could not be established", StringComparison.Ordinal), draft.Warnings);
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(saved, out var change, (saved as ServiceError)?.Message);
+        Assert.Contains(warned, change.Lines);
     }
 
     private async Task<SetDraftValidationResult> ValidateAsync(

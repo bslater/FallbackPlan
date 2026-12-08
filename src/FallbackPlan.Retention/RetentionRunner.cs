@@ -122,6 +122,12 @@ public static class RetentionRunner
     /// it, which finds a metadata blob kept on this machine (ADR-0232 §3).
     /// What is listed, condemned and swept is still <paramref name="store"/>'s.
     /// </param>
+    /// <param name="trimsStaging">
+    /// Whether <paramref name="store"/> is a staging archive the trim may take
+    /// historic blobs from (ADR-0034 §6). A direct-ship set's store is its
+    /// destinations, through the sink: a delete there takes the copies the
+    /// trim is licensed by, so its pass plans no trim.
+    /// </param>
     /// <returns>The report.</returns>
     /// <exception cref="NewerFormatException">An apply in a repository at a format newer than this build writes.</exception>
     public static async ValueTask<RetentionReport> RunAsync(
@@ -146,7 +152,8 @@ public static class RetentionRunner
         Func<ObjectId, bool>? relocationStands = null,
         bool restoreInFlight = false,
         Func<ObjectId, Repository.Catalogue.ResolvedLocation?>? locationSource = null,
-        IObjectStore? readFrom = null)
+        IObjectStore? readFrom = null,
+        bool trimsStaging = true)
     {
         var log = logger ?? NullLogger.Instance;
         var set = setName ?? "the set";
@@ -282,7 +289,7 @@ public static class RetentionRunner
 
         // The trim decides either way — the dry run must say what would go
         // (FR-GC-005) — and deletes only under apply, after the sweep.
-        var trim = requestsOnly
+        var trim = requestsOnly || !trimsStaging
             ? new TrimPlan([], 0, 0, [])
             : await StagingTrim.PlanAsync(
                 store, reader, survey, policy, destinations, trimVerificationFor, syncRecordFor, intents,

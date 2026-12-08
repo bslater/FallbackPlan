@@ -508,6 +508,60 @@ public sealed class DestinationAdoptionTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Adopt_ADestinationWhoseDisksCannotBeEstablished_IsRefusedSayingSo_AndStoresNothing()
+    {
+        // An archive found on a network share or a virtual disk can be read
+        // from, but not chosen as the set's local destination (ADR-0233 §5).
+        _harness.WriteSourceFile("docs/notes.txt", "words");
+        await BackUpThenLoseTheMachineAsync();
+
+        await using var runtime = await StartAsync(options => options with
+        {
+            PhysicalDiskOverride = path => path.Contains(Vault, StringComparison.Ordinal) ? null : ["disk-a"],
+            SameDrivePlacementOverride = false,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var row = await DiscoverSingleAsync(handler);
+
+        var result = await AdoptConfirmedAsync(
+            handler, new AdoptArchiveCommand(Vault, row.RepositoryId, await EnvelopeForAsync(handler, row, PassphraseText)));
+
+        Assert.IsInstanceOfType<ServiceError>(result, out var refused);
+        Assert.AreEqual(ServiceErrorReason.InvalidArgument, refused.Reason);
+        Assert.Contains($"'{Vault}'", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("could not be established", refused.Message, StringComparison.Ordinal);
+        Assert.IsEmpty(runtime.Configuration.BackupSets);
+        Assert.IsNull(runtime.WriteCredentials.TryLoad(_harness.DocsSetId));
+    }
+
+    [TestMethod]
+    public async Task Adopt_BesideARootWhoseDisksCannotBeEstablished_IsAdoptedAndSaysSo()
+    {
+        // A root on a network share is judged by its volume, and the answer
+        // says its drive was not compared (ADR-0233 §5).
+        _harness.WriteSourceFile("docs/notes.txt", "words");
+        await BackUpThenLoseTheMachineAsync();
+
+        await using var runtime = await StartAsync(options => options with
+        {
+            PhysicalDiskOverride = path => path.Contains(Vault, StringComparison.Ordinal) ? ["disk-b"] : null,
+            SameDrivePlacementOverride = false,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var row = await DiscoverSingleAsync(handler);
+
+        var result = await AdoptConfirmedAsync(
+            handler, new AdoptArchiveCommand(Vault, row.RepositoryId, await EnvelopeForAsync(handler, row, PassphraseText)));
+
+        Assert.IsInstanceOfType<ArchiveAdoptedResult>(result, out var adopted, (result as ServiceError)?.Message);
+        var said = Assert.ContainsSingle(
+            line => line.Contains("could not be established", StringComparison.Ordinal), adopted.Lines);
+        Assert.Contains(_harness.SourceRoot, said, StringComparison.Ordinal);
+        Assert.Contains("by volume", said, StringComparison.Ordinal);
+        Assert.ContainsSingle(runtime.Configuration.BackupSets);
+    }
+
+    [TestMethod]
     public async Task Adopt_ADestinationOnTheRootsVolume_WhereTheBuildAllowsIt_IsAdoptedAndSaysSo()
     {
         _harness.WriteSourceFile("docs/notes.txt", "words");

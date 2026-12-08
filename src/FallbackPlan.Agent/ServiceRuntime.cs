@@ -75,11 +75,13 @@ public sealed record ServiceOptions
 
     /// <summary>
     /// Overrides the physical-drive probe behind destination placement
-    /// (ADR-0051's "different physical hdd where possible"): path → drive
-    /// name, null meaning it cannot be named. Null, the production value,
-    /// asks <see cref="Filesystem.Local.PhysicalDisk"/>.
+    /// (ADR-0051, ADR-0233 §5): path → the drives its volume lives on, null
+    /// meaning they cannot be established. Null, the production value, asks
+    /// <see cref="Filesystem.Local.PhysicalDisk"/>, unless
+    /// <see cref="VolumeIdentityOverride"/> is set: then each volume it names
+    /// is a drive of its own.
     /// </summary>
-    internal Func<string, string?>? PhysicalDiskOverride { get; init; }
+    internal Func<string, IReadOnlyCollection<string>?>? PhysicalDiskOverride { get; init; }
 
     /// <summary>
     /// Overrides whether a local destination may be chosen on a volume or
@@ -590,8 +592,17 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// </summary>
     internal Func<string, ulong?> VolumeIdOf => Options.VolumeIdentityOverride ?? DefaultVolumeIdOf;
 
-    /// <summary>The physical drive behind a path, or null where it cannot be named (ADR-0051).</summary>
-    internal Func<string, string?> DiskIdOf => Options.PhysicalDiskOverride ?? Filesystem.Local.PhysicalDisk.Identify;
+    /// <summary>The physical disks behind a path's volume, or null where they cannot be established (ADR-0051, ADR-0233 §5).</summary>
+    /// <remarks>
+    /// A harness that overrides the volume probe and not this one has every
+    /// fixture path on one real disk too: each volume it names is taken as a
+    /// disk of its own, or the pretended volumes would share a drive.
+    /// </remarks>
+    internal Func<string, IReadOnlyCollection<string>?> DiskIdOf =>
+        Options.PhysicalDiskOverride
+        ?? (Options.VolumeIdentityOverride is { } volumes
+            ? path => volumes(path) is { } volume ? [string.Create(CultureInfo.InvariantCulture, $"volume-{volume}")] : null
+            : Filesystem.Local.PhysicalDisk.Identify);
 
     /// <summary>
     /// Whether choosing a local destination on a root's volume or drive is

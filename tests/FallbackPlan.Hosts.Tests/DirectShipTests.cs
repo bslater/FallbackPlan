@@ -25,7 +25,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// the next pass: the sink's half of FR-GC-010. A set naming only object
 /// stores may be direct-ship (FR-DEST-021). Every new set is born
 /// direct-ship whatever it names, a peer-only one too, and a save that would
-/// make a set stage is refused (ADR-0233 §1, FR-DEST-015).
+/// make a set stage is refused (ADR-0233 §1, FR-DEST-015). A set with no
+/// staging copy has nothing for the staging trim to take, so its retention
+/// takes no blob from its destinations for being held there (FR-GC-009).
 /// </summary>
 [TestClass]
 public sealed class DirectShipTests : IDisposable
@@ -283,10 +285,7 @@ public sealed class DirectShipTests : IDisposable
     {
         // Retention's closure walk (mark, keeps) reads manifests out of
         // metadata blobs — which live at the destinations. The report must
-        // traverse cleanly through the sink; the destructive half's real
-        // deletes are per-destination convergence, and the sink ignoring
-        // blob deletes is what keeps the staging trim from meaning anything
-        // false here.
+        // traverse cleanly through the sink.
         Directory.CreateDirectory(VaultA);
         WriteDirectShipConfiguration(vaultBToo: false);
         _harness.WriteSourceFile("docs/report.txt", new string('k', 30_000));
@@ -303,6 +302,52 @@ public sealed class DirectShipTests : IDisposable
         Assert.IsFalse(
             report.Lines.Any(line => line.Contains("could not", StringComparison.OrdinalIgnoreCase)),
             string.Join(" | ", report.Lines));
+    }
+
+    [TestMethod]
+    public async Task DirectShipSet_RetentionTrimsNothingFromTheDestinations()
+    {
+        // The staging trim deletes, from the staging archive, historic data
+        // blobs every destination proves it holds (ADR-0034 §6). A
+        // direct-ship set has no staging archive: its store is the sink,
+        // whose delete reaches the destinations themselves. The trim must
+        // take nothing from them, or an older snapshot loses its data at
+        // the only places it is kept.
+        Directory.CreateDirectory(VaultA);
+        WriteDirectShipConfiguration(vaultBToo: false);
+        _harness.WriteSourceFile("docs/report.txt", new string('p', 40_000));
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var set = runtime.Configuration.BackupSets.Single();
+        Assert.AreEqual(
+            "ran",
+            (await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout)).Outcome);
+        _harness.WriteSourceFile("docs/report.txt", new string('q', 40_000));
+        Assert.AreEqual(
+            "ran",
+            (await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout)).Outcome);
+
+        var replica = Assert.ContainsSingle(Directory.GetDirectories(VaultA));
+        var before = Directory.GetFiles(Path.Combine(replica, "blobs", "data"), "*", SearchOption.AllDirectories).Length;
+
+        // The destination's row as a proven sync leaves it, covering
+        // everything published.
+        var now = (ulong)DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds();
+        runtime.DestinationSync.RecordSuccess(set.Id, "vault-a", 0, now, syncedSequence: 1_000_000);
+        runtime.DestinationSync.RecordVerification(
+            set.Id, "vault-a", objects: 4, population: 12, verifiedSequence: 1_000_000, sampleCursor: null, now);
+
+        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
+        var applied = await handler.ExecuteAsync(new RetentionCommand(Apply: true, ReclaimGrant: grant), Timeout);
+        Assert.IsInstanceOfType<RetentionResult>(applied, out var report, (applied as ServiceError)?.Message);
+
+        var after = Directory.GetFiles(Path.Combine(replica, "blobs", "data"), "*", SearchOption.AllDirectories).Length;
+        Assert.AreEqual(before, after, string.Join(" | ", report.Lines));
+        Assert.IsInstanceOfType<VerifyDestinationResult>(
+            await handler.ExecuteAsync(new VerifyDestinationCommand("docs", null, Full: true), Timeout),
+            out var verified);
+        Assert.AreEqual(0, verified.Damaged, string.Join(" | ", verified.Lines));
     }
 
     [TestMethod]

@@ -188,6 +188,16 @@ destinations, declared in the same configuration entry.
 > `retire_staging` verb (contract 1.18), not by this section's trim. The
 > dedup-narrows-to-the-set cost stays true for both shapes.
 
+> **2026-12: the sink did not ignore the trim's deletes.** Since the
+> trimming drill made the sink's delete reach every destination (so that
+> retention converges there), a direct-ship set's applied retention ran
+> this section's trim against its destinations. It took the historic data
+> blobs every destination had proved it held, from those destinations: the
+> copies the trim was licensed by, and the only ones. A snapshot retention
+> kept then lost its data. A direct-ship set's pass now plans no trim
+> (`Retention/RetentionRunner`, told so by `Agent/ServiceCommandHandler`).
+> Held by `Hosts.Tests/DirectShipTests`.
+
 **Deduplication narrows from the repository to the set.** Two sets with
 overlapping roots store overlapping content twice, once per staging archive, and
 again per destination copy. Accepted deliberately: ADR-0006 already frames dedup
@@ -385,3 +395,4 @@ folder stayed empty.
 | 2026-10 | Amended (§5) | `s3` is served ([ADR-0091](0091-an-s3-compatible-destination.md)): its address is in the configuration and its access key in the service's state directory; `azure-blob` and `dropbox` stay reserved |
 | 2026-10 | Amended (§5) | `azure-blob` is served ([ADR-0093](0093-an-azure-blob-destination.md)): its address is in the configuration and its account key or shared access signature in the service's state directory; `dropbox` alone stays reserved |
 | 2026-10 | Amended (§4) | A delete a destination refuses no longer fails the sync, and holds back every deeper phase that pass ([ADR-0171](0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md)). `Replication/StoreToStoreCopier`; `Replication.Tests/ConvergeRefusalTests` |
+| 2026-12 | Amended (§6) | A direct-ship set's applied retention ran §6's trim through the sink, whose delete reaches every destination, and took the historic blobs every destination proved it held from those destinations. `Retention/RetentionRunner` plans no trim for a set whose store is not a staging archive, and `Agent/ServiceCommandHandler` says which it is. Held by `Hosts.Tests/DirectShipTests` |

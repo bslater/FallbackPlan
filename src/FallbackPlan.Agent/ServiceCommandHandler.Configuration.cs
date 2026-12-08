@@ -299,10 +299,11 @@ public sealed partial class ServiceCommandHandler
 
         // The placement condition, entered from this door (ADR-0051,
         // FR-DEST-017): moving an already-referenced local destination's
-        // path onto a root's drive creates the same violation choosing it
-        // would — judged only when the path actually changes, so a standing
-        // older binding survives unrelated edits (ADR-0035). A Debug build
-        // lets the move stand and says so (Amendment 2).
+        // path onto a root's drive, or onto a drive no probe can name
+        // (ADR-0233 §5), creates the same violation choosing it would —
+        // judged only when the path actually changes, so a standing older
+        // binding survives unrelated edits (ADR-0035). A Debug build lets
+        // the move stand and says so (Amendment 2).
         List<string> allowed = [];
         if (kind == DestinationKind.LocalPath
             && path is { Length: > 0 }
@@ -312,22 +313,31 @@ public sealed partial class ServiceCommandHandler
             foreach (var set in configuration.BackupSets.Where(set => set.Destinations.Any(reference =>
                 string.Equals(reference.Ref, existing.Name, StringComparison.Ordinal))))
             {
-                if (LocalDestinationPlacement.Judge(
-                        [.. set.Roots.Select(root => root.Path)], path,
-                        runtime.VolumeIdOf, runtime.DiskIdOf) is { } conflict)
+                var judgement = LocalDestinationPlacement.Judge(
+                    [.. set.Roots.Select(root => root.Path)], path, runtime.VolumeIdOf, runtime.DiskIdOf);
+                if (judgement.Conflict is { } conflict)
                 {
-                    var onto = $"{(conflict.SamePhysicalDisk ? "the same physical drive as" : "the same volume as")} "
-                        + $"root '{conflict.Root}' of backup set '{set.Name}'";
+                    var onto = conflict.Finding switch
+                    {
+                        PlacementFinding.DisksNotEstablished =>
+                            "a drive that could not be established, as for a network share or a virtual disk",
+                        PlacementFinding.SamePhysicalDisk =>
+                            $"the same physical drive as root '{conflict.Root}' of backup set '{set.Name}'",
+                        _ => $"the same volume as root '{conflict.Root}' of backup set '{set.Name}'",
+                    };
                     if (!runtime.AllowsSameDrivePlacement)
                     {
                         return new ServiceError(
                             ServiceErrorReason.InvalidArgument,
-                            $"Moving '{existing.Name}' to '{path}' would put it on {onto} — a backup on the drive "
-                            + "the files live on dies with them (ADR-0051).");
+                            $"Moving '{existing.Name}' to '{path}' would put it on {onto} — "
+                            + $"{PlacementReason(conflict.Finding)} "
+                            + $"({(conflict.Finding == PlacementFinding.DisksNotEstablished ? "ADR-0233" : "ADR-0051")}).");
                     }
 
-                    allowed.Add(AllowedOnlyInDebug($"Moving '{existing.Name}' to '{path}' puts it on {onto}"));
+                    allowed.Add(AllowedOnlyInDebug($"Moving '{existing.Name}' to '{path}' puts it on {onto}", conflict.Finding));
                 }
+
+                allowed.AddRange(judgement.RootsNotCompared.Select(root => NotCompared(existing.Name, root)));
             }
         }
 
@@ -379,7 +389,9 @@ public sealed partial class ServiceCommandHandler
             said.Add($"Destination '{replacement.Name}' named the relative path '{declaredPath}'; stored as '{path}'.");
         }
 
-        said.AddRange(allowed);
+        // A destination two sets reference is judged for each, and what is
+        // said of its own drive would be said twice.
+        said.AddRange(allowed.Distinct(StringComparer.Ordinal));
         return said.Count > 0 ? new ConfigurationChangeResult(said) : new AcknowledgedResult();
     }
 
@@ -971,15 +983,15 @@ public sealed partial class ServiceCommandHandler
             {
                 var existing = declared.BackupSets.FirstOrDefault(set =>
                     string.Equals(set.Id, setId, StringComparison.Ordinal));
-                foreach (var (destination, conflict) in PlacementConflicts(declared, existing, draftRoots, chosen))
+                foreach (var (destination, judgement) in PlacementJudgements(declared, existing, draftRoots, chosen))
                 {
-                    if (runtime.AllowsSameDrivePlacement)
+                    if (judgement.Conflict is { } conflict && !runtime.AllowsSameDrivePlacement)
                     {
-                        allowed.Add(PlacementAllowed(destination, conflict));
+                        defects.Add(PlacementRefusal(destination, conflict));
                     }
                     else
                     {
-                        defects.Add(PlacementRefusal(destination, conflict));
+                        allowed.AddRange(PlacementSaid(destination, judgement));
                     }
                 }
             }

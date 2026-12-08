@@ -431,7 +431,8 @@ public sealed partial class ServiceCommandHandler(
                     // Read where the catalogue says each record is, with a
                     // metadata blob kept here found here (ADR-0232 §3).
                     locationSource: catalogue.ResolveLocation,
-                    readFrom: archive.ShipSink?.ForReading()).ConfigureAwait(false);
+                    readFrom: archive.ShipSink?.ForReading(),
+                    trimsStaging: archive.ShipSink is null).ConfigureAwait(false);
 
                 // A set's peers converge here and nowhere else (ADR-0055 §6):
                 // the scheduled sync holds no authority to delete, so it
@@ -2120,16 +2121,17 @@ public sealed partial class ServiceCommandHandler(
         // FR-DEST-017), refused on the first binding that fails it. A Debug
         // build lets every such binding stand and says so in the answer
         // (Amendment 2).
-        var conflicts = PlacementConflicts(
+        var judged = PlacementJudgements(
                 configuration, existing, [.. resolvedRoots.Select(root => root.Path)], command.Set.Destinations)
             .ToList();
-        if (conflicts.Count > 0 && !runtime.AllowsSameDrivePlacement)
+        if (!runtime.AllowsSameDrivePlacement
+            && judged.FirstOrDefault(chosen => chosen.Judgement.Conflict is not null) is
+                { Judgement.Conflict: { } conflict } refused)
         {
-            return new ServiceError(
-                ServiceErrorReason.InvalidArgument, PlacementRefusal(conflicts[0].Destination, conflicts[0].Conflict));
+            return new ServiceError(ServiceErrorReason.InvalidArgument, PlacementRefusal(refused.Destination, conflict));
         }
 
-        List<string> allowed = [.. conflicts.Select(chosen => PlacementAllowed(chosen.Destination, chosen.Conflict))];
+        List<string> allowed = [.. judged.SelectMany(chosen => PlacementSaid(chosen.Destination, chosen.Judgement))];
 
         // Replace in place: the first set is the default RunBackupCommand
         // runs, and status renders declaration order — an edit must not
@@ -2334,20 +2336,21 @@ public sealed partial class ServiceCommandHandler(
         || !existing.ExcludeRules.ToHashSet(StringComparer.Ordinal).SetEquals(replacement.ExcludeRules);
 
     /// <summary>
-    /// The bindings of a set that fail the condition of choosing a local
-    /// destination (ADR-0051, FR-DEST-017), one per destination, in the order
-    /// the destinations are named. The save refuses with the first, and a
-    /// draft names them all (ADR-0037 Amendment 2), each worded by
-    /// <see cref="PlacementRefusal"/> so the two say the same thing in the
-    /// same words. A Debug build words them by <see cref="PlacementAllowed"/>
-    /// instead, in the save's answer and the draft's warnings alike
-    /// (ADR-0051 Amendment 2).
+    /// The bindings of a set that the condition of choosing a local
+    /// destination judges (ADR-0051, FR-DEST-017), one per destination, in
+    /// the order the destinations are named. The save refuses with the first
+    /// that fails, and a draft names them all (ADR-0037 Amendment 2), each
+    /// worded by <see cref="PlacementRefusal"/> so the two say the same thing
+    /// in the same words. A Debug build words them by
+    /// <see cref="PlacementAllowed"/> instead, in the save's answer and the
+    /// draft's warnings alike (ADR-0051 Amendment 2). Either says each root
+    /// whose drive could not be compared (ADR-0233 §5).
     /// </summary>
     /// <param name="configuration">The configuration the destinations are declared in.</param>
     /// <param name="existing">The set as the configuration holds it, or null for a new set.</param>
     /// <param name="rootPaths">The set's roots, in the order it names them.</param>
     /// <param name="destinationNames">The destinations the set references.</param>
-    /// <returns>Each failing binding: the destination's name, and the root it shares a drive with.</returns>
+    /// <returns>Each judged binding: the destination's name, and the judgement.</returns>
     /// <remarks>
     /// A destination must sit on a different volume than every root, and on
     /// a different physical drive where the platform can say, or the backup
@@ -2357,7 +2360,7 @@ public sealed partial class ServiceCommandHandler(
     /// loading and keeps its status warnings (ADR-0035). It is the choosing
     /// that is gated.
     /// </remarks>
-    private IEnumerable<(string Destination, PlacementConflict Conflict)> PlacementConflicts(
+    private IEnumerable<(string Destination, PlacementJudgement Judgement)> PlacementJudgements(
         ClientConfiguration configuration,
         BackupSetConfiguration? existing,
         IReadOnlyList<string> rootPaths,
@@ -2382,35 +2385,68 @@ public sealed partial class ServiceCommandHandler(
                 continue;
             }
 
-            if (LocalDestinationPlacement.Judge(
-                    rootPaths, destinationPath, runtime.VolumeIdOf, runtime.DiskIdOf) is { } conflict)
-            {
-                yield return (name, conflict);
-            }
+            yield return (name, LocalDestinationPlacement.Judge(
+                rootPaths, destinationPath, runtime.VolumeIdOf, runtime.DiskIdOf));
         }
     }
 
-    /// <summary>The refusal a binding that fails the placement condition gets (ADR-0051).</summary>
+    /// <summary>The refusal a binding that fails the placement condition gets (ADR-0051, ADR-0233 §5).</summary>
     private static string PlacementRefusal(string destination, PlacementConflict conflict) =>
-        $"{BindingConflict(destination, conflict)} — a backup on the drive the files live on dies with them. "
-        + "Choose a local destination on a different drive (ADR-0051).";
+        conflict.Finding == PlacementFinding.DisksNotEstablished
+            ? $"{BindingConflict(destination, conflict)} — {PlacementReason(conflict.Finding)}. "
+                + "Choose a local destination on a drive this machine can name (ADR-0233)."
+            : $"{BindingConflict(destination, conflict)} — {PlacementReason(conflict.Finding)}. "
+                + "Choose a local destination on a different drive (ADR-0051).";
 
     /// <summary>What a Debug build says of the same binding as it lets it stand (ADR-0051 Amendment 2).</summary>
     private static string PlacementAllowed(string destination, PlacementConflict conflict) =>
-        AllowedOnlyInDebug(BindingConflict(destination, conflict));
+        AllowedOnlyInDebug(BindingConflict(destination, conflict), conflict.Finding);
 
-    private static string BindingConflict(string destination, PlacementConflict conflict) =>
-        $"Destination '{destination}' shares {(conflict.SamePhysicalDisk ? "a physical drive" : "a volume")} "
-        + $"with root '{conflict.Root}'";
+    /// <summary>
+    /// What the answer says of a judged binding that stands: what only a
+    /// Debug build lets it do, and each root whose drive could not be
+    /// compared with it (ADR-0233 §5).
+    /// </summary>
+    private static IEnumerable<string> PlacementSaid(string destination, PlacementJudgement judgement)
+    {
+        if (judgement.Conflict is { } conflict)
+        {
+            yield return PlacementAllowed(destination, conflict);
+        }
+
+        foreach (var root in judgement.RootsNotCompared)
+        {
+            yield return NotCompared(destination, root);
+        }
+    }
+
+    /// <summary>A root judged by its volume alone, because its drive could not be established (ADR-0233 §5).</summary>
+    private static string NotCompared(string destination, string root) =>
+        $"The drive under root '{root}' could not be established, so destination '{destination}' was compared "
+        + "with it by volume only (ADR-0233).";
+
+    private static string BindingConflict(string destination, PlacementConflict conflict) => conflict.Finding switch
+    {
+        PlacementFinding.DisksNotEstablished => $"The drive under destination '{destination}' could not be "
+            + "established, as for a network share or a virtual disk",
+        PlacementFinding.SamePhysicalDisk => $"Destination '{destination}' shares a physical drive with root '{conflict.Root}'",
+        _ => $"Destination '{destination}' shares a volume with root '{conflict.Root}'",
+    };
+
+    /// <summary>Why a Release build refuses a placement that fails as <paramref name="finding"/> says.</summary>
+    private static string PlacementReason(PlacementFinding finding) =>
+        finding == PlacementFinding.DisksNotEstablished
+            ? "a drive that cannot be named cannot be shown to be apart from the one the files live on"
+            : "a backup on the drive the files live on dies with them";
 
     /// <summary>
     /// A placement a Release build refuses, said as a Debug build lets it
     /// stand (ADR-0051 Amendment 2): the conflict, that only this build
     /// allows it, and the reason the other refuses.
     /// </summary>
-    private static string AllowedOnlyInDebug(string conflict) =>
-        $"{conflict}, which only a Debug build allows: a Release build refuses it, because a backup on the drive "
-        + "the files live on dies with them (ADR-0051).";
+    private static string AllowedOnlyInDebug(string conflict, PlacementFinding finding) =>
+        $"{conflict}, which only a Debug build allows: a Release build refuses it, because "
+        + $"{PlacementReason(finding)} ({(finding == PlacementFinding.DisksNotEstablished ? "ADR-0233" : "ADR-0051")}).";
 
     /// <summary>
     /// The 1↔N coordinate transitions (ADR-0040), applied per rule and only
