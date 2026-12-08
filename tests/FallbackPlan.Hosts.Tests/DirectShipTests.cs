@@ -25,7 +25,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// the next pass: the sink's half of FR-GC-010. A set naming only object
 /// stores may be direct-ship (FR-DEST-021). Every new set is born
 /// direct-ship whatever it names, a peer-only one too, and a save that would
-/// make a set stage is refused (ADR-0233 §1, FR-DEST-015).
+/// make a set stage is refused (ADR-0233 §1, FR-DEST-015). A set with no
+/// staging copy has nothing for the staging trim to take, so its retention
+/// takes no blob from its destinations for being held there (FR-GC-009).
 /// </summary>
 [TestClass]
 public sealed class DirectShipTests : IDisposable
@@ -283,10 +285,7 @@ public sealed class DirectShipTests : IDisposable
     {
         // Retention's closure walk (mark, keeps) reads manifests out of
         // metadata blobs — which live at the destinations. The report must
-        // traverse cleanly through the sink; the destructive half's real
-        // deletes are per-destination convergence, and the sink ignoring
-        // blob deletes is what keeps the staging trim from meaning anything
-        // false here.
+        // traverse cleanly through the sink.
         Directory.CreateDirectory(VaultA);
         WriteDirectShipConfiguration(vaultBToo: false);
         _harness.WriteSourceFile("docs/report.txt", new string('k', 30_000));

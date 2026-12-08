@@ -431,7 +431,8 @@ public sealed partial class ServiceCommandHandler(
                     // Read where the catalogue says each record is, with a
                     // metadata blob kept here found here (ADR-0232 §3).
                     locationSource: catalogue.ResolveLocation,
-                    readFrom: archive.ShipSink?.ForReading()).ConfigureAwait(false);
+                    readFrom: archive.ShipSink?.ForReading(),
+                    trimsStaging: archive.ShipSink is null).ConfigureAwait(false);
 
                 // A set's peers converge here and nowhere else (ADR-0055 §6):
                 // the scheduled sync holds no authority to delete, so it

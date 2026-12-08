@@ -603,6 +603,8 @@ Three postures are accepted and worth finding here rather than re-deriving: a pe
 
 Nothing is still ahead in this arc: FR-DEST-007's destination-removal warnings, the last named remainder, landed with [ADR-0037](adr/0037-configuration-over-the-command-contract.md) — `delete_destination` refuses while referenced and otherwise names what remains at the address. Quotas are enforced with the peer slices — see [0030](#0030--the-socket-exists). The negotiated pairing role and the termination notices landed with the peer slices — either side's ending now surfaces durably on both ends, and a fan-out refused `revoked` raises the notice itself — see [0030](#0030--the-socket-exists).
 
+**2026-12: the trim reached a direct-ship set's destinations.** The trim was planned and run for every set, and a direct-ship set's store is the sink, whose delete has reached every destination since the trimming drill. So a direct-ship set's applied retention, with its destinations' proofs current, took the historic data blobs every destination proved it held from those destinations, and a snapshot retention kept lost its data. `Retention/RetentionRunner` now plans no trim for a set whose store is not a staging archive, which `Agent/ServiceCommandHandler` tells it. `Hosts.Tests/DirectShipTests` holds it; it failed with "trimmed: 1 historic data blob(s)" before. Both mutants were killed: the runner planning a trim anyway, and the handler telling it every store is staging.
+
 ---
 
 ### 0043 — the engine logs, a client reads it, and every declared message is emitted
