@@ -5,11 +5,12 @@ using FallbackPlan.TestSupport;
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// No pass sweeps a staging archive (ADR-0233 Amendment 14, which withdraws
-/// FR-VER-009). A converted set's staging archive is the seed its catch-up
-/// reads history from, retired whole once a destination holds that history
-/// (FR-DEST-015). What it held is proven where it lands, at each destination
-/// (FR-VER-002), not where it waits.
+/// No pass sweeps a staging archive (ADR-0233 Amendment 14). A converted
+/// set's staging archive is the seed its catch-up reads history from, retired
+/// whole once a destination holds that history (FR-DEST-015). What it held is
+/// proven where it lands, at each destination (FR-VER-002), not where it
+/// waits. This suite does not establish FR-VER-009, which that amendment
+/// withdraws.
 /// </summary>
 /// <remarks>
 /// The set here is held staging: the runtime is started without

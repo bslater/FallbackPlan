@@ -1041,8 +1041,18 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// pre-1.110 client's save keeps the time the file states, and a
     /// pre-1.110 service's listing reads as none stated.
     /// </para>
+    /// <para>
+    /// 1.111 withdraws the sweep of a set's own staging archive (FR-VER-009
+    /// withdrawn, ADR-0233 Amendment 14). `BackupSetStatusDescriptor` no
+    /// longer carries `staging_sweep`, and a set's status no longer reads
+    /// degraded for damage found there. A minor with a removal, admitted
+    /// under the pre-release rule as 1.31 was: no set has stayed staging
+    /// since 1.110's service, so its sweep had nothing to report, and a
+    /// client reading a pre-1.111 service skips the member as it skips any
+    /// it does not know.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 110);
+    public static ContractVersion Current { get; } = new(1, 111);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

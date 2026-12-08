@@ -3882,7 +3882,7 @@ public static class CliApplication
                     foreach (var set in result.Sets)
                     {
                         output.WriteLine(
-                            $"{set.SetName,-20} {set.Status.State,-14} next: {set.NextRun ?? "manual"}{DescribeVerification(set.Status.Verification)}{(DescribeStagingSweep(set) is { Length: > 0 } staging ? $"  {staging}" : string.Empty)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribeNextFullWalk(set, result.ObservedAt) is { Length: > 0 } nextWalk ? $"  {nextWalk}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}");
+                            $"{set.SetName,-20} {set.Status.State,-14} next: {set.NextRun ?? "manual"}{DescribeVerification(set.Status.Verification)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribeNextFullWalk(set, result.ObservedAt) is { Length: > 0 } nextWalk ? $"  {nextWalk}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}");
 
                         // Under the set's own line, as offline status prints
                         // them: the state says what, the warnings say why
@@ -3953,7 +3953,6 @@ public static class CliApplication
                 var requiredMissing = findings.Any(finding =>
                     finding.Kind is DamageKind.MissingBlob or DamageKind.MissingIndexObject);
                 var ledger = DestinationSyncStore.Open(session.StateDirectory);
-                var stagingSweeps = StagingSweepStore.Open(session.StateDirectory);
                 var snapshots = catalogue.EnumerateSnapshots();
 
                 var sets = configuration.BackupSets.Count > 0
@@ -3994,7 +3993,6 @@ public static class CliApplication
                         LatestCaptureStatus = latest?.CaptureStatus,
                         Destinations = destinations,
                         DamageFindings = findings.Count,
-                        StagingDamage = set.DirectShip ? 0 : stagingSweeps.Find(set.Id)?.DamagedKeys?.Count ?? 0,
                         RequiredObjectsMissing = requiredMissing,
                     });
 
@@ -4437,14 +4435,6 @@ public static class CliApplication
             CultureInfo.InvariantCulture,
             $"the backup of {DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(at, long.MaxValue)):yyyy-MM-dd HH:mm}")
         : $"backup {id}";
-
-    /// <summary>
-    /// A staging set's sweep of its own staging archive (contract 1.63,
-    /// FR-VER-009), worded as a destination's is, or nothing for a set with no
-    /// staging archive and from an older service.
-    /// </summary>
-    internal static string DescribeStagingSweep(BackupSetStatusDescriptor set) =>
-        SweepToken(set.StagingSweep) is { Length: > 0 } token ? "staging-" + token : string.Empty;
 
     /// <summary>
     /// When the set was last walked in full (contract 1.82, FR-SNP-012), to

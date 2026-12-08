@@ -367,15 +367,6 @@ public static class Scheduler
                 continue;
             }
 
-            // The staging archive ahead of its destinations: their sweeps
-            // compare lengths against it, and one that met its damage there
-            // would have to stop and repair it first (FR-VER-009).
-            if (StagingSweepJob.IsDue(runtime, set, (ulong)now.ToUnixTimeMilliseconds())
-                && StagingSweepJob.Enqueue(runtime, set, now, userInitiated) is { } staging)
-            {
-                sweeps.Add(staging);
-            }
-
             foreach (var reference in set.Destinations)
             {
                 if (ShouldSweep(runtime, set, reference.Ref, now)

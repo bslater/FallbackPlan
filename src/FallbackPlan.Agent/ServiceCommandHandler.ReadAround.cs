@@ -12,9 +12,7 @@ public sealed partial class ServiceCommandHandler
     /// objects go on its ledger row as the deep sweep's do, so the next sync
     /// replaces a local path's from a sound copy (FR-VER-007) and a peer's are
     /// held until its owner removes them (ADR-0035 Amendment 2); either way
-    /// the pair is failed (FR-VER-005) and a notice says what was found. The
-    /// staging archive's go on the set's staging sweep record, which the next
-    /// pass repairs from the set's destinations (FR-VER-009).
+    /// the pair is failed (FR-VER-005) and a notice says what was found.
     /// </summary>
     /// <remarks>
     /// Damage only. A copy that would not read, or did not hold a blob, is
@@ -43,22 +41,6 @@ public sealed partial class ServiceCommandHandler
             var after = found.All(passedOver.Contains)
                 ? "The files that needed them were read from another copy of the set instead, and verified. "
                 : "Files that no other copy of the set held sound did not restore. ";
-
-            if (string.Equals(found.Key, SetCopies.StagingName, StringComparison.Ordinal))
-            {
-                // On the record before anything is said, as a destination's
-                // go on its ledger row: the next pass tries them at once.
-                runtime.StagingSweeps.RecordDamage(set.Id, keys, resolved: []);
-                runtime.Notices.Raise(
-                    $"restore-found-damage:{set.Id}:staging",
-                    $"A restore found the staging archive of set '{set.Name}' holding {what} {after}The service "
-                    + "replaces them from a destination's sound copy and re-verifies them where they land. Its disk "
-                    + "altered a backup once and may again: check the disk that holds it, and the filesystem, before "
-                    + "counting on it.",
-                    nowMs,
-                    names);
-                continue;
-            }
 
             if (copies.DestinationNamed(found.Key) is not { } destination)
             {
