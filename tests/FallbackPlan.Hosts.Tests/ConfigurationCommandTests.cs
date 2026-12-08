@@ -24,8 +24,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// cloud provider (FR-SNP-015): kept where an edit is silent, listed, and
 /// let go of where an edit says false. And a destination's share of a new
 /// backup's blobs one pass proves (FR-VER-002): kept where an edit is silent,
-/// listed, removed by zero and refused below it; and its rotating sample a
-/// pass (FR-VER-002, ADR-0035 Amendment 4), the same way.
+/// listed, removed by zero and refused below it; its rotating sample a
+/// pass (FR-VER-002, ADR-0035 Amendment 4), the same way; and how long it may
+/// be away before it is warned of (FR-DEST-022, ADR-0233 Amendment 7), the
+/// same way again.
 /// </summary>
 [TestClass]
 public sealed class ConfigurationCommandTests : IDisposable
@@ -357,6 +359,7 @@ public sealed class ConfigurationCommandTests : IDisposable
         "id", "name", "kind", "path", "fingerprint", "endpoint",
         "failure_domain", "deep_verify_interval_days", "priority",
         "transfer_limit", "drill_interval_days", "new_backup_proof_share", "rotation_sample",
+        "offline_warning_days",
         "bucket", "region", "prefix", "addressing",
         "account", "container",
     ];
@@ -369,7 +372,6 @@ public sealed class ConfigurationCommandTests : IDisposable
     private static readonly Dictionary<string, JsonNode> DestinationKeptFields = new(StringComparer.Ordinal)
     {
         ["verification"] = JsonValue.Create("required"),
-        ["offline_warning_days"] = JsonValue.Create(3),
     };
 
     [TestMethod]
@@ -422,6 +424,7 @@ public sealed class ConfigurationCommandTests : IDisposable
         WithTheStoredDestination(vault => vault with
         {
             TransferLimit = "2 MiB/s", DrillIntervalDays = 3, NewBackupProofShare = 32, RotationSample = 48,
+            OfflineWarningDays = 3,
         });
 
         await using var runtime = await StartAsync();
@@ -439,6 +442,7 @@ public sealed class ConfigurationCommandTests : IDisposable
         Assert.AreEqual(3, saved.DrillIntervalDays);
         Assert.AreEqual(32, saved.NewBackupProofShare);
         Assert.AreEqual(48, saved.RotationSample);
+        Assert.AreEqual(3, saved.OfflineWarningDays);
     }
 
     [TestMethod]
@@ -584,6 +588,63 @@ public sealed class ConfigurationCommandTests : IDisposable
             _timeout.Token));
 
         Assert.IsNull(ClientConfiguration.Load(ConfigurationPath).Destinations.Single().RotationSample);
+    }
+
+    [TestMethod]
+    public async Task UpsertDestination_CarryingAnOfflineWarningTime_WritesAndListsIt_AndZeroRemovesIt()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteConfiguration("every 1h");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var vault = ClientConfiguration.Load(ConfigurationPath).Destinations.Single();
+
+        Assert.IsInstanceOfType<AcknowledgedResult>(await handler.ExecuteAsync(
+            new UpsertDestinationCommand(new DestinationDescriptor(
+                vault.Id, "vault", "local-path", vault.Path, null, null, OfflineWarningDays: 3)),
+            _timeout.Token));
+
+        Assert.AreEqual(3, ClientConfiguration.Load(ConfigurationPath).Destinations.Single().OfflineWarningDays);
+        Assert.IsInstanceOfType<DestinationsResult>(
+            await handler.ExecuteAsync(new ListDestinationsCommand(), _timeout.Token), out var listed);
+        Assert.AreEqual(3, Assert.ContainsSingle(listed.Destinations).OfflineWarningDays);
+
+        Assert.IsInstanceOfType<AcknowledgedResult>(await handler.ExecuteAsync(
+            new UpsertDestinationCommand(new DestinationDescriptor(
+                vault.Id, "vault", "local-path", vault.Path, null, null, OfflineWarningDays: 0)),
+            _timeout.Token));
+
+        Assert.IsNull(ClientConfiguration.Load(ConfigurationPath).Destinations.Single().OfflineWarningDays);
+        Assert.IsInstanceOfType<DestinationsResult>(
+            await handler.ExecuteAsync(new ListDestinationsCommand(), _timeout.Token), out var cleared);
+        Assert.IsNull(Assert.ContainsSingle(cleared.Destinations).OfflineWarningDays);
+    }
+
+    [TestMethod]
+    public async Task UpsertDestination_ANegativeOfflineWarningTime_IsRefusedNamingTheWiresWayBackToTheDefault()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteConfiguration("every 1h");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var vault = ClientConfiguration.Load(ConfigurationPath).Destinations.Single();
+        var before = await File.ReadAllBytesAsync(ConfigurationPath, _timeout.Token);
+
+        Assert.IsInstanceOfType<ServiceError>(
+            await handler.ExecuteAsync(
+                new UpsertDestinationCommand(new DestinationDescriptor(
+                    vault.Id, "vault", "local-path", vault.Path, null, null, OfflineWarningDays: -1)),
+                _timeout.Token),
+            out var error);
+
+        Assert.AreEqual(ServiceErrorReason.InvalidArgument, error.Reason);
+        Assert.Contains("offline_warning_days", error.Message, StringComparison.Ordinal);
+        Assert.Contains("vault", error.Message, StringComparison.Ordinal);
+        Assert.Contains("or 0 to take the default again", error.Message, StringComparison.Ordinal);
+        Assert.Contains("-1 is neither", error.Message, StringComparison.Ordinal);
+        CollectionAssert.AreEqual(before, await File.ReadAllBytesAsync(ConfigurationPath, _timeout.Token));
     }
 
     [TestMethod]
