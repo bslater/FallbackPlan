@@ -1293,7 +1293,7 @@ public sealed record DeleteSnapshotsResult(
 /// <summary>Where one snapshot's deletion stands.</summary>
 /// <param name="SnapshotId">The snapshot.</param>
 /// <param name="State">
-/// <c>deleted</c>, gone from staging and every copy reached; <c>pending</c>,
+/// <c>deleted</c>, gone from this machine and every copy reached; <c>pending</c>,
 /// requested and held for the copies in <paramref name="Awaiting"/>; or
 /// <c>would-delete</c>, a dry run's answer.
 /// </param>
@@ -1316,8 +1316,8 @@ public sealed record SnapshotDeletionOutcome(string SnapshotId, string State, IR
         {
             "deleted" => $"{SnapshotId}: deleted",
             "would-delete" => held is null
-                ? $"{SnapshotId}: would delete from staging"
-                : $"{SnapshotId}: would delete from staging and from {held}",
+                ? $"{SnapshotId}: would delete from this machine"
+                : $"{SnapshotId}: would delete from this machine and from {held}",
             _ => held is null
                 ? $"{SnapshotId}: deletion pending"
                 : $"{SnapshotId}: deletion pending, waiting on {held}",

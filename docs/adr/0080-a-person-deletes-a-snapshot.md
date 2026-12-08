@@ -248,6 +248,25 @@ Five mutants were killed:
 
 Two mutants were killed: the filter dropped, and the filter inverted.
 
+## Amendment 5 (2026-12) — a deletion says it goes from this machine, not from staging
+
+**Context.** No set stages ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md)), but a deletion still told a person the snapshot went "from staging". The service's dry run and the agent's verb said "would delete … from staging and from vault". The console's dialog said it deleted "from staging and from every copy that holds it", "Gone from staging and from every copy" once done, and that a pending deletion "stays in staging" until each copy lets it go. For a set that ships straight there is no staging archive. What a deletion takes, it takes from this machine's copy of the set's metadata and from each copy that holds the snapshot.
+
+**Decision.** Every surface says "this machine" where it said "staging":
+- the dry run's outcome and report lines (`Api/Results`, `Agent/ServiceCommandHandler`);
+- the console's dialog and its two reports (`Web/wwwroot/app.js`);
+- the help of `fallbackplan delete-snapshots` (`Cli/CliApplication`) and of the agent's verb (`Agent/AgentHost`).
+
+The agent's help also stops saying `retention --apply` runs a staging trim, which [ADR-0233 Amendment 13](0233-every-set-ships-straight-to-its-destinations.md#amendment-13-2026-12--the-staging-trim-is-removed) removed. Nothing a deletion does changes.
+
+**Built.** The tests:
+- `Hosts.Tests/AgentDeleteSnapshotsVerbTests` expects the verb's dry run to say "from this machine" and nothing of staging.
+- `Retention.Tests/SnapshotDeletionServiceTests` expects the outcome and the report line to name this machine and the vault.
+- `Web.DomTests/SnapshotDeletionDomTests` expects the dialog and the deleted report to say "from this machine".
+- `Api.Tests/SnapshotDeletionOutcomeTests` holds each line an outcome can read.
+
+The first three were red against the old wording. Five mutants were killed, one for each changed line a test reaches. The pending report's wording is reached by no test, since the console's fake service answers a deletion as done.
+
 ## Alternatives considered
 
 **A separate signed request object, apart from the tombstone.** Rejected by the owner. It would be a second durable record of one decision, and every reader of tombstones would still need to know to look for it.
@@ -271,3 +290,4 @@ Two mutants were killed: the filter dropped, and the filter inverted.
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's `delete-snapshots` verb deletes named snapshots on an installation with no other client, under a grant derived from the passphrase it names; refused without one, under another, for a set it does not have, and for a request naming no set or no snapshot. `Agent/AgentHost`; `Api/Results`; `Cli/OperationGateway`; `Hosts.Tests/AgentDeleteSnapshotsVerbTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete): a set configured here but never backed up is told it holds no snapshot to delete, by its name, on a dry run and an apply alike; a set made under another passphrase is still refused by name, now under a test. `Agent/AgentHost`, `Agent/ServiceCommandHandler`; `Hosts.Tests/AgentDeleteSnapshotsVerbTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-set-that-ships-straight-spares-no-destination-a-requested-snapshot): a set that ships straight spares no destination a requested snapshot, so its converge drops it and the ledger's `converged_sequence` again means the copy is gone; the gate is unchanged. `Retention/DestinationConvergence`; `Retention.Tests/SnapshotDeletionFanOutTests` |
+| 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--a-deletion-says-it-goes-from-this-machine-not-from-staging): a deletion's dry run, dialog, reports and help say a snapshot goes from this machine and from every copy, where they said staging, since no set stages (ADR-0233); the agent's help stops naming the removed staging trim. `Api/Results`, `Agent/ServiceCommandHandler`, `Agent/AgentHost`, `Cli/CliApplication`; `Api.Tests/SnapshotDeletionOutcomeTests` |

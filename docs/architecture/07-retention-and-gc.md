@@ -61,7 +61,7 @@ A **direct-ship set** has no staging copy and therefore nothing to trim: per-des
 
 ### 2.2 A person's deletion
 
-A person may delete named snapshots of a set, from staging and from every copy ([ADR-0080](../adr/0080-a-person-deletes-a-snapshot.md), FR-GC-013). A deletion is not a retention rule, and the rules above do not hold it: it overrides the windows, the floor and the implausible-time flag. The one thing it may not do is leave the set nothing to restore from. A set that has a complete snapshot keeps one, and a set none of whose snapshots is complete keeps its last.
+A person may delete named snapshots of a set, from this machine and from every copy ([ADR-0080](../adr/0080-a-person-deletes-a-snapshot.md), FR-GC-013). A deletion is not a retention rule, and the rules above do not hold it: it overrides the windows, the floor and the implausible-time flag. The one thing it may not do is leave the set nothing to restore from. A set that has a complete snapshot keeps one, and a set none of whose snapshots is complete keeps its last.
 
 The request is a tombstone of the snapshot's manifest with reason *requested* ([specification 11 §3.3](../../specifications/repository-format/11-lifecycle-objects.md#33-a-persons-request)). It is not a decision one pass takes, because §3's revalidation would undo that on the next pass. Every survey reads it, verified against the reclaim public key the write credential carries, and every plan built from a survey expires the snapshot: the hub's, each destination's keep-set, the gate's and the trim's.
 

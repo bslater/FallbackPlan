@@ -142,7 +142,7 @@ public interface IOperationGateway : IAsyncDisposable
     ValueTask<OperationReport> RetentionAsync(bool apply, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes snapshots of one set from staging and every copy (FR-GC-013),
+    /// Deletes snapshots of one set from this machine and every copy (FR-GC-013),
     /// or says what it would delete and where each is held. Only a service can
     /// serve this: a deletion has to reach every copy the hub replicates to,
     /// and only the hub knows them.

@@ -2179,7 +2179,7 @@ public static class CliApplication
             };
             var command = WithRemoteCapableSession(new Command(
                 "delete-snapshots",
-                "Delete snapshots from staging and every copy (ADR-0080): the set's other snapshots, and anything "
+                "Delete snapshots from this machine and every copy (ADR-0080): the set's other snapshots, and anything "
                 + "they still need, stay. A set keeps at least one complete snapshot."));
             command.Options.Add(setOption);
             command.Options.Add(applyOption);

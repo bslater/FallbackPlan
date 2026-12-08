@@ -140,15 +140,15 @@ public static class AgentHost
                 `sync` converges declared destinations now, outside the schedule
                 (ADR-0034 §3): one pass per matching (set, destination) pair,
                 reported from the sync ledger. `retention` runs one pass per set
-                — the report either way, tombstones, sweep and staging trim only
-                with --apply (FR-GC-005). On a set-up installation --apply needs
+                — the report either way, tombstones and sweep only with --apply
+                (FR-GC-005). On a set-up installation --apply needs
                 --passphrase-env: the service holds the key that publishes, not
                 the key that authorises a deletion, and the passphrase derives
                 that authority for the one run (ADR-0055).
 
                 `delete-snapshots` deletes the snapshots named, by the hex ids
-                the console and `fallbackplan snapshots` list, from staging and
-                from every copy of the set (ADR-0080): without --apply it says
+                the console and `fallbackplan snapshots` list, from this machine
+                and from every copy of the set (ADR-0080): without --apply it says
                 what would go and where each is held; with it, it needs
                 --passphrase-env as `retention --apply` does. A set keeps at
                 least one complete snapshot, and a copy that cannot be reached

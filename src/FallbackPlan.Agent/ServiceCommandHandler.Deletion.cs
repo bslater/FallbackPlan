@@ -16,7 +16,7 @@ public sealed partial class ServiceCommandHandler
     private const string UnnamedActor = "cli";
 
     /// <summary>
-    /// Deletes snapshots a person named, from staging and every copy, or says
+    /// Deletes snapshots a person named, from this machine and every copy, or says
     /// what it would do.
     /// </summary>
     /// <remarks>
@@ -104,8 +104,8 @@ public sealed partial class ServiceCommandHandler
                     snapshot.Fact.DeletionRequest is null ? "would-delete" : "pending",
                     HoldersOf(set, snapshot.Fact)))],
                 [.. named.Select(snapshot => HoldersOf(set, snapshot.Fact) is { Count: > 0 } holders
-                    ? $"{set.Name}: would delete {Short(snapshot)} from staging and from {string.Join(", ", holders)}"
-                    : $"{set.Name}: would delete {Short(snapshot)} from staging")]);
+                    ? $"{set.Name}: would delete {Short(snapshot)} from this machine and from {string.Join(", ", holders)}"
+                    : $"{set.Name}: would delete {Short(snapshot)} from this machine")]);
         }
 
         var (grant, _, refusal) = await OpenReclaimGrantAsync(

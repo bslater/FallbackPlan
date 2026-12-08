@@ -149,6 +149,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: no suite drives the agent over the staging path, and the agent's hook that kept a set staging for one is removed. A runtime a test starts still converts only when asked, so the conversion suites can stand up the staging sets they convert.**
 
+   > **2026-12: a deletion says a snapshot goes from this machine, not from staging ([ADR-0080 Amendment 5](0080-a-person-deletes-a-snapshot.md#amendment-5-2026-12--a-deletion-says-it-goes-from-this-machine-not-from-staging)).**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)

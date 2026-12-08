@@ -1300,8 +1300,8 @@ function implausibleCaptureTime(direction) {
 let deletionDialogs = 0;
 
 // A deletion a person asked for that is still waiting on copies (FR-GC-013,
-// contract 1.51): the snapshot stays in staging until every copy has let it
-// go, so the row says which it is waiting on. Nothing is drawn for a snapshot
+// contract 1.51): the snapshot stays on this machine until every copy has let
+// it go, so the row says which it is waiting on. Nothing is drawn for a snapshot
 // nobody asked to delete, or from a service older than 1.51.
 function deletionPending(awaiting) {
   if (awaiting == null) return "";
@@ -3204,7 +3204,7 @@ const actions = {
 
     openDialog(`
       <h3>Delete snapshot</h3>
-      <p class="dlg-sub">This deletes the snapshot ${which} from staging and from every copy that holds it, and
+      <p class="dlg-sub">This deletes the snapshot ${which} from this machine and from every copy that holds it, and
       cannot be undone. Files another snapshot also holds stay. A copy that cannot be reached holds the deletion
       until it can, and deleting the snapshot again then finishes it.</p>
       <pre class="report">${esc((preview.lines ?? []).join("\n") || "(nothing to report)")}</pre>
@@ -3249,10 +3249,10 @@ const actions = {
         const outcome = body.snapshots?.[0];
         const awaiting = outcome?.awaiting ?? [];
         if (outcome?.state === "deleted") {
-          reportDialog("Snapshot deleted", body.lines ?? [], "Gone from staging and from every copy.");
+          reportDialog("Snapshot deleted", body.lines ?? [], "Gone from this machine and from every copy.");
         } else {
           reportDialog("Deletion pending", body.lines ?? [], awaiting.length
-            ? `Requested, and waiting on ${awaiting.join(", ")}: the snapshot stays in staging until each has let it go. Delete it again once they can be reached to finish.`
+            ? `Requested, and waiting on ${awaiting.join(", ")}: the snapshot stays on this machine until each has let it go. Delete it again once they can be reached to finish.`
             : "Requested. Delete it again to finish.");
         }
         refreshStatus(); refreshSnapshots();
