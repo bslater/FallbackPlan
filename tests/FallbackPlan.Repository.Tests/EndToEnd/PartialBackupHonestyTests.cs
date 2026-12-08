@@ -43,7 +43,13 @@ public sealed class PartialBackupHonestyTests : IDisposable
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
-    private string RepoPath => Path.Combine(ArchivesRoot, new string('a', 32));
+    /// <summary>
+    /// The set's metadata copy here: the set ships straight to its vault, and
+    /// every object that is not a blob is kept here too.
+    /// </summary>
+    private string RepoPath => Path.Combine(StateDirectory, "sets", new string('a', 32));
+
+    private string VaultPath => Path.Combine(StateDirectory, "vault");
 
     private string StateDirectory => Path.Combine(_root, "state");
 
@@ -56,23 +62,11 @@ public sealed class PartialBackupHonestyTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "readable.txt"), "this one is fine");
     }
 
-    // The installation is set up and the "docs" archive created the way the
-    // service creates one on a set's first backup: from the installation
-    // credential, under the installation's salt (ADR-0044).
-    private async Task CreateRepositoryAsync()
+    private void WriteConfiguration()
     {
-        WriteOnlyInstallation.Provision(StateDirectory, PassphraseText);
-        using var provisioning = new InstallationCredentialStore(StateDirectory).TryLoad();
-        Assert.IsNotNull(provisioning);
-        (await RepositoryLifecycle.CreateAsync(
-            new LocalFileSystemObjectStore(RepoPath), provisioning.Credential,
-            provisioning.KdfSalt.ToArray(), provisioning.KdfParameters,
-            createdBy: "fallbackplan-tests/1.0",
-            createdAtUnixMilliseconds: 1_722_600_000_000, CancellationToken.None)).Dispose();
-    }
-
-    private void WriteConfiguration() => new ClientConfiguration
-    {
+        Directory.CreateDirectory(VaultPath);
+        new ClientConfiguration
+        {
         SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
         Destinations =
         [
@@ -81,7 +75,7 @@ public sealed class PartialBackupHonestyTests : IDisposable
                 Id = new string('d', 32),
                 Name = "vault",
                 Kind = DestinationKind.LocalPath,
-                Path = Path.Combine(StateDirectory, "vault"),
+                Path = VaultPath,
             },
         ],
         BackupSets =
@@ -93,9 +87,11 @@ public sealed class PartialBackupHonestyTests : IDisposable
                 Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                 Schedule = "every 4h",
                 Destinations = [new SetDestinationReference { Ref = "vault" }],
+                DirectShip = true,
             },
         ],
-    }.Save(Path.Combine(StateDirectory, "config.json"));
+        }.Save(Path.Combine(StateDirectory, "config.json"));
+    }
 
     private async Task<AgentPassResult> RunPassAsync(DateTimeOffset now)
     {
@@ -110,9 +106,6 @@ public sealed class PartialBackupHonestyTests : IDisposable
             }
         }
 
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         return await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
     }
 
@@ -138,7 +131,6 @@ public sealed class PartialBackupHonestyTests : IDisposable
     [UnsupportedOSPlatform("windows")]
     public async Task ABackupThatCouldNotReadAFile_IsDistinguishableFromACleanOne()
     {
-        await CreateRepositoryAsync();
         WriteConfiguration();
         WriteUnreadableFile("denied.txt");
 
@@ -169,7 +161,6 @@ public sealed class PartialBackupHonestyTests : IDisposable
     [TestMethod]
     public async Task ABackupThatReadEverything_CompletesWithNothingToReport()
     {
-        await CreateRepositoryAsync();
         WriteConfiguration();
 
         var result = await RunPassAsync(new DateTimeOffset(2026, 8, 4, 10, 0, 0, TimeSpan.Zero));
@@ -197,7 +188,6 @@ public sealed class PartialBackupHonestyTests : IDisposable
     [TestMethod]
     public async Task ABackupThatReadEverything_RecordsItsRunStatisticsOnTheJournalRow()
     {
-        await CreateRepositoryAsync();
         WriteConfiguration();
 
         await RunPassAsync(new DateTimeOffset(2026, 8, 4, 10, 0, 0, TimeSpan.Zero));
@@ -221,7 +211,6 @@ public sealed class PartialBackupHonestyTests : IDisposable
     [UnsupportedOSPlatform("windows")]
     public async Task ABackupThatCouldNotReadAFile_RecordsTheCountsItsDetailOmits()
     {
-        await CreateRepositoryAsync();
         WriteConfiguration();
         WriteUnreadableFile("denied.txt");
 
@@ -270,7 +259,6 @@ public sealed class PartialBackupHonestyTests : IDisposable
     [UnsupportedOSPlatform("windows")]
     public async Task SeveralFilesFail_EveryOneOfThemIsCounted()
     {
-        await CreateRepositoryAsync();
         WriteConfiguration();
         WriteUnreadableFile("denied-one.txt");
         WriteUnreadableFile("denied-two.txt");
@@ -295,7 +283,6 @@ public sealed class PartialBackupHonestyTests : IDisposable
     [UnsupportedOSPlatform("windows")]
     public async Task OneFileFails_TheRestAreStillCaptured()
     {
-        await CreateRepositoryAsync();
         WriteConfiguration();
         WriteUnreadableFile("denied.txt");
 
