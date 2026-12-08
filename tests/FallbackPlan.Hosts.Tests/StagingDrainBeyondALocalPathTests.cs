@@ -39,7 +39,13 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     [TestMethod]
     public async Task APass_RetiresAPeerOnlySetsStagingArchive_OnceThePeerHoldsWhatItHeld()
     {
+        // The first backup reached the peer while the set staged, so the
+        // converting pass finds it declared there; the second it sends.
+        var first = await StageABackupAsync(Destination.Peer, shipped: true);
+        CollectionAssert.IsSubsetOf(first, Friend.Blobs(), "the premise: the first backup reached the peer as the set staged");
+        _harness.WriteSourceFile("docs/later.bin", new string('n', 40_000));
         var staged = await StageABackupAsync(Destination.Peer);
+        Assert.IsTrue(staged.Except(first).Any(), "the premise: the second backup staged blobs the peer lacks");
 
         await using var runtime = await StartAsync(converts: true, Destination.Peer);
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
@@ -150,9 +156,11 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
         Store,
     }
 
-    /// <summary>A backup made the old way, into the staging archive, which no pass has shipped.</summary>
-    /// <returns>Each blob it staged, by its key from <c>blobs/</c> on.</returns>
-    private async Task<List<string>> StageABackupAsync(Destination destination)
+    /// <summary>A backup made the old way, into the staging archive.</summary>
+    /// <param name="destination">Where the set ships.</param>
+    /// <param name="shipped">Whether a pass of the staging set then ships it, as one did before the upgrade.</param>
+    /// <returns>Each blob the staging archive holds, by its key from <c>blobs/</c> on.</returns>
+    private async Task<List<string>> StageABackupAsync(Destination destination, bool shipped = false)
     {
         _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
         _harness.WriteSourceFile("docs/large.bin", new string('l', 40_000));
@@ -161,6 +169,11 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
                 before, before.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true)
             .WaitAsync(Timeout);
         Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+        if (shipped)
+        {
+            var pass = await Scheduler.RunPassAsync(before, DateTimeOffset.Now.AddMinutes(2), Timeout);
+            await pass.Transfers.WaitAsync(Timeout);
+        }
 
         var blobs = Path.Combine(StagingPath, "blobs");
         List<string> staged =

@@ -440,6 +440,9 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// <summary>What each destination holds of its set's newest backup, at rest (ADR-0088 Amendment 1).</summary>
     public DeliveredFiles Delivered { get; } = new();
 
+    /// <summary>What each peer declared holding at the end of a push, for a staging archive a pass is to retire (ADR-0233 §2).</summary>
+    internal PeerDeclarations PeerDeclarations { get; } = new();
+
     /// <summary>What is running and what is waiting.</summary>
     public JobScheduler Queue { get; }
 

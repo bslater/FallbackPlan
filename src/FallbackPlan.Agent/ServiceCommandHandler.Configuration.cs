@@ -689,7 +689,7 @@ public sealed partial class ServiceCommandHandler
                 ServiceErrorReason.NotFound, $"No backup set named '{command.SetName}' is configured.");
         }
 
-        var (refusal, discarded) = await StagingRetirement.RetireAsync(runtime, configuration, set, cancellationToken)
+        var (refusal, discarded) = await StagingRetirement.RetireAsync(runtime, configuration, set, null, cancellationToken)
             .ConfigureAwait(false);
         if (refusal is not null)
         {
