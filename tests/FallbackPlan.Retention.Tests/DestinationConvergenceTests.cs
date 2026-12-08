@@ -31,7 +31,13 @@ public sealed class DestinationConvergenceTests : IDisposable
     private static readonly string SetId = new('a', 32);
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The wide copy of the set's archive: the set ships straight to both
+    /// destinations, and wide, with no rules of its own, keeps every snapshot.
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(WidePath).Single();
+    /// <summary>The set's local metadata copy, which a converge reads its snapshots from.</summary>
+    private string MetadataPath => Path.Combine(StateDirectory, "sets", SetId);
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
     private string WidePath => Path.Combine(_root, "wide");
@@ -79,6 +85,7 @@ public sealed class DestinationConvergenceTests : IDisposable
                             Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
                         },
                     ],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -102,14 +109,13 @@ public sealed class DestinationConvergenceTests : IDisposable
         var narrow = new LocalFileSystemObjectStore(Directory.GetDirectories(NarrowPath).Single());
 
         // The wide replica holds the whole archive; the narrow one exactly
-        // its keep-set — different ranges from one staging archive, which is
+        // its keep-set — different ranges of one set's archive, which is
         // FR-GC-010's acceptance shape.
         Assert.HasCount(3, await ListAsync(wide, "snapshots/"));
         Assert.HasCount(1, await ListAsync(narrow, "snapshots/"));
 
-        // Nothing staging-only crossed: destinations are converged, never
-        // collected, and a tombstone at a replica would be an instruction
-        // nobody there may act on.
+        // Nothing was collected: destinations are converged, and converging
+        // writes no tombstone.
         Assert.IsEmpty(await ListAsync(wide, "tombstones/"));
 
         // Both replicas are valid archives: they open with the passphrase
@@ -121,9 +127,8 @@ public sealed class DestinationConvergenceTests : IDisposable
         // dropped: a second pass over the same state moves and removes
         // nothing (the watermark the plan asked for, by construction).
         using var opened = await WriteOnlyInstallation.OpenAsync(new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
-        var staging = opened.Repository;
         var convergence = await DestinationConvergence.ComputeKeepsAsync(
-            new LocalFileSystemObjectStore(RepoPath), staging,
+            new LocalFileSystemObjectStore(RepoPath), opened.Repository,
             new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             day1.AddDays(2).AddHours(1), CancellationToken.None);
         Assert.IsNull(convergence.Refusal);
@@ -152,15 +157,15 @@ public sealed class DestinationConvergenceTests : IDisposable
         CutOracle.CopyDirectory(replicaPath, pristine);
         days[await BackUpDayAsync(2)] = 2;
 
-        var staging = new LocalFileSystemObjectStore(RepoPath);
-        using var opened = await WriteOnlyInstallation.OpenAsync(staging, PassphraseText, CancellationToken.None);
+        var source = new LocalFileSystemObjectStore(RepoPath);
+        using var opened = await WriteOnlyInstallation.OpenAsync(source, PassphraseText, CancellationToken.None);
         var convergence = await DestinationConvergence.ComputeKeepsAsync(
-            staging, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+            source, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             new DateTimeOffset(2026, 8, 3, 11, 0, 0, TimeSpan.Zero), CancellationToken.None);
         Assert.IsNotNull(convergence.Keeps, convergence.Refusal.ToString());
 
         CutOracle.ResetTo(pristine, replicaPath);
-        var asked = await ConvergeCutAsync(staging, replicaPath, convergence.Keeps, int.MaxValue);
+        var asked = await ConvergeCutAsync(source, replicaPath, convergence.Keeps, int.MaxValue);
         var converged = CutOracle.StoredKeys(replicaPath);
         Assert.IsTrue(asked.Any(write => write.StartsWith("put snapshots/", StringComparison.Ordinal)), string.Join(" | ", asked));
         Assert.IsTrue(asked.Any(write => write.StartsWith("delete snapshots/", StringComparison.Ordinal)), string.Join(" | ", asked));
@@ -172,11 +177,11 @@ public sealed class DestinationConvergenceTests : IDisposable
             CutOracle.ResetTo(pristine, replicaPath);
 
             await Assert.ThrowsAsync<OperationCanceledException>(
-                async () => await ConvergeCutAsync(staging, replicaPath, convergence.Keeps, cut), at);
+                async () => await ConvergeCutAsync(source, replicaPath, convergence.Keeps, cut), at);
             await CutOracle.AssertEveryListedSnapshotRestoresAsync(
                 replicaPath, StateDirectory, PassphraseText, days, Files, Path.Combine(_root, "restored"), at);
 
-            await ConvergeCutAsync(staging, replicaPath, convergence.Keeps, int.MaxValue);
+            await ConvergeCutAsync(source, replicaPath, convergence.Keeps, int.MaxValue);
             Assert.IsTrue(
                 CutOracle.StoredKeys(replicaPath).SequenceEqual(converged),
                 $"{at}: the next convergence left another replica");
@@ -184,11 +189,11 @@ public sealed class DestinationConvergenceTests : IDisposable
     }
 
     private static async Task<IReadOnlyList<string>> ConvergeCutAsync(
-        LocalFileSystemObjectStore staging, string replicaPath, Func<string, bool> keeps, int cut)
+        LocalFileSystemObjectStore source, string replicaPath, Func<string, bool> keeps, int cut)
     {
         using var process = new CancellationTokenSource();
         var replica = new DiesBeforeWriteStore(new LocalFileSystemObjectStore(replicaPath), cut, process);
-        await StoreToStoreCopier.ConvergeAsync(staging, replica, keeps, process.Token);
+        await StoreToStoreCopier.ConvergeAsync(source, replica, keeps, process.Token);
         return replica.Asked;
     }
 
@@ -200,7 +205,9 @@ public sealed class DestinationConvergenceTests : IDisposable
             File.WriteAllBytes(Path.Combine(SourceRoot, name), bytes);
         }
 
-        var before = Directory.Exists(RepoPath) ? await CutOracle.ListedSnapshotsAsync(RepoPath, PassphraseText) : [];
+        var before = Directory.EnumerateDirectories(WidePath).Any()
+            ? await CutOracle.ListedSnapshotsAsync(RepoPath, PassphraseText)
+            : [];
         await BackUpAsync(new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero).AddDays(day));
         return (await CutOracle.ListedSnapshotsAsync(RepoPath, PassphraseText)).Except(before).Single();
     }
@@ -217,14 +224,12 @@ public sealed class DestinationConvergenceTests : IDisposable
     }
 
     [TestMethod]
-    public async Task Converge_AKeyOnlyTheDestinationHolds_SurvivesBecauseStagingCannotVouchForIt()
+    public async Task Converge_AKeyOnlyTheDestinationHolds_SurvivesBecauseTheSourceCannotVouchForIt()
     {
-        // A replica may hold data blobs its source no longer lists (a staging
-        // archive the trim shed them from, before ADR-0233 Amendment 13
-        // removed it): possibly the only copies anywhere. A keep filter
-        // computed from staging answers "drop" for a key it has never heard
-        // of, so the drop half must condemn only keys the source itself
-        // lists (ADR-0034 §6).
+        // A replica may hold a data blob its source does not list, and nothing
+        // here can say it is not the only copy anywhere. A keep filter answers
+        // "drop" for a key it has never heard of, so the drop half must
+        // condemn only keys the source itself lists (ADR-0034 §6).
         var source = new LocalFileSystemObjectStore(Path.Combine(_root, "converge-source"));
         var destination = new LocalFileSystemObjectStore(Path.Combine(_root, "converge-destination"));
 
@@ -234,21 +239,21 @@ public sealed class DestinationConvergenceTests : IDisposable
         await PlantAsync(destination, "repository-format");
         await PlantAsync(destination, "blobs/data/aa/kept");
         await PlantAsync(destination, "blobs/data/bb/dropped");
-        await PlantAsync(destination, "blobs/data/cc/trimmed");
+        await PlantAsync(destination, "blobs/data/cc/unlisted");
 
         // The filter keeps one blob; both other keys answer "drop" — the
-        // source listing is the only thing standing between the trimmed key
+        // source listing is the only thing standing between the unlisted key
         // and deletion.
         static bool Keeps(string key) =>
             !key.StartsWith("blobs/", StringComparison.Ordinal) || key is "blobs/data/aa/kept";
 
         var outcome = await StoreToStoreCopier.ConvergeAsync(source, destination, Keeps, CancellationToken.None);
 
-        // Exactly the source-listed dropped key went; the trimmed one stays.
+        // Exactly the source-listed dropped key went; the unlisted one stays.
         Assert.AreEqual(1, outcome.Deleted);
         var held = await ListAsync(destination, "blobs/");
         CollectionAssert.Contains(held, "blobs/data/aa/kept");
-        CollectionAssert.Contains(held, "blobs/data/cc/trimmed");
+        CollectionAssert.Contains(held, "blobs/data/cc/unlisted");
         CollectionAssert.DoesNotContain(held, "blobs/data/bb/dropped");
     }
 
@@ -302,13 +307,13 @@ public sealed class DestinationConvergenceTests : IDisposable
 
         var store = new LocalFileSystemObjectStore(RepoPath);
         using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
-        var staging = opened.Repository;
-        var survey = await StagingMark.SurveyAsync(store, staging, CancellationToken.None);
+        var repository = opened.Repository;
+        var survey = await StagingMark.SurveyAsync(store, repository, CancellationToken.None);
         var oldestFirst = survey.Snapshots.OrderBy(entry => entry.Fact.PublicationSequence).ToList();
         Assert.HasCount(3, oldestFirst);
 
         var spares = await DestinationConvergence.ComputeSparesAsync(
-            store, staging, SpareDestinations(),
+            store, repository, SpareDestinations(),
             setPolicy: null,
             name => SyncedThrough(name, name == "wide"
                 ? oldestFirst[0].Fact.PublicationSequence
@@ -343,12 +348,12 @@ public sealed class DestinationConvergenceTests : IDisposable
 
         var store = new LocalFileSystemObjectStore(RepoPath);
         using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
-        var staging = opened.Repository;
-        var survey = await StagingMark.SurveyAsync(store, staging, CancellationToken.None);
+        var repository = opened.Repository;
+        var survey = await StagingMark.SurveyAsync(store, repository, CancellationToken.None);
         var newest = survey.Snapshots.Max(entry => entry.Fact.PublicationSequence);
 
         var spares = await DestinationConvergence.ComputeSparesAsync(
-            store, staging, SpareDestinations(),
+            store, repository, SpareDestinations(),
             setPolicy: null,
             name => SyncedThrough(name, newest),
             (ulong)day1.AddDays(1).AddHours(1).ToUnixTimeMilliseconds(),
@@ -420,10 +425,9 @@ public sealed class DestinationConvergenceTests : IDisposable
         await File.WriteAllBytesAsync(snapshot, new byte[64]);
 
         using var opened = await WriteOnlyInstallation.OpenAsync(new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
-        var staging = opened.Repository;
 
         var convergence = await DestinationConvergence.ComputeKeepsAsync(
-            new LocalFileSystemObjectStore(RepoPath), staging,
+            new LocalFileSystemObjectStore(RepoPath), opened.Repository,
             new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             day1.AddHours(1), CancellationToken.None);
 
@@ -499,17 +503,18 @@ public sealed class DestinationConvergenceTests : IDisposable
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))];
 
     [TestMethod]
-    public async Task FanOut_AStagingGraphThatWillNotWalk_NamesTheDestinationAndClearsWhenRepaired()
+    public async Task FanOut_ASetGraphThatWillNotWalk_NamesTheDestinationAndClearsWhenRepaired()
     {
         // The consequence worth telling someone about: the destination's
         // retention policy silently stops being applied, so it keeps history
         // it was configured to drop — and keeps keeping it, every pass, until
-        // staging is repaired.
+        // the set's archive is repaired. A converge reads the set's snapshots
+        // from its metadata copy here, so that is where the damage is done.
         var day1 = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
         await BackUpAsync(day1);
 
         var snapshot = Directory
-            .EnumerateFiles(Path.Combine(RepoPath, "snapshots"), "*", SearchOption.AllDirectories)
+            .EnumerateFiles(Path.Combine(MetadataPath, "snapshots"), "*", SearchOption.AllDirectories)
             .First();
         var original = await File.ReadAllBytesAsync(snapshot);
         await File.WriteAllBytesAsync(snapshot, new byte[64]);
@@ -934,7 +939,7 @@ public sealed class DestinationConvergenceTests : IDisposable
 
     /// <summary>
     /// Fills the source with incompressible, non-deduplicating content so the
-    /// staging archive holds more objects than one verification budget can
+    /// set's archive holds more objects than one verification budget can
     /// cover. Random bytes on purpose: anything patterned would chunk and
     /// dedupe down to a handful of blobs.
     /// </summary>
@@ -952,9 +957,6 @@ public sealed class DestinationConvergenceTests : IDisposable
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }

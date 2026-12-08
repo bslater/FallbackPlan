@@ -52,9 +52,8 @@ public sealed class PeerRetentionTests : IDisposable
         var fingerprint = StartDestination(floorGenerations: 0);
         WriteConfiguration(fingerprint);
 
-        // Three backups, each pass pushing and then instructing: the spoke
-        // ends holding exactly the keep-set — one snapshot — not the three
-        // staging holds.
+        // Three backups, each pass pushing whole copies: the set holds three
+        // snapshots, and so, until a granted run instructs it, does the spoke.
         var start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
         await BackUpAsync(start);
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "second content");
@@ -219,10 +218,9 @@ public sealed class PeerRetentionTests : IDisposable
     [TestMethod]
     public async Task FanOut_AKeyOnlyTheSpokeHolds_SurvivesTheRetentionInstruction()
     {
-        // After a staging trim, a data blob's only remaining copy may sit at
-        // the spoke. The drop-list is inventory minus keep-set, and the
-        // keep-set is computed from staging — which has never heard of the
-        // trimmed key. Only keys staging still lists may be condemned
+        // The drop-list is the spoke's inventory minus the keep-set, and a key
+        // the set has never listed, nor placed anything in, is not the set's
+        // to judge. Only keys the set lists or vouches for may be condemned
         // (ADR-0034 §6), so the planted key must ride out the instruction.
         var fingerprint = StartDestination(floorGenerations: 0);
         WriteConfiguration(fingerprint);
@@ -232,7 +230,7 @@ public sealed class PeerRetentionTests : IDisposable
 
         var replica = new LocalFileSystemObjectStore(
             Directory.GetDirectories(Path.Combine(DestinationState, "replicas")).Single());
-        var planted = ObjectKey.Parse("blobs/data/zz/trimmed-from-staging");
+        var planted = ObjectKey.Parse("blobs/data/zz/never-listed-by-the-set");
         var put = await replica.PutAsync(
             planted,
             _ => ValueTask.FromResult<Stream>(new MemoryStream("planted"u8.ToArray())),
@@ -251,7 +249,7 @@ public sealed class PeerRetentionTests : IDisposable
 
         Assert.HasCount(1, await ListAsync(replica, "snapshots/"));
         var metadata = await replica.GetMetadataAsync(planted, CancellationToken.None);
-        Assert.IsNotNull(metadata.Metadata, "the key only the spoke holds was condemned by a staging-computed drop-list");
+        Assert.IsNotNull(metadata.Metadata, "a key the set never listed was condemned");
     }
 
     [TestMethod]
@@ -332,6 +330,7 @@ public sealed class PeerRetentionTests : IDisposable
                         Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
                     },
                 ],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -390,9 +389,6 @@ public sealed class PeerRetentionTests : IDisposable
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }

@@ -14,7 +14,7 @@ namespace FallbackPlan.Retention.Tests;
 /// a person names snapshots of one set, a dry run says what would go and where
 /// it is held, and an apply under the set's reclaim grant requests the
 /// deletion, brings every reachable copy in line, and takes the snapshots and
-/// what only they held out of staging. A copy that cannot be reached holds the
+/// what only they held out of the set's archive. A copy that cannot be reached holds the
 /// deletion, and the listing says which. Nothing else the set's policy would
 /// expire is touched, the last complete snapshot is never deleted, and an id
 /// the set does not hold is refused by name before anything is written. And
@@ -33,7 +33,6 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
     private static readonly DateTimeOffset Day1 = new(2026, 9, 28, 10, 0, 0, TimeSpan.Zero);
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
     private string VaultPath => Path.Combine(_root, "vault");
@@ -62,14 +61,14 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         Assert.AreEqual("would-delete", outcome.State);
         Assert.AreEqual("vault", Assert.ContainsSingle(outcome.Awaiting));
 
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"));
-        Assert.HasCount(3, await ListAsync(Staging, "snapshots/"));
+        Assert.IsEmpty(await SetListAsync("tombstones/"));
+        Assert.HasCount(3, await SetListAsync("snapshots/"));
         Assert.HasCount(3, await ListAsync(Vault, "snapshots/"));
         Assert.IsFalse((await JournalAsync()).Any(record => record.Kind == JournalRecordKind.Audit));
     }
 
     [TestMethod]
-    public async Task Apply_TakesTheSnapshotFromStagingAndTheVault_AndWhatOnlyItHeld()
+    public async Task Apply_TakesTheSnapshotFromTheSetAndTheVault_AndWhatOnlyItHeld()
     {
         await BackUpAsync(Day1);
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "what should never have been backed up");
@@ -77,23 +76,22 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day three content");
         await BackUpAsync(Day1.AddDays(2));
         var snapshots = await ListedAsync();
-        var blobsBefore = (await ListAsync(Staging, "blobs/")).Count;
+        var blobsBefore = (await SetListAsync("blobs/")).Count;
 
         var result = await DeleteAsync([snapshots[1]], apply: true);
 
         Assert.IsTrue(result.Applied);
         Assert.AreEqual("deleted", Assert.ContainsSingle(result.Snapshots).State);
 
-        // Gone from staging and from the vault, and the archive left in both
-        // places walks clean.
-        Assert.HasCount(2, await ListAsync(Staging, "snapshots/"));
+        // Gone from the set's archive and from the vault.
+        Assert.HasCount(2, await SetListAsync("snapshots/"));
         Assert.HasCount(2, await ListAsync(Vault, "snapshots/"));
         CollectionAssert.AreEquivalent(new[] { snapshots[0], snapshots[2] }, (await ListedAsync()).ToArray());
 
         // What only that snapshot held went with it, in the same command,
         // rather than waiting for a retention run nobody may ever start.
-        Assert.IsLessThan(blobsBefore, (await ListAsync(Staging, "blobs/")).Count);
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/04/"));
+        Assert.IsLessThan(blobsBefore, (await SetListAsync("blobs/")).Count);
+        Assert.IsEmpty(await SetListAsync("tombstones/04/"));
 
         // The journal says who asked and which snapshot.
         var audit = (await JournalAsync()).Single(record =>
@@ -116,7 +114,7 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
 
         Assert.AreEqual("deleted", Assert.ContainsSingle(result.Snapshots).State);
         CollectionAssert.AreEquivalent(new[] { snapshots[0], snapshots[1] }, (await ListedAsync()).ToArray());
-        Assert.HasCount(2, await ListAsync(Staging, "snapshots/"));
+        Assert.HasCount(2, await SetListAsync("snapshots/"));
     }
 
     [TestMethod]
@@ -131,7 +129,7 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         var outcome = Assert.ContainsSingle(held.Snapshots);
         Assert.AreEqual("pending", outcome.State);
         Assert.AreEqual("vault", Assert.ContainsSingle(outcome.Awaiting));
-        Assert.HasCount(3, await ListAsync(Staging, "snapshots/"));
+        Assert.HasCount(3, await SetListAsync("snapshots/"));
         var listed = (await ListSnapshotsAsync()).Single(snapshot => snapshot.SnapshotId == snapshots[1]);
         Assert.AreEqual("vault", Assert.ContainsSingle(listed.DeletionPending!));
         Assert.IsTrue((await ListSnapshotsAsync())
@@ -144,7 +142,7 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         var finished = await DeleteAsync([snapshots[1]], apply: true);
 
         Assert.AreEqual("deleted", Assert.ContainsSingle(finished.Snapshots).State);
-        Assert.HasCount(2, await ListAsync(Staging, "snapshots/"));
+        Assert.HasCount(2, await SetListAsync("snapshots/"));
         Assert.HasCount(2, await ListAsync(Vault, "snapshots/"));
         Assert.ContainsSingle((await JournalAsync()).Where(record =>
             record.Payload is JournalPayload.Audit { Action: AuditAction.BulkSnapshotDeletion }));
@@ -166,7 +164,7 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         var outcome = Assert.ContainsSingle(held.Snapshots);
         Assert.AreEqual("pending", outcome.State);
         Assert.AreEqual("spare", Assert.ContainsSingle(outcome.Awaiting));
-        Assert.HasCount(3, await ListAsync(Staging, "snapshots/"));
+        Assert.HasCount(3, await SetListAsync("snapshots/"));
         Assert.HasCount(2, await ListAsync(Vault, "snapshots/"));
 
         // Plugged in at last, it converges, and asking again finishes it.
@@ -174,7 +172,7 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         var finished = await DeleteAsync([snapshots[1]], apply: true);
 
         Assert.AreEqual("deleted", Assert.ContainsSingle(finished.Snapshots).State);
-        Assert.HasCount(2, await ListAsync(Staging, "snapshots/"));
+        Assert.HasCount(2, await SetListAsync("snapshots/"));
         Assert.DoesNotContain(
             snapshots[1], (await ListSnapshotsAsync()).Select(snapshot => snapshot.SnapshotId).ToList());
     }
@@ -190,8 +188,8 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
 
         Assert.AreEqual(ServiceErrorReason.Refused, refused.Reason);
         Assert.Contains("complete snapshot", refused.Message, StringComparison.Ordinal);
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"));
-        Assert.HasCount(3, await ListAsync(Staging, "snapshots/"));
+        Assert.IsEmpty(await SetListAsync("tombstones/"));
+        Assert.HasCount(3, await SetListAsync("snapshots/"));
     }
 
     [TestMethod]
@@ -220,7 +218,7 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
 
         Assert.AreEqual(ServiceErrorReason.NotFound, refused.Reason);
         Assert.Contains(stranger, refused.Message, StringComparison.Ordinal);
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"));
+        Assert.IsEmpty(await SetListAsync("tombstones/"));
     }
 
     [TestMethod]
@@ -269,14 +267,17 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
     {
         var snapshots = await BackUpThreeAsync();
 
-        await using var runtime = await StartAsync();
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        var refused = await handler.ExecuteAsync(
-            new DeleteSnapshotsCommand(SetId, [snapshots[1]], Apply: true), CancellationToken.None);
+        await using (var runtime = await StartAsync())
+        {
+            var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+            var refused = await handler.ExecuteAsync(
+                new DeleteSnapshotsCommand(SetId, [snapshots[1]], Apply: true), CancellationToken.None);
 
-        Assert.IsInstanceOfType<ServiceError>(refused, out var error);
-        Assert.Contains("reclaim grant", error.Message, StringComparison.Ordinal);
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"));
+            Assert.IsInstanceOfType<ServiceError>(refused, out var error);
+            Assert.Contains("reclaim grant", error.Message, StringComparison.Ordinal);
+        }
+
+        Assert.IsEmpty(await SetListAsync("tombstones/"));
     }
 
     [TestMethod]
@@ -294,8 +295,6 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         Assert.AreEqual(ServiceErrorReason.NotFound, error.Reason);
         Assert.Contains(unknown, error.Message, StringComparison.Ordinal);
     }
-
-    private LocalFileSystemObjectStore Staging => new(RepoPath);
 
     private LocalFileSystemObjectStore Vault => new(Directory.GetDirectories(VaultPath).Single());
 
@@ -347,17 +346,24 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         new ServiceOptions { ArchivesRoot = ArchivesRoot, StateDirectory = StateDirectory },
         CancellationToken.None).AsTask();
 
-    private async Task<IReadOnlyList<JournalRecord>> JournalAsync()
-    {
-        var store = Staging;
-        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
-        var repository = opened.Repository;
-        using var journal = new JournalReader(store, repository.RepositoryId, repository.Credential);
-        var (records, _, _) = await journal.LoadAsync(
-            Math.Max(repository.CurrentDataGeneration.Value, repository.CurrentMetadataGeneration.Value),
-            CancellationToken.None);
-        return records;
-    }
+    private Task<IReadOnlyList<JournalRecord>> JournalAsync() =>
+        SetArchive.WithStoreAsync<IReadOnlyList<JournalRecord>>(ArchivesRoot, StateDirectory, SetId, async store =>
+        {
+            using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+            var repository = opened.Repository;
+            using var journal = new JournalReader(store, repository.RepositoryId, repository.Credential);
+            var (records, _, _) = await journal.LoadAsync(
+                Math.Max(repository.CurrentDataGeneration.Value, repository.CurrentMetadataGeneration.Value),
+                CancellationToken.None);
+            return records;
+        });
+
+    /// <summary>What the set's own store lists, where the set ships and what changes it goes through.</summary>
+    private Task<List<string>> SetListAsync(string prefix) =>
+        SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, async store => await ListAsync(store, prefix));
+
+    private static SetDestinationReference VaultReference =>
+        new() { Ref = "vault", Retention = new RetentionConfiguration() };
 
     private void WriteConfiguration(RetentionConfiguration? retention, bool withSpare = false) => new ClientConfiguration
     {
@@ -382,9 +388,12 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
                 Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                 Schedule = "every 4h",
                 Retention = retention,
+                // The vault keeps every snapshot it is sent, whatever the set's
+                // policy, so what it holds changes only by a deletion.
                 Destinations = withSpare
-                    ? [new SetDestinationReference { Ref = "vault" }, new SetDestinationReference { Ref = "spare" }]
-                    : [new SetDestinationReference { Ref = "vault" }],
+                    ? [VaultReference, new SetDestinationReference { Ref = "spare" }]
+                    : [VaultReference],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -402,14 +411,11 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
 
     private async Task BackUpAsync(DateTimeOffset now)
     {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
 
-    private static async Task<List<string>> ListAsync(LocalFileSystemObjectStore store, string prefix)
+    private static async Task<List<string>> ListAsync(IObjectStore store, string prefix)
     {
         var keys = new List<string>();
         await foreach (var entry in store.ListAsync(
