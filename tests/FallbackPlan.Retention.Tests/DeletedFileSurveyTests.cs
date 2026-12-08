@@ -41,7 +41,12 @@ public sealed class DeletedFileSurveyTests : IDisposable
 
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
-    private string RepoPath => Path.Combine(ArchivesRoot, SetId);
+    /// <summary>
+    /// The vault's copy of the set's archive, which keeps every snapshot: the
+    /// set ships straight there, and neither the set nor the vault states a
+    /// rule. Every pass this suite runs over it is a dry run.
+    /// </summary>
+    private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
 
     private string StateDirectory => Path.Combine(_root, "state");
 
@@ -71,8 +76,8 @@ public sealed class DeletedFileSurveyTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "docs", "deep", "inner", "buried.txt"), "deleted on day four");
         File.WriteAllText(Path.Combine(SourceRoot, "docs", "deep", "inner", "stays.txt"), "kept");
 
-        // The set itself declares no retention, so the staging archive keeps
-        // every snapshot for the comparisons below. The narrow destination
+        // The set itself declares no retention, so the vault keeps every
+        // snapshot for the comparisons below. The narrow destination
         // converges under its own policy as each pass fans out (FR-GC-010).
         new ClientConfiguration
         {
@@ -107,6 +112,7 @@ public sealed class DeletedFileSurveyTests : IDisposable
                         new SetDestinationReference { Ref = "vault" },
                         new SetDestinationReference { Ref = "narrow", Retention = Policy },
                     ],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -236,7 +242,7 @@ public sealed class DeletedFileSurveyTests : IDisposable
     [TestMethod]
     public async Task RunAsync_ADestinationsOwnDuration_HoldsWhatItKeeps_UntilItHasIt()
     {
-        // FR-GC-009 with FR-GC-010: staging lets a snapshot go only once
+        // FR-GC-009 with FR-GC-010: retention lets a snapshot go only once
         // every destination that keeps it holds it. A destination never
         // synced keeps the two snapshots either side of the deletion by its
         // own duration, which the set's policy does not declare, so those
@@ -406,9 +412,6 @@ public sealed class DeletedFileSurveyTests : IDisposable
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
