@@ -243,37 +243,54 @@ public sealed class AtomicFileTests : IDisposable
         // A reader that does not share deletion, as one written before
         // Amendment 8 did, holds the replace off until it closes. The test
         // closes it itself, once the writer has closed its temporary and so
-        // tries the rename, and has seen the rename not land. A thread started
-        // only to close the reader after a fixed time can start later than
-        // the replace's waits last on a starved machine.
+        // tries the rename, and has seen the rename not land. The writer's
+        // patience is bounded (AContendedReplace_...), and a starved runner
+        // can hold the reader past it however briefly the test means to:
+        // then the writer gives up as it must, and the try is made again.
         var path = Path.Combine(_root, "state.json");
-        AtomicFile.WriteAllText(path, "before");
-        var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        Task writing;
-        try
+        for (var attempt = 1; attempt <= 3; attempt++)
         {
-            writing = Task.Factory.StartNew(
-                () => AtomicFile.WriteAllText(path, "after"),
-                CancellationToken.None,
-                TaskCreationOptions.LongRunning,
-                TaskScheduler.Default);
+            AtomicFile.WriteAllText(path, "before");
+            var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            Task writing;
+            try
+            {
+                writing = Task.Factory.StartNew(
+                    () => AtomicFile.WriteAllText(path, "after"),
+                    CancellationToken.None,
+                    TaskCreationOptions.LongRunning,
+                    TaskScheduler.Default);
 
-            string? temporary = null;
-            Assert.IsTrue(
-                SpinWait.SpinUntil(() => (temporary = ClosedTemporary(path)) is not null, TimeSpan.FromSeconds(30)),
-                "the writer writes and closes its temporary");
-            Thread.Sleep(100);
-            Assert.IsTrue(File.Exists(temporary), "the rename does not land while the reader holds the destination");
-            Assert.AreEqual("before", AtomicFile.ReadAllText(path));
-        }
-        finally
-        {
-            held.Dispose();
+                Assert.IsTrue(
+                    SpinWait.SpinUntil(() => ClosedTemporary(path) is not null || writing.IsCompleted, TimeSpan.FromSeconds(30)),
+                    "the writer writes and closes its temporary");
+                Thread.Sleep(100);
+                Assert.AreEqual("before", AtomicFile.ReadAllText(path), "the rename does not land while the reader holds the destination");
+            }
+            finally
+            {
+                held.Dispose();
+            }
+
+            try
+            {
+                writing.GetAwaiter().GetResult();
+            }
+            catch (Exception exception) when (AtomicFile.IsReplaceContention(exception))
+            {
+                // Held past the writer's patience: it failed, taking its
+                // temporary with it, and what stood is untouched.
+                Assert.AreEqual("before", AtomicFile.ReadAllText(path));
+                Assert.IsEmpty(Directory.GetFiles(_root, "*.tmp"));
+                continue;
+            }
+
+            Assert.AreEqual("after", AtomicFile.ReadAllText(path));
+            Assert.IsEmpty(Directory.GetFiles(_root, "*.tmp"));
+            return;
         }
 
-        writing.GetAwaiter().GetResult();
-        Assert.AreEqual("after", AtomicFile.ReadAllText(path));
-        Assert.IsEmpty(Directory.GetFiles(_root, "*.tmp"));
+        Assert.Fail("in three tries the reader was never let go within the writer's patience");
     }
 
     // The writer's temporary once the writer has closed it: its own handle

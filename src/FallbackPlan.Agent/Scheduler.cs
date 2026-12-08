@@ -42,8 +42,11 @@ public sealed record AgentPassResult(IReadOnlyList<AgentSetOutcome> Sets)
     /// <summary>Sets that ran a backup this pass.</summary>
     public int Ran => Sets.Count(set => set.Outcome == "ran");
 
-    /// <summary>Sets skipped as not due or unscheduled.</summary>
-    public int Skipped => Sets.Count(set => set.Outcome is "not-due" or "manual-only");
+    /// <summary>
+    /// Sets that ran no backup this pass and failed none: not due, unscheduled,
+    /// or skipped over for want of a reachable destination (ADR-0233 §3).
+    /// </summary>
+    public int Skipped => Sets.Count(set => set.Outcome is "not-due" or "manual-only" or "skipped");
 
     /// <summary>Sets that failed this pass.</summary>
     public int Failed => Sets.Count(set => set.Outcome == "failed");
@@ -550,16 +553,8 @@ public static class Scheduler
     internal static JobRecord? LiveBackupOf(ServiceRuntime runtime, string setId)
     {
         var latest = runtime.Jobs.Jobs.LastOrDefault(job => job.BackupSetId == setId);
-        return latest is not null && !HasSettled(latest.State) && runtime.Queue.IsActive(latest.Id) ? latest : null;
+        return latest is not null && !JobStateStore.HasSettled(latest.State) && runtime.Queue.IsActive(latest.Id) ? latest : null;
     }
-
-    /// <summary>Whether a journal state is finished — the one-run-per-set rule's input.</summary>
-    private static bool HasSettled(JobState state) => state is
-        JobState.Complete
-        or JobState.CompletedWithFailures
-        or JobState.Cancelled
-        or JobState.FailedRecoverable
-        or JobState.FailedPermanent;
 
     /// <summary>
     /// Whether a (set, destination) pair is due another sweep segment: at

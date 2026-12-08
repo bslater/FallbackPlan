@@ -112,7 +112,7 @@ const S = {
 // Paused is deliberately live, not settled (ADR-0047): a suspended run holds
 // its place and resumes unattended when a pool slot frees.
 const SETTLED = new Set([
-  "Complete", "CompletedWithFailures", "Cancelled", "FailedRecoverable", "FailedPermanent",
+  "Complete", "CompletedWithFailures", "Cancelled", "FailedRecoverable", "FailedPermanent", "Skipped",
 ]);
 
 const PROTECTION = {
@@ -155,6 +155,7 @@ const JOBSTATE = {
   FailedRecoverable: { cls: "serious", label: "Failed — will retry" },
   FailedPermanent: { cls: "bad", label: "Failed — needs attention" },
   CompletedWithFailures: { cls: "warn", label: "Partial" },
+  Skipped: { cls: "warn", label: "Skipped — no destination reachable" },
 };
 
 const DEST_STATE = {

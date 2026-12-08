@@ -89,4 +89,18 @@ public enum JobState
     /// </para>
     /// </remarks>
     CompletedWithFailures = 14,
+
+    /// <summary>
+    /// A scheduled run that could reach none of its set's destinations, and
+    /// was skipped over without reading the source (ADR-0233 §3).
+    /// </summary>
+    /// <remarks>
+    /// Terminal, and neither a failure nor a backup. It is not retried on the
+    /// next pass, as a recoverable failure is: it stands as the set's
+    /// schedule anchor, so the next attempt is the set's next scheduled time.
+    /// It commits nothing, so nothing reads it as the set's last backup. A run
+    /// a person asked for is never skipped: with nowhere to write it fails,
+    /// and says why.
+    /// </remarks>
+    Skipped = 15,
 }

@@ -1024,8 +1024,15 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// as the pair's row keeps it, null where that drill failed or counted
     /// nothing. Additive: a pre-1.108 service's status says nothing of it.
     /// </para>
+    /// <para>
+    /// 1.109 adds the job state `Skipped` (15), a scheduled run that could
+    /// reach none of its set's destinations and was skipped over (FR-DEST-015,
+    /// ADR-0233 §3). The job's detail names each destination and why. A run a
+    /// person asks for is never skipped, so a pre-1.109 client awaiting the job
+    /// it started never meets the value.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 108);
+    public static ContractVersion Current { get; } = new(1, 109);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>
