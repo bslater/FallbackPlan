@@ -42,7 +42,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
     public async Task Status_AfterADirectShipBackup_ItsDestinationHoldsTheNewestBackupWhole()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true);
+        WriteConfiguration();
         WriteThreeFiles();
 
         await using var runtime = await StartAsync();
@@ -66,7 +66,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
         // backup delivered there.
         Directory.CreateDirectory(Vault);
         Directory.CreateDirectory(Spare);
-        WriteConfiguration(directShip: true, withSpare: true);
+        WriteConfiguration(withSpare: true);
         WriteThreeFiles();
 
         await using var runtime = await StartAsync();
@@ -97,7 +97,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
         // so there is nothing to count. Not counted is not "holds none" — a
         // client draws the one as unknown and the other as empty.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true, withSpare: true);
+        WriteConfiguration(withSpare: true);
         WriteThreeFiles();
 
         await using var runtime = await StartAsync();
@@ -116,7 +116,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
         // ships: the destination it writes to says so, and the one it left
         // out (unplugged) does not.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true, withSpare: true);
+        WriteConfiguration(withSpare: true);
         WriteThreeFiles();
 
         await using var runtime = await StartAsync();
@@ -147,7 +147,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
     public async Task Status_WhileASyncRuns_SaysSo_AndCountsWhatHasLanded()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true);
+        WriteConfiguration();
         WriteThreeFiles();
 
         await using var runtime = await StartAsync();
@@ -172,18 +172,21 @@ public sealed class DestinationFilesHeldTests : IDisposable
     [TestMethod]
     public async Task Sync_ToADestinationThatHoldsNothingYet_CountsItsFilesUpAsTheContentLands()
     {
-        // A staging set: the backup lands in staging, and the pass's sync
-        // carries it to the vault. The sync counts from what the vault holds
-        // when it starts — nothing — up to every file.
+        // The backup ships to the vault and leaves the spare, unplugged then,
+        // out. Plugged in, the spare is seeded from the vault by a sync,
+        // which counts from what the spare holds when it starts — nothing —
+        // up to every file.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(withSpare: true);
         WriteThreeFiles();
 
         await using var runtime = await StartAsync();
+        await BackUpAsync(runtime, DateTimeOffset.Now);
+        Directory.CreateDirectory(Spare);
         var reports = new List<(long Held, long Total)>();
         runtime.Holdings.Reported = (setId, destination, held, total) =>
         {
-            if (setId == _harness.DocsSetId && destination == "vault")
+            if (setId == _harness.DocsSetId && destination == "spare")
             {
                 lock (reports)
                 {
@@ -192,7 +195,10 @@ public sealed class DestinationFilesHeldTests : IDisposable
             }
         };
 
-        await BackUpAsync(runtime, DateTimeOffset.Now);
+        var sync = FanOut.Enqueue(
+            runtime, runtime.Configuration.BackupSets.Single(), "spare", DateTimeOffset.Now, userInitiated: true);
+        Assert.IsNotNull(sync, "the spare had a sync to run");
+        await sync.WaitAsync(Timeout);
 
         List<(long Held, long Total)> seen;
         lock (reports)
@@ -201,16 +207,16 @@ public sealed class DestinationFilesHeldTests : IDisposable
         }
 
         Assert.IsNotEmpty(seen, "the sync reported nothing as it went");
-        Assert.AreEqual(0L, seen[0].Held, "the vault held nothing when the sync began");
+        Assert.AreEqual(0L, seen[0].Held, "the spare held nothing when the sync began");
         Assert.IsTrue(seen.All(report => report.Total == 3), "counted against the newest backup's three files");
         Assert.IsTrue(
             seen.Zip(seen.Skip(1)).All(pair => pair.Second.Held >= pair.First.Held),
             "a sync only ever adds to what a destination holds");
         Assert.AreEqual(3L, seen[^1].Held);
 
-        var vault = await RowAsync(runtime, "vault");
-        Assert.IsTrue(vault.HoldsNewest);
-        Assert.AreEqual(3L, vault.FilesHeld);
+        var spare = await RowAsync(runtime, "spare");
+        Assert.IsTrue(spare.HoldsNewest);
+        Assert.AreEqual(3L, spare.FilesHeld);
     }
 
     [TestMethod]
@@ -220,7 +226,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
         // the count, never the sync it rides: starting it answers "nothing
         // to count", and nothing is published as live.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration();
         WriteThreeFiles();
 
         await using var runtime = await StartAsync();
@@ -270,7 +276,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
         return Assert.ContainsSingle(Assert.ContainsSingle(status.Sets).Destinations.Where(row => row.Name == name));
     }
 
-    private void WriteConfiguration(bool directShip, bool withSpare = false)
+    private void WriteConfiguration(bool withSpare = false)
     {
         List<DestinationConfiguration> destinations =
         [
@@ -304,7 +310,7 @@ public sealed class DestinationFilesHeldTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = references,
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

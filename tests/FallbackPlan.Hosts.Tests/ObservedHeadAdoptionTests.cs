@@ -112,7 +112,7 @@ public sealed class ObservedHeadAdoptionTests : IDisposable
         }
 
         Assert.IsTrue(
-            Directory.EnumerateFiles(_harness.ArchivesRoot, "*", SearchOption.AllDirectories)
+            Directory.EnumerateFiles(_harness.MetadataPath, "*", SearchOption.AllDirectories)
                 .Any(path => path.Replace('\\', '/').Contains("/index/checkpoint/", StringComparison.Ordinal)),
             "the premise: the backup published a checkpoint");
         var sequencePath = Assert.ContainsSingle(Directory.GetFiles(_harness.StateDirectory, "sequence-*.txt"));
@@ -177,6 +177,7 @@ public sealed class ObservedHeadAdoptionTests : IDisposable
                 Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                 Schedule = "every 1h",
                 Destinations = [new SetDestinationReference { Ref = "vault" }],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

@@ -44,9 +44,9 @@ public sealed class ProvenBlobsAfterDeletionTests : IAsyncDisposable
         var kept = new ProvenBlobsStore(_harness.StateDirectory).Read(_harness.DocsSetId, "vault", proven);
 
         Assert.IsNotNull(kept, "the proof that ended kept nothing");
-        var stagingNames = StagingBlobs(runtime).Select(key => key[(key.LastIndexOf('/') + 1)..]).ToHashSet(StringComparer.Ordinal);
+        var vaultNames = VaultBlobs().Select(key => key[(key.LastIndexOf('/') + 1)..]).ToHashSet(StringComparer.Ordinal);
         Assert.IsNotEmpty(kept);
-        Assert.IsTrue(kept.All(stagingNames.Contains), "a kept name is no blob of the backup");
+        Assert.IsTrue(kept.All(vaultNames.Contains), "a kept name is no blob of the backup");
         Assert.IsNull(
             new ProvenBlobsStore(_harness.StateDirectory).Read(_harness.DocsSetId, "vault", "snapshots/d/s/another"),
             "the names kept for one backup were given for another");
@@ -70,13 +70,13 @@ public sealed class ProvenBlobsAfterDeletionTests : IAsyncDisposable
         }
 
         var first = Row(runtime).ProvenSnapshot;
-        var firstBlobs = StagingBlobs(runtime).Select(NameOf).ToHashSet(StringComparer.Ordinal);
+        var firstBlobs = VaultBlobs().Select(NameOf).ToHashSet(StringComparer.Ordinal);
         var firstId = Assert.ContainsSingle(await SnapshotsAsync(handler)).SnapshotId;
-        var records = StagingRecords(runtime);
+        var records = SnapshotRecords();
 
         _harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
         await BackUpAloneAsync(runtime, _start.AddHours(1));
-        var second = Assert.ContainsSingle(StagingRecords(runtime).Except(records, StringComparer.Ordinal));
+        var second = Assert.ContainsSingle(SnapshotRecords().Except(records, StringComparer.Ordinal));
 
         Assert.IsInstanceOfType<DeleteSnapshotsResult>(
             await handler.ExecuteAsync(
@@ -106,7 +106,6 @@ public sealed class ProvenBlobsAfterDeletionTests : IAsyncDisposable
         FanOut.NewBackupProofBudget = 1;
         string first;
         string second;
-        string staging;
         HashSet<string> firstBlobs;
         await using (var runtime = await StartAsync())
         {
@@ -118,17 +117,18 @@ public sealed class ProvenBlobsAfterDeletionTests : IAsyncDisposable
             }
 
             first = Row(runtime).ProvenSnapshot!;
-            firstBlobs = StagingBlobs(runtime).Select(NameOf).ToHashSet(StringComparer.Ordinal);
-            var records = StagingRecords(runtime);
+            firstBlobs = VaultBlobs().Select(NameOf).ToHashSet(StringComparer.Ordinal);
+            var records = SnapshotRecords();
             _harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
             await BackUpAloneAsync(runtime, _start.AddHours(1));
-            second = Assert.ContainsSingle(StagingRecords(runtime).Except(records, StringComparer.Ordinal));
-            staging = Staging(runtime);
+            second = Assert.ContainsSingle(SnapshotRecords().Except(records, StringComparer.Ordinal));
         }
 
-        // The first backup's record is gone, and the catalogue with it, so the
-        // set opens rebuilding its catalogue from what its archive still holds.
-        File.Delete(Path.Combine(staging, first));
+        // The first backup's record is gone, here and at the vault, and the
+        // catalogue with it, so the set opens rebuilding its catalogue from
+        // what its archive still holds.
+        File.Delete(Path.Combine(_harness.MetadataPath, first));
+        File.Delete(Path.Combine(VaultReplica(), first));
         foreach (var catalogue in Directory.GetFiles(_harness.StateDirectory, "catalogue-*"))
         {
             File.Delete(catalogue);
@@ -167,11 +167,11 @@ public sealed class ProvenBlobsAfterDeletionTests : IAsyncDisposable
             await SyncAsync(runtime);
         }
 
-        var firstBlobs = StagingBlobs(runtime).Select(NameOf).ToHashSet(StringComparer.Ordinal);
-        var records = StagingRecords(runtime);
+        var firstBlobs = VaultBlobs().Select(NameOf).ToHashSet(StringComparer.Ordinal);
+        var records = SnapshotRecords();
         _harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
         await BackUpAloneAsync(runtime, _start.AddHours(1));
-        var second = Assert.ContainsSingle(StagingRecords(runtime).Except(records, StringComparer.Ordinal));
+        var second = Assert.ContainsSingle(SnapshotRecords().Except(records, StringComparer.Ordinal));
         Directory.Delete(Path.Combine(_harness.StateDirectory, "proven-blobs"), recursive: true);
 
         var set = runtime.Configuration.BackupSets.Single();
@@ -216,6 +216,7 @@ public sealed class ProvenBlobsAfterDeletionTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -262,11 +263,12 @@ public sealed class ProvenBlobsAfterDeletionTests : IAsyncDisposable
     private DestinationSyncRecord Row(ServiceRuntime runtime) =>
         runtime.DestinationSync.Find(_harness.DocsSetId, "vault") ?? throw new AssertFailedException("no ledger row for the vault");
 
-    private string Staging(ServiceRuntime runtime) => runtime.ArchivePath(_harness.DocsSetId);
+    private string VaultReplica() => Assert.ContainsSingle(Directory.GetDirectories(Vault));
 
-    private List<string> StagingBlobs(ServiceRuntime runtime) => [.. KeysUnder(Staging(runtime), "blobs")];
+    /// <summary>The blobs at the vault, where the set's backups ship.</summary>
+    private List<string> VaultBlobs() => [.. KeysUnder(VaultReplica(), "blobs")];
 
-    private List<string> StagingRecords(ServiceRuntime runtime) => [.. KeysUnder(Staging(runtime), "snapshots")];
+    private List<string> SnapshotRecords() => [.. KeysUnder(_harness.MetadataPath, "snapshots")];
 
     private static IEnumerable<string> KeysUnder(string root, string plane)
     {

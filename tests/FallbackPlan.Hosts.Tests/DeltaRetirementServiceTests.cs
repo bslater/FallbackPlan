@@ -96,16 +96,17 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     public async Task WhileTheSetIsBusy_ARunRetiresNothing_AndALaterRunDoes()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync(checkpointThreshold: 2);
         var set = runtime.Configuration.BackupSets.Single();
         await BackUpAsync(runtime, set, "first");
         await BackUpAsync(runtime, set, "second");
-        var carried = CarriedBy(await LoadAsync(StagingPath));
+        var carried = CarriedBy(await LoadAsync(MetadataRoot));
+        Assert.IsNotEmpty(carried);
 
         // A sync, a sweep or retention apply holds the set while it reads or
-        // trims the staging archive. The backup does not wait for it.
+        // trims the set's stores. The backup does not wait for it.
         var gate = runtime.SetGate(set.Id);
         await gate.WaitAsync(Timeout);
         try
@@ -117,11 +118,13 @@ public sealed class DeltaRetirementServiceTests : IDisposable
             gate.Release();
         }
 
-        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(StagingPath)));
+        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(MetadataRoot)));
+        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(Replica)));
 
         await BackUpAsync(runtime, set, "fourth");
 
-        Assert.IsFalse((await DeltasAtTheirKeysAsync(StagingPath)).Overlaps(carried));
+        Assert.IsFalse((await DeltasAtTheirKeysAsync(MetadataRoot)).Overlaps(carried));
+        Assert.IsFalse((await DeltasAtTheirKeysAsync(Replica)).Overlaps(carried));
     }
 
     [TestMethod]

@@ -311,7 +311,7 @@ public abstract class ObjectStoreAdoptionTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// The owner's sequence: set up, back the docs set up and sync it to the
+    /// The owner's sequence: set up, back the docs set up straight to the
     /// store, then lose the state directory and the archives — everything —
     /// and leave a configuration naming only the store. Returns the
     /// repository id the store holds.
@@ -388,6 +388,7 @@ public abstract class ObjectStoreAdoptionTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = Harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = Cloud }],
+                    DirectShip = true,
                 },
             ]
             : [],

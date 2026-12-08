@@ -113,6 +113,7 @@ public sealed class StatusBaselineTests : IDisposable
                         ? Array.Empty<SetDestinationReference>()
                         : [new SetDestinationReference { Ref = "offsite" }],
                 ],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

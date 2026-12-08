@@ -137,7 +137,7 @@ public sealed class NewBackupProofShareTests : IAsyncDisposable
         {
             Id = new string('2', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
             NewBackupProofShare = share,
-        }, directShip: false);
+        }, directShip: true);
         return await ServiceRuntime.StartAsync(
             new ServiceOptions
             {

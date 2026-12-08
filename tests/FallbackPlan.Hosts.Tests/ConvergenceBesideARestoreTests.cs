@@ -160,6 +160,7 @@ public sealed class ConvergenceBesideARestoreTests : IDisposable
                             Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
                         },
                     ],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

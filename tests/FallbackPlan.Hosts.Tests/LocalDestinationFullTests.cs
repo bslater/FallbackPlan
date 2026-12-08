@@ -37,11 +37,13 @@ public sealed class LocalDestinationFullTests : IDisposable
     [TestMethod]
     public async Task ASync_ToALocalDestinationThatFills_ReadsUnavailable_InTheStoresWords()
     {
-        await using var runtime = await StartAsync(directShip: false);
+        await using var runtime = await StartAsync();
         var set = runtime.Configuration.BackupSets.Single();
         var captured = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout);
         Assert.AreEqual("ran", captured.Outcome, captured.Detail);
 
+        // The run left vault-b behind; the sync that catches it up from
+        // vault-a meets the full volume in turn.
         var sync = FanOut.Enqueue(runtime, set, "vault-b", DateTimeOffset.Now, userInitiated: true);
         Assert.IsNotNull(sync);
         await sync.WaitAsync(Timeout);
@@ -55,7 +57,7 @@ public sealed class LocalDestinationFullTests : IDisposable
     [TestMethod]
     public async Task ADirectShipRun_WhoseLocalDestinationFills_DropsIt_AsUnavailable_InTheStoresWords()
     {
-        await using var runtime = await StartAsync(directShip: true);
+        await using var runtime = await StartAsync();
         var set = runtime.Configuration.BackupSets.Single();
 
         // vault-a carries the run; vault-b is dropped from it.
@@ -73,7 +75,7 @@ public sealed class LocalDestinationFullTests : IDisposable
     {
         // Full from the start: the run's seeding of the repository's
         // descriptor is refused, before any blob is.
-        await using var runtime = await StartAsync(directShip: true, fullFromTheStart: true);
+        await using var runtime = await StartAsync(fullFromTheStart: true);
         var set = runtime.Configuration.BackupSets.Single();
 
         var outcome = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout);
@@ -85,12 +87,12 @@ public sealed class LocalDestinationFullTests : IDisposable
         Assert.Contains(NoRoom, row.LastError!, StringComparison.Ordinal);
     }
 
-    private async Task<ServiceRuntime> StartAsync(bool directShip, bool fullFromTheStart = false)
+    private async Task<ServiceRuntime> StartAsync(bool fullFromTheStart = false)
     {
         var vaultA = Directory.CreateDirectory(Path.Combine(_harness.WorkPath, "vault-a")).FullName;
         var vaultB = Directory.CreateDirectory(Path.Combine(_harness.WorkPath, "vault-b")).FullName;
         _harness.WriteSourceFile("docs/report.txt", new string('r', 200_000) + "more than the drive has room for");
-        WriteConfiguration(vaultA, vaultB, directShip);
+        WriteConfiguration(vaultA, vaultB);
         await _harness.SetupAsync();
 
         return await ServiceRuntime.StartAsync(
@@ -106,7 +108,7 @@ public sealed class LocalDestinationFullTests : IDisposable
             Timeout);
     }
 
-    private void WriteConfiguration(string vaultA, string vaultB, bool directShip) =>
+    private void WriteConfiguration(string vaultA, string vaultB) =>
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -128,7 +130,7 @@ public sealed class LocalDestinationFullTests : IDisposable
                         new SetDestinationReference { Ref = "vault-a" },
                         new SetDestinationReference { Ref = "vault-b" },
                     ],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

@@ -48,8 +48,7 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
         Assert.AreEqual(second.Key, row.ProvingSnapshot, "the ledger does not say which backup's proof failed");
         Assert.AreEqual(damaged, row.ProvingFailedKey);
 
-        // The staging sweep may meet the damaged blob too, and say so in a
-        // notice of its own.
+        // The failure's notice says what the failure says.
         var notice = Assert.ContainsSingle(runtime.Notices.Unacknowledged
             .Where(raised => raised.Key.StartsWith("verification-failed:", StringComparison.Ordinal)));
         Assert.Contains(words, notice.Message, StringComparison.Ordinal);
@@ -65,10 +64,10 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
     {
         FanOut.ReadBackBudget = 1;
         await using var runtime = await StartAsync();
-        var before = StagingBlobs(runtime);
+        var before = VaultBlobs();
         await BackUpAloneAsync(runtime, _start);
-        var damaged = FirstNewDataBlob(runtime, before);
-        Damage(Path.Combine(Staging(runtime), damaged));
+        var damaged = FirstNewDataBlob(before);
+        Damage(Path.Combine(VaultReplica(), damaged));
 
         await SyncAsync(runtime);
 
@@ -93,8 +92,7 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
         await SyncAsync(runtime);
         Assert.AreEqual(damaged, Row(runtime).ProvingFailedKey, "the premise: the second backup's proof failed");
 
-        // The same flip again restores the bytes, here and at the vault.
-        Damage(Path.Combine(Staging(runtime), damaged));
+        // The same flip again restores the bytes at the vault.
         Damage(Path.Combine(VaultReplica(), damaged));
         await SyncAsync(runtime);
 
@@ -113,7 +111,7 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
         await using var runtime = await StartAsync();
         await PassAsync(runtime);
         Assert.IsNull(Row(runtime).ProvingSnapshot, "the premise: the vault is proven through its newest backup");
-        var blob = StagingBlobs(runtime).First(key => key.StartsWith("blobs/data/", StringComparison.Ordinal));
+        var blob = VaultBlobs().First(key => key.StartsWith("blobs/data/", StringComparison.Ordinal));
         Damage(Path.Combine(VaultReplica(), blob));
 
         await SyncAsync(runtime);
@@ -133,12 +131,12 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
         // backup under proof, so the failure names none.
         await using var runtime = await StartAsync();
         await PassAsync(runtime);
-        var before = StagingBlobs(runtime);
+        var before = VaultBlobs();
         var older = before.First(key => key.StartsWith("blobs/data/", StringComparison.Ordinal));
         Damage(Path.Combine(VaultReplica(), older));
         _harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
         await BackUpAloneAsync(runtime, _start.AddHours(1));
-        Assert.IsNotEmpty(StagingBlobs(runtime).Except(before, StringComparer.Ordinal), "the premise: the second backup wrote blobs");
+        Assert.IsNotEmpty(VaultBlobs().Except(before, StringComparer.Ordinal), "the premise: the second backup wrote blobs");
 
         await SyncAsync(runtime);
 
@@ -149,19 +147,19 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
         Assert.IsNull(row.ProvingFailedKey);
     }
 
-    /// <summary>Another backup, of one more file, its first new data blob damaged in staging before any sync.</summary>
+    /// <summary>Another backup, of one more file, its first new data blob damaged at the vault before any sync.</summary>
     private async Task<string> SecondBackupWithADamagedBlobAsync(ServiceRuntime runtime)
     {
-        var before = StagingBlobs(runtime);
+        var before = VaultBlobs();
         _harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
         await BackUpAloneAsync(runtime, _start.AddHours(1));
-        var damaged = FirstNewDataBlob(runtime, before);
-        Damage(Path.Combine(Staging(runtime), damaged));
+        var damaged = FirstNewDataBlob(before);
+        Damage(Path.Combine(VaultReplica(), damaged));
         return damaged;
     }
 
-    private string FirstNewDataBlob(ServiceRuntime runtime, List<string> before) =>
-        StagingBlobs(runtime).Except(before, StringComparer.Ordinal)
+    private string FirstNewDataBlob(List<string> before) =>
+        VaultBlobs().Except(before, StringComparer.Ordinal)
             .Where(key => key.StartsWith("blobs/data/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
             .FirstOrDefault()
@@ -194,6 +192,7 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -243,7 +242,7 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
     {
         var answer = await Handler(runtime).ExecuteAsync(new ListSnapshotsCommand(), Timeout);
         Assert.IsInstanceOfType<SnapshotsResult>(answer, out var listing, (answer as ServiceError)?.Message);
-        var records = KeysUnder(Staging(runtime), "snapshots");
+        var records = KeysUnder(runtime.SetMetadataPath(_harness.DocsSetId), "snapshots");
         return [.. listing.Snapshots.Select(snapshot => new Backup(
             Assert.ContainsSingle(records.Where(key => key.EndsWith(
                 "/" + FallbackPlan.Domain.Base32.Encode(Convert.FromHexString(snapshot.SnapshotId)), StringComparison.Ordinal))),
@@ -255,11 +254,11 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
     private DestinationSyncRecord Row(ServiceRuntime runtime) =>
         runtime.DestinationSync.Find(_harness.DocsSetId, "vault") ?? throw new AssertFailedException("no ledger row for the vault");
 
-    private string Staging(ServiceRuntime runtime) => runtime.ArchivePath(_harness.DocsSetId);
-
     private string VaultReplica() => Assert.ContainsSingle(Directory.GetDirectories(Vault));
 
-    private List<string> StagingBlobs(ServiceRuntime runtime) => [.. KeysUnder(Staging(runtime), "blobs")];
+    /// <summary>The blobs at the vault, where the set's backups ship; none before its first.</summary>
+    private List<string> VaultBlobs() =>
+        Directory.GetDirectories(Vault) is [var replica] ? [.. KeysUnder(replica, "blobs")] : [];
 
     private static IEnumerable<string> KeysUnder(string root, string plane)
     {

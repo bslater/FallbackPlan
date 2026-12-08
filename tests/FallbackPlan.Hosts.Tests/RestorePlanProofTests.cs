@@ -21,7 +21,12 @@ public sealed class RestorePlanProofTests : IAsyncDisposable
 {
     private readonly HostHarness _harness = new();
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(3));
-    private readonly DateTimeOffset _start = DateTimeOffset.Now;
+    // A run stamps the destinations it writes with its own time, and a sync
+    // with the clock: the backups are dated hours apart and before any sync,
+    // as on a machine whose clock moves on, or a run dated after the sync
+    // that followed it would find the vault's last success before the run
+    // it already holds, and the vault behind.
+    private readonly DateTimeOffset _start = DateTimeOffset.Now.AddHours(-3);
 
     private CancellationToken Timeout => _timeout.Token;
 
@@ -74,7 +79,7 @@ public sealed class RestorePlanProofTests : IAsyncDisposable
 
         var plan = await PlanAsync(runtime, destination: null, NewBackupProof.IdentityOf(second));
 
-        Assert.IsNull(plan.NotProvenAt, "a plan read from staging spoke of a destination it does not read");
+        Assert.IsNull(plan.NotProvenAt, "a plan read from the set's own archive spoke of a destination it does not read");
     }
 
     [TestMethod]
@@ -164,7 +169,7 @@ public sealed class RestorePlanProofTests : IAsyncDisposable
         var pass = await Scheduler.RunPassAsync(runtime, _start, Timeout);
         Assert.AreEqual(1, pass.Ran, "the pass ran no backup");
         await pass.Transfers.WaitAsync(Timeout);
-        var first = Assert.ContainsSingle(StagingRecords(runtime));
+        var first = Assert.ContainsSingle(SnapshotRecords(runtime));
         await SyncUntilProvenAsync(runtime, first);
         return first;
     }
@@ -172,12 +177,12 @@ public sealed class RestorePlanProofTests : IAsyncDisposable
     /// <summary>Another backup, of one more file, sent to the vault by one sync: its proof is under way after it.</summary>
     private async Task<string> BackUpAndSyncAsync(ServiceRuntime runtime, string file, int hours)
     {
-        var before = StagingRecords(runtime);
+        var before = SnapshotRecords(runtime);
         _harness.WriteSourceFile(file, new string((char)('c' + hours), 30_000));
         var ran = await Scheduler.Enqueue(runtime, runtime.Configuration.BackupSets.Single(), _start.AddHours(hours), userInitiated: true)
             .WaitAsync(Timeout);
         Assert.AreEqual("ran", ran.Outcome, ran.Detail);
-        var taken = Assert.ContainsSingle(StagingRecords(runtime).Except(before, StringComparer.Ordinal));
+        var taken = Assert.ContainsSingle(SnapshotRecords(runtime).Except(before, StringComparer.Ordinal));
         await SyncAsync(runtime);
         return taken;
     }
@@ -225,6 +230,7 @@ public sealed class RestorePlanProofTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -252,9 +258,9 @@ public sealed class RestorePlanProofTests : IAsyncDisposable
     private DestinationSyncRecord Row(ServiceRuntime runtime) =>
         runtime.DestinationSync.Find(_harness.DocsSetId, "vault") ?? throw new AssertFailedException("no ledger row for the vault");
 
-    private List<string> StagingRecords(ServiceRuntime runtime)
+    private List<string> SnapshotRecords(ServiceRuntime runtime)
     {
-        var root = runtime.ArchivePath(_harness.DocsSetId);
+        var root = runtime.SetMetadataPath(_harness.DocsSetId);
         var folder = Path.Combine(root, "snapshots");
         return Directory.Exists(folder)
             ? [.. Directory.GetFiles(folder, "*", SearchOption.AllDirectories)

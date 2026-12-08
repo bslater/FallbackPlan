@@ -386,6 +386,7 @@ public sealed class HostHarness : IDisposable
                     Schedule = schedule,
                     ExcludeRules = excludeRules ?? [],
                     Destinations = [new SetDestinationReference { Ref = destination }],
+                    DirectShip = true,
                 },
             ],
         }).Save(path);

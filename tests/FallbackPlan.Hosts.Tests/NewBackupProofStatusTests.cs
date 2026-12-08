@@ -82,9 +82,9 @@ public sealed class NewBackupProofStatusTests : IAsyncDisposable
         }
 
         var earlier = Assert.ContainsSingle(await SnapshotsAsync(runtime));
-        var before = StagingBlobs(runtime);
+        var before = VaultBlobs();
         await BackUpAloneAsync(runtime);
-        var added = StagingBlobs(runtime).Except(before, StringComparer.Ordinal).Count();
+        var added = VaultBlobs().Except(before, StringComparer.Ordinal).Count();
         var newer = Assert.ContainsSingle((await SnapshotsAsync(runtime)).Where(snapshot => snapshot.SnapshotId != earlier.SnapshotId));
         Assert.IsGreaterThan(1, added, "the premise: the second backup wrote more than a pass's share of blobs");
 
@@ -237,6 +237,7 @@ public sealed class NewBackupProofStatusTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -293,9 +294,10 @@ public sealed class NewBackupProofStatusTests : IAsyncDisposable
 
     private static ServiceCommandHandler Handler(ServiceRuntime runtime) => new(runtime, RemoteBindingState.Off);
 
-    private List<string> StagingBlobs(ServiceRuntime runtime)
+    /// <summary>The blobs at the vault, where the set's backups ship.</summary>
+    private List<string> VaultBlobs()
     {
-        var root = runtime.ArchivePath(_harness.DocsSetId);
+        var root = Assert.ContainsSingle(Directory.GetDirectories(Vault));
         var folder = Path.Combine(root, "blobs");
         return Directory.Exists(folder)
             ? [.. Directory.GetFiles(folder, "*", SearchOption.AllDirectories)

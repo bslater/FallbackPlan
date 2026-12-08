@@ -25,27 +25,10 @@ public sealed class NewBackupProofTests : IAsyncDisposable
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
 
     [TestMethod]
-    public async Task AFirstBackup_LeavesItsPathProvenThroughIt()
+    public async Task AFirstBackup_LeavesItsPathProvenThroughTheBackupItsRunSent()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
-        WriteFiles();
-        await using var runtime = await StartAsync();
-
-        await PassAsync(runtime, _start);
-
-        var row = Row(runtime);
-        Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
-        Assert.AreEqual(Assert.ContainsSingle(StagingRecords(runtime)), row.ProvenSnapshot);
-        Assert.IsNull(row.ProvingSnapshot);
-        Assert.IsNull(row.ProvingCursor);
-    }
-
-    [TestMethod]
-    public async Task ADirectShipSetsPath_IsProvenThroughTheBackupItsRunSent()
-    {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true);
+        WriteConfiguration();
         WriteFiles();
         await using var runtime = await StartAsync();
 
@@ -54,6 +37,8 @@ public sealed class NewBackupProofTests : IAsyncDisposable
         var row = Row(runtime);
         Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
         Assert.AreEqual(Assert.ContainsSingle(VaultRecords()), row.ProvenSnapshot);
+        Assert.IsNull(row.ProvingSnapshot);
+        Assert.IsNull(row.ProvingCursor);
     }
 
     [TestMethod]
@@ -63,22 +48,22 @@ public sealed class NewBackupProofTests : IAsyncDisposable
         // own proof can reach the blob.
         FanOut.ReadBackBudget = 1;
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration();
         WriteFiles();
         await using var runtime = await StartAsync();
         await PassAsync(runtime, _start);
         await SyncAsync(runtime);
         Assert.AreEqual(1, Row(runtime).VerifiedObjects, "the premise: with nothing new to prove, the sample asks only about the record");
         var proven = Row(runtime).ProvenSnapshot;
-        var before = StagingBlobs(runtime);
+        var before = VaultBlobs();
 
         await BackUpAloneAsync(runtime, _start.AddHours(1));
-        var damaged = StagingBlobs(runtime).Except(before, StringComparer.Ordinal)
+        var damaged = VaultBlobs().Except(before, StringComparer.Ordinal)
             .Where(key => key.StartsWith("blobs/data/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
             .FirstOrDefault()
             ?? throw new AssertFailedException("the premise: the second backup wrote a data blob");
-        Damage(Path.Combine(Staging(runtime), damaged));
+        Damage(Path.Combine(VaultReplica(), damaged));
         await SyncAsync(runtime);
 
         var row = Row(runtime);
@@ -92,12 +77,12 @@ public sealed class NewBackupProofTests : IAsyncDisposable
     {
         FanOut.NewBackupProofBudget = 1;
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration();
         WriteFiles();
         await using var runtime = await StartAsync();
 
         await PassAsync(runtime, _start);
-        var newest = Assert.ContainsSingle(StagingRecords(runtime));
+        var newest = Assert.ContainsSingle(VaultRecords());
         var first = Row(runtime);
         Assert.IsNull(first.ProvenSnapshot, "the premise: the first backup needs more than one blob");
         Assert.AreEqual(newest, first.ProvingSnapshot);
@@ -130,7 +115,7 @@ public sealed class NewBackupProofTests : IAsyncDisposable
         // One blob a pass, so the passes count the blobs proven.
         FanOut.NewBackupProofBudget = 1;
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration();
         WriteFiles();
         await using var runtime = await StartAsync();
         await PassAsync(runtime, _start);
@@ -139,11 +124,11 @@ public sealed class NewBackupProofTests : IAsyncDisposable
             await SyncAsync(runtime);
         }
 
-        var blobsBefore = StagingBlobs(runtime);
-        var recordsBefore = StagingRecords(runtime);
+        var blobsBefore = VaultBlobs();
+        var recordsBefore = VaultRecords();
         await BackUpAloneAsync(runtime, _start.AddHours(1));
-        var added = StagingBlobs(runtime).Except(blobsBefore, StringComparer.Ordinal).ToList();
-        var newest = Assert.ContainsSingle(StagingRecords(runtime).Except(recordsBefore, StringComparer.Ordinal));
+        var added = VaultBlobs().Except(blobsBefore, StringComparer.Ordinal).ToList();
+        var newest = Assert.ContainsSingle(VaultRecords().Except(recordsBefore, StringComparer.Ordinal));
 
         var passes = 0;
         do
@@ -163,7 +148,7 @@ public sealed class NewBackupProofTests : IAsyncDisposable
         _harness.WriteSourceFile("docs/b.txt", new string('b', 40_000));
     }
 
-    private void WriteConfiguration(bool directShip) =>
+    private void WriteConfiguration() =>
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -183,7 +168,7 @@ public sealed class NewBackupProofTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -227,13 +212,12 @@ public sealed class NewBackupProofTests : IAsyncDisposable
     private DestinationSyncRecord Row(ServiceRuntime runtime) =>
         runtime.DestinationSync.Find(_harness.DocsSetId, "vault") ?? throw new AssertFailedException("no ledger row for the vault");
 
-    private string Staging(ServiceRuntime runtime) => runtime.ArchivePath(_harness.DocsSetId);
+    private string VaultReplica() => Assert.ContainsSingle(Directory.GetDirectories(Vault));
 
-    private List<string> StagingBlobs(ServiceRuntime runtime) => [.. KeysUnder(Staging(runtime), "blobs")];
+    /// <summary>The blobs at the vault, where the set's backups ship.</summary>
+    private List<string> VaultBlobs() => [.. KeysUnder(VaultReplica(), "blobs")];
 
-    private List<string> StagingRecords(ServiceRuntime runtime) => [.. KeysUnder(Staging(runtime), "snapshots")];
-
-    private List<string> VaultRecords() => [.. KeysUnder(Assert.ContainsSingle(Directory.GetDirectories(Vault)), "snapshots")];
+    private List<string> VaultRecords() => [.. KeysUnder(VaultReplica(), "snapshots")];
 
     private static IEnumerable<string> KeysUnder(string root, string plane)
     {

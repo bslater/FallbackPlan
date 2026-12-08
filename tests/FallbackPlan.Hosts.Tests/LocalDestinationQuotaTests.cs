@@ -42,10 +42,12 @@ public sealed class LocalDestinationQuotaTests : IDisposable
     [TestMethod]
     public async Task ASync_ToALocalDestinationOverItsQuota_ReadsFailed_InTheStoresWords_WithANoticeForAPerson()
     {
-        await using var runtime = await StartAsync(directShip: false);
+        await using var runtime = await StartAsync();
         var set = runtime.Configuration.BackupSets.Single();
         await CaptureAsync(runtime, set);
 
+        // The run left vault-b behind; the sync that catches it up from
+        // vault-a meets the quota in turn.
         await SyncAsync(runtime, set);
 
         var row = runtime.DestinationSync.Find(set.Id, "vault-b");
@@ -61,7 +63,7 @@ public sealed class LocalDestinationQuotaTests : IDisposable
     [TestMethod]
     public async Task ASync_TheStoreTakesOnceTheQuotaIsRaised_IsInSync_AndResolvesTheNotice()
     {
-        await using var runtime = await StartAsync(directShip: false);
+        await using var runtime = await StartAsync();
         var set = runtime.Configuration.BackupSets.Single();
         await CaptureAsync(runtime, set);
         await SyncAsync(runtime, set);
@@ -79,7 +81,7 @@ public sealed class LocalDestinationQuotaTests : IDisposable
     [TestMethod]
     public async Task ADirectShipRun_WhoseLocalDestinationIsOverItsQuota_DropsIt_AsFailed_InTheStoresWords()
     {
-        await using var runtime = await StartAsync(directShip: true);
+        await using var runtime = await StartAsync();
         var set = runtime.Configuration.BackupSets.Single();
 
         // vault-a carries the run; vault-b is dropped from it.
@@ -104,12 +106,12 @@ public sealed class LocalDestinationQuotaTests : IDisposable
         await sync.WaitAsync(Timeout);
     }
 
-    private async Task<ServiceRuntime> StartAsync(bool directShip)
+    private async Task<ServiceRuntime> StartAsync()
     {
         var vaultA = Directory.CreateDirectory(Path.Combine(_harness.WorkPath, "vault-a")).FullName;
         var vaultB = Directory.CreateDirectory(Path.Combine(_harness.WorkPath, "vault-b")).FullName;
         _harness.WriteSourceFile("docs/report.txt", new string('r', 200_000) + "more than the quota allows");
-        WriteConfiguration(vaultA, vaultB, directShip);
+        WriteConfiguration(vaultA, vaultB);
         await _harness.SetupAsync();
 
         return await ServiceRuntime.StartAsync(
@@ -125,7 +127,7 @@ public sealed class LocalDestinationQuotaTests : IDisposable
             Timeout);
     }
 
-    private void WriteConfiguration(string vaultA, string vaultB, bool directShip) =>
+    private void WriteConfiguration(string vaultA, string vaultB) =>
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -147,7 +149,7 @@ public sealed class LocalDestinationQuotaTests : IDisposable
                         new SetDestinationReference { Ref = "vault-a" },
                         new SetDestinationReference { Ref = "vault-b" },
                     ],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

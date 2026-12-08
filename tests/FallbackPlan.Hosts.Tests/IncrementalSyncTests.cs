@@ -37,6 +37,8 @@ public sealed class IncrementalSyncTests : IDisposable
 
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
 
+    private string Mirror => Path.Combine(_harness.WorkPath, "mirror");
+
     public void Dispose()
     {
         _timeout.Dispose();
@@ -165,11 +167,12 @@ public sealed class IncrementalSyncTests : IDisposable
     {
         Directory.CreateDirectory(Vault);
 
-        // A staging set, because this test is about a destination losing an
-        // object and getting it back: a direct-ship set with one destination
+        // A mirror beside the vault, because this test is about a destination
+        // losing an object and getting it back: a set with one destination
         // has no second copy to get it back FROM — its replica is the only
         // holder, which is ADR-0046's shape rather than this gate's business.
-        WriteConfiguration(directShip: false);
+        Directory.CreateDirectory(Mirror);
+        WriteConfiguration(withMirror: true);
         _harness.WriteSourceFile("docs/content.txt", new string('c', 40_000));
 
         await using var runtime = await StartAsync();
@@ -213,7 +216,7 @@ public sealed class IncrementalSyncTests : IDisposable
         // (ADR-0056), so its verification may not ask the destination for
         // them: each of these passes would otherwise fail a healthy pair.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration();
         _harness.WriteSourceFile("docs/content.txt", "the first thing");
 
         await using var runtime = await StartAsync();
@@ -223,8 +226,9 @@ public sealed class IncrementalSyncTests : IDisposable
         await pass.Transfers.WaitAsync(Timeout);
         await pass.Drills.WaitAsync(Timeout);
 
+        // In the set's store here, which a reading-through lists.
         var stray = ObjectKey.Parse("from-a-newer-build/object");
-        await new LocalFileSystemObjectStore(runtime.ArchivePath(set.Id)).PutAsync(
+        await new LocalFileSystemObjectStore(runtime.SetStorePath(set.Id)).PutAsync(
             stray,
             _ => ValueTask.FromResult<Stream>(new MemoryStream(new byte[512], writable: false)),
             PutConditions.None,
@@ -259,7 +263,7 @@ public sealed class IncrementalSyncTests : IDisposable
         await sync;
     }
 
-    private void WriteConfiguration(bool directShip = true) => new ClientConfiguration
+    private void WriteConfiguration(bool withMirror = false) => new ClientConfiguration
     {
         SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
         Destinations =
@@ -268,6 +272,12 @@ public sealed class IncrementalSyncTests : IDisposable
             {
                 Id = new string('d', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
             },
+            .. withMirror
+                ? [new DestinationConfiguration
+                {
+                    Id = new string('e', 32), Name = "mirror", Kind = DestinationKind.LocalPath, Path = Mirror,
+                }]
+                : Array.Empty<DestinationConfiguration>(),
         ],
         BackupSets =
         [
@@ -277,8 +287,12 @@ public sealed class IncrementalSyncTests : IDisposable
                 Name = "docs",
                 Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                 Schedule = "every 1h",
-                Destinations = [new SetDestinationReference { Ref = "vault" }],
-                DirectShip = directShip,
+                Destinations =
+                [
+                    new SetDestinationReference { Ref = "vault" },
+                    .. withMirror ? [new SetDestinationReference { Ref = "mirror" }] : Array.Empty<SetDestinationReference>(),
+                ],
+                DirectShip = true,
             },
         ],
     }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
