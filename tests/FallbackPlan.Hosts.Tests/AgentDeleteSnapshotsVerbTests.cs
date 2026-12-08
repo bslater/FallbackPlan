@@ -99,7 +99,8 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
         var (exit, output, error) = await RunAsync("--set", "docs", "--snapshot", older);
 
         Assert.AreEqual(0, exit, error);
-        Assert.Contains($"{older}: would delete from staging", output, StringComparison.Ordinal);
+        Assert.Contains($"{older}: would delete from this machine", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("staging", output, StringComparison.Ordinal);
         Assert.HasCount(2, await ListAsync(SetMetadata, "snapshots/"), "a dry run deleted something");
         Assert.IsEmpty(await ListAsync(SetMetadata, "tombstones/"), "a dry run wrote a request");
     }
