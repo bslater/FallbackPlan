@@ -34,10 +34,14 @@ public sealed class WalkWindowTests : ArchiveTestHarness
     [TestMethod]
     public async Task SmallFilesInAFolder_AreReadSeveralAtATime()
     {
-        // Each open waits, a moment at most, for another to be open beside it.
-        // One file at a time never has one, so each first open waits out the
-        // moment and the most open at once is one; files in flight together
-        // meet, and the wait ends at once.
+        // Each open waits, a while at most, for another to be open beside it,
+        // until two have once been open together. One file at a time never
+        // has one, so each open waits out the while and the most open at once
+        // is one; files in flight together meet, and every wait after ends at
+        // once. The wait blocks its thread, so the next file's read needs
+        // another: on a loaded machine whose thread pool adds one about every
+        // half second, every open waited out 0.3 s alone, and five seconds
+        // leaves that room.
         var source = new FakeFileSystemSource();
         var opening = 0;
         var most = 0;
@@ -48,7 +52,8 @@ public sealed class WalkWindowTests : ArchiveTestHarness
             {
                 var now = Interlocked.Increment(ref opening);
                 InterlockedMax(ref most, now);
-                SpinWait.SpinUntil(() => Volatile.Read(ref opening) >= 2, TimeSpan.FromMilliseconds(300));
+                SpinWait.SpinUntil(
+                    () => Volatile.Read(ref opening) >= 2 || Volatile.Read(ref most) >= 2, TimeSpan.FromSeconds(5));
                 Interlocked.Decrement(ref opening);
             };
         }
