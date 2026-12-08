@@ -1400,29 +1400,26 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
     }
 
     [TestMethod]
-    public void TheStagingSweep_WireNameAndPre163Default()
+    public void ASetsStatus_CarriesNoStagingSweep_AndReadsPastOneFromAPre1111Service()
     {
-        // Contract 1.63 (FR-VER-009): a staging set's status carries the
-        // sweep of its own staging archive, in a destination's sweep's words.
+        // Contract 1.111 (ADR-0233 Amendment 14): no set has a staging
+        // archive to sweep, so a set's status carries no staging sweep, not
+        // even as a null.
         var modern = JsonSerializer.Serialize(
             new BackupSetStatusDescriptor(
-                "docs", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null, Destinations: [],
-                StagingSweep: new DeepSweepDescriptor(IntervalDays: 7, CircuitClosedAt: 5_000, LastReadAt: 6_000)),
+                "docs", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null, Destinations: []),
             FrameCodec.SerializerOptions);
 
-        Assert.Contains("\"staging_sweep\":{\"interval_days\":7,\"circuit_closed_at\":5000", modern, StringComparison.Ordinal);
+        Assert.DoesNotContain("staging_sweep", modern, StringComparison.Ordinal);
 
-        // A pre-1.63 frame, or a set with no staging archive, carries none and
-        // reads as none reported, never as a sweep that has not run.
-        var old = modern.Replace(
-            ",\"staging_sweep\":{\"interval_days\":7,\"circuit_closed_at\":5000,\"read_this_circuit\":0,"
-                + "\"last_read_at\":6000,\"stalls\":0,\"stalled_on\":null,\"circuit_archived\":0}",
-            "",
-            StringComparison.Ordinal);
-        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        // A service from 1.63 to 1.110 still sends one for a staging set, and
+        // a client reads past it.
+        var old = "{\"staging_sweep\":{\"interval_days\":7,\"circuit_closed_at\":5000,\"read_this_circuit\":0,"
+            + "\"last_read_at\":6000,\"stalls\":0,\"stalled_on\":null,\"circuit_archived\":0}," + modern[1..];
 
         var read = JsonSerializer.Deserialize<BackupSetStatusDescriptor>(old, FrameCodec.SerializerOptions)!;
-        Assert.IsNull(read.StagingSweep);
+        Assert.AreEqual("docs", read.SetName);
+        Assert.AreEqual(ProtectionState.Protected, read.Status.State);
     }
 
     [TestMethod]
