@@ -52,8 +52,8 @@ public sealed class MutualSitesTests : IDisposable
         var heldAtA = siteA.ReplicaOf(siteB);
         Assert.AreEqual(heldAtB, Assert.ContainsSingle(siteB.Replicas()));
         Assert.AreEqual(heldAtA, Assert.ContainsSingle(siteA.Replicas()));
-        await PeerSite.AssertReplicaMatchesAsync(_harnessA.RepositoryPath, heldAtB, Timeout);
-        await PeerSite.AssertReplicaMatchesAsync(_harnessB.RepositoryPath, heldAtA, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_harnessA.MetadataPath, heldAtB, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_harnessB.MetadataPath, heldAtA, Timeout);
 
         // ---- Each site's status reads its own copy as proven.
         await AssertProvenAsync(siteA, "site-b");

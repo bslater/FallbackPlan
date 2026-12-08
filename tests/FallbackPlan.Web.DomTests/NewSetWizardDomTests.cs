@@ -202,6 +202,10 @@ public sealed class NewSetWizardDomTests
         await page.CheckAsync("input.mark[data-mark-path=\"/data\"]");
         await page.ClickAsync("[data-action=\"wiz-next\"]");
         await page.CheckAsync($"[data-dest-check=\"{destination}\"]");
+
+        // What Create leaves as it stands says the shape the set is born
+        // with, before the save sends it.
+        await Expect(page.Locator("#set-editor")).ToContainTextAsync("ships straight to its destinations");
         await page.ClickAsync("[data-action=\"wiz-create\"]");
 
         var upsert = await harness.ReceivedAsync<UpsertBackupSetCommand>();

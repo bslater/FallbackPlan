@@ -67,8 +67,8 @@ public sealed class PeerHubTests : IDisposable
         var neighboursCopy = hub.ReplicaOf(neighbour);
         Assert.HasCount(2, hub.Replicas());
         Assert.AreNotEqual(ownersCopy, neighboursCopy);
-        await PeerSite.AssertReplicaMatchesAsync(_owner.RepositoryPath, ownersCopy, Timeout);
-        await PeerSite.AssertReplicaMatchesAsync(_neighbour.RepositoryPath, neighboursCopy, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_owner.MetadataPath, ownersCopy, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_neighbour.MetadataPath, neighboursCopy, Timeout);
 
         // ---- Identical files, and yet nothing the hub holds is the same in
         // both: no object's name but the descriptor's fixed one, and no

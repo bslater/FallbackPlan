@@ -59,7 +59,8 @@ internal static class ReplicationInitiator
     /// <param name="HeldKeys">
     /// The keys the spoke declared holding, when the caller asked for them —
     /// the same account <paramref name="HeldAtStart"/> counts, kept rather
-    /// than discarded so a verifier can draw a sample from it.
+    /// than discarded so a verifier can draw a sample from it — less those
+    /// this push instructed it to drop.
     /// </param>
     /// <remarks>
     /// Sampling from the spoke's own declaration sounds like letting the
@@ -531,8 +532,13 @@ internal static class ReplicationInitiator
                 ? (null, retentionAck.Receipt.IsEmpty ? null : "this commander had nothing to verify it against")
                 : VerifyReceipt(
                     retentionAck, expectReceipt, repositoryId, pageDigests, drops.ToHashSet(StringComparer.Ordinal));
+
+            // What the spoke was told to let go is no longer one of the keys a
+            // read-back may ask it about: it was asked to delete them.
+            var dropped = drops.ToHashSet(StringComparer.Ordinal);
             return new PushOutcome(
-                (long)ack.Count, (long)retentionAck.Deleted, held.Count, headroom, bytesSent, resumed, held)
+                (long)ack.Count, (long)retentionAck.Deleted, held.Count, headroom, bytesSent, resumed,
+                [.. held.Where(key => !dropped.Contains(key))])
             {
                 Instructed = true,
                 Receipt = receipt,

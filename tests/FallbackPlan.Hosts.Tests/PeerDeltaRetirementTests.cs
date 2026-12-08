@@ -51,7 +51,7 @@ public sealed class PeerDeltaRetirementTests : IDisposable
         var carried = CarriedBy(await LoadAsync(replica));
         Assert.IsNotEmpty(carried, "the second run checkpoints the first two runs' deltas");
         Assert.IsFalse(
-            (await DeltasAtTheirKeysAsync(_source.RepositoryPath)).Overlaps(carried),
+            (await DeltasAtTheirKeysAsync(_source.MetadataPath)).Overlaps(carried),
             "the plane retires what its settled checkpoint carries");
         Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(replica)), "a sync holds no authority to delete");
         var checkpoints = await CheckpointKeysAsync(replica);
@@ -111,7 +111,7 @@ public sealed class PeerDeltaRetirementTests : IDisposable
         var (replica, _) = await ThreeBackupsAsync(source, peer, PeerSite.Noise(4096, seed: 1), holdTheThirdRun: true);
         var carried = CarriedBy(await LoadAsync(replica));
         Assert.IsNotEmpty(carried);
-        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(_source.RepositoryPath)), "the held run retired nothing");
+        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(_source.MetadataPath)), "the held run retired nothing");
 
         var grant = await _source.ReclaimGrantAsync(source.Operator, Timeout);
         Assert.IsInstanceOfType<RetentionResult>(

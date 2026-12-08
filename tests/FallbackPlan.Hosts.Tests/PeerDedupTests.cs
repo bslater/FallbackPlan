@@ -12,10 +12,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// <para>
 /// Every measure is taken from what the stores hold and from what the ledger
 /// says a pass copied, never from the product's own account of what it
-/// skipped. The replica equals the archive after every pass, so the archive's
-/// growth is the peer's. The ledger's count of objects copied is held to the
-/// objects that actually changed at the peer, so a pass that re-sent what the
-/// peer already held would be caught even though the end state is the same.
+/// skipped. The set ships straight to the peer (ADR-0233), and the replica
+/// holds the set's records after every pass, so what changed at the peer is
+/// what the run wrote. The ledger's count of objects the pass after the run
+/// copied is held to none, so a pass that re-sent what the peer already held
+/// would be caught even though the end state is the same.
 /// </para>
 /// <para>
 /// The content is noise, which no compressor shrinks, so a stored size says
@@ -58,7 +59,7 @@ public sealed class PeerDedupTests : IDisposable
         var first = await source.WaitForProvenAsync("site-b");
 
         var replicaPath = peer.ReplicaOf(source);
-        await PeerSite.AssertReplicaMatchesAsync(_source.RepositoryPath, replicaPath, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_source.MetadataPath, replicaPath, Timeout);
         var before = await PeerSite.ReadReplicableAsync(replicaPath, Timeout);
         var dataBefore = PeerSite.DataBlobs(before);
 
@@ -77,7 +78,7 @@ public sealed class PeerDedupTests : IDisposable
 
         await source.RunBackupAsync();
         var second = await source.WaitForProvenAsync("site-b", after: first.SyncedSequence);
-        await PeerSite.AssertReplicaMatchesAsync(_source.RepositoryPath, replicaPath, Timeout);
+        await PeerSite.AssertReplicaMatchesAsync(_source.MetadataPath, replicaPath, Timeout);
 
         var after = await PeerSite.ReadReplicableAsync(replicaPath, Timeout);
         var changed = after
@@ -95,9 +96,11 @@ public sealed class PeerDedupTests : IDisposable
             $"the second pass carried {dataAdded} bytes of data for one edited segment and a copy");
         Assert.IsTrue(dataBefore.Keys.All(after.ContainsKey), "a data blob the first pass carried has gone");
 
-        // And the pass copied what changed, not what the peer already held.
-        Assert.AreEqual(changed.Count, second.Objects,
-            $"the pass copied {second.Objects} object(s); {changed.Count} changed at the peer: {string.Join(", ", changed)}");
+        // And the run wrote what changed; the pass after it re-sent none of
+        // what the peer already held.
+        Assert.IsNotEmpty(changed, "the second capture changed nothing at the peer");
+        Assert.AreEqual(0L, second.Objects,
+            $"the pass copied {second.Objects} object(s) after a run that wrote {changed.Count}: {string.Join(", ", changed)}");
 
         // ---- All three files come back from the peer as they were captured.
         var (exitCode, snapshots, error) = await source.ListSnapshotsInAsync(replicaPath);
