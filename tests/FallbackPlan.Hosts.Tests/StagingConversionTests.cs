@@ -7,8 +7,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// A staging set is converted to direct-ship at upgrade (ADR-0233 §2): at
 /// the first load of a configuration naming one, and at the next pass for
 /// one written into the file by hand, the set is made direct-ship and the
-/// configuration saved, as a person's flip does. Its staging archive stays as
-/// a seed source and the migration carries its history to its destinations.
+/// configuration saved, as a person's flip does. Its staging archive is the
+/// seed source the catch-up carries its history to its destinations from.
 /// A set with a live run is converted once the run settles, and a set naming
 /// nowhere a run can write keeps its shape. The service and <c>agent run</c>
 /// convert; a runtime started without asking leaves a staging set as it
@@ -58,7 +58,7 @@ public sealed class StagingConversionTests : IDisposable
     }
 
     [TestMethod]
-    public async Task AConvertedSet_CarriesItsStagedHistoryToItsDestination_AndKeepsTheArchiveAsASeedSource()
+    public async Task AConvertedSet_CarriesItsStagedHistoryToItsDestination()
     {
         WriteConfiguration(directShip: false);
         _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
@@ -74,7 +74,7 @@ public sealed class StagingConversionTests : IDisposable
         }
 
         // The upgrade, with the vault back: the set is converted, and the
-        // pass seeds the vault from the staging archive, which stays.
+        // pass seeds the vault from the staging archive.
         Directory.CreateDirectory(Vault);
         await using var runtime = await StartAsync(converts: true);
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
@@ -83,9 +83,6 @@ public sealed class StagingConversionTests : IDisposable
         Assert.IsTrue(runtime.Configuration.BackupSets.Single().DirectShip);
         var replica = Assert.ContainsSingle(Directory.GetDirectories(Vault));
         Assert.HasCount(1, Directory.GetFiles(Path.Combine(replica, "snapshots"), "*", SearchOption.AllDirectories));
-        Assert.IsTrue(
-            File.Exists(Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId, "repository-format")),
-            "the staging archive stays as a seed source until it is retired");
         Assert.IsTrue(
             File.Exists(Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId, "repository-format")),
             "the converted set's metadata was migrated into its metadata store");

@@ -232,6 +232,8 @@ standing `behind`/`unavailable` state rather than a new mechanism.
 
 ## Amendment 2 (2026-09) — retirement is gated on what the live history needs
 
+> **2026-12 ([ADR-0233 Amendment 4](0233-every-set-ships-straight-to-its-destinations.md#amendment-4-2026-12--2s-drain-is-built)).** Retirement is no longer a person's alone. A converting service's pass makes this check itself once its catch-up has seeded every destination, and retires the archive where it passes. The command stays, and makes its check through the same code.
+
 The migration slice recorded its retirement gate as: delete the staging
 archive once **every non-lifecycle object it holds** is present in the union
 of the set's destinations. That rule cannot always be satisfied, and the way
@@ -318,3 +320,4 @@ A direct-ship set whose only destination was a FAT32 drive met this ([ADR-0012 A
 | 2026-11 | Amended (related) | [ADR-0198](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md): the union §2 describes is what a sync reads only while a destination it can read holds the newest backup whole. Where only a peer does, the sync reads the peer's blobs over the retrieval session; where no whole destination can be read, the destination is left behind and nothing is copied. |
 | 2026-11 | Amended (related) | [ADR-0012 Amendment 8](0012-storage-provider-contract.md#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): the sink's listing merges its metadata, its destinations in read order and the staging copy awaiting retirement in key order, a key more than one holds listed once as the first lists it, so a listing of the sink may be resumed. |
 | 2026-12 | Superseded in part | [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only: no set stages, so §7's opt-out goes and a staging set is converted at upgrade, its archive retired by the service once that costs nothing; a scheduled run with no reachable destination is skipped rather than failed (§4). |
+| 2026-12 | Amended (related) | [ADR-0233 Amendment 4](0233-every-set-ships-straight-to-its-destinations.md#amendment-4-2026-12--2s-drain-is-built): a converting service's pass makes Amendment 2's retirement check itself and retires a drained staging archive, through `Agent/StagingRetirement`, which the command now shares |

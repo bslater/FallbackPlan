@@ -348,6 +348,11 @@ public static class Scheduler
             // pair under back-off.
         }
 
+        // A converted set's staging archive goes once the catch-up has
+        // seeded every destination (ADR-0233 §2), ahead of the sweeps, which
+        // would otherwise compare against it.
+        await StagingRetirement.RetireDrainedAsync(runtime, now, cancellationToken).ConfigureAwait(false);
+
         var sweeps = new List<Task>();
         foreach (var set in runtime.Configuration.BackupSets)
         {

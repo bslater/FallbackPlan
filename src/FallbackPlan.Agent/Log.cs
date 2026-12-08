@@ -561,4 +561,15 @@ internal static partial class Log
         Message = "{Count} staging set(s) could not be converted to ship straight to their destinations, because the "
             + "configuration would not save ({Reason}); the next pass tries again")]
     internal static partial void StagingSetsNotConverted(ILogger logger, int count, string reason);
+
+    [LoggerMessage(
+        EventId = 3803, Level = LogLevel.Information,
+        Message = "Set {SetName}'s staging archive was retired: its destinations hold every backup it held "
+            + "({Discarded} blob(s) no remaining backup used went with it)")]
+    internal static partial void StagingArchiveRetired(ILogger logger, LogLabel setName, long discarded);
+
+    [LoggerMessage(
+        EventId = 3804, Level = LogLevel.Debug,
+        Message = "Set {SetName}'s staging archive was kept: {Reason}")]
+    internal static partial void StagingArchiveKept(ILogger logger, LogLabel setName, string reason);
 }

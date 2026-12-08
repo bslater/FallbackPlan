@@ -1,6 +1,8 @@
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
+using FallbackPlan.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace FallbackPlan.Hosts.Tests;
 
@@ -18,6 +20,8 @@ public sealed class StagingDrainTests : IDisposable
 {
     private readonly HostHarness _harness = new();
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(3));
+    private readonly LoggingComposition _logging =
+        LoggingComposition.Create(new LoggingOptions { Default = LogLevel.Debug, RingCapacity = 4096 });
 
     private CancellationToken Timeout => _timeout.Token;
 
@@ -31,9 +35,12 @@ public sealed class StagingDrainTests : IDisposable
 
     private string Retired => $"staging-retired:{_harness.DocsSetId}";
 
+    private const int StagingArchiveKept = 3804;
+
     public void Dispose()
     {
         _timeout.Dispose();
+        _logging.Dispose();
         _harness.Dispose();
     }
 
@@ -79,6 +86,12 @@ public sealed class StagingDrainTests : IDisposable
 
         Assert.IsTrue(File.Exists(Path.Combine(StagingPath, "repository-format")));
         Assert.IsFalse(runtime.Notices.Unacknowledged.Any(notice => notice.Key == Retired));
+
+        // The check reads the whole archive, so it waits for every
+        // destination's catch-up: none was made while the vault was away.
+        Assert.IsFalse(
+            _logging.Ring.Read(0, 4096, LogLevel.Debug).Records.Any(record => record.EventId == StagingArchiveKept),
+            "the retirement check is not made while a destination is away");
     }
 
     [TestMethod]
@@ -183,6 +196,7 @@ public sealed class StagingDrainTests : IDisposable
                 StateDirectory = _harness.StateDirectory,
                 ConvertsStagingSets = converts,
                 EnteredScanning = enteredScanning,
+                Logging = _logging,
                 // The placement condition (ADR-0051) judges by volume, and the
                 // fixture's every path shares one real volume: the vault is
                 // told apart by name.

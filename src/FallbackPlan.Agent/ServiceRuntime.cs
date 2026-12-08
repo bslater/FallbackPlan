@@ -1378,8 +1378,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 Notices.Raise(
                     $"staging-retirable:{setId}",
                     $"Set '{setId}' now publishes straight to its destinations; its staging archive remains as "
-                    + "a seed source. Once a scheduler pass has finished seeding, retire it with the "
-                    + "retire_staging verb to reclaim the space (ADR-0046).",
+                    + "a seed source. The service retires it once a pass has seeded every destination from "
+                    + "it; the retire_staging verb retires it sooner, and says what that would cost (ADR-0233).",
                     (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             }
 

@@ -5,7 +5,7 @@
 **Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. [Building it](#building-it) orders the rest, §2's drain among it.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendment 4](#amendment-4-2026-12--2s-drain-is-built)): a pass retires the staging archive once its catch-up has seeded every destination, where those destinations are local paths. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -43,6 +43,8 @@ At the first load of a configuration naming a staging set, the set is made direc
 A set with a live run is converted once the run settles.
 
 > **Built ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built), 2026-12).** The conversion, as the service starts and at each pass. A set naming nowhere a run can write keeps its shape, as a person's flip of it is refused. The drain is not built yet.
+
+> **Built ([Amendment 4](#amendment-4-2026-12--2s-drain-is-built), 2026-12).** The drain, for a set whose destinations are local paths: a pass retires the archive once its catch-up has seeded every one, and says so. A peer's or a store's holdings do not yet count towards the check, so a set naming only those keeps its archive.
 
 The staging archive is retired by the service once retiring it costs nothing. That is the check the retirement command makes today (FR-DEST-016): no blob a listed snapshot reaches is held by the archive alone, and nothing the migration needed is left in it. Each pass asks again, and a pass that finds the archive drained retires it. The notice that announced it is resolved, saying it was retired and what it held. The command stays, for a person who wants it gone sooner and is told what that would cost.
 
@@ -105,7 +107,7 @@ A root whose disk cannot be established, such as a network share, is judged by i
 2. **§3, a scheduled run with nowhere to write is skipped.** Held by a scheduled pass with every destination detached recording a skip, not a failure, and a person's run still refused.
 3. **§2, conversion at upgrade and the drain.** Held by a configuration naming a staging set loading as direct-ship, and the staging archive retired by a pass once seeded, with no command issued.
 
-   > **2026-12: the conversion is done ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)); the drain is not.**
+   > **2026-12: the conversion is done ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)), and the drain for local paths ([Amendment 4](#amendment-4-2026-12--2s-drain-is-built)); a peer's or a store's holdings do not yet count towards the drain's check.**
 4. **§4, the offline warning on the console.** The setting through the configuration and the contract, and the notice raised and resolved.
 5. **§4, the email.** The SMTP settings, and the warning sent once.
 6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
@@ -182,6 +184,31 @@ Each conversion is logged by the set's name.
 - Seven suites drive the agent over the staging path: peer replication, quotas, proofs and retention through a staging hub, and the trim and delete-snapshot verbs. They keep their sets staging until step 7 migrates or removes them.
 - Held by `Hosts.Tests/StagingConversionTests`. It converts a set at the start and at a pass, carries the set's staged history to its destination and keeps the archive, waits for a live run, holds a set naming only a reserved kind, converts through `agent run`'s own composition, and migrates a set whose staging archive the runtime held open. Ten mutants were killed: the conversion at the start and at a pass, the live-run wait, the option, each of the agent's two compositions, the letting go, the reserved-kind hold, the save, and the suites' hook. A save that fails is held by no test, since nothing short of a failing disk refuses one where the suite runs.
 
+## Amendment 4 (2026-12) — §2's drain is built
+
+**Requirements:** FR-DEST-016 (amended: a pass retires a converted set's staging archive once retiring it costs nothing)
+
+### Decision
+
+**A pass retires a converted set's staging archive once its catch-up has seeded every destination.** After the pass's catch-up, and before its sweeps, the service looks at each direct-ship set that still has a staging archive. It goes on only when every destination of the set is in sync after that catch-up. Then it makes the retirement command's own check (FR-DEST-016):
+- no blob a listed snapshot reaches is held by the staging archive alone;
+- nothing the migration needed is left only there.
+
+Where the check passes, the archive is deleted.
+
+**A person is told.** The notice that announced the archive is resolved, and a notice is raised in its place for a person to acknowledge. It says the archive was retired, and how many blobs no remaining backup used went with it. The service logs the retirement (event 3803), and logs at debug level why it kept an archive (event 3804).
+
+**A set with a live run keeps its archive until the run settles.** The run may still read staging for content it reuses.
+
+**Only a service that converts drains.** A runtime a test starts without asking retires nothing, so the retirement command's own tests still reach the command. The command stays, for a person who wants the archive gone sooner, and it makes its check through the same code.
+
+### Consequences
+
+- An upgraded installation's staging archives go by themselves once their history is at the destinations. A staging set whose destination was away keeps its archive until the destination is back and a pass has seeded it.
+- The check reads the whole staging archive. The in-sync gate keeps it to the passes that could pass it, so while a destination is away no pass pays for it.
+- **Only a local path's holdings count towards the check, as they did for the command.** A set whose destinations are peers or stores alone is refused every time: the blobs its history needs count as held nowhere. Step 3 is not done until a peer's and a store's holdings count.
+- Held by `Hosts.Tests/StagingDrainTests`, and the command's refactor by `Hosts.Tests/DirectShipMigrationTests` and `Hosts.Tests/DeltaRetirementServiceTests`, unchanged. Seven mutants were killed: the pass's call, the option, the live-run wait, the in-sync gate, the notice, the resolution and the deletion. The gate's survived until a test read the log and saw no check made while a destination was away.
+
 ## Status history
 
 | Date | Status | Note |
@@ -190,3 +217,4 @@ Each conversion is logged by the set's name.
 | 2026-12 | Amended (partly built) | [Amendment 1](#amendment-1-2026-12--1-is-built): §1 built. `Agent/ServiceCommandHandler` gives a set that names no shape the direct-ship one and refuses a save that would make a set stage; the console's set editor offers no shape and sends a new set as direct-ship. Held by `Hosts.Tests/DirectShipTests`, `Web.DomTests/NewSetWizardDomTests`, `Web.DomTests/LeaveOnlineOnlyDomTests` and `Web.Tests/ConsoleAdminScriptTests` |
 | 2026-12 | Amended (partly built) | [Amendment 2](#amendment-2-2026-12--3-is-built): §3 built. `Agent/BackupRunner` skips a scheduled run whose set can reach no destination, in a new `Domain/Jobs/JobState`, Skipped (contract 1.109), and `Application/JobStateStore` anchors the set's schedule on it. Held by `Hosts.Tests/ScheduledSkipTests` and `Application.Tests/SkippedRunJournalTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 3](#amendment-3-2026-12--2s-conversion-is-built): §2's conversion built. `Agent/StagingConversion` makes every staging set naming somewhere a run can write direct-ship, as `Agent/ServiceRuntime` starts and at each pass of `Agent/Scheduler`, and saves the configuration; a set with a live run waits for it to settle. Held by `Hosts.Tests/StagingConversionTests`. |
+| 2026-12 | Amended (partly built) | [Amendment 4](#amendment-4-2026-12--2s-drain-is-built): §2's drain built for local paths. `Agent/StagingRetirement` makes the retirement command's check at each pass of a converting service, once the catch-up has brought every destination in sync, and retires the archive, resolving its notice and raising one that says what went. Held by `Hosts.Tests/StagingDrainTests`. |
