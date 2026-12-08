@@ -7,7 +7,7 @@
 
 **Built:**
 - The rule: `Retention/RetentionPlanner` (`FindImplausible`, and `Select`, which keeps what it finds). Its input carries the writer through `Retention/StagingMark`.
-- The same margin in every selection: `Retention/RetentionRunner`, `Retention/DestinationConvergence` (each destination's keep-set, the gate's keep-awareness, the converge spare) and `Retention/StagingTrim`.
+- The same margin in every selection: `Retention/RetentionRunner`, `Retention/DestinationConvergence` (each destination's keep-set, the gate's keep-awareness, the converge spare). The staging trim used it too, until [ADR-0233 Amendment 13](0233-every-set-ships-straight-to-its-destinations.md#amendment-13-2026-12--the-staging-trim-is-removed) removed the trim.
 - The notice: `Agent/ImplausibleCaptureNotice`.
   - It is raised by the retention verb in `Agent/ServiceCommandHandler` and by fan-out's convergence in `Agent/FanOut`.
   - `Application/NoticeStore` holds an acknowledgement of an unchanged finding.

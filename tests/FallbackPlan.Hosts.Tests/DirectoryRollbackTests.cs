@@ -346,8 +346,9 @@ public sealed class DirectoryRollbackTests : IDisposable
     [TestMethod]
     public async Task AStagingHeal_BringsBackOnlyWhatTheNewerHistoryNeeds()
     {
-        // Staging retirement sheds historic data blobs on purpose (ADR-0034
-        // §6, StagingTrim) and keeps the newest closure. A heal that copied
+        // A staging archive may lack historic data blobs on purpose: the
+        // staging trim shed them (ADR-0034 §6) until ADR-0233 Amendment 13
+        // removed it, keeping the newest closure. A heal that copied
         // back everything the destination holds would undo that on every
         // pass, so the copy-back is bounded by the closure of the snapshots
         // the staging archive lacks. Stood in for here: the destination is

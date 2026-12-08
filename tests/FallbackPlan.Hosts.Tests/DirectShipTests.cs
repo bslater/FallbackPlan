@@ -25,8 +25,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// the next pass: the sink's half of FR-GC-010. A set naming only object
 /// stores may be direct-ship (FR-DEST-021). Every new set is born
 /// direct-ship whatever it names, a peer-only one too, and a save that would
-/// make a set stage is refused (ADR-0233 §1, FR-DEST-015). A set with no
-/// staging copy has nothing for the staging trim to take, so its retention
+/// make a set stage is refused (ADR-0233 §1, FR-DEST-015). Its retention
 /// takes no blob from its destinations for being held there (FR-GC-009).
 /// </summary>
 [TestClass]
@@ -307,12 +306,12 @@ public sealed class DirectShipTests : IDisposable
     [TestMethod]
     public async Task DirectShipSet_RetentionTrimsNothingFromTheDestinations()
     {
-        // The staging trim deletes, from the staging archive, historic data
-        // blobs every destination proves it holds (ADR-0034 §6). A
-        // direct-ship set has no staging archive: its store is the sink,
-        // whose delete reaches the destinations themselves. The trim must
-        // take nothing from them, or an older snapshot loses its data at
-        // the only places it is kept.
+        // The staging trim deleted, from a staging archive, historic data
+        // blobs every destination proved it held (ADR-0034 §6). A
+        // direct-ship set's store is the sink, whose delete reaches the
+        // destinations themselves, so retention must take nothing from them
+        // for being held there, or an older snapshot loses its data at the
+        // only places it is kept.
         Directory.CreateDirectory(VaultA);
         WriteDirectShipConfiguration(vaultBToo: false);
         _harness.WriteSourceFile("docs/report.txt", new string('p', 40_000));

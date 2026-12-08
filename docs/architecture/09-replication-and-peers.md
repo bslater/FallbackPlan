@@ -205,8 +205,8 @@ reading because it fires only where nothing else is already complaining: an
 unproven, sequence-stale or knowingly-unprovable destination each earns its own
 line naming that situation. It is checked for every destination, including
 those inside the source's failure domain that can never earn `protected` — a
-local path's proof is what licenses reclaiming a last copy (the staging trim
-for staging sets, per-destination convergence for direct-ship ones), so an
+local path's proof is what licenses reclaiming a last copy (per-destination
+convergence; the staging trim did for staging sets until ADR-0233 removed it), so an
 overdue proof there quietly stops space being reclaimed.
 
 Two other fitness facts join the policy at the same place, on the same terms —

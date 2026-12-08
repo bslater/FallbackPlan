@@ -320,7 +320,7 @@ public sealed class StagingSweepTests : IDisposable
         // A repair deletes the damaged copy before it puts the sound one, and
         // a backup running beside it may already reference the key; a service
         // stopped between the two leaves it empty. That key is refilled. A key
-        // nothing here emptied is one the trim let go, and history does not
+        // nothing here emptied was let go of on purpose, and history does not
         // come back.
         await using var runtime = await StartAsync(directShip: false);
         await BackUpAsync(runtime);
