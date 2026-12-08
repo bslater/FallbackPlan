@@ -8,10 +8,10 @@ namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
 /// The agent's `retention --apply` verb over a set's archive. It takes no
-/// historic data blob from a staging archive, however many destinations
-/// prove they hold it: the staging trim is gone (ADR-0233 Amendment 13),
-/// and a converted set's archive stays whole as the seed its catch-up reads
-/// until it is retired. Applying needs the installation's own passphrase,
+/// historic data blob from the staging archive a converted set keeps as its
+/// seed, however many destinations prove they hold it: the staging trim is
+/// gone (ADR-0233 Amendment 13), and the seed stays whole for the catch-up
+/// that reads it until it is retired. Applying needs the installation's own passphrase,
 /// because the service holds the key that publishes and not the one that
 /// authorises a deletion (ADR-0055). Establishes FR-GC-009's clause that
 /// retention takes no blob from a staging archive.
@@ -30,6 +30,12 @@ public sealed class RetentionApplyVerbTests : IDisposable
     private string StateDirectory => Path.Combine(_root, "state");
     private string SourceRoot => Path.Combine(_root, "source");
     private string VaultPath => Path.Combine(_root, "vault");
+
+    /// <summary>Where a set converted from staging keeps its old archive as a seed (ADR-0233 §2).</summary>
+    private string SeedPath => Path.Combine(ArchivesRoot, SetId);
+
+    /// <summary>The set's metadata copy here, where a tombstone it writes would land beside its destinations.</summary>
+    private string MetadataPath => Path.Combine(StateDirectory, "sets", SetId);
 
     public RetentionApplyVerbTests()
     {
@@ -74,20 +80,21 @@ public sealed class RetentionApplyVerbTests : IDisposable
                         },
                         new SetDestinationReference { Ref = "friend" },
                     ],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
     }
 
     [TestMethod]
-    public async Task RetentionApplyVerb_TakesNoHistoricBlobFromAStagingArchive_ThatEveryDestinationHolds()
+    public async Task RetentionApplyVerb_TakesNoHistoricBlobFromAConvertedSetsSeed_ThatEveryDestinationHolds()
     {
         var variable = "FBP_RETENTION_VERB_" + Guid.NewGuid().ToString("N");
         Environment.SetEnvironmentVariable(variable, PassphraseText);
         try
         {
-            // Three days of backups, each fanned out: the vault converges, and
-            // the unreachable peer is recorded without failing the pass.
+            // Three days of backups, each shipped straight to the vault; the
+            // unreachable peer is recorded without failing the pass.
             await BackUpAsync(Day1);
             File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day two content");
             await BackUpAsync(Day1.AddDays(1));
@@ -104,9 +111,13 @@ public sealed class RetentionApplyVerbTests : IDisposable
                 SetId, "friend", objects: 4, population: 12, verifiedSequence: 1_000_000, sampleCursor: null,
                 syncedAt);
 
-            var staging = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
-            var before = await ListAsync(staging, "blobs/data/");
-            Assert.HasCount(3, before, "the premise: three days of data in the staging archive");
+            // The set as one converted from staging finds it: its old archive
+            // kept as the seed, made here from the vault's copy, which is the
+            // same archive.
+            CopyDirectory(Directory.GetDirectories(VaultPath).Single(), SeedPath);
+            var seed = new LocalFileSystemObjectStore(SeedPath);
+            var before = await ListAsync(seed, "blobs/data/");
+            Assert.HasCount(3, before, "the premise: three days of data in the seed");
 
             var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
             var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
@@ -117,7 +128,7 @@ public sealed class RetentionApplyVerbTests : IDisposable
 
             Assert.AreEqual(0, exit, error.ToString());
             Assert.DoesNotContain("trimmed:", output.ToString(), StringComparison.Ordinal);
-            CollectionAssert.AreEquivalent(before, await ListAsync(staging, "blobs/data/"));
+            CollectionAssert.AreEquivalent(before, await ListAsync(seed, "blobs/data/"));
 
             var replica = new LocalFileSystemObjectStore(Directory.GetDirectories(VaultPath).Single());
             Assert.HasCount(3, await ListAsync(replica, "blobs/data/"));
@@ -156,8 +167,7 @@ public sealed class RetentionApplyVerbTests : IDisposable
             Assert.AreEqual(1, exit, output.ToString());
             Assert.Contains("does not reproduce this installation's credential", error.ToString(), StringComparison.Ordinal);
 
-            var staging = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
-            Assert.IsEmpty(await ListAsync(staging, "tombstones/"));
+            Assert.IsEmpty(await ListAsync(new LocalFileSystemObjectStore(MetadataPath), "tombstones/"));
         }
         finally
         {
@@ -195,20 +205,24 @@ public sealed class RetentionApplyVerbTests : IDisposable
     private static Task<int> RunAgentAsync(
         string[] arguments, StringWriter output, StringWriter error, CancellationToken cancellationToken)
     {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         return AgentHost.RunAsync(arguments, output, error, cancellationToken);
     }
 
     private async Task BackUpAsync(DateTimeOffset now)
     {
         using var passphrase = Passphrase.Create(PassphraseText);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
+    }
+
+    private static void CopyDirectory(string from, string to)
+    {
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
     }
 
     private static async Task<List<string>> ListAsync(LocalFileSystemObjectStore store, string prefix)

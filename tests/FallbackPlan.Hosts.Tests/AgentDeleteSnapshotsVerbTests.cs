@@ -14,8 +14,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// A person deletes named snapshots through the agent's own verb, on an
 /// installation with no console and no CLI to hand (FR-GC-013, ADR-0080
 /// Amendment 2): `delete-snapshots` says what would go and where each is held
-/// without --apply, and with it takes the snapshot out of staging and the
-/// set's copies under a grant derived from the passphrase it names, as
+/// without --apply, and with it takes the snapshot out of the set's archive
+/// and its copies under a grant derived from the passphrase it names, as
 /// `retention --apply` derives its own, and the audit record names the agent
 /// as who asked, where a sessionless CLI request is named `cli`. An apply
 /// without a passphrase, or under one that is not the installation's, is
@@ -73,6 +73,7 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(StateDirectory, "config.json"));
@@ -99,12 +100,12 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
 
         Assert.AreEqual(0, exit, error);
         Assert.Contains($"{older}: would delete from staging", output, StringComparison.Ordinal);
-        Assert.HasCount(2, await ListAsync(Staging, "snapshots/"), "a dry run deleted something");
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"), "a dry run wrote a request");
+        Assert.HasCount(2, await ListAsync(SetMetadata, "snapshots/"), "a dry run deleted something");
+        Assert.IsEmpty(await ListAsync(SetMetadata, "tombstones/"), "a dry run wrote a request");
     }
 
     [TestMethod]
-    public async Task AnApply_TakesTheSnapshotOutOfStagingAndTheVault()
+    public async Task AnApply_TakesTheSnapshotOutOfTheSetAndTheVault()
     {
         var (older, newer) = await TwoBackupsAsync();
         Environment.SetEnvironmentVariable(_variable, PassphraseText);
@@ -115,7 +116,7 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
         Assert.AreEqual(0, exit, error + output);
         Assert.Contains($"{older}: deleted", output, StringComparison.Ordinal);
         Assert.Contains("deletion requested for 1 snapshot(s) by agent", output, StringComparison.Ordinal);
-        Assert.HasCount(1, await ListAsync(Staging, "snapshots/"), output);
+        Assert.HasCount(1, await ListAsync(SetMetadata, "snapshots/"), output);
 
         var listed = await ListSnapshotsAsync();
         Assert.IsFalse(listed.Contains(older), "the deleted snapshot is still listed");
@@ -135,7 +136,7 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
         Assert.AreEqual(1, exit, output);
         Assert.Contains("--passphrase-env", error, StringComparison.Ordinal);
         Assert.Contains("delete-snapshots --apply", error, StringComparison.Ordinal);
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"), "a refused apply wrote a request");
+        Assert.IsEmpty(await ListAsync(SetMetadata, "tombstones/"), "a refused apply wrote a request");
     }
 
     [TestMethod]
@@ -149,8 +150,8 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
 
         Assert.AreEqual(1, exit, output);
         Assert.Contains("does not reproduce this installation's credential", error, StringComparison.Ordinal);
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"), "a refused apply wrote a request");
-        Assert.HasCount(2, await ListAsync(Staging, "snapshots/"));
+        Assert.IsEmpty(await ListAsync(SetMetadata, "tombstones/"), "a refused apply wrote a request");
+        Assert.HasCount(2, await ListAsync(SetMetadata, "snapshots/"));
     }
 
     [TestMethod]
@@ -169,8 +170,8 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
         Assert.AreEqual(1, exit, output);
         Assert.Contains("the passphrase does not open set 'photos'", error, StringComparison.Ordinal);
         Assert.DoesNotContain("reproduce this installation's credential", error, StringComparison.Ordinal);
-        Assert.IsEmpty(await ListAsync(new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, photos)), "tombstones/"));
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"), "a refused apply wrote a request for the other set");
+        Assert.IsEmpty(await ListAsync(MetadataOf(photos), "tombstones/"));
+        Assert.IsEmpty(await ListAsync(SetMetadata, "tombstones/"), "a refused apply wrote a request for the other set");
     }
 
     [TestMethod]
@@ -190,7 +191,7 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
         Assert.AreEqual(2, exit, output);
         Assert.Contains("No backup set 'photos' has an archive here, so it holds no snapshot to delete", error, StringComparison.Ordinal);
         Assert.DoesNotContain("made under another one", error, StringComparison.Ordinal);
-        Assert.IsEmpty(await ListAsync(Staging, "tombstones/"), "a refused apply wrote a request for the other set");
+        Assert.IsEmpty(await ListAsync(SetMetadata, "tombstones/"), "a refused apply wrote a request for the other set");
     }
 
     [TestMethod]
@@ -228,7 +229,14 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
         Assert.Contains(missing, error, StringComparison.Ordinal);
     }
 
-    private LocalFileSystemObjectStore Staging => new(Path.Combine(ArchivesRoot, SetId));
+    /// <summary>
+    /// The set's metadata copy here: the set ships straight to the vault, and
+    /// every object that is not a blob, a snapshot or a request among them,
+    /// is kept here too.
+    /// </summary>
+    private LocalFileSystemObjectStore SetMetadata => MetadataOf(SetId);
+
+    private LocalFileSystemObjectStore MetadataOf(string setId) => new(Path.Combine(StateDirectory, "sets", setId));
 
     /// <summary>Two backups on two days, each synced to the vault; their ids, oldest first.</summary>
     private async Task<(string Older, string Newer)> TwoBackupsAsync()
@@ -292,6 +300,7 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                     Schedule = "every 4h",
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(configurationPath);
@@ -310,9 +319,6 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
 
     private async Task BackUpAsync(DateTimeOffset now)
     {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
@@ -321,9 +327,6 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
     {
         var output = new StringWriter(CultureInfo.InvariantCulture);
         var error = new StringWriter(CultureInfo.InvariantCulture);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var exit = await AgentHost.RunAsync(
             ["delete-snapshots", "--archives", ArchivesRoot, "--state", StateDirectory, .. arguments],
             output, error, CancellationToken.None);
