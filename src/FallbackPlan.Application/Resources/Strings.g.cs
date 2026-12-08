@@ -435,6 +435,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ClientConfiguration_BackgroundCpuLimitInvalid, arg0, arg1);
 
     /// <summary>
+    /// '{0}' declares an email this build cannot send with: {1}
+    /// </summary>
+    private static string ClientConfiguration_EmailInvalid => Get(nameof(ClientConfiguration_EmailInvalid));
+
+    /// <summary>
+    /// '{0}' declares an email this build cannot send with: {1}
+    /// </summary>
+    internal static string FormatClientConfiguration_EmailInvalid(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ClientConfiguration_EmailInvalid, arg0, arg1);
+
+    /// <summary>
     /// '{0}' declares a write_behind_room this build cannot read: {1}
     /// </summary>
     private static string ClientConfiguration_WriteBehindRoomInvalid => Get(nameof(ClientConfiguration_WriteBehindRoomInvalid));

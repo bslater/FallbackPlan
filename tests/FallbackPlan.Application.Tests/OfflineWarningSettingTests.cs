@@ -78,7 +78,7 @@ public sealed class OfflineWarningSettingTests
     {
         // Unknown fields are refused, so a file carrying the time is a
         // compatibility event for any build that cannot read it.
-        Assert.AreEqual(14, ClientConfiguration.CurrentSchemaVersion);
+        Assert.IsGreaterThanOrEqualTo(14, ClientConfiguration.CurrentSchemaVersion);
     }
 
     private void Save(int? offlineWarningDays) =>

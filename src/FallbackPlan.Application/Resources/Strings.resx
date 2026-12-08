@@ -169,6 +169,9 @@
   <data name="ClientConfiguration_BackgroundCpuLimitInvalid" xml:space="preserve">
     <value>'{0}' declares a background_cpu_limit this build cannot read: {1}</value>
   </data>
+  <data name="ClientConfiguration_EmailInvalid" xml:space="preserve">
+    <value>'{0}' declares an email this build cannot send with: {1}</value>
+  </data>
   <data name="ClientConfiguration_WriteBehindRoomInvalid" xml:space="preserve">
     <value>'{0}' declares a write_behind_room this build cannot read: {1}</value>
   </data>

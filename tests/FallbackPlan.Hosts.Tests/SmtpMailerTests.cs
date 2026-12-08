@@ -144,7 +144,11 @@ public sealed class SmtpMailerTests : IDisposable
 
         await SmtpMailer.SendAsync(Email(server), Message with { Subject = Subject }, Variables, server.Trusting, _timeout.Token);
 
-        Assert.AreEqual(Subject, SmtpMailerTests.Subject(Assert.ContainsSingle(server.Messages)));
+        // The client never asks for SMTPUTF8, so a server may take only
+        // seven-bit text; the fake reads UTF-8 and would pass a raw subject.
+        var message = Assert.ContainsSingle(server.Messages);
+        Assert.IsTrue(message.All(char.IsAscii), "the message crosses as seven-bit ASCII");
+        Assert.AreEqual(Subject, SmtpMailerTests.Subject(message));
     }
 
     private static string? Variables(string name) =>
@@ -202,7 +206,7 @@ public sealed class SmtpMailerTests : IDisposable
     {
         var split = message.IndexOf("\r\n\r\n", StringComparison.Ordinal);
         Assert.IsGreaterThan(0, split, "a message has headers, an empty line, then its body");
-        Assert.Contains("Content-Transfer-Encoding: base64\r\n", message[..split], StringComparison.Ordinal);
+        Assert.Contains("Content-Transfer-Encoding: base64\r\n", message[..(split + 2)], StringComparison.Ordinal);
         return Encoding.UTF8.GetString(Convert.FromBase64String(message[(split + 4)..].Replace("\r\n", string.Empty, StringComparison.Ordinal)));
     }
 

@@ -267,7 +267,7 @@ public sealed record LoggingConfiguration
 public sealed record ClientConfiguration
 {
     /// <summary>The current schema version; a mismatch is an error, never a guess.</summary>
-    public const int CurrentSchemaVersion = 14;
+    public const int CurrentSchemaVersion = 15;
 
     /// <summary>
     /// The clock skew margin, in hours, a configuration that states none
@@ -439,6 +439,15 @@ public sealed record ClientConfiguration
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? ClockSkewMarginHours { get; init; }
 
+    /// <summary>
+    /// Where the service's warnings are sent by email (ADR-0233 §4), or null
+    /// to send none. The password is not here: the block names the
+    /// environment variable that holds it.
+    /// </summary>
+    [JsonPropertyName("email")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EmailConfiguration? Email { get; init; }
+
     /// <summary>The margin this configuration means, the default applied.</summary>
     [JsonIgnore]
     public TimeSpan EffectiveClockSkewMargin =>
@@ -558,10 +567,14 @@ public sealed record ClientConfiguration
     /// <b>13 → 14</b> (ADR-0233 §4): a destination gains an optional
     /// <c>offline_warning_days</c>. Nothing moves — absent means seven.
     /// </para>
+    /// <para>
+    /// <b>14 → 15</b> (ADR-0233 §4): the file gains an optional
+    /// <c>email</c>. Nothing moves — absent sends no email.
+    /// </para>
     /// </remarks>
     private static ClientConfiguration Migrate(ClientConfiguration configuration, string path)
     {
-        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or CurrentSchemaVersion))
+        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or CurrentSchemaVersion))
         {
             return configuration; // Validate names the version defect
         }
@@ -668,6 +681,11 @@ public sealed record ClientConfiguration
         {
             throw new ClientStateException(
                 Strings.FormatClientConfiguration_ClockSkewMarginOutOfRange(path, margin));
+        }
+
+        if (Email?.Defect() is { } emailDefect)
+        {
+            throw new ClientStateException(Strings.FormatClientConfiguration_EmailInvalid(path, emailDefect));
         }
 
         var destinationNames = new HashSet<string>(StringComparer.Ordinal);
