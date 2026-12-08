@@ -12,10 +12,10 @@ using RestoreResult = FallbackPlan.Api.RestoreResult;
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// The write-only total-staging-loss drill over the wire (ADR-0042 §5,
-/// peer-protocol 07): a v2 set provisioned by sealed envelope backs up
-/// passphrase-free and fans out to a paired peer; then site A's staging
-/// archives are DESTROYED. The peer's replica — which the peer can read no
+/// The write-only loss drill over the wire (ADR-0042 §5, peer-protocol 07):
+/// a v2 set provisioned by sealed envelope backs up passphrase-free and
+/// ships to a paired peer; then what site A keeps of the set is DESTROYED.
+/// The peer's replica — which the peer can read no
 /// byte of — serves structure browsing with the write bundle alone, refuses
 /// content honestly without a grant, and restores byte-identically once the
 /// passphrase re-derives the scalar and it arrives sealed on the source
@@ -38,7 +38,7 @@ public sealed class WriteOnlyPeerRetrievalTests : IDisposable
     }
 
     [TestMethod]
-    public async Task WriteOnlyPeerRetrieval_AfterTotalStagingLoss_GrantRestoresOverTheWire()
+    public async Task WriteOnlyPeerRetrieval_AfterSiteALosesItsCopy_GrantRestoresOverTheWire()
     {
         var notes = "sealed notes that must come back over the wire";
         _siteOne.WriteSourceFile("notes.txt", notes);
@@ -113,15 +113,15 @@ public sealed class WriteOnlyPeerRetrievalTests : IDisposable
             snapshotId = Assert.ContainsSingle(listed.Snapshots).SnapshotId;
 
             var descriptor = await RepositoryLifecycle.ReadDescriptorAsync(
-                new LocalFileSystemObjectStore(_siteOne.RepositoryPath), _timeout.Token);
+                new LocalFileSystemObjectStore(_siteOne.MetadataPath), _timeout.Token);
             kdfSalt = descriptor.KdfSalt.ToArray();
             kdfParameters = descriptor.KdfParameters;
         }
 
-        // ---- The drill: site A's archives are gone. What remains is the
-        // pairing, the stored write bundle, and — with the person — the
-        // passphrase. The service still starts without one.
-        Directory.Delete(_siteOne.ArchivesRoot, recursive: true);
+        // ---- The drill: what site A keeps of the set is gone. What remains
+        // is the pairing, the stored write bundle, and — with the person —
+        // the passphrase. The service still starts without one.
+        Directory.Delete(_siteOne.MetadataPath, recursive: true);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         await using var recovered = await StartWriteOnlyAsync(_siteOne);

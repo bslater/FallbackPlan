@@ -50,7 +50,7 @@ public sealed class DestinationCompletenessTests : IDisposable
     public async Task Sync_AConvergedDestination_ReportsHoldingEverythingItIsOwed()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        WriteConfiguration();
         _harness.WriteSourceFile("docs/content.txt", new string('c', 90_000) + "bytes to hold");
 
         await using var runtime = await StartAsync();
@@ -86,7 +86,7 @@ public sealed class DestinationCompletenessTests : IDisposable
         // nothing — the difference between "we looked and it is empty" and
         // "nobody has looked" is the whole reason measured_at exists.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, withSpare: true);
+        WriteConfiguration(withSpare: true);
         _harness.WriteSourceFile("docs/content.txt", new string('c', 90_000) + "bytes to hold");
 
         await using var runtime = await StartAsync();
@@ -106,7 +106,7 @@ public sealed class DestinationCompletenessTests : IDisposable
         Assert.AreEqual(0, spare.OwedBytes);
     }
 
-    private void WriteConfiguration(bool directShip, bool withSpare = false)
+    private void WriteConfiguration(bool withSpare = false)
     {
         List<DestinationConfiguration> destinations =
         [
@@ -142,7 +142,7 @@ public sealed class DestinationCompletenessTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = references,
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

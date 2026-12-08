@@ -159,6 +159,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: the new-backup proof suites (the proof, its share, its status, its failure, the blobs proven after a deletion, a restore plan's word on it), the rotation sample, the drill kept off the record, retention forgetting what it sweeps and the catalogue rebuilt at open ship straight. Damage a case needs is made at the vault, or in every copy that holds the record. The cases about a staging set's peer keep that premise.**
 
+   > **2026-12: the full-disk, quota, completeness, files-held, incremental-sync, convergence-beside-a-restore, implausible-capture, status-baseline, observed-head, peer-rate and object-store adoption suites ship straight, as does the harness's second set. A sync a case needs runs from a second destination, or seeds one plugged in after the run; a stray a case plants goes in the set's own store. The peer-retrieval drills lose the set's metadata store, which is what this machine keeps of it, where they had deleted a staging folder that held nothing.**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)

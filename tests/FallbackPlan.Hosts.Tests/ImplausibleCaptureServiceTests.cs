@@ -135,6 +135,7 @@ public sealed class ImplausibleCaptureServiceTests : IDisposable
                     Schedule = "every 4h",
                     Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

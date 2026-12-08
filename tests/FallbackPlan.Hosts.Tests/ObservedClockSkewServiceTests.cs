@@ -107,10 +107,9 @@ public sealed class ObservedClockSkewServiceTests : IDisposable
         // (architecture 08 §5), so what it prints is key 14 as signed, in the
         // CLI's words, and nothing on a capture that recorded no reading.
         long recorded;
-        await using (var runtime = await StartAsync(directShip: false))
+        await using (var runtime = await StartAsync(directShip: true))
         {
             await BackUpAsync(runtime);
-            await SyncAsync(runtime);
             _harness.WriteSourceFile("docs/second.txt", "a second capture, after the peer was met");
             await BackUpAsync(runtime);
 
@@ -120,7 +119,7 @@ public sealed class ObservedClockSkewServiceTests : IDisposable
 
         var listed = await HostHarness.RunAsync(
             RecoveryHost.RunAsync,
-            "snapshots", "--repo", _harness.RepositoryPath, "--passphrase-env", _harness.PassphraseVariable);
+            "snapshots", "--repo", _harness.MetadataPath, "--passphrase-env", _harness.PassphraseVariable);
         Assert.AreEqual(0, listed.ExitCode, listed.Error);
 
         // Newest first: the capture that met the peer, then the one before.

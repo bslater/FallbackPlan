@@ -11,8 +11,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// Restore from a peer's replica over the wire (peer-protocol 07,
 /// ADR-0041, FR-SNP-008's sibling drill): two live services, pairing by
-/// invite, a backup fanning out and proving possession — then site A's
-/// staging archive is DESTROYED and the data comes back through the command
+/// invite, a backup shipping to the peer and proving possession — then what
+/// site A keeps of the set is DESTROYED and the data comes back through the command
 /// contract alone: the owner inventory names the replica, the repository
 /// opens over the retrieval session, and the restore fetches only what the
 /// plan needs. No shared disk, no recovery kit — the running service and the
@@ -33,7 +33,7 @@ public sealed class PeerRetrievalTests : IDisposable
     }
 
     [TestMethod]
-    public async Task PeerRetrieval_AfterTotalStagingLoss_RestoresOverTheWire()
+    public async Task PeerRetrieval_AfterSiteALosesItsCopy_RestoresOverTheWire()
     {
         // ---- Site A: the data. Site B: a live service with its listener.
         // The photo is 1.5 MiB of incompressible bytes: past the 1 MiB
@@ -98,9 +98,9 @@ public sealed class PeerRetrievalTests : IDisposable
             snapshotId = Assert.ContainsSingle(listed.Snapshots).SnapshotId;
         }
 
-        // ---- The drill: site A's archives are gone. What remains is the
-        // running pairing — and the contract.
-        Directory.Delete(_siteOne.ArchivesRoot, recursive: true);
+        // ---- The drill: what site A keeps of the set is gone. What remains
+        // is the running pairing — and the contract.
+        Directory.Delete(_siteOne.MetadataPath, recursive: true);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         await using var recovered = await StartAsync(_siteOne);

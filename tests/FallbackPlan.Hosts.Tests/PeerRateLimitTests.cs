@@ -50,7 +50,7 @@ public sealed class PeerRateLimitTests : IDisposable
     [TestMethod]
     public async Task AScheduledPush_ToALimitedPeer_IsPaced_AndThePeerTakesTheWholeReplica()
     {
-        await using var runtime = await StartAsync(directShip: false);
+        await using var runtime = await StartAsync();
 
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
         Assert.AreEqual(1, pass.Ran);
@@ -71,7 +71,7 @@ public sealed class PeerRateLimitTests : IDisposable
     [TestMethod]
     public async Task APersonsPush_ToTheSamePeer_IsNotPaced()
     {
-        await using var runtime = await StartAsync(directShip: false);
+        await using var runtime = await StartAsync();
 
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout, userInitiated: true);
         await pass.Transfers.WaitAsync(Timeout);
@@ -89,7 +89,7 @@ public sealed class PeerRateLimitTests : IDisposable
     [TestMethod]
     public async Task ADirectShipCapture_ToALimitedPeer_IsPaced()
     {
-        await using var runtime = await StartAsync(directShip: true);
+        await using var runtime = await StartAsync();
 
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
         Assert.AreEqual(1, pass.Ran);
@@ -107,7 +107,7 @@ public sealed class PeerRateLimitTests : IDisposable
     [TestMethod]
     public async Task ADrillOfALimitedPeer_IsPaced_AndAPersonsIsNot()
     {
-        await using var runtime = await StartAsync(directShip: true, drillIntervalDays: 7);
+        await using var runtime = await StartAsync(drillIntervalDays: 7);
 
         // Shipped by a person, so nothing is paced before the drills.
         var set = runtime.Configuration.BackupSets.Single();
@@ -152,7 +152,7 @@ public sealed class PeerRateLimitTests : IDisposable
             : 0;
     }
 
-    private void WriteConfiguration(string fingerprint, bool directShip, int? drillIntervalDays) =>
+    private void WriteConfiguration(string fingerprint, int? drillIntervalDays) =>
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -178,15 +178,15 @@ public sealed class PeerRateLimitTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new SetDestinationReference { Ref = "friend" }],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
 
-    private async Task<ServiceRuntime> StartAsync(bool directShip, int? drillIntervalDays = null)
+    private async Task<ServiceRuntime> StartAsync(int? drillIntervalDays = null)
     {
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip, drillIntervalDays);
+        WriteConfiguration(fingerprint, drillIntervalDays);
 
         // Random, so compression cannot shrink the replica below the bytes the
         // arithmetic is about.
