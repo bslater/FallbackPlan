@@ -5,7 +5,7 @@
 **Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. [Building it](#building-it) orders the rest.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. §4's time through the service ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)): a client sees and sets it on the destination's descriptor (contract 1.110), the CLI and the console's destination form among them. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -68,6 +68,8 @@ The warning is also sent by email, once, when it is raised. The configuration na
 
 > **Built in part ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built), 2026-12).** The time, `offline_warning_days`, in the configuration (schema 14), and the warning on the console. A drill counts as an answer only through the sync it follows; the time is not yet set through the service or the console, and nothing is sent by email.
 
+> **Built ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service), 2026-12).** The time is set through the service: the destination's descriptor carries it (contract 1.110), and the CLI's `destination-settings` and the console's destination form show and change it. Nothing is sent by email yet.
+
 ### 5. A local destination is on a different physical disk, or is refused
 
 [ADR-0051](0051-local-destination-placement.md) §1's rule loses "where the platform can name physical drives". Choosing a local destination is refused unless its physical disk is established and is not the disk of any of the set's roots. A volume over several disks counts as all of them, and is refused where any is a root's.
@@ -115,6 +117,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 4. **§4, the offline warning on the console.** The setting through the configuration and the contract, and the notice raised and resolved.
 
    > **2026-12: the setting in the configuration and the notice are done ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)); setting it through the contract and the console is not.**
+
+   > **2026-12: done. Setting it through the contract, the CLI and the console ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)).**
 5. **§4, the email.** The SMTP settings, and the warning sent once.
 6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
 7. **The staging code no set reaches is removed.**
@@ -311,6 +315,53 @@ Past its time, the pass raises a notice (`Agent/OfflineWatch`). The notice names
   - the sets not named;
   - the default not seven days.
 
+## Amendment 7 (2026-12) — the time is set through the service
+
+**Requirements:** FR-DEST-022 (amended: the time is set through the service, the CLI and the console)
+
+### Decision
+
+**The destination's descriptor carries `offline_warning_days` (contract 1.110).** It works as the descriptor's other settings do ([ADR-0037](0037-configuration-over-the-command-contract.md) Amendment 1):
+- a listing reads the stated time, or null where the declaration states none and seven days applies;
+- on an upsert, null keeps what the declaration has, so a client older than 1.110 keeps the time the file states;
+- zero removes it, which takes the default again;
+- below zero is refused, naming the destination, the field and the way back to the default.
+
+**The CLI's `destination-settings` shows and sets it.** It says "offline warning: after 3 days away", or the default's seven where none is stated. `--offline-warning-days` sets it, and zero takes the default again. Like the command's other options, it carries the destination's other settings back unchanged.
+
+**The console's destination form carries it.** A field, "warn after days away", shows the stated time and sends what it holds; an emptied field sends zero, which takes the default again. Anything but a whole number of days is refused before anything is sent.
+
+**The diagnostic bundle's configuration carries it**, null where none is stated, beside the destination's other settings ([ADR-0081](0081-diagnostic-bundle.md)).
+
+### Consequences
+
+- Amendment 6's edit-keeps-the-time rule is now the wire's null-keeps rule. `Hosts.Tests/ConfigurationCommandTests`, which makes every persisted field choose between the wire and being kept, moves the field to the wire.
+- Nothing is sent by email yet. That is §4's other half, and the next step.
+- Held by:
+  - `Hosts.Tests/ConfigurationCommandTests`:
+    - an upsert carrying three days writes it and the listing reads it; zero removes it and the listing reads null;
+    - minus one is refused, naming the field, the destination and the way back, and the file is untouched;
+    - an upsert without it keeps what the file says;
+  - `Hosts.Tests/ClientModeTests`: `destination-settings` says the default's seven days, sets three and says so, says "1 day" for one, clears it with zero, and keeps the destination's rotating sample;
+  - `Hosts.Tests/DiagnosticBundleTests`: the bundle carries three, or null where none is stated;
+  - `Api.Tests/ContractAdditiveFieldsTests`: the wire name, and null from a frame without it; `Api.Tests/ConfigurationContractTests`: the contract is 1.110;
+  - `Web.Tests/SettingsRelayNamesTests` and `Web.Tests/ConsoleServiceSettingsScriptTests`: the relay carries it, and the form has the field and sends it;
+  - `Web.DomTests/ConfigEditingDomTests`: the form sends three, shows the stored time, sends zero once emptied, and refuses minus one, 2.5 and "a week" before sending.
+- Thirteen mutants were run, and all thirteen were caught:
+  - the listing dropping the time;
+  - an upsert ignoring the wire's time;
+  - zero not clearing it;
+  - a value below zero accepted;
+  - null not keeping it;
+  - the bundle dropping it;
+  - the CLI not sending its option;
+  - the CLI's "1 day" wrong;
+  - the CLI saying nothing of the default;
+  - the CLI's option alone only showing, not setting;
+  - the console not sending the field;
+  - the console accepting a value below zero;
+  - the console not showing the stored time.
+
 ## Status history
 
 | Date | Status | Note |
@@ -322,3 +373,4 @@ Past its time, the pass raises a notice (`Agent/OfflineWatch`). The notice names
 | 2026-12 | Amended (partly built) | [Amendment 4](#amendment-4-2026-12--2s-drain-is-built): §2's drain built for local paths. `Agent/StagingRetirement` makes the retirement command's check at each pass of a converting service, once the catch-up has brought every destination in sync, and retires the archive, resolving its notice and raising one that says what went. Held by `Hosts.Tests/StagingDrainTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain): §2 built. `Agent/StagingRetirement` counts what an object store lists and what a peer declared at the end of the pass's own push to it, which `Agent/FanOut` keeps in `Agent/PeerDeclarations` when the push's receipt verified; the retirement command refuses a set naming a peer, which the pass retires. Held by `Hosts.Tests/StagingDrainBeyondALocalPathTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built): §4's warning on the console built. `Application/DestinationConfiguration` states how long a destination may be away (`offline_warning_days`, seven where absent; configuration schema 14); `Application/DestinationContactStore` keeps when each was first seen and last reached by a probe; `Agent/OfflineWatch` raises and resolves the notice at each pass. Held by `Hosts.Tests/DestinationOfflineWarningTests`, `Application.Tests/OfflineWarningSettingTests` and `Application.Tests/DestinationContactStoreTests`. |
+| 2026-12 | Amended (partly built) | [Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service): §4's time set through the service. `Api/Results` gives the destination's descriptor `offline_warning_days` (contract 1.110), which `Agent/ServiceCommandHandler` lists and sets, null keeping, zero clearing and below zero refused; the CLI's `destination-settings` and the console's destination form show and change it, and `Agent/DiagnosticBundle` carries it. Held by `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/ClientModeTests`, `Hosts.Tests/DiagnosticBundleTests` and `Web.DomTests/ConfigEditingDomTests`. |

@@ -21,8 +21,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// for byte. Establishes NFR-PRIV-003, and the CLI half of it through
 /// <c>diagnostics-export</c>. Its configuration carries a destination's share
 /// of a new backup's blobs a pass, so a bundle explains a slow proof
-/// (FR-VER-002, ADR-0199 Amendment 15), and its rotating sample a pass
-/// (ADR-0035 Amendment 4). Its status carries what each destination's last
+/// (FR-VER-002, ADR-0199 Amendment 15), its rotating sample a pass
+/// (ADR-0035 Amendment 4), and how long it may be away before it is warned of
+/// (FR-DEST-022, ADR-0233 Amendment 7). Its status carries what each destination's last
 /// drill read, which a destination that bills its reads charged for it
 /// (FR-DRL-002, ADR-0054 Amendment 12). An object store's address travels by the class of
 /// each part: its region and addressing as written, its prefix as a path, its
@@ -98,7 +99,7 @@ public sealed class DiagnosticBundleTests : IDisposable
     private async Task<ServiceRuntime> StartAsync(
         int ringCapacity = 1024, bool withLogging = true, bool durable = true, RetentionConfiguration? retention = null,
         int? proofShare = null, int? rotationSample = null, bool stores = false, string? cpuLimit = null,
-        string? writeBehindRoom = null)
+        string? writeBehindRoom = null, int? offlineWarningDays = null)
     {
         if (withLogging)
         {
@@ -129,6 +130,7 @@ public sealed class DiagnosticBundleTests : IDisposable
                     Path = Path.Combine(_harness.StateDirectory, "vault"),
                     NewBackupProofShare = proofShare,
                     RotationSample = rotationSample,
+                    OfflineWarningDays = offlineWarningDays,
                 },
                 .. (stores
                     ?
@@ -462,6 +464,29 @@ public sealed class DiagnosticBundleTests : IDisposable
         var vault = configuration.RootElement.GetProperty("destinations")[0];
         Assert.IsTrue(vault.TryGetProperty("new_backup_proof_share", out var stated), "the bundle says nothing of the share");
         if (share is { } value)
+        {
+            Assert.AreEqual(value, stated.GetInt32());
+        }
+        else
+        {
+            Assert.AreEqual(JsonValueKind.Null, stated.ValueKind);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(3)]
+    [DataRow(null)]
+    public async Task ExportDiagnostics_TheConfiguration_CarriesADestinationsOfflineWarningTime(int? days)
+    {
+        await using var runtime = await StartAsync(offlineWarningDays: days);
+
+        var entries = Open(await ExportAsync(runtime, includePaths: false));
+
+        using var configuration = JsonDocument.Parse(entries["configuration.json"]);
+        var vault = configuration.RootElement.GetProperty("destinations")[0];
+        Assert.IsTrue(
+            vault.TryGetProperty("offline_warning_days", out var stated), "the bundle says nothing of the offline time");
+        if (days is { } value)
         {
             Assert.AreEqual(value, stated.GetInt32());
         }

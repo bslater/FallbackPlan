@@ -123,7 +123,8 @@ public sealed partial class ServiceCommandHandler
             credential.Kind,
             credential.Expires,
             destination.NewBackupProofShare,
-            destination.RotationSample);
+            destination.RotationSample,
+            destination.OfflineWarningDays);
     }
 
     private ServiceResult UpsertDestination(UpsertDestinationCommand command)
@@ -228,6 +229,20 @@ public sealed partial class ServiceCommandHandler
             rotationSample = sample == 0 ? null : sample;
         }
 
+        var offlineWarningDays = existing?.OfflineWarningDays;
+        if (command.Destination.OfflineWarningDays is { } days)
+        {
+            if (days < 0)
+            {
+                return new ServiceError(
+                    ServiceErrorReason.InvalidArgument,
+                    $"Destination '{command.Destination.Name}': offline_warning_days must be a positive number of "
+                    + $"days, or 0 to take the default again; {days} is neither.");
+            }
+
+            offlineWarningDays = days == 0 ? null : days;
+        }
+
         // A relative path is pinned to an absolute one HERE, at the moment
         // the operator can still see what it meant. Stored verbatim, it
         // resolves against whatever working directory the service happens to
@@ -257,8 +272,7 @@ public sealed partial class ServiceCommandHandler
             // No wire field, so no client can speak for it: an edit keeps what
             // the file says (ADR-0037 §1).
             Verification = existing?.Verification,
-            // Not on the wire yet either (ADR-0233 §4), so kept the same way.
-            OfflineWarningDays = existing?.OfflineWarningDays,
+            OfflineWarningDays = offlineWarningDays,
             DrillIntervalDays = drillIntervalDays,
             NewBackupProofShare = proofShare,
             RotationSample = rotationSample,

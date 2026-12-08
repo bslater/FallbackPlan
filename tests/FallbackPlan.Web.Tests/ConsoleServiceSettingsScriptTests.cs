@@ -10,7 +10,9 @@ namespace FallbackPlan.Web.Tests;
 /// one pass proves (contract 1.94), is the console half of FR-VER-002's
 /// amendment by ADR-0199 Amendment 13. A fourth, its rotating sample a pass
 /// (contract 1.96), is the console half of FR-VER-002's amendment by
-/// ADR-0035 Amendment 4.
+/// ADR-0035 Amendment 4. A fifth, how many days it may be away before it is
+/// warned of (contract 1.110), is the console half of FR-DEST-022's amendment
+/// by ADR-0233 Amendment 7.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -78,12 +80,14 @@ public sealed class ConsoleServiceSettingsScriptTests
         Assert.Contains("id=\"dest-drill\"", script, StringComparison.Ordinal);
         Assert.Contains("id=\"dest-proof-share\"", script, StringComparison.Ordinal);
         Assert.Contains("id=\"dest-rotation-sample\"", script, StringComparison.Ordinal);
+        Assert.Contains("id=\"dest-offline-days\"", script, StringComparison.Ordinal);
 
         var body = ActionBody("dest-save");
         Assert.Contains("transferLimit:", body, StringComparison.Ordinal);
         Assert.Contains("drillIntervalDays:", body, StringComparison.Ordinal);
         Assert.Contains("newBackupProofShare:", body, StringComparison.Ordinal);
         Assert.Contains("rotationSample:", body, StringComparison.Ordinal);
+        Assert.Contains("offlineWarningDays:", body, StringComparison.Ordinal);
     }
 
     [TestMethod]

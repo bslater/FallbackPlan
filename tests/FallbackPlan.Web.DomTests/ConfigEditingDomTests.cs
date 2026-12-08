@@ -13,8 +13,9 @@ namespace FallbackPlan.Web.DomTests;
 /// acknowledgement of a claim held on a replica stored here (FR-DR-005), the
 /// write-only provisioning ceremony, the adoption ceremony's preview and
 /// confirmation (FR-DR-009), the service-settings card with the
-/// destination form's limit and cadence (FR-SVC-021) and its proof share and
-/// rotating sample (FR-VER-002), an S3-compatible store's address and access key
+/// destination form's limit and cadence (FR-SVC-021), its proof share and
+/// rotating sample (FR-VER-002) and the days it may be away before it is
+/// warned of (FR-DEST-022), an S3-compatible store's address and access key
 /// (FR-DEST-005), and an Azure Blob
 /// container's address with either of its credentials (ADR-0093) — each
 /// asserting the command its dialog claims to send. And one thing about the
@@ -429,6 +430,7 @@ public sealed class ConfigEditingDomTests
         await page.FillAsync("#dest-drill", "7");
         await page.FillAsync("#dest-proof-share", "32");
         await page.FillAsync("#dest-rotation-sample", "48");
+        await page.FillAsync("#dest-offline-days", "3");
         await page.ClickAsync("[data-action=\"dest-save\"]");
 
         var upsert = await harness.ReceivedAsync<UpsertDestinationCommand>();
@@ -436,6 +438,7 @@ public sealed class ConfigEditingDomTests
         Assert.AreEqual(7, upsert.Destination.DrillIntervalDays);
         Assert.AreEqual(32, upsert.Destination.NewBackupProofShare);
         Assert.AreEqual(48, upsert.Destination.RotationSample);
+        Assert.AreEqual(3, upsert.Destination.OfflineWarningDays);
     }
 
     [TestMethod]
@@ -448,7 +451,11 @@ public sealed class ConfigEditingDomTests
         {
             DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
             ListDestinationsCommand => new DestinationsResult(
-                [Vault with { TransferLimit = "2 MiB/s", DrillIntervalDays = 3, NewBackupProofShare = 32, RotationSample = 48 }]),
+                [Vault with
+                {
+                    TransferLimit = "2 MiB/s", DrillIntervalDays = 3, NewBackupProofShare = 32, RotationSample = 48,
+                    OfflineWarningDays = 3,
+                }]),
             UpsertDestinationCommand => new ConfigurationChangeResult(["Destination 'vault' is declared."]),
             _ => new AcknowledgedResult(),
         };
@@ -462,10 +469,12 @@ public sealed class ConfigEditingDomTests
         await Expect(page.Locator("#dest-drill")).ToHaveValueAsync("3");
         await Expect(page.Locator("#dest-proof-share")).ToHaveValueAsync("32");
         await Expect(page.Locator("#dest-rotation-sample")).ToHaveValueAsync("48");
+        await Expect(page.Locator("#dest-offline-days")).ToHaveValueAsync("3");
         await page.FillAsync("#dest-limit", "");
         await page.FillAsync("#dest-drill", "");
         await page.FillAsync("#dest-proof-share", "");
         await page.FillAsync("#dest-rotation-sample", "");
+        await page.FillAsync("#dest-offline-days", "");
         await page.ClickAsync("[data-action=\"dest-save\"]");
 
         var upsert = await harness.ReceivedAsync<UpsertDestinationCommand>();
@@ -473,6 +482,7 @@ public sealed class ConfigEditingDomTests
         Assert.AreEqual(0, upsert.Destination.DrillIntervalDays);
         Assert.AreEqual(0, upsert.Destination.NewBackupProofShare);
         Assert.AreEqual(0, upsert.Destination.RotationSample);
+        Assert.AreEqual(0, upsert.Destination.OfflineWarningDays);
     }
 
     [TestMethod]
@@ -498,6 +508,32 @@ public sealed class ConfigEditingDomTests
         await page.ClickAsync("[data-action=\"dest-save\"]");
 
         await Expect(page.Locator("#toasts")).ToContainTextAsync("A proof share is a whole number of blobs.");
+        Assert.IsEmpty(harness.Clients.Client.Received.OfType<UpsertDestinationCommand>());
+    }
+
+    [TestMethod]
+    [DataRow("-1")]
+    [DataRow("2.5")]
+    [DataRow("a week")]
+    public async Task DestinationEditor_AnOfflineTimeThatIsNoWholeNumber_IsRefusedBeforeAnythingIsSent(string days)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            ListDestinationsCommand => new DestinationsResult([Vault]),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#config");
+
+        await page.ClickAsync("[data-action=\"cfg-edit-dest\"][data-id=\"dest-1\"]");
+        await page.FillAsync("#dest-offline-days", days);
+        await page.ClickAsync("[data-action=\"dest-save\"]");
+
+        await Expect(page.Locator("#toasts")).ToContainTextAsync("An offline warning is a whole number of days.");
         Assert.IsEmpty(harness.Clients.Client.Received.OfType<UpsertDestinationCommand>());
     }
 

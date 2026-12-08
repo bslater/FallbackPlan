@@ -46,9 +46,11 @@ namespace FallbackPlan.Api.Tests;
 /// passes a proof under way still needs, the wire half of FR-VER-003's
 /// amendment by ADR-0199 Amendment 14; 1.96's rotating sample a pass
 /// draws at a destination, the wire half of FR-VER-002's amendment by
-/// ADR-0035 Amendment 4; and 1.97's share of the machine's processors
+/// ADR-0035 Amendment 4; 1.97's share of the machine's processors
 /// background work is held to, the wire half of NFR-PERF-013's CPU limit
-/// (ADR-0200).
+/// (ADR-0200); and 1.110's time a destination may be away before it is
+/// warned of, the wire half of FR-DEST-022's amendment by ADR-0233
+/// Amendment 7.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -1773,6 +1775,29 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         Assert.AreEqual(
             FallbackPlan.Domain.Jobs.JobState.Skipped,
             JsonSerializer.Deserialize<JobDescriptor>(row, FrameCodec.SerializerOptions)!.State);
+    }
+
+    [TestMethod]
+    public void ADestinationsOfflineWarningTime_WireNameAndPre1110Default()
+    {
+        // Contract 1.110 (FR-DEST-022, ADR-0233 Amendment 7): the destination
+        // descriptor carries how many days it may be away before it is warned
+        // of, both ways. Null preserves, so a pre-1.110 client's save keeps
+        // what the file says, and a pre-1.110 service's listing reads as none
+        // stated.
+        var modern = JsonSerializer.Serialize<ServiceCommand>(
+            new UpsertDestinationCommand(new DestinationDescriptor(
+                new string('d', 32), "vault", "local-path", "/backups", null, null,
+                OfflineWarningDays: 3)),
+            FrameCodec.SerializerOptions);
+        const string Field = ",\"offline_warning_days\":3";
+        Assert.Contains(Field, modern, StringComparison.Ordinal);
+
+        var old = modern.Replace(Field, "", StringComparison.Ordinal);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        var parsed = JsonSerializer.Deserialize<ServiceCommand>(old, FrameCodec.SerializerOptions);
+        Assert.IsInstanceOfType<UpsertDestinationCommand>(parsed, out var command);
+        Assert.IsNull(command.Destination.OfflineWarningDays);
     }
 
     [TestMethod]
