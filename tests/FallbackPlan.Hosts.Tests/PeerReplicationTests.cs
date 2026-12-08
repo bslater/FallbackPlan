@@ -12,9 +12,10 @@ using FallbackPlan.Storage.Local;
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// Peer replication end to end (peer-protocol 03): a source pushes its
-/// repository's objects to a paired destination over the peer session, and the
-/// destination ends holding a replica a real restore reconstructs from — the
+/// Peer replication end to end (peer-protocol 03): a source ships its
+/// repository's objects straight to a paired destination over the peer session,
+/// as every set does (ADR-0233), and the destination ends holding a replica a
+/// real restore reconstructs from — the
 /// Phase-2 peer criterion (a source destroyed and recovered from its
 /// destination) in its first concrete form. The role a grant carries decides
 /// whether a peer replicates or commands; the exchange is idempotent on re-run.
@@ -33,41 +34,33 @@ public sealed class PeerReplicationTests : IDisposable
     private const ulong PairedAt = 1_722_600_000_000;
 
     [TestMethod]
-    public async Task Sync_ToAPeerDestination_MirrorsEveryObjectAndRecoversFromTheReplica()
+    public async Task Run_ToAPeerDestination_MirrorsEveryObjectAndRecoversFromTheReplica()
     {
-        await _source.CreateRepositoryAsync();
+        await _source.SetupAsync();
         _source.WriteSourceFile("notes.txt", "hello from the source");
-        await _source.BackUpAsync();
 
         // The passphrase is how a source destroyed and rebuilt from its
         // destination opens the replica — the bare store carries the objects
         // and its own descriptor carries everything the derivation needs
         // (architecture 08 §5; ADR-0060).
-
-        // The backup ran before any destination was declared, so nothing has
-        // fanned out yet — the on-demand sync is what closes the gap.
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
         WritePeerConfiguration(destinationFingerprint);
 
-        var sync = await RunSyncAsync();
-        Assert.AreEqual(0, sync.ExitCode, sync.Error);
-        Assert.Contains("docs -> friend: in sync", sync.Output, StringComparison.Ordinal);
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.Output + run.Error);
 
-        // The replica holds every object the source did, byte for byte.
+        // The replica holds every object this machine kept a copy of, byte
+        // for byte, and the content that is kept nowhere but there.
         var replicaPath = Directory.GetDirectories(Path.Combine(_destinationState, "replicas")).Single();
-        var source = await ReadAllAsync(new LocalFileSystemObjectStore(_source.RepositoryPath));
         var replica = await ReadAllAsync(new LocalFileSystemObjectStore(replicaPath));
-        Assert.AreEqual(source.Count, replica.Count, "the replica holds a different number of objects");
-        foreach (var (key, bytes) in source)
-        {
-            Assert.IsTrue(replica.TryGetValue(key, out var copied), $"the replica is missing {key}");
-            Assert.IsTrue(bytes.SequenceEqual(copied!), $"the replica's {key} differs from the source's");
-        }
+        await AssertHoldsTheMetadataCopyAsync(replica);
 
-        // And the destination's own signed statement of what this push
-        // created is on file: every key the replica now holds arrived this
-        // session, and the replica is exactly that big (ADR-0064).
-        var filed = Assert.ContainsSingle(ReplicationReceiptStore.Open(_destinationState).List());
+        // And the destination's own signed statement of what the run's
+        // exchange created is on file: every key the replica now holds
+        // arrived in it, and the replica is exactly that big (ADR-0064). The
+        // sync after the run files one too, stating it created nothing.
+        var filed = Assert.ContainsSingle(
+            ReplicationReceiptStore.Open(_destinationState).List().Where(receipt => receipt.Receipt!.CommittedCount > 0));
         Assert.AreEqual(DeletionReceiptRole.Destination, filed.Role);
         Assert.IsTrue(filed.Verified, filed.Problem);
         var receipt = filed.Receipt!;
@@ -81,7 +74,8 @@ public sealed class PeerReplicationTests : IDisposable
         // peer signed for holding everything it was sent, the ledger now
         // counts the peer where it used to say "not counted yet"
         // (FR-DEST-004): held equals owed, and a client can read it.
-        var mine = Assert.ContainsSingle(ReplicationReceiptStore.Open(_source.StateDirectory).List());
+        var mine = Assert.ContainsSingle(
+            ReplicationReceiptStore.Open(_source.StateDirectory).List().Where(copy => copy.Receipt!.CommittedCount > 0));
         Assert.AreEqual(DeletionReceiptRole.Commander, mine.Role);
         Assert.IsTrue(mine.Verified, mine.Problem);
         Assert.AreEqual("docs", mine.Set);
@@ -121,42 +115,41 @@ public sealed class PeerReplicationTests : IDisposable
     }
 
     [TestMethod]
-    public async Task Sync_RunTwice_SendsNothingTheSecondTime()
+    public async Task Sync_AfterTheRunShippedEverything_SendsNothing()
     {
-        await _source.CreateRepositoryAsync();
+        await _source.SetupAsync();
         _source.WriteSourceFile("notes.txt", "hello");
-        await _source.BackUpAsync();
 
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
         WritePeerConfiguration(destinationFingerprint);
 
-        var first = await RunSyncAsync();
-        Assert.AreEqual(0, first.ExitCode, first.Error);
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.Output + run.Error);
 
-        // The destination already holds everything, so the second run copies 0
-        // — the idempotent re-run that makes resumption need no checkpoint (03 §5).
+        // The run shipped everything straight to the destination, so a sync
+        // copies 0 — the idempotent re-run that makes resumption need no
+        // checkpoint (03 §5).
         var second = await RunSyncAsync();
         Assert.AreEqual(0, second.ExitCode, second.Error);
         Assert.Contains("in sync (0 object(s) copied)", second.Output, StringComparison.Ordinal);
     }
 
     [TestMethod]
-    public async Task Sync_ToAPeerPinnedAsAConsole_RecordsTheRefusalInTheLedger()
+    public async Task Run_ToAPeerPinnedAsAConsole_RecordsTheRefusalInTheLedger()
     {
-        await _source.CreateRepositoryAsync();
+        await _source.SetupAsync();
         _source.WriteSourceFile("notes.txt", "hello");
-        await _source.BackUpAsync();
 
         // The destination pins the source as a console (stores-for-us), so it
         // runs the command pump, not the replication responder — the source's
-        // replication offer is not answered as replication. The sync verb
-        // itself completes; the pair's failure is the ledger's to carry
-        // (FR-DEST-004).
+        // replication offer is not answered as replication. It is the set's
+        // only destination, so the run has nowhere to write and fails; the
+        // pair's failure is the ledger's to carry (FR-DEST-004).
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresForUs);
         WritePeerConfiguration(destinationFingerprint);
 
-        var sync = await RunSyncAsync();
-        Assert.AreEqual(0, sync.ExitCode, sync.Error);
+        var run = await RunOnceAsync();
+        Assert.AreEqual(2, run.ExitCode, run.Output + run.Error);
 
         var record = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
             .Find(_source.DocsSetId, "friend");
@@ -167,9 +160,7 @@ public sealed class PeerReplicationTests : IDisposable
     [TestMethod]
     public async Task Sync_AnUnknownSet_IsRefusedByName()
     {
-        await _source.CreateRepositoryAsync();
-        _source.WriteSourceFile("notes.txt", "hello");
-        await _source.BackUpAsync();
+        await _source.SetupAsync();
 
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
         WritePeerConfiguration(destinationFingerprint);
@@ -182,9 +173,7 @@ public sealed class PeerReplicationTests : IDisposable
     [TestMethod]
     public async Task Sync_AnUnknownDestination_IsRefusedByName()
     {
-        await _source.CreateRepositoryAsync();
-        _source.WriteSourceFile("notes.txt", "hello");
-        await _source.BackUpAsync();
+        await _source.SetupAsync();
 
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
         WritePeerConfiguration(destinationFingerprint);
@@ -206,7 +195,7 @@ public sealed class PeerReplicationTests : IDisposable
     }
 
     [TestMethod]
-    public async Task FanOut_APeerDestination_ConvergesWithoutACommand()
+    public async Task Run_APeerDestination_ConvergesWithoutACommand()
     {
         await _source.SetupAsync();
         // No sync command anywhere in this test: the set declares a peer
@@ -214,50 +203,17 @@ public sealed class PeerReplicationTests : IDisposable
         // FR-DEST-002) — the hub doing on schedule what `sync` does on demand.
         _source.WriteSourceFile("notes.txt", "fan me out");
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
+        WritePeerConfiguration(destinationFingerprint);
 
-        new FallbackPlan.Application.ClientConfiguration
-        {
-            SchemaVersion = FallbackPlan.Application.ClientConfiguration.CurrentSchemaVersion,
-            Destinations =
-            [
-                new FallbackPlan.Application.DestinationConfiguration
-                {
-                    Id = new string('1', 32),
-                    Name = "friend",
-                    Kind = FallbackPlan.Application.DestinationKind.Peer,
-                    Fingerprint = destinationFingerprint,
-                    Endpoint = DestinationAddress,
-                },
-            ],
-            BackupSets =
-            [
-                new FallbackPlan.Application.BackupSetConfiguration
-                {
-                    Id = _source.DocsSetId,
-                    Name = "docs",
-                    Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
-                    Schedule = "every 4h",
-                    Destinations = [new FallbackPlan.Application.SetDestinationReference { Ref = "friend" }],
-                },
-            ],
-        }.Save(Path.Combine(_source.StateDirectory, "config.json"));
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.Output + run.Error);
 
-        var run = await RunAgentAsync(
-            "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
-            "--once");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
-
-        // The peer holds a byte-identical replica of the set's staging
-        // archive, and the ledger says so durably (FR-DEST-004).
+        // The peer holds every object this machine kept a copy of, byte for
+        // byte, and the set's content, and the ledger says so durably
+        // (FR-DEST-004).
         var replicaPath = Directory.GetDirectories(Path.Combine(_destinationState, "replicas")).Single();
-        var staging = await ReadAllAsync(new LocalFileSystemObjectStore(_source.RepositoryPath));
         var replica = await ReadAllAsync(new LocalFileSystemObjectStore(replicaPath));
-        Assert.AreEqual(staging.Count, replica.Count);
-        foreach (var (key, bytes) in staging)
-        {
-            Assert.IsTrue(replica.TryGetValue(key, out var copied), $"the replica is missing {key}");
-            Assert.IsTrue(bytes.SequenceEqual(copied!), $"the replica's {key} differs from the source's");
-        }
+        await AssertHoldsTheMetadataCopyAsync(replica);
 
         var record = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
             .Find(_source.DocsSetId, "friend");
@@ -265,9 +221,18 @@ public sealed class PeerReplicationTests : IDisposable
         Assert.AreEqual(FallbackPlan.Application.DestinationSyncState.InSync, record.State);
         Assert.IsNotNull(record.MeasuredAt, "the pass carried the peer's receipt, so the peer is counted");
         Assert.AreEqual(record.OwedBytes, record.HeldBytes);
+
+        // A peer holding the set's only copy is counted against what this
+        // machine lists, and a set that ships straight lists no blob where no
+        // destination it can read holds one: the figure is the set's records,
+        // index and journal, and leaves out every blob the peer holds.
+        var kept = await ReadAllAsync(new LocalFileSystemObjectStore(_source.MetadataPath));
         Assert.AreEqual(
-            (long)replica.Values.Sum(bytes => bytes.LongLength), record.OwedBytes,
-            "what the peer is owed is the staging archive's replicable bytes");
+            kept.Where(pair => !pair.Key.StartsWith("blobs/", StringComparison.Ordinal)
+                    && !pair.Key.StartsWith("tombstones/", StringComparison.Ordinal)
+                    && !pair.Key.StartsWith("leases/", StringComparison.Ordinal))
+                .Sum(pair => (long)pair.Value.LongLength),
+            record.OwedBytes);
     }
 
     [TestMethod]
@@ -278,21 +243,18 @@ public sealed class PeerReplicationTests : IDisposable
         // the sync stands, nothing is filed, no notice is raised — and the
         // ledger keeps saying nobody has counted this peer, because nobody
         // has (FR-DEST-004).
-        await _source.CreateRepositoryAsync();
+        await _source.SetupAsync();
         _source.WriteSourceFile("notes.txt", "hello from the source");
-        await _source.BackUpAsync();
 
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere, predatesReceipts: true);
         WritePeerConfiguration(destinationFingerprint);
 
-        var sync = await RunSyncAsync();
-        Assert.AreEqual(0, sync.ExitCode, sync.Error);
-        Assert.Contains("docs -> friend: in sync", sync.Output, StringComparison.Ordinal);
+        var run = await RunOnceAsync();
+        Assert.AreEqual(0, run.ExitCode, run.Output + run.Error);
 
         var replicaPath = Directory.GetDirectories(Path.Combine(_destinationState, "replicas")).Single();
-        var source = await ReadAllAsync(new LocalFileSystemObjectStore(_source.RepositoryPath));
         var replica = await ReadAllAsync(new LocalFileSystemObjectStore(replicaPath));
-        Assert.AreEqual(source.Count, replica.Count, "the replica holds a different number of objects");
+        await AssertHoldsTheMetadataCopyAsync(replica);
 
         Assert.IsEmpty(ReplicationReceiptStore.Open(_source.StateDirectory).List());
         Assert.IsEmpty(ReplicationReceiptStore.Open(_destinationState).List());
@@ -345,7 +307,7 @@ public sealed class PeerReplicationTests : IDisposable
     }
 
     [TestMethod]
-    public async Task FanOut_ThePeerRevokedThisHub_RaisesADurableNoticeFromTheRefusal()
+    public async Task Run_ThePeerRevokedThisHub_RaisesADurableNoticeFromTheRefusal()
     {
         await _source.SetupAsync();
         // The other delivery path (FR-DEST-008): the spoke ended the peering
@@ -362,39 +324,13 @@ public sealed class PeerReplicationTests : IDisposable
             _destinationGrants!.Revoke(sourceKeypair.Identity);
         }
 
-        new FallbackPlan.Application.ClientConfiguration
-        {
-            SchemaVersion = FallbackPlan.Application.ClientConfiguration.CurrentSchemaVersion,
-            Destinations =
-            [
-                new FallbackPlan.Application.DestinationConfiguration
-                {
-                    Id = new string('1', 32),
-                    Name = "friend",
-                    Kind = FallbackPlan.Application.DestinationKind.Peer,
-                    Fingerprint = destinationFingerprint,
-                    Endpoint = DestinationAddress,
-                },
-            ],
-            BackupSets =
-            [
-                new FallbackPlan.Application.BackupSetConfiguration
-                {
-                    Id = _source.DocsSetId,
-                    Name = "docs",
-                    Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
-                    Schedule = "every 4h",
-                    Destinations = [new FallbackPlan.Application.SetDestinationReference { Ref = "friend" }],
-                },
-            ],
-        }.Save(Path.Combine(_source.StateDirectory, "config.json"));
+        WritePeerConfiguration(destinationFingerprint);
 
-        // Exit 0: the backup itself succeeded; the destination's state is the
-        // ledger's and the notice's to carry.
-        var run = await RunAgentAsync(
-            "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
-            "--once");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
+        // The peer is the set's only destination, so the backup has nowhere
+        // to go and the run fails; why is the ledger's and the notice's to
+        // carry.
+        var run = await RunOnceAsync();
+        Assert.AreEqual(2, run.ExitCode, run.Output + run.Error);
 
         var record = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
             .Find(_source.DocsSetId, "friend");
@@ -437,9 +373,34 @@ public sealed class PeerReplicationTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
                     Schedule = "every 4h",
                     Destinations = [new FallbackPlan.Application.SetDestinationReference { Ref = "friend" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_source.StateDirectory, "config.json"));
+
+    /// <summary>Runs one agent pass, which backs the set up straight to its destination.</summary>
+    private Task<(int ExitCode, string Output, string Error)> RunOnceAsync() =>
+        RunAgentAsync("run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory, "--once");
+
+    /// <summary>
+    /// Holds a replica to the set's metadata copy here: every object kept
+    /// here is at the destination, byte for byte, and the destination holds
+    /// the set's content besides, which is kept nowhere else.
+    /// </summary>
+    private async Task AssertHoldsTheMetadataCopyAsync(Dictionary<string, byte[]> replica)
+    {
+        var kept = await ReadAllAsync(new LocalFileSystemObjectStore(_source.MetadataPath));
+        Assert.IsNotEmpty(kept, "the set keeps its metadata here");
+        foreach (var (key, bytes) in kept)
+        {
+            Assert.IsTrue(replica.TryGetValue(key, out var copied), $"the replica is missing {key}");
+            Assert.IsTrue(bytes.SequenceEqual(copied!), $"the replica's {key} differs from the copy kept here");
+        }
+
+        Assert.IsTrue(
+            replica.Keys.Any(key => key.StartsWith("blobs/data/", StringComparison.Ordinal)),
+            "the replica holds the set's content");
+    }
 
     /// <summary>Runs the agent `sync` verb against the harness's archives and state.</summary>
     private Task<(int ExitCode, string Output, string Error)> RunSyncAsync(params string[] extra) =>
@@ -601,13 +562,8 @@ public sealed class PeerReplicationTests : IDisposable
         }
     }
 
-    private static async Task<(int ExitCode, string Output, string Error)> RunAgentAsync(params string[] args)
-    {
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
-        return await RunAsync(AgentHost.RunAsync, args);
-    }
+    private static Task<(int ExitCode, string Output, string Error)> RunAgentAsync(params string[] args) =>
+        RunAsync(AgentHost.RunAsync, args);
 
     private static Task<(int ExitCode, string Output, string Error)> RunRecoveryAsync(params string[] args) =>
         RunAsync(RecoveryHost.RunAsync, args);

@@ -577,6 +577,24 @@ The run has already published two things to the set's metadata copy here: its sn
 
 Without an answer, (c) holds.
 
+## Q34 — How does this machine count what a peer holding a set's only copy is owed?
+
+**Owner:** maintainer · **Blocks:** FR-DEST-004's figure for a peer that holds a set's only copy of its content · **Related:** [ADR-0058](adr/0058-peer-write-adapter.md) §8, [ADR-0198](adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md), [ADR-0233](adr/0233-every-set-ships-straight-to-its-destinations.md)
+
+FR-DEST-004 states how far behind a destination is as a figure: the bytes it holds of what its own policy owes it. A peer's figure is counted when the sync's push carries a verified receipt. The push sums what its source lists, and a set that ships straight lists a blob only where a destination it can read outside a run holds one ([ADR-0198](adr/0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md)). A peer is never one of those.
+
+So where a peer holds a set's only copy, its figure counts the set's records, index and journal, and no blob at all, its metadata blobs included. `Hosts.Tests/PeerReplicationTests` pins it: 2 206 bytes, where the peer holds 3 979. The figure still says the peer holds everything it is owed, which is true; it understates how much that is. Under [ADR-0233](adr/0233-every-set-ships-straight-to-its-destinations.md) every peer-only set has this shape, where a staging archive used to list every blob.
+
+The lengths are known only where the blobs are. The inventory a peer sends names its keys and states no lengths (peer-protocol 03 §3.2), and this machine keeps no blob's length. The peer's signed receipt does state a length: `held_bytes`, everything it holds for the repository after the push (03 §3.5).
+
+**(a) Count the receipt's held bytes.** Where the source lists no blob, the figure takes the bytes the peer holds beyond what the source lists from the receipt, already verified and filed. No wire change, and no new state here. It overstates what the peer is owed by whatever it holds that its policy no longer keeps and that it has not yet dropped, since the receipt counts everything held for the repository.
+
+**(b) The inventory states each key's length.** An additive key in the inventory page, a length beside each key, and the push sums what the peer holds of the keep-set as well as what it lists. Exact, at the cost of a wire change, and an older peer is counted as now.
+
+**(c) As built.** The figure counts what this machine lists. It is complete when the peer holds everything, and understates the bytes.
+
+Without an answer, (c) holds.
+
 ---
 
 ## Closed
