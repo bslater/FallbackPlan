@@ -84,7 +84,7 @@ public sealed class LocalPlacementTests : IDisposable
         {
             VolumeIdentityOverride = path =>
                 path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
-            PhysicalDiskOverride = _ => "disk-a",
+            PhysicalDiskOverride = _ => ["disk-a"],
         });
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
 
@@ -296,7 +296,7 @@ public sealed class LocalPlacementTests : IDisposable
         {
             VolumeIdentityOverride = path =>
                 path.StartsWith(_harness.WorkPath, StringComparison.Ordinal) ? 2UL : 1UL,
-            PhysicalDiskOverride = _ => "disk-a",
+            PhysicalDiskOverride = _ => ["disk-a"],
             SameDrivePlacementOverride = true,
         });
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
