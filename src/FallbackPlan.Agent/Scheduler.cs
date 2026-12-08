@@ -103,9 +103,10 @@ public static class Scheduler
         // the service holds, and asks nothing of the machine or the link.
         SignatureLapseWatch.Observe(runtime, configuration.Destinations, now);
 
-        // So is whether a staging set could ship straight to its stores: it
-        // reads the configuration alone (ADR-0196 Amendment 4).
-        StagingCouldShipWatch.Observe(runtime, configuration, now);
+        // A notice that a staging set could ship straight to its stores
+        // (ADR-0196 Amendment 4) does not outlive the upgrade: no set stages
+        // (ADR-0233 §1).
+        StagingCouldShipWatch.Observe(runtime, now);
 
         // The window is read from the configuration this pass loaded, not
         // pinned at service start like the pool width: a limit whose whole

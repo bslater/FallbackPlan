@@ -12,8 +12,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// A set with a live run is converted once the run settles, and a set naming
 /// nowhere a run can write is converted too, keeping no copy here. The
 /// service, <c>agent run</c> and every one-shot verb convert; a runtime a
-/// test starts without asking leaves a staging set as it stands. Establishes
-/// FR-DEST-015's conversion at upgrade.
+/// test starts without asking leaves a staging set as it stands, and a notice
+/// from before the upgrade saying a set could ship straight to its stores is
+/// resolved (FR-DEST-021). Establishes FR-DEST-015's conversion at upgrade.
 /// </summary>
 [TestClass]
 public sealed class StagingConversionTests : IDisposable

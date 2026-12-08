@@ -233,6 +233,9 @@ public sealed class RetentionCycleTests : IDisposable
 
     private async Task<(int ExitCode, string Output, string Error)> RunVerbAsync(string variable, params string[] extra)
     {
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
         var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
         var exit = await AgentHost.RunAsync(

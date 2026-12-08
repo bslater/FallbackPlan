@@ -321,6 +321,9 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
     {
         var output = new StringWriter(CultureInfo.InvariantCulture);
         var error = new StringWriter(CultureInfo.InvariantCulture);
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var exit = await AgentHost.RunAsync(
             ["delete-snapshots", "--archives", ArchivesRoot, "--state", StateDirectory, .. arguments],
             output, error, CancellationToken.None);

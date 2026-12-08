@@ -1101,44 +1101,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     }
 
     [TestMethod]
-    public async Task Staging_ToTheStoreAlone_IsNamedInANotice_ThatSaysItCouldShipStraightToIt()
-    {
-        // A staging set whose destinations are all stores keeps a staging
-        // archive here, which a set of stores alone no longer needs (ADR-0196).
-        // A person decides the shape, so the service says so rather than
-        // changing it (Amendment 4).
-        WriteConfiguration(directShip: false);
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
-        await StoreCredentialAsync(runtime);
-        await BackUpAsync(runtime);
-
-        var notice = StagingCouldShipNotice(runtime);
-        Assert.IsNotNull(notice, "a staging set of stores alone is named in a notice");
-        Assert.Contains("'docs'", notice.Message, StringComparison.Ordinal);
-        Assert.Contains("ship straight to destinations", notice.Message, StringComparison.Ordinal);
-        Assert.Contains("retire", notice.Message, StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    public async Task Staging_BesideALocalPath_IsNotNamedInThatNotice()
-    {
-        // Beside a local path a store is filled after the run, so the set's
-        // shape is the person's to choose as before, and nothing is said.
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, withVault: true);
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
-        await StoreCredentialAsync(runtime);
-        await BackUpAsync(runtime);
-
-        Assert.IsNull(StagingCouldShipNotice(runtime));
-    }
-
-    [TestMethod]
-    public async Task Staging_ToTheStoreAlone_MadeDirectShip_KeepsTheStagingArchivesTrees_AndTheNoticeGoes()
+    public async Task Staging_ToTheStoreAlone_MadeDirectShip_KeepsTheStagingArchivesTrees()
     {
         // The staging archive holds every folder tree the set wrote, so the
         // switch copies them into the metadata store with the metadata, and
@@ -1151,7 +1114,6 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         {
             await StoreCredentialAsync(staging);
             await BackUpAsync(staging, start);
-            Assert.IsNotNull(StagingCouldShipNotice(staging), "the premise: the notice stands");
         }
 
         // The backup alone, with no pass around it: while the staging archive
@@ -1173,9 +1135,6 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
             $"the backup after the switch read a folder tree from the store: {string.Join(", ", asked)}");
         CollectionAssert.AreEquivalent(
             MetadataBlobsAtTheStore(), MetadataBlobsHere(), "each tree at the store is kept here, and nothing else");
-
-        await BackUpAsync(runtime, start.AddHours(2));
-        Assert.IsNull(StagingCouldShipNotice(runtime), "the notice goes once the set ships straight to the store");
     }
 
     [TestMethod]
@@ -2212,11 +2171,6 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     /// <param name="request">The request as the store answered it.</param>
     private static bool Landed(ObjectStoreTestServer.RecordedRequest request) =>
         request.Method == "PUT" && request.Status is >= 200 and < 300;
-
-    /// <summary>The notice that the staging set could ship straight to its stores, or null.</summary>
-    /// <param name="runtime">The service.</param>
-    private Notice? StagingCouldShipNotice(ServiceRuntime runtime) =>
-        runtime.Notices.Unacknowledged.SingleOrDefault(notice => notice.Key == $"staging-could-ship:{Harness.DocsSetId}");
 
     /// <summary>The notice that the store refused deletes its retention asked for, or null.</summary>
     /// <param name="runtime">The service.</param>

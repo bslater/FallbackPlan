@@ -104,10 +104,12 @@ public sealed record ServiceOptions
     /// <summary>
     /// Whether the runtime converts every staging set to ship straight to its
     /// destinations (ADR-0233 §2): at start, and at each pass for one written
-    /// into the configuration file by hand. The service and <c>agent run</c>
-    /// do. Off by default because the staging code stays until ADR-0233's
-    /// last slice removes it, and a runtime a test starts to exercise it must
-    /// find its staging sets as it wrote them.
+    /// into the configuration file by hand. Every runtime the agent starts
+    /// over a set does: the service, <c>agent run</c> and each one-shot verb;
+    /// <c>agent setup</c> runs before any set exists. Off by
+    /// default because the staging code stays until ADR-0233's last slice
+    /// removes it, and a runtime a test starts to exercise it must find its
+    /// staging sets as it wrote them.
     /// </summary>
     public bool ConvertsStagingSets { get; init; }
 

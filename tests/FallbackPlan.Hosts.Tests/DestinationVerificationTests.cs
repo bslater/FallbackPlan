@@ -412,10 +412,15 @@ public sealed class DestinationVerificationTests : IDisposable
         "--destination", "friend", "--probe");
 
     /// <summary>Runs the agent `sync` verb against the harness's archives and state.</summary>
-    private Task<HostHarness.Invocation> RunSyncAsync() => HostHarness.RunAsync(
-        AgentHost.RunAsync,
-        "sync", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory
-        );
+    private Task<HostHarness.Invocation> RunSyncAsync()
+    {
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
+        return HostHarness.RunAsync(
+            AgentHost.RunAsync,
+            "sync", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory);
+    }
 
     /// <summary>Runs the CLI `status` verb in direct mode, output captured.</summary>
     private async Task<(int ExitCode, string Output, string Error)> RunStatusAsync()
