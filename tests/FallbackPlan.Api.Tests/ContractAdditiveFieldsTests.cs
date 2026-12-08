@@ -1757,6 +1757,25 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
     }
 
     [TestMethod]
+    public void ASkippedRun_CrossesAsAStateOfItsOwn()
+    {
+        // Contract 1.109 (FR-DEST-015, ADR-0233 §3): a scheduled run that
+        // could reach none of its set's destinations is skipped, a job state
+        // of its own. A person's run is never skipped, so a pre-1.109 client
+        // awaiting the job it asked for never meets the new value.
+        var row = JsonSerializer.Serialize(
+            new JobDescriptor(
+                "job-1", new string('a', 32), FallbackPlan.Domain.Jobs.JobState.Skipped, 1_000, 2_000,
+                SnapshotId: null, Detail: "skipped"),
+            FrameCodec.SerializerOptions);
+
+        Assert.Contains("\"state\":15", row, StringComparison.Ordinal);
+        Assert.AreEqual(
+            FallbackPlan.Domain.Jobs.JobState.Skipped,
+            JsonSerializer.Deserialize<JobDescriptor>(row, FrameCodec.SerializerOptions)!.State);
+    }
+
+    [TestMethod]
     public void TheDrillLimit_WireNameAndPre127Default()
     {
         // Contract 1.27 (ADR-0054 Amendment 2): a drill on a write-only set

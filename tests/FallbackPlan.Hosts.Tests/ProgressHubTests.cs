@@ -120,6 +120,34 @@ public sealed class ProgressHubTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow(JobState.Complete)]
+    [DataRow(JobState.CompletedWithFailures)]
+    [DataRow(JobState.Cancelled)]
+    [DataRow(JobState.FailedRecoverable)]
+    [DataRow(JobState.FailedPermanent)]
+    [DataRow(JobState.Skipped)]
+    public async Task Watch_AJobThatSettledInAnyTerminalState_IsNotReplayed(JobState settled)
+    {
+        // A scheduled run skipped for want of a destination (ADR-0233 §3)
+        // is as finished as one that ran: a console arriving after it must
+        // not show it as live.
+        var hub = new ProgressHub();
+        hub.Report(Progress("job-1", JobState.Scanning));
+        hub.Report(Progress("job-1", settled));
+
+        var events = hub.WatchAsync(_timeout.Token);
+        hub.Complete();
+
+        var delivered = new List<JobProgressEvent>();
+        await foreach (var progressEvent in events)
+        {
+            delivered.Add(progressEvent);
+        }
+
+        Assert.IsEmpty(delivered);
+    }
+
+    [TestMethod]
     public async Task Complete_AWatcherThatNeverEnumerated_EndsItCleanly()
     {
         var hub = new ProgressHub();

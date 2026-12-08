@@ -470,6 +470,35 @@ public sealed class ConsoleViewsDomTests
     }
 
     [TestMethod]
+    public async Task Jobs_AScheduledRunSkippedForWantOfADestination_IsHistory_SayingSo()
+    {
+        // ADR-0233 §3: a skipped run is over, not running. Read as live it
+        // would sit among the meters for ever, and the set would look busy.
+        var now = NowMs;
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            ListJobsCommand => new JobsResult(
+                [new JobDescriptor(
+                    "job-1", Wire.SetId, JobState.Skipped, now, now, null,
+                    "skipped: no destination reachable — 'vault': destination path '/mnt/vault' does not exist")]),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set("users")]),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#jobs");
+
+        var history = page.Locator("#view-jobs table.data");
+        await Expect(history.GetByText("Skipped — no destination reachable")).ToBeVisibleAsync();
+        await Expect(history.GetByText("'vault': destination path '/mnt/vault' does not exist", new() { Exact = false }))
+            .ToBeVisibleAsync();
+        await Expect(page.Locator(".job-live")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod]
     public async Task JobsMeter_MovesOnProgressEvents()
     {
         var now = NowMs;
