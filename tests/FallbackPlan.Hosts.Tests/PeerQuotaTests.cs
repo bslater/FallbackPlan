@@ -3,6 +3,7 @@ using System.Text;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
+using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Hosts.Tests;
 
@@ -136,6 +137,44 @@ public sealed class PeerQuotaTests : IDisposable
         var notice = Assert.ContainsSingle(
             FallbackPlan.Application.NoticeStore.Open(_source.StateDirectory).Unacknowledged);
         Assert.StartsWith("terms-refused:", notice.Key, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ShipStore_ObjectsThatCrossTheQuotaTogether_StopAtTheByteThatWouldCross()
+    {
+        await _source.SetupAsync();
+        var destinationFingerprint = await StartDestinationAsync(
+            destinationTermsForSource: new PeerTerms(1_000, string.Empty, 0),
+            sourceRecordsForDestination: new PeerTerms(1_000, string.Empty, 0));
+        WritePeerConfiguration(destinationFingerprint);
+
+        await using var runtime = await ServiceRuntime.StartAsync(
+            new ServiceOptions { ArchivesRoot = _source.ArchivesRoot, StateDirectory = _source.StateDirectory },
+            _timeout.Token);
+        var friend = runtime.Configuration.FindDestination("friend");
+        Assert.IsNotNull(friend);
+        await using var store = await PeerShipStore.OpenAsync(
+            runtime, friend, System.Security.Cryptography.RandomNumberGenerator.GetBytes(16),
+            ReadOnlyMemory<byte>.Empty, ReadOnlyMemory<byte>.Empty, PairedAt, _timeout.Token);
+
+        // What the session has sent counts against what is left, and an
+        // object that fills the quota exactly is taken, as the destination
+        // takes it (05 §3): only the byte past the ceiling is refused.
+        var first = await store.PutAsync(
+            ObjectKey.Parse("blobs/data/aa/first"), Bytes(600), PutConditions.IfNotExists, _timeout.Token);
+        Assert.AreEqual(PutOutcome.Created, first.Outcome);
+        var filling = await store.PutAsync(
+            ObjectKey.Parse("blobs/data/aa/second"), Bytes(400), PutConditions.IfNotExists, _timeout.Token);
+        Assert.AreEqual(PutOutcome.Created, filling.Outcome);
+
+        var refused = await Assert.ThrowsExactlyAsync<IOException>(async () =>
+            await store.PutAsync(
+                ObjectKey.Parse("blobs/data/aa/third"), Bytes(1), PutConditions.IfNotExists, _timeout.Token));
+        Assert.IsInstanceOfType<PeerProtocolException>(refused.InnerException, out var refusal);
+        Assert.AreEqual(PeerRefusalReason.TermsRefused, refusal.Reason);
+
+        static Func<CancellationToken, ValueTask<Stream>> Bytes(int length) =>
+            _ => ValueTask.FromResult<Stream>(new MemoryStream(new byte[length]));
     }
 
     [TestMethod]

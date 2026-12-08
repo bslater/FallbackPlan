@@ -2,6 +2,7 @@ using Bodu;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Diagnostics;
+using FallbackPlan.Protocol;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
 using Microsoft.Extensions.Logging;
@@ -82,6 +83,11 @@ public sealed class DestinationShipSink : IObjectStore
     private StoreCapabilities? _capabilities;
     private bool _runActive;
     private bool _keepsMetadataBlobsThisRun;
+
+    // The run's set and clock, for what a destination dropped part way
+    // through is owed: a peer's refusal names the set in the notice it raises.
+    private BackupSetConfiguration? _runSet;
+    private ulong _runStartedAt;
 
     /// <summary>
     /// Says whether a metadata blob read from a store is sound, against the
@@ -370,7 +376,8 @@ public sealed class DestinationShipSink : IObjectStore
                 // Only the run's own writes are paced. The sink is also this
                 // set's archive store, and a read through it may be a
                 // person's restore running beside a background backup.
-                var opened = await StoreForAsync(destination, reclaimPublicKey, claimPublicKey, cancellationToken)
+                var opened = await StoreForAsync(
+                        destination, reclaimPublicKey, claimPublicKey, nowUnixMilliseconds, cancellationToken)
                     .ConfigureAwait(false);
                 inScope.Add(new Shipment(
                     destination.Name,
@@ -384,7 +391,7 @@ public sealed class DestinationShipSink : IObjectStore
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 Log.ShipDestinationDropped(_log, new LogLabel(destination.Name), exception.Message);
-                dropped[destination.Name] = (DroppedAs(exception), exception.Message);
+                dropped[destination.Name] = Dropped(destination.Name, exception, set, nowUnixMilliseconds);
             }
         }
 
@@ -402,7 +409,7 @@ public sealed class DestinationShipSink : IObjectStore
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 Log.ShipDestinationDropped(_log, new LogLabel(shipment.Name), exception.Message);
-                dropped[shipment.Name] = (DroppedAs(exception), exception.Message);
+                dropped[shipment.Name] = Dropped(shipment.Name, exception, set, nowUnixMilliseconds);
             }
         }
 
@@ -443,6 +450,8 @@ public sealed class DestinationShipSink : IObjectStore
             _capabilities = StoreCapabilities.Intersect(
                 [_metadata.Capabilities, .. seeded.Select(shipment => shipment.Store.Capabilities)]);
             _runActive = true;
+            _runSet = set;
+            _runStartedAt = nowUnixMilliseconds;
             _keepsMetadataBlobsThisRun = NamesNoLocalPath(configuration, set);
             _droppedThisRun.Clear();
             foreach (var (name, drop) in dropped)
@@ -660,8 +669,11 @@ public sealed class DestinationShipSink : IObjectStore
         WriteBehindRoom? room;
         long shipped;
         ulong published;
+        BackupSetConfiguration? runSet;
         lock (_gate)
         {
+            runSet = _runSet;
+            _runSet = null;
             survivors = [.. _inScope];
             writesBehind = _writesBehind;
             _writesBehind = [];
@@ -724,7 +736,8 @@ public sealed class DestinationShipSink : IObjectStore
                     string.Equals(candidate.Name, peer.DestinationName, StringComparison.Ordinal));
                 if (!dropped.Exists(entry => string.Equals(entry.Name, peer.DestinationName, StringComparison.Ordinal)))
                 {
-                    dropped.Add((peer.DestinationName, DroppedAs(exception), exception.Message));
+                    var (state, error) = Dropped(peer.DestinationName, exception, runSet, nowUnixMilliseconds);
+                    dropped.Add((peer.DestinationName, state, error));
                 }
             }
             finally
@@ -1229,11 +1242,20 @@ public sealed class DestinationShipSink : IObjectStore
             // itself continues while anyone remains — and if nobody does, the
             // rethrow below fails the backup through the pipeline's ordinary
             // interruption safety.
+            BackupSetConfiguration? runSet;
+            ulong startedAt;
+            lock (_gate)
+            {
+                runSet = _runSet;
+                startedAt = _runStartedAt;
+            }
+
+            var drop = Dropped(target.Name, exception, runSet, startedAt);
             bool anyLeft;
             lock (_gate)
             {
                 _inScope.RemoveAll(candidate => string.Equals(candidate.Name, target.Name, StringComparison.Ordinal));
-                _droppedThisRun[target.Name] = (DroppedAs(exception), exception.Message);
+                _droppedThisRun[target.Name] = drop;
                 anyLeft = _inScope.Count > 0;
             }
 
@@ -1249,12 +1271,36 @@ public sealed class DestinationShipSink : IObjectStore
     }
 
     /// <summary>
-    /// How a destination dropped from a run reads: unavailable where its store
-    /// was full, busy or out of reach, a gap that closes itself as the
-    /// free-space floor's is (FR-QUOTA-001); failed for any other fault.
+    /// How a destination dropped from a run reads. A peer that refused says
+    /// why in a reason code, and the run records it — with the notice the
+    /// reason owes the person who can act on it — exactly as a sync's push
+    /// does, because a set that ships straight to the peer has no push behind
+    /// the run to say it instead (FR-QUOTA-001). Otherwise unavailable where
+    /// the store was full, busy or out of reach, a gap that closes itself as
+    /// the free-space floor's is; failed for any other fault.
     /// </summary>
-    private static DestinationSyncState DroppedAs(Exception exception) =>
-        exception is StoreUnavailableException ? DestinationSyncState.Unavailable : DestinationSyncState.Failed;
+    /// <param name="destinationName">The destination dropped.</param>
+    /// <param name="exception">What dropped it.</param>
+    /// <param name="set">The run's set; null only for a run never begun, which drops nothing.</param>
+    /// <param name="nowMs">The clock.</param>
+    /// <returns>The state and the line its ledger row records.</returns>
+    private (DestinationSyncState State, string Error) Dropped(
+        string destinationName, Exception exception, BackupSetConfiguration? set, ulong nowMs)
+    {
+        for (var cause = exception.InnerException; cause is not null; cause = cause.InnerException)
+        {
+            if (cause is PeerProtocolException refusal
+                && set is not null
+                && _runtime.Configuration.FindDestination(destinationName) is { Kind: DestinationKind.Peer } peer)
+            {
+                return FanOut.PeerRefused(_runtime, set, peer, refusal, nowMs);
+            }
+        }
+
+        return (
+            exception is StoreUnavailableException ? DestinationSyncState.Unavailable : DestinationSyncState.Failed,
+            exception.Message);
+    }
 
     /// <summary>
     /// Ensures a destination holds the repository's descriptor — what makes
@@ -1295,11 +1341,13 @@ public sealed class DestinationShipSink : IObjectStore
     /// <param name="destination">The destination's declaration.</param>
     /// <param name="reclaimPublicKey">The repository's reclaim public key, for a peer's offer.</param>
     /// <param name="claimPublicKey">The installation's claim public key, for the same offer.</param>
+    /// <param name="nowMs">The run's clock, for a notice a peer's terms raise.</param>
     /// <param name="cancellationToken">Cancels the dial.</param>
     private async ValueTask<IObjectStore> StoreForAsync(
         DestinationConfiguration destination,
         ReadOnlyMemory<byte> reclaimPublicKey,
         ReadOnlyMemory<byte> claimPublicKey,
+        ulong nowMs,
         CancellationToken cancellationToken)
     {
         if (destination.Kind.IsObjectStore())
@@ -1317,7 +1365,7 @@ public sealed class DestinationShipSink : IObjectStore
 
         var peer = await PeerShipStore.OpenAsync(
             _runtime, destination, Convert.FromHexString(_repositoryIdHex), reclaimPublicKey, claimPublicKey,
-            cancellationToken)
+            nowMs, cancellationToken)
             .ConfigureAwait(false);
 
         // Registered the moment it exists, not when the run admits it: seeding
