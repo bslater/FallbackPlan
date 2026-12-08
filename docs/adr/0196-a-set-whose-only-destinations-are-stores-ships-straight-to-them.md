@@ -116,6 +116,8 @@ The console did not follow the service's default at all. Its new-set wizard sent
 
 **A new set's shape follows its destinations.** Where a set names no shape, it is born direct-ship where one of its destinations is a local path, or where every one is a store. It is born staging where a peer is all a run could ship to. Beside a peer, a store is filled after the run and the run ships to the peer alone, so the peer's reasons hold.
 
+> **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only).** Superseded: every new set is born direct-ship, a peer-only one too, and the console offers no choice of shape.
+
 **The console gives a new set the same shape** until the person sets it in the set's Other settings. The summary, the wizard's account of what Create leaves, the checkbox and the upsert all read that one shape.
 
 **The note says what the shapes do:** a local path or a peer is written as the backup runs; a store beside one is filled by the sync after each run; a set whose only destinations are stores writes through them as each backup runs, each write a request.
@@ -218,6 +220,8 @@ Since Amendment 1 a new set naming only stores is born direct-ship. A set made b
 A set made direct-ship from staging migrates its metadata at its first open (ADR-0046). That copy left the folder trees behind, so the set's backups read them from the store, as Amendment 3 left for any set made direct-ship from staging. Its staging archive holds every tree it wrote.
 
 ### Decision
+
+> **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only).** No set stages: a staging set is converted at upgrade, its staging archive retired by the service once that costs nothing. This notice goes once none remains.
 
 **A notice names each staging set whose destinations are all stores.** It says the set keeps a staging archive of its data here though a backup writes through its stores, and where to change that: "ship straight to destinations" in the set's Other settings. It says the staging archive then stays as a read-only seed until it is retired from the notice that follows. It changes nothing: a person decides the shape. It reads the same on every pass, so an acknowledgement holds, and it is resolved once the set ships straight or names a local path or a peer.
 
@@ -462,3 +466,4 @@ Nine mutants were killed: the update ignoring the room, its validation dropped, 
 | 2026-12 | Amended | [Amendment 10](#amendment-10-2026-12--the-room-is-set-through-the-service): contract 1.101 sets the room through the service with the installation's other settings — null keeps, empty clears back to 1 GiB, judged whole and refused naming the setting — and the CLI's `settings` verb, the console's settings card and the diagnostic bundle carry it. Amendment 8's gap and Amendment 9's two gaps noted. `Agent/ServiceCommandHandler.Configuration.cs`; `Agent/DiagnosticBundle`; `Cli/CliApplication`; `Web/wwwroot/app.js`; `Hosts.Tests/ServiceSettingsCommandTests`; `Api.Tests/ConfigurationContractTests`; `Hosts.Tests/ClientModeTests`; `Hosts.Tests/DiagnosticBundleTests` |
 | 2026-12 | Noted | Amendment 3's rule widened by [ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md), specified only: every direct-ship set that names no local path will keep a copy of each metadata blob it ships, a peer among its destinations or not. |
 | 2026-12 | Amended (related) | [ADR-0232 Amendment 2](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md#amendment-2-2026-12--1-and-2-are-built) built that widening. Amendments 3 to 5 now apply where a set names no local path (`Agent/DestinationShipSink`, `Agent/ServiceRuntime`), and a run keeps a tree it reads from a peer once it verifies. Scoped notes at Amendments 3 and 5. |
+| 2026-12 | Superseded in part | Amendments 1 and 4 superseded by [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only: every new set is born direct-ship, and a staging set is converted at upgrade rather than named in a notice. |
