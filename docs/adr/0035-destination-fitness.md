@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-08
-**Requirements:** FR-DEST-001, FR-DEST-003, FR-DEST-004, FR-DEST-009, FR-DEST-010, FR-VER-002, FR-VER-003, FR-VER-004, FR-VER-005, FR-VER-007, FR-VER-008, FR-GC-009; FR-VER-002 (amended by [Amendment 4](#amendment-4-2026-11--a-destinations-rotating-sample-is-a-setting): how many keys a pass's rotating sample asks about at a destination is that destination's own setting where it states one, and sixteen where it does not)
+**Requirements:** FR-DEST-001, FR-DEST-003, FR-DEST-004, FR-DEST-009, FR-DEST-010, FR-VER-002, FR-VER-003, FR-VER-004, FR-VER-005, FR-VER-007, FR-VER-008, FR-GC-009; FR-VER-002 (amended by [Amendment 4](#amendment-4-2026-11--a-destinations-rotating-sample-is-a-setting): how many keys a pass's rotating sample asks about at a destination is that destination's own setting where it states one, and sixteen where it does not); FR-DEST-004 (amended by [Amendment 5](#amendment-5-2026-12--a-run-that-ships-straight-names-a-local-destination-that-lost-the-sets-archive): a run that ships straight names a local destination that lost the set's archive since a recorded success, as the fan-out names one of a staging set)
 **Related:** [ADR-0011](0011-commit-versus-replication-semantics.md), [ADR-0018](0018-replica-failure-domains.md), [ADR-0027](0027-services-scheduling-status-telemetry.md), [ADR-0029](0029-pipeline-and-service-concurrency.md), [ADR-0034](0034-hub-and-spoke-destinations.md), [architecture 09](../architecture/09-replication-and-peers.md), [peer-protocol 03](../../specifications/peer-protocol/03-replication.md), [peer-protocol 04](../../specifications/peer-protocol/04-verification.md), [peer-protocol 05](../../specifications/peer-protocol/05-quotas.md)
 
 ---
@@ -653,6 +653,26 @@ Nothing else changes: the rotation's order, its cursor and its wrap are as §5 s
 - `Web.Tests/SettingsRelayNamesTests`, `Web.DomTests/ConfigEditingDomTests`: the console reads it, sends it and its clearing zero, and refuses one that is no whole number.
 - `Hosts.Tests/DiagnosticBundleTests`: the bundle carries it.
 
+## Amendment 5 (2026-12) — a run that ships straight names a local destination that lost the set's archive
+
+**Context.** §3 asks of a local path whether its replica root exists, before the fan-out creates it, "the only moment the answer exists". For a staging set the fan-out was the first thing to write there. A set that ships straight ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md)) writes into its destinations during the run, before the fan-out, and the run's first write recreated the root. The catch-up after the run then found a destination holding something and raised no notice: `Retention.Tests/DestinationConvergenceTests`, moved to a set that ships straight, found a destination wiped between passes quietly re-seeded.
+
+**Decision.** The run asks §3's question itself, at its start, before its first write: a local destination with a recorded success at whose replica root nothing exists is named as having lost the set's data, by the notice the fan-out raises. The run then writes there as before. A replica root that something else occupies, a file where the directory was, is not a loss: the run's writes refuse and the destination is dropped and named as failed (ADR-0046 §3).
+
+**Consequences.**
+
+- A local destination that discarded a set's archive is named, whether the set staged or ships straight.
+- The run is not held back. Where the wiped destination is the set's only one, the run writes the whole backup there, as it did before; leaving it out would leave the set nowhere to back up to and nothing to seed the destination from (ADR-0198).
+
+**What it does not do.** It asks only of a local path. An object store or a peer written through by the run is still asked §3's question by the catch-up after the run, when the run's own writes are already there, so one emptied between passes is re-seeded without the notice. Asking either at the run's start costs a listing or an exchange the run does not otherwise make, and is left for a later record.
+
+**Built:** `Agent/DestinationShipSink` asks at the run's start, and `Agent/FanOut` words the notice. The tests:
+
+- `Retention.Tests/DestinationConvergenceTests`, which now backs up a set that ships straight: a destination wiped between passes is named, and its row is in sync with no failure counted. It was red: no notice was raised. The suite's first-pass and ordinary-pass tests hold that neither is named.
+- `Hosts.Tests/DirectShipTests`: a destination whose replica root a file occupies is dropped as failed and not named as having lost the data.
+
+Five mutants were killed: the notice removed, each of the check's three conditions dropped (a local path, a recorded success, nothing at the root), and nothing at the root narrowed to no directory there. An earlier form of the change left such a destination out of the run. The whole solution showed that a set whose only destination was wiped would then never back up again, and it was not kept.
+
 ## Status history
 
 | Date | Status | Note |
@@ -673,3 +693,4 @@ Nothing else changes: the rotation's order, its cursor and its wrap are as §5 s
 | 2026-10 | Amended | [ADR-0106](0106-a-closed-circuit-says-what-it-did-not-read.md): Amendment 3's `circuit_closed_at` supports every stored object read back only where contract 1.66's `circuit_archived` is zero, since a circuit closes past archived blobs; a blockquote at decision 1. |
 | 2026-11 | Amended (related) | [ADR-0199](0199-a-backup-is-proven-at-each-destination-it-lands-at.md): §5's newest snapshot covered its record and left its blobs to the rotation. The pass that finds a local path or a store holding the newest backup whole now proves there every blob it needs that the backup last proven did not, a share a pass, beside the rotation. |
 | 2026-11 | Amended | [Amendment 4](#amendment-4-2026-11--a-destinations-rotating-sample-is-a-setting): how many keys a pass's rotating sample asks about at a destination is that destination's own setting where it states one, sixteen where it does not, set through the service (contract 1.96), the command line and the console and carried by the diagnostic bundle, a sample of none refused; §5 noted. `Application/DestinationConfiguration`; `Agent/FanOut`; `Agent/ServiceCommandHandler`; `Cli/CliApplication`; `Hosts.Tests/RotationSampleTests` |
+| 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--a-run-that-ships-straight-names-a-local-destination-that-lost-the-sets-archive): a run that ships straight asks at its start whether a local destination with a recorded success still has its replica root, and names one that does not as having lost the set's data, then writes there as before; a file occupying the root is a failure, not a loss; an object store or a peer emptied between passes is still re-seeded without the notice. `Agent/DestinationShipSink`, `Agent/FanOut`; `Retention.Tests/DestinationConvergenceTests`, `Hosts.Tests/DirectShipTests` |
