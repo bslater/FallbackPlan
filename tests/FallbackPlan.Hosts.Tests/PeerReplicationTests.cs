@@ -459,10 +459,16 @@ public sealed class PeerReplicationTests : IDisposable
 
     /// <summary>
     /// A destination as every build before receipts served it: the real TLS
-    /// accept, the real session, the real responder — handed no
-    /// <see cref="ReplicationResponder.ReceiptIssuer"/>, so its acknowledgement
-    /// carries the count alone. One connection at a time is all a sync needs.
+    /// accept, the real session, the real responders — the replication one
+    /// handed no <see cref="ReplicationResponder.ReceiptIssuer"/>, so its
+    /// acknowledgement carries the count alone.
     /// </summary>
+    /// <remarks>
+    /// Each connection is served as it arrives and fails on its own, as the
+    /// real listener's do. A push holds its session open while it reads back
+    /// a peer-only set's content over a second one, and a dialler that gave up
+    /// leaves a handshake that ends early, which must not stop the next.
+    /// </remarks>
     private sealed class OldPeer : IAsyncDisposable
     {
         private readonly PeerKeypair _keypair;
@@ -470,6 +476,7 @@ public sealed class PeerReplicationTests : IDisposable
         private readonly string _state;
         private readonly System.Net.Sockets.Socket _socket;
         private readonly CancellationTokenSource _stopping = new();
+        private readonly List<Task> _served = [];
         private readonly Task _loop;
 
         private OldPeer(PeerKeypair keypair, PeerGrantStore grants, string state, System.Net.Sockets.Socket socket)
@@ -507,6 +514,13 @@ public sealed class PeerReplicationTests : IDisposable
                 // Stopped by disposing the socket, as the real listener is.
             }
 
+            Task[] served;
+            lock (_served)
+            {
+                served = [.. _served];
+            }
+
+            await Task.WhenAll(served);
             _stopping.Dispose();
             _keypair.Dispose();
         }
@@ -516,12 +530,23 @@ public sealed class PeerReplicationTests : IDisposable
             while (!_stopping.IsCancellationRequested)
             {
                 var accepted = await _socket.AcceptAsync(_stopping.Token);
+                lock (_served)
+                {
+                    _served.Add(ServeAsync(accepted));
+                }
+            }
+        }
+
+        private async Task ServeAsync(System.Net.Sockets.Socket accepted)
+        {
+            try
+            {
                 await using var connection = await PeerTlsConnection.AcceptAsync(
                     accepted, DateTimeOffset.UtcNow, _stopping.Token);
                 var first = await PeerFrame.ReadAsync(connection.Stream, _stopping.Token);
                 if (first is null)
                 {
-                    continue;
+                    return;
                 }
 
                 var session = await PeerSessionDriver.AcceptAsync(
@@ -531,11 +556,22 @@ public sealed class PeerReplicationTests : IDisposable
                 var payload = await PeerFrame.ReadAsync(session.Stream, _stopping.Token);
                 if (payload is null)
                 {
-                    continue;
+                    return;
+                }
+
+                var replicas = Path.Combine(_state, "replicas");
+                if (payload.Value.Type == PeerMessageType.RetrieveOpen
+                    && session.Supports(PeerSessionNegotiation.RetrievalFeature))
+                {
+                    await RetrievalResponder.ServeAsync(
+                        replicas, session.Stream, session.Peer, ReplicaOwnerStore.Open(_state),
+                        RetrieveOpen.Read(payload.Value.Body), _stopping.Token,
+                        session.Supports(PeerSessionNegotiation.ChunkPossessionFeature));
+                    return;
                 }
 
                 await ReplicationResponder.ServeAsync(
-                    Path.Combine(_state, "replicas"), Path.Combine(_state, "spool", "replication"),
+                    replicas, Path.Combine(_state, "spool", "replication"),
                     session.Stream, session.Peer, ReplicaOwnerStore.Open(_state),
                     session.Supports(PeerSessionNegotiation.RetentionInstructionFeature),
                     session.Supports(PeerSessionNegotiation.DestinationVerificationFeature),
@@ -544,6 +580,11 @@ public sealed class PeerReplicationTests : IDisposable
                     receiptIssuer: null,
                     _stopping.Token,
                     preread: payload);
+            }
+            catch (Exception exception) when (exception is IOException or PeerProtocolException
+                or OperationCanceledException or ObjectDisposedException or System.Net.Sockets.SocketException)
+            {
+                // That connection's own failure, as at the real listener.
             }
         }
     }
