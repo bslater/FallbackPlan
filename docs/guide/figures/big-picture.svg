@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" role="img" aria-labelledby="title desc">
+<title id="title">FallbackPlan at a glance</title>
+<desc id="desc">On your computer, the FallbackPlan service backs up your folders. You use it through the console in a browser or the command line. It keeps a metadata copy and a catalogue of each set. It sends encrypted backups straight to the set's destinations: another physical disk, an object store, or a peer computer running FallbackPlan. Your passphrase stays with you.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="518" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">FallbackPlan at a glance</text>
+<text x="24" y="60" class="s">Backups leave your computer encrypted, and go straight to the destinations you chose.</text>
+<rect x="24" y="80" width="470" height="400" rx="12" class="mach" stroke-width="1.5"/>
+<text x="42" y="106" class="h">Your computer</text>
+<rect x="44" y="124" width="150" height="92" rx="8" class="white" stroke-width="1.5"/>
+<text x="119.0" y="148" class="h" text-anchor="middle">Your folders</text>
+<text x="119.0" y="167" class="s" text-anchor="middle">Documents</text>
+<text x="119.0" y="183" class="s" text-anchor="middle">Photos</text>
+<text x="119.0" y="199" class="s" text-anchor="middle">Projects</text>
+<rect x="230" y="124" width="244" height="92" rx="8" class="svc" stroke-width="1.5"/>
+<text x="352.0" y="150" class="h" text-anchor="middle">FallbackPlan service</text>
+<text x="352.0" y="169" class="s" text-anchor="middle">runs in the background,</text>
+<text x="352.0" y="185" class="s" text-anchor="middle">on a schedule or when asked</text>
+<path d="M194,170 L228,170" class="ln" marker-end="url(#ah)"/>
+<rect x="44" y="250" width="150" height="70" rx="8" class="white" stroke-width="1.5"/>
+<text x="119.0" y="280" class="h" text-anchor="middle">Console</text>
+<text x="119.0" y="299" class="s" text-anchor="middle">in your browser</text>
+<rect x="44" y="336" width="150" height="70" rx="8" class="white" stroke-width="1.5"/>
+<text x="119.0" y="366" class="h" text-anchor="middle">Command line</text>
+<text x="119.0" y="385" class="s" text-anchor="middle">fallbackplan …</text>
+<path d="M194,285 L300,285 L300,218" class="ln" marker-end="url(#ah)"/>
+<path d="M194,371 L330,371 L330,218" class="ln" marker-end="url(#ah)"/>
+<rect x="230" y="300" width="244" height="106" rx="8" class="muted" stroke-width="1.5"/>
+<text x="352.0" y="324" class="h" text-anchor="middle">State directory</text>
+<text x="352.0" y="343" class="s" text-anchor="middle">a metadata copy of each set</text>
+<text x="352.0" y="359" class="s" text-anchor="middle">the catalogue: what is where</text>
+<text x="352.0" y="375" class="s" text-anchor="middle">the spool: blobs being built</text>
+<text x="352.0" y="391" class="s" text-anchor="middle">no copy of your files</text>
+<path d="M400,216 L400,298" class="ln" marker-end="url(#ah)"/>
+<text x="44" y="444" class="s">The console and the command line are clients: they ask the</text>
+<text x="44" y="461" class="s">service, and the service does the work.</text>
+<rect x="560" y="80" width="336" height="400" rx="12" class="dest" stroke-width="1.5"/>
+<text x="578" y="106" class="h">Destinations</text>
+<rect x="580" y="124" width="296" height="92" rx="8" class="white" stroke-width="1.5"/>
+<text x="728.0" y="152" class="h" text-anchor="middle">Another disk</text>
+<text x="728.0" y="171" class="s" text-anchor="middle">a folder on a different physical disk</text>
+<path d="M474,170 L520,170 L520,170 L578,170" class="ln" marker-end="url(#ah)"/>
+<rect x="580" y="236" width="296" height="92" rx="8" class="white" stroke-width="1.5"/>
+<text x="728.0" y="264" class="h" text-anchor="middle">Object store</text>
+<text x="728.0" y="283" class="s" text-anchor="middle">an S3-compatible bucket, or an</text>
+<text x="728.0" y="299" class="s" text-anchor="middle">Azure Blob container</text>
+<path d="M474,170 L520,170 L520,282 L578,282" class="ln" marker-end="url(#ah)"/>
+<rect x="580" y="348" width="296" height="92" rx="8" class="white" stroke-width="1.5"/>
+<text x="728.0" y="376" class="h" text-anchor="middle">Peer</text>
+<text x="728.0" y="395" class="s" text-anchor="middle">another computer running FallbackPlan,</text>
+<text x="728.0" y="411" class="s" text-anchor="middle">at home, a friend's, or an office</text>
+<path d="M474,170 L520,170 L520,394 L578,394" class="ln" marker-end="url(#ah)"/>
+<text x="518" y="156" class="s" text-anchor="middle">encrypted</text>
+<rect x="220" y="486" width="480" height="28" rx="14" class="key" stroke-width="1.5"/>
+<text x="460" y="505" class="s" text-anchor="middle">Your passphrase stays with you: with it, any one destination restores everything.</text>
+</svg>

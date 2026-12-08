@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" role="img" aria-labelledby="title desc">
+<title id="title">Your passphrase and what each key opens</title>
+<desc id="desc">The passphrase, through Argon2id and the installation's salt, gives a root key that is never stored. Keys derived from it seal file contents, protect metadata, sign snapshots, authorise deletion and claim a peer's copy. The service keeps only a write credential. A destination sees sealed objects only.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="518" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">One passphrase, several keys</text>
+<text x="24" y="60" class="s">Nothing on any destination, and nothing the service stores, lets file contents be read without it.</text>
+<rect x="24" y="86" width="200" height="54" rx="8" class="key" stroke-width="1.5"/>
+<text x="124.0" y="108" class="h" text-anchor="middle">Your passphrase</text>
+<text x="124.0" y="127" class="s" text-anchor="middle">16 characters or more</text>
+<path d="M124,140 L124,168" class="ln" marker-end="url(#ah)"/>
+<rect x="24" y="170" width="200" height="54" rx="8" class="muted" stroke-width="1.5"/>
+<text x="124.0" y="192" class="h" text-anchor="middle">Argon2id</text>
+<text x="124.0" y="211" class="s" text-anchor="middle">slow on purpose · with the salt</text>
+<path d="M124,224 L124,252" class="ln" marker-end="url(#ah)"/>
+<rect x="24" y="254" width="200" height="54" rx="8" class="key" stroke-width="1.5"/>
+<text x="124.0" y="276" class="h" text-anchor="middle">Root key</text>
+<text x="124.0" y="295" class="s" text-anchor="middle">derived each time, never stored</text>
+<rect x="276" y="86" width="300" height="52" rx="8" class="key" stroke-width="1.5"/>
+<text x="290" y="107" class="h">Sealing key</text>
+<text x="290" y="126" class="s">opens the key inside each content record</text>
+<path d="M224,281 L250,281 L250,112 L274,112" class="ln" marker-end="url(#ah)"/>
+<rect x="276" y="148" width="300" height="52" rx="8" class="key" stroke-width="1.5"/>
+<text x="290" y="169" class="h">Metadata key</text>
+<text x="290" y="188" class="s">trees, manifests, the index</text>
+<path d="M224,281 L250,281 L250,174 L274,174" class="ln" marker-end="url(#ah)"/>
+<rect x="276" y="210" width="300" height="52" rx="8" class="key" stroke-width="1.5"/>
+<text x="290" y="231" class="h">Signing key</text>
+<text x="290" y="250" class="s">signs every snapshot</text>
+<path d="M224,281 L250,281 L250,236 L274,236" class="ln" marker-end="url(#ah)"/>
+<rect x="276" y="272" width="300" height="52" rx="8" class="key" stroke-width="1.5"/>
+<text x="290" y="293" class="h">Reclaim key</text>
+<text x="290" y="312" class="s">authorises a deletion</text>
+<path d="M224,281 L250,281 L250,298 L274,298" class="ln" marker-end="url(#ah)"/>
+<rect x="276" y="334" width="300" height="52" rx="8" class="key" stroke-width="1.5"/>
+<text x="290" y="355" class="h">Claim key</text>
+<text x="290" y="374" class="s">proves a peer's copy is yours</text>
+<path d="M224,281 L250,281 L250,360 L274,360" class="ln" marker-end="url(#ah)"/>
+<rect x="276" y="408" width="300" height="88" rx="8" class="svc" stroke-width="1.5"/>
+<text x="290" y="430" class="h">The service keeps a write credential</text>
+<text x="290" y="450" class="s">It can back up, deduplicate and verify.</text>
+<text x="290" y="467" class="s">It cannot read file contents back or</text>
+<text x="290" y="484" class="s">authorise a deletion.</text>
+<rect x="612" y="86" width="284" height="190" rx="8" class="dest" stroke-width="1.5"/>
+<text x="628" y="110" class="h">A destination sees</text>
+<circle cx="631" cy="130" r="2.2" class="mk"/>
+<text x="640" y="134" class="s">a readable descriptor: the format,</text>
+<text x="640" y="150" class="s">the salt and a public key</text>
+<circle cx="631" cy="166" r="2.2" class="mk"/>
+<text x="640" y="170" class="s">how many objects, and how large</text>
+<circle cx="631" cy="186" r="2.2" class="mk"/>
+<text x="640" y="190" class="s">when, and roughly how much,</text>
+<text x="640" y="206" class="s">is written</text>
+<circle cx="631" cy="222" r="2.2" class="mk"/>
+<text x="640" y="226" class="s">padded sizes, never exact ones</text>
+<rect x="612" y="294" width="284" height="202" rx="8" class="warn" stroke-width="1.5"/>
+<text x="628" y="318" class="h">A destination cannot see</text>
+<circle cx="631" cy="338" r="2.2" class="mk"/>
+<text x="640" y="342" class="s">what any file contains</text>
+<circle cx="631" cy="358" r="2.2" class="mk"/>
+<text x="640" y="362" class="s">file or folder names, or paths</text>
+<circle cx="631" cy="378" r="2.2" class="mk"/>
+<text x="640" y="382" class="s">the set's name or its settings</text>
+<circle cx="631" cy="398" r="2.2" class="mk"/>
+<text x="640" y="402" class="s">your passphrase, or any key</text>
+<text x="640" y="418" class="s">that opens a record</text>
+<text x="628" y="456" class="t">Your passphrase plus any one</text>
+<text x="628" y="473" class="t">destination is enough to recover.</text>
+</svg>

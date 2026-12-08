@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-labelledby="title desc">
+<title id="title">What a set's status means</title>
+<desc id="desc">The console's glance words and the states under them: never backed up; captured, which needs attention because the copy is on the source's own drive; protected and verified, which are healthy; degraded, which needs attention; and unrecoverable.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="418" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">Reading a set's status</text>
+<text x="24" y="60" class="s">The console shows a glance word; open the card to see the state under it and why.</text>
+<text x="60" y="92" class="s">Glance word</text>
+<text x="290" y="92" class="s">State</text>
+<text x="440" y="92" class="s">Meaning</text>
+<rect x="24" y="102" width="872" height="38" rx="6" class="muted" stroke-width="1.5"/>
+<text x="44" y="127" class="h" text-anchor="middle">○</text>
+<text x="60" y="127" class="h">Never backed up</text>
+<text x="290" y="127" class="t">never backed up</text>
+<text x="440" y="127" class="s">No backup has completed yet.</text>
+<rect x="24" y="148" width="872" height="38" rx="6" class="data" stroke-width="1.5"/>
+<text x="44" y="173" class="h" text-anchor="middle">▲</text>
+<text x="60" y="173" class="h">Needs attention</text>
+<text x="290" y="173" class="t">captured</text>
+<text x="440" y="173" class="s">A copy exists, but only on the drive your files are on.</text>
+<rect x="24" y="194" width="872" height="38" rx="6" class="dest" stroke-width="1.5"/>
+<text x="44" y="219" class="h" text-anchor="middle">●</text>
+<text x="60" y="219" class="h">Healthy</text>
+<text x="290" y="219" class="t">protected</text>
+<text x="440" y="219" class="s">Held at a destination that survives losing that drive.</text>
+<rect x="24" y="240" width="872" height="38" rx="6" class="dest" stroke-width="1.5"/>
+<text x="44" y="265" class="h" text-anchor="middle">●</text>
+<text x="60" y="265" class="h">Healthy</text>
+<text x="290" y="265" class="t">verified</text>
+<text x="440" y="265" class="s">…and independently checked there, with its coverage and age.</text>
+<rect x="24" y="286" width="872" height="38" rx="6" class="data" stroke-width="1.5"/>
+<text x="44" y="311" class="h" text-anchor="middle">▲</text>
+<text x="60" y="311" class="h">Needs attention</text>
+<text x="290" y="311" class="t">degraded</text>
+<text x="440" y="311" class="s">Recoverable, but below policy: a destination offline or failing.</text>
+<rect x="24" y="332" width="872" height="38" rx="6" class="warn" stroke-width="1.5"/>
+<text x="44" y="357" class="h" text-anchor="middle">✖</text>
+<text x="60" y="357" class="h">Unrecoverable</text>
+<text x="290" y="357" class="t">unrecoverable</text>
+<text x="440" y="357" class="s">Data needed is missing or damaged, and no copy can heal it.</text>
+<text x="24" y="396" class="s">While a run is live the glance word reads “Backing up · N%”. Degraded means act soon; unrecoverable means data is already gone.</text>
+</svg>

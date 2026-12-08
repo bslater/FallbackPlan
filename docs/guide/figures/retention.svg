@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" width="920" height="330" role="img" aria-labelledby="title desc">
+<title id="title">Which backups a retention policy keeps</title>
+<desc id="desc">Ninety-two nightly backups, newest on the right, under a policy of 7 daily, 4 weekly and 3 monthly, with at least 3 kept. The newest in each of the last 7 days, each of the last 4 ISO weeks and each of the last 3 months are kept; the rest expire.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="328" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">What a retention policy keeps</text>
+<text x="24" y="60" class="s">Nightly backups from 8 September to 8 December, newest on the right: keep 7 daily, 4 weekly, 3 monthly, at least 3.</text>
+<text x="30" y="124" class="s"></text>
+<text x="30" y="154" class="s"></text>
+<text x="30" y="184" class="s"></text>
+<path d="M36.0,221 L36.0,231" class="ln" stroke-width="1.2"/>
+<text x="36.0" y="256" class="s" text-anchor="middle">8 Sep</text>
+<path d="M36.0,238 L36.0,244" class="ln" stroke-width="1"/>
+<path d="M45.4,221 L45.4,231" class="ln" stroke-width="1.2"/>
+<path d="M54.8,221 L54.8,231" class="ln" stroke-width="1.2"/>
+<path d="M64.2,221 L64.2,231" class="ln" stroke-width="1.2"/>
+<path d="M73.6,221 L73.6,231" class="ln" stroke-width="1.2"/>
+<path d="M83.0,221 L83.0,231" class="ln" stroke-width="1.2"/>
+<path d="M92.4,221 L92.4,231" class="ln" stroke-width="1.2"/>
+<path d="M101.8,221 L101.8,231" class="ln" stroke-width="1.2"/>
+<path d="M111.2,221 L111.2,231" class="ln" stroke-width="1.2"/>
+<path d="M120.60000000000001,221 L120.60000000000001,231" class="ln" stroke-width="1.2"/>
+<path d="M130.0,221 L130.0,231" class="ln" stroke-width="1.2"/>
+<path d="M139.4,221 L139.4,231" class="ln" stroke-width="1.2"/>
+<path d="M148.8,221 L148.8,231" class="ln" stroke-width="1.2"/>
+<path d="M158.2,221 L158.2,231" class="ln" stroke-width="1.2"/>
+<path d="M167.6,221 L167.6,231" class="ln" stroke-width="1.2"/>
+<path d="M177.0,221 L177.0,231" class="ln" stroke-width="1.2"/>
+<path d="M186.4,221 L186.4,231" class="ln" stroke-width="1.2"/>
+<path d="M195.8,221 L195.8,231" class="ln" stroke-width="1.2"/>
+<path d="M205.20000000000002,221 L205.20000000000002,231" class="ln" stroke-width="1.2"/>
+<path d="M214.6,221 L214.6,231" class="ln" stroke-width="1.2"/>
+<path d="M224.0,221 L224.0,231" class="ln" stroke-width="1.2"/>
+<path d="M233.4,221 L233.4,231" class="ln" stroke-width="1.2"/>
+<rect x="239.3" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="242.8" cy="120" r="4" class="dot-svc"/>
+<path d="M242.8,125 L242.8,212" class="dl" stroke-width="1"/>
+<path d="M252.20000000000002,221 L252.20000000000002,231" class="ln" stroke-width="1.2"/>
+<text x="252.20000000000002" y="256" class="s" text-anchor="middle">1 Oct</text>
+<path d="M252.20000000000002,238 L252.20000000000002,244" class="ln" stroke-width="1"/>
+<path d="M261.6,221 L261.6,231" class="ln" stroke-width="1.2"/>
+<path d="M271.0,221 L271.0,231" class="ln" stroke-width="1.2"/>
+<path d="M280.4,221 L280.4,231" class="ln" stroke-width="1.2"/>
+<path d="M289.8,221 L289.8,231" class="ln" stroke-width="1.2"/>
+<path d="M299.2,221 L299.2,231" class="ln" stroke-width="1.2"/>
+<path d="M308.6,221 L308.6,231" class="ln" stroke-width="1.2"/>
+<path d="M318.0,221 L318.0,231" class="ln" stroke-width="1.2"/>
+<path d="M327.40000000000003,221 L327.40000000000003,231" class="ln" stroke-width="1.2"/>
+<path d="M336.8,221 L336.8,231" class="ln" stroke-width="1.2"/>
+<path d="M346.2,221 L346.2,231" class="ln" stroke-width="1.2"/>
+<path d="M355.6,221 L355.6,231" class="ln" stroke-width="1.2"/>
+<path d="M365.0,221 L365.0,231" class="ln" stroke-width="1.2"/>
+<path d="M374.40000000000003,221 L374.40000000000003,231" class="ln" stroke-width="1.2"/>
+<path d="M383.8,221 L383.8,231" class="ln" stroke-width="1.2"/>
+<path d="M393.2,221 L393.2,231" class="ln" stroke-width="1.2"/>
+<path d="M402.6,221 L402.6,231" class="ln" stroke-width="1.2"/>
+<path d="M412.0,221 L412.0,231" class="ln" stroke-width="1.2"/>
+<path d="M421.40000000000003,221 L421.40000000000003,231" class="ln" stroke-width="1.2"/>
+<path d="M430.8,221 L430.8,231" class="ln" stroke-width="1.2"/>
+<path d="M440.2,221 L440.2,231" class="ln" stroke-width="1.2"/>
+<path d="M449.6,221 L449.6,231" class="ln" stroke-width="1.2"/>
+<path d="M459.0,221 L459.0,231" class="ln" stroke-width="1.2"/>
+<path d="M468.40000000000003,221 L468.40000000000003,231" class="ln" stroke-width="1.2"/>
+<path d="M477.8,221 L477.8,231" class="ln" stroke-width="1.2"/>
+<path d="M487.20000000000005,221 L487.20000000000005,231" class="ln" stroke-width="1.2"/>
+<path d="M496.6,221 L496.6,231" class="ln" stroke-width="1.2"/>
+<path d="M506.0,221 L506.0,231" class="ln" stroke-width="1.2"/>
+<path d="M515.4000000000001,221 L515.4000000000001,231" class="ln" stroke-width="1.2"/>
+<path d="M524.8,221 L524.8,231" class="ln" stroke-width="1.2"/>
+<rect x="530.7" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="534.2" cy="120" r="4" class="dot-svc"/>
+<path d="M534.2,125 L534.2,212" class="dl" stroke-width="1"/>
+<path d="M543.6,221 L543.6,231" class="ln" stroke-width="1.2"/>
+<text x="543.6" y="256" class="s" text-anchor="middle">1 Nov</text>
+<path d="M543.6,238 L543.6,244" class="ln" stroke-width="1"/>
+<path d="M553.0,221 L553.0,231" class="ln" stroke-width="1.2"/>
+<path d="M562.4,221 L562.4,231" class="ln" stroke-width="1.2"/>
+<path d="M571.8000000000001,221 L571.8000000000001,231" class="ln" stroke-width="1.2"/>
+<path d="M581.2,221 L581.2,231" class="ln" stroke-width="1.2"/>
+<path d="M590.6,221 L590.6,231" class="ln" stroke-width="1.2"/>
+<path d="M600.0,221 L600.0,231" class="ln" stroke-width="1.2"/>
+<path d="M609.4,221 L609.4,231" class="ln" stroke-width="1.2"/>
+<path d="M618.8000000000001,221 L618.8000000000001,231" class="ln" stroke-width="1.2"/>
+<path d="M628.2,221 L628.2,231" class="ln" stroke-width="1.2"/>
+<path d="M637.6,221 L637.6,231" class="ln" stroke-width="1.2"/>
+<path d="M647.0,221 L647.0,231" class="ln" stroke-width="1.2"/>
+<path d="M656.4,221 L656.4,231" class="ln" stroke-width="1.2"/>
+<path d="M665.8000000000001,221 L665.8000000000001,231" class="ln" stroke-width="1.2"/>
+<rect x="671.7" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="675.2" cy="150" r="4" class="dot-data"/>
+<path d="M675.2,155 L675.2,212" class="dl" stroke-width="1"/>
+<path d="M684.6,221 L684.6,231" class="ln" stroke-width="1.2"/>
+<path d="M694.0,221 L694.0,231" class="ln" stroke-width="1.2"/>
+<path d="M703.4,221 L703.4,231" class="ln" stroke-width="1.2"/>
+<path d="M712.8000000000001,221 L712.8000000000001,231" class="ln" stroke-width="1.2"/>
+<path d="M722.2,221 L722.2,231" class="ln" stroke-width="1.2"/>
+<path d="M731.6,221 L731.6,231" class="ln" stroke-width="1.2"/>
+<rect x="737.5" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="741.0" cy="150" r="4" class="dot-data"/>
+<path d="M741.0,155 L741.0,212" class="dl" stroke-width="1"/>
+<path d="M750.4,221 L750.4,231" class="ln" stroke-width="1.2"/>
+<path d="M759.8000000000001,221 L759.8000000000001,231" class="ln" stroke-width="1.2"/>
+<path d="M769.2,221 L769.2,231" class="ln" stroke-width="1.2"/>
+<path d="M778.6,221 L778.6,231" class="ln" stroke-width="1.2"/>
+<path d="M788.0,221 L788.0,231" class="ln" stroke-width="1.2"/>
+<path d="M797.4,221 L797.4,231" class="ln" stroke-width="1.2"/>
+<rect x="803.3000000000001" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="806.8000000000001" cy="150" r="4" class="dot-data"/>
+<path d="M806.8000000000001,155 L806.8000000000001,212" class="dl" stroke-width="1"/>
+<rect x="812.7" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="816.2" cy="120" r="4" class="dot-svc"/>
+<path d="M816.2,125 L816.2,212" class="dl" stroke-width="1"/>
+<path d="M825.6,221 L825.6,231" class="ln" stroke-width="1.2"/>
+<text x="825.6" y="256" class="s" text-anchor="middle">1 Dec</text>
+<path d="M825.6,238 L825.6,244" class="ln" stroke-width="1"/>
+<rect x="831.5" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="835.0" cy="180" r="4" class="dot-mach"/>
+<path d="M835.0,185 L835.0,212" class="dl" stroke-width="1"/>
+<rect x="840.9" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="844.4" cy="180" r="4" class="dot-mach"/>
+<path d="M844.4,185 L844.4,212" class="dl" stroke-width="1"/>
+<rect x="850.3000000000001" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="853.8000000000001" cy="180" r="4" class="dot-mach"/>
+<path d="M853.8000000000001,185 L853.8000000000001,212" class="dl" stroke-width="1"/>
+<rect x="859.7" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="863.2" cy="180" r="4" class="dot-mach"/>
+<path d="M863.2,185 L863.2,212" class="dl" stroke-width="1"/>
+<rect x="869.1" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="872.6" cy="150" r="4" class="dot-data"/>
+<path d="M872.6,155 L872.6,212" class="dl" stroke-width="1"/>
+<circle cx="872.6" cy="180" r="4" class="dot-mach"/>
+<path d="M872.6,185 L872.6,212" class="dl" stroke-width="1"/>
+<rect x="878.5" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="882.0" cy="180" r="4" class="dot-mach"/>
+<path d="M882.0,185 L882.0,212" class="dl" stroke-width="1"/>
+<rect x="887.9" y="214" width="7" height="22" rx="2" class="dot-dest"/>
+<circle cx="891.4" cy="120" r="4" class="dot-svc"/>
+<path d="M891.4,125 L891.4,212" class="dl" stroke-width="1"/>
+<circle cx="891.4" cy="150" r="4" class="dot-data"/>
+<path d="M891.4,155 L891.4,212" class="dl" stroke-width="1"/>
+<circle cx="891.4" cy="180" r="4" class="dot-mach"/>
+<path d="M891.4,185 L891.4,212" class="dl" stroke-width="1"/>
+<text x="891.4" y="256" class="s" text-anchor="middle">8 Dec</text>
+<path d="M891.4,238 L891.4,244" class="ln" stroke-width="1"/>
+<text x="896.8000000000001" y="108" class="s"></text>
+<rect x="36" y="278" width="16" height="16" rx="3" class="dot-svc" stroke-width="1.5"/>
+<text x="60" y="291" class="s">newest of its month</text>
+<rect x="207" y="278" width="16" height="16" rx="3" class="dot-data" stroke-width="1.5"/>
+<text x="231" y="291" class="s">newest of its ISO week</text>
+<rect x="397" y="278" width="16" height="16" rx="3" class="dot-mach" stroke-width="1.5"/>
+<text x="421" y="291" class="s">newest of its day</text>
+<rect x="555" y="278" width="16" height="16" rx="3" class="dot-dest" stroke-width="1.5"/>
+<text x="579" y="291" class="s">kept: 13 of 92</text>
+<path d="M700,284 L700,294" class="ln" stroke-width="1.2"/>
+<text x="710" y="291" class="s">expires</text>
+<text x="24" y="316" class="s">A snapshot whose clock looked wrong, or that a destination is still owed, is kept whatever the rules say.</text>
+</svg>

@@ -11,6 +11,7 @@ Encrypted, versioned backup from one computer to another — with no vendor clou
 | If you want to… | Read |
 |-----------------|------|
 | Understand what this is | [Overview](architecture/00-overview.md) |
+| See how it works, as someone who uses it | [How FallbackPlan works](guide/README.md) — a walkthrough with drawings: the backup pipeline step by step, what a backup is made of, destinations, retention, restore and recovery |
 | See how the pieces fit together | [Worked example](architecture/12-worked-example.md) — one file, end to end |
 | Know what a word means | [Domain model](architecture/01-domain-model.md) — normative glossary |
 | See what changed and why | [Architecture review](review/2026-08-architecture-review.md), then the [pressure test](review/2026-08-fix-pressure-test.md) |

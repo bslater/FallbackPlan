@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 580" width="920" height="580" role="img" aria-labelledby="title desc">
+<title id="title">One file through the pipeline</title>
+<desc id="desc">A 3.4 MiB file is cut into four segments. Each is fingerprinted; one was already stored by an earlier backup and is only referenced. The other three are compressed and sealed into records and packed into a blob with records from other files. The file-version manifest lists the four fingerprints in order and says nothing about where they are stored.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="578" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">One file through the pipeline</text>
+<text x="24" y="60" class="s">budget.xlsx, 3.4 MiB, changed since the last backup. One of its segments is already in the set.</text>
+<text x="24" y="112" class="h">Split</text>
+<text x="24" y="182" class="h">Fingerprint</text>
+<text x="24" y="250" class="h">Deduplicate</text>
+<text x="24" y="322" class="h">Compress and seal</text>
+<text x="24" y="452" class="h">Pack</text>
+<rect x="170" y="90" width="120" height="36" rx="4" class="mach" stroke-width="1.5"/>
+<text x="230.0" y="113" class="t" text-anchor="middle">segment 1</text>
+<rect x="290" y="90" width="120" height="36" rx="4" class="mach" stroke-width="1.5"/>
+<text x="350.0" y="113" class="t" text-anchor="middle">segment 2</text>
+<rect x="410" y="90" width="120" height="36" rx="4" class="mach" stroke-width="1.5"/>
+<text x="470.0" y="113" class="t" text-anchor="middle">segment 3</text>
+<rect x="530" y="90" width="48" height="36" rx="4" class="mach" stroke-width="1.5"/>
+<text x="554.0" y="113" class="t" text-anchor="middle">4</text>
+<text x="170" y="84" class="s">budget.xlsx</text>
+<text x="578" y="84" class="s" text-anchor="end">1 MiB each; the last is shorter</text>
+<path d="M230.0,126 L230.0,160" class="ln" marker-end="url(#ah)"/>
+<rect x="194.0" y="162" width="72" height="28" rx="14" class="data" stroke-width="1.5"/>
+<text x="230.0" y="181" class="t" text-anchor="middle">7f3e…</text>
+<path d="M350.0,126 L350.0,160" class="ln" marker-end="url(#ah)"/>
+<rect x="314.0" y="162" width="72" height="28" rx="14" class="data" stroke-width="1.5"/>
+<text x="350.0" y="181" class="t" text-anchor="middle">0b91…</text>
+<path d="M470.0,126 L470.0,160" class="ln" marker-end="url(#ah)"/>
+<rect x="434.0" y="162" width="72" height="28" rx="14" class="data" stroke-width="1.5"/>
+<text x="470.0" y="181" class="t" text-anchor="middle">c42d…</text>
+<path d="M554.0,126 L554.0,160" class="ln" marker-end="url(#ah)"/>
+<rect x="518.0" y="162" width="72" height="28" rx="14" class="data" stroke-width="1.5"/>
+<text x="554.0" y="181" class="t" text-anchor="middle">5a08…</text>
+<path d="M350.0,190 L350.0,226" class="dl"/>
+<rect x="288.0" y="228" width="124" height="44" rx="6" class="dest" stroke-width="1.5"/>
+<text x="350.0" y="246" class="t" text-anchor="middle">already stored</text>
+<text x="350.0" y="262" class="s" text-anchor="middle">reference only</text>
+<path d="M230.0,190 L230.0,300" class="ln" marker-end="url(#ah)"/>
+<rect x="193.0" y="302" width="74" height="30" rx="4" class="key" stroke-width="1.5"/>
+<path d="M226.5,313 v-3.5 a3.5,3.5 0 0 1 7,0 v3.5" class="ln" stroke-width="1.6"/>
+<rect x="224.0" y="313" width="12" height="10" rx="2" class="dot-key"/>
+<path d="M470.0,190 L470.0,300" class="ln" marker-end="url(#ah)"/>
+<rect x="421.5" y="302" width="97" height="30" rx="4" class="key" stroke-width="1.5"/>
+<path d="M466.5,313 v-3.5 a3.5,3.5 0 0 1 7,0 v3.5" class="ln" stroke-width="1.6"/>
+<rect x="464.0" y="313" width="12" height="10" rx="2" class="dot-key"/>
+<path d="M554.0,190 L554.0,300" class="ln" marker-end="url(#ah)"/>
+<rect x="537.0" y="302" width="34" height="30" rx="4" class="key" stroke-width="1.5"/>
+<path d="M550.5,313 v-3.5 a3.5,3.5 0 0 1 7,0 v3.5" class="ln" stroke-width="1.6"/>
+<rect x="548.0" y="313" width="12" height="10" rx="2" class="dot-key"/>
+<text x="24" y="342" class="s">smaller, then encrypted</text>
+<text x="24" y="357" class="s">with AES-256-GCM</text>
+<text x="24" y="372" class="s">and padded</text>
+<rect x="170" y="420" width="470" height="58" rx="6" class="white" stroke-width="1.5"/>
+<text x="640" y="412" class="s" text-anchor="end">a blob, about 64 MiB, built in the spool</text>
+<rect x="178" y="430" width="28" height="38" rx="3" class="muted" stroke-width="1.5"/>
+<rect x="212" y="430" width="44" height="38" rx="3" class="key" stroke-width="1.5"/>
+<rect x="262" y="430" width="30" height="38" rx="3" class="muted" stroke-width="1.5"/>
+<rect x="298" y="430" width="58" height="38" rx="3" class="key" stroke-width="1.5"/>
+<rect x="362" y="430" width="22" height="38" rx="3" class="muted" stroke-width="1.5"/>
+<rect x="390" y="430" width="26" height="38" rx="3" class="key" stroke-width="1.5"/>
+<rect x="422" y="430" width="40" height="38" rx="3" class="muted" stroke-width="1.5"/>
+<rect x="468" y="430" width="36" height="38" rx="3" class="muted" stroke-width="1.5"/>
+<rect x="510" y="430" width="122" height="38" rx="3" class="data" stroke-width="1.5"/>
+<text x="571.0" y="453" class="s" text-anchor="middle">footer</text>
+<path d="M230.0,332 L230.0,366 L234.0,366 L234.0,428" class="dl" marker-end="url(#ah)"/>
+<path d="M470.0,332 L470.0,380 L327.0,380 L327.0,428" class="dl" marker-end="url(#ah)"/>
+<path d="M554.0,332 L554.0,394 L403.0,394 L403.0,428" class="dl" marker-end="url(#ah)"/>
+<text x="178" y="498" class="s">Grey records belong to other files. The footer lets the blob be read without any index.</text>
+<rect x="676" y="90" width="220" height="300" rx="8" class="data" stroke-width="1.5"/>
+<text x="690" y="116" class="h">File-version manifest</text>
+<text x="690" y="140" class="s">budget.xlsx</text>
+<text x="690" y="157" class="s">3.4 MiB · modified 8 Dec, 09:14</text>
+<text x="690" y="174" class="s">owner, permissions, times</text>
+<text x="690" y="191" class="s">whole-file hash</text>
+<text x="690" y="218" class="t">segments, in order:</text>
+<text x="702" y="240" class="t">0 MiB  →  7f3e…</text>
+<text x="702" y="260" class="t">1 MiB  →  0b91…</text>
+<text x="702" y="280" class="t">2 MiB  →  c42d…</text>
+<text x="702" y="300" class="t">3 MiB  →  5a08…</text>
+<text x="690" y="338" class="s">It names content, never a place.</text>
+<text x="690" y="355" class="s">The index says which blob holds</text>
+<text x="690" y="372" class="s">each record.</text>
+<path d="M786.0,390 L786.0,430" class="ln" marker-end="url(#ah)"/>
+<rect x="676" y="432" width="220" height="46" rx="8" class="muted" stroke-width="1.5"/>
+<text x="786.0" y="452" class="t" text-anchor="middle">sealed too, as a record</text>
+<text x="786.0" y="469" class="s" text-anchor="middle">in a metadata blob</text>
+<rect x="24" y="544" width="16" height="16" rx="3" class="mach" stroke-width="1.5"/>
+<text x="48" y="557" class="s">Your file</text>
+<rect x="133" y="544" width="16" height="16" rx="3" class="data" stroke-width="1.5"/>
+<text x="157" y="557" class="s">Fingerprints and metadata</text>
+<rect x="345" y="544" width="16" height="16" rx="3" class="key" stroke-width="1.5"/>
+<text x="369" y="557" class="s">Sealed records</text>
+<rect x="486" y="544" width="16" height="16" rx="3" class="dest" stroke-width="1.5"/>
+<text x="510" y="557" class="s">Already in the set</text>
+</svg>
