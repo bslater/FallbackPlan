@@ -17,6 +17,11 @@ namespace FallbackPlan.TestSupport;
 /// <param name="roundTrip">How long each request waits before it is passed on.</param>
 public sealed class LatentObjectStore(IObjectStore inner, TimeSpan roundTrip) : IObjectStore
 {
+    private int _readsHeld;
+    private int _peakReadsHeld;
+
+    /// <summary>The most reads that were held at once.</summary>
+    public int PeakReadsHeld => Volatile.Read(ref _peakReadsHeld);
     /// <inheritdoc />
     public StoreCapabilities Capabilities => inner.Capabilities;
 
@@ -30,7 +35,22 @@ public sealed class LatentObjectStore(IObjectStore inner, TimeSpan roundTrip) : 
     /// <inheritdoc />
     public async ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
     {
-        await Task.Delay(roundTrip, cancellationToken).ConfigureAwait(false);
+        var held = Interlocked.Increment(ref _readsHeld);
+        int peak;
+        while (held > (peak = Volatile.Read(ref _peakReadsHeld))
+            && Interlocked.CompareExchange(ref _peakReadsHeld, held, peak) != peak)
+        {
+        }
+
+        try
+        {
+            await Task.Delay(roundTrip, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _readsHeld);
+        }
+
         return await inner.OpenReadAsync(key, range, cancellationToken).ConfigureAwait(false);
     }
 
