@@ -549,4 +549,16 @@ internal static partial class Log
         Message = "Set {SetName}: peer {Destination} holds checkpoint(s) the set's metadata lacks, and their numbers "
             + "could not be read over the retrieval session ({Reason}); the next pass asks again")]
     internal static partial void PeerCheckpointsUnread(ILogger logger, LogLabel setName, LogLabel destination, string reason);
+
+    [LoggerMessage(
+        EventId = 3801, Level = LogLevel.Information,
+        Message = "Set {SetName} was converted to ship straight to its destinations (ADR-0233): its staging archive "
+            + "stays as a seed source until it is retired")]
+    internal static partial void StagingSetConverted(ILogger logger, LogLabel setName);
+
+    [LoggerMessage(
+        EventId = 3802, Level = LogLevel.Warning,
+        Message = "{Count} staging set(s) could not be converted to ship straight to their destinations, because the "
+            + "configuration would not save ({Reason}); the next pass tries again")]
+    internal static partial void StagingSetsNotConverted(ILogger logger, int count, string reason);
 }

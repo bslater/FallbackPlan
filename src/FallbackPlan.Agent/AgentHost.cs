@@ -37,6 +37,22 @@ public static class AgentHost
     /// </summary>
     internal const string PassLostNoticeKey = "scheduler-pass-lost";
 
+    private static readonly AsyncLocal<bool> KeepsStagingSetsInFlow = new();
+
+    /// <summary>
+    /// Whether the agent leaves a staging set as it stands rather than
+    /// converting it (ADR-0233 §2). A suite holding the staging code that
+    /// ADR-0233's last step removes sets it before it drives the agent; the
+    /// service never sets it. A value set belongs to the flow that set it and
+    /// to the work that flow starts afterwards, so such a suite runs beside
+    /// any other.
+    /// </summary>
+    internal static bool KeepsStagingSets
+    {
+        get => KeepsStagingSetsInFlow.Value;
+        set => KeepsStagingSetsInFlow.Value = value;
+    }
+
     /// <summary>Runs the service with the given command line.</summary>
     /// <param name="args">The command line, as the process received it.</param>
     /// <param name="output">Where run lines and help are written.</param>
@@ -981,6 +997,7 @@ public static class AgentHost
             StateDirectory = stateDirectory,
             PollSeconds = pollSeconds,
             Logging = logging,
+            ConvertsStagingSets = !KeepsStagingSets,
         };
 
         try

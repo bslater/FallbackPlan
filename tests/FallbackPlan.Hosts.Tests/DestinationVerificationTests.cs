@@ -61,6 +61,10 @@ public sealed class DestinationVerificationTests : IDisposable
         var destinationFingerprint = await StartDestinationAsync(PeerRole.StoresHere);
         WritePeerConfiguration(destinationFingerprint);
 
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
+
         // The agent pass captures under the configured set and fans out —
         // the same path the schedule drives (FR-DEST-002).
         var run = await HostHarness.RunAsync(
@@ -105,6 +109,9 @@ public sealed class DestinationVerificationTests : IDisposable
             PeerRole.StoresHere, offeredFeatures: FeaturesWithoutVerification);
         WritePeerConfiguration(destinationFingerprint);
 
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var run = await HostHarness.RunAsync(
             AgentHost.RunAsync,
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
@@ -153,6 +160,9 @@ public sealed class DestinationVerificationTests : IDisposable
             PeerRole.StoresHere, offeredFeatures: FeaturesWithoutVerification);
         WritePeerConfiguration(destinationFingerprint, VerificationPolicy.AcknowledgedNone);
 
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var run = await HostHarness.RunAsync(
             AgentHost.RunAsync,
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,

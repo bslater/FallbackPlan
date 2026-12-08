@@ -96,7 +96,8 @@ public static class Scheduler
         // Read once per pass through the logged path, so "what was in force
         // when this ran" is answerable afterwards — and so the loop below
         // works from one snapshot rather than re-reading per set.
-        var configuration = runtime.LoadConfiguration();
+        var configuration = await StagingConversion
+            .ConvertAsync(runtime, runtime.LoadConfiguration(), cancellationToken).ConfigureAwait(false);
 
         // Ahead of the window: a signature's expiry is read from the token
         // the service holds, and asks nothing of the machine or the link.

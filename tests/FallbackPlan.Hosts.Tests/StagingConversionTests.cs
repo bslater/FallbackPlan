@@ -9,9 +9,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// one written into the file by hand, the set is made direct-ship and the
 /// configuration saved, as a person's flip does. Its staging archive stays as
 /// a seed source and the migration carries its history to its destinations.
-/// A set with a live run is converted once the run settles. The service and
-/// <c>agent run</c> convert; a runtime started without asking leaves a
-/// staging set as it stands. Establishes FR-DEST-015's conversion at upgrade.
+/// A set with a live run is converted once the run settles, and a set naming
+/// nowhere a run can write keeps its shape. The service and <c>agent run</c>
+/// convert; a runtime started without asking leaves a staging set as it
+/// stands. Establishes FR-DEST-015's conversion at upgrade.
 /// </summary>
 [TestClass]
 public sealed class StagingConversionTests : IDisposable
@@ -139,10 +140,24 @@ public sealed class StagingConversionTests : IDisposable
     }
 
     [TestMethod]
-    public async Task TheServicesOwnPass_ConvertsAStagingSet()
+    public async Task AgentRunOnce_ConvertsAStagingSet()
     {
-        // `agent run --once` starts its runtime through AgentPass, the
-        // service's own composition, and so converts without being asked.
+        // The service's own composition converts without being asked.
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: false);
+        await _harness.SetupAsync();
+
+        var run = await HostHarness.RunAsync(
+            AgentHost.RunAsync,
+            "run", "--once", "--archives", _harness.ArchivesRoot, "--state", _harness.StateDirectory);
+
+        Assert.AreEqual(0, run.ExitCode, run.All);
+        Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
+    }
+
+    [TestMethod]
+    public async Task AnAgentPass_ConvertsAStagingSet()
+    {
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: false);
         await _harness.SetupAsync();
@@ -152,7 +167,47 @@ public sealed class StagingConversionTests : IDisposable
         Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
     }
 
-    private void WriteConfiguration(bool directShip) =>
+    [TestMethod]
+    public async Task ASetWhoseStagingArchiveIsOpen_IsMigratedOnceThePassConvertsIt()
+    {
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true);
+        _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
+        await using var runtime = await StartAsync(converts: true);
+
+        // A person's backup of a set written back to staging by hand opens
+        // its staging archive, and the runtime holds it open.
+        WriteConfiguration(directShip: false);
+        var staging = runtime.Configuration.BackupSets.Single();
+        var outcome = await Scheduler.Enqueue(runtime, staging, DateTimeOffset.Now, userInitiated: true)
+            .WaitAsync(Timeout);
+        Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+
+        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(1), Timeout);
+        await pass.Transfers.WaitAsync(Timeout);
+
+        Assert.IsTrue(
+            File.Exists(Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId, "repository-format")),
+            "the pass let go of the open staging archive, so the converted set's next open migrated it");
+    }
+
+    [TestMethod]
+    public async Task AStagingSetNamingNoDestinationARunCanWriteTo_KeepsItsShape()
+    {
+        // The flip's own rule (FR-DEST-015): a set with nowhere a run can
+        // write would back up nothing once converted, where its staging
+        // archive still holds each backup it takes.
+        WriteConfiguration(directShip: false, DestinationKind.Dropbox);
+
+        await using var runtime = await StartAsync(converts: true);
+        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        await pass.Transfers.WaitAsync(Timeout);
+
+        Assert.IsFalse(runtime.Configuration.BackupSets.Single().DirectShip);
+        Assert.IsFalse(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
+    }
+
+    private void WriteConfiguration(bool directShip, DestinationKind kind = DestinationKind.LocalPath) =>
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -160,7 +215,8 @@ public sealed class StagingConversionTests : IDisposable
             [
                 new()
                 {
-                    Id = new string('1', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
+                    Id = new string('1', 32), Name = "vault", Kind = kind,
+                    Path = kind == DestinationKind.LocalPath ? Vault : null,
                 },
             ],
             BackupSets =
