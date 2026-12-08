@@ -9,8 +9,8 @@ namespace FallbackPlan.Application;
 /// </summary>
 /// <param name="Root">The set root the destination conflicts with.</param>
 /// <param name="SamePhysicalDisk">
-/// True when the volumes differ but the platform says they live on one
-/// physical drive; false for the sharper same-volume finding.
+/// True when the volumes differ but the platform says they share a physical
+/// drive; false for the sharper same-volume finding.
 /// </param>
 public sealed record PlacementConflict(string Root, bool SamePhysicalDisk);
 
@@ -28,7 +28,7 @@ public static class LocalDestinationPlacement
     /// <param name="roots">The set's root paths.</param>
     /// <param name="destinationPath">The local-path destination's directory.</param>
     /// <param name="volumeIdOf">The volume a path sits on, or null when the platform will not say.</param>
-    /// <param name="diskIdOf">The physical drive behind a path's volume, or null when it cannot be named — a multi-device volume, a network mount, a platform without the probe.</param>
+    /// <param name="diskIdOf">The physical drives behind a path's volume, all of them for a volume over several, or null when they cannot be established — a virtual disk, a network mount.</param>
     /// <returns>The first conflict, or null when the placement is acceptable.</returns>
     /// <remarks>
     /// Unknowable answers never refuse: a volume the platform cannot
@@ -41,7 +41,7 @@ public static class LocalDestinationPlacement
         IReadOnlyList<string> roots,
         string destinationPath,
         Func<string, ulong?> volumeIdOf,
-        Func<string, string?> diskIdOf)
+        Func<string, IReadOnlyCollection<string>?> diskIdOf)
     {
         ThrowHelper.ThrowIfNull(roots);
         ThrowHelper.ThrowIfNullOrWhiteSpace(destinationPath);
@@ -67,9 +67,10 @@ public static class LocalDestinationPlacement
                 return new PlacementConflict(root, SamePhysicalDisk: false);
             }
 
+            // A volume over several drives dies with any of them (ADR-0233 §5).
             if (destinationDisk is not null
                 && diskIdOf(root) is { } rootDisk
-                && string.Equals(rootDisk, destinationDisk, StringComparison.Ordinal))
+                && destinationDisk.Intersect(rootDisk, StringComparer.Ordinal).Any())
             {
                 return new PlacementConflict(root, SamePhysicalDisk: true);
             }

@@ -87,6 +87,21 @@ public sealed class PhysicalDiskTests : IDisposable
     }
 
     [TestMethod]
+    [PlatformCondition(TestPlatforms.Linux, "the fixture is a sysfs tree of symbolic links")]
+    public void OnLinux_AVolumeOverADiskAndAFile_IsNotEstablished()
+    {
+        // A mirror of a partition and a loop device: half of it is a file
+        // that may be on any disk, so the whole is not known.
+        var sys = SysFs();
+        Disk(sys, "pci0000:00/ata1/block/sda", partitions: ["sda1"]);
+        Virtual(sys, "loop0", slaves: []);
+        Virtual(sys, "md1", slaves: [("sda1", "pci0000:00/ata1/block/sda/sda1"), ("loop0", "virtual/block/loop0")]);
+        Device(sys, "9:1", "virtual/block/md1");
+
+        Assert.IsNull(PhysicalDisk.LinuxDisks(sys, 9, 1));
+    }
+
+    [TestMethod]
     public void OnWindows_AVolumesExtents_NameEachDiskItLivesOn()
     {
         // VOLUME_DISK_EXTENTS: the count, four bytes of alignment, then a
@@ -186,9 +201,11 @@ public sealed class PhysicalDiskTests : IDisposable
     {
         // CI mounts a virtual hard disk for the ReFS journal tests and names
         // a folder on it; the disk is a file on another, which may be any.
-        if (Environment.GetEnvironmentVariable(ReFSChangeJournalTests.Variable) is not { Length: > 0 } folder)
+        var folder = Environment.GetEnvironmentVariable(ReFSChangeJournalTests.Variable);
+        if (string.IsNullOrEmpty(folder))
         {
             Assert.Inconclusive($"no folder on a virtual hard disk is named in {ReFSChangeJournalTests.Variable}");
+            return;
         }
 
         Assert.IsNull(PhysicalDisk.Identify(folder));
@@ -218,8 +235,8 @@ public sealed class PhysicalDiskTests : IDisposable
     private static bool OnABlockDevice(string path)
     {
         Assert.IsTrue(LocalFileSystemSource.TryStat(path, out var stat));
-        var major = ((stat.Device >> 8) & 0xfff) | ((stat.Device >> 32) & 0xfffff000);
-        return major != 0;
+        // statx keeps the major number in the upper half; zero is anonymous.
+        return stat.Device >> 32 != 0;
     }
 
     private static void Run(string program, params string[] arguments)

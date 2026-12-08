@@ -58,6 +58,8 @@ destination that satisfies it **earn protection**.
    volumes answer null). An unknowable answer never refuses on a guess:
    the status derivation stays conservative for it instead.
 
+   > **2026-12 ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform) Amendment 10).** The probe names the disks on Windows and macOS too, and a multi-device volume answers all the disks beneath it rather than null; a destination sharing any with a root is refused. The Linux probe had read the device number as glibc packs it while its stat is statx's, and named no disk for any path until then.
+
 3. **Only the choosing is gated.** A configuration written before this
    record keeps loading and keeps its standing bindings (ADR-0035's
    posture: report, never refuse to load); its same-volume placement keeps
@@ -231,3 +233,4 @@ they expect refused. Their assertions are unchanged.
 | 2026-10 | Amended | §1's refusal is said in the draft too, under ADR-0037 Amendment 2: a draft that names its set is answered with the refusal its save would give, from the same judgement in `Agent/ServiceCommandHandler`, held by `Hosts.Tests/LocalPlacementTests` |
 | 2026-10 | Amended | Amendment 2: a Debug build lets a binding that fails §1 stand and says what a Release build refuses and why, at every door §1 guards. A Release build refuses as before. The volume probe and status are untouched. `Agent/BuildConfiguration` answers per build and `ServiceOptions.SameDrivePlacementOverride` lets a suite say which it means. Held by `Hosts.Tests/LocalPlacementTests`, `Hosts.Tests/DestinationAdoptionTests` and `Web.DomTests/ConfigEditingDomTests` |
 | 2026-12 | Superseded in part | §1 and §2 tightened by [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md) §5, specified only: a local destination's physical disk must be established and differ from every root's, on Windows and macOS by probes of their own, and one no probe can establish is refused. §3 stands. |
+| 2026-12 | Amended | §2's probe, by [ADR-0233 Amendment 10](0233-every-set-ships-straight-to-its-destinations.md#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform): `Filesystem.Local/PhysicalDisk` names the disks behind a volume on Linux, Windows and macOS, every disk of a volume over several, and `Application/LocalDestinationPlacement` refuses a destination sharing any with a root. The Linux probe had named no disk for any path before. |

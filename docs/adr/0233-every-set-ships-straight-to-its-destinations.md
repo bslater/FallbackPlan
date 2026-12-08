@@ -5,7 +5,7 @@
 **Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine), FR-DEST-022 (a destination away too long is warned of), FR-DEST-023 (where the warning is emailed)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. §4's time through the service ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)): a client sees and sets it on the destination's descriptor (contract 1.110), the CLI and the console's destination form among them. §4's email setting and client ([Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it)): an installation names an SMTP server, its security, sender, recipients and account, and the service's own client sends over STARTTLS or TLS, never in clear. §4's email ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email)): each pass sends the warnings it raised, once, and a send that fails is logged, said beside the warning and tried again. [Building it](#building-it) orders the rest.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. §4's time through the service ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)): a client sees and sets it on the destination's descriptor (contract 1.110), the CLI and the console's destination form among them. §4's email setting and client ([Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it)): an installation names an SMTP server, its security, sender, recipients and account, and the service's own client sends over STARTTLS or TLS, never in clear. §4's email ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email)): each pass sends the warnings it raised, once, and a send that fails is logged, said beside the warning and tried again. §5's probes ([Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform)): the disks behind a volume are named on Linux, Windows and macOS, all of them for a volume over several; a disk that cannot be established is still accepted. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -83,6 +83,8 @@ The warning is also sent by email, once, when it is raised. The configuration na
 
 A root whose disk cannot be established, such as a network share, is judged by its volume as today. The answer says the disk could not be compared.
 
+> **Built in part ([Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform), 2026-12).** The probes: `Filesystem.Local/PhysicalDisk` names the disks behind a volume on Linux, Windows and macOS, every disk of a volume over several, and the placement rule refuses a destination sharing any with a root. The Linux probe had named no disk before; "Linux answers today" above was not so. A disk that cannot be established is not yet refused.
+
 [ADR-0051](0051-local-destination-placement.md) §3 stands: only the choosing is gated. A standing binding that fails the rule keeps loading and keeps backing up, and its status warns. Stopping a backup would cost more than the warning does. A Debug build lets a failing binding stand and says so ([ADR-0051](0051-local-destination-placement.md) Amendment 2).
 
 ## Consequences
@@ -129,6 +131,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: done. The warning is sent once, and a failed send is said and tried again ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email)).**
 6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
+
+   > **2026-12: the probes are done, and a volume over several disks is all of them ([Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform)); refusing a disk that cannot be established is not.**
 7. **The staging code no set reaches is removed.**
 
 ## Amendment 1 (2026-12) — §1 is built
@@ -472,6 +476,66 @@ A message sent is logged too (event 3806).
 
   Two of the tests were written to catch a mutant planned before it ran. The first test's second pass falls a day on, where the warning's text changes, because a pass on the same day would not notice a refreshed warning forgetting it was sent. The test of a failure no longer said once no email is named was added because nothing else would notice a send attempted with no email named.
 
+## Amendment 10 (2026-12) — §5's probes: the disks behind a volume, on every platform
+
+**Requirements:** FR-DEST-017 (amended: the disks are named on Windows and macOS as on Linux, and a volume over several disks is all of them)
+
+### Decision
+
+**The probe answers the set of physical disks a path's volume lives on (`Filesystem.Local/PhysicalDisk`), or null where they cannot be established.**
+- **Linux** reads sysfs:
+  - a partition is its disk;
+  - a device-mapper or md volume is the disks beneath it, through every layer, so dm-crypt on LVM on a mirror of two partitions is both disks;
+  - a virtual device with nothing beneath it, such as a loop device or a RAM disk, is not established;
+  - nor is a file system on no device, such as tmpfs, an overlay or a network mount.
+- **Windows** reads the volume's disk extents (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS), each naming a disk, `PhysicalDriveN`. Not established:
+  - a network share, a RAM disk and a disc;
+  - a disk on a file-backed virtual bus, which is a mounted virtual hard disk;
+  - a storage pool's virtual disk, a layout over disks the volume does not name.
+
+  A hypervisor's disk is the machine's own, and is named.
+- **macOS** asks `diskutil` about the mount point the path is under, with the path's links resolved:
+  - an APFS volume is its container's physical stores' whole disks;
+  - another volume is its whole disk;
+  - a disk image is not established;
+  - a network or memory file system, which `diskutil` does not know, is not established.
+
+**The placement rule compares sets.** A destination is refused where any of its disks is any of a root's (`Application/LocalDestinationPlacement`).
+
+**The Linux probe named no disk before this.** It decoded the device number as glibc packs a `dev_t`. The stat it reads is statx's, which keeps the major number in the upper half, so every path read as an anonymous device and the answer was null. §5's "Linux answers today" was not true. The drive refinement of [ADR-0051](0051-local-destination-placement.md) §2 has been applied on Linux only from this change. The temporary-directory test found it, on a machine whose temporary directory is on a disk.
+
+**A disk that cannot be established is still accepted.** Now that every platform answers, the refusal is the next step.
+
+### Consequences
+
+- A Release build on Linux now refuses what it always should have:
+  - a destination on another partition of a root's disk;
+  - a destination on an encrypted or LVM volume over a root's disk.
+- **`diskutil` runs once for each path judged on macOS,** when a destination is chosen. Nothing else asks.
+- **A harness that overrides the volume probe and not the disk probe has each volume it names taken as a disk of its own (`Agent/ServiceRuntime`).** Once the Linux probe answered, every fixture path on a runner was on one real disk. The 24 service tests that pretend two volumes were refused as sharing a drive. Production sets neither override.
+- Held by:
+  - `Filesystem.Tests/PhysicalDiskTests`:
+    - on Linux, against a sysfs tree of links, a partition is its disk, a whole disk is itself, a device-mapper volume is the disk beneath it, an LVM volume on an md mirror is both disks, and a loop device or a missing node is not established;
+    - a volume's disk extents name each disk once, and none is not established;
+    - `diskutil`'s answer for an APFS volume is its physical stores' disks, for a partition its whole disk, and a disk image or what is no property list is not established;
+    - on every platform the temporary directory's disk is established;
+    - on Windows CI the virtual hard disk the ReFS tests mount is not established;
+    - on macOS CI a disk image mounted with `hdiutil` is not established;
+  - `Application.Tests/LocalDestinationPlacementTests`: a destination over several disks is refused where any is a root's, a root over several refuses a destination on any, and volumes sharing none are accepted.
+- Ten mutants were run, and all ten were caught:
+  - a volume's layers not followed;
+  - a partition not taken as its disk;
+  - an unknown layer beneath a volume ignored;
+  - a virtual device counted as a disk;
+  - the device number decoded as glibc packs it;
+  - only a volume's first extent read;
+  - an APFS volume's stores ignored;
+  - a disk image taken as a disk;
+  - a set of disks judged by its first alone;
+  - a volume override implying no disks.
+
+  The Windows and macOS probes themselves (opening the volume, the bus type, asking `diskutil`) run only on those platforms' CI legs. Their parsers are held everywhere.
+
 ## Status history
 
 | Date | Status | Note |
@@ -486,3 +550,4 @@ A message sent is logged too (event 3806).
 | 2026-12 | Amended (partly built) | [Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service): §4's time set through the service. `Api/Results` gives the destination's descriptor `offline_warning_days` (contract 1.110), which `Agent/ServiceCommandHandler` lists and sets, null keeping, zero clearing and below zero refused; the CLI's `destination-settings` and the console's destination form show and change it, and `Agent/DiagnosticBundle` carries it. Held by `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/ClientModeTests`, `Hosts.Tests/DiagnosticBundleTests` and `Web.DomTests/ConfigEditingDomTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it): §4's email setting and client built. `Application/EmailConfiguration` names the SMTP server, security, sender, recipients and account (configuration schema 15), refusing by name any security that is not TLS; `Agent/SmtpMailer` sends one message over STARTTLS or TLS from the first byte, to a certificate this machine trusts, signing in only over TLS. Nothing sends the warning yet. Held by `Application.Tests/EmailSettingTests` and `Hosts.Tests/SmtpMailerTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email): §4 built. `Agent/WarningMail` sends each pass's warnings still owed a message through `Agent/SmtpMailer`, once, in one message, and `Application/NoticeStore` keeps when each was sent; a send that fails is logged and said in a notice beside each warning, and tried again until it goes, the warning resolves or no email is named. Held by `Hosts.Tests/OfflineWarningEmailTests`. |
+| 2026-12 | Amended (partly built) | [Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform): §5's probes built. `Filesystem.Local/PhysicalDisk` answers the disks behind a volume on Linux (through device-mapper and md layers, its device number read as statx gives it), Windows (the volume's disk extents) and macOS (`diskutil`, an APFS volume's physical stores), and `Application/LocalDestinationPlacement` refuses a destination sharing any disk with a root. A disk that cannot be established is still accepted. Held by `Filesystem.Tests/PhysicalDiskTests` and `Application.Tests/LocalDestinationPlacementTests`. |
