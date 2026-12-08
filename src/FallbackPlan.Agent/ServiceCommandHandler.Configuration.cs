@@ -40,7 +40,7 @@ public sealed partial class ServiceCommandHandler
         // not wedge a deletion behind a cancel that would refuse it.
         var running = runtime.Jobs.Jobs.LastOrDefault(job =>
             string.Equals(job.BackupSetId, set.Id, StringComparison.Ordinal)
-            && !HasSettled(job.State)
+            && !JobStateStore.HasSettled(job.State)
             && runtime.Queue.IsActive(job.Id));
         if (running is not null)
         {
@@ -1354,14 +1354,6 @@ public sealed partial class ServiceCommandHandler
             return $"'{schedule.Trim()}': the interval is too large to mean anything; use a smaller number.";
         }
     }
-
-    /// <summary>Whether a job has stopped moving on its own (10 §3's terminal states).</summary>
-    private static bool HasSettled(Domain.Jobs.JobState state) => state is
-        Domain.Jobs.JobState.Complete
-        or Domain.Jobs.JobState.CompletedWithFailures
-        or Domain.Jobs.JobState.Cancelled
-        or Domain.Jobs.JobState.FailedRecoverable
-        or Domain.Jobs.JobState.FailedPermanent;
 
     /// <summary>The policy an upsert declares, from what the client spoke of it.</summary>
     /// <param name="descriptor">What the client spoke, or null.</param>

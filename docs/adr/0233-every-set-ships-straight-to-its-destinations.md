@@ -5,7 +5,7 @@
 **Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. [Building it](#building-it) orders the rest.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -51,6 +51,8 @@ A scheduled run ships to the set's destinations it can reach, as today (FR-DEST-
 A scheduled run that can reach none of the set's destinations is skipped, not failed. It is recorded as skipped, with each destination and why it could not be reached. It raises no failure, and the next scheduled time tries again. The capture never starts, so nothing is read from the source.
 
 A run a person asks for is answered as today: refused, naming each destination and why. A person who pressed the button is told.
+
+> **Built ([Amendment 2](#amendment-2-2026-12--3-is-built), 2026-12).** A skipped run is a job state of its own, `Skipped` (contract 1.109). It anchors the set's schedule, so the next attempt is the set's next scheduled time.
 
 ### 4. A destination offline longer than its stated time is warned of, on the console and by email
 
@@ -125,9 +127,31 @@ A root whose disk cannot be established, such as a network share, is judged by i
 - **A peer's read-back no longer asks about what it was just told to drop.** Shipping straight to the peer, a person's deletion failed its proof and did not converge: the read-back sampled the keys the peer declared before the push, the vouched-for blobs it then dropped among them ([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md) Amendment 6). It now samples only what the peer still holds.
 - Held by `Hosts.Tests/DirectShipTests`, `Web.DomTests/NewSetWizardDomTests` and `Web.DomTests/LeaveOnlineOnlyDomTests`. Seven mutants of the service's rule and the console's save were killed. The one that made the console's own default staging survived until the wizard test read the shape that Create leaves as it stands.
 
+## Amendment 2 (2026-12) — §3 is built
+
+**Requirements:** FR-DEST-015 (amended: a scheduled run that can reach no destination is skipped, not failed)
+
+### Decision
+
+**A scheduled run that can reach none of its set's destinations is skipped.** The run resolves its destinations before it reads the source, as it did. With none reachable, a run the scheduler started ends in a job state of its own, `Skipped`, carried on the wire as 15 (contract 1.109). Its detail names each destination and why it could not be reached, and says the set's next scheduled time tries again. The pass's row for the set reads `skipped` and is not counted among its failures.
+
+**A skipped run anchors the set's schedule.** A recoverable failure is retried on the next pass, which for an absent drive means every pass. A skipped run stands where the set's last backup did: the schedule's anchor is the later of the two, so the next attempt is the set's next scheduled time. It commits nothing, so it is never read as the set's last backup.
+
+**A run a person asks for is still refused.** That covers a person's backup and a pass `agent run --once` starts, which is a person at a terminal ([ADR-0029](0029-pipeline-and-service-concurrency.md) §4). It fails recoverably and names each destination, as before.
+
+**Every reader of a settled job counts it as settled.** The scheduler, the progress feed, a set's deletion and the CLI's wait each kept their own list of settled states. Each now asks the job journal's. The console lists a skipped run in its history, saying it was skipped.
+
+### Consequences
+
+- A destination that returns between scheduled times waits for the next one. A daily set whose drive is plugged in at nine waits until its next morning's run. A person who wants it sooner asks for a backup.
+- Each destination's row still reads unavailable, with why, and the catch-up brings a returned destination current as it did. §4's warning will read how long a destination has been away from those rows.
+- A client older than 1.109 never awaits a skipped job, since only a scheduled run is skipped. An older console listing jobs shows the state as a number.
+- Held by `Hosts.Tests/ScheduledSkipTests`, `Application.Tests/SkippedRunJournalTests`, `Hosts.Tests/ProgressHubTests`, `Web.DomTests/ConsoleViewsDomTests` and `Api.Tests/ContractAdditiveFieldsTests`. Twelve mutants were killed. The one that left the progress feed reporting a skipped run as scanning survived until a test watched the feed after a skip.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (specified only) | The owner's direction: no set stages, a destination offline at a scheduled backup is skipped, one offline too long is warned of on the console and by email, and a local destination's physical disk must be established and differ from the roots'. Existing staging sets are converted at upgrade; an unknown disk is refused. Nothing built yet. |
 | 2026-12 | Amended (partly built) | [Amendment 1](#amendment-1-2026-12--1-is-built): §1 built. `Agent/ServiceCommandHandler` gives a set that names no shape the direct-ship one and refuses a save that would make a set stage; the console's set editor offers no shape and sends a new set as direct-ship. Held by `Hosts.Tests/DirectShipTests`, `Web.DomTests/NewSetWizardDomTests`, `Web.DomTests/LeaveOnlineOnlyDomTests` and `Web.Tests/ConsoleAdminScriptTests` |
+| 2026-12 | Amended (partly built) | [Amendment 2](#amendment-2-2026-12--3-is-built): §3 built. `Agent/BackupRunner` skips a scheduled run whose set can reach no destination, in a new `Domain/Jobs/JobState`, Skipped (contract 1.109), and `Application/JobStateStore` anchors the set's schedule on it. Held by `Hosts.Tests/ScheduledSkipTests` and `Application.Tests/SkippedRunJournalTests`. |

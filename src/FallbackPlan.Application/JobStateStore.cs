@@ -300,7 +300,8 @@ public sealed class JobStateStore
         or JobState.CompletedWithFailures
         or JobState.Cancelled
         or JobState.FailedRecoverable
-        or JobState.FailedPermanent;
+        or JobState.FailedPermanent
+        or JobState.Skipped;
 
     /// <summary>
     /// Settles every unfinished row and persists once — the reconciliation a
@@ -354,7 +355,7 @@ public sealed class JobStateStore
     /// </summary>
     public static bool IsSettled(JobState state) =>
         state is JobState.Complete or JobState.CompletedWithFailures or JobState.Cancelled
-            or JobState.Paused or JobState.FailedRecoverable or JobState.FailedPermanent;
+            or JobState.Paused or JobState.FailedRecoverable or JobState.FailedPermanent or JobState.Skipped;
 
     /// <summary>
     /// The set's most recent unsettled job, if any — the one that is queued or
@@ -379,7 +380,8 @@ public sealed class JobStateStore
     /// <summary>
     /// The schedule anchor for a set, in the operator's wall-clock frame —
     /// what <see cref="Schedule.IsDue"/> and <see cref="Schedule.NextRun"/>
-    /// want, or <see langword="null"/> when the set has never completed a run.
+    /// want, or <see langword="null"/> when the set has neither completed a
+    /// run nor had one skipped.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -398,10 +400,21 @@ public sealed class JobStateStore
     /// needs on the night an offset changes.
     /// </para>
     /// </remarks>
-    public DateTimeOffset? ScheduleAnchor(string backupSetId) =>
-        LastCompleted(backupSetId) is { } completed
-            ? DateTimeOffset.FromUnixTimeMilliseconds((long)completed.UpdatedAt).ToLocalTime()
+    public DateTimeOffset? ScheduleAnchor(string backupSetId)
+    {
+        // A skipped run anchors as a backup does (ADR-0233 §3): the set's
+        // next attempt is its next scheduled time, not the next pass.
+        JobRecord? anchor;
+        lock (_gate)
+        {
+            anchor = _jobs.LastOrDefault(job =>
+                job.BackupSetId == backupSetId && (IsCommitted(job.State) || job.State == JobState.Skipped));
+        }
+
+        return anchor is not null
+            ? DateTimeOffset.FromUnixTimeMilliseconds((long)anchor.UpdatedAt).ToLocalTime()
             : null;
+    }
 
     /// <summary>Jobs the Agent retries on its next pass — recoverable failures only (10 §3).</summary>
     public IReadOnlyList<JobRecord> RecoverableFailures(string backupSetId)

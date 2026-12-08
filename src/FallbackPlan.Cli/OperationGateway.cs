@@ -1310,19 +1310,6 @@ internal sealed class ServiceGateway(
         _ => state.ToString().ToLowerInvariant(),
     };
 
-    /// <summary>Whether a job has stopped moving on its own.</summary>
-    /// <remarks>
-    /// <see cref="JobState.CompletedWithFailures"/> belongs here for the same
-    /// reason <see cref="JobState.Complete"/> does — it is terminal. Omitting
-    /// it would leave <c>AwaitJobAsync</c> polling a job that will never
-    /// transition again. <see cref="JobState.Paused"/> is deliberately NOT
-    /// here (ADR-0047 Amendment 1): a suspended run resumes unattended when a pool
-    /// slot frees, so a caller waiting on it keeps waiting.
-    /// </remarks>
-    private static bool HasSettled(JobState state) => state is
-        JobState.Complete or JobState.CompletedWithFailures or JobState.Cancelled
-        or JobState.FailedRecoverable or JobState.FailedPermanent;
-
     private async ValueTask<JobDescriptor> AwaitJobAsync(string jobId, CancellationToken cancellationToken)
     {
         while (true)
@@ -1341,7 +1328,9 @@ internal sealed class ServiceGateway(
             var job = jobs.Jobs.FirstOrDefault(candidate => string.Equals(candidate.Id, jobId, StringComparison.Ordinal))
                 ?? throw new CliFailureException(Strings.FormatServiceGateway_ServiceForgotJobBeforeFinished(jobId));
 
-            if (HasSettled(job.State))
+            // A paused run is not settled (ADR-0047 Amendment 1): it resumes
+            // unattended when a pool slot frees, so the wait goes on.
+            if (JobStateStore.HasSettled(job.State))
             {
                 return job;
             }

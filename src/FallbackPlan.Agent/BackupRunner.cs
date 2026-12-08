@@ -139,9 +139,8 @@ public static class BackupRunner
             var archive = await runtime.ArchiveForAsync(set, cancellationToken).ConfigureAwait(false);
 
             // A direct-ship run (ADR-0046) resolves its destinations before a
-            // byte moves: with no staging archive, a capture with nowhere to
-            // ship refuses here (an IOException, recoverable — the next pass
-            // retries once a destination returns).
+            // byte moves. With none reachable a scheduled run is skipped over
+            // and a person's is refused (ADR-0233 §3); neither reads the source.
             if (archive.ShipSink is { } shipSink)
             {
                 sink = shipSink;
@@ -335,6 +334,18 @@ public static class BackupRunner
             jobs.Transition(jobId, JobState.Cancelled, nowMs, "cancelled by request", stats: StatsOf(progress.Latest));
             progress.Enter(JobState.Cancelled);
             return new BackupOutcome(set.Name, "cancelled", "cancelled by request");
+        }
+        catch (NoDestinationReachableException exception) when (!userInitiated)
+        {
+            // A scheduled run with nowhere to write is skipped over, not
+            // failed (ADR-0233 §3). It stands as the set's schedule anchor,
+            // so the set's next scheduled time tries again, not the next pass.
+            var detail = "skipped: no destination was reachable"
+                + (exception.Tried.Count > 0 ? " — " + string.Join("; ", exception.Tried) : string.Empty)
+                + ". The set's next scheduled time tries again.";
+            jobs.Transition(jobId, JobState.Skipped, nowMs, detail, stats: StatsOf(progress.Latest));
+            progress.Enter(JobState.Skipped);
+            return new BackupOutcome(set.Name, "skipped", detail);
         }
         catch (ArgumentException exception)
         {

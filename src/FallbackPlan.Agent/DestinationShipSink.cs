@@ -233,7 +233,7 @@ public sealed class DestinationShipSink : IObjectStore
     /// path, and for an installation that publishes none.
     /// </param>
     /// <param name="cancellationToken">Cancels the seeding.</param>
-    /// <exception cref="IOException">No destination is reachable — there is nowhere to write a backup.</exception>
+    /// <exception cref="NoDestinationReachableException">No destination is reachable — there is nowhere to write a backup.</exception>
     public async ValueTask BeginRunAsync(
         BackupSetConfiguration set,
         ulong nowUnixMilliseconds,
@@ -415,11 +415,12 @@ public sealed class DestinationShipSink : IObjectStore
             var tried = dropped.Select(drop => $"'{drop.Key}': {drop.Value.Error}")
                 .Concat(skipped.Select(skip => $"'{skip.Item1}': {skip.Item3}"))
                 .ToList();
-            throw new IOException(
+            throw new NoDestinationReachableException(
                 $"Backup set '{set.Name}' has no reachable destination to write to — with no staging archive "
                 + "(ADR-0046), a capture with nowhere to ship has nothing it can promise. "
                 + "Reconnect a destination and run again."
-                + (tried.Count > 0 ? " " + string.Join("; ", tried) + "." : string.Empty));
+                + (tried.Count > 0 ? " " + string.Join("; ", tried) + "." : string.Empty),
+                tried);
         }
 
         var (writesBehind, room) = StartWritesBehind(set, besideStores, seeded, userInitiated, skipped);

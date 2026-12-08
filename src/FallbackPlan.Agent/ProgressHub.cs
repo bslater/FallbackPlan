@@ -2,6 +2,7 @@ using Bodu;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using FallbackPlan.Api;
+using FallbackPlan.Application;
 using FallbackPlan.Domain.Jobs;
 
 namespace FallbackPlan.Agent;
@@ -46,7 +47,7 @@ public sealed class ProgressHub : IJobProgressReporter
             // The per-job snapshot a later subscriber is handed on arrival.
             // A settled job leaves the map: its story belongs to the journal,
             // and replaying it would render a finished job as live.
-            if (HasSettled(progress.State))
+            if (JobStateStore.HasSettled(progress.State))
             {
                 _latest.Remove(progress.JobId);
             }
@@ -62,13 +63,6 @@ public sealed class ProgressHub : IJobProgressReporter
             }
         }
     }
-
-    private static bool HasSettled(JobState state) => state is
-        JobState.Complete
-        or JobState.CompletedWithFailures
-        or JobState.Cancelled
-        or JobState.FailedRecoverable
-        or JobState.FailedPermanent;
 
     /// <summary>Streams progress to one watcher until it stops listening.</summary>
     /// <param name="cancellationToken">Ends the subscription.</param>

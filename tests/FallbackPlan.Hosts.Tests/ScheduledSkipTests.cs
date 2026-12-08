@@ -43,7 +43,7 @@ public sealed class ScheduledSkipTests : IDisposable
 
         var row = Assert.ContainsSingle(pass.Sets);
         Assert.AreEqual("skipped", row.Outcome, row.Detail);
-        Assert.AreEqual(0, pass.Failed);
+        Assert.AreEqual((0, 1), (pass.Failed, pass.Skipped));
 
         var job = Assert.ContainsSingle(runtime.Jobs.Jobs);
         Assert.AreEqual(JobState.Skipped, job.State, job.Detail);
@@ -70,6 +70,41 @@ public sealed class ScheduledSkipTests : IDisposable
         Assert.AreEqual(
             DestinationSyncState.Unavailable,
             runtime.DestinationSync.Find(_harness.DocsSetId, "vault-a")?.State);
+    }
+
+    [TestMethod]
+    public async Task ASkippedRun_IsNotReplayedAsLive_ToAWatcherArrivingAfterIt()
+    {
+        // The run reported itself scanning before it found nowhere to write;
+        // the skip must settle that, or a console connecting afterwards would
+        // show a meter for a run that is over.
+        WriteConfiguration(vaultBToo: false);
+        _harness.WriteSourceFile("docs/report.txt", "nowhere to go");
+        await using var runtime = await StartAsync();
+
+        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        await pass.Transfers.WaitAsync(Timeout);
+        var job = Assert.ContainsSingle(runtime.Jobs.Jobs);
+        Assert.AreEqual(JobState.Skipped, job.State, job.Detail);
+
+        // What a watcher is handed on arrival is written before the watch
+        // returns, so a short wait after it reads all of it.
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(Timeout);
+        var replayed = new List<string>();
+        var events = runtime.Progress.WatchAsync(watching.Token);
+        watching.CancelAfter(TimeSpan.FromMilliseconds(500));
+        try
+        {
+            await foreach (var progressEvent in events)
+            {
+                replayed.Add($"{progressEvent.Progress.JobId} {progressEvent.Progress.State}");
+            }
+        }
+        catch (OperationCanceledException) when (!Timeout.IsCancellationRequested)
+        {
+        }
+
+        Assert.IsEmpty(replayed, string.Join("; ", replayed));
     }
 
     [TestMethod]
