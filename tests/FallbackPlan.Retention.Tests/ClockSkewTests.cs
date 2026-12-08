@@ -235,6 +235,9 @@ public sealed class ClockSkewTests : IDisposable
     {
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), content);
         using var passphrase = Passphrase.Create(PassphraseText);
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, passTime, CancellationToken.None);
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }

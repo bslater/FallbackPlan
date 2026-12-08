@@ -8,6 +8,14 @@
     <InternalsVisibleTo Include="FallbackPlan.Hosts.Tests" />
   </ItemGroup>
 
+  <!-- The suites that drive a staging set through AgentPass keep it staging
+       (AgentHost.KeepsStagingSets) until ADR-0233's last step removes the
+       staging path they read. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FallbackPlan.Retention.Tests" />
+    <InternalsVisibleTo Include="FallbackPlan.Repository.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>

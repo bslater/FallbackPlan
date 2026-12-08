@@ -197,6 +197,9 @@ public sealed class CollectionInterruptionTests : IDisposable
         var before = Directory.Exists(RepoPath) ? await CutOracle.ListedSnapshotsAsync(RepoPath, PassphraseText) : [];
         using (var passphrase = Passphrase.Create(PassphraseText))
         {
+            // This holds the staging path that ADR-0233's last step removes, so the
+            // agent leaves the set staging rather than converting it (§2).
+            AgentHost.KeepsStagingSets = true;
             var result = await AgentPass.RunAsync(ArchivesRoot, StateDirectory, Day1.AddDays(day), CancellationToken.None);
             Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
         }

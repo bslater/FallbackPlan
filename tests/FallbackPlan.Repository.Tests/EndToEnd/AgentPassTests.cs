@@ -95,6 +95,9 @@ public sealed class AgentPassTests : IDisposable
             }
         }
 
+        // This holds the staging path that ADR-0233's last step removes, so the
+        // agent leaves the set staging rather than converting it (§2).
+        AgentHost.KeepsStagingSets = true;
         return await AgentPass.RunAsync(ArchivesRoot, StateDirectory, now, CancellationToken.None);
     }
 
