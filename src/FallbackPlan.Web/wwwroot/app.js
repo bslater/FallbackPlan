@@ -5774,6 +5774,7 @@ Object.assign(actions, {
     const drillText = document.getElementById("dest-drill").value.trim();
     const shareText = document.getElementById("dest-proof-share").value;
     const sampleText = document.getElementById("dest-rotation-sample").value;
+    const awayText = document.getElementById("dest-offline-days").value;
     const field = id => document.getElementById(id)?.value.trim() ?? "";
     const descriptor = {
       id: el.dataset.id || null,
@@ -5805,6 +5806,8 @@ Object.assign(actions, {
       newBackupProofShare: Number(shareText),
       // Contract 1.96: the rotating sample, the same way.
       rotationSample: Number(sampleText),
+      // Contract 1.110: the days it may be away before it is warned of.
+      offlineWarningDays: Number(awayText),
     };
     if (!descriptor.name) { toast("warn", "A destination needs a name."); return; }
     if (!Number.isInteger(descriptor.drillIntervalDays) || descriptor.drillIntervalDays < 0) {
@@ -5815,6 +5818,9 @@ Object.assign(actions, {
     }
     if (!Number.isInteger(descriptor.rotationSample) || descriptor.rotationSample < 0) {
       toast("warn", "A rotating sample is a whole number of keys."); return;
+    }
+    if (!Number.isInteger(descriptor.offlineWarningDays) || descriptor.offlineWarningDays < 0) {
+      toast("warn", "An offline warning is a whole number of days."); return;
     }
     if (document.getElementById("dest-priority").value.trim() !== "" && descriptor.priority === null) {
       toast("warn", "Priority is a whole number."); return;
@@ -6182,10 +6188,13 @@ function openDestEditor(kind, destination) {
         value="${esc(destination?.newBackupProofShare ?? "")}" placeholder="default"></label>
       <label class="mini">keys sampled a pass <input type="text" id="dest-rotation-sample" class="num"
         value="${esc(destination?.rotationSample ?? "")}" placeholder="default"></label>
+      <label class="mini">warn after days away <input type="text" id="dest-offline-days" class="num"
+        value="${esc(destination?.offlineWarningDays ?? "")}" placeholder="default"></label>
     </div>
     <p class="subtle">Among waiting transfers, the higher-priority destination ships first; a prioritised backup writes
     to its destinations in priority order. A pass proves at most the share of a new backup's blobs here: a larger
-    share proves a first backup in fewer passes, with more reads in each.</p>
+    share proves a first backup in fewer passes, with more reads in each. A destination that answers nothing for
+    longer than its days away is warned of here.</p>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="close-dialog">Cancel</button>
       <button type="button" class="btn primary" data-action="dest-save" data-kind="${esc(kind)}" data-id="${esc(destination?.id ?? "")}">

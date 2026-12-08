@@ -306,6 +306,12 @@ public sealed record BackupSetDescriptor(
 /// the service's default applies. On an upsert, null preserves what the
 /// declaration has and zero removes the sample.
 /// </param>
+/// <param name="OfflineWarningDays">
+/// How many days it may go unanswered before it is warned of (ADR-0233
+/// Amendment 7, contract 1.110), or null where the declaration states none and
+/// the service's default applies. On an upsert, null preserves what the
+/// declaration has and zero removes the time.
+/// </param>
 public sealed record DestinationDescriptor(
     string? Id,
     string Name,
@@ -329,7 +335,8 @@ public sealed record DestinationDescriptor(
     string? AuthorisedBy = null,
     string? SignatureExpires = null,
     int? NewBackupProofShare = null,
-    int? RotationSample = null);
+    int? RotationSample = null,
+    int? OfflineWarningDays = null);
 
 /// <summary>Every declared destination, referenced by a set or not.</summary>
 /// <param name="Destinations">The declarations, in configuration order.</param>

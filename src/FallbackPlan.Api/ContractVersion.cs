@@ -1031,8 +1031,18 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// person asks for is never skipped, so a pre-1.109 client awaiting the job
     /// it started never meets the value.
     /// </para>
+    /// <para>
+    /// 1.110 makes how long a destination may go unanswered before it is
+    /// warned of a setting a client can see and change (FR-DEST-022, ADR-0233
+    /// Amendment 7). `DestinationDescriptor` gains `offline_warning_days`,
+    /// null where the declaration states none and the service's default of
+    /// seven days applies. On an upsert, null preserves what the declaration
+    /// has, zero removes it and a value below zero is refused. Additive: a
+    /// pre-1.110 client's save keeps the time the file states, and a
+    /// pre-1.110 service's listing reads as none stated.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 109);
+    public static ContractVersion Current { get; } = new(1, 110);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

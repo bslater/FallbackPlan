@@ -2517,15 +2517,22 @@ public static class CliApplication
                 Description = "How many keys a pass's rotating sample asks about there; 0 returns it to the default "
                     + $"of {DestinationConfiguration.DefaultRotationSample}.",
             };
+            var offlineDaysOption = new Option<int?>("--offline-warning-days")
+            {
+                Description = "How many days it may go unanswered before it is warned of; 0 returns it to the default "
+                    + $"of {DestinationConfiguration.DefaultOfflineWarningDays}.",
+            };
             var destinationSettings = new Command(
                 "destination-settings",
-                "Show a destination's transfer limit, drill cadence, proof share and rotating sample, or change them.");
+                "Show a destination's transfer limit, drill cadence, proof share, rotating sample and offline warning, "
+                    + "or change them.");
             destinationSettings.Arguments.Add(destinationName);
             destinationSettings.Options.Add(destinationState);
             destinationSettings.Options.Add(transferLimitOption);
             destinationSettings.Options.Add(drillDaysOption);
             destinationSettings.Options.Add(proofShareOption);
             destinationSettings.Options.Add(rotationSampleOption);
+            destinationSettings.Options.Add(offlineDaysOption);
             root.Subcommands.Add(destinationSettings);
 
             destinationSettings.SetAction((parse, cancellationToken) => GuardAsync(async () =>
@@ -2536,6 +2543,7 @@ public static class CliApplication
                 var drillDays = parse.GetValue(drillDaysOption);
                 var proofShare = parse.GetValue(proofShareOption);
                 var rotationSample = parse.GetValue(rotationSampleOption);
+                var offlineDays = parse.GetValue(offlineDaysOption);
 
                 var listed = await QueryLocalServiceAsync<DestinationsResult>(
                     state, new ListDestinationsCommand(), cancellationToken).ConfigureAwait(false);
@@ -2543,7 +2551,8 @@ public static class CliApplication
                         string.Equals(candidate.Name, name, StringComparison.Ordinal))
                     ?? throw new CliFailureException($"no destination named '{name}' is declared.");
 
-                if (transferLimit is null && drillDays is null && proofShare is null && rotationSample is null)
+                if (transferLimit is null && drillDays is null && proofShare is null && rotationSample is null
+                    && offlineDays is null)
                 {
                     output.WriteLine($"transfer limit: {destination.TransferLimit ?? "none"}");
                     // The scheduler's rule (ADR-0054 Amendment 3, ADR-0091,
@@ -2560,6 +2569,9 @@ public static class CliApplication
                     output.WriteLine(destination.RotationSample is { } sample
                         ? $"rotating sample: {sample} keys a pass"
                         : $"rotating sample: the default, {DestinationConfiguration.DefaultRotationSample} keys a pass");
+                    output.WriteLine(destination.OfflineWarningDays is { } away
+                        ? $"offline warning: after {DaysAway(away)} away"
+                        : $"offline warning: the default, after {DaysAway(DestinationConfiguration.DefaultOfflineWarningDays)} away");
                     return 0;
                 }
 
@@ -2571,6 +2583,7 @@ public static class CliApplication
                         DrillIntervalDays = drillDays,
                         NewBackupProofShare = proofShare,
                         RotationSample = rotationSample,
+                        OfflineWarningDays = offlineDays,
                     }),
                     cancellationToken).ConfigureAwait(false);
                 if (answer is ConfigurationChangeResult change)
@@ -4142,6 +4155,9 @@ public static class CliApplication
         ThrowHelper.ThrowIfNull(row);
         return row is { DrilledAt: not null, DrillFailure: { } failure } ? $"drill failed: {failure}" : null;
     }
+
+    private static string DaysAway(int days) =>
+        days == 1 ? "1 day" : string.Create(CultureInfo.InvariantCulture, $"{days} days");
 
     // The specification's own vocabulary (06 §6), not a friendlier
     // paraphrase: "best-effort live capture" and "application-consistent"
