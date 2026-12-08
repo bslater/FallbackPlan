@@ -16,11 +16,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// speaks its API on this machine (FR-DEST-005, FR-REP-002, ADR-0091,
 /// ADR-0093): every case here runs once for each store API the product
 /// speaks, so a bucket and a container are held to one behaviour rather than
-/// two that might drift. A staging set's archive lands under the
-/// destination's prefix and the repository's id, read back and proven as a
-/// local path's is, but with part of the sample drawn at random because a
-/// provider is on the far side (FR-VER-001); a direct-ship set's run leaves
-/// it to the sync that follows, unless the store is all the set has: then the
+/// two that might drift. A set's repository lands under the destination's
+/// prefix and the repository's id, read back and proven as a local path's
+/// is, but with part of the sample drawn at random because a provider is on
+/// the far side (FR-VER-001); a set's run leaves it to the sync that follows,
+/// unless the store is all the set has: then the
 /// run ships there as it goes, keeps no data on this machine, puts only what
 /// is new, restores from it, and fails saying where when it does not answer
 /// (FR-DEST-021, ADR-0196). Beside a local path the run sends its blobs on to
@@ -145,7 +145,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Sync_ToTheStore_LandsTheArchiveUnderItsPrefix_InSyncAndProven()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -178,7 +178,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // says how many it was sent and of what, as the store received them,
         // with the bytes they carried; a local path, which bills nothing by
         // the request, says nothing of it.
-        WriteConfiguration(directShip: false, withVault: true);
+        WriteConfiguration(directShip: true, withVault: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -211,7 +211,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task WhatTheStoreWasAsked_OutlivesTheService()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         StoreRequestsDescriptor? before;
@@ -237,7 +237,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // and the first any opening of the replica reads. Nothing restores
         // from there then, not one file and not the set on a clean machine,
         // while every sync goes on landing its copy in sync.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -286,7 +286,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // FR-DEST-020, ADR-0112: a data blob held only archived costs the
         // files that need it, which a restore's plan names; a metadata blob
         // costs every restore, since a backup's tree is read from it.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -319,7 +319,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // FR-DEST-020, ADR-0112: a rule on the replica's blobs moves its
         // metadata blobs with its data, and the first sync's read-back is the
         // first reader to meet one.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -334,7 +334,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Sync_AgainWithNothingNew_WritesNothing()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -353,7 +353,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Sync_WithNoCredentialStored_IsFailed_AndSaysHowToStoreOne()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -371,7 +371,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     {
         // Unavailable is the gap closing itself when the store comes back
         // (FR-DEST-003); nothing here needs a person.
-        WriteConfiguration(directShip: false, endpoint: EndpointAt(new Uri($"http://127.0.0.1:{LoopbackPorts.Refused}")));
+        WriteConfiguration(directShip: true, endpoint: EndpointAt(new Uri($"http://127.0.0.1:{LoopbackPorts.Refused}")));
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -385,7 +385,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Sync_WithACredentialTheStoreRefuses_IsFailed_InTheStoresWords_AndNeverTheSecret()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -403,7 +403,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     {
         // FR-DEST-009: the store could take a backup, confirmed without
         // sending one, and reaching it is not syncing to it.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -418,7 +418,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Probe_WithNoCredentialStored_IsFailed_AndSaysHowToStoreOne()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         var line = await ProbeAsync(runtime);
@@ -432,7 +432,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Probe_OfAnEndpointNothingAnswers_IsUnavailable_NotFailed()
     {
-        WriteConfiguration(directShip: false, endpoint: EndpointAt(new Uri($"http://127.0.0.1:{LoopbackPorts.Refused}")));
+        WriteConfiguration(directShip: true, endpoint: EndpointAt(new Uri($"http://127.0.0.1:{LoopbackPorts.Refused}")));
 
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -449,7 +449,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // The probe records what the sync would (ADR-0035): a store too busy
         // to serve is a gap that closes itself (FR-DEST-003, FR-QUOTA-001),
         // and nobody is sent looking for a fault to fix.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -465,7 +465,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Probe_WithACredentialTheStoreRefuses_IsFailed_InTheStoresWords_AndNeverTheSecret()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime, RefusedSecret);
@@ -478,9 +478,9 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     }
 
     [TestMethod]
-    public async Task Restore_AfterStagingIsLost_FindsTheReplicaUnderThePrefix_AndBringsTheFilesBack()
+    public async Task Restore_AfterThisMachinesMetadataIsLost_FindsTheReplicaUnderThePrefix_AndBringsTheFilesBack()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         string snapshotId;
@@ -491,14 +491,14 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
             Assert.AreEqual("in-sync", (await RowAsync(runtime, "cloud")).State);
 
             var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-            var staging = await Harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
-            snapshotId = Assert.ContainsSingle(staging.Snapshots).SnapshotId;
-            await handler.ExecuteAsync(new CloseRestoreSourceCommand(staging.SourceId), Timeout);
+            var set = await Harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
+            snapshotId = Assert.ContainsSingle(set.Snapshots).SnapshotId;
+            await handler.ExecuteAsync(new CloseRestoreSourceCommand(set.SourceId), Timeout);
         }
 
         // Nothing local maps the set to its repository any more: the replica
         // is found by listing what the prefix holds.
-        Directory.Delete(Harness.ArchivesRoot, recursive: true);
+        Directory.Delete(Harness.MetadataPath, recursive: true);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         await using (var runtime = await StartAsync())
@@ -527,7 +527,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // line in the store's settings; the restore that meets them comes
         // months later, and a plan is where a person can still do something
         // about it (FR-RST-003, ADR-0103).
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -558,11 +558,12 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     }
 
     [TestMethod]
-    public async Task Sync_RetiresAtTheStore_TheDeltasStagingRetired_AndTheStoreAloneStillRestoresThem()
+    public async Task Sync_RetiresAtTheStore_TheDeltasItsCheckpointCarries_AndTheStoreAloneStillRestoresThem()
     {
         // FR-MAN-017: the store decides from what it holds itself, after the
-        // copy has brought it level, and lets go only what staging already has.
-        WriteConfiguration(directShip: false);
+        // copy has brought it level, and lets go only what a checkpoint there
+        // carries.
+        WriteConfiguration(directShip: true);
         var at = DateTimeOffset.Now;
 
         string firstSnapshot;
@@ -572,9 +573,9 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
             Harness.WriteSourceFile("docs/a.txt", "alpha");
             await BackUpAsync(runtime, at);
             var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-            var staging = await Harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
-            firstSnapshot = Assert.ContainsSingle(staging.Snapshots).SnapshotId;
-            await handler.ExecuteAsync(new CloseRestoreSourceCommand(staging.SourceId), Timeout);
+            var set = await Harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
+            firstSnapshot = Assert.ContainsSingle(set.Snapshots).SnapshotId;
+            await handler.ExecuteAsync(new CloseRestoreSourceCommand(set.SourceId), Timeout);
 
             Harness.WriteSourceFile("docs/b.txt", "bravo");
             await BackUpAsync(runtime, at.AddHours(2));
@@ -593,7 +594,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
                 "The deltas went from the store by being deleted there.");
         }
 
-        Directory.Delete(Harness.ArchivesRoot, recursive: true);
+        Directory.Delete(Harness.MetadataPath, recursive: true);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         await using (var runtime = await StartAsync())
@@ -617,7 +618,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // A pass with nothing published since costs its sequence read, and
         // retirement adds nothing to that: whatever the plane let go was
         // already let go here by the pass that copied its checkpoint.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         var at = DateTimeOffset.Now;
         await using var runtime = await StartAsync(checkpointThreshold: 2);
         await StoreCredentialAsync(runtime);
@@ -1212,7 +1213,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Drill_OnTheStore_BringsASampleBackFromIt()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1238,7 +1239,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // (ADR-0105). A restore of the sample would be refused, which is no
         // damage: the road back is proved as far as the content, and the
         // drill says what it could not read.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -1272,7 +1273,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Drill_OfAStoreMissingAnObjectASampledFileNeeds_StillFails()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -1302,7 +1303,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // provider may charge for: a standing cost the person who declared
         // the store chooses, so it is never defaulted onto one the way it is
         // onto a local path. Absent means never.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1320,7 +1321,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Drill_AStoreWithAStatedCadence_IsDrilledByTheSchedule_ThenLeftAloneInsideIt()
     {
-        WriteConfiguration(directShip: false, drillIntervalDays: 7);
+        WriteConfiguration(directShip: true, drillIntervalDays: 7);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1353,7 +1354,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // of the key space, so how far each rotation got is the share's
         // measure.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, withVault: true);
+        WriteConfiguration(directShip: true, withVault: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1381,7 +1382,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // charge for: a standing cost the person who declared the store
         // chooses, so absent means never, as for a peer (ADR-0091
         // Amendment 1).
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1396,7 +1397,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Sweep_AStoreWithAStatedCadence_ReadsTheWholeReplica_ThenLeavesItAloneInsideIt()
     {
-        WriteConfiguration(directShip: false, deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, deepVerifyIntervalDays: 30);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1419,7 +1420,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // A lifecycle rule moved the replica's data blobs to an archival tier
         // (ADR-0104). The sweep would stop at the first of them for good, and
         // the sync's read-back would fail every sample it drew from them.
-        WriteConfiguration(directShip: false, deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, deepVerifyIntervalDays: 30);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -1478,7 +1479,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task Sweep_ThatPassesOverWhatIsArchived_AndThenStopsAtABlobThatWillNotRead_SaysWhatItPassedOver()
     {
-        WriteConfiguration(directShip: false, deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, deepVerifyIntervalDays: 30);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -1508,7 +1509,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     {
         // A store whose data objects land archived: the newest snapshot, which
         // every read-back covers, is in an archival tier from the start.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -1524,7 +1525,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task VerifyDestination_OnAStoreHoldingSomeOfItsBlobsArchived_SaysHowManyItCouldNotRead()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -1546,7 +1547,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     {
         // No cadence is stated: a person asking is consent for the reads, as
         // it is at a peer (ADR-0035 Amendment 2).
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1564,7 +1565,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // Nothing scheduled carries on a read of a store nobody stated a
         // cadence for, so the line names what does, and calls it what it is.
         ReplicaSweepJob.SegmentBudget = 1;
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1588,7 +1589,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // The repair a local path gets (FR-VER-007): what the store holds is
         // replaced by deleting it and creating it again from a copy proved
         // sound, so no write overwrites anything at the store.
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1618,7 +1619,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task VerifyDestination_OfAStoreWithNoCredentialStored_SaysWhyNothingWasRead()
     {
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1637,7 +1638,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // sync (FR-DEST-003): recorded as unavailable, never counted as a
         // stall on a blob nothing was read from.
         var dying = StartAnotherStore();
-        WriteConfiguration(directShip: false, endpoint: EndpointAt(dying.Origin), deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, endpoint: EndpointAt(dying.Origin), deepVerifyIntervalDays: 30);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1663,7 +1664,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // closes itself just as one that does not answer is (FR-DEST-003,
         // FR-QUOTA-001): never a stall waited out under the back-off, as a
         // refusal is.
-        WriteConfiguration(directShip: false, deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, deepVerifyIntervalDays: 30);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1690,7 +1691,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // worker through every retry, so a store the fan-out last found
         // unreachable waits for a sync to reach it before its sweep goes on,
         // as a peer does.
-        WriteConfiguration(directShip: false, deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, deepVerifyIntervalDays: 30);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1719,7 +1720,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // is a request the provider may charge for. So it is what a listing
         // that fails is at a local path: a stall with no blob to name, waited
         // out under the back-off rather than met again on every pass.
-        WriteConfiguration(directShip: false, deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, deepVerifyIntervalDays: 30);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1749,7 +1750,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // A local path's missing directory costs nothing to look for again.
         // At a store each look is a request, so until the sync puts the
         // replica back a scheduled segment waits the back-off between looks.
-        WriteConfiguration(directShip: false, deepVerifyIntervalDays: 30);
+        WriteConfiguration(directShip: true, deepVerifyIntervalDays: 30);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1777,7 +1778,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     public async Task SetDestinationCredentials_HoldsTheCredentialOwnerOnly_AndNothingTheServiceSaysCarriesIt()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, withVault: true);
+        WriteConfiguration(directShip: true, withVault: true);
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -1821,7 +1822,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     [TestMethod]
     public async Task DeleteDestination_ForgetsItsCredential()
     {
-        WriteConfiguration(directShip: false, referenced: false);
+        WriteConfiguration(directShip: true, referenced: false);
 
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -1844,7 +1845,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // A store throttling every attempt of a request is still a store
         // asking to be asked later: a gap that closes itself (FR-DEST-003),
         // told apart from a refusal a person must act on (FR-QUOTA-001).
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1869,7 +1870,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // already put, each one whole, because a put lands whole or not at
         // all; the next sync puts the rest and the replica proves (Phase 3's
         // "large interrupted uploads resume or safely restart").
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1896,7 +1897,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // refusal is a failure, not a gap, because only a person can store a
         // credential the store takes (ADR-0012's credential expiry
         // mid-operation).
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
         WriteFiles();
 
         await using var runtime = await StartAsync();
@@ -1923,7 +1924,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // asks for deletes all the same once a newer snapshot supersedes the
         // first, and a refusal is not an outage: the sync goes on, what was
         // refused and what it reaches stays, and a notice says so.
-        WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
+        WriteConfiguration(directShip: true, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
         CaptureDay.HoldToOneDay();
@@ -1970,12 +1971,12 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     {
         // A store whose listings lag its writes (ADR-0012's eventual
         // visibility). The sync deletes only what the store's listing shows
-        // and the staging archive's keep-set rejects, so an object the
+        // and the set's keep-set rejects, so an object the
         // listing hides is offered again rather than judged absent. Hidden
         // here: the snapshots alone, the one shape in which a keep-set read
         // off the store's own listing would take a new snapshot's blobs for
         // garbage.
-        WriteConfiguration(directShip: false, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
+        WriteConfiguration(directShip: true, retention: new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 });
         WriteFiles();
 
         CaptureDay.HoldToOneDay();
@@ -2019,7 +2020,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // request its owner pays for: the cost would grow with the square of
         // the archive.
         ReplicaSweepJob.SegmentBudget = 1;
-        WriteConfiguration(directShip: false);
+        WriteConfiguration(directShip: true);
 
         await using var runtime = await StartAsync();
         await StoreCredentialAsync(runtime);
@@ -2279,6 +2280,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         // set that does not reference the store still protects something.
         if (!storeOnly && (directShip || withVault || !referenced))
         {
+            Directory.CreateDirectory(Vault);
             destinations.Add(new DestinationConfiguration
             {
                 Id = new string('d', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
