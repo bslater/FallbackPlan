@@ -25,6 +25,8 @@ public sealed class DestinationOfflineWarningTests : IDisposable
 
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
 
+    private string Spare => Path.Combine(_harness.WorkPath, "spare");
+
     private static string Offline => $"destination-offline:{VaultId}";
 
     public void Dispose()
@@ -125,6 +127,39 @@ public sealed class DestinationOfflineWarningTests : IDisposable
         Assert.IsFalse(runtime.Notices.Unacknowledged.Any(notice => notice.Key == Offline));
     }
 
+    [TestMethod]
+    public async Task ADestinationNoSetBacksUpTo_IsNoLongerWarnedOf()
+    {
+        await using var runtime = await StartAsync(vaultPresent: true);
+        await PassAsync(runtime, _start);
+        Directory.Delete(Vault, recursive: true);
+        await PassAsync(runtime, _start.AddDays(8).AddMinutes(1));
+        Assert.IsTrue(runtime.Notices.Unacknowledged.Any(notice => notice.Key == Offline), "the premise: warned");
+
+        // The set moves to another destination; the vault stays declared.
+        Directory.CreateDirectory(Spare);
+        WriteConfiguration(offlineWarningDays: null, vaultDeclared: true, setRef: "spare");
+        await PassAsync(runtime, _start.AddDays(9));
+
+        Assert.IsFalse(runtime.Notices.Unacknowledged.Any(notice => notice.Key == Offline));
+    }
+
+    [TestMethod]
+    public async Task ADestinationTakenOutOfTheConfiguration_IsNoLongerWarnedOf()
+    {
+        await using var runtime = await StartAsync(vaultPresent: true);
+        await PassAsync(runtime, _start);
+        Directory.Delete(Vault, recursive: true);
+        await PassAsync(runtime, _start.AddDays(8).AddMinutes(1));
+        Assert.IsTrue(runtime.Notices.Unacknowledged.Any(notice => notice.Key == Offline), "the premise: warned");
+
+        Directory.CreateDirectory(Spare);
+        WriteConfiguration(offlineWarningDays: null, vaultDeclared: false, setRef: "spare");
+        await PassAsync(runtime, _start.AddDays(9));
+
+        Assert.IsFalse(runtime.Notices.Unacknowledged.Any(notice => notice.Key == Offline));
+    }
+
     private async Task PassAsync(ServiceRuntime runtime, DateTimeOffset now)
     {
         var pass = await Scheduler.RunPassAsync(runtime, now, Timeout);
@@ -139,30 +174,7 @@ public sealed class DestinationOfflineWarningTests : IDisposable
         }
 
         _harness.WriteSourceFile("docs/report.txt", "worth keeping");
-        new ClientConfiguration
-        {
-            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
-            Destinations =
-            [
-                new()
-                {
-                    Id = VaultId, Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
-                    OfflineWarningDays = offlineWarningDays,
-                },
-            ],
-            BackupSets =
-            [
-                new BackupSetConfiguration
-                {
-                    Id = _harness.DocsSetId,
-                    Name = "docs",
-                    Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
-                    Schedule = "every 1h",
-                    Destinations = [new() { Ref = "vault" }],
-                    DirectShip = true,
-                },
-            ],
-        }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+        WriteConfiguration(offlineWarningDays, vaultDeclared: true, setRef: "vault");
 
         await _harness.SetupAsync();
         return await ServiceRuntime.StartAsync(
@@ -173,8 +185,48 @@ public sealed class DestinationOfflineWarningTests : IDisposable
                 // The placement condition (ADR-0051) judges by volume, and the
                 // fixture's every path shares one real volume: the vault is
                 // told apart by name.
-                VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,
+                VolumeIdentityOverride = path =>
+                    path.Contains("vault", StringComparison.Ordinal) || path.Contains("spare", StringComparison.Ordinal)
+                        ? 2UL
+                        : 1UL,
             },
             Timeout);
+    }
+
+    private void WriteConfiguration(int? offlineWarningDays, bool vaultDeclared, string setRef)
+    {
+        List<DestinationConfiguration> destinations =
+        [
+            new()
+            {
+                Id = new string('5', 32), Name = "spare", Kind = DestinationKind.LocalPath, Path = Spare,
+            },
+        ];
+        if (vaultDeclared)
+        {
+            destinations.Add(new()
+            {
+                Id = VaultId, Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
+                OfflineWarningDays = offlineWarningDays,
+            });
+        }
+
+        new ClientConfiguration
+        {
+            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            Destinations = destinations,
+            BackupSets =
+            [
+                new BackupSetConfiguration
+                {
+                    Id = _harness.DocsSetId,
+                    Name = "docs",
+                    Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
+                    Schedule = "every 1h",
+                    Destinations = [new() { Ref = setRef }],
+                    DirectShip = true,
+                },
+            ],
+        }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
     }
 }
