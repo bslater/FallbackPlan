@@ -202,15 +202,12 @@ public sealed class PeerRetentionInterruptionTests : IDisposable
             File.WriteAllBytes(Path.Combine(_source.SourceRoot, name), bytes);
         }
 
-        var before = Directory.Exists(_source.RepositoryPath) ? await ListedSnapshotsAsync(_source.RepositoryPath) : [];
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
+        var before = Directory.Exists(_source.MetadataPath) ? await ListedSnapshotsAsync(_source.MetadataPath) : [];
         var pass = await AgentPass.RunAsync(
             _source.ArchivesRoot, _source.StateDirectory,
             new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero).AddDays(day), Timeout);
         Assert.AreEqual(1, pass.Ran, string.Join("; ", pass.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
-        return (await ListedSnapshotsAsync(_source.RepositoryPath)).Except(before).Single();
+        return (await ListedSnapshotsAsync(_source.MetadataPath)).Except(before).Single();
     }
 
     private async Task<List<string>> ListedSnapshotsAsync(string storeRoot)
@@ -330,6 +327,7 @@ public sealed class PeerRetentionInterruptionTests : IDisposable
                     Name = "docs",
                     Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
                     Schedule = "every 4h",
+                    DirectShip = true,
                     Destinations =
                     [
                         new SetDestinationReference

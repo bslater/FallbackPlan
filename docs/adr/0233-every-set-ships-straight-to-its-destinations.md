@@ -147,6 +147,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: the staging archive's sweep is removed ([Amendment 14](#amendment-14-2026-12--the-staging-archives-sweep-is-removed)).**
 
+   > **2026-12: no suite drives the agent over the staging path, and the agent's hook that kept a set staging for one is removed. A runtime a test starts still converts only when asked, so the conversion suites can stand up the staging sets they convert.**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)
@@ -210,6 +212,8 @@ Each conversion is logged by the set's name.
 **A configuration that cannot be saved converts nothing.** The service logs why, works on from the configuration as it read it, and the next pass tries again.
 
 **The service and `agent run` convert; a one-shot verb does not.** A verb such as `agent delete-snapshots` starts a runtime of its own for one command. It leaves the configuration as it finds it, for the service's next start or pass. A runtime a test starts converts only when asked to, so the suites that hold the staging code still reach it until step 7 removes it. A suite that drives the agent over the staging path asks the agent to keep its sets staging, and says why where it asks.
+
+> **2026-12:** no suite does any longer, and the hook is gone (step 7). Every suite that drove the agent over the staging path ships straight.
 
 ### Consequences
 
@@ -693,3 +697,4 @@ A message sent is logged too (event 3806).
 | 2026-12 | Amended (partly built) | [Amendment 12](#amendment-12-2026-12--no-set-stays-staging-whatever-it-names-and-whoever-starts-the-agent): step 7 begun. `Agent/StagingConversion` converts every staging set, one naming nowhere a run can write included; every runtime `Agent/AgentHost` starts over a set converts, each one-shot verb among them; `Agent/StagingCouldShipWatch` raises no notice and resolves one still standing. Held by `Hosts.Tests/StagingConversionTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 13](#amendment-13-2026-12--the-staging-trim-is-removed): the staging trim removed. `Retention/RetentionRunner` takes no blob from a staging archive, and `Agent/ServiceCommandHandler` maps no destination to a basis for one. Held by `Hosts.Tests/RetentionApplyVerbTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 14](#amendment-14-2026-12--the-staging-archives-sweep-is-removed): the staging archive's sweep removed. Nothing sweeps, repairs or reports a staging archive; `Agent/Scheduler` queues no such sweep, `Agent/ReplicaSweepJob` repairs no staging copy, and contract 1.111 withdraws `staging_sweep`. Held by `Hosts.Tests/StagingArchiveUnsweptTests` |
+| 2026-12 | Noted | Step 7: every suite that drove the agent over the staging path ships straight, the last two a peer's retention under instruction (`Hosts.Tests/PeerRetentionInterruptionTests`, `Hosts.Tests/PeerRetentionReplayTests`). `Agent/AgentHost`'s hook that kept a set staging is removed, and `Agent/AgentPass` converts as the agent does. `Agent/ServiceRuntime` still converts only when asked, for the conversion suites |
