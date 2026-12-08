@@ -301,6 +301,16 @@ public sealed class DestinationShipSink : IObjectStore
             }
 
             var record = _runtime.DestinationSync.Find(set.Id, destination.Name);
+            if (destination.Kind == DestinationKind.LocalPath
+                && record?.LastSuccessAt is not null
+                && !Path.Exists(Path.Combine(destination.Path!, _repositoryIdHex)))
+            {
+                // Asked before this run's first write recreates the replica
+                // root, the one moment the answer exists: the fan-out after
+                // the run would find the root this run made (ADR-0035).
+                FanOut.ReportReplicaRootLost(_runtime, set, destination.Name, nowUnixMilliseconds);
+            }
+
             if (!neverCaptured && record?.BaselineCompletedAt is null)
             {
                 // Catch-up's job, not this run's: an incremental would hand
