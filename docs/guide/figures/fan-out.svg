@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" width="920" height="540" role="img" aria-labelledby="title desc">
+<title id="title">One run, several destinations</title>
+<desc id="desc">The spool on this machine holds each blob until every destination has it. Each blob goes first to the highest-priority destination, then to the others together. An object store beside a disk or a peer receives blobs as the run goes and the snapshot in the sync after it. A destination that cannot be reached is skipped and caught up later. Metadata goes to every destination and to this machine.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="538" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">One run, several destinations</text>
+<text x="24" y="60" class="s">Content goes only to the destinations; metadata goes to them and to this machine's metadata store.</text>
+<rect x="24" y="84" width="250" height="250" rx="8" class="svc" stroke-width="1.5"/>
+<text x="40" y="108" class="h">This machine</text>
+<rect x="40" y="124" width="218" height="90" rx="6" class="white" stroke-width="1.5"/>
+<text x="52" y="144" class="t">Spool</text>
+<rect x="52" y="156" width="32" height="44" rx="3" class="key" stroke-width="1.5"/>
+<rect x="92" y="156" width="32" height="44" rx="3" class="key" stroke-width="1.5"/>
+<rect x="132" y="156" width="32" height="44" rx="3" class="key" stroke-width="1.5"/>
+<rect x="172" y="156" width="32" height="44" rx="3" class="key" stroke-width="1.5"/>
+<rect x="212" y="156" width="32" height="44" rx="3" class="key" stroke-width="1.5"/>
+<text x="52" y="230" class="s">a blob leaves the spool once</text>
+<text x="52" y="246" class="s">every destination has it</text>
+<rect x="40" y="262" width="218" height="56" rx="6" class="muted" stroke-width="1.5"/>
+<text x="52" y="284" class="t">Metadata store</text>
+<text x="52" y="302" class="s">snapshots, index; no content</text>
+<rect x="560" y="84" width="336" height="76" rx="8" class="dest" stroke-width="1.5"/>
+<text x="600" y="114" class="h">Backup disk</text>
+<text x="600" y="134" class="s">local-path · priority 10</text>
+<circle cx="580" cy="122" r="11" class="dot-dest"/>
+<text x="580" y="126" class="n" text-anchor="middle">1</text>
+<path d="M274,169 L420,169 L420,122 L558,122" class="ln" marker-end="url(#ah)"/>
+<rect x="560" y="176" width="336" height="76" rx="8" class="dest" stroke-width="1.5"/>
+<text x="600" y="206" class="h">Office</text>
+<text x="600" y="226" class="s">peer · priority 0</text>
+<circle cx="580" cy="214" r="11" class="dot-dest"/>
+<text x="580" y="218" class="n" text-anchor="middle">2</text>
+<path d="M274,169 L420,169 L420,214 L558,214" class="ln" marker-end="url(#ah)"/>
+<rect x="560" y="268" width="336" height="76" rx="8" class="dest" stroke-width="1.5"/>
+<text x="600" y="298" class="h">Bucket</text>
+<text x="600" y="318" class="s">s3 · write-behind</text>
+<circle cx="580" cy="306" r="11" class="dot-dest"/>
+<text x="580" y="310" class="n" text-anchor="middle">2</text>
+<path d="M274,169 L420,169 L420,306 L558,306" class="ln" marker-end="url(#ah)"/>
+<rect x="560" y="360" width="336" height="76" rx="8" class="muted" stroke-width="1.5"/>
+<text x="600" y="390" class="h">Travel disk</text>
+<text x="600" y="410" class="s">local-path · unplugged</text>
+<path d="M420,306 L420,398 L500,398" class="dl"/>
+<path d="M506,390 L522,406 M506,406 L522,390" class="xl"/>
+<text x="430" y="120" class="s">each blob</text>
+<text x="24" y="454" class="s">1  The blob goes to the highest-priority destination first, then to the rest at the same time.</text>
+<text x="24" y="472" class="s">2  An object store beside a disk or a peer takes each blob as the run goes (write-behind); the</text>
+<text x="24" y="490" class="s">    snapshot and index follow in the sync after the run.</text>
+<text x="24" y="508" class="s">✕  A destination that cannot be reached is skipped and marked behind. The sync after it comes back</text>
+<text x="24" y="526" class="s">    catches it up from a copy that holds the newest backup whole.</text>
+</svg>

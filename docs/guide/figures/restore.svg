@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" role="img" aria-labelledby="title desc">
+<title id="title">A restore, step by step</title>
+<desc id="desc">Choose a snapshot, files and where to put them; read the plan; the restore reads each record from the set's copies, reading around a damaged copy; checks every segment and each file's whole-file hash; lands the files; and keeps a receipt.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="518" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">A restore, step by step</text>
+<text x="24" y="60" class="s">Nothing is written until you have seen the plan. Nothing is reported restored until it has been checked.</text>
+<rect x="24" y="84" width="270" height="92" rx="8" class="mach" stroke-width="1.5"/>
+<circle cx="46" cy="108" r="11" class="dot-mach"/>
+<text x="46" y="112" class="n" text-anchor="middle">1</text>
+<text x="66" y="113" class="h">Choose</text>
+<text x="66" y="134" class="s">a snapshot, the files, and</text>
+<text x="66" y="150" class="s">where they should go</text>
+<path d="M294,130.0 L325,130.0" class="ln" marker-end="url(#ah)"/>
+<rect x="325" y="84" width="270" height="92" rx="8" class="mach" stroke-width="1.5"/>
+<circle cx="347" cy="108" r="11" class="dot-mach"/>
+<text x="347" y="112" class="n" text-anchor="middle">2</text>
+<text x="367" y="113" class="h">Plan</text>
+<text x="367" y="134" class="s">does it fit? which copies serve</text>
+<text x="367" y="150" class="s">how much? what will not come back?</text>
+<path d="M595,130.0 L626,130.0" class="ln" marker-end="url(#ah)"/>
+<rect x="626" y="84" width="270" height="92" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="648" cy="108" r="11" class="dot-svc"/>
+<text x="648" y="112" class="n" text-anchor="middle">3</text>
+<text x="668" y="113" class="h">Read</text>
+<text x="668" y="134" class="s">from the set's copies; a damaged</text>
+<text x="668" y="150" class="s">record is read from the next copy</text>
+<rect x="24" y="200" width="270" height="92" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="46" cy="224" r="11" class="dot-svc"/>
+<text x="46" y="228" class="n" text-anchor="middle">4</text>
+<text x="66" y="229" class="h">Check</text>
+<text x="66" y="250" class="s">every segment, and each</text>
+<text x="66" y="266" class="s">file's whole-file hash</text>
+<path d="M294,246.0 L325,246.0" class="ln" marker-end="url(#ah)"/>
+<rect x="325" y="200" width="270" height="92" rx="8" class="dest" stroke-width="1.5"/>
+<circle cx="347" cy="224" r="11" class="dot-dest"/>
+<text x="347" y="228" class="n" text-anchor="middle">5</text>
+<text x="367" y="229" class="h">Land</text>
+<text x="367" y="250" class="s">a file already in the way is</text>
+<text x="367" y="266" class="s">moved aside, by default</text>
+<path d="M595,246.0 L626,246.0" class="ln" marker-end="url(#ah)"/>
+<rect x="626" y="200" width="270" height="92" rx="8" class="dest" stroke-width="1.5"/>
+<circle cx="648" cy="224" r="11" class="dot-dest"/>
+<text x="648" y="228" class="n" text-anchor="middle">6</text>
+<text x="668" y="229" class="h">Receipt</text>
+<text x="668" y="250" class="s">item by item; a run cut short</text>
+<text x="668" y="266" class="s">can be resumed</text>
+<path d="M761.0,176 L761.0,188 L159.0,188 L159.0,198" class="ln" marker-end="url(#ah)"/>
+<text x="24" y="346" class="h">Reading around damage, when restoring from the set</text>
+<rect x="24" y="362" width="210" height="62" rx="8" class="warn" stroke-width="1.5"/>
+<text x="38" y="386" class="h">Backup disk</text>
+<text x="38" y="406" class="s">local path, by priority</text>
+<path d="M234,393 L254,393" class="ln" marker-end="url(#ah)"/>
+<text x="129" y="442" class="s" text-anchor="middle">this record is damaged here</text>
+<rect x="254" y="362" width="210" height="62" rx="8" class="dest" stroke-width="1.5"/>
+<text x="268" y="386" class="h">Bucket</text>
+<text x="268" y="406" class="s">then object stores</text>
+<path d="M464,393 L484,393" class="ln" marker-end="url(#ah)"/>
+<text x="359" y="442" class="s" text-anchor="middle">read and checked from here</text>
+<rect x="484" y="362" width="210" height="62" rx="8" class="white" stroke-width="1.5"/>
+<text x="498" y="386" class="h">Office</text>
+<text x="498" y="406" class="s">then peers</text>
+<rect x="720" y="362" width="176" height="62" rx="8" class="muted" stroke-width="1.5"/>
+<text x="732" y="386" class="s">Name one destination</text>
+<text x="732" y="403" class="s">and it is read alone.</text>
+<text x="24" y="474" class="s">Files land in a quarantine folder unless you choose their original place. A restore is complete, partial,</text>
+<text x="24" y="491" class="s">failed or cancelled, and never reports success while a file it needed failed.</text>
+</svg>

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" width="920" height="640" role="img" aria-labelledby="title desc">
+<title id="title">One backup run, step by step</title>
+<desc id="desc">Ten numbered steps in two columns. Steps 1 to 7 happen on this machine: start, walk, read and split, name and deduplicate, compress, seal, pack. Steps 8 and 9 happen at the destinations: ship and publish. Step 10, after the run, syncs, proves and drills the copies.</desc>
+<style>
+  .bg{fill:#f8fafc;stroke:#d0d7de}
+  text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1f2328}
+  .ti{font-size:18px;font-weight:700}
+  .h{font-size:15px;font-weight:600}
+  .t{font-size:13px}
+  .s{font-size:12px;fill:#59636e}
+  .n{font-size:12px;font-weight:700;fill:#ffffff}
+  .ln{stroke:#6e7781;stroke-width:1.6;fill:none}
+  .dl{stroke:#6e7781;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .xl{stroke:#cf222e;stroke-width:2;fill:none}
+  .mk{fill:#6e7781}
+  .mach{fill:#ddf4ff;stroke:#0969da}
+  .svc{fill:#fbefff;stroke:#8250df}
+  .dest{fill:#dafbe1;stroke:#1a7f37}
+  .data{fill:#fff8c5;stroke:#9a6700}
+  .key{fill:#ffeff7;stroke:#bf3989}
+  .warn{fill:#ffebe9;stroke:#cf222e}
+  .muted{fill:#f6f8fa;stroke:#8c959f}
+  .white{fill:#ffffff;stroke:#8c959f}
+  .dot-mach{fill:#0969da}.dot-svc{fill:#8250df}.dot-dest{fill:#1a7f37}.dot-data{fill:#9a6700}.dot-key{fill:#bf3989}.dot-warn{fill:#cf222e}
+  .c-warn{fill:#cf222e}.c-dest{fill:#1a7f37}.c-svc{fill:#8250df}.c-mach{fill:#0969da}.c-data{fill:#9a6700}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    text{fill:#e6edf3}
+    .s{fill:#9198a1}
+    .n{fill:#0d1117}
+    .ln,.dl{stroke:#9198a1}
+    .xl{stroke:#ff7b72}
+    .mk{fill:#9198a1}
+    .mach{fill:#0c2d6b;stroke:#4493f8}
+    .svc{fill:#271052;stroke:#ab7df8}
+    .dest{fill:#0f3420;stroke:#3fb950}
+    .data{fill:#3a2a05;stroke:#d29922}
+    .key{fill:#42062a;stroke:#f778ba}
+    .warn{fill:#490202;stroke:#ff7b72}
+    .muted{fill:#21262d;stroke:#6e7681}
+    .white{fill:#0d1117;stroke:#6e7681}
+    .dot-mach{fill:#4493f8}.dot-svc{fill:#ab7df8}.dot-dest{fill:#3fb950}.dot-data{fill:#d29922}.dot-key{fill:#f778ba}.dot-warn{fill:#ff7b72}
+    .c-warn{fill:#ff7b72}.c-dest{fill:#3fb950}.c-svc{fill:#ab7df8}.c-mach{fill:#4493f8}.c-data{fill:#d29922}
+  }
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker></defs>
+<rect x="1" y="1" width="918" height="638" rx="12" class="bg"/>
+<text x="24" y="38" class="ti">One backup run</text>
+<text x="24" y="60" class="s">Each step hands its output to the next. Colour shows where the step happens.</text>
+<rect x="24" y="84" width="410" height="82" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="50" cy="110" r="11" class="dot-svc"/>
+<text x="50" y="114" class="n" text-anchor="middle">1</text>
+<text x="72" y="115" class="h">Start</text>
+<text x="72" y="136" class="s">A schedule, “Back up now”, or a new set.</text>
+<text x="72" y="152" class="s">No destination reachable: a scheduled run is skipped.</text>
+<path d="M50,166 L50,188" class="ln" marker-end="url(#ah)"/>
+<rect x="24" y="188" width="410" height="82" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="50" cy="214" r="11" class="dot-svc"/>
+<text x="50" y="218" class="n" text-anchor="middle">2</text>
+<text x="72" y="219" class="h">Walk</text>
+<text x="72" y="240" class="s">Visit the folders that may have changed.</text>
+<text x="72" y="256" class="s">An unchanged file is reused, not read.</text>
+<path d="M50,270 L50,292" class="ln" marker-end="url(#ah)"/>
+<rect x="24" y="292" width="410" height="82" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="50" cy="318" r="11" class="dot-svc"/>
+<text x="50" y="322" class="n" text-anchor="middle">3</text>
+<text x="72" y="323" class="h">Read and split</text>
+<text x="72" y="344" class="s">Read each new or changed file and cut it</text>
+<text x="72" y="360" class="s">into segments of 1 MiB.</text>
+<path d="M50,374 L50,396" class="ln" marker-end="url(#ah)"/>
+<rect x="24" y="396" width="410" height="82" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="50" cy="422" r="11" class="dot-svc"/>
+<text x="50" y="426" class="n" text-anchor="middle">4</text>
+<text x="72" y="427" class="h">Name and deduplicate</text>
+<text x="72" y="448" class="s">Fingerprint each segment. One the set already</text>
+<text x="72" y="464" class="s">stored is referenced, not stored again.</text>
+<path d="M50,478 L50,500" class="ln" marker-end="url(#ah)"/>
+<rect x="24" y="500" width="410" height="82" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="50" cy="526" r="11" class="dot-svc"/>
+<text x="50" y="530" class="n" text-anchor="middle">5</text>
+<text x="72" y="531" class="h">Compress</text>
+<text x="72" y="552" class="s">Zstandard. A segment that would shrink by</text>
+<text x="72" y="568" class="s">less than 5 % is kept as it is.</text>
+<rect x="486" y="84" width="410" height="82" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="512" cy="110" r="11" class="dot-svc"/>
+<text x="512" y="114" class="n" text-anchor="middle">6</text>
+<text x="534" y="115" class="h">Seal</text>
+<text x="534" y="136" class="s">Encrypt with AES-256-GCM, and pad so a</text>
+<text x="534" y="152" class="s">record's exact size does not show.</text>
+<path d="M512,166 L512,188" class="ln" marker-end="url(#ah)"/>
+<rect x="486" y="188" width="410" height="82" rx="8" class="svc" stroke-width="1.5"/>
+<circle cx="512" cy="214" r="11" class="dot-svc"/>
+<text x="512" y="218" class="n" text-anchor="middle">7</text>
+<text x="534" y="219" class="h">Pack</text>
+<text x="534" y="240" class="s">Gather sealed records into blobs of about</text>
+<text x="534" y="256" class="s">64 MiB, in the spool on this machine.</text>
+<path d="M512,270 L512,292" class="ln" marker-end="url(#ah)"/>
+<rect x="486" y="292" width="410" height="82" rx="8" class="dest" stroke-width="1.5"/>
+<circle cx="512" cy="318" r="11" class="dot-dest"/>
+<text x="512" y="322" class="n" text-anchor="middle">8</text>
+<text x="534" y="323" class="h">Ship</text>
+<text x="534" y="344" class="s">Send each blob to the destinations: the first</text>
+<text x="534" y="360" class="s">by priority, then the rest together.</text>
+<path d="M512,374 L512,396" class="ln" marker-end="url(#ah)"/>
+<rect x="486" y="396" width="410" height="82" rx="8" class="dest" stroke-width="1.5"/>
+<circle cx="512" cy="422" r="11" class="dot-dest"/>
+<text x="512" y="426" class="n" text-anchor="middle">9</text>
+<text x="534" y="427" class="h">Publish</text>
+<text x="534" y="448" class="s">Write the index, then the signed snapshot.</text>
+<text x="534" y="464" class="s">Only now does the backup exist.</text>
+<path d="M512,478 L512,500" class="ln" marker-end="url(#ah)"/>
+<rect x="486" y="500" width="410" height="82" rx="8" class="muted" stroke-width="1.5"/>
+<circle cx="512" cy="526" r="11" class="dot-data"/>
+<text x="512" y="530" class="n" text-anchor="middle">10</text>
+<text x="534" y="531" class="h">Check and catch up</text>
+<text x="534" y="552" class="s">A sync brings a lagging destination up to date;</text>
+<text x="534" y="568" class="s">read-back proof and drills check each copy.</text>
+<path d="M434,541.0 L460,541.0 L460,125.0 L486,125.0" class="ln" marker-end="url(#ah)"/>
+<rect x="24" y="606" width="16" height="16" rx="3" class="svc" stroke-width="1.5"/>
+<text x="48" y="619" class="s">On this machine, inside the FallbackPlan service</text>
+<rect x="383" y="606" width="16" height="16" rx="3" class="dest" stroke-width="1.5"/>
+<text x="407" y="619" class="s">At the destinations</text>
+<rect x="556" y="606" width="16" height="16" rx="3" class="muted" stroke-width="1.5"/>
+<text x="580" y="619" class="s">After the run, on every scheduler pass</text>
+</svg>
