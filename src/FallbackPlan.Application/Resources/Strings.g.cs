@@ -248,6 +248,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ClientConfiguration_DestinationIntervalMustBePositive, arg0);
 
     /// <summary>
+    /// Destination '{0}': 'offline_warning_days' must be a positive number of days, how long the destination may be away before it is warned of; omit it to take seven.
+    /// </summary>
+    private static string ClientConfiguration_DestinationOfflineWarningMustBePositive => Get(nameof(ClientConfiguration_DestinationOfflineWarningMustBePositive));
+
+    /// <summary>
+    /// Destination '{0}': 'offline_warning_days' must be a positive number of days, how long the destination may be away before it is warned of; omit it to take seven.
+    /// </summary>
+    internal static string FormatClientConfiguration_DestinationOfflineWarningMustBePositive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ClientConfiguration_DestinationOfflineWarningMustBePositive, arg0);
+
+    /// <summary>
     /// Destination '{0}': 'drill_interval_days' must be a positive number of days; omit it to take the default — which, for a peer, is never.
     /// </summary>
     private static string ClientConfiguration_DestinationDrillIntervalMustBePositive => Get(nameof(ClientConfiguration_DestinationDrillIntervalMustBePositive));

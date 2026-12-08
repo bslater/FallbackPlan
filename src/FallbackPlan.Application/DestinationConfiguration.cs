@@ -248,6 +248,27 @@ public sealed record DestinationConfiguration
     public int? DeepVerifyIntervalDays { get; init; }
 
     /// <summary>
+    /// How long this destination may go without answering before it is
+    /// warned of, in days ([ADR-0233](../../docs/adr/0233-every-set-ships-straight-to-its-destinations.md)
+    /// §4). Absent takes <see cref="DefaultOfflineWarningDays"/>.
+    /// </summary>
+    /// <remarks>
+    /// No set stages, so a set whose destinations are away backs up nothing,
+    /// and each scheduled run is skipped without a failure; this is how long
+    /// that may go on before its owner hears of it. Zero or negative is
+    /// refused at load: it would warn of every destination at every pass.
+    /// </remarks>
+    [JsonPropertyName("offline_warning_days")]
+    public int? OfflineWarningDays { get; init; }
+
+    /// <summary>The days a destination naming no <see cref="OfflineWarningDays"/> may be away.</summary>
+    public const int DefaultOfflineWarningDays = 7;
+
+    /// <summary>How long this destination may go without answering before it is warned of.</summary>
+    [JsonIgnore]
+    public TimeSpan OfflineWarningAfter => TimeSpan.FromDays(OfflineWarningDays ?? DefaultOfflineWarningDays);
+
+    /// <summary>
     /// How often a restore drill brings a sampled file back out of this
     /// destination's replica, in days. For a local path, absent takes the
     /// default; for a peer, absent means <b>never</b> — a peer is drilled

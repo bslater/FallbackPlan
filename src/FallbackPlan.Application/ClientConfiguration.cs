@@ -267,7 +267,7 @@ public sealed record LoggingConfiguration
 public sealed record ClientConfiguration
 {
     /// <summary>The current schema version; a mismatch is an error, never a guess.</summary>
-    public const int CurrentSchemaVersion = 13;
+    public const int CurrentSchemaVersion = 14;
 
     /// <summary>
     /// The clock skew margin, in hours, a configuration that states none
@@ -554,10 +554,14 @@ public sealed record ClientConfiguration
     /// <b>12 → 13</b> (ADR-0196 Amendment 9): the file gains an optional
     /// <c>write_behind_room</c>. Nothing moves — absent means 1 GiB.
     /// </para>
+    /// <para>
+    /// <b>13 → 14</b> (ADR-0233 §4): a destination gains an optional
+    /// <c>offline_warning_days</c>. Nothing moves — absent means seven.
+    /// </para>
     /// </remarks>
     private static ClientConfiguration Migrate(ClientConfiguration configuration, string path)
     {
-        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or CurrentSchemaVersion))
+        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or CurrentSchemaVersion))
         {
             return configuration; // Validate names the version defect
         }
@@ -935,6 +939,13 @@ public sealed record ClientConfiguration
         {
             throw new ClientStateException(
                 Strings.FormatClientConfiguration_DestinationIntervalMustBePositive(destination.Name));
+        }
+
+        // Zero would warn of the destination at every pass, answered or not.
+        if (destination.OfflineWarningDays is { } offline && offline <= 0)
+        {
+            throw new ClientStateException(
+                Strings.FormatClientConfiguration_DestinationOfflineWarningMustBePositive(destination.Name));
         }
 
         // Same rule for the drill's cadence, and the same reason (ADR-0054),

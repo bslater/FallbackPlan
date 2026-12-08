@@ -257,6 +257,8 @@ public sealed partial class ServiceCommandHandler
             // No wire field, so no client can speak for it: an edit keeps what
             // the file says (ADR-0037 §1).
             Verification = existing?.Verification,
+            // Not on the wire yet either (ADR-0233 §4), so kept the same way.
+            OfflineWarningDays = existing?.OfflineWarningDays,
             DrillIntervalDays = drillIntervalDays,
             NewBackupProofShare = proofShare,
             RotationSample = rotationSample,

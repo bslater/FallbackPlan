@@ -353,6 +353,10 @@ public static class Scheduler
         // would otherwise compare against it.
         await StagingRetirement.RetireDrainedAsync(runtime, now, cancellationToken).ConfigureAwait(false);
 
+        // After the catch-up, so a destination this pass reached is not
+        // warned of as away (ADR-0233 §4).
+        OfflineWatch.Check(runtime, now);
+
         var sweeps = new List<Task>();
         foreach (var set in runtime.Configuration.BackupSets)
         {

@@ -369,6 +369,7 @@ public sealed class ConfigurationCommandTests : IDisposable
     private static readonly Dictionary<string, JsonNode> DestinationKeptFields = new(StringComparer.Ordinal)
     {
         ["verification"] = JsonValue.Create("required"),
+        ["offline_warning_days"] = JsonValue.Create(3),
     };
 
     [TestMethod]

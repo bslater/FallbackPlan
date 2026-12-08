@@ -59,7 +59,7 @@ internal static class DestinationProbe
             return Refuse(runtime, set, declared, DestinationSyncState.Failed, defect, nowMs);
         }
 
-        return declared.Kind switch
+        var outcome = declared.Kind switch
         {
             DestinationKind.LocalPath => ProbeLocalPath(runtime, set, declared, nowMs),
             DestinationKind.Peer =>
@@ -71,6 +71,16 @@ internal static class DestinationProbe
             // (FR-DEST-005), and the probe must not spell it like one.
             _ => new ProbeOutcome(false, $"destination kind '{declared.Kind}' is not yet supported"),
         };
+
+        // A destination that could take a backup answered, which is what the
+        // offline warning measures (ADR-0233 §4); the ledger is left alone,
+        // for the reason above.
+        if (outcome.Viable)
+        {
+            runtime.DestinationContacts.Answered(declared.Id, nowMs);
+        }
+
+        return outcome;
     }
 
     /// <summary>

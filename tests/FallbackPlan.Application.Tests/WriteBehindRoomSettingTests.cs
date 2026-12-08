@@ -162,7 +162,7 @@ public sealed class WriteBehindRoomSettingTests
         // Unknown fields are refused, so a file carrying the room is a
         // compatibility event for any build that cannot read it, and the
         // version has to say so.
-        Assert.AreEqual(13, ClientConfiguration.CurrentSchemaVersion);
+        Assert.IsGreaterThanOrEqualTo(13, ClientConfiguration.CurrentSchemaVersion);
     }
 
     private static ByteSize Parse(string text)
