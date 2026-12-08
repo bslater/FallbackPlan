@@ -673,20 +673,20 @@ public sealed partial class ServiceCommandHandler
         }
 
         // A Debug build lets the binding stand and says so (ADR-0051
-        // Amendment 2).
-        string? allowed = null;
-        if (destination.Kind == DestinationKind.LocalPath
-            && LocalDestinationPlacement.Judge(
-                [.. resolvedRoots.Select(root => root.Path)], destination.Path!, runtime.VolumeIdOf, runtime.DiskIdOf)
-            is { } conflict)
+        // Amendment 2), and either names a root whose drive could not be
+        // compared (ADR-0233 §5).
+        List<string> allowed = [];
+        if (destination.Kind == DestinationKind.LocalPath)
         {
-            if (!runtime.AllowsSameDrivePlacement)
+            var judgement = LocalDestinationPlacement.Judge(
+                [.. resolvedRoots.Select(root => root.Path)], destination.Path!, runtime.VolumeIdOf, runtime.DiskIdOf);
+            if (judgement.Conflict is { } conflict && !runtime.AllowsSameDrivePlacement)
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument, PlacementRefusal(destination.Name, conflict));
             }
 
-            allowed = PlacementAllowed(destination.Name, conflict);
+            allowed.AddRange(PlacementSaid(destination.Name, judgement));
         }
 
         // ---- writes ----
@@ -740,10 +740,7 @@ public sealed partial class ServiceCommandHandler
             lines.Add($"The archive also holds snapshots for other set id(s): {string.Join(", ", shape.OtherSetIds)}.");
         }
 
-        if (allowed is not null)
-        {
-            lines.Add(allowed);
-        }
+        lines.AddRange(allowed);
 
         lines.AddRange(warnings.Select(warning => $"Catalogue rebuild: {warning}"));
         lines.Add("This service can add to the archive and read its structure, but never file contents.");

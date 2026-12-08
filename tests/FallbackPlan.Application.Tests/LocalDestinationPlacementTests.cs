@@ -70,6 +70,20 @@ public sealed class LocalDestinationPlacementTests
     }
 
     [TestMethod]
+    public void SeveralRootsOnTheDestinationsDisk_NameTheFirst()
+    {
+        // The refusal names a root a person can find, in the order the set
+        // names its roots: the first, not whichever was judged last.
+        static IReadOnlyCollection<string>? Disk(string path) => ["disk-a"];
+
+        var conflict = LocalDestinationPlacement.Judge(
+            ["/home/user/docs", "/mnt/c/pics"], "/mnt/b/vault", Volume, Disk).Conflict;
+
+        Assert.IsNotNull(conflict);
+        Assert.AreEqual("/home/user/docs", conflict.Root);
+    }
+
+    [TestMethod]
     public void AVolumeOverSeveralDisks_IsRefused_WhereAnyIsARoots()
     {
         // A mirror of disk-b and disk-a dies with disk-a's root as surely as

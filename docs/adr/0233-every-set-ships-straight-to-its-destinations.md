@@ -5,7 +5,7 @@
 **Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine), FR-DEST-022 (a destination away too long is warned of), FR-DEST-023 (where the warning is emailed)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. §4's time through the service ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)): a client sees and sets it on the destination's descriptor (contract 1.110), the CLI and the console's destination form among them. §4's email setting and client ([Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it)): an installation names an SMTP server, its security, sender, recipients and account, and the service's own client sends over STARTTLS or TLS, never in clear. §4's email ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email)): each pass sends the warnings it raised, once, and a send that fails is logged, said beside the warning and tried again. §5's probes ([Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform)): the disks behind a volume are named on Linux, Windows and macOS, all of them for a volume over several; a disk that cannot be established is still accepted. [Building it](#building-it) orders the rest.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. §4's warning on the console ([Amendment 6](#amendment-6-2026-12--4s-warning-on-the-console-is-built)): a destination away longer than its stated time raises a notice naming it, how long, and its sets. §4's time through the service ([Amendment 7](#amendment-7-2026-12--the-time-is-set-through-the-service)): a client sees and sets it on the destination's descriptor (contract 1.110), the CLI and the console's destination form among them. §4's email setting and client ([Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it)): an installation names an SMTP server, its security, sender, recipients and account, and the service's own client sends over STARTTLS or TLS, never in clear. §4's email ([Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email)): each pass sends the warnings it raised, once, and a send that fails is logged, said beside the warning and tried again. §5's probes ([Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform)): the disks behind a volume are named on Linux, Windows and macOS, all of them for a volume over several. §5's refusal ([Amendment 11](#amendment-11-2026-12--5-is-built-a-drive-no-probe-can-name-is-refused)): a local destination on a drive no probe can name is refused, saying so, and a root on one is judged by its volume, the answer saying so. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -85,6 +85,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
 > **Built in part ([Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform), 2026-12).** The probes: `Filesystem.Local/PhysicalDisk` names the disks behind a volume on Linux, Windows and macOS, every disk of a volume over several, and the placement rule refuses a destination sharing any with a root. The Linux probe had named no disk before; "Linux answers today" above was not so. A disk that cannot be established is not yet refused.
 
+> **Built ([Amendment 11](#amendment-11-2026-12--5-is-built-a-drive-no-probe-can-name-is-refused), 2026-12).** A local destination whose disks cannot be established is refused at every door that chooses one, saying so, and a Debug build lets it stand, saying what a Release build refuses. A root whose disks cannot be established is judged by its volume, and the answer names it. A standing binding's status still reads volumes alone.
+
 [ADR-0051](0051-local-destination-placement.md) §3 stands: only the choosing is gated. A standing binding that fails the rule keeps loading and keeps backing up, and its status warns. Stopping a backup would cost more than the warning does. A Debug build lets a failing binding stand and says so ([ADR-0051](0051-local-destination-placement.md) Amendment 2).
 
 ## Consequences
@@ -133,6 +135,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
 
    > **2026-12: the probes are done, and a volume over several disks is all of them ([Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform)); refusing a disk that cannot be established is not.**
+
+   > **2026-12: done. A disk that cannot be established is refused ([Amendment 11](#amendment-11-2026-12--5-is-built-a-drive-no-probe-can-name-is-refused)).**
 7. **The staging code no set reaches is removed.**
 
 ## Amendment 1 (2026-12) — §1 is built
@@ -536,6 +540,60 @@ A message sent is logged too (event 3806).
 
   The Windows and macOS probes themselves (opening the volume, the bus type, asking `diskutil`) run only on those platforms' CI legs. Their parsers are held everywhere.
 
+## Amendment 11 (2026-12) — §5 is built: a drive no probe can name is refused
+
+**Requirements:** FR-DEST-017 (amended: a destination whose drive cannot be established is refused, and a root whose drive cannot be is judged by its volume, the answer saying so)
+
+### Decision
+
+**The judgement answers how a destination fails, and which roots it could not compare (`Application/LocalDestinationPlacement`).** It finds one of three things:
+- **The same volume as a root.** This is judged first, even where the destination's drive cannot be named, because it is the sharper finding and the one a person can act on.
+- **Disks not established.** No probe can name a drive the destination is on, so its volume, known or not, proves nothing about the drive under it. A network share mounted as a folder and a virtual disk are refused here. The finding is the destination's own, against no root.
+- **A physical disk shared with a root**, against the first root that shares one.
+
+**A root whose disks cannot be established is judged by its volume alone**, a network share among them. The judgement goes on to the roots after it, and names it.
+
+**Every door that chooses a local destination says the same (`Agent/ServiceCommandHandler`).** A set's save, a draft naming its set, a referenced destination's move and an adoption each refuse such a destination, saying its drive could not be established. The save, the draft and the adoption ask for a drive this machine can name. A root not compared is said in the save's, the move's and the adoption's answer, and in the draft's warnings, in one set of words: "The drive under root '…' could not be established, so destination '…' was compared with it by volume only." A move is judged once for each set that references the destination; what is said of the destination's own drive is said once.
+
+**A Debug build lets the binding stand and says so** ([ADR-0051](0051-local-destination-placement.md) Amendment 2), with the reason a Release build refuses: a drive that cannot be named cannot be shown to be apart from the one the files live on.
+
+### Consequences
+
+- **A Release build now refuses a local destination on:**
+  - a network share mounted as a folder;
+  - a mounted virtual hard disk or disk image;
+  - a loop device;
+  - a storage pool's virtual disk;
+  - a memory file system;
+  - a path whose volume and disks the platform will not name.
+
+  Each was accepted until now. [ADR-0051](0051-local-destination-placement.md) §2's "an unknowable answer never refuses on a guess" now holds for a root only.
+- **Only the choosing is gated, as before.** A standing binding on such a drive keeps loading and backing up.
+- **What a standing binding's status says is unchanged.** The status derivation reads volumes (`Application/StatusModel`), as it has since [ADR-0051](0051-local-destination-placement.md). A standing binding on a root's volume is warned of in its status. One that fails only on its drive, shared with a root or not named, is not. §5's "its status warns" holds for the first kind alone.
+- Held by:
+  - `Application.Tests/LocalDestinationPlacementTests`:
+    - a destination whose disks cannot be established is refused, against no root;
+    - on a root's volume it is refused as same volume, even where its disks cannot be established;
+    - one the volume probe cannot name is judged by its disks;
+    - a root whose disks cannot be established is judged by its volume and named as not compared, and still refuses a destination on its volume;
+    - a root not compared does not end the judgement of the roots after it;
+    - of several roots on the destination's disk, the first is named.
+  - `Hosts.Tests/LocalPlacementTests`:
+    - a save and its draft refuse such a destination in the same words, and a move refuses it too;
+    - a Debug build accepts it and says what a Release build refuses;
+    - a root whose drive cannot be compared is said in the save's and the move's answers and in the draft's warnings, in the same words.
+  - `Hosts.Tests/DestinationAdoptionTests`: an adoption onto such a destination is refused and stores nothing, and one beside a root whose drive cannot be compared adopts and says so.
+- Ten mutants were run, and all ten were caught:
+  - a destination whose disks cannot be established accepted;
+  - its disks judged before its volume;
+  - a root not compared left unnamed;
+  - a root not compared ending the judgement;
+  - the last root sharing a disk named, not the first;
+  - the save, the draft, the move and the adoption each saying no root not compared;
+  - a drive not established said as a shared volume.
+
+  The first-root mutant survived until a test held which root is named.
+
 ## Status history
 
 | Date | Status | Note |
@@ -551,3 +609,4 @@ A message sent is logged too (event 3806).
 | 2026-12 | Amended (partly built) | [Amendment 8](#amendment-8-2026-12--4s-email-setting-and-the-client-that-sends-it): §4's email setting and client built. `Application/EmailConfiguration` names the SMTP server, security, sender, recipients and account (configuration schema 15), refusing by name any security that is not TLS; `Agent/SmtpMailer` sends one message over STARTTLS or TLS from the first byte, to a certificate this machine trusts, signing in only over TLS. Nothing sends the warning yet. Held by `Application.Tests/EmailSettingTests` and `Hosts.Tests/SmtpMailerTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 9](#amendment-9-2026-12--4s-warning-is-sent-by-email): §4 built. `Agent/WarningMail` sends each pass's warnings still owed a message through `Agent/SmtpMailer`, once, in one message, and `Application/NoticeStore` keeps when each was sent; a send that fails is logged and said in a notice beside each warning, and tried again until it goes, the warning resolves or no email is named. Held by `Hosts.Tests/OfflineWarningEmailTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 10](#amendment-10-2026-12--5s-probes-the-disks-behind-a-volume-on-every-platform): §5's probes built. `Filesystem.Local/PhysicalDisk` answers the disks behind a volume on Linux (through device-mapper and md layers, its device number read as statx gives it), Windows (the volume's disk extents) and macOS (`diskutil`, an APFS volume's physical stores), and `Application/LocalDestinationPlacement` refuses a destination sharing any disk with a root. A disk that cannot be established is still accepted. Held by `Filesystem.Tests/PhysicalDiskTests` and `Application.Tests/LocalDestinationPlacementTests`. |
+| 2026-12 | Amended (partly built) | [Amendment 11](#amendment-11-2026-12--5-is-built-a-drive-no-probe-can-name-is-refused): §5 built. `Application/LocalDestinationPlacement` answers a finding, refusing a destination whose disks cannot be established, and the roots it judged by volume alone; `Agent/ServiceCommandHandler` refuses such a destination at a set's save, a draft, a move and an adoption, saying so, and names a root not compared. Held by `Application.Tests/LocalDestinationPlacementTests`, `Hosts.Tests/LocalPlacementTests` and `Hosts.Tests/DestinationAdoptionTests`. |

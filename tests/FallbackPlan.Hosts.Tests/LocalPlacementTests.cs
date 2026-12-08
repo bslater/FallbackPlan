@@ -469,6 +469,31 @@ public sealed class LocalPlacementTests : IDisposable
     }
 
     [TestMethod]
+    public async Task UpsertDestination_APathEditBesideARootWhoseDisksCannotBeEstablished_IsAcceptedAndSaysSo()
+    {
+        _harness.WriteConfiguration("every 4h");
+        var moved = Path.Combine(_harness.WorkPath, "vault-moved");
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path => path.StartsWith(moved, StringComparison.Ordinal) ? 2UL : 1UL,
+            PhysicalDiskOverride = path => path.StartsWith(moved, StringComparison.Ordinal) ? ["disk-b"] : null,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var declared = runtime.Configuration.Destinations.Single();
+        var root = runtime.Configuration.BackupSets.Single().Roots.Single().Path;
+
+        var result = await handler.ExecuteAsync(new UpsertDestinationCommand(new DestinationDescriptor(
+            declared.Id, declared.Name, "local-path", moved, null, null)), Timeout);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var saved, (result as ServiceError)?.Message);
+        var said = Assert.ContainsSingle(
+            line => line.Contains("could not be established", StringComparison.Ordinal), saved.Lines);
+        Assert.Contains($"root '{root}'", said, StringComparison.Ordinal);
+        Assert.Contains("by volume", said, StringComparison.Ordinal);
+        Assert.AreEqual(moved, runtime.Configuration.Destinations.Single().Path);
+    }
+
+    [TestMethod]
     public async Task Draft_ForANewSet_ADestinationWhoseDisksCannotBeEstablished_IsTheDefectTheSaveWouldRefuseWith()
     {
         Directory.CreateDirectory(VaultPath);
