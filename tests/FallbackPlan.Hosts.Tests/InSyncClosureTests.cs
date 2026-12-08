@@ -321,7 +321,7 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     public async Task APathThatMissedTwoWholeBackups_IsInSync_HoldingBothRecords()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
+        WriteConfiguration(directShip: true, LocalPath("vault", Vault));
         WriteFiles();
 
         await using var runtime = await StartAsync();

@@ -66,7 +66,7 @@ public sealed class DeepSweepTests : IDisposable
         // replica has blobs. Before, the second segment waited a whole
         // interval: a week, for a replica of two blobs.
         ReplicaSweepJob.SegmentBudget = 1;
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         _harness.WriteSourceFile("docs/second.txt", "a second capture, so the replica spans more blobs");
         await BackUpAsync(runtime);
@@ -298,7 +298,7 @@ public sealed class DeepSweepTests : IDisposable
     [TestMethod]
     public async Task VerifyDestination_ADamagedReplica_SaysWhatWasReplaced()
     {
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         Rot(ReplicaRoot(Vault));
@@ -344,7 +344,7 @@ public sealed class DeepSweepTests : IDisposable
         // and the next attempt waits the sync's back-off.
         string? unreadable = null;
         ReplicaSweepJob.ReplicaDecorator = replica => new UnreadableObjectStore(replica, key => key == unreadable);
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await SyncAsync(runtime, "vault");
         var blobs = BlobKeys(ReplicaRoot(Vault));
@@ -379,7 +379,7 @@ public sealed class DeepSweepTests : IDisposable
         // is shown altered — so it is withdrawn once the sweep reads past it.
         string? unreadable = null;
         ReplicaSweepJob.ReplicaDecorator = replica => new UnreadableObjectStore(replica, key => key == unreadable);
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await SyncAsync(runtime, "vault");
         unreadable = BlobKeys(ReplicaRoot(Vault))[0];
@@ -412,7 +412,7 @@ public sealed class DeepSweepTests : IDisposable
     {
         string? unreadable = null;
         ReplicaSweepJob.ReplicaDecorator = replica => new UnreadableObjectStore(replica, key => key == unreadable);
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await SyncAsync(runtime, "vault");
         unreadable = BlobKeys(ReplicaRoot(Vault))[1];
@@ -438,7 +438,7 @@ public sealed class DeepSweepTests : IDisposable
         // verify-destination's line, so the status matrix could not tell a
         // replica read back last night from one never read back at all.
         ReplicaSweepJob.SegmentBudget = 1;
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         _harness.WriteSourceFile("docs/second.txt", "a second capture, so the replica spans more blobs");
         await BackUpAsync(runtime);
@@ -459,7 +459,7 @@ public sealed class DeepSweepTests : IDisposable
     [TestMethod]
     public async Task Status_ACircuitThatClosed_SaysWhenEveryStoredObjectWasLastRead()
     {
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
 
@@ -478,7 +478,7 @@ public sealed class DeepSweepTests : IDisposable
     {
         string? unreadable = null;
         ReplicaSweepJob.ReplicaDecorator = replica => new UnreadableObjectStore(replica, key => key == unreadable);
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", null));
         await BackUpAsync(runtime);
         await SyncAsync(runtime, "vault");
         var blobs = BlobKeys(ReplicaRoot(Vault));
