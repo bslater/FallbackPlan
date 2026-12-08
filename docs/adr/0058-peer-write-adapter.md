@@ -175,6 +175,11 @@ separate piece of work and is recorded as a gap rather than implied away.
 > diff, so a key omitted to avoid being asked about is a key the same session
 > re-ships. Held by `Hosts.Tests/PeerReadBackVerificationTests`.
 
+> **2026-12 ([Amendment 2](#amendment-2-2026-12--a-peer-holding-a-sets-only-copy-has-the-newest-backups-record-read-back)).** The
+> read-back sampled blobs only, so the newest backup's own record, which
+> FR-VER-002 puts in every sample, went unchecked at such a peer. It is now
+> compared with the copy kept here.
+
 > **Note (2026-09): the sealed data plane, and how far it reaches a peer.**
 > The record-tag proof stops at the container on a write-only set, whose
 > records are sealed to a key the service does not hold (FR-WOR-003). The
@@ -433,6 +438,42 @@ All four restated tests were red. Nine mutants were killed:
 - the terms notice removed;
 - the reason code dropped from the line.
 
+## Amendment 2 (2026-12) — a peer holding a set's only copy has the newest backup's record read back
+
+**Context.** A peer that holds a set's only copy of its content cannot be
+challenged: a challenge is judged against bytes this side reads for itself,
+and this side holds none of the content (§8). It is proved instead by
+reading its blobs back over the retrieval session. A challenge always
+carries the newest backup's own record, which FR-VER-002 puts in every
+sample, but the read-back sampled blobs only. That record is the first thing
+a restore of the newest recovery point opens.
+
+`Hosts.Tests/DestinationVerificationTests`, moved to sets that ship
+straight ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md)),
+inverted the record's bytes at the peer. The next sync recorded the peer in
+sync.
+
+**Decision.** After the blobs, the read-back reads the newest backup's
+record from the peer and compares it with the copy kept here. A set that
+ships only to peers keeps every metadata object it ships
+([ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md)),
+so the copy here is the ground truth a challenge would have used. A record
+that differs fails the pass, as a failed blob does: the ledger row is failed
+and the notice is the verification failure's. A record that matches proves
+no file content, so it adds nothing to what the pass counts as proven.
+
+**Built:** `Agent/FanOut`. The tests:
+
+- `Hosts.Tests/DestinationVerificationTests`, which now ships straight. It
+  was red: the peer's tampered record was in sync.
+- `Hosts.Tests/PeerReadBackVerificationTests` passes unchanged.
+
+Three mutants were killed: the record not checked, its failure dropped, and
+the record compared with the peer's own copy. One survives: counting a
+matching record as proven. It changes the outcome only for a pass whose
+blobs proved nothing. That is a write-only set whose blobs carry no signed
+digest, which only an older build writes, and no test stands one up.
+
 ## Status history
 
 | Date | Status | Note |
@@ -449,3 +490,4 @@ All four restated tests were red. Nine mutants were killed:
 | 2026-12 | Noted | [Q31](../open-questions.md#q31--how-does-retention-walk-a-direct-ship-set-beside-a-peer) answered as option (a) by [ADR-0232](0232-a-direct-ship-set-beside-a-peer-keeps-its-folder-trees-here.md), specified only: every direct-ship set that names no local path will keep its folder trees here, and retention will read them by location. §9's fourth cost stands until it is built. |
 | 2026-12 | Superseded in part | §9 superseded by [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md), specified only: no set stages, so a new peer-only set is born direct-ship and a staging set is converted at upgrade. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-run-that-ships-straight-to-a-peer-hears-its-refusals): a run that ships straight to a peer stops at the headroom the peer stated, at the object the peer would refuse, so a peer-only run with no room left fails rather than reporting a backup nothing holds; a peer dropped from a run is recorded and noticed by its refusal's reason, as a sync's push records it; a narrowing is noticed at the run. Peer-protocol 05 §3.1 noted. A refusal the headroom cannot foresee is still read at the close, [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close); §7 noted. `Agent/PeerShipStore`, `Agent/DestinationShipSink`, `Agent/FanOut`; `Hosts.Tests/PeerQuotaTests` |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-peer-holding-a-sets-only-copy-has-the-newest-backups-record-read-back): a peer holding a set's only copy of its content, proved by read-back, also has the newest backup's record compared with the copy kept here, as FR-VER-002 asks of every sample; a record that differs fails the pass, and one that matches counts as no proof of content. §8 noted. `Agent/FanOut`; `Hosts.Tests/DestinationVerificationTests` |

@@ -303,13 +303,34 @@ public static class FanOut
             // makes this a proof rather than the self-report ADR-0058
             // refuses. A peer that does not offer the feature falls to the
             // whole-blob read, which costs it more and proves no less.
+            var replica = PacedObjectStore.Over(new PeerRetrievalObjectStore(client), pace);
             verification = await Replication.ReplicaVerifier.ProveSealedAsync(
-                PacedObjectStore.Over(new PeerRetrievalObjectStore(client), pace), sample, archive.Repository,
+                replica, sample, archive.Repository,
                 cancellationToken,
                 commitments.SignedDigestOf, Replication.ReplicaVerifier.PeerDigestByteBudget,
                 commitments.SignedMerkleRootOf,
                 client.SupportsChunkPossession ? ChunkProverFor(client) : null)
                 .ConfigureAwait(false);
+
+            // The newest backup's own record, which no blob proof reaches and
+            // which a restore of the newest recovery point opens first, is in
+            // every sample (FR-VER-002). Its bytes are here: a set that ships
+            // only to peers keeps every metadata object it ships
+            // (ADR-0232), so the peer's copy is held to that one. A record
+            // that differs fails the pass; one that matches proves no file
+            // content, so it adds nothing to what the pass counts as proven.
+            if (newestSnapshot is not null
+                && await archive.Store.GetMetadataAsync(
+                        Storage.Abstractions.ObjectKey.Parse(newestSnapshot), cancellationToken)
+                    .ConfigureAwait(false) is { Metadata: { } kept })
+            {
+                var record = await Replication.ReplicaVerifier.VerifyAsync(
+                    archive.Store, replica,
+                    [Replication.VerificationSampler.RangeFor(
+                        newestSnapshot, kept.Length, Protocol.VerificationChallenge.MaximumLength)],
+                    cancellationToken).ConfigureAwait(false);
+                verification = verification with { Failed = [.. verification.Failed, .. record.Failed] };
+            }
         }
         catch (Exception exception) when (
             exception is IOException or Protocol.PeerProtocolException or UnauthorizedAccessException)
