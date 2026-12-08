@@ -21,6 +21,12 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
 
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(300);
 
+    // A dial's one deadline covers its connect as well as its handshake, and
+    // on a loaded machine a loopback connect has outlasted 0.3 s. Two seconds
+    // puts the deadline where the dial test means it: in a handshake nothing
+    // answers.
+    private static readonly TimeSpan DialShort = TimeSpan.FromSeconds(2);
+
     // The session tests' own TLS handshakes are set-up, not what they test,
     // and on a loaded runner they have taken past twenty seconds.
     private static readonly TimeSpan Setup = TimeSpan.FromMinutes(2);
@@ -50,7 +56,7 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
     [TestMethod]
     public async Task ADial_ToAnAddressThatAcceptsAndNeverAnswers_IsAnIOFailureNamingTheDeadline()
     {
-        PeerTlsConnection.EstablishmentDeadline = Short;
+        PeerTlsConnection.EstablishmentDeadline = DialShort;
         using var listener = Listen(out var endpoint);
         var holding = listener.AcceptAsync(Cancellation);
 
@@ -58,7 +64,7 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
             await PeerTlsConnection.DialAsync(endpoint.Address.ToString(), endpoint.Port, Now, Cancellation));
 
         Assert.Contains("TLS handshake did not complete", failure.Message, StringComparison.Ordinal);
-        Assert.Contains("within 0.3 s", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("within 2 s", failure.Message, StringComparison.Ordinal);
         (await holding).Dispose();
     }
 
