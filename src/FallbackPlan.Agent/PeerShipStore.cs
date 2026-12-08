@@ -67,6 +67,10 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
     private readonly SemaphoreSlim _wire = new(1, 1);
     private readonly SemaphoreSlim _readGate = new(1, 1);
 
+    // What the destination said is left of its quota at the offer, less what
+    // this session has sent since; null where it set no ceiling (05 §4).
+    private ulong? _headroom;
+
     private long _sent;
     private bool _closed;
     private bool _faulted;
@@ -81,7 +85,8 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
         PeerKeypair keypair,
         PeerTlsConnection connection,
         PeerSession session,
-        HashSet<string> held)
+        HashSet<string> held,
+        ulong? headroom)
     {
         _runtime = runtime;
         _destination = destination;
@@ -91,6 +96,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
         _session = session;
         _held = held;
         _heldAtStart = held.Count;
+        _headroom = headroom;
     }
 
     /// <summary>How many objects this session has put on the wire.</summary>
@@ -147,6 +153,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
     /// The repository's reclaim public key (ADR-0055 §5), recorded by the
     /// destination at first attribution; empty when this source has none.
     /// </param>
+    /// <param name="nowMs">The run's clock, for a notice the peer's terms raise.</param>
     /// <param name="cancellationToken">Cancels the dial.</param>
     /// <exception cref="IOException">The peer is unreachable, refused the session, or refused the repository.</exception>
     public static async Task<PeerShipStore> OpenAsync(
@@ -155,6 +162,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
         ReadOnlyMemory<byte> repositoryId,
         ReadOnlyMemory<byte> reclaimPublicKey,
         ReadOnlyMemory<byte> claimPublicKey,
+        ulong nowMs,
         CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(runtime);
@@ -184,11 +192,12 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
             // The peer's hello carries its current terms; adopting them here
-            // keeps one account of what it lends, whichever path reached it
-            // (05 §6).
-            if (session.TheirTerms is { } offered)
+            // keeps one account of what it lends, whichever path reached it,
+            // and a narrowing is told to the person before the first refusal
+            // would tell them (05 §6).
+            if (session.TheirTerms is { } offered && grants.ApplyTerms(grant.Identity, offered))
             {
-                _ = grants.ApplyTerms(grant.Identity, offered);
+                FanOut.ReportTermsNarrowed(runtime, destination, offered, nowMs);
             }
 
             await PeerFrame.WriteAsync(
@@ -198,8 +207,8 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
                     claimPublicKey),
                 cancellationToken).ConfigureAwait(false);
 
-            var held = await ReadInventoryAsync(session.Stream, cancellationToken).ConfigureAwait(false);
-            return new PeerShipStore(runtime, destination, repositoryId, keypair, connection, session, held);
+            var (held, headroom) = await ReadInventoryAsync(session.Stream, cancellationToken).ConfigureAwait(false);
+            return new PeerShipStore(runtime, destination, repositoryId, keypair, connection, session, held, headroom);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -550,6 +559,22 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
             }
 
             var length = source.Length - source.Position;
+
+            // The destination refuses an object that would cross its quota
+            // when the object's header arrives, and this side reads nothing
+            // until it closes the exchange — after the run that wrote it has
+            // been reported. Stopping here, on the headroom the destination
+            // stated at the offer, is the same stop at the same object while
+            // the run can still hear it (05 §3). Other sessions this source
+            // holds open to the same peer spend the same quota; the
+            // destination's own check stays the one that binds.
+            if (_headroom is { } left && (ulong)length > left)
+            {
+                throw new PeerProtocolException(
+                    PeerRefusalReason.TermsRefused,
+                    $"The quota is exhausted: {left} byte(s) of it are left and the next object declares {length}.");
+            }
+
             await PeerFrame.WriteAsync(
                 _session.Stream, new ReplicationObject(key.Value, (ulong)length, 0), cancellationToken)
                 .ConfigureAwait(false);
@@ -574,6 +599,11 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
                 throw new IOException(
                     $"Object {key.Value} was announced to peer destination '{_destination.Name}' as {length} "
                     + $"bytes and delivered {offset}.");
+            }
+
+            if (_headroom is { } before)
+            {
+                _headroom = before - (ulong)length;
             }
         }
         finally
@@ -646,7 +676,8 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
         }
     }
 
-    private static async Task<HashSet<string>> ReadInventoryAsync(Stream stream, CancellationToken cancellationToken)
+    private static async Task<(HashSet<string> Held, ulong? Headroom)> ReadInventoryAsync(
+        Stream stream, CancellationToken cancellationToken)
     {
         var held = new HashSet<string>(StringComparer.Ordinal);
         while (true)
@@ -662,7 +693,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
 
             if (!page.More)
             {
-                return held;
+                return (held, page.Headroom);
             }
         }
     }

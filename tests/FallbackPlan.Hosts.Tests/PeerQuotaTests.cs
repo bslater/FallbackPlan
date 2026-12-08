@@ -3,14 +3,17 @@ using System.Text;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
+using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// Quota enforcement end to end (peer-protocol 05): the destination enforces
-/// the terms its grant carries at the object boundary, disk trouble is told
-/// apart from policy, and a narrowing reaches the source as a durable notice
-/// before the first refusal would (FR-QUOTA-001/002).
+/// Quota enforcement end to end (peer-protocol 05) for a set that ships
+/// straight to a peer, as every set does (ADR-0233): the destination enforces
+/// the terms its grant carries at the object boundary, the run stops there
+/// before it sends what would cross it, disk trouble is told apart from
+/// policy, and a narrowing reaches the source as a durable notice before the
+/// first refusal would (FR-QUOTA-001/002).
 /// </summary>
 [TestClass]
 public sealed class PeerQuotaTests : IDisposable
@@ -23,7 +26,7 @@ public sealed class PeerQuotaTests : IDisposable
     private const ulong PairedAt = 1_722_600_000_000;
 
     [TestMethod]
-    public async Task FanOut_TheQuotaWouldBeCrossed_StopsAtTheBoundaryAndResumesWhenRaised()
+    public async Task Run_TheQuotaWouldBeCrossed_StopsAtTheBoundaryAndResumesWhenRaised()
     {
         await _source.SetupAsync();
         _source.WriteSourceFile("notes.txt", "too big for a one-byte quota");
@@ -39,11 +42,13 @@ public sealed class PeerQuotaTests : IDisposable
         var run = await RunAgentAsync(
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
             "--once", "--poll-seconds", "1");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
 
         // The lender's policy said no: failed with the quota named, and a
-        // durable notice for the human (05 §5). Local protection continued —
-        // the run exited 0 and the staging archive holds the snapshot.
+        // durable notice for the human (05 §5). The peer is the set's only
+        // destination, so nothing holds this backup and the run says so
+        // rather than reporting one that ran.
+        Assert.AreEqual(2, run.ExitCode, run.Output);
+        Assert.Contains(" failed ", run.Output, StringComparison.Ordinal);
         var record = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
             .Find(_source.DocsSetId, "friend");
         Assert.IsNotNull(record);
@@ -85,7 +90,7 @@ public sealed class PeerQuotaTests : IDisposable
         var second = await RunAgentAsync(
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
             "--once", "--poll-seconds", "1");
-        Assert.AreEqual(0, second.ExitCode, second.Error);
+        Assert.AreEqual(0, second.ExitCode, second.Output + second.Error);
 
         var recovered = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
             .Find(_source.DocsSetId, "friend");
@@ -94,7 +99,86 @@ public sealed class PeerQuotaTests : IDisposable
     }
 
     [TestMethod]
-    public async Task FanOut_TheDestinationNarrowedItsTerms_AdoptsThemAndLeavesADurableNotice()
+    public async Task Run_TheQuotaIsCrossedPartWay_IsNotReportedAsABackupThatRan()
+    {
+        await _source.SetupAsync();
+
+        // Room for the repository's descriptor and not for the file: the run
+        // reaches the peer, seeds it, and the quota stops it at the first
+        // object that would cross. The destination refuses that object when
+        // its header arrives, but the run has gone on writing by then and
+        // reads the refusal only when it closes the exchange — after a
+        // backup that ran would already have been reported. A run that sends
+        // nothing past the headroom the destination stated at the offer
+        // stops where the destination would, and is still running when it
+        // does.
+        _source.WriteSourceFile(
+            "notes.txt", string.Concat(Enumerable.Range(0, 400).Select(_ => Guid.NewGuid().ToString("n"))));
+        var destinationFingerprint = await StartDestinationAsync(
+            destinationTermsForSource: new PeerTerms(2_048, string.Empty, 0),
+            sourceRecordsForDestination: new PeerTerms(2_048, string.Empty, 0));
+        WritePeerConfiguration(destinationFingerprint);
+
+        var run = await RunAgentAsync(
+            "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
+            "--once", "--poll-seconds", "1");
+        Assert.AreEqual(2, run.ExitCode, run.Output);
+        Assert.Contains(" failed ", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(" ran ", run.Output, StringComparison.Ordinal);
+
+        var record = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
+            .Find(_source.DocsSetId, "friend");
+        Assert.IsNotNull(record);
+        Assert.AreEqual(FallbackPlan.Application.DestinationSyncState.Failed, record.State);
+        Assert.Contains(
+            nameof(PeerRefusalReason.TermsRefused), record.LastError!, StringComparison.Ordinal);
+        Assert.Contains("quota", record.LastError!, StringComparison.OrdinalIgnoreCase);
+
+        var notice = Assert.ContainsSingle(
+            FallbackPlan.Application.NoticeStore.Open(_source.StateDirectory).Unacknowledged);
+        Assert.StartsWith("terms-refused:", notice.Key, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ShipStore_ObjectsThatCrossTheQuotaTogether_StopAtTheByteThatWouldCross()
+    {
+        await _source.SetupAsync();
+        var destinationFingerprint = await StartDestinationAsync(
+            destinationTermsForSource: new PeerTerms(1_000, string.Empty, 0),
+            sourceRecordsForDestination: new PeerTerms(1_000, string.Empty, 0));
+        WritePeerConfiguration(destinationFingerprint);
+
+        await using var runtime = await ServiceRuntime.StartAsync(
+            new ServiceOptions { ArchivesRoot = _source.ArchivesRoot, StateDirectory = _source.StateDirectory },
+            _timeout.Token);
+        var friend = runtime.Configuration.FindDestination("friend");
+        Assert.IsNotNull(friend);
+        await using var store = await PeerShipStore.OpenAsync(
+            runtime, friend, System.Security.Cryptography.RandomNumberGenerator.GetBytes(16),
+            ReadOnlyMemory<byte>.Empty, ReadOnlyMemory<byte>.Empty, PairedAt, _timeout.Token);
+
+        // What the session has sent counts against what is left, and an
+        // object that fills the quota exactly is taken, as the destination
+        // takes it (05 §3): only the byte past the ceiling is refused.
+        var first = await store.PutAsync(
+            ObjectKey.Parse("blobs/data/aa/first"), Bytes(600), PutConditions.IfNotExists, _timeout.Token);
+        Assert.AreEqual(PutOutcome.Created, first.Outcome);
+        var filling = await store.PutAsync(
+            ObjectKey.Parse("blobs/data/aa/second"), Bytes(400), PutConditions.IfNotExists, _timeout.Token);
+        Assert.AreEqual(PutOutcome.Created, filling.Outcome);
+
+        var refused = await Assert.ThrowsExactlyAsync<IOException>(async () =>
+            await store.PutAsync(
+                ObjectKey.Parse("blobs/data/aa/third"), Bytes(1), PutConditions.IfNotExists, _timeout.Token));
+        Assert.IsInstanceOfType<PeerProtocolException>(refused.InnerException, out var refusal);
+        Assert.AreEqual(PeerRefusalReason.TermsRefused, refusal.Reason);
+
+        static Func<CancellationToken, ValueTask<Stream>> Bytes(int length) =>
+            _ => ValueTask.FromResult<Stream>(new MemoryStream(new byte[length]));
+    }
+
+    [TestMethod]
+    public async Task Run_TheDestinationNarrowedItsTerms_AdoptsThemAndLeavesADurableNotice()
     {
         await _source.SetupAsync();
         _source.WriteSourceFile("notes.txt", "small enough to converge");
@@ -110,9 +194,9 @@ public sealed class PeerQuotaTests : IDisposable
         var run = await RunAgentAsync(
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
             "--once");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
+        Assert.AreEqual(0, run.ExitCode, run.Output + run.Error);
 
-        // Replication itself converged — the new ceiling still fits this set.
+        // The run shipped — the new ceiling still fits this set.
         var record = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
             .Find(_source.DocsSetId, "friend");
         Assert.AreEqual(FallbackPlan.Application.DestinationSyncState.InSync, record!.State);
@@ -129,7 +213,7 @@ public sealed class PeerQuotaTests : IDisposable
     }
 
     [TestMethod]
-    public async Task FanOut_TheDestinationCannotStore_IsRecordedUnavailableForRetryNotAsPolicy()
+    public async Task Run_TheDestinationCannotStore_IsRecordedUnavailableForRetryNotAsPolicy()
     {
         await _source.SetupAsync();
         _source.WriteSourceFile("notes.txt", "nowhere to put this");
@@ -145,10 +229,12 @@ public sealed class PeerQuotaTests : IDisposable
         // (05 §4) — so the source records it retryable, not failed.
         File.WriteAllText(Path.Combine(_destinationState, "replicas"), "not a directory");
 
+        // The set has nowhere else to write, so the run fails; what it says
+        // of the destination is what decides who acts.
         var run = await RunAgentAsync(
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
             "--once");
-        Assert.AreEqual(0, run.ExitCode, run.Error);
+        Assert.AreEqual(2, run.ExitCode, run.Output);
 
         var record = FallbackPlan.Application.DestinationSyncStore.Open(_source.StateDirectory)
             .Find(_source.DocsSetId, "friend");
@@ -172,7 +258,7 @@ public sealed class PeerQuotaTests : IDisposable
     }
 
     [TestMethod]
-    public async Task FanOut_ThePeersLoanIsNearlySpent_WarnsBeforeAPushRunsIntoTheCeiling()
+    public async Task Sync_ThePeersLoanIsNearlySpent_WarnsBeforeAPushRunsIntoTheCeiling()
     {
         await _source.SetupAsync();
         // Until now the only news about capacity was the boundary stop
@@ -188,7 +274,7 @@ public sealed class PeerQuotaTests : IDisposable
         var first = await RunAgentAsync(
             "run", "--archives", _source.ArchivesRoot, "--state", _source.StateDirectory,
             "--once");
-        Assert.AreEqual(0, first.ExitCode, first.Error);
+        Assert.AreEqual(0, first.ExitCode, first.Output + first.Error);
 
         // No quota, so nothing to be near the end of.
         Assert.IsEmpty(FallbackPlan.Application.NoticeStore.Open(_source.StateDirectory).Unacknowledged);
@@ -286,6 +372,7 @@ public sealed class PeerQuotaTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _source.SourceRoot }],
                     Schedule = "every 4h",
                     Destinations = [new FallbackPlan.Application.SetDestinationReference { Ref = "friend" }],
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_source.StateDirectory, "config.json"));
@@ -294,9 +381,6 @@ public sealed class PeerQuotaTests : IDisposable
     {
         var output = new StringWriter(new StringBuilder(), System.Globalization.CultureInfo.InvariantCulture);
         var error = new StringWriter(new StringBuilder(), System.Globalization.CultureInfo.InvariantCulture);
-        // This holds the staging path that ADR-0233's last step removes, so the
-        // agent leaves the set staging rather than converting it (§2).
-        AgentHost.KeepsStagingSets = true;
         var exit = await AgentHost.RunAsync(args, output, error, CancellationToken.None);
         return (exit, output.ToString(), error.ToString());
     }

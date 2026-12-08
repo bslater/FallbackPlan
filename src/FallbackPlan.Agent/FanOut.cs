@@ -303,13 +303,34 @@ public static class FanOut
             // makes this a proof rather than the self-report ADR-0058
             // refuses. A peer that does not offer the feature falls to the
             // whole-blob read, which costs it more and proves no less.
+            var replica = PacedObjectStore.Over(new PeerRetrievalObjectStore(client), pace);
             verification = await Replication.ReplicaVerifier.ProveSealedAsync(
-                PacedObjectStore.Over(new PeerRetrievalObjectStore(client), pace), sample, archive.Repository,
+                replica, sample, archive.Repository,
                 cancellationToken,
                 commitments.SignedDigestOf, Replication.ReplicaVerifier.PeerDigestByteBudget,
                 commitments.SignedMerkleRootOf,
                 client.SupportsChunkPossession ? ChunkProverFor(client) : null)
                 .ConfigureAwait(false);
+
+            // The newest backup's own record, which no blob proof reaches and
+            // which a restore of the newest recovery point opens first, is in
+            // every sample (FR-VER-002). Its bytes are here: a set that ships
+            // only to peers keeps every metadata object it ships
+            // (ADR-0232), so the peer's copy is held to that one. A record
+            // that differs fails the pass; one that matches proves no file
+            // content, so it adds nothing to what the pass counts as proven.
+            if (newestSnapshot is not null
+                && await archive.Store.GetMetadataAsync(
+                        Storage.Abstractions.ObjectKey.Parse(newestSnapshot), cancellationToken)
+                    .ConfigureAwait(false) is { Metadata: { } kept })
+            {
+                var record = await Replication.ReplicaVerifier.VerifyAsync(
+                    archive.Store, replica,
+                    [Replication.VerificationSampler.RangeFor(
+                        newestSnapshot, kept.Length, Protocol.VerificationChallenge.MaximumLength)],
+                    cancellationToken).ConfigureAwait(false);
+                verification = verification with { Failed = [.. verification.Failed, .. record.Failed] };
+            }
         }
         catch (Exception exception) when (
             exception is IOException or Protocol.PeerProtocolException or UnauthorizedAccessException)
@@ -538,12 +559,7 @@ public static class FanOut
             // (peer-protocol 05 §6).
             if (session.TheirTerms is { } offered && grants.ApplyTerms(grant.Identity, offered))
             {
-                runtime.Notices.Raise(
-                    $"terms-narrowed:{destination.Fingerprint}",
-                    $"Peer '{destination.Name}' narrowed its terms — it now lends "
-                    + $"{(offered.QuotaBytes > 0 ? $"{offered.QuotaBytes} bytes" : "unbounded space")}. "
-                    + "Replication continues under the new terms; review retention if they no longer fit.",
-                    nowMs);
+                ReportTermsNarrowed(runtime, destination, offered, nowMs);
             }
 
             // Read before the push begins, same as the local-path copy: the
@@ -953,58 +969,9 @@ public static class FanOut
                 convergedSequence: Converged(outcome, convergedAt));
         }
         catch (Protocol.PeerProtocolException refusal)
-            when (refusal.Reason == Protocol.PeerRefusalReason.StorageExhausted)
         {
-            // The lender's storage is faulty or full — a fault its side
-            // fixes, retried under back-off until it does (05 §4/§5).
-            ledger.RecordFailure(
-                set.Id, destination.Name, DestinationSyncState.Unavailable,
-                $"the peer cannot store right now: {refusal.Message}", nowMs);
-        }
-        catch (Protocol.PeerProtocolException refusal)
-        {
-            // Reached and refused — a stated reason, not an outage.
-            ledger.RecordFailure(
-                set.Id, destination.Name, DestinationSyncState.Failed,
-                $"the peer refused replication: {refusal.Reason} — {refusal.Message}", nowMs);
-
-            if (refusal.Reason == Protocol.PeerRefusalReason.Revoked)
-            {
-                // The peer ended the peering while this hub was away — the
-                // refusal is the fallback delivery of that fact (ADR-0030
-                // Amendment 2), and it must survive until a human sees it.
-                runtime.Notices.Raise(
-                    $"peering-terminated:{destination.Fingerprint}",
-                    $"Peer '{destination.Name}' ended the peering — this set no longer replicates there. "
-                    + "Remove or replace the destination in the configuration.",
-                    nowMs);
-            }
-
-            if (refusal.Reason == Protocol.PeerRefusalReason.FeatureUnsupported)
-            {
-                // The destination cannot prove it holds what it is given, so
-                // this hub will not build on it (FR-VER-006). Name both ways
-                // out, because the right one is the human's call: fix the
-                // destination, or take the unverifiable copy knowingly.
-                runtime.Notices.Raise(
-                    $"verification-unsupported:{set.Id}:{destination.Name}",
-                    $"Destination '{destination.Name}' cannot answer verification challenges, so set "
-                    + $"'{set.Name}' is not replicating there: an unprovable copy is not protection. "
-                    + "Upgrade that peer, or — knowing it can never be proven and can never license "
-                    + "reclaiming local space — set its `verification` to `acknowledged-none`.",
-                    nowMs);
-            }
-
-            if (refusal.Reason == Protocol.PeerRefusalReason.TermsRefused)
-            {
-                // The lender's terms said no — a quota exhausted (05 §5) or a
-                // retention floor defended (06 §3). Local protection
-                // continues; the human decides what changes.
-                runtime.Notices.Raise(
-                    $"terms-refused:{destination.Fingerprint}",
-                    $"Peer '{destination.Name}' refused this set: {refusal.Message}",
-                    nowMs);
-            }
+            var (state, line) = PeerRefused(runtime, set, destination, refusal, nowMs);
+            ledger.RecordFailure(set.Id, destination.Name, state, line, nowMs);
         }
         catch (Exception exception) when (exception
             is System.Net.Sockets.SocketException or IOException or System.Security.Authentication.AuthenticationException)
@@ -2288,6 +2255,110 @@ public static class FanOut
     }
 
     /// <summary>
+    /// A peer's stated refusal as the ledger records it, with the notice the
+    /// person who can act on it is owed: one judgement whether the refusal
+    /// came to a sync's push or to a run that ships straight to the peer.
+    /// </summary>
+    /// <param name="runtime">The service, for its notices.</param>
+    /// <param name="set">The set the peer refused.</param>
+    /// <param name="destination">The peer.</param>
+    /// <param name="refusal">The refusal, carrying its normative reason code (peer-protocol 02 §8).</param>
+    /// <param name="nowMs">The clock.</param>
+    /// <returns>The state and the line the ledger records for the destination.</returns>
+    internal static (DestinationSyncState State, string Line) PeerRefused(
+        ServiceRuntime runtime,
+        BackupSetConfiguration set,
+        DestinationConfiguration destination,
+        Protocol.PeerProtocolException refusal,
+        ulong nowMs)
+    {
+        if (refusal.Reason == Protocol.PeerRefusalReason.StorageExhausted)
+        {
+            // The lender's storage is faulty or full — a fault its side
+            // fixes, retried under back-off until it does (05 §4/§5).
+            return (DestinationSyncState.Unavailable, $"the peer cannot store right now: {refusal.Message}");
+        }
+
+        if (refusal.Reason == Protocol.PeerRefusalReason.Revoked)
+        {
+            // The peer ended the peering while this hub was away — the
+            // refusal is the fallback delivery of that fact (ADR-0030
+            // Amendment 2), and it must survive until a human sees it.
+            runtime.Notices.Raise(
+                $"peering-terminated:{destination.Fingerprint}",
+                $"Peer '{destination.Name}' ended the peering — this set no longer replicates there. "
+                + "Remove or replace the destination in the configuration.",
+                nowMs);
+        }
+
+        if (refusal.Reason == Protocol.PeerRefusalReason.FeatureUnsupported)
+        {
+            // The destination cannot prove it holds what it is given, so
+            // this hub will not build on it (FR-VER-006). Name both ways
+            // out, because the right one is the human's call: fix the
+            // destination, or take the unverifiable copy knowingly.
+            runtime.Notices.Raise(
+                $"verification-unsupported:{set.Id}:{destination.Name}",
+                $"Destination '{destination.Name}' cannot answer verification challenges, so set "
+                + $"'{set.Name}' is not replicating there: an unprovable copy is not protection. "
+                + "Upgrade that peer, or — knowing it can never be proven and can never license "
+                + "reclaiming local space — set its `verification` to `acknowledged-none`.",
+                nowMs);
+        }
+
+        if (refusal.Reason == Protocol.PeerRefusalReason.TermsRefused)
+        {
+            // The lender's terms said no — a quota exhausted (05 §5) or a
+            // retention floor defended (06 §3). The human decides what
+            // changes.
+            runtime.Notices.Raise(
+                $"terms-refused:{destination.Fingerprint}",
+                $"Peer '{destination.Name}' refused this set: {refusal.Message}",
+                nowMs);
+        }
+
+        // Reached and refused — a stated reason, not an outage.
+        return (DestinationSyncState.Failed, $"the peer refused replication: {refusal.Reason} — {refusal.Message}");
+    }
+
+    /// <summary>
+    /// Tells the person a peer's hello carried narrower terms than those on
+    /// record, before the first refusal they would otherwise learn it from
+    /// (peer-protocol 05 §6).
+    /// </summary>
+    /// <param name="runtime">The service, for its notices.</param>
+    /// <param name="destination">The peer.</param>
+    /// <param name="offered">The terms now in force.</param>
+    /// <param name="nowMs">The clock.</param>
+    internal static void ReportTermsNarrowed(
+        ServiceRuntime runtime, DestinationConfiguration destination, Protocol.PeerTerms offered, ulong nowMs) =>
+        runtime.Notices.Raise(
+            $"terms-narrowed:{destination.Fingerprint}",
+            $"Peer '{destination.Name}' narrowed its terms — it now lends "
+            + $"{(offered.QuotaBytes > 0 ? $"{offered.QuotaBytes} bytes" : "unbounded space")}. "
+            + "Replication continues under the new terms; review retention if they no longer fit.",
+            nowMs);
+
+    /// <summary>
+    /// The shortfall finding for a local destination of a set that ships
+    /// straight (ADR-0035 Amendment 5): its run writes there before this
+    /// fan-out asks after the replica root, so the run asks first and says so.
+    /// </summary>
+    /// <param name="runtime">The service runtime whose notices carry the finding.</param>
+    /// <param name="set">The set whose archive the destination lost.</param>
+    /// <param name="destinationName">The destination's configured name.</param>
+    /// <param name="nowMs">The clock.</param>
+    internal static void ReportReplicaRootLost(
+        ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, ulong nowMs) =>
+        runtime.Notices.Raise(
+            $"destination-shortfall:{set.Id}:{destinationName}",
+            $"destination '{destinationName}' of set '{set.Name}' had lost this set's data — its replica directory "
+            + "was gone, though a previous sync had succeeded against it. The pass that found it writes the set's "
+            + "archive there again, but it discarded a backup once and may do so again: check the device, the "
+            + "filesystem, and anything else that writes there before counting on it.",
+            nowMs);
+
+    /// <summary>
     /// Records that a destination was found empty despite having held this
     /// set's data before — it lost what it was given, and the sync that just
     /// ran quietly put it back.
@@ -2322,25 +2393,6 @@ public static class FanOut
     /// does not stop having done so.
     /// </para>
     /// </remarks>
-    /// <summary>
-    /// The shortfall finding for a local destination of a set that ships
-    /// straight (ADR-0035 Amendment 5): its run writes there before this
-    /// fan-out asks after the replica root, so the run asks first and says so.
-    /// </summary>
-    /// <param name="runtime">The service runtime whose notices carry the finding.</param>
-    /// <param name="set">The set whose archive the destination lost.</param>
-    /// <param name="destinationName">The destination's configured name.</param>
-    /// <param name="nowMs">The clock.</param>
-    internal static void ReportReplicaRootLost(
-        ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, ulong nowMs) =>
-        runtime.Notices.Raise(
-            $"destination-shortfall:{set.Id}:{destinationName}",
-            $"destination '{destinationName}' of set '{set.Name}' had lost this set's data — its replica directory "
-            + "was gone, though a previous sync had succeeded against it. The pass that found it writes the set's "
-            + "archive there again, but it discarded a backup once and may do so again: check the device, the "
-            + "filesystem, and anything else that writes there before counting on it.",
-            nowMs);
-
     private static void ReportShortfall(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName,
         bool priorSuccess, bool replicaRootMissing, long heldAtStart, long copied, ulong nowMs)
