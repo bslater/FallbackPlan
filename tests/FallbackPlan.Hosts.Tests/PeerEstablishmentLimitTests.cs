@@ -112,12 +112,14 @@ public sealed class PeerEstablishmentLimitTests : IDisposable
         await using var listener = StartListener(pairDialler: true);
         await HoldSilentAsync(listener, EstablishmentLimit.FromOneSource - 1);
 
+        // The dialler's side of a session can open before the listener's
+        // has, and the listener lets the room go only once its own side is
+        // open, saying so; the second session is dialled after the first's
+        // room has gone, or it would be one too many.
         await OpenSessionAsync(listener);
+        await ListenerAuthenticatedAsync(1);
         await OpenSessionAsync(listener);
-        while (_log.Records.Count(record => string.Equals(record.EventName, "PeerAuthenticated", StringComparison.Ordinal)) < 2)
-        {
-            await Task.Delay(20, Timeout);
-        }
+        await ListenerAuthenticatedAsync(2);
 
         // Seven waiting and two open from one address: the room of the two
         // went when they opened, so an eighth is held and only a ninth is one
@@ -229,6 +231,14 @@ public sealed class PeerEstablishmentLimitTests : IDisposable
         await PeerSessionDriver.DialAsync(
             connection, _dialler!, PeerGrantStore.Open(DiallerState), _listenerIdentity!, "fallbackplan-agent/test",
             terms: null, cancellationToken: Timeout);
+    }
+
+    private async Task ListenerAuthenticatedAsync(int sessions)
+    {
+        while (_log.Records.Count(record => string.Equals(record.EventName, "PeerAuthenticated", StringComparison.Ordinal)) < sessions)
+        {
+            await Task.Delay(20, Timeout);
+        }
     }
 
     /// <summary>The far end closed: a read finds nothing more, or, where a close with nothing read is a reset, fails.</summary>
