@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-GC-013, FR-GC-008; FR-GC-006 (amended by [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused before it begins); FR-GC-013 (amended by [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's own `delete-snapshots` verb deletes named snapshots on an installation with no console or CLI to hand, deriving the set's grant from the passphrase it names as `retention --apply` does; and by [Amendment 3](#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete): a set with no archive here yet is told it holds nothing to delete, by its name)
+**Requirements:** FR-GC-013, FR-GC-008; FR-GC-006 (amended by [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused before it begins); FR-GC-013 (amended by [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's own `delete-snapshots` verb deletes named snapshots on an installation with no console or CLI to hand, deriving the set's grant from the passphrase it names as `retention --apply` does; and by [Amendment 3](#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete): a set with no archive here yet is told it holds nothing to delete, by its name; and by [Amendment 4](#amendment-4-2026-12--a-set-that-ships-straight-spares-no-destination-a-requested-snapshot): a set that ships straight converges each destination past the request as a staging set does, holding the requested snapshot back for no sibling)
 **Related:** [ADR-0055](0055-reclaim-authority.md) (the reclaim grant, one per set since Amendment 3), [ADR-0009](0009-garbage-collection-safety.md) (the grace a tombstone waits out), [ADR-0011 Amendment 2](0011-commit-versus-replication-semantics.md#amendment-2--retention-must-not-outrun-replication) (the replication gate), [ADR-0034 §6](0034-hub-and-spoke-destinations.md#6-the-costs-accepted) (a copy drops only what staging still lists), [ADR-0059](0059-session-bound-deletion-authority.md) and [ADR-0063](0063-deletion-receipts.md) (the peer instruction and its receipt), [ADR-0078](0078-implausible-capture-times.md) (which kept a misdated snapshot until a person could delete one), [ADR-0022 Decision 6](0022-standalone-metadata-records-and-index-identifiers.md#decision-6--inner-shapes-left-unspecified) (the audit record's parameters), [specification 11 §3.3](../../specifications/repository-format/11-lifecycle-objects.md#33-a-persons-request), [specification 08 §6](../../specifications/repository-format/08-journal.md#6-audit-record), [architecture 07 §2.2](../architecture/07-retention-and-gc.md#22-a-persons-deletion)
 
 **Built:**
@@ -27,6 +27,7 @@
   - `Web.Tests/SnapshotDeletionCeremonyTests` and `Web.DomTests/SnapshotDeletionDomTests`
   - Amendment 1: `Hosts.Tests/RetentionForgetsWhatItSweepsTests` and `Retention.Tests/SweepFailureTests`
   - Amendments 2 and 3: `Hosts.Tests/AgentDeleteSnapshotsVerbTests`
+  - Amendment 4: `Retention.Tests/SnapshotDeletionFanOutTests`, over a set that ships straight, with the spare in `Retention/DestinationConvergence`
 
 ---
 
@@ -227,6 +228,26 @@ Five mutants were killed:
 4. The service naming the id alone.
 5. The service matching the set by name instead of id.
 
+## Amendment 4 (2026-12) — a set that ships straight spares no destination a requested snapshot
+
+**Context.** The decision's converge was built and tested for a staging set. A set that ships straight ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md)) converges each destination from its own store, and each converge first sets aside what a sibling is still owed, the direct-ship spare of FR-GC-009 ([ADR-0056](0056-incremental-reconciliation.md)). The spare asked the replication gate what was owed. The gate holds a requested snapshot on its own question, whether every destination has converged since the request, so the spare held the snapshot back at the very destination whose converge the gate was waiting on. That converge was recorded all the same. With `Retention.Tests/SnapshotDeletionFanOutTests` moved to a set that ships straight, the vault held four snapshots where three should have been, and the ledger said it had converged past the request. The gate then let the snapshot go on the strength of a converge that had left it in place, which is the copy its hold exists to prevent.
+
+**Decision.** The spare asks the gate only about snapshots no one has asked to delete. A requested snapshot is owed to no destination. What it shares with a standing snapshot is still spared through that snapshot's closure, and nothing else of it is.
+
+**Consequences.**
+
+- A set that ships straight converges a destination with no rules, while a request stands, under a keep-set of everything but what was requested, as a staging set's did. The ledger's `converged_sequence` again means the destination no longer holds the snapshot.
+- A sibling that has never synced still has every standing snapshot spared for it, whatever the request.
+
+**What it does not do.** It does not change the gate. A requested snapshot is still held until every declared destination has converged since the request, and a destination that cannot be reached still holds the deletion.
+
+**Built:** `Retention/DestinationConvergence` (the spare's question to the gate). The tests are in `Retention.Tests/SnapshotDeletionFanOutTests`, which now backs up a set that ships straight:
+
+- A destination with no rules, synced while a request stands, drops the requested snapshot and records the converge. This was red: it held four snapshots.
+- The spare beside a sibling that has never synced holds back the two standing snapshots and not the requested one. This was red: it held all three.
+
+Two mutants were killed: the filter dropped, and the filter inverted.
+
 ## Alternatives considered
 
 **A separate signed request object, apart from the tombstone.** Rejected by the owner. It would be a second durable record of one decision, and every reader of tombstones would still need to know to look for it.
@@ -249,3 +270,4 @@ Five mutants were killed:
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-snapshot-retention-deletes-is-forgotten-too): a snapshot a retention pass deletes is forgotten by the set's catalogue as a requested one is, so the listing names only what the archive holds and a restore of one that went is refused as not found; a snapshot whose delete did not happen, or still in its grace, keeps its row. `Agent/ServiceCommandHandler`; `Hosts.Tests/RetentionForgetsWhatItSweepsTests`; `Retention.Tests/SweepFailureTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--the-agent-deletes-named-snapshots): the agent's `delete-snapshots` verb deletes named snapshots on an installation with no other client, under a grant derived from the passphrase it names; refused without one, under another, for a set it does not have, and for a request naming no set or no snapshot. `Agent/AgentHost`; `Api/Results`; `Cli/OperationGateway`; `Hosts.Tests/AgentDeleteSnapshotsVerbTests` |
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-set-with-no-archive-yet-holds-nothing-to-delete): a set configured here but never backed up is told it holds no snapshot to delete, by its name, on a dry run and an apply alike; a set made under another passphrase is still refused by name, now under a test. `Agent/AgentHost`, `Agent/ServiceCommandHandler`; `Hosts.Tests/AgentDeleteSnapshotsVerbTests` |
+| 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-set-that-ships-straight-spares-no-destination-a-requested-snapshot): a set that ships straight spares no destination a requested snapshot, so its converge drops it and the ledger's `converged_sequence` again means the copy is gone; the gate is unchanged. `Retention/DestinationConvergence`; `Retention.Tests/SnapshotDeletionFanOutTests` |
