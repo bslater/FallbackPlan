@@ -198,6 +198,12 @@ destinations, declared in the same configuration entry.
 > (`Retention/RetentionRunner`, told so by `Agent/ServiceCommandHandler`).
 > Held by `Hosts.Tests/DirectShipTests`.
 
+> **2026-12: the trim is removed ([ADR-0233 Amendment 13](0233-every-set-ships-straight-to-its-destinations.md#amendment-13-2026-12--the-staging-trim-is-removed)).**
+> No set stages, and a converted set's staging archive is kept whole as the
+> seed its catch-up reads until it is retired, so nothing is trimmed from a
+> staging archive. What follows describes a staging archive's costs while
+> the trim ran.
+
 **Deduplication narrows from the repository to the set.** Two sets with
 overlapping roots store overlapping content twice, once per staging archive, and
 again per destination copy. Accepted deliberately: ADR-0006 already frames dedup
@@ -396,3 +402,4 @@ folder stayed empty.
 | 2026-10 | Amended (§5) | `azure-blob` is served ([ADR-0093](0093-an-azure-blob-destination.md)): its address is in the configuration and its account key or shared access signature in the service's state directory; `dropbox` alone stays reserved |
 | 2026-10 | Amended (§4) | A delete a destination refuses no longer fails the sync, and holds back every deeper phase that pass ([ADR-0171](0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md)). `Replication/StoreToStoreCopier`; `Replication.Tests/ConvergeRefusalTests` |
 | 2026-12 | Amended (§6) | A direct-ship set's applied retention ran §6's trim through the sink, whose delete reaches every destination, and took the historic blobs every destination proved it held from those destinations. `Retention/RetentionRunner` plans no trim for a set whose store is not a staging archive, and `Agent/ServiceCommandHandler` says which it is. Held by `Hosts.Tests/DirectShipTests` |
+| 2026-12 | Amended (§6) | §6's trim removed by [ADR-0233 Amendment 13](0233-every-set-ships-straight-to-its-destinations.md#amendment-13-2026-12--the-staging-trim-is-removed): no set stages, and a converted set's staging archive is kept whole as its seed until it is retired. `Retention/RetentionRunner`; `Hosts.Tests/RetentionApplyVerbTests` |

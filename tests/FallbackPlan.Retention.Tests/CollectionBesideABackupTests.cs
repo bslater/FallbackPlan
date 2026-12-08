@@ -415,7 +415,7 @@ public sealed class CollectionBesideABackupTests : IDisposable
         var sync = DestinationSyncStore.Open(StateDirectory);
         return await RetentionRunner.RunAsync(
             store ?? plain, opened.Repository, Policy, [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None,
+            name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: true,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim,
             backupInFlight: backupInFlight, restoreInFlight: restoreInFlight);

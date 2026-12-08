@@ -371,22 +371,6 @@ public sealed partial class ServiceCommandHandler(
                 }
             }
 
-            // Resolved once per destination per set: the verification OBJECT
-            // is stable for the pass, while every probe through it still
-            // asks the store afresh — which is what the execute-time
-            // re-verification depends on.
-            var verifications = new Dictionary<string, Retention.TrimVerification>(StringComparer.Ordinal);
-            Retention.TrimVerification VerificationFor(string name)
-            {
-                if (!verifications.TryGetValue(name, out var verification))
-                {
-                    verification = TrimVerificationFor(name, archive);
-                    verifications[name] = verification;
-                }
-
-                return verification;
-            }
-
             // Held only while this set applies: a set whose sync holds the
             // gate reports, and reporting needs no authority.
             var reclaim = apply ? grants.GetValueOrDefault(set.Id) : null;
@@ -400,7 +384,6 @@ public sealed partial class ServiceCommandHandler(
                     set.Retention,
                     set.Destinations,
                     name => runtime.DestinationSync.Find(set.Id, name),
-                    VerificationFor,
                     runtime.Writer,
                     apply,
                     now,
@@ -431,8 +414,7 @@ public sealed partial class ServiceCommandHandler(
                     // Read where the catalogue says each record is, with a
                     // metadata blob kept here found here (ADR-0232 §3).
                     locationSource: catalogue.ResolveLocation,
-                    readFrom: archive.ShipSink?.ForReading(),
-                    trimsStaging: archive.ShipSink is null).ConfigureAwait(false);
+                    readFrom: archive.ShipSink?.ForReading()).ConfigureAwait(false);
 
                 // A set's peers converge here and nowhere else (ADR-0055 §6):
                 // the scheduled sync holds no authority to delete, so it
@@ -635,51 +617,6 @@ public sealed partial class ServiceCommandHandler(
         {
             Log.CompactionFailed(runtime.LoggerFor(typeof(Repository.CompactionPass)), new LogLabel(set.Name), exception);
             return [$"compaction did not run: {exception.Message}"];
-        }
-    }
-
-    /// <summary>
-    /// How a destination's holdings can be verified for the staging trim
-    /// (ADR-0034 §6): a reachable local-path replica is probed key by key —
-    /// direct evidence; a peer or an object store is trusted through
-    /// its sync-ledger claim <b>backed by a verification stamp</b>
-    /// (FR-VER-006); anything else — an
-    /// unplugged drive, an unserved kind — cannot vouch, and every blob it is
-    /// entitled to stays in staging.
-    /// </summary>
-    /// <remarks>
-    /// The declared policy is read <b>before</b> the kind. A destination
-    /// excused from proving is unverifiable by its own declaration, whatever
-    /// its kind — mapping it by kind would hand it a basis it can never
-    /// satisfy, and the operator would see the resulting stall as a bare
-    /// count with no destination named.
-    /// </remarks>
-    private Retention.TrimVerification TrimVerificationFor(string destinationName, ArchiveHandle archive)
-    {
-        var destination = runtime.Configuration.FindDestination(destinationName);
-        if (destination is { RequiresVerification: false })
-        {
-            return Retention.TrimVerification.Declined;
-        }
-
-        switch (destination?.Kind)
-        {
-            case DestinationKind.LocalPath:
-                var replicaRoot = Path.Combine(
-                    destination.Path!, archive.Repository.RepositoryId.ToString());
-                return Directory.Exists(replicaRoot)
-                    ? Retention.TrimVerification.AgainstStore(
-                        new Storage.Local.LocalFileSystemObjectStore(replicaRoot))
-                    : Retention.TrimVerification.None;
-
-            // A store the hub cannot probe key by key without a request per
-            // key: trusted, as a peer is, through its ledger claim backed by
-            // the read-back stamp every sync earns there (ADR-0091, ADR-0093).
-            case DestinationKind.Peer or DestinationKind.S3 or DestinationKind.AzureBlob:
-                return Retention.TrimVerification.Ledger;
-
-            default:
-                return Retention.TrimVerification.None;
         }
     }
 

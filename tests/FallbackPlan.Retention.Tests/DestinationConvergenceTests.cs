@@ -219,11 +219,12 @@ public sealed class DestinationConvergenceTests : IDisposable
     [TestMethod]
     public async Task Converge_AKeyOnlyTheDestinationHolds_SurvivesBecauseStagingCannotVouchForIt()
     {
-        // After a staging trim the replica holds data blobs staging no longer
-        // lists — possibly the only copies anywhere. A keep filter computed
-        // from staging answers "drop" for a key it has never heard of, so the
-        // drop half must condemn only keys the source itself lists
-        // (ADR-0034 §6).
+        // A replica may hold data blobs its source no longer lists (a staging
+        // archive the trim shed them from, before ADR-0233 Amendment 13
+        // removed it): possibly the only copies anywhere. A keep filter
+        // computed from staging answers "drop" for a key it has never heard
+        // of, so the drop half must condemn only keys the source itself
+        // lists (ADR-0034 §6).
         var source = new LocalFileSystemObjectStore(Path.Combine(_root, "converge-source"));
         var destination = new LocalFileSystemObjectStore(Path.Combine(_root, "converge-destination"));
 
@@ -786,9 +787,9 @@ public sealed class DestinationConvergenceTests : IDisposable
         Assert.Contains(WidePath, output, StringComparison.Ordinal);
         Assert.Contains("accepts writes", output, StringComparison.Ordinal);
 
-        // A handshake is not a sync. Recording one would move the trim gate
-        // and the scheduler's due-ness on the strength of a directory
-        // existing.
+        // A handshake is not a sync. Recording one would move the
+        // replication gate and the scheduler's due-ness on the strength of a
+        // directory existing.
         Assert.IsNull(
             DestinationSyncStore.Open(StateDirectory).Find(SetId, "wide")?.LastSuccessAt,
             "a probe never claims the destination holds anything");

@@ -377,7 +377,7 @@ public sealed class ReclaimAuthoritySweepTests : IDisposable
         var sync = DestinationSyncStore.Open(StateDirectory);
         return await RetentionRunner.RunAsync(
             store, repository, Policy, [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None, Writer, apply,
+            name => sync.Find(SetId, name), Writer, apply,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim);
     }
 }

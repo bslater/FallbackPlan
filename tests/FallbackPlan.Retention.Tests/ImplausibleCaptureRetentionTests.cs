@@ -145,7 +145,7 @@ public sealed class ImplausibleCaptureRetentionTests : IDisposable
         // holds nothing: what the pass keeps, it keeps by policy or by flag.
         return await RetentionRunner.RunAsync(
             store, opened.Repository, new RetentionConfiguration { KeepDaily = 7, MinGenerations = 1 },
-            [], name => sync.Find(SetId, name), _ => TrimVerification.None,
+            [], name => sync.Find(SetId, name),
             LocalWriter, apply, (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None,
             reclaim: apply ? opened.Reclaim : null);
     }

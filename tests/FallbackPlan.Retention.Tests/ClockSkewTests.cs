@@ -255,7 +255,6 @@ public sealed class ClockSkewTests : IDisposable
             store, opened.Repository, Policy,
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
-            _ => TrimVerification.None,
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId),
             apply,
             (ulong)collectorNow.ToUnixTimeMilliseconds(),

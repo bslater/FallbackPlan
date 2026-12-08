@@ -249,7 +249,6 @@ public sealed partial class ServiceCommandHandler
             set.Retention,
             set.Destinations,
             name => runtime.DestinationSync.Find(set.Id, name),
-            name => TrimVerificationFor(name, archive),
             runtime.Writer,
             apply: true,
             now,

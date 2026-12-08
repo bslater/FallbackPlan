@@ -713,7 +713,7 @@ public sealed class CompactionCollectionTests : IDisposable
         return await RetentionRunner.RunAsync(
             store, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None,
+            name => sync.Find(SetId, name),
             running, apply,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim,
             resolveLocation: objectId => catalogue.ResolveLocation(objectId)?.BlobId,
@@ -743,7 +743,7 @@ public sealed class CompactionCollectionTests : IDisposable
         return await RetentionRunner.RunAsync(
             store, opened.Repository, new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
             [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None,
+            name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: false,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None,
             resolveLocation: objectId => catalogue.ResolveLocation(objectId)?.BlobId,

@@ -191,12 +191,11 @@ public sealed class RemoteConsoleTests : IDisposable
         Assert.Contains("docs -> vault: in sync", synced.Output, StringComparison.Ordinal);
 
         // `retention` without --apply is the mandatory report (FR-GC-005):
-        // per-set lines including what the trim would do, and nothing deleted.
+        // per-set lines saying what would be deleted, and nothing deleted.
         var retention = await RunCliAsync(
             "retention", "--connect", address, "--state", consoleState, "--fingerprint", fingerprint);
         Assert.AreEqual(0, retention.ExitCode, retention.Error);
-        Assert.Contains("docs: ", retention.Output, StringComparison.Ordinal);
-        Assert.Contains("trimmable:", retention.Output, StringComparison.Ordinal);
+        Assert.Contains("docs: would delete: ", retention.Output, StringComparison.Ordinal);
     }
 
     [TestMethod]

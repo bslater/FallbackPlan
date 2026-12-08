@@ -146,7 +146,6 @@ public sealed class SnapshotDeletionFanOutTests : IDisposable
             store, opened.Repository, policy: null,
             [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name),
-            _ => TrimVerification.None,
             Writer, apply, (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, "docs",
             reclaim: opened.Reclaim);
     }

@@ -320,7 +320,6 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
             name => sync.Find(SetId, name) is { } row && convergedSince is { } converged
                 ? row with { ConvergedSequence = converged }
                 : sync.Find(SetId, name),
-            _ => TrimVerification.None,
             Writer,
             apply,
             (ulong)now.ToUnixTimeMilliseconds(),

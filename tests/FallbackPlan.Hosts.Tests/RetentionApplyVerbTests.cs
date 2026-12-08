@@ -7,20 +7,22 @@ using FallbackPlan.Storage.Local;
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// The staging trim through the REAL operator surface: the agent `retention
-/// --apply` verb, with the handler's own destination-kind mapping deciding
-/// how each destination is verified — a reachable local path probed key by
-/// key, a peer trusted through its sync-ledger claim (ADR-0034 §6). Every
-/// earlier trim test supplied its own verification callback; this one proves
-/// the mapping itself.
+/// The agent's `retention --apply` verb over a set's archive. It takes no
+/// historic data blob from a staging archive, however many destinations
+/// prove they hold it: the staging trim is gone (ADR-0233 Amendment 13),
+/// and a converted set's archive stays whole as the seed its catch-up reads
+/// until it is retired. Applying needs the installation's own passphrase,
+/// because the service holds the key that publishes and not the one that
+/// authorises a deletion (ADR-0055). Establishes FR-GC-009's clause that
+/// retention takes no blob from a staging archive.
 /// </summary>
 [TestClass]
-public sealed class RetentionTrimVerbTests : IDisposable
+public sealed class RetentionApplyVerbTests : IDisposable
 {
     private readonly string _root =
-        Path.Combine(Path.GetTempPath(), "fbp-trim-verb", Guid.NewGuid().ToString("n"));
+        Path.Combine(Path.GetTempPath(), "fbp-retention-verb", Guid.NewGuid().ToString("n"));
 
-    private const string PassphraseText = "trim-verb-passphrase!!";
+    private const string PassphraseText = "retention-verb-passphrase!!";
     private static readonly string SetId = new('a', 32);
     private static readonly DateTimeOffset Day1 = new(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
 
@@ -29,7 +31,7 @@ public sealed class RetentionTrimVerbTests : IDisposable
     private string SourceRoot => Path.Combine(_root, "source");
     private string VaultPath => Path.Combine(_root, "vault");
 
-    public RetentionTrimVerbTests()
+    public RetentionApplyVerbTests()
     {
         Directory.CreateDirectory(StateDirectory);
         InstallationFixture.Provision(StateDirectory, PassphraseText);
@@ -78,28 +80,23 @@ public sealed class RetentionTrimVerbTests : IDisposable
     }
 
     [TestMethod]
-    public async Task RetentionApplyVerb_TrimsThroughTheHandlersOwnVerificationMapping()
+    public async Task RetentionApplyVerb_TakesNoHistoricBlobFromAStagingArchive_ThatEveryDestinationHolds()
     {
-        var variable = "FBP_TRIM_VERB_" + Guid.NewGuid().ToString("N");
+        var variable = "FBP_RETENTION_VERB_" + Guid.NewGuid().ToString("N");
         Environment.SetEnvironmentVariable(variable, PassphraseText);
         try
         {
-            // Three days of backups; each pass fans out — the vault converges
-            // (it has rules), the unreachable peer is recorded and does not
-            // fail the pass.
+            // Three days of backups, each fanned out: the vault converges, and
+            // the unreachable peer is recorded without failing the pass.
             await BackUpAsync(Day1);
             File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day two content");
             await BackUpAsync(Day1.AddDays(1));
             File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day three content");
             await BackUpAsync(Day1.AddDays(2));
 
-            // The peer's ledger row, as a completed and PROVEN sync would
-            // leave it: a synced sequence past everything published, and a
-            // challenge answered covering it. Both halves are needed — a bare
-            // claim no longer licenses a delete (FR-VER-006) — and this peer
-            // is deliberately unreachable, so the row is forged rather than
-            // earned. What is under test here is the handler's own mapping of
-            // destination kind to verification basis, not the proof rule.
+            // The peer's row as a proven sync leaves it, so that every
+            // destination vouches for every historic blob: the most the trim
+            // ever needed before it would take one.
             var syncedAt = (ulong)DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds();
             var ledger = DestinationSyncStore.Open(StateDirectory);
             ledger.RecordSuccess(SetId, "friend", 0, syncedAt, syncedSequence: 1_000_000);
@@ -107,9 +104,10 @@ public sealed class RetentionTrimVerbTests : IDisposable
                 SetId, "friend", objects: 4, population: 12, verifiedSequence: 1_000_000, sampleCursor: null,
                 syncedAt);
 
-            // The verb, end to end: the handler maps vault → store probe and
-            // friend → ledger claim itself; both must vouch for both historic
-            // blobs, and both do.
+            var staging = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
+            var before = await ListAsync(staging, "blobs/data/");
+            Assert.HasCount(3, before, "the premise: three days of data in the staging archive");
+
             var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
             var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
             var exit = await RunAgentAsync(
@@ -118,68 +116,11 @@ public sealed class RetentionTrimVerbTests : IDisposable
                 output, error, CancellationToken.None);
 
             Assert.AreEqual(0, exit, error.ToString());
-            Assert.Contains("trimmed: 2 historic data blob(s)", output.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("trimmed:", output.ToString(), StringComparison.Ordinal);
+            CollectionAssert.AreEquivalent(before, await ListAsync(staging, "blobs/data/"));
 
-            var staging = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
-            Assert.HasCount(1, await ListAsync(staging, "blobs/data/"));
-
-            // The vault still holds every day's data — the trim moved
-            // nothing there, it only stopped paying for history twice.
             var replica = new LocalFileSystemObjectStore(Directory.GetDirectories(VaultPath).Single());
             Assert.HasCount(3, await ListAsync(replica, "blobs/data/"));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, null);
-        }
-    }
-
-    [TestMethod]
-    public async Task RetentionApplyVerb_APeerExcusedFromProving_IsNamedRatherThanCountedSilently()
-    {
-        var variable = "FBP_TRIM_VERB_" + Guid.NewGuid().ToString("N");
-        Environment.SetEnvironmentVariable(variable, PassphraseText);
-        try
-        {
-            await BackUpAsync(Day1);
-            File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day two content");
-            await BackUpAsync(Day1.AddDays(1));
-            File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day three content");
-            await BackUpAsync(Day1.AddDays(2));
-
-            // The peer declares itself unprovable — and is then given the
-            // strongest ledger row a proven peer could have. It must still not
-            // license the delete: a destination that will not be challenged
-            // cannot authorise us forgetting bytes on its say-so (FR-VER-006).
-            // Mapping it by KIND would hand it the ledger basis, fail the
-            // proof test, and leave the operator a bare count with no
-            // destination named.
-            DeclineVerificationAtThePeer();
-            var syncedAt = (ulong)DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds();
-            var ledger = DestinationSyncStore.Open(StateDirectory);
-            ledger.RecordSuccess(SetId, "friend", 0, syncedAt, syncedSequence: 1_000_000);
-            ledger.RecordVerification(
-                SetId, "friend", objects: 4, population: 12, verifiedSequence: 1_000_000, sampleCursor: null,
-                syncedAt);
-
-            var output = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-            var error = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-            var exit = await RunAgentAsync(
-                ["retention", "--archives", ArchivesRoot, "--state", StateDirectory,
-                    "--passphrase-env", variable, "--apply"],
-                output, error, CancellationToken.None);
-
-            Assert.AreEqual(0, exit, error.ToString());
-            var text = output.ToString();
-            Assert.DoesNotContain("trimmed:", text, StringComparison.Ordinal);
-
-            // The line names the destination and says outright that waiting is
-            // not one of the ways out.
-            Assert.Contains("destination 'friend' is declared unprovable", text, StringComparison.Ordinal);
-            Assert.Contains("give it retention rules", text, StringComparison.Ordinal);
-
-            var staging = new LocalFileSystemObjectStore(Path.Combine(ArchivesRoot, SetId));
-            Assert.HasCount(3, await ListAsync(staging, "blobs/data/"));
         }
         finally
         {
@@ -197,7 +138,7 @@ public sealed class RetentionTrimVerbTests : IDisposable
         // as tombstones nothing can verify. A fresh archive holds no
         // tombstone to disagree with, which is exactly why the check cannot
         // wait for the sweep's own proof.
-        var variable = "FBP_TRIM_VERB_" + Guid.NewGuid().ToString("N");
+        var variable = "FBP_RETENTION_VERB_" + Guid.NewGuid().ToString("N");
         Environment.SetEnvironmentVariable(variable, "not this installation's passphrase at all");
         try
         {
@@ -249,24 +190,6 @@ public sealed class RetentionTrimVerbTests : IDisposable
         Assert.AreEqual(1, exit, output.ToString());
         Assert.Contains("--passphrase-env", error.ToString(), StringComparison.Ordinal);
         Assert.Contains("authorises a deletion", error.ToString(), StringComparison.Ordinal);
-    }
-
-    /// <summary>Rewrites the configuration with the peer excused from verification.</summary>
-    private void DeclineVerificationAtThePeer()
-    {
-        var path = Path.Combine(StateDirectory, "config.json");
-        var configuration = ClientConfiguration.Load(path);
-        new ClientConfiguration
-        {
-            SchemaVersion = configuration.SchemaVersion,
-            Destinations =
-            [
-                .. configuration.Destinations.Select(destination => destination.Kind == DestinationKind.Peer
-                    ? destination with { Verification = VerificationPolicy.AcknowledgedNone }
-                    : destination),
-            ],
-            BackupSets = configuration.BackupSets,
-        }.Save(path);
     }
 
     private static Task<int> RunAgentAsync(

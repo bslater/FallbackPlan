@@ -160,7 +160,7 @@ public sealed class PartialCaptureRetentionTests : IDisposable
         var report = await RetentionRunner.RunAsync(
             store, repository, new RetentionConfiguration { MinGenerations = 1 },
             [new SetDestinationReference { Ref = "vault" }],
-            name => sync.Find(SetId, name), _ => TrimVerification.None,
+            name => sync.Find(SetId, name),
             WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId), apply: true,
             (ulong)partialAt.AddHours(1).ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim);
 
