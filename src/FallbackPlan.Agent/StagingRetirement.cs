@@ -20,10 +20,16 @@ internal static class StagingRetirement
     /// <param name="runtime">The service.</param>
     /// <param name="configuration">The configuration the set was read from.</param>
     /// <param name="set">The set whose staging archive to retire.</param>
+    /// <param name="peerHoldings">
+    /// The blobs each peer the set names declared holding when the pass's own
+    /// push to it ended, by destination name; null where no pass pushed, and
+    /// a set beside a peer is then refused.
+    /// </param>
     /// <param name="cancellationToken">Cancels the check.</param>
     /// <returns>The refusal, null when the archive was retired; and how many blobs no live snapshot reached went with it.</returns>
     internal static async ValueTask<(ServiceError? Refusal, long Discarded)> RetireAsync(
-        ServiceRuntime runtime, ClientConfiguration configuration, BackupSetConfiguration set, CancellationToken cancellationToken)
+        ServiceRuntime runtime, ClientConfiguration configuration, BackupSetConfiguration set,
+        IReadOnlyDictionary<string, IReadOnlySet<string>>? peerHoldings, CancellationToken cancellationToken)
     {
         if (!set.DirectShip)
         {
@@ -50,13 +56,43 @@ internal static class StagingRetirement
         }
 
         // The union of what the destinations hold. Reachability is required
-        // of every referenced local-path destination: an absent drive might
-        // be the only holder of something staging is about to stop holding.
+        // of every referenced destination: an absent drive or store might be
+        // the only holder of something staging is about to stop holding.
         var union = new HashSet<string>(StringComparer.Ordinal);
         foreach (var reference in set.Destinations)
         {
-            if (configuration.FindDestination(reference.Ref) is not
-                { Kind: DestinationKind.LocalPath } destination)
+            var declared = configuration.FindDestination(reference.Ref);
+            if (declared is { Kind: DestinationKind.Peer })
+            {
+                // Nothing but a push asks a peer what it holds, and this
+                // check makes none; a declaration older than the pass that
+                // made it is not taken for what the peer holds now.
+                if (peerHoldings?.GetValueOrDefault(declared.Name) is not { } held)
+                {
+                    return (new ServiceError(
+                        ServiceErrorReason.Refused,
+                        $"Destination '{declared.Name}' is a peer, and what a peer holds is known only to a push "
+                        + "to it; the service's next pass retires this archive once its push has brought every "
+                        + "destination in sync (ADR-0233)."), 0L);
+                }
+
+                union.UnionWith(held);
+                continue;
+            }
+
+            if (declared is not null && declared.Kind.IsObjectStore())
+            {
+                var refusal = await ListStoreAsync(runtime, declared, archive, union, cancellationToken)
+                    .ConfigureAwait(false);
+                if (refusal is not null)
+                {
+                    return (refusal, 0L);
+                }
+
+                continue;
+            }
+
+            if (declared is not { Kind: DestinationKind.LocalPath } destination)
             {
                 continue;
             }
@@ -253,6 +289,7 @@ internal static class StagingRetirement
 
         var logger = runtime.LoggerFor(typeof(StagingRetirement));
         var configuration = runtime.Configuration;
+        var declarations = runtime.PeerDeclarations.TakeAll();
         foreach (var set in configuration.BackupSets)
         {
             // The check reads the whole staging archive, so it is made only
@@ -271,7 +308,8 @@ internal static class StagingRetirement
             long discarded;
             try
             {
-                (refusal, discarded) = await RetireAsync(runtime, configuration, set, cancellationToken)
+                (refusal, discarded) = await RetireAsync(
+                        runtime, configuration, set, declarations.GetValueOrDefault(set.Id), cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -295,6 +333,52 @@ internal static class StagingRetirement
                 + ". The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).",
                 (ulong)now.ToUnixTimeMilliseconds());
         }
+    }
+
+    /// <summary>
+    /// Adds what an object store holds of the set's replica to the union, or
+    /// says why it cannot be read: as for a local path, a store that does not
+    /// answer cannot be shown to hold what staging is about to stop holding.
+    /// </summary>
+    private static async ValueTask<ServiceError?> ListStoreAsync(
+        ServiceRuntime runtime, DestinationConfiguration destination, ArchiveHandle archive, HashSet<string> union,
+        CancellationToken cancellationToken)
+    {
+        Storage.Abstractions.IPrefixedObjectStore? store;
+        string? cannotOpen;
+        try
+        {
+            store = StoreComposition.OpenObjectStore(
+                runtime, destination, archive.Repository.RepositoryId.ToString(), out cannotOpen);
+        }
+        catch (Domain.ClientStateException damaged)
+        {
+            return new ServiceError(ServiceErrorReason.Refused, $"Destination '{destination.Name}': {damaged.Message}");
+        }
+
+        if (store is null)
+        {
+            return new ServiceError(ServiceErrorReason.Refused, $"Destination '{destination.Name}': {cannotOpen}");
+        }
+
+        try
+        {
+            await foreach (var entry in store.ListAsync(
+                Storage.Abstractions.ObjectPrefix.All, Storage.Abstractions.ListOptions.Default, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                union.Add(entry.Key.Value);
+            }
+        }
+        catch (Storage.Abstractions.StoreUnavailableException unavailable)
+        {
+            return new ServiceError(
+                ServiceErrorReason.Refused,
+                $"Destination '{destination.Name}' is not reachable ({unavailable.Message}); retirement needs "
+                + "every destination present to prove nothing would be lost.");
+        }
+
+        return null;
     }
 
     /// <summary>

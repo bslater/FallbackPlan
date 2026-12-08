@@ -501,6 +501,10 @@ public static class FanOut
     {
         var ledger = runtime.DestinationSync;
 
+        // What the peer declared at an earlier push stops standing for what
+        // it holds as soon as another begins, however this one ends.
+        runtime.PeerDeclarations.Forget(set.Id, destination.Name);
+
         // Shared with the admission probe, so "declared but unreachable" is
         // one judgement worded one way rather than two that drift.
         if (!PeerAddress.TryResolve(runtime, destination, out var address, out var unreachable))
@@ -767,6 +771,7 @@ public static class FanOut
             // this pass concludes (ADR-0063).
             RecordReceipt(runtime, set, destination, outcome, receiptFate, nowMs);
             RecordReplicationReceipt(runtime, set, destination, outcome, ledger, nowMs);
+            KeepDeclaredBlobs(runtime, set, destination, outcome);
 
             // A checkpoint draws its number after the run's delta, so a state
             // directory imaged between the two has neither the checkpoint nor
@@ -2579,6 +2584,38 @@ public static class FanOut
         {
             ledger.RecordClockObservation(set.Id, destination.Name, observed);
         }
+    }
+
+    /// <summary>
+    /// Keeps the blobs a peer holds once a push to it has ended, for the pass
+    /// that retires the set's staging archive (ADR-0233 §2): those it declared
+    /// and was not told to drop, and those this push sent it. Only a push the
+    /// peer answered with a receipt that verified counts, since that is the
+    /// one the peer signed for; and only for a set with a staging archive a
+    /// pass of this service will retire, since nothing else reads them.
+    /// </summary>
+    private static void KeepDeclaredBlobs(
+        ServiceRuntime runtime, BackupSetConfiguration set, DestinationConfiguration destination,
+        ReplicationInitiator.PushOutcome outcome)
+    {
+        if (outcome.ReplicationReceipt is null
+            || !runtime.Options.ConvertsStagingSets
+            || !set.DirectShip
+            || !File.Exists(Path.Combine(runtime.ArchivePath(set.Id), Repository.RepositoryLifecycle.DescriptorKey.Value)))
+        {
+            return;
+        }
+
+        var blobs = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var key in (outcome.HeldKeys ?? []).Concat(outcome.SentKeys ?? []))
+        {
+            if (key.StartsWith("blobs/", StringComparison.Ordinal))
+            {
+                blobs.Add(key);
+            }
+        }
+
+        runtime.PeerDeclarations.Record(set.Id, destination.Name, blobs);
     }
 
     private static void ReportDestinationAhead(

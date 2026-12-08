@@ -5,7 +5,7 @@
 **Requirements:** FR-DEST-015 (a new set's shape, and a capture with no reachable destination), FR-DEST-016 (a migrated set's staging archive, retired today only by a person), FR-DEST-017 (a local destination's drive), FR-DEST-003 (an unavailable destination does not fail a capture that has somewhere to land), FR-DEST-013 (what a direct-ship set keeps on the machine)
 **Related:** [ADR-0046](0046-direct-to-destination-publication.md), the ship sink and the staging opt-out this removes; [ADR-0058](0058-peer-write-adapter.md) §9, the peer-only default to staging this ends; [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md) Amendments 1 and 4, a new set's shape and the notice naming a staging set that could ship straight; [ADR-0051](0051-local-destination-placement.md), a local destination's drive; [ADR-0034](0034-hub-and-spoke-destinations.md) §1, the staging archive every set was first given
 
-**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendment 4](#amendment-4-2026-12--2s-drain-is-built)): a pass retires the staging archive once its catch-up has seeded every destination, where those destinations are local paths. [Building it](#building-it) orders the rest.
+**Built:** §1 ([Amendment 1](#amendment-1-2026-12--1-is-built)): every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape. §3 ([Amendment 2](#amendment-2-2026-12--3-is-built)): a scheduled run that can reach no destination is skipped, not failed, and anchors the set's schedule. §2's conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)): the service makes every staging set it can direct-ship as it starts and at each pass, and the staging archive stays as a seed source. §2's drain ([Amendments 4](#amendment-4-2026-12--2s-drain-is-built) and [5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)): a pass retires the staging archive once its catch-up has seeded every destination, a local path, an object store or a peer. [Building it](#building-it) orders the rest.
 
 ---
 
@@ -45,6 +45,8 @@ A set with a live run is converted once the run settles.
 > **Built ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built), 2026-12).** The conversion, as the service starts and at each pass. A set naming nowhere a run can write keeps its shape, as a person's flip of it is refused. The drain is not built yet.
 
 > **Built ([Amendment 4](#amendment-4-2026-12--2s-drain-is-built), 2026-12).** The drain, for a set whose destinations are local paths: a pass retires the archive once its catch-up has seeded every one, and says so. A peer's or a store's holdings do not yet count towards the check, so a set naming only those keeps its archive.
+
+> **Built ([Amendment 5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain), 2026-12).** A store's and a peer's holdings count towards the check: a store as its listing says, a peer as it declared at the end of the pass's own push to it. §2 is built.
 
 The staging archive is retired by the service once retiring it costs nothing. That is the check the retirement command makes today (FR-DEST-016): no blob a listed snapshot reaches is held by the archive alone, and nothing the migration needed is left in it. Each pass asks again, and a pass that finds the archive drained retires it. The notice that announced it is resolved, saying it was retired and what it held. The command stays, for a person who wants it gone sooner and is told what that would cost.
 
@@ -107,7 +109,7 @@ A root whose disk cannot be established, such as a network share, is judged by i
 2. **§3, a scheduled run with nowhere to write is skipped.** Held by a scheduled pass with every destination detached recording a skip, not a failure, and a person's run still refused.
 3. **§2, conversion at upgrade and the drain.** Held by a configuration naming a staging set loading as direct-ship, and the staging archive retired by a pass once seeded, with no command issued.
 
-   > **2026-12: the conversion is done ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)), and the drain for local paths ([Amendment 4](#amendment-4-2026-12--2s-drain-is-built)); a peer's or a store's holdings do not yet count towards the drain's check.**
+   > **2026-12: done. The conversion ([Amendment 3](#amendment-3-2026-12--2s-conversion-is-built)), the drain for local paths ([Amendment 4](#amendment-4-2026-12--2s-drain-is-built)), and a store's and a peer's holdings counted towards it ([Amendment 5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)).**
 4. **§4, the offline warning on the console.** The setting through the configuration and the contract, and the notice raised and resolved.
 5. **§4, the email.** The SMTP settings, and the warning sent once.
 6. **§5, the Windows and macOS probes and the refusal of an unknown disk.**
@@ -207,7 +209,53 @@ Where the check passes, the archive is deleted.
 - An upgraded installation's staging archives go by themselves once their history is at the destinations. A staging set whose destination was away keeps its archive until the destination is back and a pass has seeded it.
 - The check reads the whole staging archive. The in-sync gate keeps it to the passes that could pass it, so while a destination is away no pass pays for it.
 - **Only a local path's holdings count towards the check, as they did for the command.** A set whose destinations are peers or stores alone is refused every time: the blobs its history needs count as held nowhere. Step 3 is not done until a peer's and a store's holdings count.
+
+  > **2026-12 ([Amendment 5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain)).** A store's and a peer's holdings now count, and step 3 is done.
+
 - Held by `Hosts.Tests/StagingDrainTests`, and the command's refactor by `Hosts.Tests/DirectShipMigrationTests` and `Hosts.Tests/DeltaRetirementServiceTests`, unchanged. Seven mutants were killed: the pass's call, the option, the live-run wait, the in-sync gate, the notice, the resolution and the deletion. The gate's survived until a test read the log and saw no check made while a destination was away.
+
+## Amendment 5 (2026-12) — a peer's and a store's holdings count towards the drain
+
+**Requirements:** FR-DEST-016 (amended: an object store's and a peer's holdings count towards retirement)
+
+### Decision
+
+**An object store is listed, as a local path is.** The check lists the set's replica at each object store the set names, with the store's own credential. A store that cannot be opened, or does not answer, refuses the check. As with an absent drive, it might be the only holder of something staging is about to stop holding.
+
+**A peer holds what it declared at the end of the pass's own push to it.** Nothing but a push asks a peer what it holds:
+- at the start of each push the peer declares every key it holds, and the push sends what it lacks;
+- when the push ends with a replication receipt that verified ([ADR-0064](0064-replication-receipts.md)), the service keeps the blobs the peer then holds: those it declared and was not told to drop, and those the push sent;
+- it keeps them only for a converted set whose staging archive a pass is still to retire;
+- the pass's retirement step takes every one once its catch-up is done, so no later pass reads a declaration;
+- a push that begins forgets the peer's last declaration, so a push that ends without a receipt that verified leaves none.
+
+**Only a peer's blobs are kept.** Every other object of the set is in its metadata store ([ADR-0046](0046-direct-to-destination-publication.md)), and the check reads that store for itself.
+
+**The retirement command makes no push, so it refuses a set that names a peer.** It says the service's next pass retires the archive once its push has brought every destination in sync.
+
+### Consequences
+
+- A converted set whose destinations are peers or stores has its staging archive retired, as a set beside a local path has. Step 3 of [Building it](#building-it) is done, and so is §2.
+- **A peer's declaration is the peer's word.** It is signed for by the peer's receipt and read seconds before the check, and it is the same word a pass relies on when it counts the peer in sync. A peer that loses a blob between the push and the check is believed. Possession is what the read-back proves over later passes ([ADR-0199](0199-a-backup-is-proven-at-each-destination-it-lands-at.md)).
+- A person cannot retire a peer set's archive sooner than a pass does.
+- The blob keys a set's peers declared are held in memory from each push to the end of that pass's retirement step, one key a blob for each peer, and only while the set has a staging archive.
+- Held by `Hosts.Tests/StagingDrainBeyondALocalPathTests`:
+  - a peer that held the first staged backup before the upgrade and is sent the second has the archive retired;
+  - so does a store;
+  - a store missing a blob the history needs is refused by name;
+  - a declaration short of a needed blob is refused by name, and the whole declaration retires;
+  - the command refuses a peer set, naming the peer and the pass.
+
+  Eleven mutants were run, and nine were caught:
+  - the peer's declaration not counted;
+  - the store's listing not counted, or the store passed over;
+  - the sent keys, or the declared keys, not kept;
+  - the command counting a peer with no declaration as holding nothing;
+  - the pass handing the check no declarations;
+  - the non-blob keys kept in place of the blobs;
+  - a declaration kept only for a set without a staging archive.
+
+  Two survived, for one reason: every peer the suites start answers with a receipt that verifies. So no test tells apart the receipt's requirement, or the forgetting as a push begins, from their absence. A peer that predates receipts is started only inside `Hosts.Tests/PeerReplicationTests`.
 
 ## Status history
 
@@ -218,3 +266,4 @@ Where the check passes, the archive is deleted.
 | 2026-12 | Amended (partly built) | [Amendment 2](#amendment-2-2026-12--3-is-built): §3 built. `Agent/BackupRunner` skips a scheduled run whose set can reach no destination, in a new `Domain/Jobs/JobState`, Skipped (contract 1.109), and `Application/JobStateStore` anchors the set's schedule on it. Held by `Hosts.Tests/ScheduledSkipTests` and `Application.Tests/SkippedRunJournalTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 3](#amendment-3-2026-12--2s-conversion-is-built): §2's conversion built. `Agent/StagingConversion` makes every staging set naming somewhere a run can write direct-ship, as `Agent/ServiceRuntime` starts and at each pass of `Agent/Scheduler`, and saves the configuration; a set with a live run waits for it to settle. Held by `Hosts.Tests/StagingConversionTests`. |
 | 2026-12 | Amended (partly built) | [Amendment 4](#amendment-4-2026-12--2s-drain-is-built): §2's drain built for local paths. `Agent/StagingRetirement` makes the retirement command's check at each pass of a converting service, once the catch-up has brought every destination in sync, and retires the archive, resolving its notice and raising one that says what went. Held by `Hosts.Tests/StagingDrainTests`. |
+| 2026-12 | Amended (partly built) | [Amendment 5](#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain): §2 built. `Agent/StagingRetirement` counts what an object store lists and what a peer declared at the end of the pass's own push to it, which `Agent/FanOut` keeps in `Agent/PeerDeclarations` when the push's receipt verified; the retirement command refuses a set naming a peer, which the pass retires. Held by `Hosts.Tests/StagingDrainBeyondALocalPathTests`. |

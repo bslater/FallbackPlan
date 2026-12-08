@@ -110,6 +110,11 @@ internal static class ReplicationInitiator
     /// verified receipt's <c>issued_at</c> against this clock either side of
     /// the exchange (NFR-TIME-002); null with no verified receipt.
     /// </param>
+    /// <param name="SentKeys">
+    /// The keys this push sent, each of which the destination acknowledged
+    /// committing: beside <paramref name="HeldKeys"/>, what it holds once the
+    /// push ends.
+    /// </param>
     public sealed record PushOutcome(
         long Committed,
         long Deleted,
@@ -126,7 +131,8 @@ internal static class ReplicationInitiator
         VerifiedReplicationReceipt? ReplicationReceipt = null,
         string? ReplicationReceiptProblem = null,
         ClockObservation? ObservedClock = null,
-        long WithheldBytes = 0);
+        long WithheldBytes = 0,
+        IReadOnlyCollection<string>? SentKeys = null);
 
     /// <summary>This machine's clock, for bracketing an exchange a peer stamps.</summary>
     internal static ulong UnixMillisecondsNow() => (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -447,6 +453,7 @@ internal static class ReplicationInitiator
                 {
                     OwedBytes = owedBytes,
                     WithheldBytes = withheldBytes,
+                    SentKeys = sentKeys,
                     ReplicationReceipt = replicationReceipt,
                     ObservedClock = observedClock,
                     ReplicationReceiptProblem = replicationReceiptProblem,
@@ -493,6 +500,7 @@ internal static class ReplicationInitiator
                 {
                     OwedBytes = owedBytes,
                     WithheldBytes = withheldBytes,
+                    SentKeys = sentKeys,
                     ReplicationReceipt = replicationReceipt,
                     ObservedClock = observedClock,
                     ReplicationReceiptProblem = replicationReceiptProblem,
@@ -545,6 +553,7 @@ internal static class ReplicationInitiator
                 ReceiptProblem = receiptProblem,
                 OwedBytes = owedBytes,
                 WithheldBytes = withheldBytes,
+                SentKeys = sentKeys,
                 ReplicationReceipt = replicationReceipt,
                 ObservedClock = observedClock,
                 ReplicationReceiptProblem = replicationReceiptProblem,
