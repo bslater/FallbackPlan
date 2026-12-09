@@ -189,22 +189,23 @@ public sealed class ServiceTests : IDisposable
     }
 
     [TestMethod]
-    public async Task FanOut_ThatProvesWhatItCopied_NeverWritesTheVaultInSyncAheadOfTheProof()
+    public async Task FanOut_ThatProvesWhatItCopied_NeverWritesAPathInSyncAheadOfTheProof()
     {
         // FR-SNP-003: a pass that proved what it copied is verified from the
-        // first moment the ledger says the vault is in sync. Were the sync and
+        // first moment the ledger says the path is in sync. Were the sync and
         // its proof two writes, a reader between them — a status poll, a
-        // snapshot listing, the test above — would see the vault hold a
+        // snapshot listing, the test above — would see the path hold a
         // snapshot nobody had proved, and report it durable.
         //
         // Polling cannot show that that moment never exists, only that it was
         // missed, so the observer is handed every row as it is written, and
         // each one is a state some reader could have read.
-        await _harness.CreateRepositoryAsync();
+        //
+        // The pass under test is the one that brings a path current after it
+        // missed a run: a run ships straight to the paths it reaches, and
+        // what it ships is proved by a later pass, not by itself.
         _harness.WriteSourceFile("notes.txt", new string('x', 200_000));
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
-        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
+        _harness.WriteConfiguration("every 1h", withSpare: true);
 
         var written = new List<DestinationSyncRecord>();
         await using var runtime = await StartAsync(row =>
@@ -215,11 +216,18 @@ public sealed class ServiceTests : IDisposable
             }
         });
 
+        var away = _harness.SparePath + "-away";
+        Directory.Move(_harness.SparePath, away);
+        var ran = await Scheduler.Enqueue(runtime, runtime.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true)
+            .WaitAsync(_timeout.Token);
+        Assert.AreEqual("ran", ran.Outcome, ran.Detail);
+        Directory.Move(away, _harness.SparePath);
+
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        Assert.IsInstanceOfType<JobAcceptedResult>(
-            await handler.ExecuteAsync(new RunBackupCommand(null, Full: false), _timeout.Token));
+        Assert.IsInstanceOfType<SyncResult>(
+            await handler.ExecuteAsync(new SyncCommand("docs", "spare"), _timeout.Token));
         await WaitForAsync(() =>
-            runtime.DestinationSync.Find(_harness.DocsSetId, "vault")
+            runtime.DestinationSync.Find(_harness.DocsSetId, "spare")
                 is { State: DestinationSyncState.InSync, VerifiedAt: not null });
 
         List<DestinationSyncRecord> inSync;
@@ -227,18 +235,18 @@ public sealed class ServiceTests : IDisposable
         {
             inSync = [.. written.Where(row =>
                 row.SetId == _harness.DocsSetId
-                && row.Destination == "vault"
+                && row.Destination == "spare"
                 && row.State == DestinationSyncState.InSync)];
         }
 
         Assert.IsTrue(
             inSync.Exists(row => row.SyncedSequence > 0),
-            "the pass under test never wrote the vault in sync holding a snapshot");
+            "the pass under test never wrote the spare in sync holding a snapshot");
         foreach (var row in inSync)
         {
             Assert.IsGreaterThanOrEqualTo(
                 row.SyncedSequence, row.VerifiedSequence,
-                $"the ledger wrote the vault in sync through sequence {row.SyncedSequence} while its proof "
+                $"the ledger wrote the spare in sync through sequence {row.SyncedSequence} while its proof "
                 + $"reached only {row.VerifiedSequence}: a reader then would have seen the snapshot durable, "
                 + "not verified");
         }

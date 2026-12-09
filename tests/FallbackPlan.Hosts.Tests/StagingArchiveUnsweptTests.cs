@@ -13,10 +13,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// withdraws.
 /// </summary>
 /// <remarks>
-/// The set here is held staging: the runtime is started without
-/// <see cref="ServiceOptions.ConvertsStagingSets"/>, the one shape whose
-/// staging archive a pass could ever have swept. No installation keeps it
-/// past its first pass after an upgrade.
+/// The archive is the one an older build left (<see cref="OlderBuildStaging"/>),
+/// synced to the vault as that build's sync left it. A second path is away,
+/// so the drain keeps the archive across the pass.
 /// </remarks>
 [TestClass]
 public sealed class StagingArchiveUnsweptTests : IDisposable
@@ -28,19 +27,23 @@ public sealed class StagingArchiveUnsweptTests : IDisposable
 
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
 
+    private string SecondVault => Path.Combine(_harness.WorkPath, "vault-two");
+
     [TestMethod]
     public async Task Pass_ReadsNoStagingArchiveThrough_RepairsNothingThere_AndKeepsNoRecordOfASweep()
     {
-        await using var runtime = await StartAsync();
-        await BackUpAsync(runtime);
-        await SyncAsync(runtime);
+        WriteConfiguration();
+        await OlderBuildStaging.BackUpAsync(_harness);
+        await OlderBuildStaging.SyncAsync(_harness, "vault", Vault, Timeout);
         var victim = FirstDataBlob(_harness.RepositoryPath);
         var rotted = Rot(victim);
 
+        await using var runtime = await StartAsync();
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
         await pass.Transfers.WaitAsync(Timeout);
         await pass.Drills.WaitAsync(Timeout);
 
+        Assert.IsTrue(File.Exists(victim), "the premise: the drain kept the archive, waiting on the path away");
         CollectionAssert.AreEqual(
             rotted, await File.ReadAllBytesAsync(victim, Timeout),
             "nothing reads the staging archive through, so nothing finds the rot to replace it");
@@ -59,24 +62,6 @@ public sealed class StagingArchiveUnsweptTests : IDisposable
         _harness.Dispose();
     }
 
-    private async Task BackUpAsync(ServiceRuntime runtime)
-    {
-        var set = runtime.Configuration.BackupSets.Single();
-        var outcome = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout);
-        Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
-    }
-
-    /// <summary>One sync, so the vault holds a sound copy of every blob the rot lands in.</summary>
-    private async Task SyncAsync(ServiceRuntime runtime)
-    {
-        var sync = FanOut.Enqueue(
-            runtime, runtime.Configuration.BackupSets.Single(), "vault", DateTimeOffset.Now, userInitiated: true);
-        Assert.IsNotNull(sync, "nothing else was syncing, so the sync cannot have been coalesced away");
-        await sync.WaitAsync(Timeout);
-        var row = runtime.DestinationSync.Find(_harness.DocsSetId, "vault");
-        Assert.AreEqual(DestinationSyncState.InSync, row?.State, row?.LastError);
-    }
-
     private static string FirstDataBlob(string root) =>
         Directory.GetFiles(Path.Combine(root, "blobs", "data"), "*", SearchOption.AllDirectories)
             .Order(StringComparer.Ordinal)
@@ -91,7 +76,8 @@ public sealed class StagingArchiveUnsweptTests : IDisposable
         return bytes;
     }
 
-    private async Task<ServiceRuntime> StartAsync()
+    /// <summary>The set over the vault and a second path, which is away: its folder does not exist.</summary>
+    private void WriteConfiguration()
     {
         _harness.WriteSourceFile("docs/report.txt", "the words worth keeping");
         _harness.WriteSourceFile("docs/big.bin", new string('b', 300_000));
@@ -106,6 +92,10 @@ public sealed class StagingArchiveUnsweptTests : IDisposable
                 {
                     Id = new string('1', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
                 },
+                new DestinationConfiguration
+                {
+                    Id = new string('2', 32), Name = "vault-two", Kind = DestinationKind.LocalPath, Path = SecondVault,
+                },
             ],
             BackupSets =
             [
@@ -114,19 +104,27 @@ public sealed class StagingArchiveUnsweptTests : IDisposable
                     Id = _harness.DocsSetId,
                     Name = "docs",
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
-                    Destinations = [new SetDestinationReference { Ref = "vault" }],
-                    // This holds the staging path that ADR-0233's last step removes.
+                    Destinations =
+                    [
+                        new SetDestinationReference { Ref = "vault" },
+                        new SetDestinationReference { Ref = "vault-two" },
+                    ],
+                    // A staging set, as the older build named it.
                     DirectShip = false,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+    }
 
+    private async Task<ServiceRuntime> StartAsync()
+    {
         await _harness.SetupAsync();
         return await ServiceRuntime.StartAsync(
             new ServiceOptions
             {
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
+                ConvertsStagingSets = true,
                 // The placement condition (ADR-0051) judges by volume, and the
                 // fixture's every path shares one real volume.
                 VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,

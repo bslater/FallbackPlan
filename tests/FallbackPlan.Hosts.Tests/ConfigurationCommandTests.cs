@@ -216,11 +216,14 @@ public sealed class ConfigurationCommandTests : IDisposable
     }
 
     [TestMethod]
-    public async Task DeleteBackupSet_RemovesTheEntry_AndNamesWhatRemains()
+    public async Task DeleteBackupSet_RemovesTheEntry_AndNamesItsMetadataStoreAndDestinations()
     {
-        await _harness.CreateRepositoryAsync();
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        // The what-remains reply must describe what actually remains: a set
+        // has no staging archive — its local remainder is the metadata store
+        // at <state>/sets/<id> (ADR-0046), and the rest is at its
+        // destinations. Pointing the operator at a staging path that never
+        // existed invites deleting the wrong directory by hand.
+        _harness.WriteConfiguration("every 1h");
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -232,38 +235,7 @@ public sealed class ConfigurationCommandTests : IDisposable
 
         // ADR-0037 §4: a config edit, never an erasure — and it says so.
         Assert.IsTrue(change.Lines.Any(line => line.Contains("no data was deleted", StringComparison.Ordinal)));
-        Assert.IsTrue(change.Lines.Any(line => line.Contains(_harness.RepositoryPath, StringComparison.Ordinal)));
         Assert.IsTrue(change.Lines.Any(line => line.Contains("'vault'", StringComparison.Ordinal)));
-    }
-
-    [TestMethod]
-    public async Task DeleteBackupSet_ADirectShipSet_NamesItsMetadataStoreNotAStagingArchive()
-    {
-        // The what-remains reply must describe what actually remains: a
-        // direct-ship set has no staging archive — its local remainder is the
-        // metadata store at <state>/sets/<id> (ADR-0046). Pointing the
-        // operator at a staging path that never existed invites deleting the
-        // wrong directory by hand.
-        _harness.WriteConfiguration("every 1h");
-        var path = ConfigurationPath;
-        var configuration = ClientConfiguration.Load(path);
-        (configuration with
-        {
-            BackupSets =
-            [
-                .. configuration.BackupSets.Select(set =>
-                    string.Equals(set.Name, "docs", StringComparison.Ordinal)
-                        ? set with { DirectShip = true }
-                        : set),
-            ],
-        }).Save(path);
-
-        await using var runtime = await StartAsync();
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-
-        var result = await handler.ExecuteAsync(new DeleteBackupSetCommand("docs"), _timeout.Token);
-
-        Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var change);
         var metadata = Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId);
         Assert.IsTrue(
             change.Lines.Any(line => line.Contains(metadata, StringComparison.Ordinal)),
