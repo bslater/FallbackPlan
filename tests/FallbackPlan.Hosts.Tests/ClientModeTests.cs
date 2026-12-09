@@ -5,7 +5,9 @@ using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Configuration;
+using FallbackPlan.Repository;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Storage.Local;
 using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Hosts.Tests;
@@ -509,35 +511,49 @@ public sealed class ClientModeTests : IDisposable
     [TestMethod]
     public async Task Backup_RunDirectlyAndThroughTheService_CapturesIdentically()
     {
-        await _harness.CreateRepositoryAsync();
+        // The direct run writes the repository it is named. The service writes
+        // the set's own store and ships it, so the two captures land apart; the
+        // direct one is kept out of the archives root, where the service would
+        // take it for a staging archive an older build left and drain it.
+        var directRepository = Path.Combine(_harness.WorkPath, "direct");
+        await _harness.CreateRepositoryAsync(directRepository);
         _harness.WriteSourceFile("notes.txt", "hello");
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
 
         // Nothing is listening, so the CLI does the work itself.
-        var direct = await RunBackupAsync("--set", "docs");
-        Assert.AreEqual(0, direct.ExitCode);
+        var direct = await RunCliAtAsync(directRepository, "backup", "--set", "docs");
+        Assert.AreEqual(0, direct.ExitCode, direct.All);
         Assert.Contains("mode: direct", direct.All, StringComparison.Ordinal);
 
         await using var runtime = await StartServiceAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         await using var listener = LocalServiceListener.Start(handler, _harness.StateDirectory);
 
-        var viaService = await RunBackupAsync("--set", "docs");
-        Assert.AreEqual(0, viaService.ExitCode);
+        // Naming no repository is how a client asks the service to run a set.
+        var viaService = await ServiceCliAsync("backup", "--set", "docs", "--state", _harness.StateDirectory);
+        Assert.AreEqual(0, viaService.ExitCode, viaService.All);
         Assert.Contains("mode: service", viaService.All, StringComparison.Ordinal);
 
         // What the two paths *print* differs on purpose — direct mode holds the
         // published snapshot, a client holds a job the service ran — so parity
-        // is asserted where it is meant to hold: on what reached the repository.
-        Assert.IsInstanceOfType<SnapshotsResult>(await handler.ExecuteAsync(new ListSnapshotsCommand(), _timeout.Token), out var snapshots);
-
-        Assert.AreEqual(2, snapshots.Snapshots.Count);
-        foreach (var snapshot in snapshots.Snapshots)
+        // is asserted where it is meant to hold: on what each capture recorded.
+        var descriptor = await RepositoryLifecycle.ReadDescriptorAsync(
+            new LocalFileSystemObjectStore(directRepository), _timeout.Token);
+        IReadOnlyList<Repository.Catalogue.CatalogueSnapshot> directSnapshots;
+        using (var catalogue = Repository.Catalogue.Catalogue.Open(
+            Path.Combine(_harness.StateDirectory, $"catalogue-{descriptor.RepositoryId}.db"), descriptor.RepositoryId))
         {
-            Assert.AreEqual(1, snapshot.CaptureStatus);
-            Assert.AreEqual(new string('a', 32), snapshot.BackupSetId);
+            directSnapshots = catalogue.EnumerateSnapshots();
         }
+
+        Assert.IsInstanceOfType<SnapshotsResult>(await handler.ExecuteAsync(new ListSnapshotsCommand(), _timeout.Token), out var serviced);
+
+        var directSnapshot = Assert.ContainsSingle(directSnapshots);
+        var servicedSnapshot = Assert.ContainsSingle(serviced.Snapshots);
+        Assert.AreEqual(1, directSnapshot.CaptureStatus);
+        Assert.AreEqual(1, servicedSnapshot.CaptureStatus);
+        Assert.AreEqual(_harness.DocsSetId, Convert.ToHexStringLower(directSnapshot.BackupSetId.Span));
+        Assert.AreEqual(_harness.DocsSetId, servicedSnapshot.BackupSetId);
     }
 
     [TestMethod]
@@ -962,12 +978,15 @@ public sealed class ClientModeTests : IDisposable
 
     /// <summary>Runs any CLI verb against this harness.</summary>
     private Task<HostHarness.Invocation> RunCliAsync(params string[] verbAndArguments) =>
+        RunCliAtAsync(_harness.RepositoryPath, verbAndArguments);
+
+    private Task<HostHarness.Invocation> RunCliAtAsync(string repository, params string[] verbAndArguments) =>
         HostHarness.RunAsync(
             (a, o, e, c) => Cli.CliApplication.RunAsync(
                 a, new InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
             [
                 .. verbAndArguments,
-                "--repo", _harness.RepositoryPath,
+                "--repo", repository,
                 "--passphrase-env", _harness.PassphraseVariable,
                 "--state", _harness.StateDirectory,
             ]);

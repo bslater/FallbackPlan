@@ -25,9 +25,7 @@ public sealed class NoticeCommandTests : IDisposable
     [TestMethod]
     public async Task Notices_ListedAcknowledgedAndListedAgain_TheLedgerTellsTheWholeStory()
     {
-        await _harness.CreateRepositoryAsync();
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);

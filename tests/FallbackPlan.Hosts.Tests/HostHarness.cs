@@ -142,11 +142,12 @@ public sealed class HostHarness : IDisposable
     /// from the installation credential, under the installation's salt. The
     /// CLI's direct-mode verbs then open it with the same passphrase.
     /// </summary>
-    public async Task CreateRepositoryAsync()
+    public async Task CreateRepositoryAsync(string? path = null)
     {
         await SetupAsync();
+        path ??= RepositoryPath;
 
-        if (File.Exists(Path.Combine(RepositoryPath, RepositoryLifecycle.DescriptorKey.Value)))
+        if (File.Exists(Path.Combine(path, RepositoryLifecycle.DescriptorKey.Value)))
         {
             return;
         }
@@ -154,9 +155,9 @@ public sealed class HostHarness : IDisposable
         using var provisioning = new InstallationCredentialStore(StateDirectory).TryLoad();
         Assert.IsNotNull(provisioning, "setup stored no installation credential");
 
-        Directory.CreateDirectory(RepositoryPath);
+        Directory.CreateDirectory(path);
         (await RepositoryLifecycle.CreateAsync(
-            new LocalFileSystemObjectStore(RepositoryPath), provisioning.Credential,
+            new LocalFileSystemObjectStore(path), provisioning.Credential,
             provisioning.KdfSalt.ToArray(), provisioning.KdfParameters,
             createdBy: Environment.MachineName,
             (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), CancellationToken.None)).Dispose();

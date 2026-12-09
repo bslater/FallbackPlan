@@ -12,12 +12,13 @@ namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
 /// Write-only sets over the service (ADR-0042; FR-WOR-001..005, NFR-SEC-009
-/// as amended, NFR-SEC-010): the provisioning ceremony creates a v2 staging
-/// archive from a sealed envelope — the service never sees the passphrase —
-/// backups, browsing and planning run passphrase-free, a grant-less restore
-/// degrades honestly instead of failing the verbs, a sealed restore grant
-/// brings the bytes back identical, and moving the archive to a fresh state
-/// directory is an adoption that costs the passphrase exactly once.
+/// as amended, NFR-SEC-010): the provisioning ceremony creates a v2
+/// repository in the set's metadata store from a sealed envelope — the
+/// service never sees the passphrase — backups, browsing and planning run
+/// passphrase-free, a grant-less restore degrades honestly instead of failing
+/// the verbs, a sealed restore grant brings the bytes back identical, and
+/// moving the metadata store to a fresh state directory is an adoption that
+/// costs the passphrase exactly once.
 /// <para>
 /// Also FR-GC-008 (ADR-0055): a service holding only a write credential
 /// cannot author a deletion, so applying retention takes a reclaim grant —
@@ -39,23 +40,6 @@ public sealed class WriteOnlySetTests : IDisposable
         _harness.Dispose();
     }
 
-    /// <summary>Flips the harness's docs set to ship direct, by file edit.</summary>
-    private void MakeDocsDirectShip()
-    {
-        var path = Path.Combine(_harness.StateDirectory, "config.json");
-        var configuration = Application.ClientConfiguration.Load(path);
-        (configuration with
-        {
-            BackupSets =
-            [
-                .. configuration.BackupSets.Select(set =>
-                    string.Equals(set.Name, "docs", StringComparison.Ordinal)
-                        ? set with { DirectShip = true }
-                        : set),
-            ],
-        }).Save(path);
-    }
-
     [TestMethod]
     public async Task ProvisioningADirectShipSet_CreatesItsMetadataStore_NeverAStagingArchive()
     {
@@ -66,7 +50,6 @@ public sealed class WriteOnlySetTests : IDisposable
         // waiting to happen.
         _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
-        MakeDocsDirectShip();
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -99,7 +82,6 @@ public sealed class WriteOnlySetTests : IDisposable
         // directory it had no business creating.
         _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
-        MakeDocsDirectShip();
 
         var salt = RandomNumberGenerator.GetBytes(KekDerivation.SaltLength);
         var metadata = Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId);
@@ -135,8 +117,7 @@ public sealed class WriteOnlySetTests : IDisposable
     {
         _harness.WriteSourceFile("notes.txt", "sealed away and brought back");
         _harness.WriteSourceFile("photos/beach.jpg", new string('p', 4_000));
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -176,8 +157,8 @@ public sealed class WriteOnlySetTests : IDisposable
 
         // No /keys/ object exists anywhere in the v2 archive (FR-WOR-001).
         Assert.IsFalse(
-            Directory.Exists(Path.Combine(_harness.RepositoryPath, "keys"))
-            && Directory.EnumerateFileSystemEntries(Path.Combine(_harness.RepositoryPath, "keys")).Any(),
+            Directory.Exists(Path.Combine(_harness.MetadataPath, "keys"))
+            && Directory.EnumerateFileSystemEntries(Path.Combine(_harness.MetadataPath, "keys")).Any(),
             "a write-only repository stores no key object");
 
         // Backup, browse and plan — all on a service that holds no passphrase.
@@ -280,8 +261,7 @@ public sealed class WriteOnlySetTests : IDisposable
     public async Task WriteOnlySet_MovedToAFreshStateDirectory_NeedsAdoptionAndRefusesTheWrongPassphrase()
     {
         _harness.WriteSourceFile("notes.txt", "survives the migration");
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         string snapshotId;
@@ -318,12 +298,13 @@ public sealed class WriteOnlySetTests : IDisposable
             snapshotId = Assert.ContainsSingle(listed.Snapshots).SnapshotId;
         }
 
-        // Machine B: the archive moved (same archives root), the state
+        // Machine B: the set's metadata store moved, the rest of the state
         // directory — write credential included — did not. Even metadata is
         // unreadable until an adoption, and the refusal says so (ADR-0042
         // §10, decision the plan-rejection feedback made binding).
         var stateB = Path.Combine(_harness.WorkPath, "state-b");
-        Directory.CreateDirectory(stateB);
+        var metadataB = Path.Combine(stateB, "sets", _harness.DocsSetId);
+        CopyTree(_harness.MetadataPath, metadataB);
         File.Copy(
             Path.Combine(_harness.StateDirectory, "config.json"),
             Path.Combine(stateB, "config.json"));
@@ -343,7 +324,7 @@ public sealed class WriteOnlySetTests : IDisposable
             // The new service instance has its own recipient key — a moved
             // state directory must not mean a portable grant target.
             var descriptor = await RepositoryLifecycle.ReadDescriptorAsync(
-                new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
+                new LocalFileSystemObjectStore(metadataB), _timeout.Token);
 
             // The wrong passphrase derives a bundle whose public key does not
             // match the descriptor — refused before anything is stored.
@@ -374,7 +355,7 @@ public sealed class WriteOnlySetTests : IDisposable
                 adopted.Lines.Any(line => line.Contains("adopted", StringComparison.Ordinal)),
                 "adoption is named as adoption, not creation");
 
-            // The staging archive opens again — metadata is readable, which
+            // The metadata store opens again — metadata is readable, which
             // is exactly what adoption bought. (The per-archive catalogue is
             // machine-local derived state, so machine B browses through the
             // replica source, which rebuilds its own from the repository.)
@@ -416,8 +397,7 @@ public sealed class WriteOnlySetTests : IDisposable
     public async Task ProvisionWriteOnlySet_MalformedOrCrossPurposeEnvelopes_AreRefusedAndReProvisionIsAdoption()
     {
         _harness.WriteSourceFile("notes.txt", "the envelope gauntlet");
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -456,7 +436,7 @@ public sealed class WriteOnlySetTests : IDisposable
         // Re-provisioning the provisioned set with the same passphrase is an
         // idempotent adoption, never a destructive re-creation.
         var descriptor = await RepositoryLifecycle.ReadDescriptorAsync(
-            new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
+            new LocalFileSystemObjectStore(_harness.MetadataPath), _timeout.Token);
         Assert.IsInstanceOfType<ConfigurationChangeResult>(
             await handler.ExecuteAsync(
                 new ProvisionWriteOnlySetCommand(
@@ -475,8 +455,7 @@ public sealed class WriteOnlySetTests : IDisposable
     public async Task OpenRestoreSource_MalformedWrongServiceOrWrongPassphraseGrants_AreRefusedByName()
     {
         _harness.WriteSourceFile("notes.txt", "granted or refused, never confused");
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -589,7 +568,7 @@ public sealed class WriteOnlySetTests : IDisposable
     private async Task<string> SealGrantAsync(string recipientHex, string passphraseText)
     {
         var descriptor = await RepositoryLifecycle.ReadDescriptorAsync(
-            new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
+            new LocalFileSystemObjectStore(_harness.MetadataPath), _timeout.Token);
         using var passphrase = Passphrase.Create(passphraseText);
         Assert.IsTrue(
             RepositoryLifecycle.TryDeriveReadAuthority(descriptor, passphrase, out var authority),
@@ -610,7 +589,7 @@ public sealed class WriteOnlySetTests : IDisposable
     private async Task<string> SealGrantFromWrongPassphraseAsync(string recipientHex)
     {
         var descriptor = await RepositoryLifecycle.ReadDescriptorAsync(
-            new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
+            new LocalFileSystemObjectStore(_harness.MetadataPath), _timeout.Token);
         using var passphrase = Passphrase.Create("emphatically not the passphrase of this drill");
         using var authority = WriteOnlyDerivation.Derive(
             passphrase, descriptor.KdfParameters, descriptor.KdfSalt.ToArray(), KdfValidationMode.OpenRepository);
@@ -686,8 +665,7 @@ public sealed class WriteOnlySetTests : IDisposable
     [TestMethod]
     public async Task Retention_AReclaimGrantFromAnotherPassphrase_IsRefusedBeforeItAuthorsAnything()
     {
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -720,7 +698,7 @@ public sealed class WriteOnlySetTests : IDisposable
         Assert.AreEqual(ServiceErrorReason.InvalidArgument, refusal.Reason);
         Assert.Contains("'docs'", refusal.Message, StringComparison.Ordinal);
         Assert.IsFalse(
-            Directory.EnumerateFiles(_harness.ArchivesRoot, "*", SearchOption.AllDirectories)
+            Directory.EnumerateFiles(_harness.StateDirectory, "*", SearchOption.AllDirectories)
                 .Any(path => path.Contains("tombstones", StringComparison.Ordinal)),
             "a refused grant authors nothing");
     }
@@ -793,8 +771,7 @@ public sealed class WriteOnlySetTests : IDisposable
     [TestMethod]
     public async Task Retention_AGrantSentUnderAnotherSetsId_IsRefusedBeforeItAuthorsAnything()
     {
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", withSecondSet: true, directShip: false);
+        _harness.WriteConfiguration("every 1h", withSecondSet: true);
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -814,7 +791,7 @@ public sealed class WriteOnlySetTests : IDisposable
         Assert.IsInstanceOfType<ServiceError>(crossed, out var refusal);
         Assert.AreEqual(ServiceErrorReason.InvalidArgument, refusal.Reason);
         Assert.IsFalse(
-            Directory.EnumerateFiles(_harness.ArchivesRoot, "*", SearchOption.AllDirectories)
+            Directory.EnumerateFiles(_harness.StateDirectory, "*", SearchOption.AllDirectories)
                 .Any(path => path.Contains("tombstones", StringComparison.Ordinal)),
             "a refused grant authors nothing");
     }
@@ -826,8 +803,7 @@ public sealed class WriteOnlySetTests : IDisposable
         // shape, so a restore grant opens where a reclaim grant should. What
         // it carries is the sealing scalar, and the credential's reclaim
         // public key tells the two apart before any tombstone exists.
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h");
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
 
         await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
@@ -855,7 +831,7 @@ public sealed class WriteOnlySetTests : IDisposable
         Assert.AreEqual(ServiceErrorReason.InvalidArgument, refusal.Reason);
         Assert.Contains("'docs'", refusal.Message, StringComparison.Ordinal);
         Assert.IsFalse(
-            Directory.EnumerateFiles(_harness.ArchivesRoot, "*", SearchOption.AllDirectories)
+            Directory.EnumerateFiles(_harness.StateDirectory, "*", SearchOption.AllDirectories)
                 .Any(path => path.Contains("tombstones", StringComparison.Ordinal)),
             "a refused grant authors nothing");
     }
@@ -951,6 +927,16 @@ public sealed class WriteOnlySetTests : IDisposable
         Assert.IsInstanceOfType<JobAcceptedResult>(
             await handler.ExecuteAsync(new RunBackupCommand("docs", Full: false), _timeout.Token));
         Assert.AreEqual(JobState.Complete, await watching, "the write-only backup completes");
+    }
+
+    private static void CopyTree(string from, string to)
+    {
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
     }
 
     private async Task<ServiceRuntime> StartWithoutPassphraseAsync(string stateDirectory) =>
