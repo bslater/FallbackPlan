@@ -27,7 +27,13 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// file is still taken from the snapshot before; a folder whose tree differs
 /// from that snapshot's only by access time keeps the tree, names and all
 /// (ADR-0099), and one whose names differ, as at the first format-11 backup
-/// or after an account is renamed, gets a new tree.
+/// or after an account is renamed, gets a new tree. A Windows security
+/// descriptor's owner, group and the accounts its access and audit lists name
+/// are named the same way, by SID, where the SID is of the form
+/// <c>S-1-5-21-…</c>: the capturing machine's own accounts and groups by
+/// their names alone, a domain's as <c>DOMAIN\name</c>, as the source names
+/// them (ADR-0234 Amendment 6). A built-in or well-known SID is never asked
+/// about, and a descriptor that does not read names nobody.
 /// </summary>
 /// <remarks>Does not establish FR-RST-003: nothing here restores an ACL.</remarks>
 [TestClass]
@@ -39,6 +45,17 @@ public sealed class TreeAccountNamesCaptureTests : ArchiveTestHarness
     private const uint Nameless = 4242;
     private const uint Staff = 2000;
     private const uint Wheel = 2001;
+
+    private const string Ana = "S-1-5-21-1-2-3-1001";
+    private const string NoneGroup = "S-1-5-21-1-2-3-513";
+    private const string Auditors = "S-1-5-21-1-2-3-1020";
+    private const string Departed = "S-1-5-21-1-2-3-1404";
+    private const string Dana = "S-1-5-21-10-20-30-1105";
+    private const string Eve = "S-1-5-21-10-20-30-1106";
+    private const string DomainUsers = "S-1-5-21-10-20-30-513";
+    private const string LocalSystem = "S-1-5-18";
+    private const string Administrators = "S-1-5-32-544";
+    private const string Everyone = "S-1-1-0";
 
     private const ulong FirstRead = 1_722_000_000_000;
     private const ulong SecondRead = 1_722_600_000_000;
@@ -68,6 +85,44 @@ public sealed class TreeAccountNamesCaptureTests : ArchiveTestHarness
     private static ExtendedAttributeEntry AccessAcl(byte[] acl) => new("system.posix_acl_access"u8.ToArray(), acl);
 
     private static ExtendedAttributeEntry DefaultAcl(byte[] acl) => new("system.posix_acl_default"u8.ToArray(), acl);
+
+    private static AccountName Windows(AccountNameKind kind, string sid, string name) =>
+        AccountName.Windows(kind, SecurityDescriptors.Sid(sid), name);
+
+    private static string Hex(string sid) => Convert.ToHexString(SecurityDescriptors.Sid(sid));
+
+    private static byte[] Allow(string sid) => SecurityDescriptors.Ace(SecurityDescriptors.Allowed, 0, sid);
+
+    private static byte[] Deny(string sid) => SecurityDescriptors.Ace(SecurityDescriptors.Denied, 0, sid);
+
+    /// <summary>A self-relative descriptor of an owner, a group and a DACL of <paramref name="aces"/>.</summary>
+    private static byte[] Descriptor(string? owner, string? group, params byte[][] aces) =>
+        SecurityDescriptors.Build(owner, group, SecurityDescriptors.Acl(aces));
+
+    private static void NameSid(FakeFileSystemSource source, string sid, AccountNameKind kind, string name) =>
+        source.SidNames[Hex(sid)] = (kind, name);
+
+    /// <summary>
+    /// A machine whose own account ana, groups None and Auditors, and whose
+    /// domain CORP's accounts dana and eve and group Domain Users, it names.
+    /// </summary>
+    private static FakeFileSystemSource WindowsNamingSource()
+    {
+        var source = NamingSource();
+        NameSid(source, Ana, AccountNameKind.WindowsMachineAccount, "ana");
+        NameSid(source, NoneGroup, AccountNameKind.WindowsMachineGroup, "None");
+        NameSid(source, Auditors, AccountNameKind.WindowsMachineGroup, "Auditors");
+        NameSid(source, Dana, AccountNameKind.WindowsDomainAccount, @"CORP\dana");
+        NameSid(source, Eve, AccountNameKind.WindowsDomainAccount, @"CORP\eve");
+        NameSid(source, DomainUsers, AccountNameKind.WindowsDomainGroup, @"CORP\Domain Users");
+        return source;
+    }
+
+    private static void GiveDescriptor(FakeFileSystemSource source, string path, byte[] descriptor)
+    {
+        var node = source.AddFile(path, Encoding.UTF8.GetBytes(path));
+        node.Metadata = node.Metadata with { WindowsSecurityDescriptor = descriptor };
+    }
 
     private static FakeFileSystemSource NamingSource()
     {
@@ -491,5 +546,201 @@ public sealed class TreeAccountNamesCaptureTests : ArchiveTestHarness
         CollectionAssert.AreEqual(
             new[] { User(Bob, "robert"), User(Carol, "carol"), Group(Wheel, "wheel") }, docs.AccountNames?.ToArray());
         Assert.AreEqual(SecondRead, docs.Metadata!.AccessedAt);
+    }
+
+    [TestMethod]
+    public async Task AtFormatEleven_AFoldersTree_NamesItsFilesDescriptorsSids_TheMachinesByNameAlone_ADomainsWithItsDomain_SortedByKindThenSid()
+    {
+        var source = WindowsNamingSource();
+        GiveDescriptor(source, "a.txt", Descriptor(
+            Ana, NoneGroup,
+            Allow(Dana),
+            SecurityDescriptors.Ace(SecurityDescriptors.Allowed, SecurityDescriptors.Inherited, LocalSystem),
+            SecurityDescriptors.Ace(SecurityDescriptors.Allowed, SecurityDescriptors.Inherited, Administrators)));
+        GiveDescriptor(source, "b.txt", SecurityDescriptors.Build(
+            Ana, NoneGroup,
+            SecurityDescriptors.Acl(Deny(Eve), Allow(DomainUsers), Allow(Everyone)),
+            sacl: SecurityDescriptors.Acl(SecurityDescriptors.Ace(SecurityDescriptors.Audit, SecurityDescriptors.AuditSuccess, Auditors))));
+        source.AddFile("c.txt", [3]);
+
+        var published = await PublishAsync(source, FormatVersions.AccountNames);
+
+        var root = await TreeAtAsync(published.RootTreeObjectId, string.Empty);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                Windows(AccountNameKind.WindowsMachineAccount, Ana, "ana"),
+                Windows(AccountNameKind.WindowsMachineGroup, NoneGroup, "None"),
+                Windows(AccountNameKind.WindowsMachineGroup, Auditors, "Auditors"),
+                Windows(AccountNameKind.WindowsDomainAccount, Dana, @"CORP\dana"),
+                Windows(AccountNameKind.WindowsDomainAccount, Eve, @"CORP\eve"),
+                Windows(AccountNameKind.WindowsDomainGroup, DomainUsers, @"CORP\Domain Users"),
+            },
+            root.AccountNames?.ToArray());
+
+        Assert.AreEqual(1, source.SidsAsked.Count(asked => asked == Hex(Ana)), "asked once a walk, however many descriptors name it");
+        Assert.IsTrue(
+            source.SidsAsked.All(asked => AccountName.IsNameableSid(Convert.FromHexString(asked))),
+            "a built-in or well-known SID is never asked about");
+    }
+
+    [TestMethod]
+    public async Task AFoldersOwnDescriptor_IsNamedInItsOwnTree_AndASubFoldersEntriesDescriptors_InTheSubFoldersTreeAlone()
+    {
+        var source = WindowsNamingSource();
+        GiveDescriptor(source, "top.txt", Descriptor(Ana, null));
+        GiveDescriptor(source, "docs/report.txt", Descriptor(Dana, null));
+        source.Folders[string.Empty] = source.Folders[string.Empty] with
+        {
+            WindowsSecurityDescriptor = Descriptor(null, NoneGroup, Allow(LocalSystem)),
+        };
+        source.Folders["docs"] = new EntryMetadata
+        {
+            ModifiedAt = 1_721_000_000_000,
+            AccessedAt = FirstRead,
+            WindowsSecurityDescriptor = Descriptor(Eve, DomainUsers),
+        };
+
+        var published = await PublishAsync(source, FormatVersions.AccountNames);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                Windows(AccountNameKind.WindowsMachineAccount, Ana, "ana"),
+                Windows(AccountNameKind.WindowsMachineGroup, NoneGroup, "None"),
+            },
+            (await TreeAtAsync(published.RootTreeObjectId, string.Empty)).AccountNames?.ToArray(),
+            "the root names its own file's owner and its own descriptor's group, and nothing of docs");
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                Windows(AccountNameKind.WindowsDomainAccount, Dana, @"CORP\dana"),
+                Windows(AccountNameKind.WindowsDomainAccount, Eve, @"CORP\eve"),
+                Windows(AccountNameKind.WindowsDomainGroup, DomainUsers, @"CORP\Domain Users"),
+            },
+            (await TreeAtAsync(published.RootTreeObjectId, "docs")).AccountNames?.ToArray(),
+            "docs names its file's owner and its own descriptor's owner and group");
+    }
+
+    [TestMethod]
+    public async Task ASidThisMachineDoesNotName_IsLeftOut_AndSoIsANameKeySixCannotHold()
+    {
+        const string Empty = "S-1-5-21-10-20-30-1107";
+        const string TooLong = "S-1-5-21-10-20-30-1108";
+        const string Unpaired = "S-1-5-21-10-20-30-1109";
+        const string Longest = "S-1-5-21-10-20-30-1110";
+        var source = WindowsNamingSource();
+        NameSid(source, Empty, AccountNameKind.WindowsDomainAccount, string.Empty);
+        NameSid(source, TooLong, AccountNameKind.WindowsDomainAccount, @"CORP\" + new string('\u00e9', 254));
+        NameSid(source, Unpaired, AccountNameKind.WindowsDomainAccount, "CORP\\h\ud800l");
+        NameSid(source, Longest, AccountNameKind.WindowsDomainAccount, @"CORP\" + new string('\u00e9', 253) + "x");
+        GiveDescriptor(source, "shared.txt", Descriptor(
+            Ana, null, Allow(Departed), Allow(Empty), Allow(TooLong), Allow(Unpaired), Allow(Longest)));
+        GiveDescriptor(source, "quiet/only-departed.txt", Descriptor(Departed, null));
+
+        var published = await PublishAsync(source, FormatVersions.AccountNames);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                Windows(AccountNameKind.WindowsMachineAccount, Ana, "ana"),
+                Windows(AccountNameKind.WindowsDomainAccount, Longest, @"CORP\" + new string('\u00e9', 253) + "x"),
+            },
+            (await TreeAtAsync(published.RootTreeObjectId, string.Empty)).AccountNames?.ToArray(),
+            "a name of 512 UTF-8 bytes is kept; one of 513, an empty one and one with half a surrogate pair are not");
+        Assert.IsNull(
+            (await TreeAtAsync(published.RootTreeObjectId, "quiet")).AccountNames,
+            "a folder whose only SID has no name names nobody");
+        Assert.AreEqual(1, source.SidsAsked.Count(asked => asked == Hex(Departed)), "a SID with no name is asked about once too");
+    }
+
+    [TestMethod]
+    public async Task AFolderWhoseDescriptorsNameOnlyBuiltInSids_OrDoNotRead_HasNoKeySix_AndAsksNoName()
+    {
+        var source = WindowsNamingSource();
+        GiveDescriptor(source, "system.txt", Descriptor(Administrators, LocalSystem, Allow(Everyone), Allow("S-1-15-2-1")));
+        var unreadable = Descriptor(Ana, NoneGroup, Allow(Dana));
+        unreadable[(int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(unreadable.AsSpan(16)) + 8] = 0x03;
+        GiveDescriptor(source, "unreadable.txt", unreadable);
+
+        var published = await PublishAsync(source, FormatVersions.AccountNames);
+
+        Assert.IsNull((await TreeAtAsync(published.RootTreeObjectId, string.Empty)).AccountNames);
+        Assert.IsEmpty(source.SidsAsked);
+    }
+
+    [TestMethod]
+    public async Task AtFormatTen_NoTreeNamesADescriptorsSids_AndNoSidIsAskedFor()
+    {
+        var source = WindowsNamingSource();
+        GiveDescriptor(source, "top.txt", Descriptor(Ana, NoneGroup, Allow(Dana)));
+        source.Folders["docs"] = new EntryMetadata
+        {
+            ModifiedAt = 1_721_000_000_000,
+            WindowsSecurityDescriptor = Descriptor(Eve, DomainUsers),
+        };
+        GiveDescriptor(source, "docs/report.txt", Descriptor(Ana, NoneGroup));
+
+        var published = await PublishAsync(source, FormatVersions.PaddedRecords);
+
+        var trees = await EveryTreeAsync(published.RootTreeObjectId);
+        Assert.HasCount(2, trees);
+        Assert.IsTrue(trees.All(tree => tree.AccountNames is null), "a reader of format 10 refuses key 6");
+        Assert.IsEmpty(source.SidsAsked);
+    }
+
+    [TestMethod]
+    public async Task AChainsManifests_EachNameTheirOwnEntriesSids_AndTheHeadTheFoldersOwnToo()
+    {
+        PublicationOrchestrator.TreeShardBudget = 200;
+        var source = WindowsNamingSource();
+        for (var i = 0u; i < 12; i++)
+        {
+            var owner = $"S-1-5-21-1-2-3-{3000 + i}";
+            NameSid(source, owner, AccountNameKind.WindowsMachineAccount, $"user-{i:D2}");
+            GiveDescriptor(source, $"wide/f-{i:D2}.txt", Descriptor(owner, NoneGroup));
+        }
+
+        source.Folders["wide"] = new EntryMetadata
+        {
+            ModifiedAt = 1_721_000_000_000,
+            WindowsSecurityDescriptor = Descriptor(null, null, Allow(DomainUsers)),
+        };
+
+        var published = await PublishAsync(source, FormatVersions.AccountNames);
+
+        var chain = await ChainAtAsync(published.RootTreeObjectId, "wide");
+        Assert.IsGreaterThan(2, chain.Count, "a budget this small writes twelve entries as a chain");
+        for (var at = 0; at < chain.Count; at++)
+        {
+            var own = chain[at].Entries
+                .Select(entry => uint.Parse(Encoding.UTF8.GetString(entry.Name.Span)[2..4], System.Globalization.CultureInfo.InvariantCulture))
+                .Select(i => Windows(AccountNameKind.WindowsMachineAccount, $"S-1-5-21-1-2-3-{3000 + i}", $"user-{i:D2}"))
+                .Append(Windows(AccountNameKind.WindowsMachineGroup, NoneGroup, "None"));
+            var expected = (at == 0 ? own.Append(Windows(AccountNameKind.WindowsDomainGroup, DomainUsers, @"CORP\Domain Users")) : own)
+                .Order(AccountName.IdOrder).ToArray();
+            CollectionAssert.AreEqual(expected, chain[at].AccountNames?.ToArray(), $"manifest {at} of the chain");
+        }
+
+        Assert.HasCount(14, TreeChain.AccountNamesOf(chain));
+    }
+
+    [TestMethod]
+    public async Task ASecondBackupOfUnchangedFilesWithDescriptors_TakesEveryVersionFromTheFirst_AndItsTreeStillNamesTheSids()
+    {
+        var source = WindowsNamingSource();
+        GiveDescriptor(source, "a.txt", Descriptor(Ana, NoneGroup, Allow(Dana)));
+        GiveDescriptor(source, "b.txt", Descriptor(Eve, DomainUsers));
+        using var catalogue = OpenCatalogue();
+
+        var first = await PublishAsync(source, FormatVersions.AccountNames, First, catalogue);
+        var opened = source.OpenCount;
+        var second = await PublishAsync(source, FormatVersions.AccountNames, Second, catalogue, prior: First);
+
+        Assert.AreEqual(2, second.FileCount);
+        Assert.AreEqual(second.FileCount, second.FilesReused, "a folder's names are not in a file's metadata");
+        Assert.AreEqual(opened, source.OpenCount, "no file was read again");
+        Assert.AreEqual(first.RootTreeObjectId, second.RootTreeObjectId);
+        Assert.HasCount(5, (await TreeAtAsync(second.RootTreeObjectId, string.Empty)).AccountNames!);
     }
 }

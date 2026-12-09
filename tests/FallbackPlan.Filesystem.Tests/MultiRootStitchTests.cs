@@ -40,6 +40,8 @@ public sealed class MultiRootStitchTests
 
         public string? NameAccount(AccountNameKind kind, uint number) => null;
 
+        public AccountName? NameAccount(ReadOnlySpan<byte> sid) => null;
+
         public RevalidationProbe? Revalidate(ScanEntry entry) => throw new NotSupportedException();
 
         public Stream OpenRead(ScanEntry entry) => throw new NotSupportedException();

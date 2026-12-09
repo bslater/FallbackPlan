@@ -28,6 +28,9 @@ public sealed record WindowsSecurityDescriptor
     private const byte AccessAllowed = 0x00;
     private const byte AccessDenied = 0x01;
 
+    /// <summary>SIDs in binary form, by their raw bytes, the order a tree's key 6 lists them in.</summary>
+    private static readonly IComparer<byte[]> RawOrder = Comparer<byte[]>.Create(static (x, y) => x.AsSpan().SequenceCompareTo(y));
+
     /// <summary>The owner's SID, as <c>S-1-5-21-…</c>, or null where none was captured.</summary>
     public string? Owner { get; init; }
 
@@ -86,7 +89,31 @@ public sealed record WindowsSecurityDescriptor
     /// read as a self-relative descriptor.
     /// </summary>
     /// <param name="selfRelative">The descriptor as capture recorded it.</param>
-    public static WindowsSecurityDescriptor? Read(ReadOnlySpan<byte> selfRelative)
+    public static WindowsSecurityDescriptor? Read(ReadOnlySpan<byte> selfRelative) => Parse(selfRelative, nameable: null);
+
+    /// <summary>
+    /// The SIDs <paramref name="selfRelative"/> names as its owner, its group,
+    /// or in an entry of its DACL or its audit list that a tree's key 6 may
+    /// name (<see cref="AccountName.IsNameableSid"/>; ADR-0234 §2), in binary
+    /// form, each once, sorted by their raw bytes as key 6 sorts them.
+    /// </summary>
+    /// <remarks>
+    /// A descriptor that does not read as <see cref="Read"/> reads it names
+    /// none: a restore writes no part of it back, whatever its accounts are
+    /// called.
+    /// </remarks>
+    /// <param name="selfRelative">The descriptor as capture recorded it.</param>
+    public static IReadOnlyList<byte[]> NameableSidsOf(ReadOnlySpan<byte> selfRelative)
+    {
+        var nameable = new SortedSet<byte[]>(RawOrder);
+        return Parse(selfRelative, nameable) is null ? [] : [.. nameable];
+    }
+
+    /// <summary>
+    /// What <paramref name="selfRelative"/> names, each SID key 6 may name
+    /// added to <paramref name="nameable"/> where it is given.
+    /// </summary>
+    private static WindowsSecurityDescriptor? Parse(ReadOnlySpan<byte> selfRelative, ISet<byte[]>? nameable)
     {
         if (selfRelative.Length < HeaderLength || selfRelative[0] != 1)
         {
@@ -101,8 +128,8 @@ public sealed record WindowsSecurityDescriptor
 
         var accounts = new List<string>();
         var entries = new List<AccessEntry>();
-        if (!TrySidAt(selfRelative, BinaryPrimitives.ReadUInt32LittleEndian(selfRelative[4..]), out var owner)
-            || !TrySidAt(selfRelative, BinaryPrimitives.ReadUInt32LittleEndian(selfRelative[8..]), out var group))
+        if (!TrySidAt(selfRelative, BinaryPrimitives.ReadUInt32LittleEndian(selfRelative[4..]), out var owner, nameable)
+            || !TrySidAt(selfRelative, BinaryPrimitives.ReadUInt32LittleEndian(selfRelative[8..]), out var group, nameable))
         {
             return null;
         }
@@ -111,7 +138,7 @@ public sealed record WindowsSecurityDescriptor
         Add(group);
         var present = (control & DaclPresentBit) != 0;
         var daclOffset = BinaryPrimitives.ReadUInt32LittleEndian(selfRelative[16..]);
-        if (present && daclOffset != 0 && !TryAclAt(selfRelative, daclOffset, accounts, entries))
+        if (present && daclOffset != 0 && !TryAclAt(selfRelative, daclOffset, accounts, entries, nameable))
         {
             return null;
         }
@@ -119,7 +146,7 @@ public sealed record WindowsSecurityDescriptor
         var audited = (control & SaclPresentBit) != 0;
         var saclOffset = BinaryPrimitives.ReadUInt32LittleEndian(selfRelative[12..]);
         var auditedAccounts = new List<string>();
-        if (audited && saclOffset != 0 && !TryAclAt(selfRelative, saclOffset, auditedAccounts, entries: null))
+        if (audited && saclOffset != 0 && !TryAclAt(selfRelative, saclOffset, auditedAccounts, entries: null, nameable))
         {
             return null;
         }
@@ -148,11 +175,11 @@ public sealed record WindowsSecurityDescriptor
     }
 
     /// <summary>The SID at <paramref name="offset"/>, or none where the offset is zero.</summary>
-    private static bool TrySidAt(ReadOnlySpan<byte> descriptor, uint offset, out string? sid)
+    private static bool TrySidAt(ReadOnlySpan<byte> descriptor, uint offset, out string? sid, ISet<byte[]>? nameable)
     {
         sid = null;
         return offset == 0
-            || (offset >= HeaderLength && offset < descriptor.Length && TrySid(descriptor[(int)offset..], out sid));
+            || (offset >= HeaderLength && offset < descriptor.Length && TrySid(descriptor[(int)offset..], out sid, nameable));
     }
 
     /// <summary>
@@ -161,7 +188,8 @@ public sealed record WindowsSecurityDescriptor
     /// denies one account, added to <paramref name="entries"/> where they are
     /// kept: a DACL's are, an audit list's grant nothing.
     /// </summary>
-    private static bool TryAclAt(ReadOnlySpan<byte> descriptor, uint offset, List<string> accounts, List<AccessEntry>? entries)
+    private static bool TryAclAt(
+        ReadOnlySpan<byte> descriptor, uint offset, List<string> accounts, List<AccessEntry>? entries, ISet<byte[]>? nameable)
     {
         if (offset < HeaderLength || offset > descriptor.Length - 8)
         {
@@ -189,7 +217,7 @@ public sealed record WindowsSecurityDescriptor
             if (aceSize < 8 || aceSize > acl.Length - at
                 || SidOffset(acl.Slice(at, aceSize)) is not { } sidAt
                 || sidAt > aceSize
-                || !TrySid(acl.Slice(at + sidAt, aceSize - sidAt), out var sid))
+                || !TrySid(acl.Slice(at + sidAt, aceSize - sidAt), out var sid, nameable))
             {
                 return false;
             }
@@ -241,8 +269,12 @@ public sealed record WindowsSecurityDescriptor
         }
     }
 
-    /// <summary>The SID at the start of <paramref name="bytes"/>, in its string form.</summary>
-    private static bool TrySid(ReadOnlySpan<byte> bytes, out string? sid)
+    /// <summary>
+    /// The SID at the start of <paramref name="bytes"/>, in its string form,
+    /// added in its binary form to <paramref name="nameable"/> where that is
+    /// given and key 6 may name it.
+    /// </summary>
+    private static bool TrySid(ReadOnlySpan<byte> bytes, out string? sid, ISet<byte[]>? nameable)
     {
         sid = null;
         if (bytes.Length < 8 || bytes[0] != 1 || bytes[1] > 15 || bytes.Length < 8 + (4 * bytes[1]))
@@ -266,6 +298,12 @@ public sealed record WindowsSecurityDescriptor
         }
 
         sid = text.ToString();
+        var binary = bytes[..(8 + (4 * bytes[1]))];
+        if (nameable is not null && AccountName.IsNameableSid(binary))
+        {
+            nameable.Add(binary.ToArray());
+        }
+
         return true;
     }
 }

@@ -398,6 +398,25 @@ public static class MetadataRules
     }
 
     /// <summary>
+    /// The SIDs the Windows security descriptor captured with
+    /// <paramref name="metadata"/> names as its owner, its group, or in its
+    /// DACL or its audit list, that a tree's key 6 names where the machine
+    /// names them (ADR-0234 §2): those of the form <c>S-1-5-21-…</c>, in
+    /// binary form, each once, sorted by their raw bytes
+    /// (<see cref="WindowsSecurityDescriptor.NameableSidsOf"/>). None where it
+    /// carries no descriptor, or one that does not read.
+    /// </summary>
+    /// <param name="metadata">An entry's captured metadata.</param>
+    public static IReadOnlyList<byte[]> NameableSidsOf(EntryMetadata metadata)
+    {
+        ThrowHelper.ThrowIfNull(metadata);
+
+        return metadata.WindowsSecurityDescriptor is { IsEmpty: false } descriptor
+            ? WindowsSecurityDescriptor.NameableSidsOf(descriptor.Span)
+            : [];
+    }
+
+    /// <summary>
     /// Whether one of the Linux POSIX ACLs of <paramref name="metadata"/>
     /// names an account or a group by number and parses, so that its folder's
     /// names could translate it (ADR-0234 §3). One that does not parse is

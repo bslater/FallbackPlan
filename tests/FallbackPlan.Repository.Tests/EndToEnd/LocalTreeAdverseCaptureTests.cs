@@ -296,6 +296,8 @@ public sealed class LocalTreeAdverseCaptureTests : ArchiveTestHarness
 
         public string? NameAccount(AccountNameKind kind, uint number) => inner.NameAccount(kind, number);
 
+        public AccountName? NameAccount(ReadOnlySpan<byte> sid) => inner.NameAccount(sid);
+
         public ScanEntry Detach(ScanEntry entry) => inner.Detach(entry);
 
         public IAsyncEnumerable<ScanEvent> ScanAsync(

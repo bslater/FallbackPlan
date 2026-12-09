@@ -1,5 +1,6 @@
 using Bodu;
 using FallbackPlan.Domain.Resources;
+using System.Buffers.Binary;
 
 namespace FallbackPlan.Domain;
 
@@ -115,6 +116,18 @@ public sealed record AccountName
         return new AccountName(kind, 0, sid.ToArray(), name);
     }
 
+    /// <summary>
+    /// Whether a tree's key 6 may name <paramref name="sid"/>: one that reads
+    /// as a SID in binary form, of identifier authority 5 and first
+    /// sub-authority 21 (<c>S-1-5-21-…</c>), an account or a group a machine
+    /// or a domain issued. Every other SID means the same on every machine,
+    /// and is not named (ADR-0234 §2).
+    /// </summary>
+    /// <param name="sid">A SID in binary form: revision 1, its count of sub-authorities, the authority big-endian, then each sub-authority little-endian.</param>
+    public static bool IsNameableSid(ReadOnlySpan<byte> sid) =>
+        sid.Length >= 12 && sid[0] == 1 && sid[1] <= 15 && sid.Length == 8 + (4 * sid[1])
+        && sid[2..8].SequenceEqual(NtAuthority) && BinaryPrimitives.ReadUInt32LittleEndian(sid[8..]) == 21;
+
     /// <inheritdoc />
     public bool Equals(AccountName? other) =>
         other is not null
@@ -133,6 +146,9 @@ public sealed record AccountName
         hash.Add(Name, StringComparer.Ordinal);
         return hash.ToHashCode();
     }
+
+    /// <summary>Identifier authority 5, as a SID holds it.</summary>
+    private static ReadOnlySpan<byte> NtAuthority => [0, 0, 0, 0, 0, 5];
 
     private static int CompareIds(AccountName? x, AccountName? y)
     {

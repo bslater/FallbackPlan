@@ -712,6 +712,16 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
 
     /// <inheritdoc />
     /// <remarks>
+    /// On Windows by <c>LookupAccountSidW</c>, asked afresh each time, and
+    /// the machine's own told from a domain's by the account domain the
+    /// machine's local security authority reports. Elsewhere no account is
+    /// named by a SID.
+    /// </remarks>
+    public AccountName? NameAccount(ReadOnlySpan<byte> sid) =>
+        OperatingSystem.IsWindows() ? WindowsAccountNames.Name(sid) : null;
+
+    /// <inheritdoc />
+    /// <remarks>
     /// Only Windows frees one. macOS names a dataless file online-only too,
     /// but evicts it again only through its provider's own interface, which
     /// nothing here calls (ADR-0185 Amendment 5).

@@ -334,6 +334,8 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         public string? FreeAgain(ScanEntry entry) => inner.FreeAgain(entry);
 
         public string? NameAccount(AccountNameKind kind, uint number) => inner.NameAccount(kind, number);
+
+        public AccountName? NameAccount(ReadOnlySpan<byte> sid) => inner.NameAccount(sid);
     }
 
     /// <summary>The event a captured file is logged under ("Captured …").</summary>

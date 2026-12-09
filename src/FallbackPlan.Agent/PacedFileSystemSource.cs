@@ -75,6 +75,9 @@ internal sealed class PacedFileSystemSource : IFileSystemSource
     public string? NameAccount(AccountNameKind kind, uint number) => _inner.NameAccount(kind, number);
 
     /// <inheritdoc />
+    public AccountName? NameAccount(ReadOnlySpan<byte> sid) => _inner.NameAccount(sid);
+
+    /// <inheritdoc />
     public ScanEntry Detach(ScanEntry entry) => _inner.Detach(entry);
 
     private static async IAsyncEnumerable<ScanEvent> LookedAt(

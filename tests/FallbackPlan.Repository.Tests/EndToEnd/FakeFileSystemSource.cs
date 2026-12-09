@@ -189,6 +189,16 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
     /// <summary>Every account a run asked this machine to name, in the order asked.</summary>
     public List<(AccountNameKind Kind, uint Number)> AccountsAsked { get; } = [];
 
+    /// <summary>
+    /// What this machine names each SID a security descriptor names, by the
+    /// SID's bytes in hex, as key 6 would hold it; a SID not here has no name
+    /// (ADR-0234 §2).
+    /// </summary>
+    public Dictionary<string, (AccountNameKind Kind, string Name)> SidNames { get; } = [];
+
+    /// <summary>Every SID a run asked this machine to name, its bytes in hex, in the order asked.</summary>
+    public List<string> SidsAsked { get; } = [];
+
     public Node AddFile(string relativePath, byte[] content, uint linkCount = 1, ulong? fileId = null)
     {
         var node = new Node
@@ -228,6 +238,13 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
     {
         AccountsAsked.Add((kind, number));
         return AccountNames.GetValueOrDefault((kind, number));
+    }
+
+    public AccountName? NameAccount(ReadOnlySpan<byte> sid)
+    {
+        var hex = Convert.ToHexString(sid);
+        SidsAsked.Add(hex);
+        return SidNames.TryGetValue(hex, out var named) ? AccountName.Windows(named.Kind, sid, named.Name) : null;
     }
 
     public RevalidationProbe? Revalidate(ScanEntry entry)

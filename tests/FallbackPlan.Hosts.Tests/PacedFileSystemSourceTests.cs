@@ -10,7 +10,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// an online-only file the run fetched, as an unpaced backup's does, and
 /// gives back that source's answer (ADR-0185 Amendment 2, FR-SNP-009). It
 /// asks that source too for the name of each account an access list names
-/// by number, which a format-11 tree keeps (FR-MAN-003, ADR-0234 §2). Under
+/// by number or a security descriptor by SID, which a format-11 tree keeps
+/// (FR-MAN-003, ADR-0234 §2 and Amendment 6). Under
 /// the CPU limit its walk is looked at too, every sixty-four events, and every
 /// event passes through unchanged; a byte limit alone leaves the walk alone,
 /// because a stat moves no bytes (NFR-PERF-013, ADR-0200 Amendment 2).
@@ -53,6 +54,20 @@ public sealed class PacedFileSystemSourceTests
         Assert.AreEqual("account 1001", paced.NameAccount(AccountNameKind.LinuxAccount, 1001));
         Assert.AreEqual("group 2001", paced.NameAccount(AccountNameKind.LinuxGroup, 2001));
         Assert.IsNull(paced.NameAccount(AccountNameKind.LinuxGroup, 4242));
+    }
+
+    [TestMethod]
+    public void NameAccount_OfASid_AsksTheSourceItPaces_AndGivesItsAnswer()
+    {
+        Assert.IsTrue(ByteRate.TryParse("64 KiB/s", out var rate, out var defect), defect);
+        var inner = new FreeingSource();
+        var paced = PacedFileSystemSource.Over(inner, new BackgroundPace(new ByteRateLimiter(rate!, PacingClock.System), null));
+        Assert.AreNotSame(inner, paced, "the premise: a rate gives a pacing source");
+
+        Assert.AreEqual(
+            AccountName.Windows(AccountNameKind.WindowsDomainAccount, FreeingSource.Dana, @"CORP\dana"),
+            paced.NameAccount(FreeingSource.Dana));
+        Assert.IsNull(paced.NameAccount(FreeingSource.Stranger));
     }
 
     [TestMethod]
@@ -154,10 +169,18 @@ public sealed class PacedFileSystemSourceTests
         public string? FreeAgain(ScanEntry entry) => null;
 
         public string? NameAccount(AccountNameKind kind, uint number) => null;
+
+        public AccountName? NameAccount(ReadOnlySpan<byte> sid) => null;
     }
 
     private sealed class FreeingSource : IFileSystemSource
     {
+        /// <summary>S-1-5-21-10-20-30-1105, an account of a domain this source names.</summary>
+        public static readonly byte[] Dana = [1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 10, 0, 0, 0, 20, 0, 0, 0, 30, 0, 0, 0, 0x51, 0x04, 0, 0];
+
+        /// <summary>S-1-5-21-1-2-3-4242, which it does not.</summary>
+        public static readonly byte[] Stranger = [1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0x92, 0x10, 0, 0];
+
         public List<string> Freed { get; } = [];
 
         public SourceFilesystemInfo Probe(string rootPath) => throw new NotSupportedException();
@@ -185,5 +208,8 @@ public sealed class PacedFileSystemSourceTests
             (AccountNameKind.LinuxGroup, 2001) => "group 2001",
             _ => null,
         };
+
+        public AccountName? NameAccount(ReadOnlySpan<byte> sid) =>
+            sid.SequenceEqual(Dana) ? AccountName.Windows(AccountNameKind.WindowsDomainAccount, sid, @"CORP\dana") : null;
     }
 }

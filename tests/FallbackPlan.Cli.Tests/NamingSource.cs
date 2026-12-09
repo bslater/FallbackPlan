@@ -33,4 +33,6 @@ internal sealed class NamingSource(IFileSystemSource inner, IReadOnlyDictionary<
 
     public string? NameAccount(AccountNameKind kind, uint number) =>
         names.TryGetValue((kind, number), out var name) ? name : inner.NameAccount(kind, number);
+
+    public AccountName? NameAccount(ReadOnlySpan<byte> sid) => inner.NameAccount(sid);
 }
