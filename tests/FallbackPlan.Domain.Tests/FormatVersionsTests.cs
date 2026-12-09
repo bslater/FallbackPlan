@@ -17,8 +17,8 @@ namespace FallbackPlan.Domain.Tests;
 /// follows it (ADR-0223). Format 10 pads every record a writer frames and
 /// keeps format 9's containers (ADR-0224). Format 11 lets a tree manifest
 /// name, in key 6, the accounts its entries' access lists name by number,
-/// and keeps everything format 10 wrote; this build reads and writes it and
-/// still creates format 10 (ADR-0234). A
+/// and keeps everything format 10 wrote; it is the format this build
+/// creates (ADR-0234). A
 /// version above the newest this build knows is never written (NFR-COMP-003;
 /// specification 11 §5.3): what such a repository's objects must carry is the
 /// newer build's to say.
@@ -252,13 +252,13 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_CreatesFormatTen_WhileItReadsAndWritesEleven()
+    public void ThisBuild_CreatesFormatEleven_TheLatestItReads()
     {
-        // Format 11 lands in steps, as formats 9 and 10 did: this build reads
-        // and writes it and still creates at 10, so no repository is made at
-        // a format the build before cannot read (ADR-0234, Building it).
-        Assert.AreEqual(FormatVersions.PaddedRecords, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.LatestFormatVersion);
+        // A product that can read a format creates at it, or the format
+        // reaches nobody; format 11 reached its default in its fourth step
+        // (ADR-0234, Building it).
+        Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
     }
 
     [TestMethod]
