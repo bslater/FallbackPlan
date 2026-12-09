@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-11
-**Requirements:** FR-SNP-012 (amended: a set is walked in full when its full walk falls due, on the schedule the set names for it or a day after the last where it names none, and its status says when it last was; Amendment 1: the console sets it and shows the last)
+**Requirements:** FR-SNP-012 (amended: a set is walked in full when its full walk falls due, on the schedule the set names for it or a day after the last where it names none, and its status says when it last was; Amendment 1: the console sets it and shows the last; [Amendment 5](#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly): a set naming none is walked in full a week after the last, not a day)
 **Related:** [ADR-0188](0188-the-service-tells-a-backup-what-changed-since-the-sets-last.md) (the service tells a backup what changed since the set's last, and walks in full at least once a day), [ADR-0027 §1](0027-services-scheduling-status-telemetry.md#1-schedule-semantics-and-missed-runs) (a set's schedule and its grammar), [ADR-0035 §1](0035-destination-fitness.md#1-fitness-is-reported-not-enforced-at-load) (a defect in the file is not refused at load), [architecture 06 §4](../architecture/06-filesystem-capture.md#4-change-detection) (a reconciliation walk is mandatory, on a schedule)
 
 **Built:**
@@ -10,7 +10,7 @@
 - The walk: `Agent/ChangeHints` asks the set's full walk whether it is due, from the last full walk.
 - The surface: `Api/Results` carries the full walk on the set's descriptor and the last full walk on its status, at contract 1.82 (`Api/ContractVersion`); `Agent/ServiceCommandHandler` keeps the full walk where an edit is silent, clears it where it speaks empty, refuses one that does not read, and reports the last full walk.
 - The command line: `Cli/CliApplication` prints the last full walk on the set's line of `status`.
-- The tests: `Hosts.Tests/ChangeJournalRunTests` — a set walked in full every two hours walks in full two hours on; one walked in full daily at an hour walks in full at its first backup after the hour, and the full walk starts no backup; one that does not read walks every backup in full; the due check is a day by default, the schedule's answer otherwise, and due where it cannot be told; the status names the last full walk, and none for a set whose backups ask no journal. `Hosts.Tests/ConfigurationCommandTests` — an edit keeps, clears and refuses the full walk. `Application.Tests/ClientConfigurationTests` — the file keeps it under its name. `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests` — the wire names, an older service's silence, and the version. `Cli.Tests/StatusFullWalkTokenTests` — the token.
+- The tests: `Hosts.Tests/ChangeJournalRunTests` — a set walked in full every two hours walks in full two hours on; one walked in full daily at an hour walks in full at its first backup after the hour, and the full walk starts no backup; one that does not read walks every backup in full; the due check is a week by default (a day before [Amendment 5](#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly)), the schedule's answer otherwise, and due where it cannot be told; the status names the last full walk, and none for a set whose backups ask no journal. `Hosts.Tests/ConfigurationCommandTests` — an edit keeps, clears and refuses the full walk. `Application.Tests/ClientConfigurationTests` — the file keeps it under its name. `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests` — the wire names, an older service's silence, and the version. `Cli.Tests/StatusFullWalkTokenTests` — the token.
 
 ---
 
@@ -24,7 +24,9 @@ A set already has a schedule, in a grammar the scheduler, the console and the co
 
 ### 1. A set names its full walk in its schedule's grammar
 
-A set's configuration may carry `full_walk`: `every 7d`, `every 6h`, `daily at 02:00`. A set that names none is walked in full a day after the last, as before (`every 1d`). The full walk is due when the schedule would say a run is due, from the last full walk in the frame the set's schedule is judged in. So `daily at 02:00` keeps the schedule's answer of one walk per night across an offset change.
+A set's configuration may carry `full_walk`: `every 7d`, `every 6h`, `daily at 02:00`. A set that names none is walked in full a day after the last, as before (`every 1d`).
+
+> **Amended 2026-12 ([Amendment 5](#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly)).** A set that names none is walked in full a week after the last (`every 7d`). The full walk is due when the schedule would say a run is due, from the last full walk in the frame the set's schedule is judged in. So `daily at 02:00` keeps the schedule's answer of one walk per night across an offset change.
 
 ### 2. It says which backup walks in full, and starts none
 
@@ -81,6 +83,8 @@ Contract 1.82 carried a set's full walk and its last full walk, and the command 
 
 - **The set editor sets it beside the schedule.** The schedule section offers the full walk in the schedule's own choices: daily (the default), every so many minutes, hours or days, or daily at a time. A form those choices cannot show checks none of them, and is kept as the set has it, as the schedule's own custom form is. The new-set wizard's last step takes it with the schedule.
 - **The summary says it.** The schedule row reads "… · walked in full every 7 days", or "daily (the default)".
+
+  > **2026-12 ([Amendment 5](#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly)).** The default is offered and shown as "weekly (the default)".
 - **The editor says what it shows.** Its upsert always carries the full walk: the set's own, or empty for the default. It never sends null, which would keep whatever stands.
 - **A set's card says when.** On the overview, the line with the set's next run gains "walked in full 3 h ago", with the time on hover. A set whose backups ask no journal shows nothing there.
 
@@ -209,6 +213,38 @@ Five were in the console:
 - leaving the count not asking;
 - a change of choice not asking.
 
+## Amendment 5 (2026-12) — a set naming no full walk is walked in full weekly
+
+**Requirements:** FR-SNP-012 (amended: a set that names no full walk is walked in full a week after the last, not a day)
+
+### Context
+
+The owner saw every scheduled backup look in every folder, and asked that the service keep track of changes through the system's own events and that a full walk happen on a schedule of its own. Both were built ([ADR-0186](0186-a-run-reuses-a-folder-it-was-told-did-not-change.md) to [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md), and this record's §1). The default defeated them. §1 kept ADR-0188's day for a set that names none, and §2 walks every backup in full where the set is backed up less often than its full walk. A set backed up daily, the commonest schedule, was walked in full at every backup, and never used its journal.
+
+### Decision
+
+- **The default is a week.** `BackupSetConfiguration.DefaultFullWalk` is `every 7d`. A set backed up daily asks its journal on six backups of seven and walks in full on the seventh. One backed up hourly is walked in full once a week rather than once a day.
+- **Nothing a set names changes.** A set that names its full walk keeps it, `every 1d` and `daily at 02:00` included. A set that names none, which the file and the wire both carry as its absence, takes the new default at its next backup. Its next full walk falls a week after its last, which the status says ([Amendment 2](#amendment-2-2026-12--the-status-says-when-the-next-full-walk-falls-due)).
+- **The console names it.** The default is offered as "weekly (the default)", and the summary reads "walked in full weekly (the default)".
+- **The wire is unchanged.** `full_walk` is still null where a set names none and empty to clear it, so no contract version moves. A client before this build that shows "daily" for the default describes this service wrongly, and only in words.
+
+### Consequences
+
+- **A change no journal recorded waits longer.** It waits at most a week where it waited a day, as a file changed through a name outside the set does ([ADR-0187](0187-a-volumes-change-journal-names-the-folders-that-changed.md)). Every doubt the journal or watch reports still walks in full at once (ADR-0188 §3). A set that wants the day names `every 1d`.
+- **The cost of a full walk is unchanged.** It reads each entry's metadata, never an unchanged file's content. What changes is how often it is paid.
+
+### What this does not do
+
+- **Walk a changed folder's files one by one.** A folder the journal names is still walked whole. A journal that named files would spare the walk of a large folder with one change. Nothing measured asks for it yet.
+- **Start a full walk of its own.** §2 stands: the full walk is the first backup after it falls due.
+
+**Built:** `Application/ClientConfiguration` (`DefaultFullWalk`), `Agent/ChangeHints` and `Web/wwwroot/app.js`:
+- `Hosts.Tests/ChangeJournalRunTests`: a set backed up daily asks the journal on each of the six days after a full walk and walks in full on the seventh. The due check, the next full walk and the status count a week by default, and a set naming `every 1d` still a day. A week after the last full walk a backup walks in full, and the next asks from where it stood. `status` says the full walk is due eight days on.
+- `Hosts.Tests/ConfigurationCommandTests`: empty still clears a set's full walk to the default.
+- `Web.DomTests/FullWalkDomTests`: the wizard's default choice reads "weekly (the default)", and a set naming none is summarised so.
+
+Red first: four host tests and three console tests failed against the day.
+
 ## Status history
 
 | Date | Status | Note |
@@ -219,3 +255,4 @@ Five were in the console:
 | 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-sets-card-says-when-its-next-full-walk-falls-due): a set's card in the console says when its next full walk falls due, or that the next backup walks in full. `Web.DomTests/FullWalkDomTests` |
 | 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-drafts-full-walk-is-checked-before-the-save): a set draft's full walk is checked before the save, at contract 1.100, and the console's schedule section asks as it is typed. `Api/Commands`, `Agent/ServiceCommandHandler`; `Hosts.Tests/ConfigurationCommandTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.DomTests/FullWalkDomTests` |
 | 2026-12 | Accepted | Noted: that `status` prints both full-walk tokens on the set's line, and says when the walk is due by its own clock, is held. `Hosts.Tests/ChangeJournalRunTests`. |
+| 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly): a set naming no full walk is walked in full a week after the last, not a day, and the console names the default weekly. `Application/ClientConfiguration`, `Agent/ChangeHints`; `Hosts.Tests/ChangeJournalRunTests`, `Web.DomTests/FullWalkDomTests` |

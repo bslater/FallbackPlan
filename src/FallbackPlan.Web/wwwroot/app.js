@@ -4150,7 +4150,7 @@ function newDraft(set) {
     handIncludes,
     handExcludes,
     schedule: set?.schedule ?? null,
-    fullWalk: set?.fullWalk ?? null,   // null: the default, a day after the last
+    fullWalk: set?.fullWalk ?? null,   // null: the default, a week after the last
     destinations: new Set(set?.destinations ?? []),
     retention: set?.retention ?? null,
     overrides: { ...(set?.destinationRetention ?? {}) },
@@ -4196,7 +4196,7 @@ function describeSchedule(schedule) {
 
 // A set's full walk in the schedule's words; none named is the default.
 function describeFullWalk(fullWalk) {
-  return fullWalk ? describeSchedule(fullWalk) : "daily (the default)";
+  return fullWalk ? describeSchedule(fullWalk) : "weekly (the default)";
 }
 
 // The retention policy as a sentence. Absent fields are "no rule"; with no
@@ -4551,7 +4551,7 @@ function fullWalkHtml() {
     A full walk looks in every folder, to find a change the journal missed. It starts no backup of its own:
     the first backup after it falls due walks in full.${mode === "custom" ? ` This set's is ${esc(E.fullWalk)}, kept unless you choose another.` : ""}</p>
     <div class="radio-row">
-      <label><input type="radio" name="fw-mode" value="default" ${mode === "default" ? "checked" : ""}> daily (the default)</label>
+      <label><input type="radio" name="fw-mode" value="default" ${mode === "default" ? "checked" : ""}> weekly (the default)</label>
       <label><input type="radio" name="fw-mode" value="every" ${mode === "every" ? "checked" : ""}> every
         <input type="text" id="fw-n" class="num" value="${esc(every[1])}">
         <select id="fw-unit">

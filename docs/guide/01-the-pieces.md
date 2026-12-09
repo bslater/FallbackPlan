@@ -26,7 +26,7 @@ A **backup set** is what you configure: one named collection of folders, with th
 | **Folders** | The folders to back up, on any drive. A selection filter can narrow them, and an exclusion always wins over both. |
 | **Destinations** | Where its backups go: one or more. [Chapter 4](04-destinations.md) covers them. |
 | **Schedule** | When it backs up on its own: `every 6h`, `every 1d`, `daily at 02:00`. Empty means only when you ask. |
-| **Full walk** | How often a backup looks in every folder rather than only the ones known to have changed. The default is once a day. |
+| **Full walk** | How often a backup looks in every folder rather than only the ones known to have changed. The default is once a week. |
 | **Retention** | Which backups to keep as they age ([chapter 5](05-history-and-deletion.md)). With no rules, every backup is kept. |
 | **Priority** | A number that decides which work goes first when several sets want to run. The default is 0. |
 

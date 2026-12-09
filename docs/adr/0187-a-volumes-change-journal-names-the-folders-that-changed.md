@@ -96,6 +96,8 @@ The folders the records name are found first. Only a file changed through a name
 
 - **A backup's answer opens only the set's own files**, which the backup reads anyway, and folders, briefly, to find where they are.
 - **A file with one name inside the set and another outside it, changed through the outside one, is not named.** The next full walk, at least daily, finds it.
+
+  > **2026-12 ([ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly)).** At least weekly where the set names no full walk of its own.
 - **A folder elsewhere is still opened for a moment** to find its path. A program deleting that folder at that moment sees it gone once the handle closes.
 
   > **2026-11 ([Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again)).** The other way about, a folder deleted after its records are read and before it is opened, is read again rather than doubted.
@@ -179,3 +181,4 @@ Which versions are asked for, and which list a file's names come from, are held 
 | 2026-11 | Accepted | [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted. |
 | 2026-12 | Accepted | Records only: the gap for macOS and Linux says it was closed in 2026-11, by [ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md) on Linux and [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md) on macOS. |
 | 2026-12 | Accepted | [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and CI builds a ReFS volume that every journal test is asked of; that volume's journal was read before this too. `Filesystem.Local/UsnRecords`, `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/UsnRecordsTests`, `Filesystem.Tests/ReFSChangeJournalTests` |
+| 2026-12 | Accepted | Noted by [ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly): the full walk that finds a change made through a name outside the set is weekly by default. |

@@ -182,7 +182,7 @@ internal static class ChangeHints
     /// <summary>
     /// Whether a set's full walk is due at <paramref name="now"/>, a
     /// wall-clock time, given when it was last walked in full (ADR-0189): its
-    /// own schedule says, or a day after the last where it names none. It is
+    /// own schedule says, or a week after the last where it names none. It is
     /// due wherever that cannot be told: a schedule that does not read, or a
     /// clock behind the last full walk.
     /// </summary>
@@ -202,8 +202,8 @@ internal static class ChangeHints
             : now;
 
     /// <summary>
-    /// The schedule a set's full walk is judged by: its own, or a day where it
-    /// names none. Null where it cannot be told when the walk falls due: a
+    /// The schedule a set's full walk is judged by: its own, or
+    /// <see cref="BackupSetConfiguration.DefaultFullWalk"/> where it names none. Null where it cannot be told when the walk falls due: a
     /// schedule that does not read, or a clock behind the last full walk.
     /// </summary>
     private static Schedule? FullWalkSchedule(string? fullWalk, ulong lastFullWalk, DateTimeOffset now)

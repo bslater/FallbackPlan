@@ -35,7 +35,7 @@ First a quick **counting pass** reads only names and sizes, so the progress bar 
 - Exclusions are applied as it goes, so an excluded folder is never entered.
 - A symbolic link is kept as a link; the walk never follows it.
 - Where the operating system can say which folders changed, only those folders, and the folders above them, are visited. Every other folder's listing is taken from the last snapshot as it was. Windows reads the volume's change journal, macOS reads its file-system event history, and Linux has the service watch the folders while it runs.
-- A **full walk** visits every folder. It happens on a set's first backup, when the full-walk interval falls due (once a day by default), when you ask for one, and whenever the change record cannot be trusted. On Linux the first backup after the service starts is always a full walk, because nothing watched the folders while it was stopped.
+- A **full walk** visits every folder. It happens on a set's first backup, when the full-walk interval falls due (once a week by default), when you ask for one, and whenever the change record cannot be trusted. On Linux the first backup after the service starts is always a full walk, because nothing watched the folders while it was stopped.
 
 What the operating system reports is only a hint. For each file the walk still decides for itself:
 
