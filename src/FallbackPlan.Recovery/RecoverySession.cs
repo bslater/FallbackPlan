@@ -472,11 +472,13 @@ public sealed class RecoverySession : IDisposable
     /// device with. So a Linux ACL that names accounts by number is written
     /// translated by the names the manifest holding its entry gives them, a
     /// folder's own by its head's, where each is an account or group of its
-    /// own here, and held back otherwise (ADR-0234 §3 and §4). A file's goes
-    /// on once its content has landed. A folder's goes on once nothing more
-    /// will land in it, deepest folder first, and only onto a folder the
-    /// tool made that still stands where it made it (ADR-0086). A run that
-    /// stops part way settles the folders it made.
+    /// own here, and held back otherwise (ADR-0234 §3 and §4). So is a
+    /// Windows security descriptor naming an account this machine does not
+    /// know, by the same names, where each is an account of its own sort
+    /// here. A file's goes on once its content has landed. A folder's goes
+    /// on once nothing more will land in it, deepest folder first, and only
+    /// onto a folder the tool made that still stands where it made it
+    /// (ADR-0086). A run that stops part way settles the folders it made.
     /// </para>
     /// <para>
     /// Flags go on as the executor's do (ADR-0180 Amendment 5): a file's and
@@ -744,22 +746,23 @@ public sealed class RecoverySession : IDisposable
                 // A folder's own metadata rides on the first manifest of its
                 // chain. Only what the writer can apply is kept, so a tree of
                 // many folders holds no streams, descriptors only where the
-                // writer writes them, and names only where its own ACL could
-                // be translated by them.
+                // writer writes them, and names only where its own ACL or
+                // descriptor could be translated by them.
                 if (id == treeId && folder is { } made)
                 {
                     var own = tree.Metadata ?? EntryMetadata.Empty;
+                    var kept = own with
+                    {
+                        WindowsSecurityDescriptor = target.SupportsSecurityDescriptors ? own.WindowsSecurityDescriptor : null,
+                        AlternateStreams = [],
+                    };
                     folders.Add(new Folder(
                         prefix,
                         made.Destination,
                         made.Found,
                         MetadataRules.Captured(own),
-                        own with
-                        {
-                            WindowsSecurityDescriptor = target.SupportsSecurityDescriptors ? own.WindowsSecurityDescriptor : null,
-                            AlternateStreams = [],
-                        },
-                        MetadataRules.HasTranslatableAcl(own) ? names : FolderAccountNames.None));
+                        kept,
+                        MetadataRules.HasTranslatableAcl(own) || writer.NamesUnknownAccount(kept) ? names : FolderAccountNames.None));
                 }
 
                 // The name each file here is first written under is the

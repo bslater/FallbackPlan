@@ -176,6 +176,17 @@ public sealed record RestoreTargetProfile
     public Func<string, bool> KnowsAccount { get; init; } = WindowsAccounts.Knows;
 
     /// <summary>
+    /// The SID, in its string form, an account or a group a folder's tree
+    /// names as one of a kind has on this machine by that name, where it is
+    /// one of the kind's sort, or null. A descriptor naming a SID this
+    /// machine does not know is translated by it, and the plan predicts by
+    /// the same answer (<see cref="WindowsAccounts.Resolve"/>; ADR-0234 §3).
+    /// Stated, as <see cref="KnowsAccount"/> is, so a plan for a machine with
+    /// other accounts can be made, and tested, anywhere.
+    /// </summary>
+    public Func<AccountNameKind, string, string?> ResolveAccount { get; init; } = WindowsAccounts.Resolve;
+
+    /// <summary>
     /// Whether the account the restore runs as holds SeRestorePrivilege,
     /// which the writer enables, for one write at a time, to give a file an
     /// owner the account is not (<see cref="WindowsPrivileges"/>; ADR-0176
@@ -276,6 +287,7 @@ public sealed record RestoreTargetProfile
         SettableLinkFlags = SettableLinkFlags,
         Flags = Flags,
         KnowsAccount = KnowsAccount,
+        ResolveAccount = ResolveAccount,
         HoldsRestorePrivilege = HoldsRestorePrivilege,
         HoldsSecurityPrivilege = HoldsSecurityPrivilege,
         CapturedHere = CapturedHere,
@@ -485,6 +497,16 @@ public sealed record RestorePlan
     /// it would translate, and no other.
     /// </summary>
     public bool TranslatesAcls { get; init; }
+
+    /// <summary>
+    /// Where the target it was planned for writes Windows security
+    /// descriptors (ADR-0176), whether it knows an account one names
+    /// (<see cref="RestoreTargetProfile.KnowsAccount"/>), so that the plan's
+    /// probe reads the names of each folder holding an item whose descriptor
+    /// names one it does not, which a restore translates (ADR-0234 §3), and
+    /// no other. Null where the target writes none.
+    /// </summary>
+    public Func<string, bool>? KnowsDescriptorAccount { get; init; }
 
     /// <summary>The sum of logical lengths — the space the restore needs.</summary>
     public ulong SpaceEstimateBytes => Items.Aggregate(0ul, (sum, item) => sum + item.Length);
@@ -699,6 +721,7 @@ public static class RestorePlanner
             Conflicts = conflicts,
             Degradations = degradations,
             TranslatesAcls = MetadataRules.TranslatesAcls(target.Metadata),
+            KnowsDescriptorAccount = target.SupportsSecurityDescriptors ? target.KnowsAccount : null,
         };
     }
 

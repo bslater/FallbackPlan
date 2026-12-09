@@ -6,9 +6,10 @@ namespace FallbackPlan.Restore;
 
 /// <summary>
 /// The names each folder's tree gives the accounts and groups its access
-/// lists name by number, read for a restore that translates a Linux ACL
-/// (ADR-0234 §3 and §4): a folder's whole chain, head and continuations,
-/// read once however many of its entries need it, and its names merged.
+/// lists name by number, read for a restore that translates a Linux ACL or
+/// a Windows security descriptor (ADR-0234 §3 and §4): a folder's whole
+/// chain, head and continuations, read once however many of its entries
+/// need it, and its names merged.
 /// </summary>
 /// <remarks>
 /// <para>

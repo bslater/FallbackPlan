@@ -417,6 +417,25 @@ public static class MetadataRules
     }
 
     /// <summary>
+    /// Whether the Windows security descriptor captured with
+    /// <paramref name="metadata"/> names, as its owner, its group, or in its
+    /// DACL or its audit list, an account <paramref name="knows"/> does not
+    /// know, so that its folder's names could translate it (ADR-0234 §3).
+    /// One that does not read is never translated, and needs no names.
+    /// </summary>
+    /// <param name="metadata">An entry's captured metadata.</param>
+    /// <param name="knows">Whether the target knows a SID, by its string form.</param>
+    public static bool NamesUnknownAccount(EntryMetadata metadata, Func<string, bool> knows)
+    {
+        ThrowHelper.ThrowIfNull(metadata);
+        ThrowHelper.ThrowIfNull(knows);
+
+        return metadata.WindowsSecurityDescriptor is { IsEmpty: false } descriptor
+            && WindowsSecurityDescriptor.Read(descriptor.Span) is { } read
+            && (read.Accounts.Any(account => !knows(account)) || read.AuditedAccounts.Any(account => !knows(account)));
+    }
+
+    /// <summary>
     /// Whether one of the Linux POSIX ACLs of <paramref name="metadata"/>
     /// names an account or a group by number and parses, so that its folder's
     /// names could translate it (ADR-0234 §3). One that does not parse is

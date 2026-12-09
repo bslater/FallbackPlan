@@ -97,11 +97,19 @@ namespace FallbackPlan.Restore;
 /// names were not read.
 /// </param>
 /// <param name="AccountNames">
-/// What its folder's tree names those accounts, a folder's own by its own
-/// tree, read once a folder where the plan's target translates an ACL
-/// (<see cref="RestorePlan.TranslatesAcls"/>), or null where they were not
-/// read: an item whose ACLs name nobody, one restored where it was captured,
+/// What its folder's tree names those accounts, and those its Windows
+/// security descriptor names, a folder's own by its own tree, read once a
+/// folder where the plan's target translates an ACL
+/// (<see cref="RestorePlan.TranslatesAcls"/>) or a descriptor
+/// (<see cref="RestorePlan.KnowsDescriptorAccount"/>), or null where they
+/// were not read: an item whose ACLs name nobody and whose descriptor names
+/// no account the target does not know, one restored where it was captured,
 /// and one of a plan told no folder.
+/// </param>
+/// <param name="Descriptor">
+/// Its captured Windows security descriptor, which the plan translates by
+/// <paramref name="AccountNames"/> (ADR-0234 §3), or null where its folder's
+/// names were not read for it.
 /// </param>
 public sealed record RestoreItemFacts(
     EntryKind Kind,
@@ -126,7 +134,8 @@ public sealed record RestoreItemFacts(
     FileFlagBits Flags = FileFlagBits.None,
     bool Junction = false,
     IReadOnlyList<ExtendedAttributeEntry>? NumberedAcls = null,
-    FolderAccountNames? AccountNames = null);
+    FolderAccountNames? AccountNames = null,
+    ReadOnlyMemory<byte>? Descriptor = null);
 
 /// <summary>
 /// The files and the folders a restore would open wider than they were
@@ -431,6 +440,7 @@ public static class RestoreMetadata
         var linkPermissions = new Tally();
         var linkAttributes = new Tally();
         var strangers = new Tally();
+        var untranslatedDescriptors = new Dictionary<DescriptorNotTranslated, (Tally Items, SortedSet<string> Named)>();
         var refusedOwners = new Tally();
         var auditLists = new Tally();
         var auditStrangers = new Tally();
@@ -566,11 +576,27 @@ public static class RestoreMetadata
             var apart = CapturedMetadata.None;
             if ((applied & known.Captured & CapturedMetadata.SecurityDescriptor) != 0)
             {
+                // A descriptor whose folder's names were read is judged as
+                // the writer will write it: translated, or held back for why.
+                var translation = Translated(known, target, names);
                 if (known.Accounts is not { } accounts)
                 {
                     applied &= ~CapturedMetadata.SecurityDescriptor;
                 }
-                else if (accounts.Any(account => !names.Knows(account, target.KnowsAccount)))
+                else if (translation is { NotTranslated: { } reason and not DescriptorNotTranslated.NoNames and not DescriptorNotTranslated.TooLarge })
+                {
+                    applied &= ~CapturedMetadata.SecurityDescriptor;
+                    apart |= CapturedMetadata.SecurityDescriptor;
+                    if (!untranslatedDescriptors.TryGetValue(reason, out var line))
+                    {
+                        untranslatedDescriptors[reason] = line = (new Tally(), new SortedSet<string>(StringComparer.Ordinal));
+                    }
+
+                    line.Items.Add(item.Kind);
+                    line.Named.UnionWith(reason == DescriptorNotTranslated.NamesUnread ? [known.AccountNames!.Unreadable!] : translation.Accounts);
+                }
+                else if (translation is { NotTranslated: not null }
+                    || (translation is null && accounts.Any(account => !names.Knows(account, target.KnowsAccount))))
                 {
                     applied &= ~CapturedMetadata.SecurityDescriptor;
                     apart |= CapturedMetadata.SecurityDescriptor;
@@ -579,9 +605,10 @@ public static class RestoreMetadata
                 else
                 {
                     // The writer still lands the DACL in each case, as its
-                    // receipt says, but the descriptor is not applied.
+                    // receipt says, but the descriptor is not applied. A
+                    // translated descriptor's owner is the account it becomes.
                     if (!target.HoldsRestorePrivilege
-                        && known.DescriptorOwner is { } owner
+                        && (translation is null ? known.DescriptorOwner : translation.Read!.Owner) is { } owner
                         && !names.MayOwn(owner, target.MayOwnBy))
                     {
                         applied &= ~CapturedMetadata.SecurityDescriptor;
@@ -593,7 +620,9 @@ public static class RestoreMetadata
                     {
                         // No privilege mends an account the machine does not
                         // know, so that is said whatever the account holds.
-                        var stranger = audited.Any(account => !names.Knows(account, target.KnowsAccount));
+                        var stranger = translation is null
+                            ? audited.Any(account => !names.Knows(account, target.KnowsAccount))
+                            : translation.AuditNotTranslated is not null;
                         if (stranger || !target.HoldsSecurityPrivilege)
                         {
                             applied &= ~CapturedMetadata.SecurityDescriptor;
@@ -706,6 +735,15 @@ public static class RestoreMetadata
         Add("security-descriptor-accounts", strangers, string.Create(CultureInfo.InvariantCulture,
             $"Security descriptors captured on {strangers} name accounts this machine does not know, so they will "
             + $"not be applied; they will take the permissions of the folder they land in."));
+        foreach (var (reason, capability, says) in DescriptorLines)
+        {
+            if (untranslatedDescriptors.TryGetValue(reason, out var line))
+            {
+                Add(capability, line.Items, string.Create(CultureInfo.InvariantCulture,
+                    $"Security descriptors captured on {line.Items} {says} ({string.Join(", ", line.Named)}), so they will "
+                    + $"not be applied; they will take the permissions of the folder they land in."));
+            }
+        }
         if (Widened(plan, facts, target, destinationOf, names) is { } wider)
         {
             declared.Add(new MetadataDegradation("wider-access", wider.Describe()));
@@ -810,6 +848,38 @@ public static class RestoreMetadata
         (AclNotTranslated.Shared, "acl-shared-accounts", "name accounts that are one account on this machine"),
         (AclNotTranslated.NamesUnread, "acl-names-unread", "name accounts by number, and their folders' names for them could not be used"),
     ];
+
+    /// <summary>
+    /// The plan's line for each reason a Windows security descriptor naming
+    /// an account the target does not know is not translated (ADR-0234 §3),
+    /// save a folder that names nobody, which the line before format 11
+    /// says, as it says a list that would grow too large: its capability, and
+    /// what it says of the descriptors between their count and the accounts
+    /// or reasons it names.
+    /// </summary>
+    private static readonly (DescriptorNotTranslated Reason, string Capability, string Says)[] DescriptorLines =
+    [
+        (DescriptorNotTranslated.Unnamed, "security-descriptor-unnamed-accounts", "name accounts this machine does not know that their folders do not name"),
+        (DescriptorNotTranslated.Unresolved, "security-descriptor-unknown-accounts", "name accounts this machine does not have"),
+        (DescriptorNotTranslated.Shared, "security-descriptor-shared-accounts", "name accounts that are one account on this machine"),
+        (DescriptorNotTranslated.NamesUnread, "security-descriptor-names-unread",
+            "name accounts this machine does not know, and their folders' names for them could not be used"),
+    ];
+
+    /// <summary>
+    /// What the writer will make of an item's Windows security descriptor,
+    /// naming an account the target does not know, by its folder's names
+    /// (ADR-0234 §3), asking the target as the writer asks it; null where its
+    /// folder's names were not read for it, and it is judged as before.
+    /// </summary>
+    private static DescriptorTranslation? Translated(RestoreItemFacts known, RestoreTargetProfile target, Names names) =>
+        known.Descriptor is { } descriptor && known.AccountNames is { } folder
+            ? WindowsDescriptorTranslation.Translate(
+                descriptor.Span,
+                folder,
+                account => names.Knows(account, target.KnowsAccount),
+                (kind, name) => names.Sid(kind, name, target.ResolveAccount))
+            : null;
 
     /// <summary>
     /// Why each of an item's ACLs that names accounts by number will not be
@@ -1032,18 +1102,12 @@ public static class RestoreMetadata
                     : item.Kind == EntryKind.DirectoryPlaceholder ? Made(Path.Combine(folder, NameOf(item)))
                     : null) is not null)
             .ToList();
+        var names = new Names();
         var facts = new Dictionary<ObjectId, RestoreItemFacts>();
+        var translating = new List<(RestorePlanItem Item, ObjectId Head, ReadOnlyMemory<byte> Descriptor)>();
         foreach (var wave in judged.Chunk(ManifestWave))
         {
-            try
-            {
-                await reader.PrefetchAsync([.. wave.Select(item => item.ObjectId)], cancellationToken).ConfigureAwait(false);
-            }
-            catch (IOException)
-            {
-                // A prefetch is never what fails: each manifest is still read alone.
-            }
-
+            await PrefetchAsync([.. wave.Select(item => item.ObjectId)]).ConfigureAwait(false);
             foreach (var item in wave)
             {
                 if (await ManifestMetadataAsync(reader, item, cancellationToken).ConfigureAwait(false) is { } metadata)
@@ -1051,12 +1115,51 @@ public static class RestoreMetadata
                     facts[item.ObjectId] = new RestoreItemFacts(
                         item.Kind, 0, MetadataRules.Captured(metadata),
                         Accounts: MetadataRules.AccountsOf(metadata), Access: MetadataRules.AccessOf(metadata));
+
+                    // Judged as the run will write it: a descriptor naming
+                    // an account the target does not know by its folder's
+                    // names, read once a folder, after every manifest.
+                    if (target.SupportsSecurityDescriptors
+                        && item.NamedBy is { } head
+                        && MetadataRules.NamesUnknownAccount(metadata, account => names.Knows(account, target.KnowsAccount)))
+                    {
+                        translating.Add((item, head, metadata.WindowsSecurityDescriptor!.Value));
+                    }
                 }
             }
         }
 
+        if (translating.Count > 0)
+        {
+            await PrefetchAsync([.. translating.Select(entry => entry.Head).Distinct()]).ConfigureAwait(false);
+            var accountNames = new RestoreAccountNames(async (tree, token) =>
+                await reader.ReadSegmentAsync(tree, token).ConfigureAwait(false) is { Outcome: RecordReadOutcome.Ok, Plaintext: { } plaintext }
+                    ? plaintext
+                    : null);
+            foreach (var (item, head, descriptor) in translating)
+            {
+                facts[item.ObjectId] = facts[item.ObjectId] with
+                {
+                    Descriptor = descriptor,
+                    AccountNames = await accountNames.OfAsync(head, cancellationToken).ConfigureAwait(false),
+                };
+            }
+        }
+
         return Widened(
-            plan, facts, target with { InheritedAccessAt = Inherited, InheritedFolderAccessAt = Made }, destinationOf, new Names());
+            plan, facts, target with { InheritedAccessAt = Inherited, InheritedFolderAccessAt = Made }, destinationOf, names);
+
+        async ValueTask PrefetchAsync(IReadOnlyList<ObjectId> objects)
+        {
+            try
+            {
+                await reader.PrefetchAsync(objects, cancellationToken).ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                // A prefetch is never what fails: each record is still read alone.
+            }
+        }
     }
 
     /// <summary>
@@ -1112,9 +1215,10 @@ public static class RestoreMetadata
 
     /// <summary>
     /// A file or a folder the restore makes, whose descriptor names an
-    /// account the target does not know, takes what passes to it instead of
-    /// its own access, which architecture 06 §3 has a restore say, and
-    /// refuse, where that is more.
+    /// account the target does not know and is not translated, takes what
+    /// passes to it instead of its own access, which architecture 06 §3 has a
+    /// restore say, and refuse, where that is more. One translated by its
+    /// folder's names is written (ADR-0234 §3).
     /// </summary>
     private static WiderAccess? Widened(
         RestorePlan plan,
@@ -1144,6 +1248,7 @@ public static class RestoreMetadata
                 || (Applied(item.Kind, target) & known.Captured & CapturedMetadata.SecurityDescriptor) == 0
                 || known.Accounts is not { } named
                 || named.All(account => names.Knows(account, target.KnowsAccount))
+                || Translated(known, target, names) is { NotTranslated: null }
                 || known.Access is not { } own
                 || destinationOf(item) is not { } folder)
             {
@@ -1243,6 +1348,7 @@ public static class RestoreMetadata
         private readonly Dictionary<string, uint?> _groups = new(StringComparer.Ordinal);
         private readonly Dictionary<string, bool> _accounts = new(StringComparer.Ordinal);
         private readonly Dictionary<string, bool> _owners = new(StringComparer.Ordinal);
+        private readonly Dictionary<(AccountNameKind Kind, string Name), string?> _sids = [];
 
         public uint? User(string name, RestoreAccount account) => Resolved(_users, name, account.ResolveUser);
 
@@ -1266,6 +1372,17 @@ public static class RestoreMetadata
             }
 
             return known;
+        }
+
+        /// <summary>The SID a Windows account's or group's name has here, of its kind's sort, as the writer resolves it.</summary>
+        public string? Sid(AccountNameKind kind, string name, Func<AccountNameKind, string, string?> resolve)
+        {
+            if (!_sids.TryGetValue((kind, name), out var sid))
+            {
+                _sids[(kind, name)] = sid = resolve(kind, name);
+            }
+
+            return sid;
         }
 
         public bool MayOwn(string owner, Func<string, bool> mayOwn)

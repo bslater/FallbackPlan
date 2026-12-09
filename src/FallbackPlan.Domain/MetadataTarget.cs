@@ -87,6 +87,16 @@ public sealed record MetadataTarget
     public Func<string, bool> KnowsAccount { get; init; } = WindowsAccounts.Knows;
 
     /// <summary>
+    /// The SID, in its string form, an account or a group a folder's tree
+    /// names as one of a kind has on this machine by that name, where it is
+    /// one of the kind's sort, or null: a descriptor naming a SID this
+    /// machine does not know is written translated by it
+    /// (<see cref="WindowsAccounts.Resolve"/>; ADR-0234 §3). Off Windows it
+    /// resolves nothing.
+    /// </summary>
+    public Func<AccountNameKind, string, string?> ResolveAccount { get; init; } = WindowsAccounts.Resolve;
+
+    /// <summary>
     /// Whether the account the restore runs as holds SeRestorePrivilege,
     /// which lets it give a file an owner it is not. A descriptor whose owner
     /// is refused without it is written again with it enabled, for that write
