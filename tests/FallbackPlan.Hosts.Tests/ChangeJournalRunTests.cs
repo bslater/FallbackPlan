@@ -16,8 +16,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// from, where the journal cannot say, where the set's folders changed, where
 /// a full walk was asked for, and when the set's full walk falls due whatever
 /// the journal says: a week after the last, or on the schedule the set names
-/// for it (ADR-0189 and its Amendment 5), which starts no backup of its own
-/// and is due wherever it cannot be told. A backup that kept no place, or whose kept place is damaged
+/// for it (ADR-0189 and its Amendment 5), and due wherever it cannot be told.
+/// Which backup that is, whatever started it, is held here; that a scheduled
+/// set's full walk starts one of its own is <c>ScheduledFullWalkTests</c>'
+/// (Amendment 6). A backup that kept no place, or whose kept place is damaged
 /// or names an earlier backup than the set's last, leaves the next nothing to
 /// ask from. The status says when the set was last walked in full, and when
 /// its next full walk falls due (ADR-0189 Amendment 2).
@@ -306,8 +308,8 @@ public sealed class ChangeJournalRunTests : IDisposable
         Assert.HasCount(1, _journal.Asked);
         Assert.AreEqual("0 file(s), 0 unchanged, 2 folder(s) not walked", before.Detail);
 
-        // The full walk starts no backup of its own: the set's next one,
-        // whenever it comes after the hour, is the one that walks in full.
+        // The set's next backup after the hour, whatever started it, is the
+        // one that walks in full.
         var after = await BackUpAsync(runtime, start.AddHours(3));
         Assert.HasCount(1, _journal.Asked);
         Assert.AreEqual("2 file(s), 2 unchanged", after.Detail);

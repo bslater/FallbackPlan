@@ -37,6 +37,23 @@ public sealed class CommandRelayTests
     }
 
     [TestMethod]
+    public async Task ABackupAskedToWalkInFull_CrossesTheRelayWithItsWord()
+    {
+        // Contract 1.112 (ADR-0189 Amendment 6, FR-SNP-012): the console's
+        // "Walk every folder" asks for a full walk without a full backup.
+        await using var harness = await ConsoleHarness.StartAsync();
+        harness.Clients.Client.Respond = _ => new JobAcceptedResult("job-8");
+
+        using var request = harness.Command("""{"command":"run_backup","setName":"documents","full":false,"walkInFull":true}""");
+        using var response = await harness.Http.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.IsInstanceOfType<RunBackupCommand>(Assert.ContainsSingle(harness.Clients.Client.Received), out var backup);
+        Assert.IsTrue(backup.WalkInFull);
+        Assert.IsFalse(backup.Full);
+    }
+
+    [TestMethod]
     public async Task NoticesVerbs_RelayLikeEveryOther_NoConsoleChangeNeeded()
     {
         // Contract 1.9's verbs reach the page through the same generic relay

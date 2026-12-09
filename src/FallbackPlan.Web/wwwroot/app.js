@@ -955,8 +955,10 @@ function fullWalkClause(set) {
   return ` · ${last}${nextFullWalkClause(set)}`;
 }
 
-// The next full walk starts no backup of its own: the set's first backup at
-// or after it walks in full. A service older than 1.99 says nothing of it.
+// The set's first backup at or after the next full walk walks in full: for
+// a set with a schedule, the one its full walk starts then unless another
+// began first (ADR-0189 Amendment 6); for a set backed up by hand, the next
+// one asked for. A service older than 1.99 says nothing of it.
 function nextFullWalkClause(set) {
   if (set.nextFullWalkAt == null) return "";
   if (Number(set.nextFullWalkAt) <= Date.now()) return "; the next backup walks in full";
@@ -1233,6 +1235,8 @@ function renderSetCard(set) {
           ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : ""}>⛊ Back up now</button>
         <button type="button" class="btn small" data-action="sync" data-set="${esc(set.setName)}">⇄ Sync destinations</button>
         <button type="button" class="btn small" data-action="what-changed" data-set="${esc(set.setName)}">Δ What changed?</button>
+        <button type="button" class="btn small" data-action="backup-walk" data-set="${esc(set.setName)}"
+          ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : `title="Back up now, looking in every folder for a change the change journal missed. A file that did not change is not read again."`}>Walk every folder</button>
         <button type="button" class="btn small" data-action="backup-full" data-set="${esc(set.setName)}"
           ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : ""}>Full…</button>
       </div>
@@ -3559,13 +3563,28 @@ const actions = {
     }
   },
 
+  // A full walk asked for by hand (contract 1.112): every folder looked in,
+  // as when the set's full walk falls due, and no unchanged file read again.
+  async "backup-walk"(el) {
+    await withBusy(el, async () => {
+      const result = await run(
+        { command: "run_backup", setName: el.dataset.set, full: false, walkInFull: true },
+        { errToast: "Backup refused" });
+      if (result?.result === "job_accepted") {
+        toast("ok", `Full walk of '${el.dataset.set}' queued as job ${result.jobId}.`);
+        refreshJobs();
+        location.hash = "#jobs";
+      }
+    });
+  },
+
   "backup-full"(el) {
     const name = el.dataset.set;
     openDialog(`
       <h3>Full backup of '${esc(name)}'</h3>
       <p class="dlg-sub">Re-reads and re-captures every byte, ignoring prior versions — hours where an
-      incremental takes minutes. Use it after suspected source-side corruption or a disk swap; an ordinary
-      backup already catches every change.</p>
+      incremental takes minutes. Use it after suspected source-side corruption or a disk swap. To find a
+      change the change journal missed, Walk every folder is enough, and reads no unchanged file again.</p>
       <div class="dlg-actions">
         <button type="button" class="btn" data-action="close-dialog">Cancel</button>
         <button type="button" class="btn primary" data-action="backup-full-go" data-set="${esc(name)}">Run the full backup</button>
@@ -4548,8 +4567,9 @@ function fullWalkHtml() {
   return `
     <label class="field">Full walk</label>
     <p class="subtle">Between full walks a backup looks only in the folders the change journal says changed.
-    A full walk looks in every folder, to find a change the journal missed. It starts no backup of its own:
-    the first backup after it falls due walks in full.${mode === "custom" ? ` This set's is ${esc(E.fullWalk)}, kept unless you choose another.` : ""}</p>
+    A full walk looks in every folder, to find a change the journal missed, and reads no unchanged file again.
+    When it falls due, a set with a schedule starts a backup that walks in full, unless one has started since;
+    a set backed up only by hand walks in full at its next backup.${mode === "custom" ? ` This set's is ${esc(E.fullWalk)}, kept unless you choose another.` : ""}</p>
     <div class="radio-row">
       <label><input type="radio" name="fw-mode" value="default" ${mode === "default" ? "checked" : ""}> weekly (the default)</label>
       <label><input type="radio" name="fw-mode" value="every" ${mode === "every" ? "checked" : ""}> every

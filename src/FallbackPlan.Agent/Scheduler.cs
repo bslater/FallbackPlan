@@ -10,7 +10,10 @@ namespace FallbackPlan.Agent;
 /// <summary>One set's outcome within a pass.</summary>
 /// <param name="SetName">The set.</param>
 /// <param name="Outcome">One of <c>ran</c>, <c>not-due</c>, <c>manual-only</c>, <c>failed</c>, <c>cancelled</c>.</param>
-/// <param name="Detail">What to tell the operator.</param>
+/// <param name="Detail">
+/// What to tell the operator. A run the set's full walk started begins with
+/// <see cref="Scheduler.FullWalkFellDue"/> (ADR-0189 Amendment 6).
+/// </param>
 public sealed record AgentSetOutcome(string SetName, string Outcome, string? Detail);
 
 /// <summary>What one scheduler pass did.</summary>
@@ -208,6 +211,22 @@ public static class Scheduler
 
             if (!schedule!.IsDue(anchor, now))
             {
+                // The set's full walk starts a backup of its own once it falls
+                // due (ADR-0189 Amendment 6). Asked here, so every rule above
+                // holds it as it holds the set's scheduled backup: one run at a
+                // time, the background window, and the pass's own initiation,
+                // which decides whether a run with nowhere to write is skipped.
+                if (FullWalkStartsBackup(runtime, set, now))
+                {
+                    if (pass.IsEnabled(LogLevel.Information))
+                    {
+                        Log.FullWalkStartsBackup(pass, new LogLabel(set.Name));
+                    }
+
+                    running.Add(RunFullWalkAsync(runtime, set, now, userInitiated));
+                    continue;
+                }
+
                 var next = schedule.NextRun(anchor, now);
                 if (pass.IsEnabled(LogLevel.Debug))
                 {
@@ -281,6 +300,32 @@ public static class Scheduler
             Drills = runtime.Track(
                 ReleasingAsync(RunDrillPhaseAsync(runtime, transfers, now, userInitiated, stop.Token), stop)),
         };
+    }
+
+    /// <summary>
+    /// Whether the set's full walk starts a backup of its own this pass
+    /// (ADR-0189 Amendment 6), counted from the last full walk the set's last
+    /// backup kept. A set that kept none, never backed up or asking no
+    /// journal, starts none: its next backup walks in full anyway.
+    /// </summary>
+    private static bool FullWalkStartsBackup(ServiceRuntime runtime, BackupSetConfiguration set, DateTimeOffset now) =>
+        new JournalPlaceStore(runtime.Options.StateDirectory).Read(set.Id) is { } kept
+        && ChangeHints.FullWalkStartsBackup(
+            set.FullWalk,
+            kept.LastFullWalk,
+            runtime.Jobs.Jobs.LastOrDefault(job => job.BackupSetId == set.Id)?.StartedAt,
+            now);
+
+    /// <summary>
+    /// Queues the backup a set's full walk starts: one that walks every
+    /// folder and reads no unchanged file again. Its row says why it ran,
+    /// since nothing in the set's schedule did.
+    /// </summary>
+    private static async Task<BackupOutcome> RunFullWalkAsync(
+        ServiceRuntime runtime, BackupSetConfiguration set, DateTimeOffset now, bool userInitiated)
+    {
+        var outcome = await Enqueue(runtime, set, now, userInitiated, walkInFull: true).ConfigureAwait(false);
+        return outcome with { Detail = outcome.Detail is { } detail ? $"{FullWalkFellDue}; {detail}" : FullWalkFellDue };
     }
 
     /// <summary>Awaits <paramref name="phase"/>, then lets go of the token it ran under.</summary>
@@ -728,6 +773,12 @@ public static class Scheduler
     internal static ulong BackoffMs(ServiceRuntime runtime, int consecutiveFailures) =>
         Math.Min((ulong)runtime.Options.PollSeconds * (1UL << Math.Min(consecutiveFailures, 6)), 3_600UL) * 1_000UL;
 
+    /// <summary>
+    /// What a pass's row for a set says, ahead of the run's own words, where
+    /// the set's full walk started the run (ADR-0189 Amendment 6).
+    /// </summary>
+    internal const string FullWalkFellDue = "its full walk fell due";
+
     /// <summary>What a backup's journal row says when it was cancelled before a worker reached it.</summary>
     internal const string CancelledBeforeStart = "cancelled before it started";
 
@@ -752,10 +803,14 @@ public static class Scheduler
     /// another under the settings current when it settles, rather than stand
     /// in for this one: an edit's backup must capture the edit (FR-SVC-009).
     /// </param>
+    /// <param name="walkInFull">
+    /// Whether to walk every folder, told nothing of what changed, while
+    /// still reusing an unchanged file (ADR-0189 Amendment 6).
+    /// </param>
     /// <returns>The job's outcome, when it finishes.</returns>
     public static Task<BackupOutcome> Enqueue(
         ServiceRuntime runtime, BackupSetConfiguration set, DateTimeOffset now, bool userInitiated,
-        bool full = false, bool followIfRunning = false)
+        bool full = false, bool followIfRunning = false, bool walkInFull = false)
     {
         ThrowHelper.ThrowIfNull(runtime);
         ThrowHelper.ThrowIfNull(set);
@@ -822,7 +877,7 @@ public static class Scheduler
                         completion.SetResult(
                             await BackupRunner.RunAsync(
                                     runtime, set, job.Id, now, userInitiated, full, gate, generation,
-                                    cancellationToken)
+                                    walkInFull, cancellationToken)
                                 .ConfigureAwait(false));
                     }
                     catch (Exception exception)

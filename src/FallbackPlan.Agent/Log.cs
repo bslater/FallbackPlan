@@ -181,6 +181,13 @@ internal static partial class Log
         Message = "Set {SetName} is not due yet; next run {NextRun}")]
     internal static partial void SetNotDue(ILogger logger, LogLabel setName, LogLabel nextRun);
 
+    // Information rather than Debug: the set's schedule did not start this
+    // backup, and "why did a backup run at three" is asked of the log.
+    [LoggerMessage(
+        EventId = 3807, Level = LogLevel.Information,
+        Message = "Set {SetName} is not due, but its full walk is and no backup has begun since; starting one that walks in full")]
+    internal static partial void FullWalkStartsBackup(ILogger logger, LogLabel setName);
+
     // Information rather than Debug: a window is a setting an operator chose,
     // and "nothing ran last night" is the question it creates. A pass that
     // held everything back says so at the tier an operator actually reads.

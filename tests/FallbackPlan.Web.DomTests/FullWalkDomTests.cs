@@ -18,7 +18,10 @@ namespace FallbackPlan.Web.DomTests;
 /// next full walk falls due, or that the next backup walks in full once it
 /// has (ADR-0189 Amendment 3). The schedule section asks the service about
 /// the full walk as it is typed, and shows a defect before the save refuses
-/// it (ADR-0189 Amendment 4).
+/// it (ADR-0189 Amendment 4). A set's card offers a full walk by hand, which
+/// asks for one and not a full backup, and the schedule section says a
+/// scheduled set's full walk starts a backup of its own (ADR-0189
+/// Amendment 6).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -209,6 +212,62 @@ public sealed class FullWalkDomTests
         var photos = page.Locator("details.set[data-set=\"photos\"]");
         await photos.Locator("summary").ClickAsync();
         await Expect(photos).ToContainTextAsync("walked in full 25 h ago; the next backup walks in full");
+    }
+
+    [TestMethod]
+    public async Task Overview_ASetsCard_OffersAFullWalk_WhichAsksForOne_NotAFullBackup()
+    {
+        // ADR-0189 Amendment 6, contract 1.112: every folder walked, and no
+        // file that did not change read again.
+        var now = NowMs;
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            GetStatusCommand => new StatusResult(
+                "vm",
+                [
+                    new BackupSetStatusDescriptor(
+                        "docs", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null,
+                        Destinations: [], LastFullWalkAt: now - (3 * 3_600_000)),
+                ],
+                now,
+                []),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
+            RunBackupCommand => new JobAcceptedResult("job-9"),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        // A set alone on the overview opens on its own.
+        var walk = page.Locator("details.set[data-set=\"docs\"] [data-action=\"backup-walk\"]");
+        await Expect(walk).ToHaveTextAsync("Walk every folder");
+        await walk.ClickAsync();
+
+        var queued = await harness.ReceivedAsync<RunBackupCommand>();
+        Assert.AreEqual("docs", queued.SetName);
+        Assert.IsTrue(queued.WalkInFull);
+        Assert.IsFalse(queued.Full);
+        await Expect(page.GetByText("Full walk of 'docs' queued as job job-9")).ToBeVisibleAsync();
+        Assert.AreEqual("#jobs", await page.EvaluateAsync<string>("location.hash"));
+    }
+
+    [TestMethod]
+    public async Task TheScheduleSection_SaysAScheduledSetsFullWalkStartsABackupOfItsOwn()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(sets: [Wire.Set() with { Schedule = "daily at 02:00" }]);
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenSummaryAsync(harness, context);
+
+        await page.ClickAsync("[data-action=\"sec-schedule\"]");
+
+        var section = page.Locator("#set-editor");
+        await Expect(section).ToContainTextAsync("When it falls due, a set with a schedule starts a backup that walks in full");
+        await Expect(section).ToContainTextAsync("a set backed up only by hand walks in full at its next backup");
+        await Expect(section).Not.ToContainTextAsync("starts no backup of its own");
     }
 
     [TestMethod]

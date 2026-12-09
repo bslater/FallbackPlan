@@ -44,6 +44,14 @@ public sealed record BackupRequest
 
     /// <summary>Whether to ignore the prior snapshot and re-read everything.</summary>
     public bool Full { get; init; }
+
+    /// <summary>
+    /// Whether to walk every folder, told nothing of what changed, without
+    /// re-reading an unchanged file (contract 1.112, ADR-0189 Amendment 6).
+    /// Direct mode asks no change journal, so every backup it runs walks
+    /// every folder already.
+    /// </summary>
+    public bool WalkInFull { get; init; }
 }
 
 /// <summary>What an operation did, and what to tell the operator about it.</summary>
@@ -647,7 +655,7 @@ internal sealed class ServiceGateway(
         }
 
         var accepted = await client.ExecuteAsync(
-            new RunBackupCommand(request.SetName, request.Full), cancellationToken).ConfigureAwait(false);
+            new RunBackupCommand(request.SetName, request.Full, request.WalkInFull), cancellationToken).ConfigureAwait(false);
 
         var jobId = accepted switch
         {
