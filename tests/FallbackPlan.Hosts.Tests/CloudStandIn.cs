@@ -64,5 +64,7 @@ internal sealed class CloudStandIn(IFileSystemSource inner, Func<bool> delivers)
     // Nothing here is a provider's to free.
     public string? FreeAgain(ScanEntry entry) => null;
 
+    public string? NameAccount(Domain.AccountNameKind kind, uint number) => inner.NameAccount(kind, number);
+
     private static bool IsCloud(ScanEntry entry) => entry.RelativePath.EndsWith(".cloud", StringComparison.Ordinal);
 }

@@ -696,6 +696,22 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
 
     /// <inheritdoc />
     /// <remarks>
+    /// By <c>getpwuid</c> and <c>getgrgid</c>, asked afresh each time, so an
+    /// account renamed since the last walk is named as it is now. Windows
+    /// names no account by a number.
+    /// </remarks>
+    public string? NameAccount(AccountNameKind kind, uint number) =>
+        OperatingSystem.IsWindows()
+            ? null
+            : kind switch
+            {
+                AccountNameKind.LinuxAccount => PosixNames.UserNameIfUtf8(number),
+                AccountNameKind.LinuxGroup => PosixNames.GroupNameIfUtf8(number),
+                _ => null,
+            };
+
+    /// <inheritdoc />
+    /// <remarks>
     /// Only Windows frees one. macOS names a dataless file online-only too,
     /// but evicts it again only through its provider's own interface, which
     /// nothing here calls (ADR-0185 Amendment 5).

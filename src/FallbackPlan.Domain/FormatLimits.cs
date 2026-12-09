@@ -77,4 +77,7 @@ public static class FormatLimits
 
     /// <summary>Maximum path depth: 512 components.</summary>
     public const int MaxPathDepth = 512;
+
+    /// <summary>Maximum length of one name a tree's key 6 gives an account: 512 UTF-8 bytes (06 §5.1).</summary>
+    public const int MaxAccountNameBytes = 512;
 }

@@ -478,4 +478,9 @@ internal static class Strings
     /// </summary>
     internal static string FormatTreeWalkPublisher_FolderBeforeStands(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, TreeWalkPublisher_FolderBeforeStands, arg0);
+
+    /// <summary>
+    /// Each entry's accounts must stand beside it: one list for each entry, in the entries' order.
+    /// </summary>
+    internal static string TreeChainWriter_EntryAccountsBesideEntries => Get(nameof(TreeChainWriter_EntryAccountsBesideEntries));
 }

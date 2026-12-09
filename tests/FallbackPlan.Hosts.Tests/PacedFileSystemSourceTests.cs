@@ -8,7 +8,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// The source a paced backup reads through asks the source it paces to free
 /// an online-only file the run fetched, as an unpaced backup's does, and
-/// gives back that source's answer (ADR-0185 Amendment 2, FR-SNP-009). Under
+/// gives back that source's answer (ADR-0185 Amendment 2, FR-SNP-009). It
+/// asks that source too for the name of each account an access list names
+/// by number, which a format-11 tree keeps (FR-MAN-003, ADR-0234 §2). Under
 /// the CPU limit its walk is looked at too, every sixty-four events, and every
 /// event passes through unchanged; a byte limit alone leaves the walk alone,
 /// because a stat moves no bytes (NFR-PERF-013, ADR-0200 Amendment 2).
@@ -38,6 +40,19 @@ public sealed class PacedFileSystemSourceTests
 
         Assert.AreEqual("the provider said no", paced.FreeAgain(entry));
         Assert.AreEqual("/source/fetched.bin", Assert.ContainsSingle(inner.Freed));
+    }
+
+    [TestMethod]
+    public void NameAccount_AsksTheSourceItPaces_AndGivesItsAnswer()
+    {
+        Assert.IsTrue(ByteRate.TryParse("64 KiB/s", out var rate, out var defect), defect);
+        var inner = new FreeingSource();
+        var paced = PacedFileSystemSource.Over(inner, new BackgroundPace(new ByteRateLimiter(rate!, PacingClock.System), null));
+        Assert.AreNotSame(inner, paced, "the premise: a rate gives a pacing source");
+
+        Assert.AreEqual("account 1001", paced.NameAccount(AccountNameKind.LinuxAccount, 1001));
+        Assert.AreEqual("group 2001", paced.NameAccount(AccountNameKind.LinuxGroup, 2001));
+        Assert.IsNull(paced.NameAccount(AccountNameKind.LinuxGroup, 4242));
     }
 
     [TestMethod]
@@ -137,6 +152,8 @@ public sealed class PacedFileSystemSourceTests
         public ulong? DeviceOf(string path) => null;
 
         public string? FreeAgain(ScanEntry entry) => null;
+
+        public string? NameAccount(AccountNameKind kind, uint number) => null;
     }
 
     private sealed class FreeingSource : IFileSystemSource
@@ -161,5 +178,12 @@ public sealed class PacedFileSystemSourceTests
             Freed.Add(entry.FullPath);
             return "the provider said no";
         }
+
+        public string? NameAccount(AccountNameKind kind, uint number) => (kind, number) switch
+        {
+            (AccountNameKind.LinuxAccount, 1001) => "account 1001",
+            (AccountNameKind.LinuxGroup, 2001) => "group 2001",
+            _ => null,
+        };
     }
 }

@@ -294,6 +294,8 @@ public sealed class LocalTreeAdverseCaptureTests : ArchiveTestHarness
 
         public string? FreeAgain(ScanEntry entry) => inner.FreeAgain(entry);
 
+        public string? NameAccount(AccountNameKind kind, uint number) => inner.NameAccount(kind, number);
+
         public ScanEntry Detach(ScanEntry entry) => inner.Detach(entry);
 
         public IAsyncEnumerable<ScanEvent> ScanAsync(

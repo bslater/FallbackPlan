@@ -351,6 +351,53 @@ public static class MetadataRules
     }
 
     /// <summary>
+    /// The accounts and groups the Linux POSIX ACLs of
+    /// <paramref name="metadata"/> name by number (ADR-0234 §2): each uid a
+    /// named-user entry of its access or default ACL gives, as a
+    /// <see cref="AccountNameKind.LinuxAccount"/>, and each gid a named-group
+    /// entry gives, as a <see cref="AccountNameKind.LinuxGroup"/>. Sorted by
+    /// kind and then by number, each once, as a tree's key 6 lists them.
+    /// </summary>
+    /// <remarks>
+    /// The owner, owning-group, mask and other entries name nobody. An ACL
+    /// that does not parse names nobody here either: nothing vouches for
+    /// what it grants, and a restore holds it back wherever it would hold
+    /// back one that names an account.
+    /// </remarks>
+    /// <param name="metadata">An entry's captured metadata.</param>
+    public static IReadOnlyList<(AccountNameKind Kind, uint Number)> NumberedAccountsOf(EntryMetadata metadata)
+    {
+        ThrowHelper.ThrowIfNull(metadata);
+
+        SortedSet<(AccountNameKind Kind, uint Number)>? named = null;
+        foreach (var attribute in metadata.ExtendedAttributes)
+        {
+            var value = attribute.Value.Span;
+            if (!IsPosixAcl(attribute.Name.Span) || !TryReadAcl(value, out var acl) || !acl.NamesAccounts)
+            {
+                continue;
+            }
+
+            for (var at = 4; at < value.Length; at += 8)
+            {
+                var kind = BinaryPrimitives.ReadUInt16LittleEndian(value[at..]) switch
+                {
+                    AclUser => AccountNameKind.LinuxAccount,
+                    AclGroup => AccountNameKind.LinuxGroup,
+                    _ => (AccountNameKind?)null,
+                };
+
+                if (kind is { } numbered)
+                {
+                    (named ??= []).Add((numbered, BinaryPrimitives.ReadUInt32LittleEndian(value[(at + 4)..])));
+                }
+            }
+        }
+
+        return named is null ? [] : [.. named];
+    }
+
+    /// <summary>
     /// Why a restore to <paramref name="target"/> does not attempt to write
     /// <paramref name="attribute"/> back onto a file, a folder or, where
     /// <paramref name="link"/>, a symlink, or null when it does (ADR-0087,

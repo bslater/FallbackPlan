@@ -478,18 +478,27 @@ internal static partial class DarwinInterop
 /// Cached for the life of the process, behind one lock.
 /// </summary>
 /// <remarks>
+/// <para>
 /// More than one scan reaches this at once — the writer lane is a pool
 /// (ADR-0047) — and <c>getpwuid</c>/<c>getgrgid</c> answer into storage every
 /// caller in the process shares, so another thread's lookup can overwrite an
 /// entry before this one has read its name. The lock covers the cache, the
 /// call and the read together. It is taken once per file and contended only
 /// on an id's first lookup.
+/// </para>
+/// <para>
+/// An owner's name is kept with any bytes that are not UTF-8 replaced. An
+/// access list's account is named only where its name is UTF-8 as the
+/// platform gave it (ADR-0234 §2): a restore elsewhere looks the name up,
+/// and a replaced byte names nobody there. Its name is asked afresh, and the
+/// walk that asks keeps it for the rest of that walk.
+/// </para>
 /// </remarks>
 internal static partial class PosixNames
 {
     private static readonly Lock Gate = new();
-    private static readonly Dictionary<uint, string?> Users = [];
-    private static readonly Dictionary<uint, string?> Groups = [];
+    private static readonly Dictionary<uint, Name?> Users = [];
+    private static readonly Dictionary<uint, Name?> Groups = [];
 
     [LibraryImport("libc", EntryPoint = "getpwuid", SetLastError = true)]
     private static partial nint NativeGetPwUid(uint uid);
@@ -497,7 +506,42 @@ internal static partial class PosixNames
     [LibraryImport("libc", EntryPoint = "getgrgid", SetLastError = true)]
     private static partial nint NativeGetGrGid(uint gid);
 
-    public static string? UserName(uint uid)
+    public static string? UserName(uint uid) => User(uid)?.Text;
+
+    public static string? GroupName(uint gid) => Group(gid)?.Text;
+
+    /// <summary>
+    /// The name of the account <paramref name="uid"/> as the platform gives
+    /// it now, or null where it has none or one that is not UTF-8. Not
+    /// cached: a walk asks once for each number it meets, and a service that
+    /// runs for months must see an account renamed since its last walk.
+    /// </summary>
+    public static string? UserNameIfUtf8(uint uid)
+    {
+        lock (Gate)
+        {
+            return FirstStringField(NativeGetPwUid(uid))?.Utf8;
+        }
+    }
+
+    /// <summary>
+    /// The name of the group <paramref name="gid"/> as the platform gives it
+    /// now, or null where it has none or one that is not UTF-8; not cached,
+    /// as <see cref="UserNameIfUtf8"/> is not.
+    /// </summary>
+    public static string? GroupNameIfUtf8(uint gid)
+    {
+        lock (Gate)
+        {
+            return FirstStringField(NativeGetGrGid(gid))?.Utf8;
+        }
+    }
+
+    /// <summary>The name <paramref name="bytes"/> spell, or null where they are not UTF-8.</summary>
+    internal static string? NameIfUtf8(ReadOnlySpan<byte> bytes) =>
+        System.Text.Unicode.Utf8.IsValid(bytes) ? System.Text.Encoding.UTF8.GetString(bytes) : null;
+
+    private static Name? User(uint uid)
     {
         lock (Gate)
         {
@@ -510,7 +554,7 @@ internal static partial class PosixNames
         }
     }
 
-    public static string? GroupName(uint gid)
+    private static Name? Group(uint gid)
     {
         lock (Gate)
         {
@@ -523,6 +567,19 @@ internal static partial class PosixNames
         }
     }
 
-    private static string? FirstStringField(nint entry) =>
-        entry == 0 ? null : Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(entry));
+    private static unsafe Name? FirstStringField(nint entry)
+    {
+        if (entry == 0)
+        {
+            return null;
+        }
+
+        var bytes = MemoryMarshal.CreateReadOnlySpanFromNullTerminated((byte*)Marshal.ReadIntPtr(entry));
+        return new Name(System.Text.Encoding.UTF8.GetString(bytes), NameIfUtf8(bytes));
+    }
+
+    /// <summary>A name as the platform gave it.</summary>
+    /// <param name="Text">The name, any bytes that are not UTF-8 replaced.</param>
+    /// <param name="Utf8">The name, where the bytes the platform gave are UTF-8 as they stand; otherwise null.</param>
+    private sealed record Name(string Text, string? Utf8);
 }

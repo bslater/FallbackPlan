@@ -9,7 +9,9 @@
 - The wire, step 1 of [Building it](#building-it) ([Amendment 1](#amendment-1-2026-12--the-wire-is-built)): `Domain/FormatVersions` defines format 11 (`AccountNames`), whose containers are format 10's, and `Domain/FormatLimits` reads and writes it while still creating format 10. `Domain/AccountName` names one account, a Linux one by number and a Windows one by SID, and orders them as key 6 lists them. `Repository.Format/Manifests/TreeManifest` reads and writes key 6 and holds it to §1's rules at read and at write, and its `TreeChain` merges a chain's names and refuses one that gives an account two. `Repository.Format/Descriptor/RepositoryDescriptorCodec` adds feature `0x000B`, `account-names`, and `Repository/RepositoryLifecycle` lists it at format 11.
 - The tests: `Repository.Tests/Format/TreeAccountNamesTests`, `Repository.Tests/Format/RepositoryDescriptorCodecTests`, `Repository.Tests/EndToEnd/RepositoryLifecycleTests`, `Domain.Tests/FormatVersionsTests` and `Hosts.Tests/CreatedFormatTests`. `Repository.FuzzTests/FuzzCorpus` seeds the decoder with a tree naming a uid, a gid and a domain SID.
 
-Steps 2 to 7 are not built. No writer writes key 6, no restore reads it, and a repository is still created at format 10.
+- A Linux walk names its ACLs' accounts, step 2 ([Amendment 2](#amendment-2-2026-12--a-linux-walk-names-its-acls-accounts)): `Domain/MetadataRules` lists the numbers an entry's ACLs name, `Filesystem.Local/LocalFileSystemSource` names each as the machine names it now, and `Repository/SnapshotPublication` writes, at format 11, each folder's names into the manifest of its chain that holds the entries naming them, the folder's own into the head. The tests: `Repository.Tests/TreeAccountNamesCaptureTests`, `Repository.Tests/LocalTreeAccountNamesCaptureTests`, `Domain.Tests/AclNumberedAccountsTests` and `Filesystem.Tests/LocalAccountNamingTests`.
+
+Steps 3 to 7 are not built. No restore reads key 6 yet, no Windows walk names a SID, and a repository is still created at format 10, so only a repository created or upgraded at 11 on request carries the names.
 
 ---
 
@@ -133,9 +135,23 @@ Step 1 of [Building it](#building-it) is built, tests first: they failed to comp
 
 Fourteen mutants were each killed by these tests: every refusal of §1 relaxed in turn, a chain's names left unchecked or allowed two names, and the feature left unlisted or its mismatch admitted.
 
+## Amendment 2 (2026-12) — a Linux walk names its ACLs' accounts
+
+Step 2 of [Building it](#building-it) is built, tests first: 23 compile errors in four projects, then eleven of fourteen new tests failing, the three that passed being the guards that nothing changes below format 11 or where nobody is named.
+
+- **Which numbers.** `MetadataRules.NumberedAccountsOf` lists the uids an entry's access or default ACL gives by named-user entries and the gids it gives by named-group entries, sorted and each once. An ACL that does not parse names nobody.
+- **Named as the machine names them now.** A source names a number (`IFileSystemSource.NameAccount`, which every source answers, so a wrapper cannot drop it by forgetting): `LocalFileSystemSource` by `getpwuid` and `getgrgid`, asked afresh each time rather than kept for the life of the process, as an owner's name is. A walk asks once for each number it meets and keeps the answer to its end, so a snapshot gives a number one name, and an account renamed since the last walk is named as it is now wherever a walk reads its folder. A name that is empty, not UTF-8 or longer than 512 bytes is left out, and so is a number the machine does not name.
+- **Each manifest its own.** At format 11 a folder's tree names its non-folder entries' accounts, and the head the folder's own; a chain's manifests each name those of the entries they hold, counted toward their budget, the head's toward its own. Below format 11 nothing is asked and nothing changes, byte for byte.
+- **A tree's reuse sees the names.** A folder whose tree differs from the one before only by its access time keeps that time ([ADR-0099](0099-a-folder-that-was-only-read-keeps-its-tree.md)); one that differs by its names is a new tree. So the first format-11 backup after an upgrade writes a new tree for each folder that names someone, and restates no file. The check had judged a chain at the default budget rather than the one the walk uses; it judges at the walk's now.
+- **A file's version is untouched.** Its names are not in its metadata, so an unchanged file's version is reused.
+- **A file kept from before.** Where a walk keeps a file's earlier version without reading it, as it does an online-only file it could not fetch ([ADR-0185](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md) Amendment 3), its folder names the accounts of the access list the file has now. No Linux file is kept so.
+
+Ten mutants were tried against these tests. Nine were killed: names asked below format 11, the folder's own not named, a continuation or the head naming nothing, the folder's own names not counted toward the head's budget, a tree's reuse judged without names, an unchanged or a captured file not named, and groups not named. The tenth, an ACL naming no account read for its entries anyway, is equivalent: such an ACL has no named entry to read. The head's budget was caught only once `AFoldersOwnNames_CountTowardItsHeadsBudget` was added.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (specified only) | Q35 answered as (b). Nothing built yet. |
 | 2026-12 | Accepted | [Amendment 1](#amendment-1-2026-12--the-wire-is-built): the wire is built. Format 11 is read and written and not yet created; tree key 6 is read and written and held to its rules; a chain gives an account one name; feature 0x000B. `Domain/FormatVersions`; `Domain/FormatLimits`; `Domain/AccountName`; `Repository.Format/Manifests/TreeManifest`; `Repository.Format/Descriptor/RepositoryDescriptorCodec`; `Repository/RepositoryLifecycle`; `Repository.Tests/TreeAccountNamesTests`; `Repository.Tests/RepositoryDescriptorCodecTests`; `Repository.Tests/RepositoryLifecycleTests`; `Domain.Tests/FormatVersionsTests`; `Hosts.Tests/CreatedFormatTests` |
+| 2026-12 | Accepted | [Amendment 2](#amendment-2-2026-12--a-linux-walk-names-its-acls-accounts): a Linux walk names its ACLs' accounts at format 11, each manifest of a chain its own entries', the head the folder's own, as the machine names them at the walk; a tree's reuse sees the names. `Domain/MetadataRules`; `Filesystem/ScanModel`; `Filesystem.Local/LocalFileSystemSource`; `Agent/PacedFileSystemSource`; `Repository/SnapshotPublication`; `Repository.Tests/TreeAccountNamesCaptureTests`; `Repository.Tests/LocalTreeAccountNamesCaptureTests`; `Domain.Tests/AclNumberedAccountsTests`; `Filesystem.Tests/LocalAccountNamingTests` |
