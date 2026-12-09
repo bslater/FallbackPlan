@@ -18,6 +18,9 @@ namespace FallbackPlan.Web.DomTests;
 /// file by file. The set's own circle is its least complete destination's.
 /// A destination's line says its circle in words, then what the job is doing
 /// to it, and never repeats the job, which the set's live row shows in full.
+/// Where the destination lacks some of the backup's files, the line says how
+/// many are not backed up there, running or at rest: that count is how far
+/// behind it is (FR-DEST-004, ADR-0088 Amendment 2).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -226,12 +229,12 @@ public sealed class BackupProgressDomTests
         var vault = DestinationRow(page, "vault");
         await Expect(vault.Locator(".ring-label")).ToHaveTextAsync("92%");
         await Expect(vault.Locator(".dest-caption")).ToHaveTextAsync(
-            "92% of 400 files backed up · 30 missing — backing up");
+            "92% of 400 files backed up · 30 not backed up — backing up");
 
         var offsite = DestinationRow(page, "offsite");
         await Expect(offsite.Locator(".ring-label")).ToHaveTextAsync("87%");
         await Expect(offsite.Locator(".dest-caption")).ToHaveTextAsync(
-            "87% of 400 files backed up · 50 missing — syncs once this backup is published");
+            "87% of 400 files backed up · 50 not backed up — syncs once this backup is published");
 
         await Expect(page.Locator("details.set > summary .set-ring .ring-label")).ToHaveTextAsync("87%");
     }
@@ -251,7 +254,7 @@ public sealed class BackupProgressDomTests
         harness.Clients.Client.Emit(Storing);
         await Expect(vault.Locator(".ring-label")).ToHaveTextAsync("40%");
         await Expect(vault.Locator(".dest-caption")).ToHaveTextAsync(
-            "40% of 100 files backed up · 60 missing — backing up");
+            "40% of 100 files backed up · 60 not backed up — backing up");
 
         // Every file stored, nothing published: the circle holds at 99.
         harness.Clients.Client.Emit(Finishing);
@@ -283,7 +286,7 @@ public sealed class BackupProgressDomTests
         var offsite = DestinationRow(page, "offsite");
         await Expect(offsite.Locator(".ring-label")).ToHaveTextAsync("92%");
         await Expect(offsite.Locator(".dest-caption")).ToHaveTextAsync(
-            "92% of 400 files backed up · 30 missing — syncing");
+            "92% of 400 files backed up · 30 not backed up — syncing");
 
         // Nothing ever delivered: not counted, which is not empty — and a set
         // with a destination nobody has counted has no circle of its own.
@@ -291,5 +294,39 @@ public sealed class BackupProgressDomTests
         await Expect(spare.Locator(".ring-label")).ToHaveTextAsync("—");
         await Expect(spare.Locator(".dest-caption")).ToContainTextAsync("not counted yet");
         await Expect(page.Locator("details.set > summary .set-ring .ring-label")).ToHaveTextAsync("—");
+    }
+
+    [TestMethod]
+    public async Task Overview_AtRest_ADestinationsLine_SaysHowManyFilesAreNotBackedUpThere()
+    {
+        // How far behind a destination is, is the newest backup's files it
+        // does not hold whole. One that holds the backup whole says nothing
+        // more, and neither does one holding every file's content without the
+        // backup's record yet: no file is short there, and its circle, not a
+        // count of nought, says it is not whole.
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Answers(
+            [
+                Destination("vault"),
+                Destination("offsite", kind: "peer", held: 370, whole: false),
+                Destination("spare", whole: false),
+            ],
+            live: false);
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OverviewAsync(harness, context);
+
+        var offsite = DestinationRow(page, "offsite");
+        await Expect(offsite.Locator(".ring-label")).ToHaveTextAsync("92%");
+        await Expect(offsite.Locator(".dest-caption")).ToContainTextAsync("370 of 400 files · 30 not backed up · last synced");
+
+        var vault = DestinationRow(page, "vault");
+        await Expect(vault.Locator(".dest-caption")).ToContainTextAsync("holds all 400 files · last synced");
+        await Expect(vault.Locator(".dest-caption")).Not.ToContainTextAsync("not backed up");
+
+        var spare = DestinationRow(page, "spare");
+        await Expect(spare.Locator(".ring-label")).ToHaveTextAsync("99%");
+        await Expect(spare.Locator(".dest-caption")).ToContainTextAsync("400 of 400 files · last synced");
+        await Expect(spare.Locator(".dest-caption")).Not.ToContainTextAsync("not backed up");
     }
 }

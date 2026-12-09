@@ -1,8 +1,8 @@
 # ADR-0088 — A backup's percentage is what it has backed up
 
-**Status:** Accepted, amended (Amendment 1, 2026-10); decision 4 superseded by [ADR-0090](0090-a-backups-hints-are-one-pack.md)
+**Status:** Accepted, amended (Amendment 1, 2026-10; Amendment 2, 2026-12); decision 4 superseded by [ADR-0090](0090-a-backups-hints-are-one-pack.md)
 **Date:** 2026-10
-**Requirements:** FR-SVC-006
+**Requirements:** FR-SVC-006, FR-DEST-004 (Amendments 1 and 2)
 **Related:** [ADR-0048](0048-determinate-backup-progress.md) (the counted plan; this replaces what its meter divides and what its estimate runs on), [ADR-0046](0046-direct-to-destination-publication.md) (a blob's put returns when every destination of the run holds it), [ADR-0029 §2](0029-pipeline-and-service-concurrency.md) (uploads leave the archive loop), [ADR-0034](0034-hub-and-spoke-destinations.md) (catch-up to a destination outside a run), [specification 06 §11](../../specifications/repository-format/06-manifests.md#11-source-identity) (source-identity hints), [architecture 10 §3](../architecture/10-observability.md#3-job-state-machine) (job states)
 
 **Built:**
@@ -12,6 +12,7 @@
 - Amendment 1, the job's stages: `Repository/BackedUpTally` also counts files, each once everything archived up to its end, in records, has been acknowledged; `Repository/SnapshotPublication` reports both measures together. `Domain/JobProgress` and the job row (`Api/Results`, `Application/JobStateStore`, `Agent/BackupRunner`) carry the count (contract 1.55, `Api/ContractVersion`), and the CLI's `jobs <id>` prints it (`Cli/CliApplication`).
 - Amendment 1, what each destination holds: `Repository.Catalogue/Catalogue` works out a destination's files of a snapshot from its ledger watermark and lists a snapshot's files as the blobs they are read from. `Agent/DeliveredFiles` remembers the first until either input moves. `Agent/FileHoldingCounter` and `Agent/LiveHoldings` count a sync's files as they land, fed by `Replication/StoreToStoreCopier` and `Agent/ReplicationInitiator` through `Agent/FanOut`. `Agent/DestinationShipSink` names the destinations a live run writes to, and `Agent/ServiceCommandHandler` puts all of it on each status row.
 - Amendment 1, the console: the job's bar is its three stages; each destination's circle and line are what it holds, a live run folded in; the set's summary carries its least complete destination's circle.
+- Amendment 2, how far behind: `Cli/CliApplication` prints under each destination's row of `status` how many of the newest backup's files are not backed up there, and the console's line says the same count as "not backed up", running and at rest.
 - The tests:
   - `Repository.Tests/BackedUpProgressTests` — against a store that holds each data blob's put until released: nothing is backed up while every file is read but no blob acknowledged; releasing the first blob counts what it carried and nothing past it; an unchanged file counts before any upload; the hints' count appears once the run is publishing and its last report has them all; the hints go out several at a time, never more than sixteen, and all before the snapshot record
     > **Superseded 2026-10 ([ADR-0090](0090-a-backups-hints-are-one-pack.md)).** The hints are one pack now; the same suite holds that it goes out before the snapshot record.
@@ -19,6 +20,7 @@
   - `Web.Tests/ConsoleProgressScriptTests` — the shared meter divides what is backed up by the plan's bytes, holds below 100, and falls back to files for a service without the measure; the estimate runs on the meter's measure
   - `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests` — the fields' wire names, null from a pre-1.54 service, and the version pinned at 1.54
   - `Hosts.Tests/JobsVerbServiceTests` — a committed run's row says it backed up its whole plan, and stored every file of it, and the CLI's report prints both
+  - Amendment 2: `Cli.Tests/StatusFilesNotBackedUpLineTests` — the line under a destination's row: how many files are not backed up there, all of them backed up only where it holds the backup whole, not counted, and nothing backed up yet. `Web.DomTests/BackupProgressDomTests` — the line says how many are not backed up, while a run or a sync goes and at rest, and nothing more where none is short. `Hosts.Tests/PeerReplicationTests` — a peer holding a set's only copy holds the newest backup's files whole by its status, while its bytes count no blob
   - Amendment 1: `Repository.Tests/BackedUpProgressTests` also counts files — none until the store acknowledges them, an unchanged file at once, one that failed never. `Hosts.Tests/DestinationFilesHeldTests` — a direct-ship backup's destination holds the newest backup whole; one that missed a backup holds exactly the files it left alone; one never delivered to is not counted; a held run names the destination it writes to; a sync's count is the status's while it runs, and counts up from what the destination held as content lands. `Web.DomTests/BackupProgressDomTests` — the job's three stages, a circle at 100% through a run that changes nothing, dips only for files found changed, a first backup's circle that stops at 99%, the set's circle as its least complete destination's, and each circle at rest
 
 ---
@@ -186,6 +188,12 @@ the files scanned and what it lacks, then a dash and what the job is doing.
    "370 of 400 files", and when it last synced. The bytes a destination holds
    of its own keep-set, the old completion figure, stay as a detail line.
 
+   > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--how-far-behind-a-destination-is-is-the-files-not-backed-up-there)).**
+   > "30 missing" now reads "30 not backed up", and the line at rest says it
+   > too: "370 of 400 files · 30 not backed up". That count is how far behind
+   > the destination is, and the command line's `status` prints it under
+   > each destination's row.
+
 5. **The wire, additively (contract 1.55).**
    - `JobProgress` and the job row gain `files_backed_up`.
    - Each destination row gains `files_held` and `files_total`, which are null
@@ -215,6 +223,114 @@ the files scanned and what it lacks, then a dash and what the job is doing.
 - Listing a destination on each status poll: that costs a directory walk, or
   a peer round trip, every few seconds to redraw a circle.
 
+## Amendment 2 (2026-12) — how far behind a destination is, is the files not backed up there
+
+**Context.** FR-DEST-004 asked for how far behind a destination is as a
+figure, and named bytes: what the destination holds of what its own policy
+owes it, counted by the sync pass. A sync's push sums what this machine
+lists, and a set that ships straight lists no blob that a peer alone holds.
+So where a peer holds a set's only copy, its figure counts the set's records,
+index and journal and no blob. `Hosts.Tests/PeerReplicationTests` pins it,
+and when Q34 was opened that was 2 206 bytes owed where the peer held 3 979.
+[Q34](../open-questions.md#q34--how-does-this-machine-count-what-a-peer-holding-a-sets-only-copy-is-owed)
+asked how that peer's content should be counted, and offered the receipt's
+held bytes, a length beside each key of the peer's inventory, or the figure
+as built.
+
+The maintainer answered with an option of their own: "It's number of
+incomplete files not backed up."
+
+The count is already on the wire. Amendment 1 put on each status row how
+many of the newest backup's files the destination holds, a file counting
+once all its content is there (`files_held` of `files_total`, contract
+1.55). At rest it is worked out from what the ledger says the destination
+was delivered and what the catalogue says each file needs, never from what
+this machine lists. A peer holding a set's only copy is counted as any other
+destination is. The console's line already led with files, and called the
+rest "missing". The command line's `status` printed no figure at all.
+
+**Decision.**
+
+1. **How far behind a destination is, is the number of the set's newest
+   backup's files it does not hold whole:** `files_total − files_held`.
+   - Where `files_held` is null, it is not counted, never none.
+   - Where the set has no backup yet, there is nothing to count.
+   - None are short only where the destination holds the backup whole, its
+     snapshot record included. One holding every file's content before the
+     record arrives is not read as all backed up.
+2. **The bytes held of owed stay a detail.** They stay on the wire and on
+   the console's card, and are no longer the figure. For a peer holding a
+   set's only copy they still count the set's records, index and journal and
+   no blob, as built. Q34's other options are not taken.
+3. **The command line says it.** `status` prints one line under each
+   destination's row:
+   - "3 of 1,204 files not backed up";
+   - "all 1,204 files backed up", only where it holds the backup whole;
+   - "1,204 of 1,204 files held, not yet the backup whole";
+   - "not counted yet";
+   - "nothing backed up yet", where the set has no backup.
+
+   Numbers take the invariant culture's grouping.
+4. **The console says it in the same words.** While a run or a sync goes,
+   "· 30 missing" reads "· 30 not backed up". At rest, "370 of 400 files ·
+   last synced …" reads "370 of 400 files · 30 not backed up · last synced
+   …". A destination that holds the backup whole, and one short of its
+   record alone, say nothing more: no file is short there, and the circle
+   says the second is not whole.
+
+No wire change: the contract stays at its version.
+
+**Consequences.**
+
+- **Positive:** one figure, in one unit, on every surface, and right for the
+  peer Q34 was about. It says how many files a restore of the newest backup
+  from there would lack.
+- **Negative:** a file is a coarse unit. A large file short of one blob and a
+  small file read the same. The figure says how many files, not how much
+  content: the bytes held, where they can be counted, say how much of what
+  the destination keeps.
+- **Neutral:** for a peer holding a set's only copy, the bytes held still
+  understate the content. Nothing reads them as how far behind.
+
+**Alternatives considered.** Q34's three options, kept in the question:
+
+- The receipt's held bytes overstate by whatever the peer holds that its
+  policy no longer keeps.
+- A length beside each key of the inventory is exact, at the cost of a wire
+  change.
+- As built, the bytes would stay the figure, and understate where a peer
+  holds a set's only copy.
+
+The maintainer chose files over all three.
+
+**Built:** `Cli/CliApplication` writes each destination's row and the line
+under it. The console's card says the count (`Web/wwwroot`'s `app.js`). The
+tests:
+
+- `Cli.Tests/StatusFilesNotBackedUpLineTests`, new, was red as a compile
+  error against the line's two methods. It holds each line: some not backed
+  up, all backed up, every file's content without the backup whole, not
+  counted, nothing backed up, a backup of one file, and the line printed
+  under the row.
+- `Web.DomTests/BackupProgressDomTests`: three tests restated from
+  "missing" to "not backed up", and one new test for the line at rest. All
+  four were red.
+- `Hosts.Tests/PeerReplicationTests`: a peer holding a set's only copy
+  holds the newest backup's files whole by its status. It passed at once,
+  since the count already did not depend on what this machine lists.
+
+Eight mutants were killed:
+
+- the command line's line dropped from the row;
+- files held and files total swapped;
+- a destination holding every file's content but not the backup whole read
+  as all backed up;
+- a count not taken read as none held;
+- the console's count dropped;
+- the console's count dropped at rest only;
+- the console's count said where none is short;
+- the status's whole-backup answer dropped, which the peer's case kills.
+
 ## Status history
 
 | Date | Status | Note |
@@ -223,3 +339,4 @@ the files scanned and what it lacks, then a dash and what the job is doing.
 | 2026-10 | Built | The measure (`Repository/BackedUpTally`, `Repository/ArchiveSession`, `Repository/SnapshotPublication`), the concurrent hints (`Repository/ManifestBuilder`), contract 1.54 (`Domain/JobProgress`, `Api/ContractVersion`, `Api/Results`, `Application/JobStateStore`), the job row and the CLI's report (`Agent/BackupRunner`, `Cli/CliApplication`), and the console's meters, pinned by `Repository.Tests/BackedUpProgressTests`, `Web.DomTests/BackupProgressDomTests`, `Web.Tests/ConsoleProgressScriptTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Hosts.Tests/JobsVerbServiceTests` |
 | 2026-10 | Amended | Amendment 1, from the owner's direction: a job's bar is its three stages over its files, and each destination's circle is what it holds of the newest backup (contract 1.55; `Repository.Catalogue/Catalogue`, `Agent/FileHoldingCounter`, `Agent/LiveHoldings`, `Agent/DeliveredFiles`, `Agent/DestinationShipSink`), pinned by `Hosts.Tests/DestinationFilesHeldTests` and `Web.DomTests/BackupProgressDomTests` |
 | 2026-10 | Amended | Decision 4 superseded by [ADR-0090](0090-a-backups-hints-are-one-pack.md): the hints are one pack a backup (`Repository/ManifestBuilder`, `Repository/SnapshotPublication`), not sixteen per-file writes at once, and the alternative this record rejected is the one adopted |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--how-far-behind-a-destination-is-is-the-files-not-backed-up-there), the maintainer's answer to [Q34](../open-questions.md#q34--how-does-this-machine-count-what-a-peer-holding-a-sets-only-copy-is-owed): how far behind a destination is, is the newest backup's files it does not hold whole, and the bytes held of owed are a detail. The command line's `status` prints it under each destination (`Cli/CliApplication`) and the console says "not backed up" where it said "missing". FR-DEST-004 amended; Q34 closed. `Cli.Tests/StatusFilesNotBackedUpLineTests`, `Web.DomTests/BackupProgressDomTests`, `Hosts.Tests/PeerReplicationTests` |
