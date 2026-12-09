@@ -199,7 +199,7 @@ public sealed record BackupRootDescriptor(string Path, string? Label = null);
 /// <param name="FullWalk">
 /// When the set is walked in full whatever the change journal says
 /// (ADR-0189, contract 1.82), in the grammar <paramref name="Schedule"/>
-/// uses; null in a listing means the default, a day after the last. On an
+/// uses; null in a listing means the default, a week after the last. On an
 /// upsert, null preserves what the set already has — what every pre-1.82
 /// client sends — empty clears it back to the default, and one that does not
 /// read is refused.
@@ -1726,8 +1726,9 @@ public sealed record DeepSweepDescriptor(
 /// </param>
 /// <param name="NextFullWalkAt">
 /// When the set's next full walk falls due, Unix milliseconds (contract 1.99,
-/// FR-SNP-012, ADR-0189 Amendment 2): a day after
-/// <paramref name="LastFullWalkAt"/>, or when the set's own full walk says.
+/// FR-SNP-012, ADR-0189 Amendment 2): when the set's own full walk says, or
+/// a week after <paramref name="LastFullWalkAt"/> where it names none (a day
+/// before ADR-0189 Amendment 5).
 /// The first backup at or after it walks in full. Once it is due, or where it
 /// cannot be told, the time the status was taken. Null where
 /// <paramref name="LastFullWalkAt"/> is, and from older services.

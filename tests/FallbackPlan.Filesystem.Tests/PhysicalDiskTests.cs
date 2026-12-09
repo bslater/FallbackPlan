@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.TestSupport;
 
@@ -221,15 +222,52 @@ public sealed class PhysicalDiskTests : IDisposable
         var mount = Path.Combine(_root, "mounted");
         Directory.CreateDirectory(mount);
         Run("hdiutil", "create", "-size", "8m", "-fs", "HFS+", "-volname", "fbp", image);
-        Run("hdiutil", "attach", "-nobrowse", "-mountpoint", mount, image);
+        var device = WholeDisk(Run("hdiutil", "attach", "-nobrowse", "-mountpoint", mount, image));
         try
         {
             Assert.IsNull(PhysicalDisk.Identify(Path.Combine(mount, "folder")));
         }
         finally
         {
-            Run("hdiutil", "detach", "-force", mount);
+            Detach(device);
         }
+    }
+
+    /// <summary>The whole disk an attach names first, <c>/dev/diskN</c>, not one of its slices.</summary>
+    private static string WholeDisk(string attachOutput)
+    {
+        var device = Regex.Match(attachOutput, @"^(/dev/disk\d+)\s", RegexOptions.Multiline);
+        Assert.IsTrue(device.Success, attachOutput);
+        return device.Groups[1].Value;
+    }
+
+    /// <summary>
+    /// Detaches a disk image by its disk, asking again while macOS says the
+    /// disk is busy. An eject can be refused with Resource busy (16) for a
+    /// while after the image was attached and asked about, while a system
+    /// process still holds the disk, and that says nothing of what the test
+    /// asserted. A refused eject may already have unmounted the volume, so
+    /// the next attempt names the disk, which outlives its mount point.
+    /// </summary>
+    [SupportedOSPlatform("macos")]
+    private static void Detach(string device)
+    {
+        var (code, error) = (0, string.Empty);
+        for (var attempt = 0; attempt < 6; attempt++)
+        {
+            if (attempt > 0)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(5));
+            }
+
+            (code, _, error) = Exec("hdiutil", "detach", "-force", device);
+            if (code == 0 || !File.Exists(device))
+            {
+                return;
+            }
+        }
+
+        Assert.AreEqual(0, code, $"hdiutil detach -force {device}: {error}");
     }
 
     private static bool OnABlockDevice(string path)
@@ -239,7 +277,14 @@ public sealed class PhysicalDiskTests : IDisposable
         return stat.Device >> 32 != 0;
     }
 
-    private static void Run(string program, params string[] arguments)
+    private static string Run(string program, params string[] arguments)
+    {
+        var (code, output, error) = Exec(program, arguments);
+        Assert.AreEqual(0, code, $"{program} {string.Join(' ', arguments)}: {error}");
+        return output;
+    }
+
+    private static (int Code, string Output, string Error) Exec(string program, params string[] arguments)
     {
         var start = new ProcessStartInfo(program) { RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments)
@@ -248,10 +293,10 @@ public sealed class PhysicalDiskTests : IDisposable
         }
 
         using var process = Process.Start(start)!;
-        var error = process.StandardError.ReadToEnd();
-        process.StandardOutput.ReadToEnd();
+        var error = process.StandardError.ReadToEndAsync();
+        var output = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
-        Assert.AreEqual(0, process.ExitCode, $"{program} {string.Join(' ', arguments)}: {error}");
+        return (process.ExitCode, output, error.GetAwaiter().GetResult());
     }
 
     private string SysFs()

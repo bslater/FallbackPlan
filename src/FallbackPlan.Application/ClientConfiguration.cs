@@ -32,8 +32,12 @@ public sealed record BackupRootConfiguration
 /// <summary>One configured backup set: its roots, rules, and a name.</summary>
 public sealed record BackupSetConfiguration
 {
-    /// <summary>The full walk of a set that names none (ADR-0188): a day after the last.</summary>
-    public const string DefaultFullWalk = "every 1d";
+    /// <summary>
+    /// The full walk of a set that names none (ADR-0189 Amendment 5): a week
+    /// after the last. Not a day: a set backed up daily, or less often, would
+    /// walk every backup in full and never use its change journal.
+    /// </summary>
+    public const string DefaultFullWalk = "every 7d";
 
     /// <summary>The set's 16-byte identity, lowercase hex.</summary>
     [JsonPropertyName("id")]

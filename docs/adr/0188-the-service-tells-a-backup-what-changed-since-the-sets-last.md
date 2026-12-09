@@ -52,6 +52,8 @@ ADR-0186 still reuses nothing where the rules or the folders changed, whatever i
 
 A set is walked in full once a day, whatever the journal says. A full walk is a backup that was told nothing, and it is when the kept time moves on. A clock that went back is a doubt too, and walks in full.
 
+> **Amended 2026-12 ([ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly)).** The default is a week, not a day. A day made every backup of a set backed up daily, or less often, a full walk.
+
 > **Amended 2026-11 ([ADR-0189](0189-a-sets-full-walk-is-a-setting-of-the-set.md)).** The day is the default. A set may name its full walk in its schedule's grammar, `every 7d` or `daily at 02:00`, and the first backup after it falls due walks in full. One that does not read walks every backup in full.
 
 ### 5. The run says what it did not walk
@@ -62,6 +64,8 @@ A backup that reused folders says so in its outcome: `… file(s), … unchanged
 
 - **On Windows, a backup after the set's last one lists only the folders the journal names** and the folders above them. The rest it takes as the last backup held them. The journal is read from the volume, so this holds across restarts and over changes made while the service was not running.
 - **A change the journal did not record waits at most a day,** until the next full walk. Every doubt walks in full, and costs the walk a backup makes today.
+
+  > **2026-12 ([ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly)).** At most a week where the set names no full walk of its own.
 - **A backup's file count is what it walked.** It says how many folders it did not walk, so a smaller count is not mistaken for files gone.
 - **Elsewhere nothing changes.** Linux and macOS have no change source yet, and every backup there walks in full.
 
@@ -123,6 +127,7 @@ Before the change, all four failed.
 | 2026-11 | Accepted | Noted by [ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md): on Linux the journal asked is the service's own watch of the set's folders. |
 | 2026-11 | Accepted | Noted by [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md): on macOS the journal asked is the volume's event history. |
 | 2026-11 | Accepted | Noted by [ADR-0195](0195-a-set-may-leave-its-online-only-files-to-their-cloud-provider.md): the places kept say whether the set's last snapshot may lack an online-only file it left, and a set that no longer leaves them walks in full. |
+| 2026-12 | Accepted | Amended by [ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly): §4's default full walk is a week, not a day. |
 | 2026-12 | Accepted | Amendment 1: a set deleted through the service lets go of the places its last backup kept, and at start the service lets go of places kept for a set the configuration no longer names; the set's folders are let go of in the journal where no other set names them, and an edited set's former folders too. `Agent/ChangeHints`, `Agent/ServiceCommandHandler`, `Agent/ServiceRuntime`; held by `Hosts.Tests/DeletedSetChangeTrackingTests`. |
 | 2026-12 | Accepted | Noted by [ADR-0190 Amendment 2](0190-on-linux-the-service-watches-a-sets-folders-itself.md#amendment-2-2026-12-a-set-removed-or-edited-in-the-file-by-hand-is-let-go-of-at-the-next-pass): a set removed from the configuration file by hand lets go of its kept places at the service's next pass, not only at its next start. |
 | 2026-12 | Accepted | Records only: the gaps say what closed them in 2026-11, [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md) for macOS's change source and [ADR-0189 Amendment 1](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-1-2026-11--the-console-sets-the-full-walk-and-shows-the-last) for the console's full-walk setting. |
