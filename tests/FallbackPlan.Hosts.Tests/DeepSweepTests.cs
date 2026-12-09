@@ -102,20 +102,20 @@ public sealed class DeepSweepTests : IDisposable
     }
 
     [TestMethod]
-    public async Task Sweep_ARottedBlobAtALocalPath_IsReplacedFromTheStagingArchive()
+    public async Task Sweep_ARottedBlobAtALocalPath_IsReplacedFromASoundCopy_AndTheNextSyncPutsThePairBack()
     {
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", 10), ("spare", 1));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
 
         var (key, victim) = Rot(ReplicaRoot(Vault));
-        var staged = await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout);
+        var sound = await File.ReadAllBytesAsync(PathOf(ReplicaRoot(Spare), key), Timeout);
 
         var outcome = await SweepAsync(runtime, "vault");
 
         Assert.AreEqual(1, outcome.Damaged);
         Assert.AreEqual(1, outcome.Repaired);
-        CollectionAssert.AreEqual(staged, await File.ReadAllBytesAsync(victim, Timeout), "the staging copy must be what landed");
+        CollectionAssert.AreEqual(sound, await File.ReadAllBytesAsync(victim, Timeout), "the sound copy must be what landed");
 
         // FR-VER-005: the finding degrades the pair until a sync has looked
         // again — and with nothing outstanding, that sync puts it back.
@@ -125,7 +125,7 @@ public sealed class DeepSweepTests : IDisposable
 
         var notice = DeepVerifyNotice(runtime);
         Assert.Contains("no longer match what was sealed", notice.Message, StringComparison.Ordinal);
-        Assert.Contains("the staging archive", notice.Message, StringComparison.Ordinal);
+        Assert.Contains("destination 'spare'", notice.Message, StringComparison.Ordinal);
         Assert.Contains("check the device", notice.Message, StringComparison.Ordinal);
 
         await PassAsync(runtime, DateTimeOffset.Now.AddHours(2));
@@ -139,7 +139,7 @@ public sealed class DeepSweepTests : IDisposable
         // immediate that would withdraw it before anyone had seen it, and a
         // disk that altered a backup once is worth a person's attention
         // however well the service tidied up after it.
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
+        await using var runtime = await StartAsync(directShip: true, ("vault", 10), ("spare", 1));
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         Rot(ReplicaRoot(Vault));

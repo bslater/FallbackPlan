@@ -311,13 +311,31 @@ public sealed class HostHarness : IDisposable
     /// (ADR-0233 §1). False holds a staging set, for a test of a staging path
     /// that ADR-0233's last step removes.
     /// </param>
-    public void WriteConfiguration(string schedule, bool withSecondSet = false, bool directShip = true)
+    /// <param name="schedule">The docs set's schedule.</param>
+    /// <param name="withSecondSet">Whether a second set, <c>extra</c>, backs up the same root.</param>
+    /// <param name="directShip">Whether the docs set ships straight to its destinations.</param>
+    /// <param name="withSpare">
+    /// Whether the docs set also ships to <c>spare</c>, a second local path, so
+    /// a restore has another copy to read when the vault's will not serve.
+    /// </param>
+    public void WriteConfiguration(string schedule, bool withSecondSet = false, bool directShip = true, bool withSpare = false)
     {
         Directory.CreateDirectory(Path.Combine(StateDirectory, "vault"));
-        WriteConfigurationFile(schedule, withSecondSet, directShip);
+        if (withSpare)
+        {
+            Directory.CreateDirectory(SparePath);
+        }
+
+        WriteConfigurationFile(schedule, withSecondSet, directShip, withSpare);
     }
 
-    private void WriteConfigurationFile(string schedule, bool withSecondSet, bool directShip) => new ClientConfiguration
+    /// <summary>
+    /// The <c>spare</c> destination's path; named under the vault's, so a
+    /// suite that places the vault on a drive of its own places this there too.
+    /// </summary>
+    public string SparePath => Path.Combine(StateDirectory, "vault-spare");
+
+    private void WriteConfigurationFile(string schedule, bool withSecondSet, bool directShip, bool withSpare) => new ClientConfiguration
     {
         SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
         Destinations =
@@ -329,6 +347,18 @@ public sealed class HostHarness : IDisposable
                 Kind = DestinationKind.LocalPath,
                 Path = Path.Combine(StateDirectory, "vault"),
             },
+            .. withSpare
+                ? new[]
+                {
+                    new DestinationConfiguration
+                    {
+                        Id = new string('e', 32),
+                        Name = "spare",
+                        Kind = DestinationKind.LocalPath,
+                        Path = SparePath,
+                    },
+                }
+                : Array.Empty<DestinationConfiguration>(),
         ],
         BackupSets =
         [
@@ -338,7 +368,11 @@ public sealed class HostHarness : IDisposable
                 Name = "docs",
                 Roots = [new BackupRootConfiguration { Path = SourceRoot }],
                 Schedule = schedule,
-                Destinations = [new SetDestinationReference { Ref = "vault" }],
+                Destinations =
+                [
+                    new SetDestinationReference { Ref = "vault" },
+                    .. withSpare ? new[] { new SetDestinationReference { Ref = "spare" } } : Array.Empty<SetDestinationReference>(),
+                ],
                 DirectShip = directShip,
             },
             // A second set over the same root, for suites that need two jobs

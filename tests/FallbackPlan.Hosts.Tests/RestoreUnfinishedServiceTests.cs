@@ -287,13 +287,11 @@ public sealed class RestoreUnfinishedServiceTests : IDisposable
     {
         // ADR-0199 Amendment 10: restore-resume --from reads the run's backup
         // from that destination's copy. The service's own pass backs the set
-        // up and lands it at the vault; the set's own archive is then
-        // spoiled, so only the vault's copy restores it.
-        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
+        // up and lands it at both paths; the vault's copy, which a restore
+        // reads first, is then spoiled, so only the spare's restores it.
         _harness.WriteSourceFile("notes.txt", "hello");
         _harness.WriteSourceFile("nested/deeper.txt", "deeper");
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h", withSpare: true);
         await _harness.SetupAsync();
         await using var runtime = await StartAsync();
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, _timeout.Token);
@@ -303,7 +301,7 @@ public sealed class RestoreUnfinishedServiceTests : IDisposable
         // The pass drills what landed; done before a run is cut short, so the
         // seam that cuts it short stops no drill.
         await pass.Drills.WaitAsync(_timeout.Token);
-        var row = runtime.DestinationSync.Find(_harness.DocsSetId, "vault")!;
+        var row = runtime.DestinationSync.Find(_harness.DocsSetId, "spare")!;
         Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         await using var listener = LocalServiceListener.Start(handler, _harness.StateDirectory);
@@ -311,7 +309,7 @@ public sealed class RestoreUnfinishedServiceTests : IDisposable
 
         foreach (var asked in new[] { new[] { "restore-resume", run, "--from", "nonesuch", "--plan" }, ["restore-resume", run, "--from", "nonesuch"] })
         {
-            var refused = await CliAsync(asked);
+            var refused = await ServiceCliAsync(asked);
             Assert.AreNotEqual(0, refused.ExitCode, refused.Output + refused.Error);
             Assert.Contains("No destination named 'nonesuch' is declared.", refused.Output + refused.Error, StringComparison.Ordinal);
         }
@@ -320,10 +318,10 @@ public sealed class RestoreUnfinishedServiceTests : IDisposable
         // run is looked for by its name.
         Assert.IsTrue((await RunsAsync(handler)).Any(listed => listed.Run == run), "a refused resume leaves the run as it was");
 
-        Tamper(_harness.RepositoryPath);
-        var planned = await CliAsync("restore-resume", run, "--from", "vault", "--plan");
+        Tamper(Assert.ContainsSingle(Directory.GetDirectories(Path.Combine(_harness.StateDirectory, "vault"))));
+        var planned = await ServiceCliAsync("restore-resume", run, "--from", "spare", "--plan");
         Assert.AreEqual(0, planned.ExitCode, planned.Output + planned.Error);
-        var resumed = await CliAsync("restore-resume", run, "--from", "vault");
+        var resumed = await ServiceCliAsync("restore-resume", run, "--from", "spare");
 
         Assert.AreEqual(0, resumed.ExitCode, resumed.Output + resumed.Error);
         Assert.AreEqual("hello", await File.ReadAllTextAsync(Path.Combine(Destination, ".fbp-quarantine", run, "notes.txt"), _timeout.Token));
@@ -841,6 +839,20 @@ public sealed class RestoreUnfinishedServiceTests : IDisposable
             [
                 .. verbAndArguments,
                 "--repo", _harness.RepositoryPath,
+                "--passphrase-env", _harness.PassphraseVariable,
+                "--state", _harness.StateDirectory,
+            ]);
+
+    /// <summary>
+    /// Runs a CLI verb through the running service alone, naming no
+    /// repository, as a set that ships straight to its destinations is asked.
+    /// </summary>
+    private Task<HostHarness.Invocation> ServiceCliAsync(params string[] verbAndArguments) =>
+        HostHarness.RunAsync(
+            (a, o, e, c) => Cli.CliApplication.RunAsync(
+                a, new InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
+            [
+                .. verbAndArguments,
                 "--passphrase-env", _harness.PassphraseVariable,
                 "--state", _harness.StateDirectory,
             ]);

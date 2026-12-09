@@ -60,6 +60,11 @@ public sealed class PeerDeepSweepTests : IDisposable
 
     private CancellationToken Timeout => _timeout.Token;
 
+    /// <summary>A local path beside the peer, where a case needs a copy here to repair from.</summary>
+    private string Vault => Path.Combine(_harness.WorkPath, "vault");
+
+    private string VaultReplica => Assert.ContainsSingle(Directory.GetDirectories(Vault));
+
     [TestMethod]
     public async Task AScheduledPass_NeverSweepsAPeerWhoseOperatorStatedNoCadence()
     {
@@ -140,10 +145,10 @@ public sealed class PeerDeepSweepTests : IDisposable
         // FR-VER-005: damage with a scope a person can act on. Nothing here
         // can replace an object at a peer that takes no repair, so what
         // matters to the person reading is what needs it and whether a copy
-        // they can reach is sound — which the staging archive, here, is. The
-        // file is counted in the words and named only behind the set's
-        // passphrase (FR-WOR-007, ADR-0089 Amendment 1).
-        await using var runtime = await StartAsync(directShip: false, cadenceDays: 30, offeredFeatures: TakesNoRepair);
+        // they can reach is sound — which the vault, here, is. The file is
+        // counted in the words and named only behind the set's passphrase
+        // (FR-WOR-007, ADR-0089 Amendment 1).
+        await using var runtime = await StartAsync(cadenceDays: 30, offeredFeatures: TakesNoRepair, vault: true);
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         Rot(await PeerReplicaAsync());
@@ -152,7 +157,7 @@ public sealed class PeerDeepSweepTests : IDisposable
 
         var notice = DeepVerifyNotice(runtime);
         Assert.Contains("1 snapshot(s)", notice.Message, StringComparison.Ordinal);
-        Assert.Contains("held sound by the staging archive", notice.Message, StringComparison.Ordinal);
+        Assert.Contains("held sound by destination 'vault'", notice.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("big.bin", notice.Message, StringComparison.Ordinal);
         Assert.IsTrue(notice.Names?.Any(name => name.EndsWith("docs/big.bin", StringComparison.Ordinal)), string.Join(" | ", notice.Names ?? []));
     }
@@ -160,15 +165,15 @@ public sealed class PeerDeepSweepTests : IDisposable
     [TestMethod]
     public async Task ASweepFindingAtAPeer_ThatNoCopyHereHoldsSound_IsHeld_AndSaysSo()
     {
-        await using var runtime = await StartAsync(directShip: false, cadenceDays: 30);
+        await using var runtime = await StartAsync(cadenceDays: 30, vault: true);
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         var (key, _) = Rot(await PeerReplicaAsync());
-        var staged = PathOf(_harness.RepositoryPath, key);
-        Assert.IsTrue(File.Exists(staged), "the staging archive holds the newest snapshot's blobs");
-        var bytes = await File.ReadAllBytesAsync(staged, Timeout);
+        var here = PathOf(VaultReplica, key);
+        Assert.IsTrue(File.Exists(here), "the vault holds the newest snapshot's blobs");
+        var bytes = await File.ReadAllBytesAsync(here, Timeout);
         bytes[bytes.Length / 2] ^= 0xFF;
-        await File.WriteAllBytesAsync(staged, bytes, Timeout);
+        await File.WriteAllBytesAsync(here, bytes, Timeout);
 
         var outcome = await SweepAsync(runtime);
 
@@ -180,14 +185,14 @@ public sealed class PeerDeepSweepTests : IDisposable
     }
 
     [TestMethod]
-    public async Task ASweep_FindsRotAtAPeersReplica_ReplacesItFromTheStagingArchive_AndTheNextSyncFindsThePairInSync()
+    public async Task ASweep_FindsRotAtAPeersReplica_ReplacesItFromACopyHere_AndTheNextSyncFindsThePairInSync()
     {
         // The peer's own check of its copy fails where the rot is, so it takes
-        // the staging archive's copy, proven sound here before it was offered
-        // and proven again over the retrieval session where it landed
-        // (ADR-0100). The finding still fails the pair, as a local path's
-        // does, and its notice stands; the next sync finds nothing held.
-        await using var runtime = await StartAsync(directShip: false, cadenceDays: 30);
+        // the vault's copy, proven sound here before it was offered and proven
+        // again over the retrieval session where it landed (ADR-0100). The
+        // finding still fails the pair, as a local path's does, and its notice
+        // stands; the next sync finds nothing held.
+        await using var runtime = await StartAsync(cadenceDays: 30, vault: true);
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         var (key, victim) = Rot(await PeerReplicaAsync());
@@ -197,7 +202,7 @@ public sealed class PeerDeepSweepTests : IDisposable
         Assert.AreEqual(1, outcome.Damaged);
         Assert.AreEqual(1, outcome.Repaired);
         CollectionAssert.AreEqual(
-            await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout),
+            await File.ReadAllBytesAsync(PathOf(VaultReplica, key), Timeout),
             await File.ReadAllBytesAsync(victim, Timeout),
             "the peer holds the bytes that were sealed under the key again");
         var found = Row(runtime);
@@ -206,7 +211,7 @@ public sealed class PeerDeepSweepTests : IDisposable
 
         var notice = DeepVerifyNotice(runtime).Message;
         Assert.Contains("no longer match what was sealed", notice, StringComparison.Ordinal);
-        Assert.Contains("replaced from a sound copy (the staging archive)", notice, StringComparison.Ordinal);
+        Assert.Contains("replaced from a sound copy (destination 'vault')", notice, StringComparison.Ordinal);
         Assert.DoesNotContain("Ask the owner", notice, StringComparison.Ordinal, "nothing is left for the peer's owner to do");
 
         await PassAsync(runtime, DateTimeOffset.Now.AddHours(2));
@@ -222,7 +227,7 @@ public sealed class PeerDeepSweepTests : IDisposable
         // and consistent with themselves, under this key. Only the keyed
         // sweep here finds them wrong, and a peer acts on no word but its own
         // check (ADR-0100), so the objects stay held for its owner.
-        await using var runtime = await StartAsync(directShip: false, cadenceDays: 30);
+        await using var runtime = await StartAsync(cadenceDays: 30, vault: true);
         await BackUpAsync(runtime);
         WriteRandomSourceFile("docs/other.bin", 200_000);
         await BackUpAsync(runtime);
@@ -230,7 +235,7 @@ public sealed class PeerDeepSweepTests : IDisposable
         var replica = await PeerReplicaAsync();
         var blobs = BlobKeys(replica).Where(key => key.StartsWith("blobs/data/", StringComparison.Ordinal)).ToList();
         Assert.IsGreaterThanOrEqualTo(2, blobs.Count, "the control: two data blobs to swap");
-        var key = blobs.First(blob => File.Exists(PathOf(_harness.RepositoryPath, blob)));
+        var key = blobs.First(blob => File.Exists(PathOf(VaultReplica, blob)));
         var victim = PathOf(replica, key);
         await File.WriteAllBytesAsync(
             victim, await File.ReadAllBytesAsync(PathOf(replica, blobs.First(blob => blob != key)), Timeout), Timeout);
@@ -254,17 +259,17 @@ public sealed class PeerDeepSweepTests : IDisposable
         // The repair sync's half (ADR-0100): damage held because nothing here
         // was sound when the sweep found it is offered again by each sync of
         // the pair, which is failed and so retried under its back-off.
-        await using var runtime = await StartAsync(directShip: false, cadenceDays: 30);
+        await using var runtime = await StartAsync(cadenceDays: 30, vault: true);
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         var (key, victim) = Rot(await PeerReplicaAsync());
-        var staged = PathOf(_harness.RepositoryPath, key);
-        var sound = await File.ReadAllBytesAsync(staged, Timeout);
+        var here = PathOf(VaultReplica, key);
+        var sound = await File.ReadAllBytesAsync(here, Timeout);
         var rotted = (byte[])sound.Clone();
         rotted[rotted.Length / 2] ^= 0xFF;
-        await File.WriteAllBytesAsync(staged, rotted, Timeout);
+        await File.WriteAllBytesAsync(here, rotted, Timeout);
         Assert.AreEqual(0, (await SweepAsync(runtime)).Repaired, "the control: nothing here was sound");
-        await File.WriteAllBytesAsync(staged, sound, Timeout);
+        await File.WriteAllBytesAsync(here, sound, Timeout);
 
         await PassAsync(runtime, DateTimeOffset.Now.AddHours(2));
 
@@ -282,16 +287,16 @@ public sealed class PeerDeepSweepTests : IDisposable
         // put a session on another's link, and a refusal the first peer's own
         // copy decides would spend that link again on every sync that offered
         // the repair.
-        await using var runtime = await StartAsync(directShip: false, cadenceDays: 30, neighbour: true);
+        await using var runtime = await StartAsync(cadenceDays: 30, neighbour: true, vault: true);
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         var (key, victim) = Rot(await PeerReplicaAsync());
         Assert.IsTrue(
             File.Exists(PathOf(await ReplicaAsync(_neighbourState), key)), "the control: the other peer holds the blob");
-        var staged = PathOf(_harness.RepositoryPath, key);
-        var rotted = await File.ReadAllBytesAsync(staged, Timeout);
+        var here = PathOf(VaultReplica, key);
+        var rotted = await File.ReadAllBytesAsync(here, Timeout);
         rotted[rotted.Length / 2] ^= 0xFF;
-        await File.WriteAllBytesAsync(staged, rotted, Timeout);
+        await File.WriteAllBytesAsync(here, rotted, Timeout);
         var damaged = await File.ReadAllBytesAsync(victim, Timeout);
 
         var outcome = await SweepAsync(runtime);
@@ -306,7 +311,7 @@ public sealed class PeerDeepSweepTests : IDisposable
     public async Task OnceThePeersOwnerRemovesTheDamagedObject_TheNextSyncSendsItAgain_AndThePairRecovers()
     {
         // The remedy that remains where nothing here can replace the object.
-        await using var runtime = await StartAsync(directShip: false, cadenceDays: 30, offeredFeatures: TakesNoRepair);
+        await using var runtime = await StartAsync(cadenceDays: 30, offeredFeatures: TakesNoRepair, vault: true);
         await BackUpAsync(runtime);
         await PassAsync(runtime, DateTimeOffset.Now);
         var peerReplica = await PeerReplicaAsync();
@@ -321,9 +326,9 @@ public sealed class PeerDeepSweepTests : IDisposable
         var recovered = Row(runtime);
         Assert.IsTrue(File.Exists(victim), "the push sends the removed object again");
         CollectionAssert.AreEqual(
-            await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout),
+            await File.ReadAllBytesAsync(PathOf(VaultReplica, key), Timeout),
             await File.ReadAllBytesAsync(victim, Timeout),
-            "what arrives is the staging archive's copy");
+            "what arrives is the vault's copy");
         Assert.IsNull(recovered.DamagedKeys, "the push that re-sent the object is what clears it");
         Assert.AreEqual(DestinationSyncState.InSync, recovered.State, recovered.LastError);
     }
@@ -684,7 +689,7 @@ public sealed class PeerDeepSweepTests : IDisposable
 
     private async Task<ServiceRuntime> StartAsync(
         int? cadenceDays, string? transferLimit = null, IReadOnlyList<string>? offeredFeatures = null,
-        bool neighbour = false, bool directShip = true)
+        bool neighbour = false, bool vault = false)
     {
         _harness.WriteSourceFile("docs/report.txt", "the words worth keeping");
         _harness.WriteSourceFile("docs/big.bin", new string('b', 300_000));
@@ -708,6 +713,15 @@ public sealed class PeerDeepSweepTests : IDisposable
             });
         }
 
+        if (vault)
+        {
+            Directory.CreateDirectory(Vault);
+            destinations.Add(new DestinationConfiguration
+            {
+                Id = new string('d', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
+            });
+        }
+
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -720,7 +734,7 @@ public sealed class PeerDeepSweepTests : IDisposable
                     Name = "docs",
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Destinations = [.. destinations.Select(destination => new SetDestinationReference { Ref = destination.Name })],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -732,6 +746,10 @@ public sealed class PeerDeepSweepTests : IDisposable
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
                 PacingClock = _pacing.Clock,
+                // The placement condition (ADR-0051) judges by volume, and the
+                // fixture's every path shares one real volume: the vault is
+                // told apart by name.
+                VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,
                 // Every backup walks in full. Tests that write a file and back
                 // up again need the second backup to take it, whatever the
                 // host's change journal would have said.
