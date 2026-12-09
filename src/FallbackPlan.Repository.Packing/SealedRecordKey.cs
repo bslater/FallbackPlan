@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Crypto;
 
@@ -13,6 +14,10 @@ namespace FallbackPlan.Repository.Packing;
 /// replaced by the object identifier — so a share transplanted onto another
 /// object's record, or into another repository, fails to open, while a share
 /// copied with its record into another blob opens there, which is the point.
+/// From format 12 a data blob's records seal their keys under one agreement,
+/// each under a wrapping key derived with its object
+/// ([ADR-0235](../../docs/adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)),
+/// and which construction a share took is its container's stamp to say.
 /// </summary>
 public static class SealedRecordKey
 {
@@ -66,7 +71,27 @@ public static class SealedRecordKey
         ContentSealing.Seal(share, sealingPublicKey, contentKey, aad, destination);
     }
 
-    /// <summary>Opens one record's sealed content key with the derived scalar.</summary>
+    /// <summary>
+    /// Seals a content key for one record of a format-12 data blob under the
+    /// blob's agreement, into the record's share field, with the record's
+    /// object in the derivation as well as in the associated data.
+    /// </summary>
+    /// <exception cref="ArgumentException">A length is wrong, or the agreement was made with another key.</exception>
+    /// <exception cref="InvalidOperationException">The agreement has sealed a record of this object already.</exception>
+    public static void Seal(
+        BlobSealingAgreement agreement,
+        ReadOnlySpan<byte> sealingPublicKey,
+        ReadOnlySpan<byte> contentKey,
+        RepositoryId repositoryId,
+        ObjectId objectId,
+        Span<byte> destination)
+    {
+        Span<byte> aad = stackalloc byte[AadLength];
+        WriteAad(repositoryId, objectId, aad);
+        ContentSealing.Seal(agreement, sealingPublicKey, contentKey, objectId, aad, destination);
+    }
+
+    /// <summary>Opens one formats-3-to-11 record's sealed content key with the derived scalar.</summary>
     /// <exception cref="SealedContentException">The share does not open.</exception>
     public static byte[] Open(
         ReadOnlySpan<byte> sealingPrivateKey, ReadOnlySpan<byte> sealedBytes, RepositoryId repositoryId, ObjectId objectId)
@@ -75,5 +100,47 @@ public static class SealedRecordKey
         Span<byte> aad = stackalloc byte[AadLength];
         WriteAad(repositoryId, objectId, aad);
         return ContentSealing.Open(sealingPrivateKey, sealedBytes, aad);
+    }
+
+    /// <summary>
+    /// Opens one record's sealed content key by the construction its
+    /// container's stamp names: a blob's agreement from stamp 12, an
+    /// agreement of its own below.
+    /// </summary>
+    /// <exception cref="SealedContentException">The share does not open.</exception>
+    public static byte[] Open(
+        ReadOnlySpan<byte> sealingPrivateKey,
+        ReadOnlySpan<byte> sealedBytes,
+        RepositoryId repositoryId,
+        ObjectId objectId,
+        ushort containerVersion)
+    {
+        if (!FormatVersions.HasBlobSealingAgreements(containerVersion))
+        {
+            return Open(sealingPrivateKey, sealedBytes, repositoryId, objectId);
+        }
+
+        Span<byte> aad = stackalloc byte[AadLength];
+        WriteAad(repositoryId, objectId, aad);
+        return ContentSealing.OpenUnderBlobAgreement(sealingPrivateKey, sealedBytes, objectId, aad);
+    }
+
+    /// <summary>
+    /// Opens one record's sealed content key whose container's stamp is not
+    /// known, by either construction from one agreement, and says whether it
+    /// was a blob's agreement that sealed it.
+    /// </summary>
+    /// <exception cref="SealedContentException">The share opens by neither.</exception>
+    public static byte[] OpenUnderEitherDerivation(
+        ReadOnlySpan<byte> sealingPrivateKey,
+        ReadOnlySpan<byte> sealedBytes,
+        RepositoryId repositoryId,
+        ObjectId objectId,
+        out bool underBlobAgreement)
+    {
+        Span<byte> aad = stackalloc byte[AadLength];
+        WriteAad(repositoryId, objectId, aad);
+        return ContentSealing.OpenUnderEitherDerivation(
+            sealingPrivateKey, sealedBytes, objectId, aad, out underBlobAgreement);
     }
 }

@@ -1528,9 +1528,12 @@ public sealed class RepositoryReader : IDisposable
     /// <remarks>
     /// A record is taken to carry a share where its blob's envelope says
     /// format 3 or later, or, with no envelope in hand, where every envelope
-    /// this reader has framed did. A guess that is wrong costs an agreement
-    /// that does not open, never a key: the opener holds only what opened,
-    /// and gives it only to a read of the same share.
+    /// this reader has framed did. Its share is opened by the construction
+    /// the envelope's stamp names, or with none in hand by either, from one
+    /// agreement. A guess that is wrong costs an agreement that does not
+    /// open, never a key: the opener holds only what opened, and gives it
+    /// only to a read of the same share in a container of the construction
+    /// that opened it.
     /// </remarks>
     private async ValueTask OpenRecordKeysAheadAsync(
         IReadOnlyCollection<ObjectId> objectIds, CancellationToken cancellationToken)
@@ -1540,13 +1543,13 @@ public sealed class RepositoryReader : IDisposable
             return;
         }
 
-        var shares = new List<(ReadOnlyMemory<byte> Share, ObjectId ObjectId)>();
+        var shares = new List<(ReadOnlyMemory<byte> Share, ObjectId ObjectId, ushort? ContainerVersion)>();
         foreach (var objectId in objectIds.Distinct())
         {
             if (Locate(objectId) is not { } location
                 || await LocateBlobAsync(location, cancellationToken).ConfigureAwait(false) is not { } blob
                 || BlobStoreKeys.ClassOf(blob.Key) != BlobClass.Data
-                || !CarriesRecordShares(blob.Key))
+                || !CarriesRecordShares(blob.Key, out var containerVersion))
             {
                 continue;
             }
@@ -1555,7 +1558,7 @@ public sealed class RepositoryReader : IDisposable
             if (RunCovering(blob.Key, shareAt, SealedRecordKey.SealedLength) is { } run
                 && run.TrySlice(shareAt, SealedRecordKey.SealedLength, out var share))
             {
-                shares.Add((share, objectId));
+                shares.Add((share, objectId, containerVersion));
             }
         }
 
@@ -1565,13 +1568,22 @@ public sealed class RepositoryReader : IDisposable
         }
     }
 
-    private bool CarriesRecordShares(ObjectKey storeKey)
+    /// <summary>
+    /// Whether a blob's records carry shares, and its stamp where its
+    /// envelope is in hand.
+    /// </summary>
+    private bool CarriesRecordShares(ObjectKey storeKey, out ushort? containerVersion)
     {
         lock (_gate)
         {
-            return _framing.TryGetValue(storeKey, out var framing)
-                ? FormatVersions.HasRelocatableRecords(framing.Envelope.FormatVersion)
-                : _framedRelocatable && !_framedOlder;
+            if (_framing.TryGetValue(storeKey, out var framing))
+            {
+                containerVersion = framing.Envelope.FormatVersion;
+                return FormatVersions.HasRelocatableRecords(framing.Envelope.FormatVersion);
+            }
+
+            containerVersion = null;
+            return _framedRelocatable && !_framedOlder;
         }
     }
 

@@ -158,12 +158,24 @@ public static class RepositoryDescriptorCodec
     /// </summary>
     public const ushort FeatureAccountNames = 0x000B;
 
+    /// <summary>
+    /// <c>blob-sealing-agreements</c>: a data blob's records seal their keys
+    /// under one key agreement, each record's wrapping key derived with its
+    /// object, and its data blobs are stamped 12 (05 §2.2)
+    /// ([ADR-0235](../../../docs/adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)):
+    /// a format-12 repository names it in <c>required_features</c>, beside
+    /// <c>account-names</c>, and no earlier format may. A reader that
+    /// predates format 12 refuses the repository by that name at open rather
+    /// than finding every data record's share refusing to open.
+    /// </summary>
+    public const ushort FeatureBlobSealingAgreements = 0x000C;
+
     /// <summary>The feature identifiers this implementation understands.</summary>
     private static readonly HashSet<ushort> Implemented =
     [
         FeatureSealedDataPlane, FeatureReclaimAuthority, FeatureRelocatableRecords, FeatureIndexGenerations,
         FeatureDeltaCheckpoints, FeatureFileFlagsAndLinkForms, FeatureStandInFailures, FeatureReferenceRuns,
-        FeatureUnstatedRecordLengths, FeaturePaddedRecords, FeatureAccountNames,
+        FeatureUnstatedRecordLengths, FeaturePaddedRecords, FeatureAccountNames, FeatureBlobSealingAgreements,
     ];
 
     /// <summary>Serialises a descriptor to its store bytes.</summary>
@@ -459,7 +471,8 @@ public static class RepositoryDescriptorCodec
     /// format 7 and later list stand-in-failures, format 8 and later list
     /// reference-runs, format 9 and later list unstated-record-lengths,
     /// format 10 and later list padded-records, format 11 and later list
-    /// account-names, and an earlier format lists none of the nine.
+    /// account-names, format 12 and later list blob-sealing-agreements, and
+    /// an earlier format lists none of the ten.
     /// </summary>
     private static string? FeatureVersionDisagreement(ushort formatVersion, IReadOnlyList<ushort> required) =>
         FeatureDisagreement(
@@ -488,7 +501,10 @@ public static class RepositoryDescriptorCodec
             FormatVersions.HasPaddedRecords(formatVersion))
         ?? FeatureDisagreement(
             formatVersion, required, FeatureAccountNames, "account-names",
-            FormatVersions.HasAccountNames(formatVersion));
+            FormatVersions.HasAccountNames(formatVersion))
+        ?? FeatureDisagreement(
+            formatVersion, required, FeatureBlobSealingAgreements, "blob-sealing-agreements",
+            FormatVersions.HasBlobSealingAgreements(formatVersion));
 
     private static string? FeatureDisagreement(
         ushort formatVersion, IReadOnlyList<ushort> required, ushort feature, string name, bool implied)

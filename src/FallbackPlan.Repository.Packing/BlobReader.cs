@@ -330,7 +330,10 @@ public sealed class BlobReader : IDisposable
     /// its caller frames the blob from its envelope instead. Format 9 frames
     /// its records as format 3 does, and each record's stamp is taken from
     /// its header: one that states its length is format 3's and one that
-    /// states none format 9's, which the tag then checks (ADR-0223).
+    /// states none format 9's, which the tag then checks (ADR-0223). One that
+    /// states none may be stamp 12's too, whose share takes its blob's
+    /// agreement: the construction that opens the share says which, and the
+    /// tag checks that as well (ADR-0235).
     /// </summary>
     /// <remarks>
     /// Nothing is taken on trust that an envelope would have proved: a
@@ -672,7 +675,8 @@ public sealed class BlobReader : IDisposable
     /// The container a record framed before its envelope was read was
     /// sealed in, as its header implies it: format 9's states no length and
     /// format 3's states one. A guess the tag checks, since the stamp is in
-    /// the record's associated data.
+    /// the record's associated data. A data record whose header states no
+    /// length may be stamp 12's too, which its share then says.
     /// </summary>
     private static ushort StampImpliedBy(ReadOnlySpan<byte> header) =>
         BinaryPrimitives.ReadUInt64BigEndian(header[10..]) == 0
@@ -789,10 +793,7 @@ public sealed class BlobReader : IDisposable
             // copied into another blob (04 §3, 05 §2.2).
             recordBytes.Span.Slice(RecordHeader.Length + RecordFraming.NonceOffset, RecordNonce.AesGcmLength)
                 .CopyTo(nonce);
-            RecordAad.WriteRelocatable(
-                _repositoryId, framed.ContainerVersion, header.ObjectType, header.ObjectId,
-                aad[..RecordAad.RelocatableLength]);
-            aadForRecord = aad[..RecordAad.RelocatableLength];
+            var containerVersion = framed.ContainerVersion;
 
             if (_classKey is not null)
             {
@@ -800,13 +801,19 @@ public sealed class BlobReader : IDisposable
             }
             else
             {
+                var share = recordBytes.Span.Slice(
+                    RecordHeader.Length + RecordFraming.SealedKeyOffset, SealedRecordKey.SealedLength);
                 byte[] shareKey;
                 try
                 {
-                    shareKey = _opener!.OpenRecordKey(
-                        recordBytes.Span.Slice(
-                            RecordHeader.Length + RecordFraming.SealedKeyOffset, SealedRecordKey.SealedLength),
-                        header.ObjectId);
+                    // Read before its envelope, a header that states no
+                    // length is stamp 9's or stamp 12's, and the share's
+                    // construction says which (ADR-0235). The associated
+                    // data below names the stamp the share opened as, so
+                    // the record's tag checks the answer.
+                    shareKey = _stampFromHeader && FormatVersions.HasUnstatedRecordLengths(containerVersion)
+                        ? _opener!.OpenRecordKeyOfStampNineOrLater(share, header.ObjectId, out containerVersion)
+                        : _opener!.OpenRecordKey(share, header.ObjectId, containerVersion);
                 }
                 catch (Exception refusal) when (refusal is SealedContentException or ArgumentException)
                 {
@@ -823,6 +830,10 @@ public sealed class BlobReader : IDisposable
                 CryptographicOperations.ZeroMemory(shareKey);
             }
 
+            RecordAad.WriteRelocatable(
+                _repositoryId, containerVersion, header.ObjectType, header.ObjectId,
+                aad[..RecordAad.RelocatableLength]);
+            aadForRecord = aad[..RecordAad.RelocatableLength];
             keyForRecord = derived;
         }
 

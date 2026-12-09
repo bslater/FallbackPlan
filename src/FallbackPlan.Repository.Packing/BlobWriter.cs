@@ -64,8 +64,15 @@ public sealed class BlobWriter : IAsyncDisposable
     // Where a sealed data record's share comes from when its key agreement
     // was made ahead (ADR-0226); null makes each one at its seal. The writer
     // only takes from it: the pool belongs to whoever opened the writer, and
-    // outlives it.
+    // outlives it. Null in a container stamped 12, whose records share their
+    // blob's agreement instead.
     private readonly SealingSharePool? _sealingShares;
+
+    // A stamp-12 data blob's one key agreement for the records this writer
+    // seals (05 §2.2; ADR-0235), made at the first of them. Its secret lives
+    // only here, so a writer resumed from the spool makes another, and a
+    // compactor's writer, which seals nothing, makes none.
+    private BlobSealingAgreement? _agreement;
 
     // One key schedule per blob rather than per record. The keys do not
     // change for the writer's life, and AesGcm is not safe for concurrent use —
@@ -126,7 +133,9 @@ public sealed class BlobWriter : IAsyncDisposable
         _contentKey = contentKey;
         _recordClassKey = recordClassKey;
         _recordSealingPublicKey = recordSealingPublicKey;
-        _sealingShares = recordSealingPublicKey is null ? null : sealingShares;
+        _sealingShares = recordSealingPublicKey is null || FormatVersions.HasBlobSealingAgreements(envelope.FormatVersion)
+            ? null
+            : sealingShares;
 
         // The question the envelope answers, not the caller: a format-3 blob
         // keys per record, so there is no blob-wide record cipher to build,
@@ -332,7 +341,7 @@ public sealed class BlobWriter : IAsyncDisposable
                 nameof(encryptionProfile));
         }
 
-        // Named as the two containers this overload can emit, never as the
+        // Named as the containers this overload can emit, never as the
         // version the product happens to create at. They were the same number
         // while creation stayed at format 2, and writing the guard against
         // the creation default made it a time bomb: moving that default to 3
@@ -342,12 +351,13 @@ public sealed class BlobWriter : IAsyncDisposable
         // it.
         if (formatVersion != FormatVersions.SealedDataPlane &&
             formatVersion != FormatVersions.RelocatableRecords &&
-            formatVersion != FormatVersions.UnstatedRecordLengths)
+            formatVersion != FormatVersions.UnstatedRecordLengths &&
+            formatVersion != FormatVersions.BlobSealingAgreements)
         {
             throw new ArgumentException(
-                Strings.FormatBlobWriter_FormatVersionNotWritable(
+                Strings.FormatBlobWriter_SealedFormatVersionNotWritable(
                     FormatVersions.SealedDataPlane, FormatVersions.RelocatableRecords,
-                    FormatVersions.UnstatedRecordLengths, formatVersion),
+                    FormatVersions.UnstatedRecordLengths, FormatVersions.BlobSealingAgreements, formatVersion),
                 nameof(formatVersion));
         }
 
@@ -1167,7 +1177,16 @@ public sealed class BlobWriter : IAsyncDisposable
                 {
                     var share = record.Span.Slice(
                         RecordHeader.Length + RecordFraming.SealedKeyOffset, SealedRecordKey.SealedLength);
-                    if (_sealingShares is not null)
+                    if (FormatVersions.HasBlobSealingAgreements(_envelope.FormatVersion))
+                    {
+                        // One agreement for every record this writer seals
+                        // into the blob, each record's object in its
+                        // derivation. The agreement refuses a second record
+                        // of one object before anything is written for it.
+                        _agreement ??= BlobSealingAgreement.Make(_recordSealingPublicKey);
+                        SealedRecordKey.Seal(_agreement, _recordSealingPublicKey, recordKey, _repositoryId, objectId, share);
+                    }
+                    else if (_sealingShares is not null)
                     {
                         // The key agreement was made off this ordered stage;
                         // what is left here is the derivation and the AEAD.
@@ -1589,6 +1608,7 @@ public sealed class BlobWriter : IAsyncDisposable
 
     private void DisposeCiphers()
     {
+        _agreement?.Dispose();
         _cipher?.Dispose();
         if (!ReferenceEquals(_footerCipher, _cipher))
         {

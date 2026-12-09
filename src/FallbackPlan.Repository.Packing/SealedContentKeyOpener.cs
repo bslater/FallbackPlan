@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Crypto;
 
@@ -9,7 +10,9 @@ namespace FallbackPlan.Repository.Packing;
 /// shapes the formats define: one key per blob carried in a format-2 data
 /// envelope ([ADR-0042](../../docs/adr/0042-write-only-repositories.md) §2),
 /// and one key per record carried in a format-3 data record's prefix
-/// (specification 05 §2.2). A reader is handed this rather than a delegate
+/// (specification 05 §2.2), sealed under an agreement of its own or, from
+/// a container stamped 12, under its blob's agreement with its object in
+/// the derivation. A reader is handed this rather than a delegate
 /// because the two questions share one scalar and one repository identity,
 /// and because which one a blob asks is decided by its envelope and not by
 /// the caller that opened it.
@@ -34,11 +37,13 @@ public sealed class SealedContentKeyOpener : IDisposable
     private readonly RepositoryId _repositoryId;
     private readonly int _keysAheadCapacity;
 
-    // Keys opened before their reads, each with the share it came from,
-    // which is the only share it answers. Reads may come from more than one
-    // thread, so the holding is behind a lock; the opening is not.
+    // Keys opened before their reads, each with the share it came from and
+    // whether a blob's agreement sealed it: it answers only that share, read
+    // in a container whose stamp names that construction. Reads may come
+    // from more than one thread, so the holding is behind a lock; the
+    // opening is not.
     private readonly Lock _ahead = new();
-    private readonly Dictionary<ObjectId, (byte[] Share, byte[] Key)> _heldAhead = [];
+    private readonly Dictionary<ObjectId, Held> _heldAhead = [];
     private Queue<ObjectId> _heldOrder = new();
 
     /// <summary>Creates an opener over a copy of the grant's derived scalar.</summary>
@@ -81,34 +86,81 @@ public sealed class SealedContentKeyOpener : IDisposable
         return SealedContentKey.Open(_sealingPrivateKey, envelope.SealedContentKey, _repositoryId, envelope.BlobId);
     }
 
-    /// <summary>Opens one format-3 data record's content key from the share its prefix carries.</summary>
+    /// <summary>
+    /// Opens one format-3 data record's content key from the share its
+    /// prefix carries, by the construction its container's stamp names.
+    /// </summary>
     /// <param name="share">The record's 80-byte sealed key.</param>
     /// <param name="objectId">The record's object identifier — the share's associated data.</param>
+    /// <param name="containerVersion">The stamp of the container the record was read in.</param>
     /// <exception cref="SealedContentException">
     /// The share does not open. That is this <em>record's</em> damage and
     /// never the blob's: a share transplanted onto another object refuses
     /// here while every other record in the blob still reads.
     /// </exception>
-    public byte[] OpenRecordKey(ReadOnlySpan<byte> share, ObjectId objectId)
+    public byte[] OpenRecordKey(ReadOnlySpan<byte> share, ObjectId objectId, ushort containerVersion)
+    {
+        var underBlobAgreement = FormatVersions.HasBlobSealingAgreements(containerVersion);
+        if (TakeHeld(share, objectId, underBlobAgreement) is { } held)
+        {
+            return held.Key;
+        }
+
+        return SealedRecordKey.Open(_sealingPrivateKey, share, _repositoryId, objectId, containerVersion);
+    }
+
+    /// <summary>
+    /// Opens one format-3 data record's content key where all that is known
+    /// of its container is that its header states no length: stamp 9 or 12.
+    /// The share says which, by the construction that opens it, and
+    /// <paramref name="containerVersion"/> answers it for the record's own
+    /// associated data to check (ADR-0235).
+    /// </summary>
+    /// <exception cref="SealedContentException">The share opens by neither construction.</exception>
+    public byte[] OpenRecordKeyOfStampNineOrLater(
+        ReadOnlySpan<byte> share, ObjectId objectId, out ushort containerVersion)
+    {
+        if (TakeHeld(share, objectId, underBlobAgreement: null) is { } held)
+        {
+            containerVersion = StampOpenedBy(held.UnderBlobAgreement);
+            return held.Key;
+        }
+
+        var key = SealedRecordKey.OpenUnderEitherDerivation(
+            _sealingPrivateKey, share, _repositoryId, objectId, out var underBlobAgreement);
+        containerVersion = StampOpenedBy(underBlobAgreement);
+        return key;
+    }
+
+    private static ushort StampOpenedBy(bool underBlobAgreement) =>
+        underBlobAgreement ? FormatVersions.BlobSealingAgreements : FormatVersions.UnstatedRecordLengths;
+
+    /// <summary>
+    /// The key held ahead for this very share, taken, or null. A held key is
+    /// for one read: taken whichever share asks, and given only to the share
+    /// it came from and to a read whose stamp, where one says, names the
+    /// construction that opened it. Another is a different seal, opened at
+    /// its read as it always was.
+    /// </summary>
+    private Held? TakeHeld(ReadOnlySpan<byte> share, ObjectId objectId, bool? underBlobAgreement)
     {
         lock (_ahead)
         {
-            if (_heldAhead.Remove(objectId, out var held))
+            if (!_heldAhead.Remove(objectId, out var held))
             {
-                // Taken, whichever share asks: a key is held for one read.
-                // Another share for the object is a different seal, and is
-                // opened here as it always was.
-                if (share.SequenceEqual(held.Share))
-                {
-                    KeysAnsweredAhead++;
-                    return held.Key;
-                }
-
-                CryptographicOperations.ZeroMemory(held.Key);
+                return null;
             }
-        }
 
-        return SealedRecordKey.Open(_sealingPrivateKey, share, _repositoryId, objectId);
+            if (share.SequenceEqual(held.Share)
+                && (underBlobAgreement is not { } wanted || wanted == held.UnderBlobAgreement))
+            {
+                KeysAnsweredAhead++;
+                return held;
+            }
+
+            CryptographicOperations.ZeroMemory(held.Key);
+            return null;
+        }
     }
 
     /// <summary>
@@ -123,20 +175,38 @@ public sealed class SealedContentKeyOpener : IDisposable
     /// not opened again. Past the opener's capacity the oldest are let go,
     /// zeroed, and their reads open them.
     /// </remarks>
-    /// <param name="records">Each record's 80-byte share and its object identifier.</param>
+    /// <param name="records">
+    /// Each record's 80-byte share and its object identifier, of containers
+    /// whose stamps are not known: each is opened by either construction,
+    /// from one agreement.
+    /// </param>
     public void OpenRecordKeysAhead(IReadOnlyList<(ReadOnlyMemory<byte> Share, ObjectId ObjectId)> records)
     {
         ArgumentNullException.ThrowIfNull(records);
+        OpenRecordKeysAhead(
+            [.. records.Select(record => (record.Share, record.ObjectId, (ushort?)null))]);
+    }
 
-        List<(byte[] Share, ObjectId ObjectId)> wanted;
+    /// <summary>
+    /// The same, for records whose containers' stamps are known where they
+    /// are: such a share is opened by the construction its stamp names, and
+    /// one whose stamp is null by either.
+    /// </summary>
+    /// <param name="records">Each record's share, its object identifier, and its container's stamp or null.</param>
+    public void OpenRecordKeysAhead(
+        IReadOnlyList<(ReadOnlyMemory<byte> Share, ObjectId ObjectId, ushort? ContainerVersion)> records)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+
+        List<(byte[] Share, ObjectId ObjectId, ushort? ContainerVersion)> wanted;
         lock (_ahead)
         {
             wanted = [];
-            foreach (var (share, objectId) in records)
+            foreach (var (share, objectId, containerVersion) in records)
             {
                 if (!_heldAhead.ContainsKey(objectId) && share.Length == SealedRecordKey.SealedLength)
                 {
-                    wanted.Add((share.ToArray(), objectId));
+                    wanted.Add((share.ToArray(), objectId, containerVersion));
                 }
             }
         }
@@ -146,12 +216,24 @@ public sealed class SealedContentKeyOpener : IDisposable
             return;
         }
 
-        var opened = new byte[]?[wanted.Count];
+        var opened = new (byte[] Key, bool UnderBlobAgreement)?[wanted.Count];
         Parallel.For(0, wanted.Count, index =>
         {
+            var (share, objectId, containerVersion) = wanted[index];
             try
             {
-                opened[index] = SealedRecordKey.Open(_sealingPrivateKey, wanted[index].Share, _repositoryId, wanted[index].ObjectId);
+                if (containerVersion is { } stamp)
+                {
+                    opened[index] = (
+                        SealedRecordKey.Open(_sealingPrivateKey, share, _repositoryId, objectId, stamp),
+                        FormatVersions.HasBlobSealingAgreements(stamp));
+                }
+                else
+                {
+                    var key = SealedRecordKey.OpenUnderEitherDerivation(
+                        _sealingPrivateKey, share, _repositoryId, objectId, out var underBlobAgreement);
+                    opened[index] = (key, underBlobAgreement);
+                }
             }
             catch (Exception refusal) when (refusal is SealedContentException or ArgumentException)
             {
@@ -178,7 +260,7 @@ public sealed class SealedContentKeyOpener : IDisposable
                     _heldOrder.Enqueue(wanted[index].ObjectId);
                 }
 
-                _heldAhead[wanted[index].ObjectId] = (wanted[index].Share, key);
+                _heldAhead[wanted[index].ObjectId] = new Held(wanted[index].Share, key.Key, key.UnderBlobAgreement);
             }
 
             while (_heldAhead.Count > _keysAheadCapacity && _heldOrder.TryDequeue(out var oldest))
@@ -204,13 +286,15 @@ public sealed class SealedContentKeyOpener : IDisposable
         CryptographicOperations.ZeroMemory(_sealingPrivateKey);
         lock (_ahead)
         {
-            foreach (var (_, key) in _heldAhead.Values)
+            foreach (var held in _heldAhead.Values)
             {
-                CryptographicOperations.ZeroMemory(key);
+                CryptographicOperations.ZeroMemory(held.Key);
             }
 
             _heldAhead.Clear();
             _heldOrder.Clear();
         }
     }
+
+    private sealed record Held(byte[] Share, byte[] Key, bool UnderBlobAgreement);
 }

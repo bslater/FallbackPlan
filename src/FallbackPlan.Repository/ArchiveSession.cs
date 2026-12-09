@@ -1659,11 +1659,15 @@ public sealed class ArchiveSession : IAsyncDisposable
 
     /// <summary>
     /// The session's pool of sealing shares, opened on first use, or
-    /// <see langword="null"/> where no record seals a key of its own: a
-    /// format-2 data blob seals one key, in its envelope (05 §2.2).
+    /// <see langword="null"/> where no record makes an agreement of its own:
+    /// a format-2 data blob seals one key, in its envelope, and a stamp-12
+    /// one seals its records' keys under one agreement its writer makes
+    /// (05 §2.2; ADR-0235).
     /// </summary>
     private SealingSharePool? SealingSharesFor(ushort containerVersion) =>
-        _sealingPublicKey is null || !FormatVersions.HasRelocatableRecords(containerVersion)
+        _sealingPublicKey is null
+        || !FormatVersions.HasRelocatableRecords(containerVersion)
+        || FormatVersions.HasBlobSealingAgreements(containerVersion)
             ? null
             : _sealingShares ??= new SealingSharePool(_sealingPublicKey, SealingShareDepth);
 

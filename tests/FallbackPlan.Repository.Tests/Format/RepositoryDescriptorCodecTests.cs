@@ -651,17 +651,64 @@ public sealed class RepositoryDescriptorCodecTests
         Assert.Contains("must not list", violation.Message, StringComparison.Ordinal);
     }
 
+    private static RepositoryDescriptor SampleV12() => Sample() with
+    {
+        FormatVersion = FallbackPlan.Domain.FormatVersions.BlobSealingAgreements,
+        RequiredFeatures = [.. SampleV11().RequiredFeatures, RepositoryDescriptorCodec.FeatureBlobSealingAgreements],
+    };
+
+    [TestMethod]
+    public void RepositoryDescriptorV12_EncodedAndDecoded_RoundTrips()
+    {
+        // A format-12 descriptor (ADR-0235 §5): format 12 keeps format 11's
+        // objects and seals a data blob's record keys under one agreement,
+        // so it lists all ten.
+        Assert.AreEqual((ushort)0x000C, RepositoryDescriptorCodec.FeatureBlobSealingAgreements);
+        var bytes = RepositoryDescriptorCodec.Serialize(SampleV12());
+
+        Assert.IsInstanceOfType<DescriptorParseResult.Ok>(RepositoryDescriptorCodec.Parse(bytes), out var ok);
+        Assert.AreEqual(FallbackPlan.Domain.FormatVersions.BlobSealingAgreements, ok.Descriptor.FormatVersion);
+        SequenceAssert.AreEqual(SampleV12().RequiredFeatures, ok.Descriptor.RequiredFeatures);
+    }
+
+    [TestMethod]
+    public void RepositoryDescriptorV12_WithoutTheBlobSealingAgreementsFeature_IsAFormatViolation()
+    {
+        // 01 §3.2: a format-12 descriptor MUST list 0x000C, so a reader that
+        // predates format 12 refuses the repository by that name at open
+        // rather than finding every data record's share refusing to open.
+        Assert.ThrowsExactly<ArgumentException>(
+            () => RepositoryDescriptorCodec.Serialize(SampleV12() with { RequiredFeatures = SampleV11().RequiredFeatures }));
+
+        var bytes = Restamped(SampleV11(), version: 12);
+        Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
+        Assert.Contains("0x000c", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("must list", violation.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void RepositoryDescriptorV11_NamingTheBlobSealingAgreementsFeature_IsAFormatViolation()
+    {
+        Assert.ThrowsExactly<ArgumentException>(
+            () => RepositoryDescriptorCodec.Serialize(SampleV11() with { RequiredFeatures = SampleV12().RequiredFeatures }));
+
+        var bytes = Restamped(SampleV12(), version: 11);
+        Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
+        Assert.Contains("0x000c", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("must not list", violation.Message, StringComparison.Ordinal);
+    }
+
     [TestMethod]
     public void RepositoryDescriptor_AFormatNewerThanThisBuildReads_IsRefusedNamingTheRange()
     {
         // A version above the newest this build reads is the earlier fact
         // and is named first — before any feature it might also list — with
         // the remedy: update, not re-seed, because nothing is withdrawn.
-        var bytes = Restamped(SampleV11(), version: 12);
+        var bytes = Restamped(SampleV12(), version: 13);
 
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("format 12", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("2 to 11", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("format 13", violation.Message, StringComparison.Ordinal);
+        Assert.Contains("2 to 12", violation.Message, StringComparison.Ordinal);
         Assert.Contains("Update", violation.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("withdrawn", violation.Message, StringComparison.Ordinal);
     }
