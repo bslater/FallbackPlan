@@ -1170,7 +1170,7 @@ public sealed class ConfigurationCommandTests : IDisposable
             new UpsertBackupSetCommand(new BackupSetDescriptor(
                 _harness.DocsSetId, "docs", _harness.SourceRoot, "every 2h", [], [], ["vault"], FullWalk: "")),
             _timeout.Token));
-        Assert.IsNull(ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!.FullWalk, "empty is the default, a day");
+        Assert.IsNull(ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!.FullWalk, "empty is the default, a week");
     }
 
     [TestMethod]

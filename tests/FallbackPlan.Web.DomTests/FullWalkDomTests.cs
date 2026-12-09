@@ -9,8 +9,8 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// The console sets a set's full walk and shows the last one (FR-SNP-012,
 /// ADR-0189 Amendment 1). The full walk is set beside the set's schedule, in
-/// the same choices: daily by default, every so many minutes, hours or days,
-/// or daily at a time. The set's summary says it, an edit always sends what
+/// the same choices: weekly by default (a day until ADR-0189 Amendment 5),
+/// every so many minutes, hours or days, or daily at a time. The set's summary says it, an edit always sends what
 /// it shows (empty for the default, never the silence that keeps whatever
 /// stands), and the new-set wizard's last step takes it with the schedule.
 /// A set's card on the overview says when it was last walked in full, and
@@ -59,16 +59,16 @@ public sealed class FullWalkDomTests
         // Contract 1.82: null keeps what stands, so the default has to be
         // spoken as empty.
         await using var harness = await DomHarness.StartAsync();
-        harness.Clients.Client.Respond = Service(sets: [Wire.Set() with { FullWalk = "every 7d" }]);
+        harness.Clients.Client.Respond = Service(sets: [Wire.Set() with { FullWalk = "every 3d" }]);
         await using var context = await BrowserSession.NewContextAsync();
         var page = await OpenSummaryAsync(harness, context);
 
         await page.ClickAsync("[data-action=\"sec-schedule\"]");
         await Expect(page.Locator("input[name=fw-mode][value=every]")).ToBeCheckedAsync();
-        await Expect(page.Locator("#fw-n")).ToHaveValueAsync("7");
+        await Expect(page.Locator("#fw-n")).ToHaveValueAsync("3");
         await page.CheckAsync("input[name=fw-mode][value=default]");
         await page.ClickAsync("[data-action=\"sec-save\"]");
-        await Expect(page.Locator("#set-summary")).ToContainTextAsync("walked in full daily (the default)");
+        await Expect(page.Locator("#set-summary")).ToContainTextAsync("walked in full weekly (the default)");
         await page.ClickAsync("[data-action=\"set-confirm-all\"]");
 
         var upsert = await harness.ReceivedAsync<UpsertBackupSetCommand>();
@@ -95,7 +95,7 @@ public sealed class FullWalkDomTests
         Assert.AreEqual("every 6h", (await harness.ReceivedAsync<UpsertBackupSetCommand>()).Set.FullWalk);
 
         var photos = await OpenSummaryAsync(harness, context, "photos");
-        await Expect(photos.Locator("#set-summary")).ToContainTextAsync("walked in full daily (the default)");
+        await Expect(photos.Locator("#set-summary")).ToContainTextAsync("walked in full weekly (the default)");
         await photos.ClickAsync("[data-action=\"sec-name\"]");
         await photos.FillAsync("#set-name", "pictures");
         await photos.ClickAsync("[data-action=\"sec-save\"]");
@@ -128,6 +128,7 @@ public sealed class FullWalkDomTests
         var step = page.Locator("#set-editor");
         await Expect(step).ToHaveAttributeAsync("data-section", "other");
         await Expect(page.Locator("input[name=fw-mode][value=default]")).ToBeCheckedAsync();
+        await Expect(page.Locator("label:has(input[name=fw-mode][value=default])")).ToHaveTextAsync("weekly (the default)");
         await page.CheckAsync("input[name=fw-mode][value=daily]");
         await page.FillAsync("#fw-time", "01:30");
         await page.ClickAsync("[data-action=\"wiz-create\"]");
