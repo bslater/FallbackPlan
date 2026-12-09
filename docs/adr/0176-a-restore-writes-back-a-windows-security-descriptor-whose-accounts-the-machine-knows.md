@@ -81,6 +81,8 @@ The plan's facts carry the SIDs each item's descriptor names. A target that writ
 - **Map an account.** A SID the machine does not know is not mapped to one it does, by name or otherwise. Capture records SIDs, not names.
 
   > **2026-12 ([Q35](../open-questions.md#q35--how-does-an-acl-come-back-on-a-machine-that-did-not-capture-it)).** Taken up as an open question, with a Linux ACL's numbers beside it. A local account's SID is the machine's own, so on a machine rebuilt after a loss nearly every descriptor a person's files carry is held back.
+  >
+  > **2026-12 ([ADR-0234](0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md)).** Q35 answered as (b), specified only: from format 11 a folder's tree names each `S-1-5-21-…` account its entries' descriptors name, and a restore translates a SID the machine does not know by that name where §2 would hold the descriptor back.
 
 - **Refuse where the folder would grant more.** Architecture 06 §3 reserves refusal for a descriptor that cannot be applied into a place whose own access is broader. A descriptor that is not written is degraded and declared, as before. Comparing the two is not built.
 
@@ -221,3 +223,4 @@ The privileged cases need an elevated process, and run where one runs, as on CI'
 | 2026-10 | Accepted (related) | [ADR-0181](0181-a-restore-on-windows-makes-a-symlink-where-the-account-may.md): a restore on Windows makes a link where the account may; its descriptor is still not written onto it, and is declared and listed as not applied. |
 | 2026-10 | Accepted (related) | [ADR-0182](0182-capture-reads-a-links-own-security-descriptor-on-windows.md): capture reads a link's own descriptor through a handle opened on the link, rather than its target's; a restore still writes none onto a link. |
 | 2026-10 | Accepted (related) | [ADR-0182 Amendment 1](0182-capture-reads-a-links-own-security-descriptor-on-windows.md#amendment-1-2026-10--a-restore-writes-a-links-own-descriptor-back): a link's own descriptor is written back by this record's rule, through a handle opened on the link. |
+| 2026-12 | Accepted (related) | [ADR-0234](0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md), specified only: Q35 answered as (b), a folder's tree names the accounts its entries' access lists name from format 11, and a restore elsewhere translates by those names what this record holds back |

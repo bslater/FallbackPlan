@@ -1,0 +1,125 @@
+# ADR-0234 — Format 11: a folder names the accounts its access lists name
+
+**Status:** Accepted (specified only)
+**Date:** 2026-12
+**Requirements:** FR-MAN-003 (what a manifest holds, which a tree's key 6 joins from format 11), FR-RST-003 (the plan names what a restore will not write back), FR-RST-004 (each item names the attributes the target did not get back), NFR-COMP-004 (a committed fixture for each format)
+**Related:** [Q35](../open-questions.md#q35--how-does-an-acl-come-back-on-a-machine-that-did-not-capture-it), which this answers as its option (b); [ADR-0087](0087-a-restore-writes-back-the-extended-attributes-it-may.md) §3 and [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md) §2, the rules this extends; [ADR-0085](0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md), an owner given back by name; [ADR-0178](0178-the-plan-names-a-file-its-new-folder-would-open-wider-than-it-was.md), the wider-access check; [ADR-0014](0014-format-versioning-and-stability.md) and [ADR-0066](0066-the-format-upgrade-record.md), how a format lands; [ADR-0184](0184-format-6-a-manifest-keeps-a-files-flags-and-a-links-form.md), the last format to add a manifest key; [ADR-0189](0189-a-sets-full-walk-is-a-setting-of-the-set.md), a folder taken unwalked; [threat model T-18](../threat-model.md#t-18-writer-identity-cloning)
+
+**Built:** nothing yet. [Building it](#building-it) orders the slices.
+
+---
+
+## Context
+
+A file's owner and group are captured by name ([06 §4.1](../../specifications/repository-format/06-manifests.md#41-metadata-map) keys 5 and 6), and a restore gives the file to whatever the name resolves to on the target ([ADR-0085](0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md)). A file's access list is captured as the platform stores it, and that names accounts by number:
+
+- **A Linux POSIX ACL** (key 8, `system.posix_acl_access`, and a folder's `system.posix_acl_default`) names each account and group it grants by uid or gid. It is written back only where this installation captured the snapshot ([ADR-0087](0087-a-restore-writes-back-the-extended-attributes-it-may.md) §3).
+- **A Windows security descriptor** (key 7) names its owner, its group and each account its lists name by SID. It is written back only where the machine knows every SID ([ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md) §2). A local account's SID is the machine's own, so a person who rebuilds Windows and makes their account again gets a new one.
+
+So a restore onto a machine rebuilt after a loss brings no access list back that names an account. [Q35](../open-questions.md#q35--how-does-an-acl-come-back-on-a-machine-that-did-not-capture-it) set out four answers. The maintainer chose (b): each folder names its entries' accounts.
+
+Two facts shape the decision:
+
+- **A tree's keys are closed.** A reader refuses a key it does not know ([06 §3.1](../../specifications/repository-format/06-manifests.md#31-no-physical-location--and-why)), so a new key comes as a format, as [ADR-0184](0184-format-6-a-manifest-keeps-a-files-flags-and-a-links-form.md)'s did.
+- **The service's restore does not find a file through its folder.** Q35 said every restore already reads a file's folder to find it. The recovery tool and the command line's `restore-file` do, walking the trees. The service's restore finds a file through the catalogue, and its plan reads a folder's tree only to give the folder its own metadata. So it must read the tree of each folder holding a file it translates (§4).
+
+## Decision
+
+### 1. A tree manifest's key 6 names the accounts its access lists name
+
+The tree manifest ([06 §5](../../specifications/repository-format/06-manifests.md#5-tree-manifest)) gains key 6, `account_names`: an array of `[kind, id, name]`, one for each account or group that an access list it covers names by number and that the capturing machine could name.
+
+| Kind | Names | `id` | `name` |
+|------|-------|------|--------|
+| 1 | A Linux account | its uid, an unsigned integer | the account's name |
+| 2 | A Linux group | its gid | the group's name |
+| 3 | A Windows account of the capturing machine | its SID, in binary form | the account's name alone |
+| 4 | A Windows group of the capturing machine | its SID | the group's name alone |
+| 5 | A Windows account of a domain | its SID | `DOMAIN\name` |
+| 6 | A Windows group of a domain | its SID | `DOMAIN\name` |
+
+- **Sorted, each once.** Entries sort by kind, then by `id`: a number by its value, a SID by its raw bytes. A `(kind, id)` appears at most once.
+- **Absent where it names nothing.** A reader refuses an empty array, an unassigned kind, an `id` of the wrong type, a SID that does not read or is not `S-1-5-21-…`, and a name that is empty or longer than 512 bytes.
+- **What a manifest covers.** The POSIX ACLs (key 8) and the security descriptor (key 7) of each of its entries that is not a folder: a file, a link or a special file, whose own manifest carries them. The head of a chain covers the folder's own metadata (key 2) too. A sub-folder names its own in its own tree.
+- **A chain.** Each manifest of a sharded chain names those of its own entries, and the head the folder's too. So a manifest's names grow with its own entries, never with the chain, and a chain still keeps each manifest under the metadata limit ([06 §9](../../specifications/repository-format/06-manifests.md#9-sharding)). Every manifest of a chain that names one number gives it one name.
+
+A file's own manifest is unchanged. No file version is rewritten for this, and the metadata digest an incremental compares does not move.
+
+### 2. What a writer names
+
+- **On Linux,** each uid an ACL's named-user entries give and each gid its named-group entries give, in an access or a default ACL, that the capturing machine resolves to a name. A number with no name there is left out. The owner, owning-group, mask and other entries name nobody.
+- **On Windows,** each SID of the form `S-1-5-21-…` that the descriptor names, as its owner, its group, or in an access or audit entry, and that the machine resolves to an account. It is the machine's own where its domain part is the machine's account domain, and a domain's otherwise. Every other SID means the same on every machine: a built-in account or group, a service, a capability. It is not named. Its name is localised and adds nothing a restore uses.
+- **A name as the platform gives it.** One that is not UTF-8 is left out.
+- **Only from format 11.** A writer writes key 6 only where the repository's effective version is 11 or later, as [ADR-0184](0184-format-6-a-manifest-keeps-a-files-flags-and-a-links-form.md) §4 has it for its keys.
+
+### 3. A restore translates an access list it would hold back
+
+The names change nothing that comes back today. They are read only for an access list the restore would otherwise hold back.
+
+- **On Linux.** Where [ADR-0087](0087-a-restore-writes-back-the-extended-attributes-it-may.md) §3 writes an ACL as captured, at the installation that captured the snapshot, nothing changes. Elsewhere, an ACL that names accounts by number is translated. Each named uid and gid becomes the number its name has on the target, the entries are put back in the order Linux requires, and the ACL is written. It is held back, as now, where the folder gives one of its numbers no name, a name does not resolve on the target, or two names resolve to one number. The plan says which, and the receipt names the ACL not applied.
+- **On Windows.** Where [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md) §2 writes a descriptor, because the machine knows every SID, nothing changes. Otherwise each SID the machine does not know is translated. An account of the capturing machine becomes this machine's account of that name, and a domain's becomes the account of that `DOMAIN\name`. A name must resolve to one of its own sort, a user to a user and a group to a group. Where every SID is then known, the descriptor is written with the target's SIDs. Otherwise it is held back as now, and named. An audited account that does not translate holds back the audit list alone (ADR-0176 Amendment 3). The wider-access check judges the translated descriptor ([ADR-0178](0178-the-plan-names-a-file-its-new-folder-would-open-wider-than-it-was.md)).
+- **Where the names come from.** An entry's names come from the manifest of its folder's chain that holds it, a folder's own from the head. A reader may take a number's name from any manifest of the chain. A chain that gives one number two names is a damage finding.
+- **A tree that names nothing.** A tree written before format 11 names nothing, and so does one a folder taken unwalked keeps from then ([ADR-0189](0189-a-sets-full-walk-is-a-setting-of-the-set.md)). Its entries' access lists come back as they do today.
+
+The capturing installation keeps the numbers because a uid there still names the account it named, and an account renamed since keeps its number. Translating there would hold back a renamed account's ACL, which comes back today.
+
+### 4. Every restore reads the names
+
+- **The recovery tool and `restore-file`** walk the trees to find a file. Each reads key 6 in the folder it walks through.
+- **The service's restore** finds a file through the catalogue. Its plan reads, for each folder holding an item whose access list it would translate, that folder's chain once, and keeps its names for the plan and the run. So whether a list is translated or held back is decided in the plan, where every other attribute's fate is, and a run restores what its plan said.
+- **A drill** restores as the service does.
+
+### 5. Format 11
+
+A format-11 descriptor lists `0x000B`, `account-names`, beside format 10's features. An earlier one never lists it, and either mismatch is a format violation ([01 §3.2](../../specifications/repository-format/01-object-layout.md#32-body)). So a reader that predates format 11 refuses a repository created at it by name, at open.
+
+Format 11 adds key 6 and nothing else. Its records and containers are format 10's, padded. Formats 2 to 10 remain creatable on request and readable. A set below 11 is upgraded on request by [ADR-0066](0066-the-format-upgrade-record.md)'s record.
+
+### 6. A name is a claim
+
+Key 6 gives an access list the trust ownership already takes: a name that resolves to an account on the target is taken to be the same person. It is attribution by claim, as the device a snapshot names is ([threat model T-18](../threat-model.md#t-18-writer-identity-cloning)). A member of the repository who lies can already name any owner in key 5. Key 6 lets them name an access list's accounts as well, and no more.
+
+## Consequences
+
+**Positive**
+- **An access list comes back on a rebuilt machine** where the accounts it names exist there by name. That is the restore this product exists for.
+- **No file version is rewritten.** At the upgrade only folder trees change, and a tree is rewritten whenever anything in its folder changes anyway.
+- **Small.** A folder names each account once, however many of its files name it. A home folder's tree names a handful.
+
+**Negative**
+- **An older build cannot read an upgraded repository's folders that name accounts.** It refuses key 6 as an unknown key, and the key sits on the tree, so it cannot read the folder at all, not one file of it. A repository created at 11 is refused at the door. That is [ADR-0066](0066-the-format-upgrade-record.md)'s stated price, larger here than at [ADR-0184](0184-format-6-a-manifest-keeps-a-files-flags-and-a-links-form.md), where it cost one file.
+- **A snapshot written before format 11 gains nothing.** Q35's option (c), a person mapping accounts at restore, would remain the only way for it, and is not built.
+- **A folder taken unwalked keeps its tree's names** until a full walk reads it again. So a renamed account is caught up on the full walk's cadence.
+- **A file is named through its folder alone.** A restore that read a file's manifest without its folder would not translate. None does.
+- **The service's restore reads one more tree** for each folder holding a file it translates, once per folder.
+
+## Alternatives considered
+
+- **(a) Each file names its ACL's accounts.** A key in the metadata map would move the metadata digest, so the first backup after the upgrade would write a new version of every such file, nearly every file on Windows, and a renamed account would make new versions. Not chosen.
+- **(c) The person maps accounts at restore.** No format change, and it would work for every snapshot already written. But the person has to know who each number was, which on a rebuilt machine nothing here can tell them. Not chosen.
+- **(d) As built.** Not chosen.
+- **The whole chain's names in its head.** One manifest to read. But the head's size would grow with the whole folder's accounts rather than its own entries, and a chain exists to keep each manifest under the limit. Not chosen.
+- **Translate at the capturing installation too.** It would hold back a renamed account's ACL, which comes back today. Not chosen.
+- **Name every SID.** A built-in SID means the same on every machine, and its name is in the capturing machine's language. Naming it adds bytes no restore reads. Not chosen.
+
+## What this record does not do
+
+- **Capture macOS's own access lists.** They are not captured.
+- **Map an account a person names.** That is Q35's option (c), not taken.
+- **Give back an access list from a snapshot written before format 11** on another machine.
+
+## Building it
+
+1. **The wire.** Key 6 read and written, its rules held at read and at write, and a chain's names merged and held to one name a number. Format 11 defined, read and written, not yet created, and feature `0x000B`. Specification 06 §5 and §9 gain the key.
+2. **A Linux walk names its ACLs' accounts.** At format 11, each tree names the uids and gids its entries' ACLs grant.
+3. **The service's restore translates a Linux ACL.** The plan reads the names and says which it cannot translate. The receipt says what came back.
+4. **Format 11 is what this build creates, and what an upgrade lands on.** A committed `fixture-repository-v11` holds a folder whose tree names an account a file's ACL grants.
+5. **The recovery tool and `restore-file` translate.**
+6. **A Windows walk names its descriptors' accounts.**
+7. **A restore on Windows translates a descriptor.**
+
+## Status history
+
+| Date | Status | Note |
+|------|--------|------|
+| 2026-12 | Accepted (specified only) | Q35 answered as (b). Nothing built yet. |
