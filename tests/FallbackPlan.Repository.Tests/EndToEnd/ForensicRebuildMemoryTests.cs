@@ -54,34 +54,73 @@ public sealed class ForensicRebuildMemoryTests : ArchiveTestHarness
     [TestMethod]
     public async Task FiveTimesTheFiles_HoldNoMoreThanAFewBytesAFileMore()
     {
-        var small = await PeakLiveSetAsync("small", files: 2_000, Sampled.DataFooters);
-        var large = await PeakLiveSetAsync("large", files: 10_000, Sampled.DataFooters);
-
         // Each object located was held at around a hundred bytes, and a file
         // is at least two: its manifest and its content. What is left is the
         // instrument's spread.
-        var perFile = (large - small) / 8_000.0;
-        Assert.IsLessThan(
-            48.0,
-            perFile,
-            string.Create(CultureInfo.InvariantCulture, $"2 000 files read {small / 1024.0:f0} KiB live, 10 000 read {large / 1024.0:f0} KiB: {perFile:f0} B a file more."));
+        var (perFile, readings) = await PerFileMoreAsync("", Sampled.DataFooters);
+        Assert.IsLessThan(48.0, perFile, $"2 000 files and 10 000 read, in KiB live: {readings}.");
     }
 
     [TestMethod]
     public async Task FiveTimesTheFilesInOneSnapshot_WalkHoldingNoMoreThanAFewBytesAFileMore()
     {
-        var small = await PeakLiveSetAsync("small-walk", files: 2_000, Sampled.Walk);
-        var large = await PeakLiveSetAsync("large-walk", files: 10_000, Sampled.Walk);
-
         // A walk that held each folder's entries until the snapshot's end
         // would hold every file's name and version, about a hundred bytes
         // each. One that records each folder as it finishes it holds one
         // folder's, a hundred files here at either size.
-        var perFile = (large - small) / 8_000.0;
-        Assert.IsLessThan(
-            48.0,
-            perFile,
-            string.Create(CultureInfo.InvariantCulture, $"walking 2 000 files read {small / 1024.0:f0} KiB live, 10 000 read {large / 1024.0:f0} KiB: {perFile:f0} B a file more."));
+        var (perFile, readings) = await PerFileMoreAsync("-walk", Sampled.Walk);
+        Assert.IsLessThan(48.0, perFile, $"walking 2 000 files and 10 000 read, in KiB live: {readings}.");
+    }
+
+    /// <summary>
+    /// The bytes a file more that the larger repository's rebuild holds than
+    /// the smaller's: the median of three measurements, each of both sizes,
+    /// stopping once two of them fall on the same side of the bound the tests
+    /// hold it to.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A reading is the whole process's live set at one moment, so it carries
+    /// what else the process holds then, which differs from run to run: one
+    /// build measured six times on one machine read from 20 to 40 bytes a
+    /// file more, and once on a CI runner 50. A cost the rebuild holds for
+    /// each file is in every measurement, so one reading off the run of the
+    /// others does not decide the median.
+    /// </para>
+    /// <para>
+    /// Not the least of them: the measurements share a process, and a
+    /// rebuild that leaked what it located would leave it in a collection
+    /// whose capacity grows by doubling, so a later measurement of the
+    /// smaller size can start where an earlier one grew it to and read
+    /// little more at the larger. The first two still read the leak, and
+    /// carry the median.
+    /// </para>
+    /// </remarks>
+    private async Task<(double PerFile, string Readings)> PerFileMoreAsync(string suffix, Sampled sampled)
+    {
+        const double Bound = 48.0;
+        var perFiles = new List<double>();
+        var readings = new List<string>();
+        for (var measurement = 1;
+            measurement <= 3 && perFiles.Count(perFile => perFile < Bound) < 2 && perFiles.Count(perFile => perFile >= Bound) < 2;
+            measurement++)
+        {
+            var small = await PeakLiveSetAsync(
+                string.Create(CultureInfo.InvariantCulture, $"small{suffix}-{measurement}"), files: 2_000, sampled);
+            var large = await PeakLiveSetAsync(
+                string.Create(CultureInfo.InvariantCulture, $"large{suffix}-{measurement}"), files: 10_000, sampled);
+            var perFile = (large - small) / 8_000.0;
+            perFiles.Add(perFile);
+            readings.Add(string.Create(
+                CultureInfo.InvariantCulture, $"{small / 1024.0:f0} and {large / 1024.0:f0}, {perFile:f0} B a file more"));
+        }
+
+        // Two on one side of the bound put the median of three there, and
+        // the nearer of the two to the bound stands for it.
+        var median = perFiles.Count == 3
+            ? perFiles.Order().ElementAt(1)
+            : perFiles.TrueForAll(perFile => perFile < Bound) ? perFiles.Max() : perFiles.Min();
+        return (median, string.Join("; ", readings));
     }
 
     /// <summary>Where in a rebuild the live set is read.</summary>
