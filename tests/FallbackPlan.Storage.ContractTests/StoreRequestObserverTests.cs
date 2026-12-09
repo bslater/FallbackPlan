@@ -89,6 +89,52 @@ public sealed class StoreRequestObserverTests : IAsyncDisposable
     [TestMethod]
     [DataRow("s3")]
     [DataRow("azure-blob")]
+    public async Task APutItsCallerCutShortOnceItsBodyWentWhole_IsObservedToo(string kind)
+    {
+        // The store took the whole request and its caller stopped waiting
+        // for the answer, as a run's end stops its write-behind (ADR-0196
+        // Amendment 6): the store bills it, as it bills one nothing answered.
+        var store = Store(kind);
+        var server = Server(kind);
+        server.HoldPuts();
+        using var cut = new CancellationTokenSource();
+        var put = store.PutAsync(
+            ObjectKey.Parse("blobs/data/ab/cut"), _ => ValueTask.FromResult<Stream>(new MemoryStream(new byte[10])),
+            PutConditions.IfNotExists, cut.Token).AsTask();
+        await server.APutIsHeld.WaitAsync(TimeSpan.FromSeconds(30));
+
+        await cut.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => put);
+        server.ReleasePuts();
+
+        var observed = Assert.ContainsSingle(_observed.Calls.Where(call => call.Operation == "put"));
+        Assert.AreEqual((10L, 0L), (observed.Sent, observed.Received), "sent whole, and nothing answered");
+    }
+
+    [TestMethod]
+    [DataRow("s3")]
+    [DataRow("azure-blob")]
+    public async Task APutCutShortBeforeItsBodyWentWhole_IsNotObserved(string kind)
+    {
+        // Half its body sent, the store holds no request to bill.
+        var store = Store(kind);
+        await using var body = new HalfThenWaitStream(new byte[10]);
+        using var cut = new CancellationTokenSource();
+        var put = store.PutAsync(
+            ObjectKey.Parse("blobs/data/ab/half"), _ => ValueTask.FromResult<Stream>(body),
+            PutConditions.IfNotExists, cut.Token).AsTask();
+        await body.WaitingAtHalf.WaitAsync(TimeSpan.FromSeconds(30));
+
+        await cut.CancelAsync();
+        body.GiveUp();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => put);
+
+        Assert.IsEmpty(_observed.Calls.Where(call => call.Operation == "put"), "a request sent in part reached no store whole");
+    }
+
+    [TestMethod]
+    [DataRow("s3")]
+    [DataRow("azure-blob")]
     public async Task ARetriedRequest_IsObservedOnceAnAttempt(string kind)
     {
         var store = Store(kind);
@@ -157,6 +203,74 @@ public sealed class StoreRequestObserverTests : IAsyncDisposable
             new AzureBlobLocation(_azure.Account, Bucket, "root", _azure.Endpoint),
             AzureBlobCredentials.SharedKey(_azure.AccountKey),
             options: new AzureBlobStoreOptions { RetryDelay = TimeSpan.FromMilliseconds(5), Observer = observer });
+    }
+
+    /// <summary>
+    /// A body read whole once, as a put hashes it, and then, read again as the
+    /// request sends it, served to its half and held there until given up on.
+    /// </summary>
+    private sealed class HalfThenWaitStream(byte[] content) : Stream
+    {
+        private readonly TaskCompletionSource _waitingAtHalf = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _givenUp = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private bool _readWhole;
+
+        public Task WaitingAtHalf => _waitingAtHalf.Task;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => true;
+
+        public override bool CanWrite => false;
+
+        public override long Length => content.Length;
+
+        public override long Position { get; set; }
+
+        /// <summary>Ends the held read as cancelled, as the request it belongs to has been.</summary>
+        public void GiveUp() => _givenUp.TrySetResult();
+
+        public override int Read(byte[] buffer, int offset, int count) =>
+            ReadAsync(buffer.AsMemory(offset, count)).AsTask().GetAwaiter().GetResult();
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var end = Length;
+            if (_readWhole)
+            {
+                end = Length / 2;
+                if (Position >= end)
+                {
+                    _waitingAtHalf.TrySetResult();
+                    await _givenUp.Task.WaitAsync(cancellationToken);
+                    throw new OperationCanceledException("the request this body was being sent in was cut short");
+                }
+            }
+
+            var count = (int)Math.Min(buffer.Length, end - Position);
+            content.AsSpan((int)Position, count).CopyTo(buffer.Span);
+            Position += count;
+            _readWhole |= count == 0;
+            return count;
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => Position = origin switch
+        {
+            SeekOrigin.Begin => offset,
+            SeekOrigin.Current => Position + offset,
+            _ => Length + offset,
+        };
+
+        public override void Flush()
+        {
+        }
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     private sealed class Observed : IStoreRequestObserver

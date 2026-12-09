@@ -256,7 +256,7 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
                     body.Position = start;
                     var request = new HttpRequestMessage(HttpMethod.Put, _location.ObjectUri(FullKey(key)))
                     {
-                        Content = new StreamContent(new KeptOpenStream(body)),
+                        Content = new BodyContent(body),
                     };
                     request.Content.Headers.ContentLength = length;
                     request.Headers.TryAddWithoutValidation("If-None-Match", "*");
@@ -494,6 +494,17 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
                 {
                     response = await Client.SendAsync(request, completion, cancellationToken).ConfigureAwait(false);
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    // Cut short by its caller once its body had gone whole:
+                    // the store may have taken it, as one nothing answered.
+                    if (request.Content is BodyContent { WentWhole: true })
+                    {
+                        _options.Observer?.Requested(operation, sent, 0);
+                    }
+
+                    throw;
+                }
                 catch (HttpRequestException exception) when (!cancellationToken.IsCancellationRequested)
                 {
                     _options.Observer?.Requested(operation, sent, 0);
@@ -672,6 +683,13 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
 
     private sealed record ListPage(
         IReadOnlyList<(string Key, long Size)> Contents, IReadOnlyList<string> CommonPrefixes, string? NextContinuationToken);
+
+    /// <summary>A put's body, which says whether a request has read it to its end.</summary>
+    private sealed class BodyContent(Stream body) : StreamContent(new KeptOpenStream(body))
+    {
+        /// <summary>Whether the request read the body to its end, and so carried it whole.</summary>
+        public bool WentWhole => body.Position >= body.Length;
+    }
 
     /// <summary>
     /// The put's content as the HTTP request reads it: everything delegated,
