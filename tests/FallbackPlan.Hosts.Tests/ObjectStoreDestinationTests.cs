@@ -1110,19 +1110,20 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         WriteConfiguration(directShip: false);
         WriteFiles();
         var start = DateTimeOffset.Now;
-
-        await using (var staging = await StartAsync())
-        {
-            await StoreCredentialAsync(staging);
-            await BackUpAsync(staging, start);
-        }
+        await OlderBuildStaging.BackUpAsync(Harness);
 
         // The backup alone, with no pass around it: while the staging archive
         // remains, the sync after each run reads the store back to prove it
         // holds what was shipped, which is the store's to answer.
         WriteConfiguration(directShip: true, storeOnly: true);
-        Harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
         await using var runtime = await StartAsync();
+        await StoreCredentialAsync(runtime);
+
+        // The store holds the staging archive's history, as the older build's
+        // sync left it.
+        var seeding = await Scheduler.RunPassAsync(runtime, start.AddMinutes(30), Timeout);
+        await seeding.Transfers.WaitAsync(Timeout);
+        Harness.WriteSourceFile("docs/c.txt", new string('c', 30_000));
         var mark = Store.Requests.Count;
         var outcome = await Scheduler.Enqueue(
             runtime, runtime.Configuration.BackupSets.Single(), start.AddHours(1), userInitiated: true).WaitAsync(Timeout);

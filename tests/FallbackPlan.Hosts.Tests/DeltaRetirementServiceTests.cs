@@ -133,20 +133,9 @@ public sealed class DeltaRetirementServiceTests : IDisposable
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: false);
 
-        // ---- The staging era, below the threshold: one run fanned out, and a
-        // second whose delta only staging holds.
-        string historySnapshot;
-        await using (var runtime = await StartAsync(checkpointThreshold: null))
-        {
-            var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-            Assert.AreEqual(1, pass.Ran);
-            await pass.Transfers.WaitAsync(Timeout);
-
-            var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-            var first = await SnapshotIdsAsync(handler);
-            await BackUpAsync(runtime, runtime.Configuration.BackupSets.Single(), "second-era");
-            historySnapshot = Assert.ContainsSingle((await SnapshotIdsAsync(handler)).Except(first));
-        }
+        // ---- An older build's era, below the threshold: one backup its sync
+        // carried to the vault, and a second whose delta only staging holds.
+        await StageTwoErasAsync();
 
         // ---- The flip. The first direct-ship run migrates staging's metadata
         // and checkpoints every delta; the next settles that checkpoint, and
@@ -157,6 +146,10 @@ public sealed class DeltaRetirementServiceTests : IDisposable
         {
             var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
             var set = runtime.Configuration.BackupSets.Single();
+            Assert.IsInstanceOfType<SnapshotsResult>(
+                await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
+            Assert.HasCount(2, listed.Snapshots, "the premise: both of the older build's backups are listed");
+            var historySnapshot = listed.Snapshots[0].SnapshotId;
             await BackUpAsync(runtime, set, "third");
             var carried = CarriedBy(await LoadAsync(MetadataRoot));
             await BackUpAsync(runtime, set, "fourth");
@@ -188,13 +181,7 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     {
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: false);
-        await using (var runtime = await StartAsync(checkpointThreshold: null))
-        {
-            var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-            Assert.AreEqual(1, pass.Ran);
-            await pass.Transfers.WaitAsync(Timeout);
-            await BackUpAsync(runtime, runtime.Configuration.BackupSets.Single(), "second-era");
-        }
+        await StageTwoErasAsync();
 
         var stagingOnly = Assert.ContainsSingle(
             (await DeltasAtTheirKeysAsync(StagingPath)).Except(await DeltasAtTheirKeysAsync(Replica)));
@@ -451,6 +438,18 @@ public sealed class DeltaRetirementServiceTests : IDisposable
         _harness.WriteSourceFile($"docs/{name}.txt", $"{name}: the run's own file");
         var outcome = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true).WaitAsync(Timeout);
         Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+    }
+
+    /// <summary>
+    /// An older build's two backups of the set: the first its sync carried to
+    /// the vault, the second, of a file named for it, only in staging.
+    /// </summary>
+    private async Task StageTwoErasAsync()
+    {
+        await OlderBuildStaging.BackUpAsync(_harness);
+        await OlderBuildStaging.SyncAsync(_harness, "vault", Vault, Timeout);
+        _harness.WriteSourceFile("docs/second-era.txt", "second-era: the run's own file");
+        await OlderBuildStaging.BackUpAsync(_harness);
     }
 
     private async Task BackUpAndSyncAsync(ServiceRuntime runtime, BackupSetConfiguration set, string name)

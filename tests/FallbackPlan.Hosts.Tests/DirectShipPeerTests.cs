@@ -175,7 +175,7 @@ public sealed class DirectShipPeerTests : IDisposable
         var fingerprint = await StartDestinationAsync();
         WriteConfiguration(fingerprint, withVault: false, directShip: false);
         _harness.WriteSourceFile("docs/report.txt", "written through staging");
-        await RunOnceAsync();
+        await OlderBuildStaging.BackUpAsync(_harness);
         var staged = BlobsUnder(Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId), MetadataPlane);
         Assert.IsNotEmpty(staged, "the premise: the staging archive holds the set's trees");
 

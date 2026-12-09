@@ -161,6 +161,8 @@ A root whose disk cannot be established, such as a network share, is judged by i
 
    > **2026-12: the full-disk, quota, completeness, files-held, incremental-sync, convergence-beside-a-restore, implausible-capture, status-baseline, observed-head, peer-rate and object-store adoption suites ship straight, as does the harness's second set. A sync a case needs runs from a second destination, or seeds one plugged in after the run; a stray a case plants goes in the set's own store. The peer-retrieval drills lose the set's metadata store, which is what this machine keeps of it, where they had deleted a staging folder that held nothing.**
 
+   > **2026-12: the conversion, drain and migration suites, the delta-retirement cases about retiring a staging archive, and the cases converting a set whose one destination is a store or a peer stand up the staging archive an older build left. The command-line tool backs the configured set up into it, and where that build had synced to a local path, the archive is copied there and the ledger says so. A store or a peer is seeded by the converted set's first pass instead. The cases about a runtime not asked to convert, and about a set written back to staging by hand, keep the staging capture as their premise and go with it.**
+
 ## Amendment 1 (2026-12) — §1 is built
 
 **Requirements:** FR-DEST-015 (amended: every new set is born direct-ship, a save that would make a set stage is refused, and the console offers no choice of shape)
