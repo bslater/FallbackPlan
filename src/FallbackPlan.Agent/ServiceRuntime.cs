@@ -22,7 +22,7 @@ namespace FallbackPlan.Agent;
 /// <summary>How a service is configured at start-up.</summary>
 public sealed record ServiceOptions
 {
-    /// <summary>The directory holding a staging archive per staging-mode backup set, each under its set id (ADR-0034); a direct-ship set keeps nothing here (ADR-0046).</summary>
+    /// <summary>The directory an older build kept a staging set's archive in, under its set id (ADR-0034), which the service migrates and retires (ADR-0233 §2); no set writes here (ADR-0046).</summary>
     public required string ArchivesRoot { get; init; }
 
     /// <summary>The state directory whose writer role the service holds.</summary>
@@ -1097,7 +1097,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// Tombstones and leases are the writer's own and never travel.
     /// </summary>
     /// <param name="from">The destination's copy, the newer one.</param>
-    /// <param name="to">The set's own store — a metadata store or a staging archive.</param>
+    /// <param name="to">The set's metadata store.</param>
     /// <param name="admitBlob">Which blob keys travel; null admits none, which is the metadata-only copy.</param>
     /// <param name="cancellationToken">Cancels the copy.</param>
     /// <returns>What was copied.</returns>
@@ -1560,7 +1560,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// </para>
     /// </remarks>
     /// <param name="setId">The set's 32-hex identity.</param>
-    /// <param name="archive">The set's open archive — a direct-ship one, whose store is the sink, or a staging one.</param>
+    /// <param name="archive">The set's open archive, whose store is the sink.</param>
     /// <param name="replica">The destination's replica, the newer copy.</param>
     /// <param name="cancellationToken">Cancels the heal.</param>
     /// <returns>What was copied back, or why the heal did not happen, in a sentence for the notice.</returns>
@@ -1573,39 +1573,16 @@ public sealed class ServiceRuntime : IAsyncDisposable
 
         try
         {
-            CopiedBack copied;
-            Storage.Abstractions.IObjectStore rebuildFrom;
-            if (archive.ShipSink is null)
-            {
-                // A staging set lacks content as well as metadata, and the
-                // content it is owed is exactly the closure of the snapshots
-                // it does not list — never everything the destination holds,
-                // because staging retirement sheds historic data blobs on
-                // purpose and a heal must not bring history back. Metadata
-                // blobs all travel: retirement keeps every one, and the
-                // rebuild needs them.
-                var needed = await ClosureOfMissingSnapshotsAsync(archive, replica, cancellationToken)
-                    .ConfigureAwait(false);
-                copied = await CopyBackAsync(
-                    replica, archive.Store,
-                    key => key.StartsWith("blobs/meta/", StringComparison.Ordinal) || needed.Contains(key),
-                    cancellationToken).ConfigureAwait(false);
-                rebuildFrom = archive.Store;
-            }
-            else
-            {
-                var metadata = new LocalFileSystemObjectStore(SetMetadataPath(setId), LoggerFor<LocalFileSystemObjectStore>());
-                copied = await CopyBackAsync(replica, metadata, admitBlob: null, cancellationToken).ConfigureAwait(false);
-                rebuildFrom = replica;
-            }
+            var metadata = new LocalFileSystemObjectStore(SetMetadataPath(setId), LoggerFor<LocalFileSystemObjectStore>());
+            var copied = await CopyBackAsync(replica, metadata, admitBlob: null, cancellationToken).ConfigureAwait(false);
 
             var warnings = new List<string>();
             using (var catalogue = archive.OpenWritableCatalogue())
-            using (var reader = await CatalogueRebuild.OpenMetadataReaderAsync(rebuildFrom, archive.Repository, cancellationToken)
+            using (var reader = await CatalogueRebuild.OpenMetadataReaderAsync(replica, archive.Repository, cancellationToken)
                 .ConfigureAwait(false))
             {
                 await CatalogueRebuild.RebuildIntoAsync(
-                    this, catalogue, rebuildFrom, archive.Repository, reader, warnings, cancellationToken)
+                    this, catalogue, replica, archive.Repository, reader, warnings, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -1716,61 +1693,6 @@ public sealed class ServiceRuntime : IAsyncDisposable
     internal sealed record HealOutcome(string? Failure, long CopiedObjects, long CopiedBytes);
 
     /// <summary>
-    /// The blob keys a staging archive is owed: the closure, walked at the
-    /// destination under the metadata key, of every snapshot the destination
-    /// lists and the archive does not. A destination snapshot that will not
-    /// decode, or a closure that will not walk, fails the heal rather than
-    /// narrowing it: the pass then converges nothing, which is the protection,
-    /// and the damage is the verifier's to name.
-    /// </summary>
-    private static async ValueTask<HashSet<string>> ClosureOfMissingSnapshotsAsync(
-        ArchiveHandle archive, Storage.Abstractions.IObjectStore replica, CancellationToken cancellationToken)
-    {
-        var listed = new HashSet<string>(StringComparer.Ordinal);
-        await foreach (var entry in archive.Store.ListAsync(
-            Storage.Abstractions.ObjectPrefix.Parse("snapshots/"), Storage.Abstractions.ListOptions.Default,
-            cancellationToken).ConfigureAwait(false))
-        {
-            listed.Add(entry.Key.Value);
-        }
-
-        var survey = await Retention.StagingMark.SurveyAsync(replica, archive.Repository, cancellationToken)
-            .ConfigureAwait(false);
-        if (survey.Undecodable.Count > 0)
-        {
-            throw new InvalidDataException(
-                $"the destination holds a snapshot that will not decode ({survey.Undecodable[0]}), so what its history needs cannot be told");
-        }
-
-        var missing = survey.Snapshots.Where(snapshot => !listed.Contains(snapshot.StoreKey.Value)).ToList();
-        var needed = new HashSet<string>(StringComparer.Ordinal);
-        if (missing.Count == 0)
-        {
-            return needed;
-        }
-
-        using var reader = new Repository.RepositoryReader(archive.Repository.RepositoryId, archive.Repository.Keys, replica);
-        await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
-        var (reachable, unwalkable) = await Retention.StagingMark.MarkAsync(reader, missing, cancellationToken)
-            .ConfigureAwait(false);
-        if (unwalkable.Count > 0)
-        {
-            throw new InvalidDataException(
-                $"the destination's newer history would not walk ({unwalkable[0]}), so what it needs cannot be told");
-        }
-
-        foreach (var blob in reader.Blobs)
-        {
-            if (blob.Records.Any(record => reachable.Contains(record.ObjectId)))
-            {
-                needed.Add(blob.StoreKey.Value);
-            }
-        }
-
-        return needed;
-    }
-
-    /// <summary>
     /// Asks the repository how far this writer had got, and moves the local
     /// sequence past it when local state turns out to be behind (NFR-SEC-005).
     /// </summary>
@@ -1866,11 +1788,11 @@ public sealed class ServiceRuntime : IAsyncDisposable
     }
 
     /// <summary>
-    /// Closes and forgets a set's open archive handle so the next open reads
-    /// the configuration fresh — the storage-shape flip's seam (ADR-0046,
-    /// contract 1.23): a flagged staging set migrates at that next open, in
+    /// Closes and forgets a set's open archive handle so the next open starts
+    /// afresh from what is on disk: a repository changed beneath the handle,
+    /// adopted or moved to a newer format, is opened as it now stands, in
     /// this process, no restart. The caller must have ensured no run holds
-    /// the handle; the command boundary refuses the flip while one is live.
+    /// the handle.
     /// </summary>
     /// <param name="setId">The set whose handle to evict; absent is a no-op.</param>
     /// <param name="cancellationToken">Cancels waiting for the archive gate.</param>

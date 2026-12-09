@@ -771,7 +771,7 @@ internal static class ReplicaSweepJob
         List<string> keys, bool userInitiated, CancellationToken cancellationToken)
     {
         await using var copies = new SetCopies(
-            runtime, set, archive, excluding: peerName, includeStaging: archive.ShipSink is null, userInitiated);
+            runtime, set, archive, excluding: peerName, userInitiated);
         var where = new SortedSet<string>(StringComparer.Ordinal);
         var sound = 0;
         foreach (var key in keys)

@@ -414,7 +414,7 @@ public sealed partial class ServiceCommandHandler(
                     // Read where the catalogue says each record is, with a
                     // metadata blob kept here found here (ADR-0232 §3).
                     locationSource: catalogue.ResolveLocation,
-                    readFrom: archive.ShipSink?.ForReading()).ConfigureAwait(false);
+                    readFrom: archive.ShipSink.ForReading()).ConfigureAwait(false);
 
                 // A set's peers converge here and nowhere else (ADR-0055 §6):
                 // the scheduled sync holds no authority to delete, so it
@@ -534,11 +534,9 @@ public sealed partial class ServiceCommandHandler(
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Source and destination are both <c>archive.Store</c>, which is what
-    /// makes the two set shapes one path: for a staging set that is the
-    /// archive's own directory, and for a direct-ship set it is the ship
-    /// sink — candidates read back from the destinations in priority order,
-    /// and the blobs produced written out through the same sink.
+    /// Source and destination are both <c>archive.Store</c>, the ship sink:
+    /// candidates read back from the destinations in priority order, and the
+    /// blobs produced written out through the same sink.
     /// </para>
     /// <para>
     /// Peers are excluded, and by the sink rather than by anything here:
@@ -1254,7 +1252,7 @@ public sealed partial class ServiceCommandHandler(
             List<CopySource> others = [.. (copies?.Sources ?? []).Select(meter.Metered)];
             if (copies is not null)
             {
-                reader.UseOtherCopies(context.OwnCopyName, others);
+                reader.UseOtherCopies(ownName: null, others);
             }
 
             // A fresh identifier per run, not per snapshot: two restores of
@@ -3538,7 +3536,7 @@ public sealed partial class ServiceCommandHandler(
                     .FirstOrDefault(row => row.BackupSetId.Span.SequenceEqual(setId));
                 findings = catalogue.Findings().Count;
 
-                var writing = archive.ShipSink?.DestinationsThisRun ?? [];
+                var writing = archive.ShipSink.DestinationsThisRun;
                 foreach (var reference in set.Destinations)
                 {
                     files[reference.Ref] = FilesFigureOf(set, reference.Ref, catalogue, latest, writing);

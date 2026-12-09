@@ -12,7 +12,7 @@ namespace FallbackPlan.Agent;
 
 /// <summary>
 /// The direct-ship store (ADR-0046): one <see cref="IObjectStore"/> the
-/// publication pipeline writes as if it were a staging archive, that in fact
+/// publication pipeline writes as if it were one local archive, that in fact
 /// fans every object out to the set's destinations and keeps only metadata
 /// on the agent's machine.
 /// </summary>
@@ -1392,7 +1392,7 @@ public sealed class DestinationShipSink : IObjectStore
     /// <remarks>
     /// The number is in the record's cleartext prefix (specification 08 §2),
     /// so this needs no keys and no catalogue — the same reading the fan-out
-    /// does when it surveys a staging archive, done once on the object that
+    /// does when it surveys the set's own store, done once on the object that
     /// carries it rather than over every snapshot in the set. A snapshot that
     /// will not parse claims nothing: the run then records the sequence it
     /// already had, which understates what the destination holds and is the

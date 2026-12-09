@@ -262,7 +262,7 @@ public sealed partial class ServiceCommandHandler
             backupInFlight: Scheduler.LiveBackupOf(runtime, set.Id) is not null,
             restoreInFlight: runtime.RestoreUnderWayOf(set, archive),
             locationSource: catalogue.ResolveLocation,
-            readFrom: archive.ShipSink?.ForReading()).ConfigureAwait(false);
+            readFrom: archive.ShipSink.ForReading()).ConfigureAwait(false);
 
     /// <summary>
     /// The destinations a deletion of <paramref name="snapshot"/> waits on:

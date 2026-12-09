@@ -7,9 +7,9 @@ namespace FallbackPlan.Agent;
 
 /// <summary>
 /// The copies of one set's blobs other than the one being repaired or read,
-/// nearest and cheapest first: the staging archive when it is not itself the
-/// one, the set's local-path destinations by priority, its object stores,
-/// then its paired peers over the retrieval session. What a repair replaces a
+/// nearest and cheapest first: the set's local-path destinations by
+/// priority, its object stores, then its paired peers over the retrieval
+/// session. What a repair replaces a
 /// damaged replica object from (FR-VER-007), and what a restore reads a
 /// record from when its own store will not serve it (FR-RST-007).
 /// </summary>
@@ -28,9 +28,6 @@ namespace FallbackPlan.Agent;
 /// </remarks>
 internal sealed class SetCopies : IAsyncDisposable
 {
-    /// <summary>How the staging archive is named among the copies.</summary>
-    public const string StagingName = "the staging archive";
-
     private readonly ServiceRuntime _runtime;
     private readonly ArchiveHandle _archive;
     private readonly bool _userInitiated;
@@ -40,9 +37,8 @@ internal sealed class SetCopies : IAsyncDisposable
     /// <summary>Lists the copies of one set.</summary>
     /// <param name="runtime">The service.</param>
     /// <param name="set">The set whose blobs these are copies of.</param>
-    /// <param name="archive">The set's archive, for its repository and — for a staging set — its staging copy.</param>
+    /// <param name="archive">The set's archive, for its repository.</param>
     /// <param name="excluding">A destination that is never a copy here — the one being repaired; null for none.</param>
-    /// <param name="includeStaging">Whether the staging archive is a copy: false when it is the one being read, or the set has none.</param>
     /// <param name="userInitiated">Whether a person is waiting; a background reader reads each copy through its limit.</param>
     /// <param name="includePeers">
     /// Whether the set's peers are copies: false where only what this
@@ -53,7 +49,6 @@ internal sealed class SetCopies : IAsyncDisposable
         BackupSetConfiguration set,
         ArchiveHandle archive,
         string? excluding,
-        bool includeStaging,
         bool userInitiated,
         bool includePeers = true)
     {
@@ -62,10 +57,6 @@ internal sealed class SetCopies : IAsyncDisposable
         _userInitiated = userInitiated;
 
         var sources = new List<CopySource>();
-        if (includeStaging)
-        {
-            sources.Add(new CopySource(StagingName, _ => ValueTask.FromResult<IObjectStore?>(archive.Store)));
-        }
 
         var configuration = runtime.Configuration;
         var siblings = set.Destinations

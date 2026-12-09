@@ -101,11 +101,12 @@ public static class AgentHost
                 to aim at a specific installation.
 
                 Backup sets, their destinations and their schedules come from
-                <state>/config.json. A staging set's archive lives under
-                --archives as <root>/<set id>, created on the set's first backup
-                (ADR-0034); a direct-ship set keeps only metadata, under
-                <state>/sets/<set id> (ADR-0046). Missed runs coalesce to
-                one catch-up run per set (ADR-0027 §1).
+                <state>/config.json. A set keeps only its metadata on this
+                machine, under <state>/sets/<set id> (ADR-0046); --archives
+                names where an older build kept a set's staging archive, as
+                <root>/<set id>, which the service migrates and retires
+                (ADR-0233). Missed runs coalesce to one catch-up run per set
+                (ADR-0027 §1).
 
                 `setup` gives a fresh installation the passphrase everything derives
                 from (ADR-0044). It is for headless installs with no browser; the
@@ -404,13 +405,13 @@ public static class AgentHost
         if (repoPath is not null && !archivesWereExplicit)
         {
             // The old single-repository flag, refused with directions rather
-            // than reinterpreted: --archives names a root that holds staging
-            // sets' archives (ADR-0034), which is not what a --repo caller
-            // was pointing at.
+            // than reinterpreted: --archives names the root an older build
+            // kept staging archives under (ADR-0034), which is not what a
+            // --repo caller was pointing at.
             error.WriteLine(
-                "error: `--repo` became `--archives <root>` — the service holds a staging set's archive "
-                + "under that root, at <root>/<set id> (ADR-0034). An existing single archive can be "
-                + "adopted by moving it there.");
+                "error: `--repo` became `--archives <root>` — an older build kept a set's staging archive "
+                + "under that root, at <root>/<set id> (ADR-0034), and the service migrates it from there. "
+                + "An existing single archive can be adopted by moving it there.");
             return 1;
         }
 

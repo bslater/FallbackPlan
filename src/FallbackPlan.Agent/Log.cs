@@ -538,13 +538,6 @@ internal static partial class Log
     internal static partial void HealRebuildFinding(ILogger logger, LogId setId, string finding);
 
     [LoggerMessage(
-        EventId = 3777, Level = LogLevel.Warning,
-        Message = "Set {SetName}: {Objects} object(s), {Bytes} bytes of destination {Destination}'s newer history copied back "
-            + "into the staging archive and the catalogue rebuilt — the archive had fallen behind what it published")]
-    internal static partial void ContentHealedFromDestination(
-        ILogger logger, LogLabel setName, LogLabel destination, long objects, long bytes);
-
-    [LoggerMessage(
         EventId = 3800, Level = LogLevel.Warning,
         Message = "Set {SetName}: peer {Destination} holds checkpoint(s) the set's metadata lacks, and their numbers "
             + "could not be read over the retrieval session ({Reason}); the next pass asks again")]

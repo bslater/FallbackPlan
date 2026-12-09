@@ -42,8 +42,8 @@ internal sealed class OpenRestoreSourceHandle : IAsyncDisposable
 
     /// <summary>
     /// The repository this source opened for itself — owned, disposed with
-    /// the handle. Null for a staging source, which borrows the runtime's
-    /// archive and owns nothing.
+    /// the handle. Null for the set's own archive, which the source borrows
+    /// from the runtime and owns nothing of.
     /// </summary>
     public OpenedRepository? OwnedRepository { get; init; }
 

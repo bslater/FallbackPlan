@@ -115,14 +115,7 @@ public sealed partial class ServiceCommandHandler
         public SetCopies? OtherCopies(ServiceRuntime runtime) =>
             Set is null || Archive is null
                 ? null
-                : new SetCopies(runtime, Set, Archive, excluding: null, includeStaging: false, userInitiated: true);
-
-        /// <summary>
-        /// How the restore's own store is named among the copies: the staging
-        /// archive, or — for a direct-ship set, whose store reads through its
-        /// destinations — nothing, since each of those is named in its turn.
-        /// </summary>
-        public string? OwnCopyName => Archive?.ShipSink is null ? SetCopies.StagingName : null;
+                : new SetCopies(runtime, Set, Archive, excluding: null, userInitiated: true);
     }
 
     /// <summary>

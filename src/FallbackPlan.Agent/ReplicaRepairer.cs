@@ -38,7 +38,6 @@ internal sealed class ReplicaRepairer : IAsyncDisposable
     private readonly ServiceRuntime _runtime;
     private readonly BackupSetConfiguration _set;
     private readonly string? _excluding;
-    private readonly bool _includeStaging;
     private readonly bool _includePeers;
     private readonly ArchiveHandle _archive;
     private readonly bool _userInitiated;
@@ -50,26 +49,22 @@ internal sealed class ReplicaRepairer : IAsyncDisposable
     /// <param name="runtime">The service.</param>
     /// <param name="set">The set whose replica is damaged.</param>
     /// <param name="damagedDestination">The destination holding the damage; never a source.</param>
-    /// <param name="archive">The set's archive, for its keys and — for a staging set — its staging copy.</param>
+    /// <param name="archive">The set's archive, for its keys.</param>
     /// <param name="userInitiated">Whether a person is waiting; a background repair reads its sources through their limits.</param>
     public ReplicaRepairer(
         ServiceRuntime runtime, BackupSetConfiguration set, string damagedDestination, ArchiveHandle archive,
         bool userInitiated)
-        // A staging set's staging archive is the copy every destination was
-        // filled from. A direct-ship set has none: its store reads blobs back
-        // from the destinations, this one included.
-        : this(runtime, set, archive, damagedDestination, includeStaging: archive.ShipSink is null, userInitiated)
+        : this(runtime, set, archive, damagedDestination, userInitiated)
     {
     }
 
     private ReplicaRepairer(
         ServiceRuntime runtime, BackupSetConfiguration set, ArchiveHandle archive, string? excluding,
-        bool includeStaging, bool userInitiated, bool includePeers = true)
+        bool userInitiated, bool includePeers = true)
     {
         _runtime = runtime;
         _set = set;
         _excluding = excluding;
-        _includeStaging = includeStaging;
         _includePeers = includePeers;
         _archive = archive;
         _userInitiated = userInitiated;
@@ -77,22 +72,9 @@ internal sealed class ReplicaRepairer : IAsyncDisposable
     }
 
     /// <summary>
-    /// A repairer for a staging set's staging archive, whose sources are the
-    /// set's destinations, every one of them: none holds the damage being
-    /// repaired, and each copy is proven before it is used.
-    /// </summary>
-    /// <param name="runtime">The service.</param>
-    /// <param name="set">The set whose staging archive is damaged.</param>
-    /// <param name="archive">The set's archive, for its keys.</param>
-    /// <param name="userInitiated">Whether a person is waiting; a background repair reads its sources through their limits.</param>
-    public static ReplicaRepairer ForStaging(
-        ServiceRuntime runtime, BackupSetConfiguration set, ArchiveHandle archive, bool userInitiated) =>
-        new(runtime, set, archive, excluding: null, includeStaging: false, userInitiated);
-
-    /// <summary>
     /// A repairer for a peer's replica (ADR-0100), whose sources are the
-    /// copies this installation reads without dialling a peer: the staging
-    /// archive and the set's local paths and stores. A finding at one peer is
+    /// copies this installation reads without dialling a peer: the set's
+    /// local paths and stores. A finding at one peer is
     /// no reason to put a session on another's link — and a refusal by the
     /// peer, which its own copy decides, would spend that link again on every
     /// sync that offers the repair.
@@ -100,12 +82,12 @@ internal sealed class ReplicaRepairer : IAsyncDisposable
     /// <param name="runtime">The service.</param>
     /// <param name="set">The set whose replica at the peer is damaged.</param>
     /// <param name="peerName">The peer holding the damage; never a source.</param>
-    /// <param name="archive">The set's archive, for its keys and — for a staging set — its staging copy.</param>
+    /// <param name="archive">The set's archive, for its keys.</param>
     /// <param name="userInitiated">Whether a person is waiting; a background repair reads its sources through their limits.</param>
     public static ReplicaRepairer ForPeer(
         ServiceRuntime runtime, BackupSetConfiguration set, string peerName, ArchiveHandle archive,
         bool userInitiated) =>
-        new(runtime, set, archive, peerName, includeStaging: archive.ShipSink is null, userInitiated, includePeers: false);
+        new(runtime, set, archive, peerName, userInitiated, includePeers: false);
 
     /// <summary>Repairs each key at the target, in order, and says what became of each.</summary>
     /// <param name="target">Where a proven copy is put, and read back from.</param>
@@ -228,5 +210,5 @@ internal sealed class ReplicaRepairer : IAsyncDisposable
     /// <summary>The sources, listed once, each opened at most once.</summary>
     private IReadOnlyList<CopySource> Sources() =>
         (_copies ??= new SetCopies(
-            _runtime, _set, _archive, _excluding, _includeStaging, _userInitiated, _includePeers)).Sources;
+            _runtime, _set, _archive, _excluding, _userInitiated, _includePeers)).Sources;
 }

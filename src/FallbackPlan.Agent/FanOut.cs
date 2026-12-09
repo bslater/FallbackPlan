@@ -364,7 +364,7 @@ public static class FanOut
         RecordNewBackupProof(
             runtime, set, destination.Name, archive, newestSnapshot, previous, newBackup, plan,
             [.. verification.Proved, .. verification.Archived], nowMs);
-        var (syncedSequence, _) = await StagingPublicationSequenceAsync(archive, cancellationToken)
+        var (syncedSequence, _) = await ArchivePublicationSequenceAsync(archive, cancellationToken)
             .ConfigureAwait(false);
         ledger.RecordSuccess(
             set.Id, destination.Name, outcome.Committed, nowMs, syncedSequence,
@@ -565,7 +565,7 @@ public static class FanOut
             // Read before the push begins, same as the local-path copy: the
             // gate's claim is "everything at or before this sequence is
             // there" (FR-GC-009).
-            var (syncedSequence, newestSnapshot) = await StagingPublicationSequenceAsync(archive, cancellationToken)
+            var (syncedSequence, newestSnapshot) = await ArchivePublicationSequenceAsync(archive, cancellationToken)
                 .ConfigureAwait(false);
 
             // The push reads a source that holds the newest backup whole, as
@@ -821,23 +821,20 @@ public static class FanOut
             // The heal, for a set whose archive is behind the peer: over the
             // retrieval session, dialled only for this, and keyed on the
             // metadata plane so a heal that failed is retried on every pass
-            // until it succeeds. A staging set gets its content back too —
-            // the closure of the history it lacks, one chunk in memory at a
-            // time — because the peer keeps what staging no longer lists
-            // (ADR-0034 §6), and a heal is exactly reading it back.
+            // until it succeeds.
             ServiceRuntime.HealOutcome? heal = null;
             if (attested > await ObservedHead.JournalHeadAsync(archive.Store, runtime.Writer, cancellationToken)
                     .ConfigureAwait(false))
             {
                 heal = await HealFromPeerAsync(runtime, set, destination, archive, pace, cancellationToken)
                     .ConfigureAwait(false);
-                LogHeal(runtime, set, destination, archive, heal);
+                LogHeal(runtime, set, destination, heal);
             }
 
             if (ahead is not null)
             {
                 ReportDestinationAhead(
-                    runtime, set, destination.Name, ahead, staging: archive.ShipSink is null, heal, nowMs,
+                    runtime, set, destination.Name, ahead, heal, nowMs,
                     peer: true);
             }
 
@@ -845,7 +842,7 @@ public static class FanOut
             {
                 ledger.RecordFailure(
                     set.Id, destination.Name, DestinationSyncState.Failed,
-                    HealFailureForLedger(archive, peerHealFailure), nowMs);
+                    HealFailureForLedger(peerHealFailure), nowMs);
                 return;
             }
 
@@ -1014,17 +1011,16 @@ public static class FanOut
     /// from one that was not. Null when nothing is requested.
     /// </summary>
     /// <summary>
-    /// A peer's keep-set under <paramref name="policy"/>. A direct-ship set's
-    /// archive lists no blob outside a run, so its walk reads where the
-    /// catalogue places each record, through the archive as a reader sees it,
-    /// and the keep-set keeps every blob the catalogue places what it reaches
-    /// in (ADR-0232 §3). A staging archive lists all it holds.
+    /// A peer's keep-set under <paramref name="policy"/>. A set's archive
+    /// lists no blob outside a run, so its walk reads where the catalogue
+    /// places each record, through the archive as a reader sees it, and the
+    /// keep-set keeps every blob the catalogue places what it reaches in
+    /// (ADR-0232 §3).
     /// </summary>
     /// <returns>
-    /// The keep-set, and for a direct-ship set that names no local path the
-    /// key of every blob its catalogue places something in, which the peer
-    /// may drop beside what this machine lists (ADR-0232 Amendment 6); null
-    /// for any other set.
+    /// The keep-set, and for a set that names no local path the key of every
+    /// blob its catalogue places something in, which the peer may drop beside
+    /// what this machine lists (ADR-0232 Amendment 6); null for any other set.
     /// </returns>
     private static async ValueTask<(Retention.ConvergencePlan Plan, HashSet<string>? Vouched)> PeerKeepsAsync(
         ServiceRuntime runtime,
@@ -1036,12 +1032,7 @@ public static class FanOut
         CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.FromUnixTimeMilliseconds((long)nowMs);
-        if (archive.ShipSink is not { } sink)
-        {
-            return (await Retention.DestinationConvergence.ComputeKeepsAsync(
-                archive.Store, archive.Repository, policy, now, cancellationToken, clockSkewMargin)
-                .ConfigureAwait(false), null);
-        }
+        var sink = archive.ShipSink;
 
         // A connection of the pass's own: the set's backup may be writing
         // through the archive's (ADR-0010 Amendment 5).
@@ -1097,7 +1088,7 @@ public static class FanOut
     internal static bool StagingRemains(ServiceRuntime runtime, BackupSetConfiguration set) =>
         File.Exists(Path.Combine(runtime.ArchivePath(set.Id), Repository.RepositoryLifecycle.DescriptorKey.Value));
 
-    private static async ValueTask<(ulong Sequence, string? NewestSnapshotKey)> StagingPublicationSequenceAsync(
+    private static async ValueTask<(ulong Sequence, string? NewestSnapshotKey)> ArchivePublicationSequenceAsync(
         ArchiveHandle archive, CancellationToken cancellationToken)
     {
         var survey = await PublicationSurveyAsync(archive.Store, cancellationToken).ConfigureAwait(false);
@@ -1462,9 +1453,7 @@ public static class FanOut
             var ahead = archive.Sequence.AdoptObservedHead(attested) as SequenceAdoption.Adopted;
             rolledBack = ahead is not null;
 
-            // The heal: the destination's metadata copied back — and,
-            // for a staging set, the content the newer history needs,
-            // blobs before the manifests that reference them — the
+            // The heal: the destination's metadata copied back, the
             // catalogue rebuilt in place, the writer moved past what the
             // healed archive attests. Triggered by the metadata plane
             // rather than by the allocator, so a heal that failed is
@@ -1480,13 +1469,13 @@ public static class FanOut
             {
                 heal = await runtime.HealFromDestinationAsync(set.Id, archive, replica, cancellationToken)
                     .ConfigureAwait(false);
-                LogHeal(runtime, set, destination, archive, heal);
+                LogHeal(runtime, set, destination, heal);
             }
 
             if (ahead is not null)
             {
                 ReportDestinationAhead(
-                    runtime, set, destination.Name, ahead, staging: archive.ShipSink is null, heal, nowMs,
+                    runtime, set, destination.Name, ahead, heal, nowMs,
                     peer: false);
             }
 
@@ -1497,7 +1486,7 @@ public static class FanOut
                 // behind and heals again.
                 ledger.RecordFailure(
                     set.Id, destination.Name, DestinationSyncState.Failed,
-                    HealFailureForLedger(archive, healFailure), nowMs);
+                    HealFailureForLedger(healFailure), nowMs);
                 return;
             }
         }
@@ -1508,7 +1497,7 @@ public static class FanOut
         // is what the replication gate compares snapshots to (FR-GC-009).
         // A snapshot publishing mid-copy may or may not have crossed, so
         // the claim stops at the pre-copy sequence.
-        var (syncedSequence, newestSnapshot) = await StagingPublicationSequenceAsync(archive, cancellationToken)
+        var (syncedSequence, newestSnapshot) = await ArchivePublicationSequenceAsync(archive, cancellationToken)
             .ConfigureAwait(false);
 
         // Filling a destination volume to zero is a harm to the machine,
@@ -1576,13 +1565,13 @@ public static class FanOut
         // published since and its keep-set unmoved, is one this pass can
         // answer from what that pass wrote down — and the reading-through
         // it wrote down expires, so the answer cannot go stale for ever.
-        // A migrating direct-ship set keeps its staging archive until
-        // retirement, and the ledger cannot speak for the history only
+        // A migrating set keeps the staging archive an older build left
+        // until retirement, and the ledger cannot speak for the history only
         // that archive holds: its runs record success for what they
         // shipped (ADR-0046 §3). Until the archive is gone, every pass
         // reads through — which is what seeds the destination and what
         // lets retirement establish that nothing would be lost.
-        var stagingRemains = archive.ShipSink is not null && StagingRemains(runtime, set);
+        var stagingRemains = StagingRemains(runtime, set);
 
         // The gate's ledger rolled back with everything else, so its
         // "nothing to look at" would be the rollback's own opinion of
@@ -1647,17 +1636,13 @@ public static class FanOut
                 Protocol.VerificationChallenge.MaximumLength, cancellationToken, copyScope, newBackup)
                 .ConfigureAwait(false);
 
-        // The converge spare (FR-GC-009's direct-ship shape): under
-        // direct-ship the replicas are the only holders, so before this
-        // destination's policy may drop anything, the closure of every
-        // snapshot a sibling is still owed is set aside — a narrow
-        // override must not delete the last copy of history a wide
-        // sibling has not received yet. A staging set needs none of
-        // this: the gate holds the staging copy until every entitled
-        // destination provably has its own (FR-GC-009), so a trimmed
-        // replica is re-seedable from staging.
+        // The converge spare (FR-GC-009): the replicas are the only
+        // holders, so before this destination's policy may drop anything,
+        // the closure of every snapshot a sibling is still owed is set
+        // aside — a narrow override must not delete the last copy of
+        // history a wide sibling has not received yet.
         Func<string, bool>? spares = null;
-        if (keeps is not null && archive.ShipSink is not null)
+        if (keeps is not null)
         {
             var sparePlan = await Retention.DestinationConvergence.ComputeSparesAsync(
                 archive.Store, archive.Repository, set.Destinations, set.Retention,
@@ -2478,17 +2463,12 @@ public static class FanOut
 
     private static void LogHeal(
         ServiceRuntime runtime, BackupSetConfiguration set, DestinationConfiguration destination,
-        ArchiveHandle archive, ServiceRuntime.HealOutcome heal)
+        ServiceRuntime.HealOutcome heal)
     {
         var log = runtime.LoggerFor(typeof(FanOut));
         if (heal.Failure is { } failure)
         {
             Log.MetadataHealFailed(log, new LogLabel(set.Name), failure);
-        }
-        else if (archive.ShipSink is null)
-        {
-            Log.ContentHealedFromDestination(
-                        log, new LogLabel(set.Name), new LogLabel(destination.Name), heal.CopiedObjects, heal.CopiedBytes);
         }
         else
         {
@@ -2496,10 +2476,8 @@ public static class FanOut
         }
     }
 
-    private static string HealFailureForLedger(ArchiveHandle archive, string failure) =>
-        archive.ShipSink is null
-            ? $"the set's staging archive is behind this destination and could not be copied back: {failure}"
-            : $"the set's metadata is behind this destination and could not be copied back: {failure}";
+    private static string HealFailureForLedger(string failure) =>
+        $"the set's metadata is behind this destination and could not be copied back: {failure}";
 
     /// <summary>
     /// What became of the deletion receipt a peer push brought back, for the
@@ -2689,7 +2667,7 @@ public static class FanOut
 
     private static void ReportDestinationAhead(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName,
-        SequenceAdoption.Adopted ahead, bool staging, ServiceRuntime.HealOutcome? heal, ulong nowMs, bool peer)
+        SequenceAdoption.Adopted ahead, ServiceRuntime.HealOutcome? heal, ulong nowMs, bool peer)
     {
         var attested = ahead.To - 1;
         Log.DestinationAhead(
@@ -2698,27 +2676,15 @@ public static class FanOut
         string consequence;
         if (heal?.Failure is { } failure)
         {
-            consequence = staging
-                ? $"This is a staging set, and its archive is behind the destination as well. The destination's "
-                  + $"newer history could not be copied back into the staging archive ({failure}); nothing at the "
-                  + "destination was changed, this destination was not recorded as synced, and the next pass "
-                  + "tries again."
-                : $"The destination's metadata could not be copied back ({failure}); nothing at the "
-                  + "destination was changed, this destination was not recorded as synced, and the next pass "
-                  + "tries again.";
+            consequence = $"The destination's metadata could not be copied back ({failure}); nothing at the "
+                + "destination was changed, this destination was not recorded as synced, and the next pass "
+                + "tries again.";
         }
         else
         {
-            consequence = staging
-                ? "This is a staging set, and its archive was behind the destination as well. The destination's "
-                  + $"newer history — {heal?.CopiedObjects ?? 0} object(s), {heal?.CopiedBytes ?? 0} bytes of content "
-                  + "and metadata, blobs before the manifests that need them — was copied back into the staging "
-                  + "archive and the catalogue rebuilt from it, so the set is current again and the next converging "
-                  + "pass keeps what it keeps everywhere. Anything else kept beside the state directory deserves "
-                  + "the same suspicion."
-                : "The destination's metadata was copied back into the set's metadata store and the catalogue "
-                  + "was rebuilt from it, so the set is current again and the next backup is incremental. "
-                  + "Anything else kept beside the state directory deserves the same suspicion.";
+            consequence = "The destination's metadata was copied back into the set's metadata store and the catalogue "
+                + "was rebuilt from it, so the set is current again and the next backup is incremental. "
+                + "Anything else kept beside the state directory deserves the same suspicion.";
         }
 
         runtime.Notices.Raise(
