@@ -81,6 +81,9 @@ Each ACL line says the group keeps no more than the lists gave it. A target that
 ## What this does not do
 
 - **Name an ACL's accounts.** An ACL is captured as Linux stores it, with numbers. Capturing each entry's name, as owner and group are captured, would let one come back on any machine where the names resolve. That is a capture change and a format question, and is owed.
+
+  > **2026-12 ([Q35](../open-questions.md#q35--how-does-an-acl-come-back-on-a-machine-that-did-not-capture-it)).** Taken up as an open question, with a Windows security descriptor's SIDs beside it: a file or a folder names its accounts, a person maps them at restore, or this record's rule holds.
+
 - **macOS's own access lists and Windows security descriptors.** Neither is written back. A security descriptor is still listed. macOS's lists are not captured.
 
   > **2026-10 ([ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md)).** A Windows security descriptor is now written back where the machine knows every account it names, as an ACL that names accounts by number is here only where they mean what they meant. macOS's lists are still not captured.
