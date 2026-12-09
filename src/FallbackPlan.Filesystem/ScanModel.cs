@@ -313,6 +313,27 @@ public interface IFileSystemSource
     string? NameAccount(AccountNameKind kind, uint number);
 
     /// <summary>
+    /// The account or group this machine names <paramref name="sid"/>, which a
+    /// security descriptor names and a format-11 tree keeps beside the SID so
+    /// that a restore elsewhere can find the same account by name (ADR-0234
+    /// §1 and §2): one of the machine's own account domain by its name alone,
+    /// and a domain's as <c>DOMAIN\name</c>; a user or a computer as an
+    /// account, and a group or an alias as a group.
+    /// </summary>
+    /// <remarks>
+    /// Every source says, a wrapper by asking the source it wraps, as for a
+    /// number (<see cref="NameAccount(AccountNameKind, uint)"/>).
+    /// </remarks>
+    /// <param name="sid">A SID in binary form.</param>
+    /// <returns>
+    /// The account as a tree's key 6 names it, or null where this machine
+    /// resolves <paramref name="sid"/> to no account or group, where it is
+    /// not of the form <c>S-1-5-21-…</c> and so means the same on every
+    /// machine, or where this machine names no account by a SID.
+    /// </returns>
+    AccountName? NameAccount(ReadOnlySpan<byte> sid);
+
+    /// <summary>
     /// The entry, to read after the walk has moved past it (ADR-0229 §1):
     /// with a content handle of its own, which the caller disposes, or with
     /// none, in which case it is opened by <see cref="ScanEntry.FullPath"/>.

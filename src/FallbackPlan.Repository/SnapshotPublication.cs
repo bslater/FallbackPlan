@@ -967,6 +967,12 @@ public sealed partial class PublicationOrchestrator
         private readonly Dictionary<(AccountNameKind Kind, uint Number), AccountName?> _accountNames = [];
 
         /// <summary>
+        /// What this machine named each SID the walk has asked about, by its
+        /// bytes, so that one walk gives a SID one name as it does a number.
+        /// </summary>
+        private readonly Dictionary<byte[], AccountName?> _sidNames = new(SidBytes.Instance);
+
+        /// <summary>
         /// What capturing one leaf came to, which the walk records in walk
         /// order (ADR-0229 §3).
         /// </summary>
@@ -1350,10 +1356,11 @@ public sealed partial class PublicationOrchestrator
 
         /// <summary>
         /// The accounts <paramref name="metadata"/>'s access lists name by
-        /// number, as this machine names them, in key 6's order (ADR-0234
-        /// §2), or null where they name none or the repository's format keeps
-        /// no names. A number this machine does not name, or names in more
-        /// than key 6 holds, is left out.
+        /// number, and its security descriptor by a SID of the form
+        /// <c>S-1-5-21-…</c>, as this machine names them, in key 6's order
+        /// (ADR-0234 §2), or null where they name none or the repository's
+        /// format keeps no names. One this machine does not name, or names in
+        /// what key 6 cannot hold, is left out.
         /// </summary>
         private List<AccountName>? AccountsOf(EntryMetadata metadata)
         {
@@ -1368,8 +1375,7 @@ public sealed partial class PublicationOrchestrator
                 if (!_accountNames.TryGetValue(numbered, out var account))
                 {
                     _accountNames[numbered] = account =
-                        job.Source.NameAccount(numbered.Kind, numbered.Number) is { Length: > 0 } given
-                        && Encoding.UTF8.GetByteCount(given) <= FormatLimits.MaxAccountNameBytes
+                        job.Source.NameAccount(numbered.Kind, numbered.Number) is { } given && Holds(given)
                             ? AccountName.Posix(numbered.Kind, numbered.Number, given)
                             : null;
                 }
@@ -1380,7 +1386,42 @@ public sealed partial class PublicationOrchestrator
                 }
             }
 
+            foreach (var sid in MetadataRules.NameableSidsOf(metadata))
+            {
+                if (!_sidNames.TryGetValue(sid, out var account))
+                {
+                    // Taken by its kind and name alone, so the SID key 6 keeps
+                    // is the one asked about.
+                    _sidNames[sid] = account =
+                        job.Source.NameAccount(sid) is { } given && Holds(given.Name)
+                            ? AccountName.Windows(given.Kind, sid, given.Name)
+                            : null;
+                }
+
+                if (account is not null)
+                {
+                    (named ??= []).Add(account);
+                }
+            }
+
             return named;
+        }
+
+        /// <summary>
+        /// Whether key 6 holds <paramref name="name"/>: one of 1 to 512 bytes
+        /// in UTF-8, which a string with half a surrogate pair has no form in.
+        /// </summary>
+        private static bool Holds(string name)
+        {
+            if (name.Length is 0 or > FormatLimits.MaxAccountNameBytes)
+            {
+                return false;
+            }
+
+            Span<byte> utf8 = stackalloc byte[3 * FormatLimits.MaxAccountNameBytes];
+            return System.Text.Unicode.Utf8.FromUtf16(name, utf8, out _, out var written, replaceInvalidSequences: false)
+                    == System.Buffers.OperationStatus.Done
+                && written <= FormatLimits.MaxAccountNameBytes;
         }
 
         /// <summary>
@@ -2313,6 +2354,21 @@ public sealed partial class PublicationOrchestrator
 
         private static List<ReadOnlyMemory<byte>> SplitPath(string relativePath) =>
             [.. relativePath.Split('/').Select(component => (ReadOnlyMemory<byte>)Encoding.UTF8.GetBytes(component))];
+    }
+
+    /// <summary>SIDs in binary form, equal where their bytes are.</summary>
+    private sealed class SidBytes : IEqualityComparer<byte[]>
+    {
+        public static readonly SidBytes Instance = new();
+
+        public bool Equals(byte[]? x, byte[]? y) => x.AsSpan().SequenceEqual(y);
+
+        public int GetHashCode(byte[] obj)
+        {
+            var hash = new HashCode();
+            hash.AddBytes(obj);
+            return hash.ToHashCode();
+        }
     }
 
     /// <summary>

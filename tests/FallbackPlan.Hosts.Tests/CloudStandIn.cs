@@ -66,5 +66,7 @@ internal sealed class CloudStandIn(IFileSystemSource inner, Func<bool> delivers)
 
     public string? NameAccount(Domain.AccountNameKind kind, uint number) => inner.NameAccount(kind, number);
 
+    public Domain.AccountName? NameAccount(ReadOnlySpan<byte> sid) => inner.NameAccount(sid);
+
     private static bool IsCloud(ScanEntry entry) => entry.RelativePath.EndsWith(".cloud", StringComparison.Ordinal);
 }

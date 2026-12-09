@@ -250,7 +250,7 @@ A writer:
 
 - MUST NOT write key 6 below format 11. A reader that predates format 11 refuses a tree carrying it as an unknown key.
 - names a uid that a covered ACL's named-user entries give, and a gid that its named-group entries give, in an entry's access ACL or a folder's default ACL, the folder's own access ACL among them, where the capturing machine resolves it to a name. It leaves out a number it cannot name, and a name that is not UTF-8.
-- names a SID that a covered descriptor names as its owner, its group, or in an access or audit entry, where the SID's identifier authority is 5 and its first sub-authority 21 (`S-1-5-21-…`) and the capturing machine resolves it. Kinds 3 and 4 are SIDs of the capturing machine's own account domain, and 5 and 6 a domain's. Every other SID means the same on every machine, and is not named.
+- names a SID that a covered descriptor names as its owner, its group, or in an access or audit entry, where the SID's identifier authority is 5 and its first sub-authority 21 (`S-1-5-21-…`) and the capturing machine resolves it to an account or a group. Kinds 3 and 4 are SIDs of the capturing machine's own account domain, whose domain part, the SID less its last sub-authority, is that domain's SID, and 5 and 6 a domain's. Every other SID means the same on every machine, and is not named. It leaves out a SID it cannot name, and a name that has no UTF-8 form.
 - omits key 6 where it would name nothing.
 
 A reader:

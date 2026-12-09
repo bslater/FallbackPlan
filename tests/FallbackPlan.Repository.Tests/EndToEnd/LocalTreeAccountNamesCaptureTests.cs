@@ -1,3 +1,6 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
@@ -18,7 +21,11 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// <c>getgrgid</c> give them (FR-MAN-003;
 /// [ADR-0234](../../../docs/adr/0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md)
 /// §2): a file's access ACL in its folder's tree, and a folder's default ACL
-/// in its own. At format 10 the same folder's trees name nobody.
+/// in its own. At format 10 the same folder's trees name nobody. On Windows
+/// a file's security descriptor names the account running the case, which
+/// its folder's tree names as Windows names it, an account of this machine by
+/// its name alone and a domain's as <c>DOMAIN\name</c>, and names no SID
+/// that is not <c>S-1-5-21-…</c> (ADR-0234 Amendment 6).
 /// </summary>
 /// <remarks>Does not establish FR-RST-003: nothing here restores an ACL.</remarks>
 [TestClass]
@@ -96,6 +103,59 @@ public sealed class LocalTreeAccountNamesCaptureTests : ArchiveTestHarness
         var root = await TreeAsync(published.RootTreeObjectId);
         Assert.IsNull(root.AccountNames);
         Assert.IsNull((await TreeAsync(FolderEntry(root, "team"))).AccountNames);
+    }
+
+    /// <summary>
+    /// shared.txt, whose DACL grants the account running the case reading
+    /// besides what its folder gives.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private AccountName GiveDescriptor()
+    {
+        var account = WindowsAccount.Current();
+        if (account is null)
+        {
+            Assert.Inconclusive("This case runs as an account of no machine or domain, as LocalSystem is.");
+        }
+
+        var shared = new FileInfo(Path.Combine(_sourceRoot, "shared.txt"));
+        File.WriteAllText(shared.FullName, "kept with its descriptor");
+        var security = shared.GetAccessControl();
+        security.AddAccessRule(new FileSystemAccessRule(
+            new SecurityIdentifier(account.Sid.ToArray(), 0), FileSystemRights.Read, AccessControlType.Allow));
+        shared.SetAccessControl(security);
+        return account;
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Windows, "only Windows keeps a security descriptor")]
+    [PlatformTrait(TestPlatforms.Windows)]
+    [SupportedOSPlatform("windows")]
+    public async Task OnWindows_AtFormatEleven_ATreeNamesTheAccountItsFilesDescriptorGrants_AsWindowsNamesIt()
+    {
+        var account = GiveDescriptor();
+
+        var published = await PublishAsync(FormatVersions.AccountNames);
+
+        var names = (await TreeAsync(published.RootTreeObjectId)).AccountNames;
+        Assert.IsNotNull(names, "a descriptor that grants an account of a machine or a domain is named");
+        CollectionAssert.Contains(names.ToArray(), account);
+        Assert.IsTrue(
+            names.All(name => !name.IsLinux && AccountName.IsNameableSid(name.Sid.Span)),
+            "only SIDs of the form S-1-5-21 are named");
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Windows, "only Windows keeps a security descriptor")]
+    [PlatformTrait(TestPlatforms.Windows)]
+    [SupportedOSPlatform("windows")]
+    public async Task OnWindows_AtFormatTen_NoTreeNamesAnyone()
+    {
+        GiveDescriptor();
+
+        var published = await PublishAsync(FormatVersions.PaddedRecords);
+
+        Assert.IsNull((await TreeAsync(published.RootTreeObjectId)).AccountNames);
     }
 
     private static ObjectId FolderEntry(TreeManifest tree, string name)
