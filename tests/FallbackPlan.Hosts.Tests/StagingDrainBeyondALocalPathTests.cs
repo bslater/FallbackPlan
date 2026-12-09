@@ -46,38 +46,8 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
         // declared there and sends that one: the archive goes on what the
         // peer held and what it was sent.
         var staged = await StageABackupAsync(Destination.Peer);
-        using var entered = new SemaphoreSlim(0);
-        using var release = new SemaphoreSlim(0);
-        var held = 0;
-        await using var runtime = await StartAsync(
-            converts: true,
-            Destination.Peer,
-            enteredScanning: async (_, token) =>
-            {
-                if (Interlocked.Exchange(ref held, 1) == 0)
-                {
-                    entered.Release();
-                    await release.WaitAsync(token);
-                }
-
-                throw new IOException("the source went away under the run");
-            });
-        var run = Scheduler.Enqueue(
-            runtime, runtime.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true);
-        try
-        {
-            await entered.WaitAsync(Timeout);
-            var seeding = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
-            await seeding.Transfers.WaitAsync(Timeout);
-            CollectionAssert.IsSubsetOf(staged, Friend.Blobs(), "the premise: the first pass seeded the peer");
-            Assert.IsTrue(Directory.Exists(StagingPath), "the premise: the live run held the archive back");
-        }
-        finally
-        {
-            release.Release();
-        }
-
-        Assert.AreNotEqual("ran", (await run.WaitAsync(Timeout)).Outcome, "the premise: the run published nothing");
+        await using var runtime = await SeedWhileARunIsLiveAsync(Destination.Peer);
+        CollectionAssert.IsSubsetOf(staged, Friend.Blobs(), "the premise: the first pass seeded the peer");
         Friend.Lose(staged.First(key => key.StartsWith("blobs/data/", StringComparison.Ordinal)));
 
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(3), Timeout);
@@ -93,7 +63,7 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     {
         var staged = await StageABackupAsync(Destination.Store);
 
-        await using var runtime = await StartAsync(converts: true, Destination.Store);
+        await using var runtime = await StartAsync(Destination.Store);
         await StoreCredentialAsync(runtime);
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
         await pass.Transfers.WaitAsync(Timeout);
@@ -107,13 +77,7 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     public async Task AStoreThatLostABlobTheHistoryNeeds_KeepsTheStagingArchive()
     {
         var staged = await StageABackupAsync(Destination.Store);
-
-        // A person's flip, seeded by the pass: the command is what retires it.
-        WriteConfiguration(Destination.Store, directShip: true);
-        await using var runtime = await StartAsync(converts: false, Destination.Store, write: false);
-        await StoreCredentialAsync(runtime);
-        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
-        await pass.Transfers.WaitAsync(Timeout);
+        await using var runtime = await SeedWhileARunIsLiveAsync(Destination.Store);
         var lost = staged.First(key => key.StartsWith("blobs/data/", StringComparison.Ordinal));
         var held = Assert.ContainsSingle(_store.KeysIn(Bucket).Where(key => key.EndsWith(lost, StringComparison.Ordinal)));
         _store.Remove(Bucket, held);
@@ -131,10 +95,7 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     public async Task APeerThatDeclaredLessThanTheHistoryNeeds_KeepsTheStagingArchive()
     {
         var staged = await StageABackupAsync(Destination.Peer);
-        WriteConfiguration(Destination.Peer, directShip: true);
-        await using var runtime = await StartAsync(converts: false, Destination.Peer, write: false);
-        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
-        await pass.Transfers.WaitAsync(Timeout);
+        await using var runtime = await SeedWhileARunIsLiveAsync(Destination.Peer);
         var lost = staged.First(key => key.StartsWith("blobs/data/", StringComparison.Ordinal));
         var configuration = runtime.Configuration;
         var set = configuration.BackupSets.Single();
@@ -167,10 +128,7 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     public async Task TheRetirementCommand_SaysThePassRetiresAPeerSetsStagingArchive()
     {
         await StageABackupAsync(Destination.Peer);
-        WriteConfiguration(Destination.Peer, directShip: true);
-        await using var runtime = await StartAsync(converts: false, Destination.Peer, write: false);
-        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
-        await pass.Transfers.WaitAsync(Timeout);
+        await using var runtime = await SeedWhileARunIsLiveAsync(Destination.Peer);
 
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         Assert.IsInstanceOfType<ServiceError>(
@@ -195,13 +153,68 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     {
         _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
         _harness.WriteSourceFile("docs/large.bin", new string('l', 40_000));
-        await PrepareAsync(destination, write: true);
+        await PrepareAsync(destination);
         var staged = await OlderBuildStaging.BackUpAsync(_harness);
         Assert.IsTrue(staged.Any(key => key.StartsWith("blobs/data/", StringComparison.Ordinal)), "the premise: data was staged");
         return staged;
     }
 
-    private async Task PrepareAsync(Destination destination, bool write)
+    /// <summary>
+    /// Starts the runtime and runs a pass while a run of the set is held live,
+    /// so the pass seeds the destination and leaves the staging archive
+    /// standing: a live run may still read it. Every run fails before it
+    /// publishes, so no backup joins the history the archive is checked
+    /// against.
+    /// </summary>
+    private async Task<ServiceRuntime> SeedWhileARunIsLiveAsync(Destination destination)
+    {
+        using var entered = new SemaphoreSlim(0);
+        using var release = new SemaphoreSlim(0);
+        var held = 0;
+        var runtime = await StartAsync(
+            destination,
+            enteredScanning: async (_, token) =>
+            {
+                if (Interlocked.Exchange(ref held, 1) == 0)
+                {
+                    entered.Release();
+                    await release.WaitAsync(token);
+                }
+
+                throw new IOException("the source went away under the run");
+            });
+        try
+        {
+            if (destination == Destination.Store)
+            {
+                await StoreCredentialAsync(runtime);
+            }
+
+            var run = Scheduler.Enqueue(
+                runtime, runtime.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true);
+            try
+            {
+                await entered.WaitAsync(Timeout);
+                var seeding = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
+                await seeding.Transfers.WaitAsync(Timeout);
+                Assert.IsTrue(Directory.Exists(StagingPath), "the premise: the live run held the archive back");
+            }
+            finally
+            {
+                release.Release();
+            }
+
+            Assert.AreNotEqual("ran", (await run.WaitAsync(Timeout)).Outcome, "the premise: the run published nothing");
+            return runtime;
+        }
+        catch
+        {
+            await runtime.DisposeAsync();
+            throw;
+        }
+    }
+
+    private async Task PrepareAsync(Destination destination)
     {
         if (destination == Destination.Peer)
         {
@@ -212,10 +225,7 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
             _store.CreateBucket(Bucket);
         }
 
-        if (write)
-        {
-            WriteConfiguration(destination, directShip: false);
-        }
+        WriteConfiguration(destination);
 
         await _harness.SetupAsync();
         if (destination == Destination.Peer)
@@ -227,24 +237,22 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     }
 
     private async Task<ServiceRuntime> StartAsync(
-        bool converts,
         Destination destination,
-        bool write = true,
         Func<string, CancellationToken, ValueTask>? enteredScanning = null)
     {
-        await PrepareAsync(destination, write);
+        await PrepareAsync(destination);
         return await ServiceRuntime.StartAsync(
             new ServiceOptions
             {
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
-                ConvertsStagingSets = converts,
                 EnteredScanning = enteredScanning,
             },
             Timeout);
     }
 
-    private void WriteConfiguration(Destination destination, bool directShip)
+    /// <summary>The set as the older build wrote it, staging; the runtime converts it.</summary>
+    private void WriteConfiguration(Destination destination)
     {
         DestinationConfiguration declared = destination == Destination.Peer
             ? new()
@@ -278,7 +286,7 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 1h",
                     Destinations = [new() { Ref = declared.Name }],
-                    DirectShip = directShip,
+                    DirectShip = false,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

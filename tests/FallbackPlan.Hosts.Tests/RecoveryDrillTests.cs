@@ -24,8 +24,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// <para>
 /// The replica is opened the way a stranger would open it: its own store, its
 /// own repository open, a throwaway catalogue rebuilt from its own index
-/// plane. Reading through the live archive would prove the live archive works
-/// (<see cref="Drill_TheStagingArchiveIsRuined_StillPassesFromTheReplica"/>).
+/// plane. Reading through the set's own archive would prove that archive
+/// works, not the replica.
 /// </para>
 /// <para>
 /// A drill says nothing only when the service is stopping or the pass that
@@ -212,47 +212,6 @@ public sealed class RecoveryDrillTests : IDisposable
         // this product exists to tell somebody about before they need it.
         Assert.IsNotEmpty(
             runtime.Notices.Notices.Where(notice => notice.Key.StartsWith("drill-failed:", StringComparison.Ordinal)));
-    }
-
-    [TestMethod]
-    public async Task Drill_TheStagingArchiveIsRuined_StillPassesFromTheReplica()
-    {
-        // A staging set, so there IS a second copy — and the drill must not be
-        // reading it. Ruining the staging content plane leaves the replica
-        // untouched, so a drill that opens the replica as a stranger would is
-        // unaffected; one that quietly borrowed the live archive is not, and
-        // would report a healthy destination as unrecoverable.
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
-        _harness.WriteSourceFile("docs/content.txt", new string('c', 90_000) + "the bytes a restore needs");
-
-        await using var runtime = await StartAsync();
-
-        var first = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-        Assert.AreEqual(1, first.Ran);
-        await first.Transfers.WaitAsync(Timeout);
-        await first.Drills.WaitAsync(Timeout);
-
-        var seeded = runtime.DestinationSync.Find(_harness.DocsSetId, "vault");
-        Assert.IsNotNull(seeded?.DrilledAt, $"the staging set's drill must run too: {seeded?.DrillFailure}");
-        Assert.IsNull(seeded.DrillFailure, seeded.DrillFailure);
-
-        // Now ruin the staging copy alone. Nothing has been deleted from the
-        // replica and nothing needs to be re-sent, so the copy is untouched
-        // by this; only a reader pointed at the wrong store would notice.
-        TamperEveryDataBlob(Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId));
-
-        var later = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddDays(40), Timeout);
-        await later.Transfers.WaitAsync(Timeout);
-        await later.Drills.WaitAsync(Timeout);
-
-        var record = runtime.DestinationSync.Find(_harness.DocsSetId, "vault");
-        Assert.IsNotNull(record?.DrilledAt);
-        Assert.AreNotEqual(seeded.DrilledAt, record.DrilledAt, "the second drill must actually have run");
-        Assert.IsNull(
-            record.DrillFailure,
-            "a drill reads the destination's own replica; a ruined staging archive says nothing about it");
-        Assert.IsGreaterThan(0, record.DrillFiles);
     }
 
     [TestMethod]
@@ -618,9 +577,7 @@ public sealed class RecoveryDrillTests : IDisposable
     }
 
     [TestMethod]
-    [DataRow(true, DisplayName = "direct-ship")]
-    [DataRow(false, DisplayName = "staging")]
-    public async Task Pass_ASetWhoseArchiveHoldsNoSnapshotYet_IsNeitherCopiedNorDrilled(bool directShip)
+    public async Task Pass_ASetWhoseArchiveHoldsNoSnapshotYet_IsNeitherCopiedNorDrilled()
     {
         // A set's archive exists from the moment its first backup starts, and
         // stays when that backup ends before it commits. A pass that took the
@@ -629,7 +586,7 @@ public sealed class RecoveryDrillTests : IDisposable
         // that stood for the pair's whole interval (ADR-0054 Amendment 5). No
         // schedule here, so the pass runs no backup of its own.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip, schedule: null);
+        WriteConfiguration(directShip: true, schedule: null);
         _harness.WriteSourceFile("docs/content.txt", new string('c', 90_000) + "the bytes a restore needs");
 
         await using var runtime = await StartAsync();

@@ -9,9 +9,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// How many keys a pass's rotating sample asks about at a destination is that
 /// destination's setting where it states one, and the service's default where
 /// it does not (FR-VER-002, ADR-0035 Amendment 4). Each place a pass draws the
-/// rotation reads it: a local path's sync, which a store's shares, a staging
-/// set's push to a peer, and the read-back of a set whose content is only at
-/// the peer. Watched through what the pass proved: a sample of one asks about
+/// rotation reads it: a local path's sync, which a store's shares, and the
+/// read-back of a set whose content is at a peer. Watched through what the pass proved: a sample of one asks about
 /// one key beside the new backup's one blob a pass, and a larger sample about
 /// more.
 /// </summary>
@@ -69,31 +68,6 @@ public sealed class RotationSampleTests : IAsyncDisposable
         await PassAsync(runtime);
 
         Assert.AreEqual(2, Row(runtime, "vault").VerifiedObjects);
-    }
-
-    [TestMethod]
-    public async Task AStagingSetsPeer_AsksAboutNoMoreThanItsSample()
-    {
-        await using var runtime = await StartAtAPeerAsync(directShip: false, sample: 1);
-
-        await PassAsync(runtime);
-
-        var row = Row(runtime, "friend");
-        Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
-        Assert.IsLessThanOrEqualTo(2, row.VerifiedObjects, "the push asked about more than the peer's sample and its proof");
-    }
-
-    [TestMethod]
-    public async Task AStagingSetsPeer_AsksAboutMore_WhereItsSampleIsLarger()
-    {
-        FanOut.ReadBackBudget = 1;
-        await using var runtime = await StartAtAPeerAsync(directShip: false, sample: 16);
-
-        await PassAsync(runtime);
-
-        var row = Row(runtime, "friend");
-        Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
-        Assert.IsGreaterThan(2, row.VerifiedObjects, "the push asked only as far as the default");
     }
 
     [TestMethod]

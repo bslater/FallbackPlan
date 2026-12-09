@@ -13,12 +13,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// copy rolls the catalogue, the sequence file, the sync ledger and a
 /// direct-ship set's metadata store back together, so nothing local can
 /// notice — but the destination still holds the newer history, and the next
-/// fan-out pass asks it. A staging set is healed the same way, content and
-/// metadata together and blobs first, bounded by the closure of the history
-/// being brought back, so the archive never lists a snapshot it cannot
-/// restore and the replication gate is never fooled (FR-GC-009;
-/// [ADR-0062 Amendment 2](../../docs/adr/0062-the-destination-is-the-rollback-witness.md)).
-/// Another writer's checkpoint, which the archive never holds, is read once
+/// fan-out pass asks it. Another writer's checkpoint, which the archive never holds, is read once
 /// at the destination, not on every pass (ADR-0008 Amendment 7).
 /// Does not establish FR-DRL-001: nothing here is a recovery of content to a
 /// person; it is the machine's own state being put right from what it
@@ -50,7 +45,6 @@ public sealed class DirectoryRollbackTests : IDisposable
 
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
     private string OlderState => Path.Combine(_harness.WorkPath, "older-state");
-    private string OlderArchives => Path.Combine(_harness.WorkPath, "older-archives");
     private string NoticeKey => $"destination-ahead:{_harness.DocsSetId}:vault";
 
     public void Dispose()
@@ -66,7 +60,7 @@ public sealed class DirectoryRollbackTests : IDisposable
         // to the newest snapshot: what the destination holds is the second
         // backup and nothing else — and the rolled-back state directory has
         // never heard of it.
-        var replica = await TwoBackupsThenRollBackAsync(directShip: true);
+        var replica = await TwoBackupsThenRollBackAsync();
         var before = ReplicaKeys(replica);
         Assert.ContainsSingle(SnapshotObjects(replica));
         var sequenceBefore = await SequenceFileAsync();
@@ -126,7 +120,7 @@ public sealed class DirectoryRollbackTests : IDisposable
         // below it. The checkpoint the destination holds is the one witness
         // left (ADR-0008 Amendment 5).
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true);
+        WriteConfiguration();
         _harness.WriteSourceFile("docs/a.txt", "day one content");
         await using (var runtime = await StartAsync(checkpointThreshold: 1))
         {
@@ -173,7 +167,7 @@ public sealed class DirectoryRollbackTests : IDisposable
         // (ADR-0008 Amendment 7). The test changes the bytes behind the key
         // only to see whether a later pass asks again.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true);
+        WriteConfiguration();
         _harness.WriteSourceFile("docs/a.txt", "day one content");
         var sequence = default(FileSequenceStateStore);
         ulong drew;
@@ -224,7 +218,7 @@ public sealed class DirectoryRollbackTests : IDisposable
         // says why — and the next pass, the obstacle gone, heals without
         // being asked. The sequence moved on the first pass and will never
         // detect again, so the retry must not depend on it.
-        var replica = await TwoBackupsThenRollBackAsync(directShip: true);
+        var replica = await TwoBackupsThenRollBackAsync();
         var before = ReplicaKeys(replica);
         var journal = Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId, "journal");
         var writerDirectory = Assert.ContainsSingle(Directory.GetDirectories(journal));
@@ -271,7 +265,7 @@ public sealed class DirectoryRollbackTests : IDisposable
         // accounting for them ship — so an ordinary pass must never read as
         // a rollback.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true);
+        WriteConfiguration();
         _harness.WriteSourceFile("docs/a.txt", "day one content");
 
         await using var runtime = await StartAsync();
@@ -282,147 +276,6 @@ public sealed class DirectoryRollbackTests : IDisposable
 
         Assert.IsEmpty(runtime.Notices.Unacknowledged.Where(n => n.Key.StartsWith("destination-ahead:", StringComparison.Ordinal)));
     }
-
-    [TestMethod]
-    public async Task AStagingSet_RolledBackWithItsArchive_IsHealedFromTheDestination_AndConvergesRightAfterwards()
-    {
-        // A staging set's archive lives outside the state directory, so a
-        // rollback of the state directory alone is the case slice 3.2 already
-        // handles at open. A machine restored whole — state directory and
-        // archives root together — is the case only the destination can
-        // witness. What the staging archive lacks is content as well as
-        // metadata, and without it the next converging pass would trim the
-        // destination down to the keep-set the rolled-back archive can see:
-        // the newest backup deleted from the only place that holds it. So the
-        // pass copies it back — blobs, metadata, then the manifests — and
-        // the destination's newer history is at both ends before anything
-        // is converged.
-        var replica = await TwoBackupsThenRollBackAsync(directShip: false);
-        var before = ReplicaKeys(replica);
-        var newest = Assert.ContainsSingle(SnapshotObjects(replica));
-        Assert.ContainsSingle(SnapshotObjects(Staging), "the rolled-back archive holds the first backup alone");
-
-        await using var runtime = await StartAsync();
-        await SyncAsync(runtime);
-
-        var notice = Assert.ContainsSingle(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
-        Assert.Contains("staging", notice.Message, StringComparison.Ordinal);
-        Assert.Contains("copied back", notice.Message, StringComparison.Ordinal);
-        Assert.IsEmpty(before.Except(ReplicaKeys(replica), StringComparer.Ordinal), "the detecting pass must delete nothing at the destination");
-
-        // Healed: everything the destination holds is in the staging archive
-        // — the newer snapshot, every blob it needs, and the journal and
-        // index that account for it — and the catalogue lists both backups.
-        foreach (var key in before)
-        {
-            Assert.IsTrue(File.Exists(Path.Combine(Staging, key)), $"{key} was not copied back into the staging archive");
-        }
-
-        Assert.HasCount(2, SnapshotObjects(Staging));
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        Assert.IsInstanceOfType<SnapshotsResult>(
-            await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
-        Assert.HasCount(2, listed.Snapshots);
-
-        // Converged right: the next pass computes its keep-set from an
-        // archive that now knows the second backup, so under KeepDaily=1 the
-        // destination keeps exactly that one — the newest — rather than being
-        // trimmed to the first.
-        await SyncAsync(runtime);
-        Assert.AreEqual(newest, Assert.ContainsSingle(SnapshotObjects(replica)), "the converging pass trimmed the newer backup");
-        Assert.AreEqual(DestinationSyncState.InSync, runtime.DestinationSync.Find(_harness.DocsSetId, "vault")!.State);
-
-        // And the healed archive restores the second backup, which is the
-        // proof its closure came back whole; then a third backup lists
-        // with the other two.
-        Assert.AreEqual("second content", await RestoreNewestAsync(handler, "restored-after-heal"));
-        _harness.WriteSourceFile("docs/a.txt", "third content");
-        await BackUpAsync(runtime);
-        Assert.IsInstanceOfType<SnapshotsResult>(
-            await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var relisted);
-        Assert.HasCount(3, relisted.Snapshots);
-    }
-
-    [TestMethod]
-    public async Task AStagingHeal_BringsBackOnlyWhatTheNewerHistoryNeeds()
-    {
-        // A staging archive may lack historic data blobs on purpose: the
-        // staging trim shed them (ADR-0034 §6) until ADR-0233 Amendment 13
-        // removed it, keeping the newest closure. A heal that copied
-        // back everything the destination holds would undo that on every
-        // pass, so the copy-back is bounded by the closure of the snapshots
-        // the staging archive lacks. Stood in for here: the destination is
-        // kept wide (MinGenerations=2) so it still holds the first backup's data
-        // blobs, and those are deleted from the rolled-back archive as a trim
-        // would have. After the heal they are still gone, the second backup's
-        // closure is whole, and it restores.
-        var replica = await TwoBackupsThenRollBackAsync(directShip: false, minGenerations: 2);
-        Assert.HasCount(2, SnapshotObjects(replica));
-        var historic = DataBlobs(Staging);
-        Assert.IsNotEmpty(historic, "the first backup sealed no data blob");
-        foreach (var blob in historic)
-        {
-            File.Delete(Path.Combine(Staging, blob));
-        }
-
-        var newer = DataBlobs(replica).Except(historic, StringComparer.Ordinal).ToList();
-        Assert.IsNotEmpty(newer, "the second backup sealed no data blob of its own");
-
-        await using var runtime = await StartAsync();
-        await SyncAsync(runtime);
-
-        var notice = Assert.ContainsSingle(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
-        Assert.Contains("copied back", notice.Message, StringComparison.Ordinal);
-        foreach (var blob in newer)
-        {
-            Assert.IsTrue(File.Exists(Path.Combine(Staging, blob)), $"{blob} is needed by the newer backup and was not copied back");
-        }
-
-        foreach (var blob in historic)
-        {
-            Assert.IsFalse(File.Exists(Path.Combine(Staging, blob)), $"{blob} is history the archive had shed and came back");
-        }
-
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        Assert.AreEqual("second content", await RestoreNewestAsync(handler, "restored-bounded"));
-    }
-
-    [TestMethod]
-    public async Task AFailedStagingHeal_LeavesNoManifestWithoutItsBlobs_AndTheNextPassHeals()
-    {
-        // Blobs go back before the manifests that need them, so a heal that
-        // fails part-way leaves an archive that lists nothing it cannot
-        // restore (ADR-0062 §4's reason for not copying manifests alone).
-        // The obstacle: a directory squatting where one of the newer backup's
-        // blobs would land. The destination is untouched, the pass is
-        // recorded as failed, and the next pass — obstacle gone — heals.
-        var replica = await TwoBackupsThenRollBackAsync(directShip: false);
-        var before = ReplicaKeys(replica);
-        var blocked = DataBlobs(replica).Except(DataBlobs(Staging), StringComparer.Ordinal).First();
-        Directory.CreateDirectory(Path.Combine(Staging, blocked));
-
-        await using var runtime = await StartAsync();
-        await SyncAsync(runtime);
-
-        var notice = Assert.ContainsSingle(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
-        Assert.Contains("could not be copied back", notice.Message, StringComparison.Ordinal);
-        Assert.ContainsSingle(SnapshotObjects(Staging), "a manifest was copied back before the blobs it needs");
-        Assert.IsEmpty(before.Except(ReplicaKeys(replica), StringComparer.Ordinal));
-        var row = runtime.DestinationSync.Find(_harness.DocsSetId, "vault");
-        Assert.AreEqual(DestinationSyncState.Failed, row!.State);
-
-        Directory.Delete(Path.Combine(Staging, blocked));
-        await SyncAsync(runtime);
-
-        Assert.AreEqual(DestinationSyncState.InSync, runtime.DestinationSync.Find(_harness.DocsSetId, "vault")!.State);
-        Assert.HasCount(2, SnapshotObjects(Staging));
-        foreach (var key in before)
-        {
-            Assert.IsTrue(File.Exists(Path.Combine(Staging, key)), $"{key} was not copied back on the retry");
-        }
-    }
-
-    private string Staging => Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId);
 
     private static List<string> DataBlobs(string root) =>
         [.. ReplicaKeys(root).Where(key => key.StartsWith("blobs/data/", StringComparison.Ordinal))];
@@ -448,15 +301,14 @@ public sealed class DirectoryRollbackTests : IDisposable
 
     /// <summary>
     /// Two backups to the vault under a keep-newest policy, the state
-    /// directory (and, for a staging set, the archives root) copied aside
-    /// between them and put back afterwards: the shape of a machine restored
-    /// from an image taken after its first backup.
+    /// directory copied aside between them and put back afterwards: the shape
+    /// of a machine restored from an image taken after its first backup.
     /// </summary>
     /// <returns>The replica directory at the vault.</returns>
-    private async Task<string> TwoBackupsThenRollBackAsync(bool directShip, int minGenerations = 1)
+    private async Task<string> TwoBackupsThenRollBackAsync(int minGenerations = 1)
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip, minGenerations);
+        WriteConfiguration(minGenerations);
         _harness.WriteSourceFile("docs/a.txt", "day one content");
 
         await using (var runtime = await StartAsync())
@@ -466,10 +318,6 @@ public sealed class DirectoryRollbackTests : IDisposable
         }
 
         CopyDirectory(_harness.StateDirectory, OlderState);
-        if (!directShip)
-        {
-            CopyDirectory(_harness.ArchivesRoot, OlderArchives);
-        }
 
         await using (var runtime = await StartAsync())
         {
@@ -481,11 +329,6 @@ public sealed class DirectoryRollbackTests : IDisposable
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(_harness.StateDirectory, recursive: true);
         CopyDirectory(OlderState, _harness.StateDirectory);
-        if (!directShip)
-        {
-            Directory.Delete(_harness.ArchivesRoot, recursive: true);
-            CopyDirectory(OlderArchives, _harness.ArchivesRoot);
-        }
 
         return Assert.ContainsSingle(Directory.GetDirectories(Vault));
     }
@@ -541,7 +384,7 @@ public sealed class DirectoryRollbackTests : IDisposable
         }
     }
 
-    private void WriteConfiguration(bool directShip, int minGenerations = 1)
+    private void WriteConfiguration(int minGenerations = 1)
     {
         CaptureDay.HoldToOneDay();
         new ClientConfiguration
@@ -564,7 +407,7 @@ public sealed class DirectoryRollbackTests : IDisposable
                     Schedule = "every 4h",
                     Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = minGenerations },
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

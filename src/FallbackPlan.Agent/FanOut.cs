@@ -2670,7 +2670,6 @@ public static class FanOut
         ReplicationInitiator.PushOutcome outcome)
     {
         if (outcome.ReplicationReceipt is null
-            || !runtime.Options.ConvertsStagingSets
             || !set.DirectShip
             || !File.Exists(Path.Combine(runtime.ArchivePath(set.Id), Repository.RepositoryLifecycle.DescriptorKey.Value)))
         {

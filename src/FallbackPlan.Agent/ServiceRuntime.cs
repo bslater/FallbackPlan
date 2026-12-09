@@ -102,18 +102,6 @@ public sealed record ServiceOptions
     internal System.Net.Security.RemoteCertificateValidationCallback? EmailCertificateValidation { get; init; }
 
     /// <summary>
-    /// Whether the runtime converts every staging set to ship straight to its
-    /// destinations (ADR-0233 §2): at start, and at each pass for one written
-    /// into the configuration file by hand. Every runtime the agent starts
-    /// over a set does: the service, <c>agent run</c> and each one-shot verb;
-    /// <c>agent setup</c> runs before any set exists. Off by
-    /// default because the staging code stays until ADR-0233's last slice
-    /// removes it, and a runtime a test starts to exercise it must find its
-    /// staging sets as it wrote them.
-    /// </summary>
-    public bool ConvertsStagingSets { get; init; }
-
-    /// <summary>
     /// How many uncovered index deltas make a checkpoint due after a format-5
     /// set's backup (ADR-0097). A test harness's knob, so a suite reaches a
     /// checkpoint in a few backups; null, the production value, is
@@ -955,14 +943,11 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 // No run is live and no archive open yet, so a staging set is
                 // converted here by saving the configuration alone; its next
                 // open migrates it, and the first pass seeds it.
-                if (options.ConvertsStagingSets)
-                {
-                    started = StagingConversion.Convert(
-                        Path.Combine(options.StateDirectory, "config.json"),
-                        started,
-                        _ => false,
-                        Logger(options, typeof(ServiceRuntime))).Configuration;
-                }
+                started = StagingConversion.Convert(
+                    Path.Combine(options.StateDirectory, "config.json"),
+                    started,
+                    _ => false,
+                    Logger(options, typeof(ServiceRuntime))).Configuration;
 
                 new JournalPlaceStore(options.StateDirectory).LetGoOfAllBut(started.BackupSets.Select(set => set.Id));
             }

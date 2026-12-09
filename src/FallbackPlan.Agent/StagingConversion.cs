@@ -80,11 +80,6 @@ internal static class StagingConversion
     internal static async ValueTask<ClientConfiguration> ConvertAsync(
         ServiceRuntime runtime, ClientConfiguration configuration, CancellationToken cancellationToken)
     {
-        if (!runtime.Options.ConvertsStagingSets)
-        {
-            return configuration;
-        }
-
         var (_, converted) = Convert(
             runtime.ConfigurationPath,
             configuration,

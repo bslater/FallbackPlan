@@ -40,23 +40,10 @@ public sealed class StagingConversionTests : IDisposable
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: false);
 
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
 
         Assert.IsTrue(runtime.Configuration.BackupSets.Single().DirectShip);
         Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
-    }
-
-    [TestMethod]
-    public async Task ARuntimeNotAskedToConvert_LeavesAStagingSetAsItStands()
-    {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
-
-        await using var runtime = await StartAsync(converts: false);
-        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-        await pass.Transfers.WaitAsync(Timeout);
-
-        Assert.IsFalse(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
     }
 
     [TestMethod]
@@ -72,7 +59,7 @@ public sealed class StagingConversionTests : IDisposable
         // The upgrade, with the vault back: the set is converted, and the
         // pass seeds the vault from the staging archive.
         Directory.CreateDirectory(Vault);
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
         await pass.Transfers.WaitAsync(Timeout);
 
@@ -89,7 +76,7 @@ public sealed class StagingConversionTests : IDisposable
     {
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: true);
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
 
         WriteConfiguration(directShip: false);
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
@@ -107,7 +94,6 @@ public sealed class StagingConversionTests : IDisposable
         using var entered = new SemaphoreSlim(0);
         using var release = new SemaphoreSlim(0);
         await using var runtime = await StartAsync(
-            converts: true,
             enteredScanning: async (_, token) =>
             {
                 entered.Release();
@@ -166,7 +152,7 @@ public sealed class StagingConversionTests : IDisposable
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: true);
         _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
 
         // A person's backup of a set written back to staging by hand opens
         // its staging archive, and the runtime holds it open.
@@ -194,7 +180,7 @@ public sealed class StagingConversionTests : IDisposable
         WriteConfiguration(directShip: false, DestinationKind.Dropbox);
         _harness.WriteSourceFile("docs/report.txt", "nowhere to go yet");
 
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
         await pass.Transfers.WaitAsync(Timeout);
 
@@ -231,7 +217,7 @@ public sealed class StagingConversionTests : IDisposable
         // before the upgrade does not stand after it.
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: true);
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
         var key = $"staging-could-ship:{_harness.DocsSetId}";
         runtime.Notices.RaiseUnlessAcknowledged(
             key, "Set 'docs' names only S3 or Azure stores…", (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -269,7 +255,7 @@ public sealed class StagingConversionTests : IDisposable
         }.Save(ConfigurationPath);
 
     private async Task<ServiceRuntime> StartAsync(
-        bool converts, Func<string, CancellationToken, ValueTask>? enteredScanning = null)
+        Func<string, CancellationToken, ValueTask>? enteredScanning = null)
     {
         await _harness.SetupAsync();
         return await ServiceRuntime.StartAsync(
@@ -277,7 +263,6 @@ public sealed class StagingConversionTests : IDisposable
             {
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
-                ConvertsStagingSets = converts,
                 EnteredScanning = enteredScanning,
                 // The placement condition (ADR-0051) judges by volume, and the
                 // fixture's every path shares one real volume: the vault is

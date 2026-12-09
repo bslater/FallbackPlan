@@ -32,7 +32,6 @@ public static class AgentPass
         {
             ArchivesRoot = archivesRoot,
             StateDirectory = stateDirectory,
-            ConvertsStagingSets = true,
         };
 
         await using var runtime = await ServiceRuntime.StartAsync(options, cancellationToken)

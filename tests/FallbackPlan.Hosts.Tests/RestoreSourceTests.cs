@@ -8,7 +8,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// Restore sources over the service (ADR-0041; FR-RST-001, FR-RST-003,
 /// FR-RST-004, FR-RST-006): a
-/// source handle opens the set's staging archive or a destination's replica,
+/// source handle opens the set's own archive or a destination's replica,
 /// answers its snapshots, and feeds the source-aware listing, plan and run;
 /// the guided options — several paths, the original-location target, the
 /// rename-beside and overwrite policies — behave as stated; and the receipt
@@ -24,104 +24,6 @@ public sealed class RestoreSourceTests : IDisposable
     {
         _timeout.Dispose();
         _harness.Dispose();
-    }
-
-    [TestMethod]
-    public async Task RestoreSource_StagingThenReplicaAfterStagingLoss_ServesTheSameBytes()
-    {
-        await _harness.CreateRepositoryAsync();
-        _harness.WriteSourceFile("notes.txt", "the notes to come back");
-        _harness.WriteSourceFile("photos/beach.jpg", new string('p', 4_000));
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
-        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
-
-        string snapshotId;
-        await using (var runtime = await StartAsync())
-        {
-            var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-            await RunBackupAndWaitAsync(runtime, handler);
-
-            // The staging source: snapshots answered on open, the listing and
-            // a multi-path run served through the handle.
-            Assert.IsInstanceOfType<RestoreSourceOpenedResult>(
-                await handler.ExecuteAsync(new OpenRestoreSourceCommand("docs", Envelope: await _harness.RestoreGrantAsync(handler.ExecuteAsync, _timeout.Token)), _timeout.Token), out var staging);
-            Assert.AreEqual("staging", staging.Location);
-            var snapshot = Assert.ContainsSingle(staging.Snapshots);
-            snapshotId = snapshot.SnapshotId;
-            Assert.AreEqual(2, snapshot.Files);
-
-            Assert.IsInstanceOfType<DirectoryResult>(
-                await handler.ExecuteAsync(
-                    new ListDirectoryCommand(snapshotId, null, Source: staging.SourceId), _timeout.Token),
-                out var top);
-            CollectionAssert.AreEquivalent(
-                new[] { "notes.txt", "photos" },
-                top.Entries.Select(entry => entry.Name).ToArray());
-
-            Assert.IsInstanceOfType<RestorePlanResult>(
-                await handler.ExecuteAsync(
-                    new PlanRestoreCommand(
-                        snapshotId, null, Source: staging.SourceId, Paths: ["notes.txt", "photos"]),
-                    _timeout.Token),
-                out var plan);
-            Assert.AreEqual(2, plan.Files);
-            Assert.AreEqual(0, plan.Conflicts);
-            Assert.IsEmpty(plan.MissingObjects);
-
-            var stagingOut = Path.Combine(_harness.WorkPath, "from-staging");
-            Assert.IsInstanceOfType<RestoreResult>(
-                await handler.ExecuteAsync(
-                    new RunRestoreCommand(
-                        snapshotId, null, stagingOut,
-                        Source: staging.SourceId, Paths: ["notes.txt"], InPlace: true),
-                    _timeout.Token),
-                out var fromStaging);
-            Assert.AreEqual("complete", fromStaging.Outcome);
-            Assert.AreEqual(
-                "the notes to come back", File.ReadAllText(Path.Combine(stagingOut, "notes.txt")));
-            Assert.IsNotNull(fromStaging.ReceiptPath);
-            Assert.IsTrue(File.Exists(fromStaging.ReceiptPath), "the receipt is persisted (FR-RST-004)");
-
-            Assert.IsInstanceOfType<AcknowledgedResult>(
-                await handler.ExecuteAsync(new CloseRestoreSourceCommand(staging.SourceId), _timeout.Token));
-            Assert.IsInstanceOfType<AcknowledgedResult>(
-                await handler.ExecuteAsync(new CloseRestoreSourceCommand(staging.SourceId), _timeout.Token),
-                "closing the closed acknowledges");
-        }
-
-        // The scenario replica restore exists for: the staging archive is
-        // GONE, and the destination's replica — found by probing, since
-        // nothing maps set to repository any more — brings the data back.
-        Directory.Delete(_harness.ArchivesRoot, recursive: true);
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-
-        await using (var runtime = await StartAsync())
-        {
-            var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-            var opened = await handler.ExecuteAsync(new OpenRestoreSourceCommand("docs", "vault", Envelope: await _harness.RestoreGrantAsync(handler.ExecuteAsync, _timeout.Token)), _timeout.Token);
-            if (opened is ServiceError openError)
-            {
-                Assert.Fail($"replica open refused: {openError.Reason}: {openError.Message}");
-            }
-
-            Assert.IsInstanceOfType<RestoreSourceOpenedResult>(opened, out var replica);
-            Assert.AreEqual("vault", replica.Location);
-            Assert.AreEqual(snapshotId, Assert.ContainsSingle(replica.Snapshots).SnapshotId);
-
-            var replicaOut = Path.Combine(_harness.WorkPath, "from-replica");
-            Assert.IsInstanceOfType<RestoreResult>(
-                await handler.ExecuteAsync(
-                    new RunRestoreCommand(
-                        snapshotId, null, replicaOut, Source: replica.SourceId, InPlace: true),
-                    _timeout.Token),
-                out var fromReplica);
-            Assert.AreEqual("complete", fromReplica.Outcome);
-            Assert.AreEqual(
-                "the notes to come back", File.ReadAllText(Path.Combine(replicaOut, "notes.txt")));
-            Assert.AreEqual(
-                new string('p', 4_000), File.ReadAllText(Path.Combine(replicaOut, "photos", "beach.jpg")));
-        }
     }
 
     [TestMethod]
@@ -221,7 +123,7 @@ public sealed class RestoreSourceTests : IDisposable
         Assert.AreEqual(ServiceErrorReason.NotFound, expired.Reason);
         Assert.Contains("expired", expired.Message, StringComparison.Ordinal);
 
-        // A set that has never backed up has no staging source to open. By
+        // A set that has never backed up has no source of its own to open. By
         // file edit, not the upsert verb: the verb queues the set's first
         // backup at once (ADR-0047), so "never backed up" would be a race.
         _harness.AddConfiguredSet(new string('b', 32), "fresh", "vault");
@@ -235,8 +137,8 @@ public sealed class RestoreSourceTests : IDisposable
     {
         // Every earlier host-level restore payload was smaller than one
         // production segment (1 MiB), so no integration test had ever
-        // restored a SEGMENTED file — through the contract, from staging or
-        // from a replica. This one spans four segments and is compared
+        // restored a SEGMENTED file — through the contract, from the set's
+        // own archive or from a replica. This one spans four segments and is compared
         // byte for byte from both.
         var big = new byte[3 * 1024 * 1024 + 12_345];
         new Random(41).NextBytes(big);
@@ -252,20 +154,20 @@ public sealed class RestoreSourceTests : IDisposable
         await RunBackupAndWaitAsync(runtime, handler);
 
         Assert.IsInstanceOfType<RestoreSourceOpenedResult>(
-            await handler.ExecuteAsync(new OpenRestoreSourceCommand("docs", Envelope: await _harness.RestoreGrantAsync(handler.ExecuteAsync, _timeout.Token)), _timeout.Token), out var staging);
-        var snapshotId = Assert.ContainsSingle(staging.Snapshots).SnapshotId;
+            await handler.ExecuteAsync(new OpenRestoreSourceCommand("docs", Envelope: await _harness.RestoreGrantAsync(handler.ExecuteAsync, _timeout.Token)), _timeout.Token), out var own);
+        var snapshotId = Assert.ContainsSingle(own.Snapshots).SnapshotId;
 
-        var stagingOut = Path.Combine(_harness.WorkPath, "big-from-staging");
+        var ownOut = Path.Combine(_harness.WorkPath, "big-from-own");
         Assert.IsInstanceOfType<RestoreResult>(
             await handler.ExecuteAsync(
                 new RunRestoreCommand(
-                    snapshotId, null, stagingOut, Source: staging.SourceId, Paths: ["big.bin"], InPlace: true),
+                    snapshotId, null, ownOut, Source: own.SourceId, Paths: ["big.bin"], InPlace: true),
                 _timeout.Token),
-            out var fromStaging);
-        Assert.AreEqual("complete", fromStaging.Outcome);
+            out var fromOwn);
+        Assert.AreEqual("complete", fromOwn.Outcome);
         Assert.IsTrue(
-            big.AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(stagingOut, "big.bin"))),
-            "the segmented file did not round-trip from the staging source");
+            big.AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(ownOut, "big.bin"))),
+            "the segmented file did not round-trip from the set's own source");
 
         // The same bytes from the replica source — the targeted blob load
         // walking a multi-segment manifest against a second store.

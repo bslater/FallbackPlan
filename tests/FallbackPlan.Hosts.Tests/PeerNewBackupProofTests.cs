@@ -8,9 +8,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// A backup is proven at each peer it lands at (FR-VER-002, ADR-0199
 /// Amendment 1), as it is at a local path and a store: every blob it needs
-/// that the backup last proven there did not, a share a pass. A staging set's
-/// peer proves them by the challenge the push already makes; a set whose
-/// content is only at the peer, by the read-back over the retrieval session.
+/// that the backup last proven there did not, a share a pass, by the
+/// read-back over the retrieval session.
 /// </summary>
 /// <remarks>
 /// A blob the peer has lost is sent again by the next push, so each case
@@ -28,41 +27,6 @@ public sealed class PeerNewBackupProofTests : IAsyncDisposable
     private CancellationToken Timeout => _timeout.Token;
 
     private LoopbackPeer Friend => _friend ?? throw new InvalidOperationException("no peer started");
-
-    [TestMethod]
-    public async Task AStagingSetsPeer_IsProvenThroughTheBackupItsPushSent()
-    {
-        await using var runtime = await StartAsync(directShip: false);
-
-        await PassAsync(runtime);
-
-        var row = Row(runtime);
-        Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
-        Assert.AreEqual(Assert.ContainsSingle(StagingRecords(runtime)), row.ProvenSnapshot);
-        Assert.IsNull(row.ProvingSnapshot);
-    }
-
-    [TestMethod]
-    public async Task AStagingSetsPeer_ABlobOfTheBackupRottedThere_IsFoundByTheProofCarriedOverPasses()
-    {
-        // The rotation asks only about the record, and the proof one blob a
-        // pass: the rotted blob is reached by the proof alone.
-        FanOut.ReadBackBudget = 1;
-        FanOut.NewBackupProofBudget = 1;
-        await using var runtime = await StartAsync(directShip: false);
-        await PassAsync(runtime);
-        Assert.AreEqual(2, Row(runtime).VerifiedObjects, "the premise: the pass challenged the record and one blob of the backup");
-
-        var rotted = Rot(NextAfter(Row(runtime).ProvingCursor));
-        await SyncAsync(runtime);
-
-        var row = Row(runtime);
-        Assert.AreEqual(DestinationSyncState.Failed, row.State, row.LastError);
-        Assert.Contains(rotted, row.LastError!, StringComparison.Ordinal);
-        Assert.IsNull(row.ProvenSnapshot, "a backup with a blob that would not prove was called proven");
-        Assert.AreEqual(rotted, row.ProvingFailedKey, "the challenge's failure did not name the blob of the backup under proof");
-        Assert.Contains($"'{rotted}' belongs to the backup of", row.LastError!, StringComparison.Ordinal);
-    }
 
     [TestMethod]
     public async Task APeerOnlySetsPeer_IsProvenThroughTheBackupItsRunSent()
