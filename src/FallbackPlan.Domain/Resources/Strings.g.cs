@@ -23,6 +23,28 @@ internal static class Strings
         Manager.GetString(name, CultureInfo.CurrentUICulture) ?? name;
 
     /// <summary>
+    /// Kind {0} does not name an account by a uid or a gid; only kinds 1 and 2 do (specification 06 §5 key 6).
+    /// </summary>
+    private static string AccountName_KindNotNamedByNumber => Get(nameof(AccountName_KindNotNamedByNumber));
+
+    /// <summary>
+    /// Kind {0} does not name an account by a uid or a gid; only kinds 1 and 2 do (specification 06 §5 key 6).
+    /// </summary>
+    internal static string FormatAccountName_KindNotNamedByNumber(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AccountName_KindNotNamedByNumber, arg0);
+
+    /// <summary>
+    /// Kind {0} does not name an account by a SID; only kinds 3 to 6 do (specification 06 §5 key 6).
+    /// </summary>
+    private static string AccountName_KindNotNamedBySid => Get(nameof(AccountName_KindNotNamedBySid));
+
+    /// <summary>
+    /// Kind {0} does not name an account by a SID; only kinds 3 to 6 do (specification 06 §5 key 6).
+    /// </summary>
+    internal static string FormatAccountName_KindNotNamedBySid(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AccountName_KindNotNamedBySid, arg0);
+
+    /// <summary>
     /// A blob identifier is exactly {0} bytes; got {1}.
     /// </summary>
     private static string BlobId_BlobIdentifierExactlyBytesGot => Get(nameof(BlobId_BlobIdentifierExactlyBytesGot));

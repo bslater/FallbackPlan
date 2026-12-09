@@ -55,6 +55,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a2c561934e089</value>
   </resheader>
+  <data name="AccountName_KindNotNamedByNumber" xml:space="preserve">
+    <value>Kind {0} does not name an account by a uid or a gid; only kinds 1 and 2 do (specification 06 §5 key 6).</value>
+  </data>
+  <data name="AccountName_KindNotNamedBySid" xml:space="preserve">
+    <value>Kind {0} does not name an account by a SID; only kinds 3 to 6 do (specification 06 §5 key 6).</value>
+  </data>
   <data name="BlobId_BlobIdentifierExactlyBytesGot" xml:space="preserve">
     <value>A blob identifier is exactly {0} bytes; got {1}.</value>
   </data>

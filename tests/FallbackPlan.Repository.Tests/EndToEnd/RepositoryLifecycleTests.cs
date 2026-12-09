@@ -85,6 +85,51 @@ public sealed class RepositoryLifecycleTests : IDisposable
             Assert.IsTrue(
                 reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeaturePaddedRecords),
                 "a format-10 descriptor must list padded-records (01 §3.2)");
+            Assert.IsFalse(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureAccountNames),
+                "a format-10 descriptor must not list account-names (01 §3.2)");
+        }
+    }
+
+    [TestMethod]
+    public async Task Repository_CreatedAsFormat11_DeclaresAccountNames()
+    {
+        // Format 11 is read and written before it is the default (ADR-0234,
+        // Building it), and its descriptor lists account-names after every
+        // feature a format-10 descriptor lists.
+        var store = CreateStore();
+        using var passphrase = Passphrase.Create("correct horse battery staple");
+        var (repository, createdAuthority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
+            store, passphrase, Settings with { FormatVersion = FormatVersions.AccountNames },
+            createdAtUnixMilliseconds: 1, CancellationToken.None);
+        repository.Dispose();
+        createdAuthority.Dispose();
+
+        var (reopened, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, CancellationToken.None);
+        using (reopened)
+        using (authority)
+        {
+            Assert.AreEqual(FormatVersions.AccountNames, reopened.Descriptor.FormatVersion);
+            Assert.IsTrue(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeaturePaddedRecords));
+            Assert.IsTrue(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureAccountNames),
+                "a format-11 descriptor must list account-names (01 §3.2)");
+            SequenceAssert.AreEqual<ushort>(
+                [
+                    RepositoryDescriptorCodec.FeatureSealedDataPlane,
+                    RepositoryDescriptorCodec.FeatureReclaimAuthority,
+                    RepositoryDescriptorCodec.FeatureRelocatableRecords,
+                    RepositoryDescriptorCodec.FeatureIndexGenerations,
+                    RepositoryDescriptorCodec.FeatureDeltaCheckpoints,
+                    RepositoryDescriptorCodec.FeatureFileFlagsAndLinkForms,
+                    RepositoryDescriptorCodec.FeatureStandInFailures,
+                    RepositoryDescriptorCodec.FeatureReferenceRuns,
+                    RepositoryDescriptorCodec.FeatureUnstatedRecordLengths,
+                    RepositoryDescriptorCodec.FeaturePaddedRecords,
+                    RepositoryDescriptorCodec.FeatureAccountNames,
+                ],
+                reopened.Descriptor.RequiredFeatures);
         }
     }
 

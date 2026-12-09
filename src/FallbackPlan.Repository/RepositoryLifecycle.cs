@@ -323,6 +323,11 @@ public static class RepositoryLifecycle
             features.Add(RepositoryDescriptorCodec.FeaturePaddedRecords);
         }
 
+        if (FormatVersions.HasAccountNames(formatVersion))
+        {
+            features.Add(RepositoryDescriptorCodec.FeatureAccountNames);
+        }
+
         return [.. features];
     }
 

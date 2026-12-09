@@ -88,6 +88,14 @@ public static class FormatVersions
     /// </summary>
     public const ushort PaddedRecords = 10;
 
+    /// <summary>
+    /// Format 11: a tree manifest may name, in key 6, the accounts its
+    /// entries' access lists name by number, a uid or gid by its number and
+    /// a Windows account by its SID (06 §5; ADR-0234). Its records and
+    /// containers are format 10's. Everything else is format 10's.
+    /// </summary>
+    public const ushort AccountNames = 11;
+
     /// <summary>Whether a descriptor's version is one this implementation reads.</summary>
     public static bool IsReadable(ushort formatVersion) =>
         formatVersion is >= SealedDataPlane and <= FormatLimits.LatestFormatVersion;
@@ -183,6 +191,14 @@ public static class FormatVersions
     public static bool HasPaddedRecords(ushort formatVersion) => formatVersion >= PaddedRecords;
 
     /// <summary>
+    /// Whether a writer at this version may name, in a tree manifest's key 6,
+    /// the accounts its entries' access lists name (06 §5). Below format 11 it
+    /// must not: a reader that predates the key refuses the tree, and with it
+    /// every file of the folder, as damage.
+    /// </summary>
+    public static bool HasAccountNames(ushort formatVersion) => formatVersion >= AccountNames;
+
+    /// <summary>
     /// The version a blob of this class is stamped with inside a repository
     /// of <paramref name="repositoryFormatVersion"/> — which is not the same
     /// number, and the one place that says so.
@@ -199,7 +215,9 @@ public static class FormatVersions
     /// change is an object. A format-9 repository writes
     /// <see cref="UnstatedRecordLengths"/>, because its change is to the
     /// record's header, which a reader must know to parse before it holds
-    /// any key. The stamp is AAD input, so answering this wrongly does not
+    /// any key, and so do format-10 ones, whose change is to what a writer
+    /// puts in a record, and format-11 ones, whose change is to what a tree
+    /// may say. The stamp is AAD input, so answering this wrongly does not
     /// produce a warning — it produces a blob whose own repository cannot
     /// open it.
     /// </remarks>

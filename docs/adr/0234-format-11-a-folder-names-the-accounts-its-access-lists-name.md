@@ -1,11 +1,15 @@
 # ADR-0234 — Format 11: a folder names the accounts its access lists name
 
-**Status:** Accepted (specified only)
+**Status:** Accepted
 **Date:** 2026-12
 **Requirements:** FR-MAN-003 (what a manifest holds, which a tree's key 6 joins from format 11), FR-RST-003 (the plan names what a restore will not write back), FR-RST-004 (each item names the attributes the target did not get back), NFR-COMP-004 (a committed fixture for each format)
 **Related:** [Q35](../open-questions.md#q35--how-does-an-acl-come-back-on-a-machine-that-did-not-capture-it), which this answers as its option (b); [ADR-0087](0087-a-restore-writes-back-the-extended-attributes-it-may.md) §3 and [ADR-0176](0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md) §2, the rules this extends; [ADR-0085](0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md), an owner given back by name; [ADR-0178](0178-the-plan-names-a-file-its-new-folder-would-open-wider-than-it-was.md), the wider-access check; [ADR-0014](0014-format-versioning-and-stability.md) and [ADR-0066](0066-the-format-upgrade-record.md), how a format lands; [ADR-0184](0184-format-6-a-manifest-keeps-a-files-flags-and-a-links-form.md), the last format to add a manifest key; [ADR-0189](0189-a-sets-full-walk-is-a-setting-of-the-set.md), a folder taken unwalked; [threat model T-18](../threat-model.md#t-18-writer-identity-cloning)
 
-**Built:** nothing yet. [Building it](#building-it) orders the slices.
+**Built:**
+- The wire, step 1 of [Building it](#building-it) ([Amendment 1](#amendment-1-2026-12--the-wire-is-built)): `Domain/FormatVersions` defines format 11 (`AccountNames`), whose containers are format 10's, and `Domain/FormatLimits` reads and writes it while still creating format 10. `Domain/AccountName` names one account, a Linux one by number and a Windows one by SID, and orders them as key 6 lists them. `Repository.Format/Manifests/TreeManifest` reads and writes key 6 and holds it to §1's rules at read and at write, and its `TreeChain` merges a chain's names and refuses one that gives an account two. `Repository.Format/Descriptor/RepositoryDescriptorCodec` adds feature `0x000B`, `account-names`, and `Repository/RepositoryLifecycle` lists it at format 11.
+- The tests: `Repository.Tests/Format/TreeAccountNamesTests`, `Repository.Tests/Format/RepositoryDescriptorCodecTests`, `Repository.Tests/EndToEnd/RepositoryLifecycleTests`, `Domain.Tests/FormatVersionsTests` and `Hosts.Tests/CreatedFormatTests`. `Repository.FuzzTests/FuzzCorpus` seeds the decoder with a tree naming a uid, a gid and a domain SID.
+
+Steps 2 to 7 are not built. No writer writes key 6, no restore reads it, and a repository is still created at format 10.
 
 ---
 
@@ -118,8 +122,20 @@ Key 6 gives an access list the trust ownership already takes: a name that resolv
 6. **A Windows walk names its descriptors' accounts.**
 7. **A restore on Windows translates a descriptor.**
 
+## Amendment 1 (2026-12) — the wire is built
+
+Step 1 of [Building it](#building-it) is built, tests first: they failed to compile against the missing format, key and feature, 31 errors in four projects.
+
+- **Format 11** is defined and read and written, not yet created. `FormatVersions.AccountNames` is 11, and its containers are format 10's, stamped 9. `FormatLimits.LatestFormatVersion` is 11 and `FormatLimits.FormatVersion` stays 10, which `Hosts.Tests/CreatedFormatTests` pins, as format 10's first step did. A format-11 descriptor lists `0x000B` beside format 10's eight features, and either mismatch is a violation.
+- **Key 6** is read and written as §1 and [06 §5.1](../../specifications/repository-format/06-manifests.md#51-account-names) state it, and held to its rules at read and at write. Three of the refusals at read come as the CBOR reader's, a manifest that is not canonical, rather than key 6's own: an id of the wrong type, a name past 512 bytes, and an entry of more than three elements. Each is still a damage finding.
+- **A chain** gives an account one name. `TreeChain.AccountNamesOf` merges a chain's names, and every whole-chain validation refuses a chain that gives one account two.
+- **A tree that names nothing is unchanged,** byte for byte, so nothing a reader of format 10 reads changes until a writer names someone.
+
+Fourteen mutants were each killed by these tests: every refusal of §1 relaxed in turn, a chain's names left unchecked or allowed two names, and the feature left unlisted or its mismatch admitted.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (specified only) | Q35 answered as (b). Nothing built yet. |
+| 2026-12 | Accepted | [Amendment 1](#amendment-1-2026-12--the-wire-is-built): the wire is built. Format 11 is read and written and not yet created; tree key 6 is read and written and held to its rules; a chain gives an account one name; feature 0x000B. `Domain/FormatVersions`; `Domain/FormatLimits`; `Domain/AccountName`; `Repository.Format/Manifests/TreeManifest`; `Repository.Format/Descriptor/RepositoryDescriptorCodec`; `Repository/RepositoryLifecycle`; `Repository.Tests/TreeAccountNamesTests`; `Repository.Tests/RepositoryDescriptorCodecTests`; `Repository.Tests/RepositoryLifecycleTests`; `Domain.Tests/FormatVersionsTests`; `Hosts.Tests/CreatedFormatTests` |

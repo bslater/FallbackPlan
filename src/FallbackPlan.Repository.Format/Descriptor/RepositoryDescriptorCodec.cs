@@ -147,12 +147,23 @@ public static class RepositoryDescriptorCodec
     /// </summary>
     public const ushort FeaturePaddedRecords = 0x000A;
 
+    /// <summary>
+    /// <c>account-names</c>: a tree manifest may name the accounts its
+    /// entries' access lists name by number (06 §5 key 6)
+    /// ([ADR-0234](../../../docs/adr/0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md)):
+    /// a format-11 repository names it in <c>required_features</c>, beside
+    /// <c>padded-records</c>, and no earlier format may. A reader that
+    /// predates format 11 refuses the repository by that name at open rather
+    /// than refusing, as damage, every folder whose tree names an account.
+    /// </summary>
+    public const ushort FeatureAccountNames = 0x000B;
+
     /// <summary>The feature identifiers this implementation understands.</summary>
     private static readonly HashSet<ushort> Implemented =
     [
         FeatureSealedDataPlane, FeatureReclaimAuthority, FeatureRelocatableRecords, FeatureIndexGenerations,
         FeatureDeltaCheckpoints, FeatureFileFlagsAndLinkForms, FeatureStandInFailures, FeatureReferenceRuns,
-        FeatureUnstatedRecordLengths, FeaturePaddedRecords,
+        FeatureUnstatedRecordLengths, FeaturePaddedRecords, FeatureAccountNames,
     ];
 
     /// <summary>Serialises a descriptor to its store bytes.</summary>
@@ -447,8 +458,8 @@ public static class RepositoryDescriptorCodec
     /// delta-checkpoints, format 6 and later list file-flags-and-link-forms,
     /// format 7 and later list stand-in-failures, format 8 and later list
     /// reference-runs, format 9 and later list unstated-record-lengths,
-    /// format 10 and later list padded-records, and an earlier format lists
-    /// none of the eight.
+    /// format 10 and later list padded-records, format 11 and later list
+    /// account-names, and an earlier format lists none of the nine.
     /// </summary>
     private static string? FeatureVersionDisagreement(ushort formatVersion, IReadOnlyList<ushort> required) =>
         FeatureDisagreement(
@@ -474,7 +485,10 @@ public static class RepositoryDescriptorCodec
             FormatVersions.HasUnstatedRecordLengths(formatVersion))
         ?? FeatureDisagreement(
             formatVersion, required, FeaturePaddedRecords, "padded-records",
-            FormatVersions.HasPaddedRecords(formatVersion));
+            FormatVersions.HasPaddedRecords(formatVersion))
+        ?? FeatureDisagreement(
+            formatVersion, required, FeatureAccountNames, "account-names",
+            FormatVersions.HasAccountNames(formatVersion));
 
     private static string? FeatureDisagreement(
         ushort formatVersion, IReadOnlyList<ushort> required, ushort feature, string name, bool implied)

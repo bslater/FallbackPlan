@@ -155,6 +155,32 @@ internal static class FuzzCorpus
                 }),
                 bytes => TreeManifestCodec.Decode(bytes)),
 
+            // Format 11 (06 §5 key 6, ADR-0234): a tree names the accounts its
+            // entries' access lists name, a uid or gid by its number and a
+            // Windows account by its binary SID.
+            new("tree-format-11",
+                TreeManifestCodec.Encode(new TreeManifest
+                {
+                    Entries =
+                    [
+                        new TreeEntry("a.txt"u8.ToArray(), Object32(1), EntryKind.File),
+                        new TreeEntry("b.txt"u8.ToArray(), Object32(2), EntryKind.File),
+                    ],
+                    Name = "home"u8.ToArray(),
+                    NameNormalisation = NameNormalisation.Nfc,
+                    AccountNames =
+                    [
+                        AccountName.Posix(AccountNameKind.LinuxAccount, 1000, "ben"),
+                        AccountName.Posix(AccountNameKind.LinuxGroup, 100, "users"),
+                        AccountName.Windows(
+                            AccountNameKind.WindowsDomainAccount,
+                            // S-1-5-21-3623811015-3361044348-30300820-1013
+                            Convert.FromHexString("010500000000000515000000c7f7fed77c7755c8945ace01f5030000"),
+                            "CORP\\ben"),
+                    ],
+                }),
+                bytes => TreeManifestCodec.Decode(bytes)),
+
             new("snapshot",
                 SnapshotManifestCodec.Encode(new SnapshotManifest
                 {

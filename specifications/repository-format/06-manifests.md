@@ -193,6 +193,7 @@ Object type `0x03`.
 | 3 | bytes | `name` |
 | 4 | u8 | `name_normalisation` |
 | 5 | bytes[32] | `continuation` — object identifier of the next tree manifest in a sharded chain (§9). Absent on the last manifest of a chain and on any unsharded tree. |
+| 6 | array | `account_names` — the accounts and groups that the access lists this manifest covers name by number, each as `[kind, id, name]` (§5.1). Format 11 and later. Absent where it would name none. |
 
 Entries MUST be sorted by the **raw bytes** of `name`, ascending. Byte order rather than a collation order, because collation is locale-dependent and would make the encoding non-deterministic across machines — which would break object identifiers ([00 §4](00-conventions.md#4-cbor-encoding)).
 
@@ -227,6 +228,39 @@ changed. A directory's `accessed_at` is therefore its access time when a tree
 with these contents was first captured, as a reused file version's is, and
 not necessarily its access time when the referencing snapshot was taken.
 → [ADR-0099](../../docs/adr/0099-a-folder-that-was-only-read-keeps-its-tree.md)
+
+### 5.1 Account names
+
+A file's owner and group are kept by name (§4.1 keys 5 and 6). Its access list is kept as the platform stores it, and that names accounts by number: a Linux POSIX ACL (§4.1 key 8) by uid and gid, a Windows security descriptor (§4.1 key 7) by SID. From format 11 a tree manifest's key 6 says what those numbers named on the machine that captured them, so that a reader on another machine can find the same accounts there ([ADR-0234](../../docs/adr/0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md)).
+
+| Kind | Names | `id` | `name` |
+|------|-------|------|--------|
+| 1 | A Linux account | uid, `u32` | the account's name |
+| 2 | A Linux group | gid, `u32` | the group's name |
+| 3 | A Windows account of the capturing machine | SID, in binary form | the account's name alone |
+| 4 | A Windows group of the capturing machine | SID | the group's name alone |
+| 5 | A Windows account of a domain | SID | `DOMAIN\name` |
+| 6 | A Windows group of a domain | SID | `DOMAIN\name` |
+
+`id` is an unsigned integer for kinds 1 and 2 and a byte string for kinds 3 to 6. `name` is a text string of 1 to 512 bytes.
+
+**What a manifest covers.** The access lists of each of its entries that is not a folder (`entry_kind` 1, 2 or 4), which that entry's own manifest carries, and, on the first manifest of a chain, the folder's own `metadata` (key 2). A sub-folder's are its own tree's. Each manifest of a sharded chain covers its own entries (§9).
+
+A writer:
+
+- MUST NOT write key 6 below format 11. A reader that predates format 11 refuses a tree carrying it as an unknown key.
+- names a uid that a covered ACL's named-user entries give, and a gid that its named-group entries give, in a file's access ACL or a folder's default ACL, where the capturing machine resolves it to a name. It leaves out a number it cannot name.
+- names a SID that a covered descriptor names as its owner, its group, or in an access or audit entry, where the SID's identifier authority is 5 and its first sub-authority 21 (`S-1-5-21-…`) and the capturing machine resolves it. Kinds 3 and 4 are SIDs of the capturing machine's own account domain, and 5 and 6 a domain's. Every other SID means the same on every machine, and is not named.
+- omits key 6 where it would name nothing.
+
+A reader:
+
+- MUST refuse an empty array, an entry of other than three elements, an unassigned kind, an `id` of the wrong type, a `u32` `id` out of range, and a name that is empty or longer than 512 bytes.
+- MUST refuse entries that are not strictly ascending by kind, then by `id`: a number by its value, a SID by its raw bytes. So each `(kind, id)` appears at most once.
+- MUST refuse a SID that does not read as one (revision 1, from 1 to 15 sub-authorities, and a length of 8 bytes plus 4 for each), or whose identifier authority is not 5 or whose first sub-authority is not 21.
+- MUST NOT take a name as evidence of anything but what the capturing machine called a number. A name is attribution by claim, as `owner_name` is.
+
+A reader translating an access list on another machine uses the names of the manifest of the chain that holds the entry, or the first manifest's for the folder itself. It MAY take a number's name from any manifest of the chain (§9).
 
 ## 6 Snapshot manifest
 
@@ -451,6 +485,7 @@ Chain rules:
 - Each manifest in the chain except the last carries `continuation`; the last omits it.
 - The `entries` of the whole chain, concatenated in chain order, form one logical entry list; §5's sorting and duplicate rules apply to that **logical** list, not to each shard independently — every entry in a manifest MUST sort strictly after every entry in its predecessor.
 - `metadata`, `name`, and `name_normalisation` are carried by the **first** manifest of the chain and MUST be absent from continuations.
+- `account_names` (key 6) may be carried by any manifest of the chain, each naming the accounts of its own entries' access lists, and the first the folder's own too (§5.1). Every manifest of a chain that names one `(kind, id)` MUST give it one name; a reader MUST treat a chain that gives it two as a damage finding.
 - A reader MUST follow the chain to its end before treating the directory as read, and MUST treat a cycle or a missing continuation target as a damage finding, not an empty remainder — a truncated directory that reads as complete is silent data loss.
 
 ## 10 Placement hint

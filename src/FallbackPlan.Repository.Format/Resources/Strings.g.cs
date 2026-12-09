@@ -1082,9 +1082,78 @@ internal static class Strings
     internal static string TreeChain_FirstManifestChainCarriesName => Get(nameof(TreeChain_FirstManifestChainCarriesName));
 
     /// <summary>
+    /// Two manifests of one chain give one account two names; every manifest of a chain that names an account gives it one name (specification 06 §9).
+    /// </summary>
+    internal static string TreeChain_OneAccountTwoNames => Get(nameof(TreeChain_OneAccountTwoNames));
+
+    /// <summary>
     /// A tree chain has at least one manifest (specification 06 §9).
     /// </summary>
     internal static string TreeChain_TreeChainLeastOneManifest => Get(nameof(TreeChain_TreeChainLeastOneManifest));
+
+    /// <summary>
+    /// An account name is exactly three elements, [kind, id, name]; got {0} (specification 06 §5 key 6).
+    /// </summary>
+    private static string TreeManifestCodec_AccountNameExactlyThreeElements => Get(nameof(TreeManifestCodec_AccountNameExactlyThreeElements));
+
+    /// <summary>
+    /// An account name is exactly three elements, [kind, id, name]; got {0} (specification 06 §5 key 6).
+    /// </summary>
+    internal static string FormatTreeManifestCodec_AccountNameExactlyThreeElements(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, TreeManifestCodec_AccountNameExactlyThreeElements, arg0);
+
+    /// <summary>
+    /// An account name's kind is {0}; only kinds 1 to 6 are assigned (specification 06 §5 key 6).
+    /// </summary>
+    private static string TreeManifestCodec_AccountNameKindUnassigned => Get(nameof(TreeManifestCodec_AccountNameKindUnassigned));
+
+    /// <summary>
+    /// An account name's kind is {0}; only kinds 1 to 6 are assigned (specification 06 §5 key 6).
+    /// </summary>
+    internal static string FormatTreeManifestCodec_AccountNameKindUnassigned(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, TreeManifestCodec_AccountNameKindUnassigned, arg0);
+
+    /// <summary>
+    /// An account name's name is {0} UTF-8 bytes; a name is 1 to 512 bytes (specification 06 §5 key 6).
+    /// </summary>
+    private static string TreeManifestCodec_AccountNameNameLength => Get(nameof(TreeManifestCodec_AccountNameNameLength));
+
+    /// <summary>
+    /// An account name's name is {0} UTF-8 bytes; a name is 1 to 512 bytes (specification 06 §5 key 6).
+    /// </summary>
+    internal static string FormatTreeManifestCodec_AccountNameNameLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, TreeManifestCodec_AccountNameNameLength, arg0);
+
+    /// <summary>
+    /// An account name's uid or gid is {0}, which does not fit a u32 (specification 06 §5 key 6).
+    /// </summary>
+    private static string TreeManifestCodec_AccountNameNumberPastU32 => Get(nameof(TreeManifestCodec_AccountNameNumberPastU32));
+
+    /// <summary>
+    /// An account name's uid or gid is {0}, which does not fit a u32 (specification 06 §5 key 6).
+    /// </summary>
+    internal static string FormatTreeManifestCodec_AccountNameNumberPastU32(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, TreeManifestCodec_AccountNameNumberPastU32, arg0);
+
+    /// <summary>
+    /// An account name's SID is not of the form S-1-5-21-…, the only SIDs a tree names (specification 06 §5 key 6).
+    /// </summary>
+    internal static string TreeManifestCodec_AccountNameSidNotOfTheForm => Get(nameof(TreeManifestCodec_AccountNameSidNotOfTheForm));
+
+    /// <summary>
+    /// An account name's SID does not read as a SID: revision 1, 1 to 15 sub-authorities, and 8 bytes plus 4 for each (specification 06 §5 key 6).
+    /// </summary>
+    internal static string TreeManifestCodec_AccountNameSidUnreadable => Get(nameof(TreeManifestCodec_AccountNameSidUnreadable));
+
+    /// <summary>
+    /// The tree manifest's account_names is empty; a manifest that names no account leaves the key out (specification 06 §5 key 6).
+    /// </summary>
+    internal static string TreeManifestCodec_AccountNamesEmpty => Get(nameof(TreeManifestCodec_AccountNamesEmpty));
+
+    /// <summary>
+    /// Account names MUST sort strictly by kind and then by id, a number by its value and a SID by its raw bytes, each (kind, id) once (specification 06 §5 key 6).
+    /// </summary>
+    internal static string TreeManifestCodec_AccountNamesMUSTSortByKindThenId => Get(nameof(TreeManifestCodec_AccountNamesMUSTSortByKindThenId));
 
     /// <summary>
     /// The encoded tree manifest is {0} bytes; a directory this large MUST shard (specification 06 §9).
@@ -1124,7 +1193,7 @@ internal static class Strings
     internal static string TreeManifestCodec_TreeMUSTNOTContainTwo => Get(nameof(TreeManifestCodec_TreeMUSTNOTContainTwo));
 
     /// <summary>
-    /// The tree manifest carries an unknown key; specification 06 §5 assigns keys 1-5 only.
+    /// The tree manifest carries an unknown key; specification 06 §5 assigns keys 1-6 only.
     /// </summary>
     internal static string TreeManifestCodec_TreeManifestCarriesUnknownKey => Get(nameof(TreeManifestCodec_TreeManifestCarriesUnknownKey));
 
