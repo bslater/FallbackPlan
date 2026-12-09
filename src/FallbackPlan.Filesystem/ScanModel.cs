@@ -291,6 +291,28 @@ public interface IFileSystemSource
     string? FreeAgain(ScanEntry entry);
 
     /// <summary>
+    /// The name this machine gives the account or group an access list names
+    /// by <paramref name="number"/>, which a format-11 tree keeps beside the
+    /// number so that a restore elsewhere can find the same account by name
+    /// (ADR-0234 §2): a uid's account for
+    /// <see cref="AccountNameKind.LinuxAccount"/>, a gid's group for
+    /// <see cref="AccountNameKind.LinuxGroup"/>.
+    /// </summary>
+    /// <remarks>
+    /// Every source says, a wrapper by asking the source it wraps: an
+    /// answer of null where one was owed is a tree that names nobody, and no
+    /// reader can tell that from a machine that knew no one.
+    /// </remarks>
+    /// <param name="kind">Which of the two numbered kinds <paramref name="number"/> is.</param>
+    /// <param name="number">The uid or gid.</param>
+    /// <returns>
+    /// The name, or null where this machine gives the number none, gives it
+    /// one that is not UTF-8, or names no account of <paramref name="kind"/>
+    /// by a number.
+    /// </returns>
+    string? NameAccount(AccountNameKind kind, uint number);
+
+    /// <summary>
     /// The entry, to read after the walk has moved past it (ADR-0229 §1):
     /// with a content handle of its own, which the caller disposes, or with
     /// none, in which case it is opened by <see cref="ScanEntry.FullPath"/>.

@@ -936,7 +936,35 @@ public sealed partial class PublicationOrchestrator
         private long _bytesStored;
         private string? _lastPublished;
 
-        private sealed record Frame(ScanEntry Directory, List<TreeEntry> Entries);
+        /// <summary>
+        /// A folder the walk is in: its entries in the scanner's order, and,
+        /// from the first entry whose access lists name an account, each
+        /// entry's accounts beside them, so that each manifest of the
+        /// folder's chain names its own entries' (ADR-0234 §1).
+        /// </summary>
+        private sealed record Frame(ScanEntry Directory, List<TreeEntry> Entries)
+        {
+            /// <summary>Each entry's accounts, by the entry's place in <see cref="Entries"/>; null until one names any.</summary>
+            public List<IReadOnlyList<AccountName>?>? Accounts { get; private set; }
+
+            public void Add(TreeEntry entry, IReadOnlyList<AccountName>? accounts = null)
+            {
+                if (accounts is not null && Accounts is null)
+                {
+                    Accounts = [.. Enumerable.Repeat<IReadOnlyList<AccountName>?>(null, Entries.Count)];
+                }
+
+                Entries.Add(entry);
+                Accounts?.Add(accounts);
+            }
+        }
+
+        /// <summary>
+        /// What this machine named each number the walk has asked about, so
+        /// that one walk gives a number one name, in every manifest of a chain
+        /// and every folder of the snapshot (06 §9).
+        /// </summary>
+        private readonly Dictionary<(AccountNameKind Kind, uint Number), AccountName?> _accountNames = [];
 
         /// <summary>
         /// What capturing one leaf came to, which the walk records in walk
@@ -1257,13 +1285,15 @@ public sealed partial class PublicationOrchestrator
             }
 
             var name = isRoot ? "/"u8.ToArray() : frame.Directory.NameBytes;
-            var metadata = MetadataToState(frame, name);
+            var folderAccounts = AccountsOf(frame.Directory.Metadata);
+            var metadata = MetadataToState(frame, name, folderAccounts);
             // The chain is written backwards, its head last, so whatever came
             // before the head is a continuation of it.
             List<ObjectId> chain = [];
             var headId = await TreeChainWriter.WriteAsync(
                 builder, frame.Entries, name, frame.Directory.NameNormalisation, metadata,
-                cancellationToken, TreeShardBudget, written: chain.Add).ConfigureAwait(false);
+                cancellationToken, TreeShardBudget, written: chain.Add,
+                folderAccounts: folderAccounts, entryAccounts: frame.Accounts).ConfigureAwait(false);
             for (var link = 0; link < chain.Count - 1; link++)
             {
                 _continuations.Add((headId, chain[link]));
@@ -1283,8 +1313,7 @@ public sealed partial class PublicationOrchestrator
             }
             else
             {
-                _frames.Peek().Entries.Add(
-                    new TreeEntry(frame.Directory.NameBytes, headId, EntryKind.DirectoryPlaceholder));
+                _frames.Peek().Add(new TreeEntry(frame.Directory.NameBytes, headId, EntryKind.DirectoryPlaceholder));
             }
         }
 
@@ -1301,7 +1330,7 @@ public sealed partial class PublicationOrchestrator
         /// with anything else changed states the time it has now, as a new
         /// file version does.
         /// </remarks>
-        private EntryMetadata MetadataToState(Frame frame, ReadOnlyMemory<byte> name)
+        private EntryMetadata MetadataToState(Frame frame, ReadOnlyMemory<byte> name, IReadOnlyList<AccountName>? folderAccounts)
         {
             var metadata = frame.Directory.Metadata;
             if (catalogue is null || job.PriorSnapshotId is not { } priorSnapshot ||
@@ -1312,9 +1341,46 @@ public sealed partial class PublicationOrchestrator
             }
 
             var kept = metadata with { AccessedAt = prior.AccessedAt };
-            return TreeChainWriter.HeadIdOf(builder, frame.Entries, name, frame.Directory.NameNormalisation, kept) == prior.TreeId
+            return TreeChainWriter.HeadIdOf(
+                    builder, frame.Entries, name, frame.Directory.NameNormalisation, kept, TreeShardBudget,
+                    folderAccounts, frame.Accounts) == prior.TreeId
                 ? kept
                 : metadata;
+        }
+
+        /// <summary>
+        /// The accounts <paramref name="metadata"/>'s access lists name by
+        /// number, as this machine names them, in key 6's order (ADR-0234
+        /// §2), or null where they name none or the repository's format keeps
+        /// no names. A number this machine does not name, or names in more
+        /// than key 6 holds, is left out.
+        /// </summary>
+        private List<AccountName>? AccountsOf(EntryMetadata metadata)
+        {
+            if (!FormatVersions.HasAccountNames(repositoryFormatVersion))
+            {
+                return null;
+            }
+
+            List<AccountName>? named = null;
+            foreach (var numbered in MetadataRules.NumberedAccountsOf(metadata))
+            {
+                if (!_accountNames.TryGetValue(numbered, out var account))
+                {
+                    _accountNames[numbered] = account =
+                        job.Source.NameAccount(numbered.Kind, numbered.Number) is { Length: > 0 } given
+                        && Encoding.UTF8.GetByteCount(given) <= FormatLimits.MaxAccountNameBytes
+                            ? AccountName.Posix(numbered.Kind, numbered.Number, given)
+                            : null;
+                }
+
+                if (account is not null)
+                {
+                    (named ??= []).Add(account);
+                }
+            }
+
+            return named;
         }
 
         /// <summary>
@@ -1340,7 +1406,7 @@ public sealed partial class PublicationOrchestrator
             // Read back from the spool, where the run wrote it as it decided,
             // a folder at a time (ADR-0201 Amendment 8).
             var (headId, continuations, below) = from.Take(entry.RelativePath);
-            _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, headId, EntryKind.DirectoryPlaceholder));
+            _frames.Peek().Add(new TreeEntry(entry.NameBytes, headId, EntryKind.DirectoryPlaceholder));
 
             // Recorded after the run's row with the chains it wrote, so a
             // forget in between cannot leave a reused chain unreached.
@@ -1424,7 +1490,7 @@ public sealed partial class PublicationOrchestrator
             {
                 EngineDiagnostics.ScanFiles.Add(1, new KeyValuePair<string, object?>("outcome", "reused"));
                 Log.FileUnchanged(logger, new LogPath(entry.RelativePath));
-                _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, prior.ObjectId, EntryKind.File));
+                _frames.Peek().Add(new TreeEntry(entry.NameBytes, prior.ObjectId, EntryKind.File), AccountsOf(entry.Metadata));
                 Published(new PublishedFileVersion(
                     entry.RelativePath, entry.NameBytes, prior.ObjectId, EntryKind.File, Archive: null,
                     prior.ModifiedAt, prior.IdentityDevice, prior.IdentityFileId, Reused: true,
@@ -1694,7 +1760,9 @@ public sealed partial class PublicationOrchestrator
                     Log.FileCaptured(
                         logger, new LogPath(entry.RelativePath), entry.Length,
                         captured.Archive?.SegmentReferences.Count ?? 0, captured.Archive?.RecordsWritten ?? 0);
-                    _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, captured.ObjectId, captured.Manifest.EntryKind));
+                    _frames.Peek().Add(
+                        new TreeEntry(entry.NameBytes, captured.ObjectId, captured.Manifest.EntryKind),
+                        AccountsOf(captured.Manifest.Metadata));
                     Published(new PublishedFileVersion(
                         entry.RelativePath, entry.NameBytes, captured.ObjectId, captured.Manifest.EntryKind,
                         captured.Archive,
@@ -1762,7 +1830,9 @@ public sealed partial class PublicationOrchestrator
 
             kept = true;
 
-            _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, prior.ObjectId, EntryKind.File));
+            // The version kept is not read here, so its folder names the
+            // accounts of the access lists the file has now.
+            _frames.Peek().Add(new TreeEntry(entry.NameBytes, prior.ObjectId, EntryKind.File), AccountsOf(entry.Metadata));
             Published(new PublishedFileVersion(
                 entry.RelativePath, entry.NameBytes, prior.ObjectId, EntryKind.File, Archive: null,
                 prior.ModifiedAt, prior.IdentityDevice, prior.IdentityFileId, Reused: true,
@@ -1860,7 +1930,7 @@ public sealed partial class PublicationOrchestrator
 
             EngineDiagnostics.ScanFiles.Add(
                 1, new KeyValuePair<string, object?>("outcome", moved ? "renamed" : "restated"));
-            _frames.Peek().Entries.Add(new TreeEntry(entry.NameBytes, objectId, EntryKind.File));
+            _frames.Peek().Add(new TreeEntry(entry.NameBytes, objectId, EntryKind.File), AccountsOf(rewritten.Metadata));
             Published(new PublishedFileVersion(
                 entry.RelativePath, entry.NameBytes, objectId, EntryKind.File, Archive: null,
                 entry.Metadata.ModifiedAt, entry.Identity?.Device, entry.Identity?.FileId, Inherited: rewritten,
@@ -2407,7 +2477,9 @@ public sealed partial class PublicationOrchestrator
 /// split into shards below the metadata object limit, the <b>last</b> shard
 /// is appended first so every continuation names an already-appended
 /// manifest, and the head — carrying name, normalisation, and metadata —
-/// goes last; its object identifier is what the parent's entry names.
+/// goes last; its object identifier is what the parent's entry names. Each
+/// manifest names the accounts its own entries' access lists name, and the
+/// head the folder's own too (06 §5.1).
 /// </summary>
 public static class TreeChainWriter
 {
@@ -2431,6 +2503,11 @@ public static class TreeChainWriter
     /// so a caller can record what the snapshot is made of — continuations
     /// included, which no parent entry names.
     /// </param>
+    /// <param name="folderAccounts">The accounts the directory's own access lists name, which the head names (key 6).</param>
+    /// <param name="entryAccounts">
+    /// Each entry's accounts, by its place in <paramref name="entries"/>, which
+    /// the manifest holding the entry names; null where no entry names any.
+    /// </param>
     public static async ValueTask<ObjectId> WriteAsync(
         ManifestBuilder builder,
         IReadOnlyList<TreeEntry> entries,
@@ -2439,16 +2516,18 @@ public static class TreeChainWriter
         EntryMetadata metadata,
         CancellationToken cancellationToken,
         int shardBudget = DefaultShardBudget,
-        Action<ObjectId>? written = null)
+        Action<ObjectId>? written = null,
+        IReadOnlyList<AccountName>? folderAccounts = null,
+        IReadOnlyList<IReadOnlyList<AccountName>?>? entryAccounts = null)
     {
-        var shards = Shard(entries, shardBudget);
+        var shards = Shard(entries, shardBudget, folderAccounts, entryAccounts);
 
         // Continuations point forward, so the chain is written backwards:
         // the tail first, each predecessor naming an appended successor.
         ObjectId? continuation = null;
         for (var i = shards.Count - 1; i >= 1; i--)
         {
-            var shard = new TreeManifest { Entries = shards[i], Continuation = continuation };
+            var shard = new TreeManifest { Entries = shards[i].Entries, Continuation = continuation, AccountNames = shards[i].Named };
             continuation = await builder.AppendManifestAsync(
                 ObjectType.TreeManifest, TreeManifestCodec.Encode(shard), cancellationToken).ConfigureAwait(false);
             written?.Invoke(continuation.Value);
@@ -2456,11 +2535,12 @@ public static class TreeChainWriter
 
         var head = new TreeManifest
         {
-            Entries = shards[0],
+            Entries = shards[0].Entries,
             Name = name,
             NameNormalisation = normalisation,
             Metadata = metadata,
             Continuation = continuation,
+            AccountNames = shards[0].Named,
         };
 
         var headId = await builder.AppendManifestAsync(
@@ -2479,48 +2559,101 @@ public static class TreeChainWriter
         ReadOnlyMemory<byte> name,
         NameNormalisation normalisation,
         EntryMetadata metadata,
-        int shardBudget = DefaultShardBudget)
+        int shardBudget = DefaultShardBudget,
+        IReadOnlyList<AccountName>? folderAccounts = null,
+        IReadOnlyList<IReadOnlyList<AccountName>?>? entryAccounts = null)
     {
         ThrowHelper.ThrowIfNull(builder);
 
-        var shards = Shard(entries, shardBudget);
+        var shards = Shard(entries, shardBudget, folderAccounts, entryAccounts);
         ObjectId? continuation = null;
         for (var i = shards.Count - 1; i >= 1; i--)
         {
-            var shard = new TreeManifest { Entries = shards[i], Continuation = continuation };
+            var shard = new TreeManifest { Entries = shards[i].Entries, Continuation = continuation, AccountNames = shards[i].Named };
             continuation = builder.IdentifierOf(ObjectType.TreeManifest, TreeManifestCodec.Encode(shard));
         }
 
         var head = new TreeManifest
         {
-            Entries = shards[0],
+            Entries = shards[0].Entries,
             Name = name,
             NameNormalisation = normalisation,
             Metadata = metadata,
             Continuation = continuation,
+            AccountNames = shards[0].Named,
         };
 
         return builder.IdentifierOf(ObjectType.TreeManifest, TreeManifestCodec.Encode(head));
     }
 
-    private static List<List<TreeEntry>> Shard(IReadOnlyList<TreeEntry> entries, int shardBudget)
+    /// <summary>
+    /// Splits the entries into shards by their estimated bytes. An account
+    /// counts toward a shard's budget once, as its manifest names it once,
+    /// and the folder's own toward the head's.
+    /// </summary>
+    private static List<TreeShard> Shard(
+        IReadOnlyList<TreeEntry> entries,
+        int shardBudget,
+        IReadOnlyList<AccountName>? folderAccounts,
+        IReadOnlyList<IReadOnlyList<AccountName>?>? entryAccounts)
     {
-        var shards = new List<List<TreeEntry>> { new() };
-        var budget = 0;
-
-        foreach (var entry in entries)
+        ThrowHelper.ThrowIfNull(entries);
+        if (entryAccounts is not null && entryAccounts.Count != entries.Count)
         {
-            var estimate = entry.Name.Length + ObjectId.Size + 16;
-            if (budget + estimate > shardBudget && shards[^1].Count > 0)
+            throw new ArgumentException(Strings.TreeChainWriter_EntryAccountsBesideEntries, nameof(entryAccounts));
+        }
+
+        var shards = new List<TreeShard> { new() };
+        shards[0].Estimate = shards[0].Unnamed(folderAccounts ?? []);
+        shards[0].Name(folderAccounts ?? []);
+
+        for (var at = 0; at < entries.Count; at++)
+        {
+            var entry = entries[at];
+            var accounts = entryAccounts?[at] ?? [];
+            var estimate = entry.Name.Length + ObjectId.Size + 16 + shards[^1].Unnamed(accounts);
+            if (shards[^1].Estimate + estimate > shardBudget && shards[^1].Entries.Count > 0)
             {
-                shards.Add([]);
-                budget = 0;
+                shards.Add(new());
+                estimate = entry.Name.Length + ObjectId.Size + 16 + shards[^1].Unnamed(accounts);
             }
 
-            shards[^1].Add(entry);
-            budget += estimate;
+            var shard = shards[^1];
+            shard.Entries.Add(entry);
+            shard.Estimate += estimate;
+            shard.Name(accounts);
         }
 
         return shards;
+    }
+
+    /// <summary>One manifest of a chain, as it is filled: its entries, the accounts they name, and its estimated bytes.</summary>
+    private sealed class TreeShard
+    {
+        private readonly SortedSet<AccountName> _accounts = new(AccountName.IdOrder);
+
+        public List<TreeEntry> Entries { get; } = [];
+
+        public int Estimate { get; set; }
+
+        /// <summary>Key 6 of the manifest: the accounts it names, in key 6's order, or null where it names none.</summary>
+        public IReadOnlyList<AccountName>? Named => _accounts.Count == 0 ? null : [.. _accounts];
+
+        /// <summary>The estimated bytes of those of <paramref name="accounts"/> this manifest does not name yet.</summary>
+        public int Unnamed(IReadOnlyList<AccountName> accounts)
+        {
+            var estimate = 0;
+            foreach (var account in accounts)
+            {
+                if (!_accounts.Contains(account))
+                {
+                    estimate += Encoding.UTF8.GetByteCount(account.Name) + account.Sid.Length + 16;
+                }
+            }
+
+            return estimate;
+        }
+
+        public void Name(IReadOnlyList<AccountName> accounts) => _accounts.UnionWith(accounts);
     }
 }

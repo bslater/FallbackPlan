@@ -1,5 +1,6 @@
 using Bodu;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
 using FallbackPlan.Filesystem;
 using System.Runtime.CompilerServices;
 
@@ -69,6 +70,9 @@ internal sealed class PacedFileSystemSource : IFileSystemSource
     public ulong? DeviceOf(string path) => _inner.DeviceOf(path);
 
     public string? FreeAgain(ScanEntry entry) => _inner.FreeAgain(entry);
+
+    /// <inheritdoc />
+    public string? NameAccount(AccountNameKind kind, uint number) => _inner.NameAccount(kind, number);
 
     /// <inheritdoc />
     public ScanEntry Detach(ScanEntry entry) => _inner.Detach(entry);

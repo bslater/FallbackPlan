@@ -42,6 +42,24 @@ public static unsafe partial class PosixAccount
         }
     }
 
+    /// <summary>The name <c>getpwuid</c> gives <paramref name="uid"/>, or null where it gives none.</summary>
+    /// <param name="uid">The account's number.</param>
+    public static string? UserName(uint uid) => FirstField(GetPasswordEntry(uid));
+
+    /// <summary>The name <c>getgrgid</c> gives <paramref name="gid"/>, or null where it gives none.</summary>
+    /// <param name="gid">The group's number.</param>
+    public static string? GroupName(uint gid) => FirstField(GetGroupEntry(gid));
+
+    // Both entries begin with a pointer to the name.
+    private static string? FirstField(nint entry) =>
+        entry == 0 ? null : Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(entry));
+
+    [LibraryImport("libc", EntryPoint = "getpwuid")]
+    private static partial nint GetPasswordEntry(uint uid);
+
+    [LibraryImport("libc", EntryPoint = "getgrgid")]
+    private static partial nint GetGroupEntry(uint gid);
+
     [LibraryImport("libc", EntryPoint = "geteuid")]
     private static partial uint GetEffectiveUserId();
 

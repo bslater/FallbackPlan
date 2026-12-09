@@ -332,6 +332,8 @@ public sealed class WalkWindowTests : ArchiveTestHarness
         public ulong? DeviceOf(string path) => inner.DeviceOf(path);
 
         public string? FreeAgain(ScanEntry entry) => inner.FreeAgain(entry);
+
+        public string? NameAccount(AccountNameKind kind, uint number) => inner.NameAccount(kind, number);
     }
 
     /// <summary>The event a captured file is logged under ("Captured …").</summary>

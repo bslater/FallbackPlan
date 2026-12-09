@@ -180,6 +180,15 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
 
     private int _walks;
 
+    /// <summary>
+    /// What this machine names each account and group an access list names
+    /// by number; a number not here has no name (ADR-0234 §2).
+    /// </summary>
+    public Dictionary<(AccountNameKind Kind, uint Number), string> AccountNames { get; } = [];
+
+    /// <summary>Every account a run asked this machine to name, in the order asked.</summary>
+    public List<(AccountNameKind Kind, uint Number)> AccountsAsked { get; } = [];
+
     public Node AddFile(string relativePath, byte[] content, uint linkCount = 1, ulong? fileId = null)
     {
         var node = new Node
@@ -213,6 +222,12 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
     {
         FreedPaths.Add(entry.FullPath);
         return _nodes.TryGetValue(entry.FullPath, out var node) ? node.FreeRefusal : null;
+    }
+
+    public string? NameAccount(AccountNameKind kind, uint number)
+    {
+        AccountsAsked.Add((kind, number));
+        return AccountNames.GetValueOrDefault((kind, number));
     }
 
     public RevalidationProbe? Revalidate(ScanEntry entry)

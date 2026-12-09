@@ -289,12 +289,12 @@ public static class TreeManifestCodec
                     throw new ManifestValidationException(Strings.FormatTreeManifestCodec_AccountNameNumberPastU32(number));
                 }
 
-                account = AccountName.Posix((AccountNameKind)kind, (uint)number, reader.ReadTextString(maxUtf8Length: MaxAccountNameBytes));
+                account = AccountName.Posix((AccountNameKind)kind, (uint)number, reader.ReadTextString(maxUtf8Length: FormatLimits.MaxAccountNameBytes));
             }
             else
             {
                 var sid = reader.ReadByteString(maxLength: MaxDeclarableSidBytes);
-                account = AccountName.Windows((AccountNameKind)kind, sid, reader.ReadTextString(maxUtf8Length: MaxAccountNameBytes));
+                account = AccountName.Windows((AccountNameKind)kind, sid, reader.ReadTextString(maxUtf8Length: FormatLimits.MaxAccountNameBytes));
             }
 
             reader.ReadEndArray();
@@ -304,9 +304,6 @@ public static class TreeManifestCodec
         reader.ReadEndArray();
         return names;
     }
-
-    /// <summary>The longest name key 6 holds, in UTF-8 bytes.</summary>
-    private const int MaxAccountNameBytes = 512;
 
     /// <summary>
     /// The longest a SID's count of sub-authorities can declare it. A SID
@@ -342,7 +339,7 @@ public static class TreeManifestCodec
             }
 
             var nameBytes = Encoding.UTF8.GetByteCount(account.Name);
-            if (nameBytes is 0 or > MaxAccountNameBytes)
+            if (nameBytes is 0 or > FormatLimits.MaxAccountNameBytes)
             {
                 throw new ManifestValidationException(Strings.FormatTreeManifestCodec_AccountNameNameLength(nameBytes));
             }

@@ -38,6 +38,8 @@ public sealed class MultiRootStitchTests
 
         public string? FreeAgain(ScanEntry entry) => null;
 
+        public string? NameAccount(AccountNameKind kind, uint number) => null;
+
         public RevalidationProbe? Revalidate(ScanEntry entry) => throw new NotSupportedException();
 
         public Stream OpenRead(ScanEntry entry) => throw new NotSupportedException();
