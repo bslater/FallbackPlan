@@ -58,7 +58,7 @@ public sealed class PeerRepairTests : IDisposable
         await using var runtime = await StartAsync();
         var (replica, repositoryId) = await ReplicatedAsync(runtime);
         var key = FirstDataBlob(replica);
-        var sealedBytes = await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout);
+        var sealedBytes = await File.ReadAllBytesAsync(PathOf(replica, key), Timeout);
         Rot(replica, key);
         await using var repair = await DialAsync(runtime, repositoryId);
 
@@ -72,11 +72,12 @@ public sealed class PeerRepairTests : IDisposable
     public async Task OneSession_RepairsEachBlobItIsOffered_InTurn()
     {
         await using var runtime = await StartAsync();
-        await BackUpAsync(runtime);
+        await ReplicatedAsync(runtime);
         _harness.WriteSourceFile("docs/second.txt", "a second capture, so the replica spans more blobs");
         var (replica, repositoryId) = await ReplicatedAsync(runtime);
-        var keys = DataBlobs(replica).Where(key => File.Exists(PathOf(_harness.RepositoryPath, key))).ToList();
+        var keys = DataBlobs(replica);
         Assert.IsGreaterThanOrEqualTo(2, keys.Count, "the control: two blobs to repair");
+        var written = keys.ToDictionary(key => key, key => File.ReadAllBytes(PathOf(replica, key)), StringComparer.Ordinal);
         foreach (var key in keys)
         {
             Rot(replica, key);
@@ -85,7 +86,7 @@ public sealed class PeerRepairTests : IDisposable
         await using var repair = await DialAsync(runtime, repositoryId);
         foreach (var key in keys)
         {
-            var sealedBytes = await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout);
+            var sealedBytes = written[key];
             Assert.AreEqual(RepairVerdictCode.Send, await repair.OfferAsync(key, sealedBytes.Length, Timeout));
             Assert.AreEqual(RepairVerdictCode.Replaced, await SendAsync(repair, key, sealedBytes));
             CollectionAssert.AreEqual(sealedBytes, await File.ReadAllBytesAsync(PathOf(replica, key), Timeout));
@@ -101,7 +102,7 @@ public sealed class PeerRepairTests : IDisposable
         await using var runtime = await StartAsync();
         var (replica, repositoryId) = await ReplicatedAsync(runtime);
         var key = FirstDataBlob(replica);
-        var sealedBytes = await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout);
+        var sealedBytes = await File.ReadAllBytesAsync(PathOf(replica, key), Timeout);
         var damaged = Rot(replica, key);
         await using var repair = await DialAsync(runtime, repositoryId);
 
@@ -117,7 +118,7 @@ public sealed class PeerRepairTests : IDisposable
         await using var runtime = await StartAsync();
         var (replica, repositoryId) = await ReplicatedAsync(runtime);
         var key = FirstDataBlob(replica);
-        var sealedBytes = await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout);
+        var sealedBytes = await File.ReadAllBytesAsync(PathOf(replica, key), Timeout);
         var damaged = Rot(replica, key);
         var alsoDamaged = (byte[])sealedBytes.Clone();
         alsoDamaged[alsoDamaged.Length / 3] ^= 0x01;
@@ -137,7 +138,7 @@ public sealed class PeerRepairTests : IDisposable
         await using var runtime = await StartAsync();
         var (replica, repositoryId) = await ReplicatedAsync(runtime);
         var key = FirstDataBlob(replica);
-        var sealedBytes = await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout);
+        var sealedBytes = await File.ReadAllBytesAsync(PathOf(replica, key), Timeout);
         var truncated = sealedBytes[..(sealedBytes.Length / 2)];
         await File.WriteAllBytesAsync(PathOf(replica, key), truncated, Timeout);
         await using var repair = await DialAsync(runtime, repositoryId);
@@ -155,7 +156,7 @@ public sealed class PeerRepairTests : IDisposable
         await using var runtime = await StartAsync();
         var (replica, repositoryId) = await ReplicatedAsync(runtime);
         var key = FirstDataBlob(replica);
-        var sealedBytes = await File.ReadAllBytesAsync(PathOf(_harness.RepositoryPath, key), Timeout);
+        var sealedBytes = await File.ReadAllBytesAsync(PathOf(replica, key), Timeout);
         File.Delete(PathOf(replica, key));
         await using var repair = await DialAsync(runtime, repositoryId);
 
@@ -331,8 +332,7 @@ public sealed class PeerRepairTests : IDisposable
             .Select(path => Path.GetRelativePath(replica, path).Replace(Path.DirectorySeparatorChar, '/'))
             .Order(StringComparer.Ordinal)];
 
-    private string FirstDataBlob(string replica) =>
-        DataBlobs(replica).First(key => File.Exists(PathOf(_harness.RepositoryPath, key)));
+    private static string FirstDataBlob(string replica) => DataBlobs(replica)[0];
 
     private static string PathOf(string root, string key) =>
         Path.Combine(root, key.Replace('/', Path.DirectorySeparatorChar));
@@ -373,7 +373,7 @@ public sealed class PeerRepairTests : IDisposable
                     Name = "docs",
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Destinations = [new SetDestinationReference { Ref = "friend" }],
-                    DirectShip = false,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

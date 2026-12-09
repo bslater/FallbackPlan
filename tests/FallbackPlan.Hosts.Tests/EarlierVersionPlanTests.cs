@@ -126,8 +126,7 @@ public sealed class EarlierVersionPlanTests : IDisposable
     [TestMethod]
     public async Task ARunWhoseOwnCopyLostTheRecordsThatSaySo_NamesThemFromTheCopyThatHoldsThem()
     {
-        // This holds the staging path that ADR-0233's last step removes.
-        _harness.WriteConfiguration("every 1h", directShip: false);
+        _harness.WriteConfiguration("every 1h", withSpare: true);
         _harness.WriteSourceFile("docs/a.cloud", "alpha");
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -138,14 +137,11 @@ public sealed class EarlierVersionPlanTests : IDisposable
         _harness.WriteSourceFile("docs/a.cloud", "alpha, changed");
         _delivers = false;
         await BackUpAsync(runtime, start.AddHours(1));
-        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
-        var pass = await Scheduler.RunPassAsync(runtime, start.AddHours(1), Timeout);
-        await pass.Transfers.WaitAsync(Timeout);
 
-        // The staging archive no longer holds what the second backup wrote of
-        // its metadata, the snapshot's manifest and its failures among it; the
-        // vault does, and the run reads it there as it reads around anything
-        // its own copy will not serve (FR-RST-007).
+        // The vault, which a restore reads first, no longer holds what the
+        // second backup wrote of its metadata, the snapshot's manifest and its
+        // failures among it; the spare does, and the run reads it there as it
+        // reads around anything the first copy will not serve (FR-RST-007).
         var lost = MetadataBlobs().Except(before, StringComparer.Ordinal).ToList();
         Assert.IsNotEmpty(lost, "the second backup wrote metadata of its own");
         lost.ForEach(File.Delete);
@@ -156,9 +152,11 @@ public sealed class EarlierVersionPlanTests : IDisposable
         Assert.IsFalse(receipt.EarlierVersionsUnread);
     }
 
+    /// <summary>The metadata blobs the vault holds for the set.</summary>
     private string[] MetadataBlobs()
     {
-        var root = Path.Combine(_harness.RepositoryPath, "blobs", "meta");
+        var replicas = Directory.GetDirectories(Path.Combine(_harness.StateDirectory, "vault"));
+        var root = Path.Combine(Assert.ContainsSingle(replicas), "blobs", "meta");
         return Directory.Exists(root) ? Directory.GetFiles(root, "*", SearchOption.AllDirectories) : [];
     }
 

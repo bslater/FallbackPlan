@@ -11,18 +11,21 @@ namespace FallbackPlan.Hosts.Tests;
 /// restore of that backup reads, by what the destination listed before the
 /// pass and acknowledged during it. A copy can only carry what its source
 /// lists, so a source short of a blob leaves the destination short of it too,
-/// and the pass records that rather than a watermark that would let staging
-/// let the backup go. Nor does it send the destination that backup's record
-/// (ADR-0198 Amendment 3): a record's presence is what says the backup is
-/// there, so a destination left short lists no backup it cannot restore.
+/// and the pass records that rather than a watermark that would say the
+/// destination holds a backup it cannot restore. Nor does it send the
+/// destination that backup's record (ADR-0198 Amendment 3): a record's
+/// presence is what says the backup is there, so a destination left short
+/// lists no backup it cannot restore.
 /// Nor is any older backup the same pass carries (ADR-0198 Amendment 4): a
 /// destination that missed several backups is checked for each of them, and
 /// is sent the record of none it is short of.
 /// </summary>
 /// <remarks>
-/// Each case takes one blob of the newest backup away from what the sync
-/// reads, never from the destination, and asks what the ledger then says of
-/// the destination.
+/// Every backup reaches the vault; the other destination, a second path or a
+/// peer, is away for the backups it misses, and the sync that brings it
+/// current reads the vault (ADR-0233 §3). Each case takes one blob of a
+/// backup it missed away from the vault, never from the destination, and asks
+/// what the ledger then says of the destination.
 /// </remarks>
 [TestClass]
 public sealed class InSyncClosureTests : IAsyncDisposable
@@ -41,110 +44,111 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     [TestMethod]
     [DataRow("data")]
     [DataRow("meta")]
-    public async Task AStagingSetsPath_TheCopyLeftShortOfABlob_IsFailed_NamingIt_AndKeepsItsWatermark(string blobClass)
+    public async Task APathThatMissedABackup_CopiedFromACopyShortOfABlob_IsFailed_NamingIt_AndKeepsItsWatermark(string blobClass)
     {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        var before = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.InSync, before.State, "the premise: the path took the first backup");
+        var before = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.InSync, before.State, "the premise: both paths took the first backup");
 
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        var taken = TakeAway(StagingBlobs(runtime).Except(VaultBlobs(Vault), StringComparer.Ordinal), blobClass, Staging(runtime));
-        await SyncAsync(runtime, "vault");
+        using (Away(SecondVault))
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+        }
 
-        var vault = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.Failed, vault.State, vault.LastError);
-        Assert.Contains(taken.Name, vault.LastError!, StringComparison.Ordinal);
-        Assert.AreEqual(before.SyncedSequence, vault.SyncedSequence, "the watermark moved past a backup the path does not hold");
-        Assert.AreEqual(before.LastSuccessAt, vault.LastSuccessAt, "a pass that left the path short was recorded a success");
+        var taken = TakeAway(VaultBlobs(Vault).Except(VaultBlobs(SecondVault), StringComparer.Ordinal), blobClass, Replica(Vault));
+        await SyncAsync(runtime, "vault-two");
+
+        var second = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.Failed, second.State, second.LastError);
+        Assert.Contains(taken.Name, second.LastError!, StringComparison.Ordinal);
+        Assert.AreEqual(before.SyncedSequence, second.SyncedSequence, "the watermark moved past a backup the path does not hold");
+        Assert.AreEqual(before.LastSuccessAt, second.LastSuccessAt, "a pass that left the path short was recorded a success");
     }
 
     [TestMethod]
-    public async Task AStagingSetsPath_IsInSync_OnceTheBlobIsBackWhereTheSyncReadsIt()
+    public async Task APathThatMissedABackup_IsInSync_OnceTheBlobIsBackWhereTheSyncReadsIt()
     {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        var taken = TakeAway(StagingBlobs(runtime).Except(VaultBlobs(Vault), StringComparer.Ordinal), "data", Staging(runtime));
-        await SyncAsync(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault").State, "the premise: the path was left short");
+        using (Away(SecondVault))
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+        }
+
+        var taken = TakeAway(VaultBlobs(Vault).Except(VaultBlobs(SecondVault), StringComparer.Ordinal), "data", Replica(Vault));
+        await SyncAsync(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault-two").State, "the premise: the path was left short");
 
         taken.Restore();
-        await SyncAsync(runtime, "vault");
+        await SyncAsync(runtime, "vault-two");
 
-        var vault = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.InSync, vault.State, vault.LastError);
-        Assert.Contains(taken.Key, VaultBlobs(Vault));
-        Assert.AreEqual(2, VaultSnapshots(Vault), "the record did not follow its blobs");
+        var second = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.InSync, second.State, second.LastError);
+        Assert.Contains(taken.Key, VaultBlobs(SecondVault));
+        Assert.AreEqual(2, VaultSnapshots(SecondVault), "the record did not follow its blobs");
     }
 
     [TestMethod]
-    public async Task AStagingSetsPath_TheCopyLeftShort_IsSentNoRecordOfThatBackup()
+    public async Task APathThatMissedABackup_LeftShort_IsSentNoRecordOfThatBackup()
     {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        Assert.AreEqual(1, VaultSnapshots(Vault), "the premise: the path holds the first backup's record");
+        Assert.AreEqual(1, VaultSnapshots(SecondVault), "the premise: the path holds the first backup's record");
 
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        TakeAway(StagingBlobs(runtime).Except(VaultBlobs(Vault), StringComparer.Ordinal), "data", Staging(runtime));
-        await SyncAsync(runtime, "vault");
+        using (Away(SecondVault))
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+        }
 
-        Assert.AreEqual(1, VaultSnapshots(Vault), "the path was sent the record of a backup it cannot restore");
-        Assert.Contains("record was not sent", Row(runtime, "vault").LastError!, StringComparison.Ordinal);
+        TakeAway(VaultBlobs(Vault).Except(VaultBlobs(SecondVault), StringComparer.Ordinal), "data", Replica(Vault));
+        await SyncAsync(runtime, "vault-two");
+
+        Assert.AreEqual(1, VaultSnapshots(SecondVault), "the path was sent the record of a backup it cannot restore");
+        Assert.Contains("record was not sent", Row(runtime, "vault-two").LastError!, StringComparison.Ordinal);
     }
 
     [TestMethod]
-    public async Task AStagingSetsPathUnderARetentionPolicy_TheConvergeLeftShort_IsSentNoRecordOfThatBackup()
+    public async Task APathUnderARetentionPolicyThatMissedABackup_TheConvergeLeftShort_IsSentNoRecordOfThatBackup()
     {
         // A destination under a policy is converged to its keep-set rather
         // than copied to, and the converge holds the record back the same way.
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, new RetentionConfiguration { MinGenerations = 10 }, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync(new RetentionConfiguration { MinGenerations = 10 });
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        Assert.AreEqual(1, VaultSnapshots(Vault), "the premise: the path holds the first backup's record");
+        Assert.AreEqual(1, VaultSnapshots(SecondVault), "the premise: the path holds the first backup's record");
 
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        TakeAway(StagingBlobs(runtime).Except(VaultBlobs(Vault), StringComparer.Ordinal), "data", Staging(runtime));
-        await SyncAsync(runtime, "vault");
+        using (Away(SecondVault))
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+        }
 
-        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault").State, Row(runtime, "vault").LastError);
-        Assert.AreEqual(1, VaultSnapshots(Vault), "the path was sent the record of a backup it cannot restore");
+        TakeAway(VaultBlobs(Vault).Except(VaultBlobs(SecondVault), StringComparer.Ordinal), "data", Replica(Vault));
+        await SyncAsync(runtime, "vault-two");
+
+        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault-two").State, Row(runtime, "vault-two").LastError);
+        Assert.AreEqual(1, VaultSnapshots(SecondVault), "the path was sent the record of a backup it cannot restore");
     }
 
     [TestMethod]
-    public async Task AStagingSetsPeer_ThePushLeftShort_IsSentNoRecordOfThatBackup()
+    public async Task APeerThatMissedABackup_ThePushLeftShort_IsSentNoRecordOfThatBackup()
     {
         var friend = StartPeer("friend");
-        WriteConfiguration(directShip: false, Peer(friend));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartBesideAPeerAsync(friend);
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
         var recordsBefore = friend.Snapshots().Count;
         Assert.AreEqual(1, recordsBefore, "the premise: the peer holds the first backup's record");
 
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        TakeAway(StagingBlobs(runtime).Except(friend.Blobs(), StringComparer.Ordinal), "data", Staging(runtime));
+        using (await friend.GoAwayAsync())
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+        }
+
+        TakeAway(VaultBlobs(Vault).Except(friend.Blobs(), StringComparer.Ordinal), "data", Replica(Vault));
         await SyncAsync(runtime, "friend");
 
         Assert.HasCount(recordsBefore, friend.Snapshots(), "the peer was pushed the record of a backup it cannot restore");
@@ -154,19 +158,20 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     }
 
     [TestMethod]
-    public async Task AStagingSetsPeer_LeftShort_IsStillOwedTheRecordItWasNotSent()
+    public async Task APeerThatMissedABackup_LeftShort_IsStillOwedTheRecordItWasNotSent()
     {
         // What the peer is owed does not shrink for the record held back: once
         // the blob is back, it is owed exactly that blob more than before.
         var friend = StartPeer("friend");
-        WriteConfiguration(directShip: false, Peer(friend));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartBesideAPeerAsync(friend);
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        var taken = TakeAway(StagingBlobs(runtime).Except(friend.Blobs(), StringComparer.Ordinal), "data", Staging(runtime));
+        using (await friend.GoAwayAsync())
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+        }
+
+        var taken = TakeAway(VaultBlobs(Vault).Except(friend.Blobs(), StringComparer.Ordinal), "data", Replica(Vault));
         await SyncAsync(runtime, "friend");
         var shortOwed = Row(runtime, "friend").OwedBytes;
 
@@ -183,22 +188,22 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     public async Task APathThatMissedTwoBackups_TheNewestShort_IsSentTheOlderRecord_AndNotTheNewest()
     {
         // The backup before the newest is whole, and its record goes.
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        var afterSecond = StagingBlobs(runtime);
-        await BackUpAloneAsync(runtime, start.AddHours(2), "docs/d.txt", 'd');
-        var newestOnly = StagingBlobs(runtime).Except(afterSecond, StringComparer.Ordinal).Except(VaultBlobs(Vault), StringComparer.Ordinal);
-        TakeAway(newestOnly, "data", Staging(runtime));
-        await SyncAsync(runtime, "vault");
+        using (Away(SecondVault))
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+            var afterSecond = VaultBlobs(Vault);
+            await BackUpAloneAsync(runtime, start.AddHours(2), "docs/d.txt", 'd');
+            var newestOnly = VaultBlobs(Vault).Except(afterSecond, StringComparer.Ordinal);
+            TakeAway(newestOnly, "data", Replica(Vault));
+        }
 
-        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault").State, Row(runtime, "vault").LastError);
-        Assert.AreEqual(2, VaultSnapshots(Vault), "the path was not sent the whole backup's record, or was sent the short one's");
+        await SyncAsync(runtime, "vault-two");
+
+        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault-two").State, Row(runtime, "vault-two").LastError);
+        Assert.AreEqual(2, VaultSnapshots(SecondVault), "the path was not sent the whole backup's record, or was sent the short one's");
     }
 
     [TestMethod]
@@ -208,88 +213,97 @@ public sealed class InSyncClosureTests : IAsyncDisposable
         // of the second's is needed by no backup after it. Taken from what
         // the sync reads, the second backup cannot be restored at the path,
         // and its record must not say it can.
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        var before = Row(runtime, "vault");
-        var (older, newest, taken, _) = await TwoBackupsTheOlderShortAsync(runtime, start, VaultBlobs(Vault));
-        await SyncAsync(runtime, "vault");
+        var before = Row(runtime, "vault-two");
+        var held = VaultBlobs(SecondVault);
+        (string Older, string Newest, TakenBlob Taken, List<string> NewestOnly) backups;
+        using (Away(SecondVault))
+        {
+            backups = await TwoBackupsTheOlderShortAsync(runtime, start, held);
+        }
 
-        var records = VaultSnapshotKeys(Vault);
-        Assert.DoesNotContain(older, records, "the path was sent the record of an older backup it cannot restore");
-        Assert.Contains(newest, records, "the path was not sent the whole newest backup's record");
-        var vault = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.Failed, vault.State, vault.LastError);
-        Assert.Contains(taken.Name, vault.LastError!, StringComparison.Ordinal);
-        Assert.Contains("record was not sent", vault.LastError!, StringComparison.Ordinal);
-        Assert.AreEqual(before.SyncedSequence, vault.SyncedSequence, "the watermark moved past a backup the path does not hold");
+        await SyncAsync(runtime, "vault-two");
+
+        var records = VaultSnapshotKeys(SecondVault);
+        Assert.DoesNotContain(backups.Older, records, "the path was sent the record of an older backup it cannot restore");
+        Assert.Contains(backups.Newest, records, "the path was not sent the whole newest backup's record");
+        var second = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.Failed, second.State, second.LastError);
+        Assert.Contains(backups.Taken.Name, second.LastError!, StringComparison.Ordinal);
+        Assert.Contains("record was not sent", second.LastError!, StringComparison.Ordinal);
+        Assert.AreEqual(before.SyncedSequence, second.SyncedSequence, "the watermark moved past a backup the path does not hold");
     }
 
     [TestMethod]
     public async Task APathUnderARetentionPolicyThatMissedTwoBackups_TheConvergeIsSentNoRecordOfTheOlderShort()
     {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, new RetentionConfiguration { MinGenerations = 10 }, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync(new RetentionConfiguration { MinGenerations = 10 });
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        var (older, newest, _, _) = await TwoBackupsTheOlderShortAsync(runtime, start, VaultBlobs(Vault));
-        await SyncAsync(runtime, "vault");
+        var held = VaultBlobs(SecondVault);
+        (string Older, string Newest, TakenBlob Taken, List<string> NewestOnly) backups;
+        using (Away(SecondVault))
+        {
+            backups = await TwoBackupsTheOlderShortAsync(runtime, start, held);
+        }
 
-        var records = VaultSnapshotKeys(Vault);
-        Assert.DoesNotContain(older, records, "the path was sent the record of an older backup it cannot restore");
-        Assert.Contains(newest, records, "the path was not sent the whole newest backup's record");
-        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault").State, Row(runtime, "vault").LastError);
+        await SyncAsync(runtime, "vault-two");
+
+        var records = VaultSnapshotKeys(SecondVault);
+        Assert.DoesNotContain(backups.Older, records, "the path was sent the record of an older backup it cannot restore");
+        Assert.Contains(backups.Newest, records, "the path was not sent the whole newest backup's record");
+        Assert.AreEqual(DestinationSyncState.Failed, Row(runtime, "vault-two").State, Row(runtime, "vault-two").LastError);
     }
 
     [TestMethod]
     public async Task APathThatMissedTwoBackups_TheOlderShort_IsInSync_OnceTheBlobIsBack_AndItsRecordFollows()
     {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        var (older, _, taken, _) = await TwoBackupsTheOlderShortAsync(runtime, start, VaultBlobs(Vault));
-        await SyncAsync(runtime, "vault");
-        Assert.DoesNotContain(older, VaultSnapshotKeys(Vault), "the premise: the older record was held back");
+        var held = VaultBlobs(SecondVault);
+        (string Older, string Newest, TakenBlob Taken, List<string> NewestOnly) backups;
+        using (Away(SecondVault))
+        {
+            backups = await TwoBackupsTheOlderShortAsync(runtime, start, held);
+        }
 
-        taken.Restore();
-        await SyncAsync(runtime, "vault");
+        await SyncAsync(runtime, "vault-two");
+        Assert.DoesNotContain(backups.Older, VaultSnapshotKeys(SecondVault), "the premise: the older record was held back");
 
-        var vault = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.InSync, vault.State, vault.LastError);
-        Assert.Contains(older, VaultSnapshotKeys(Vault), "the older record did not follow its blobs");
+        backups.Taken.Restore();
+        await SyncAsync(runtime, "vault-two");
+
+        var second = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.InSync, second.State, second.LastError);
+        Assert.Contains(backups.Older, VaultSnapshotKeys(SecondVault), "the older record did not follow its blobs");
     }
 
     [TestMethod]
     public async Task APeerThatMissedTwoBackups_TheOlderShort_IsPushedTheNewestRecord_AndNotTheOlder()
     {
         var friend = StartPeer("friend");
-        WriteConfiguration(directShip: false, Peer(friend));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartBesideAPeerAsync(friend);
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
         var before = Row(runtime, "friend");
-        var (older, newest, taken, _) = await TwoBackupsTheOlderShortAsync(runtime, start, friend.Blobs());
+        var held = friend.Blobs();
+        (string Older, string Newest, TakenBlob Taken, List<string> NewestOnly) backups;
+        using (await friend.GoAwayAsync())
+        {
+            backups = await TwoBackupsTheOlderShortAsync(runtime, start, held);
+        }
+
         await SyncAsync(runtime, "friend");
 
         var records = friend.Snapshots();
-        Assert.DoesNotContain(older, records, "the peer was pushed the record of an older backup it cannot restore");
-        Assert.Contains(newest, records, "the peer was not pushed the whole newest backup's record");
+        Assert.DoesNotContain(backups.Older, records, "the peer was pushed the record of an older backup it cannot restore");
+        Assert.Contains(backups.Newest, records, "the peer was not pushed the whole newest backup's record");
         var row = Row(runtime, "friend");
         Assert.AreEqual(DestinationSyncState.Failed, row.State, row.LastError);
-        Assert.Contains(taken.Name, row.LastError!, StringComparison.Ordinal);
+        Assert.Contains(backups.Taken.Name, row.LastError!, StringComparison.Ordinal);
         Assert.AreEqual(before.SyncedSequence, row.SyncedSequence, "the watermark moved past a backup the peer does not hold");
         Assert.IsLessThan(row.OwedBytes, row.HeldBytes, "the peer was counted as holding a record it was not sent");
     }
@@ -297,56 +311,55 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     [TestMethod]
     public async Task APathThatMissedTwoBackups_BothShort_IsSentNeitherRecord_AndIsToldOfBoth()
     {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        var (older, newest, _, newestOnly) = await TwoBackupsTheOlderShortAsync(runtime, start, VaultBlobs(Vault));
-        TakeAway(newestOnly.Except(VaultBlobs(Vault), StringComparer.Ordinal), "data", Staging(runtime));
-        await SyncAsync(runtime, "vault");
+        var held = VaultBlobs(SecondVault);
+        (string Older, string Newest, TakenBlob Taken, List<string> NewestOnly) backups;
+        using (Away(SecondVault))
+        {
+            backups = await TwoBackupsTheOlderShortAsync(runtime, start, held);
+        }
 
-        var records = VaultSnapshotKeys(Vault);
-        Assert.DoesNotContain(older, records, "the path was sent the record of an older backup it cannot restore");
-        Assert.DoesNotContain(newest, records, "the path was sent the record of the newest backup it cannot restore");
-        var vault = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.Failed, vault.State, vault.LastError);
-        Assert.Contains("the newest backup needs", vault.LastError!, StringComparison.Ordinal);
-        Assert.Contains("1 older backup(s)", vault.LastError!, StringComparison.Ordinal);
+        TakeAway(backups.NewestOnly.Except(held, StringComparer.Ordinal), "data", Replica(Vault));
+        await SyncAsync(runtime, "vault-two");
+
+        var records = VaultSnapshotKeys(SecondVault);
+        Assert.DoesNotContain(backups.Older, records, "the path was sent the record of an older backup it cannot restore");
+        Assert.DoesNotContain(backups.Newest, records, "the path was sent the record of the newest backup it cannot restore");
+        var second = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.Failed, second.State, second.LastError);
+        Assert.Contains("the newest backup needs", second.LastError!, StringComparison.Ordinal);
+        Assert.Contains("1 older backup(s)", second.LastError!, StringComparison.Ordinal);
     }
 
     [TestMethod]
     public async Task APathThatMissedTwoWholeBackups_IsInSync_HoldingBothRecords()
     {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        await BackUpAloneAsync(runtime, start.AddHours(2), "docs/d.txt", 'd');
-        await SyncAsync(runtime, "vault");
+        using (Away(SecondVault))
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+            await BackUpAloneAsync(runtime, start.AddHours(2), "docs/d.txt", 'd');
+        }
 
-        var vault = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.InSync, vault.State, vault.LastError);
-        Assert.AreEqual(3, VaultSnapshots(Vault), "a whole backup's record was held back");
+        await SyncAsync(runtime, "vault-two");
+
+        var second = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.InSync, second.State, second.LastError);
+        Assert.AreEqual(3, VaultSnapshots(SecondVault), "a whole backup's record was held back");
     }
 
     [TestMethod]
-    public async Task AStagingSetsPeer_HoldingTheRecordAlready_KeepsIt_AndIsNotToldItWasHeldBack()
+    public async Task APeer_HoldingTheRecordAlready_KeepsIt_AndIsNotToldItWasHeldBack()
     {
         // The peer took the second backup whole, then lost one of its blobs,
-        // which staging has lost too. The record is already there: nothing is
-        // held back, and the ledger does not say it was.
+        // which the path has lost too. The record is already there: nothing
+        // is held back, and the ledger does not say it was.
         var friend = StartPeer("friend");
-        WriteConfiguration(directShip: false, Peer(friend));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartBesideAPeerAsync(friend);
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
         var firstBlobs = friend.Blobs();
@@ -354,7 +367,7 @@ public sealed class InSyncClosureTests : IAsyncDisposable
         await SyncAsync(runtime, "friend");
         Assert.HasCount(2, friend.Snapshots(), "the premise: the peer took the second backup whole");
 
-        var taken = TakeAway(friend.Blobs().Except(firstBlobs, StringComparer.Ordinal), "data", Staging(runtime));
+        var taken = TakeAway(friend.Blobs().Except(firstBlobs, StringComparer.Ordinal), "data", Replica(Vault));
         friend.Lose(taken.Key);
         await SyncAsync(runtime, "friend");
 
@@ -365,48 +378,21 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     }
 
     [TestMethod]
-    public async Task ADirectShipSetsPath_CopiedFromAWholeCopyShortOfABlob_IsFailed_NamingIt()
-    {
-        // The second path missed the second backup, and the first, which the
-        // ledger names whole, has since lost one of its blobs: the sync reads
-        // the first, and can carry only what it holds.
-        Directory.CreateDirectory(Vault);
-        Directory.CreateDirectory(SecondVault);
-        WriteConfiguration(directShip: true, LocalPath("vault", Vault), LocalPath("vault-two", SecondVault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
-        var start = DateTimeOffset.Now;
-        await PassAsync(runtime, start);
-        Assert.AreEqual(DestinationSyncState.InSync, Row(runtime, "vault-two").State, "the premise: both paths took the first backup");
-
-        var away = SecondVault + "-away";
-        Directory.Move(SecondVault, away);
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        Directory.Move(away, SecondVault);
-        var taken = TakeAway(VaultBlobs(Vault).Except(VaultBlobs(SecondVault), StringComparer.Ordinal), "data", Replica(Vault));
-        await SyncAsync(runtime, "vault-two");
-
-        var second = Row(runtime, "vault-two");
-        Assert.AreEqual(DestinationSyncState.Failed, second.State, second.LastError);
-        Assert.Contains(taken.Name, second.LastError!, StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    public async Task AStagingSetsPeer_ThePushLeftShortOfABlob_IsFailed_NamingIt_AndKeepsItsWatermark()
+    public async Task APeerThatMissedABackup_ThePushLeftShortOfABlob_IsFailed_NamingIt_AndKeepsItsWatermark()
     {
         var friend = StartPeer("friend");
-        WriteConfiguration(directShip: false, Peer(friend));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartBesideAPeerAsync(friend);
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
         var before = Row(runtime, "friend");
         Assert.AreEqual(DestinationSyncState.InSync, before.State, "the premise: the peer took the first backup");
 
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        var taken = TakeAway(StagingBlobs(runtime).Except(friend.Blobs(), StringComparer.Ordinal), "data", Staging(runtime));
+        using (await friend.GoAwayAsync())
+        {
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+        }
+
+        var taken = TakeAway(VaultBlobs(Vault).Except(friend.Blobs(), StringComparer.Ordinal), "data", Replica(Vault));
         await SyncAsync(runtime, "friend");
 
         var row = Row(runtime, "friend");
@@ -421,34 +407,32 @@ public sealed class InSyncClosureTests : IAsyncDisposable
         // The path was away for the second backup, and a person asked for
         // that backup to go before it came back. Its keep-set leaves the
         // backup out, so the path is owed nothing of it.
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false, LocalPath("vault", Vault));
-        WriteFiles();
-
-        await using var runtime = await StartAsync();
+        await using var runtime = await StartWithTwoPathsAsync();
         var start = DateTimeOffset.Now;
         await PassAsync(runtime, start);
 
-        var away = Vault + "-away";
-        Directory.Move(Vault, away);
-        await BackUpAloneAsync(runtime, start.AddHours(1));
-        var unique = StagingBlobs(runtime).Except(VaultBlobs(away), StringComparer.Ordinal).ToList();
-        Assert.IsNotEmpty(unique, "the premise: the second backup wrote a blob the path lacks");
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        Assert.IsInstanceOfType<SnapshotsResult>(await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
-        var newest = listed.Snapshots.MaxBy(snapshot => snapshot.CapturedAt)!.SnapshotId;
-        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
-        Assert.IsInstanceOfType<DeleteSnapshotsResult>(
-            await handler.ExecuteAsync(new DeleteSnapshotsCommand(_harness.DocsSetId, [newest], Apply: true, ReclaimGrant: grant), Timeout),
-            out var requested);
-        Assert.AreEqual("pending", Assert.ContainsSingle(requested.Snapshots).State, "the premise: the deletion waits for the path");
+        List<string> unique;
+        using (Away(SecondVault))
+        {
+            var held = VaultBlobs(SecondVault + "-away");
+            await BackUpAloneAsync(runtime, start.AddHours(1));
+            unique = [.. VaultBlobs(Vault).Except(held, StringComparer.Ordinal)];
+            Assert.IsNotEmpty(unique, "the premise: the second backup wrote a blob the path lacks");
+            var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+            Assert.IsInstanceOfType<SnapshotsResult>(await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
+            var newest = listed.Snapshots.MaxBy(snapshot => snapshot.CapturedAt)!.SnapshotId;
+            var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
+            Assert.IsInstanceOfType<DeleteSnapshotsResult>(
+                await handler.ExecuteAsync(new DeleteSnapshotsCommand(_harness.DocsSetId, [newest], Apply: true, ReclaimGrant: grant), Timeout),
+                out var requested);
+            Assert.AreEqual("pending", Assert.ContainsSingle(requested.Snapshots).State, "the premise: the deletion waits for the path");
+        }
 
-        Directory.Move(away, Vault);
-        await SyncAsync(runtime, "vault");
+        await SyncAsync(runtime, "vault-two");
 
-        var vault = Row(runtime, "vault");
-        Assert.AreEqual(DestinationSyncState.InSync, vault.State, vault.LastError);
-        Assert.IsEmpty(unique.Intersect(VaultBlobs(Vault), StringComparer.Ordinal), "the path was handed the deleted backup's blobs");
+        var second = Row(runtime, "vault-two");
+        Assert.AreEqual(DestinationSyncState.InSync, second.State, second.LastError);
+        Assert.IsEmpty(unique.Intersect(VaultBlobs(SecondVault), StringComparer.Ordinal), "the path was handed the deleted backup's blobs");
     }
 
     private static DestinationConfiguration Peer(LoopbackPeer peer) => new()
@@ -489,7 +473,7 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     /// <summary>
     /// Two backups with no sync between them: the second of the run writes a
     /// file the third no longer holds, and one data blob only that second
-    /// backup needs is taken from what the sync reads.
+    /// backup needs is taken from the vault, which the sync reads.
     /// </summary>
     /// <param name="runtime">The service.</param>
     /// <param name="start">When the first backup ran.</param>
@@ -498,29 +482,52 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     private async Task<(string Older, string Newest, TakenBlob Taken, List<string> NewestOnly)> TwoBackupsTheOlderShortAsync(
         ServiceRuntime runtime, DateTimeOffset start, IReadOnlyCollection<string> held)
     {
-        var recordsBefore = StagingSnapshotKeys(runtime);
-        var blobsBefore = StagingBlobs(runtime);
+        var recordsBefore = VaultSnapshotKeys(Vault);
+        var blobsBefore = VaultBlobs(Vault);
         await BackUpAloneAsync(runtime, start.AddHours(1));
-        var older = Assert.ContainsSingle(StagingSnapshotKeys(runtime).Except(recordsBefore, StringComparer.Ordinal));
-        var olderOnly = StagingBlobs(runtime).Except(blobsBefore, StringComparer.Ordinal).ToList();
+        var older = Assert.ContainsSingle(VaultSnapshotKeys(Vault).Except(recordsBefore, StringComparer.Ordinal));
+        var olderOnly = VaultBlobs(Vault).Except(blobsBefore, StringComparer.Ordinal).ToList();
 
         File.Delete(Path.Combine(_harness.SourceRoot, "docs", "c.txt"));
-        var recordsAfterOlder = StagingSnapshotKeys(runtime);
-        var blobsAfterOlder = StagingBlobs(runtime);
+        var recordsAfterOlder = VaultSnapshotKeys(Vault);
+        var blobsAfterOlder = VaultBlobs(Vault);
         await BackUpAloneAsync(runtime, start.AddHours(2), "docs/d.txt", 'd');
-        var newest = Assert.ContainsSingle(StagingSnapshotKeys(runtime).Except(recordsAfterOlder, StringComparer.Ordinal));
-        var newestOnly = StagingBlobs(runtime).Except(blobsAfterOlder, StringComparer.Ordinal).ToList();
+        var newest = Assert.ContainsSingle(VaultSnapshotKeys(Vault).Except(recordsAfterOlder, StringComparer.Ordinal));
+        var newestOnly = VaultBlobs(Vault).Except(blobsAfterOlder, StringComparer.Ordinal).ToList();
 
-        var taken = TakeAway(olderOnly.Except(held, StringComparer.Ordinal), "data", Staging(runtime));
+        var taken = TakeAway(olderOnly.Except(held, StringComparer.Ordinal), "data", Replica(Vault));
         return (older, newest, taken, newestOnly);
     }
 
-    private void WriteConfiguration(bool directShip, params DestinationConfiguration[] destinations) =>
-        WriteConfiguration(directShip, retention: null, destinations);
+    /// <summary>The set shipping to the vault and a second path, both of which take the first backup.</summary>
+    private async Task<ServiceRuntime> StartWithTwoPathsAsync(RetentionConfiguration? retention = null)
+    {
+        Directory.CreateDirectory(Vault);
+        Directory.CreateDirectory(SecondVault);
+        WriteConfiguration(retention, LocalPath("vault", Vault), LocalPath("vault-two", SecondVault));
+        WriteFiles();
+        return await StartAsync();
+    }
+
+    /// <summary>The set shipping to the vault and <paramref name="peer"/>, both of which take the first backup.</summary>
+    private async Task<ServiceRuntime> StartBesideAPeerAsync(LoopbackPeer peer)
+    {
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(retention: null, LocalPath("vault", Vault), Peer(peer));
+        WriteFiles();
+        return await StartAsync();
+    }
+
+    /// <summary>Moves a path's directory aside until the returned value is disposed, as a drive unplugged.</summary>
+    private static PluggedBackIn Away(string path)
+    {
+        var aside = path + "-away";
+        Directory.Move(path, aside);
+        return new PluggedBackIn(aside, path);
+    }
 
     /// <summary>Writes the set, each destination under <paramref name="retention"/> where one is given.</summary>
-    private void WriteConfiguration(
-        bool directShip, RetentionConfiguration? retention, params DestinationConfiguration[] destinations) =>
+    private void WriteConfiguration(RetentionConfiguration? retention, params DestinationConfiguration[] destinations) =>
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -538,7 +545,7 @@ public sealed class InSyncClosureTests : IAsyncDisposable
                         .. destinations.Select(destination =>
                             new SetDestinationReference { Ref = destination.Name, Retention = retention }),
                     ],
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
@@ -599,10 +606,6 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     private DestinationSyncRecord Row(ServiceRuntime runtime, string name) =>
         runtime.DestinationSync.Find(_harness.DocsSetId, name) ?? throw new AssertFailedException($"no ledger row for '{name}'");
 
-    private string Staging(ServiceRuntime runtime) => runtime.ArchivePath(_harness.DocsSetId);
-
-    private List<string> StagingBlobs(ServiceRuntime runtime) => [.. BlobsUnder(Staging(runtime))];
-
     /// <summary>The one replica directory a local path holds for the set.</summary>
     private static string Replica(string vault) => Assert.ContainsSingle(Directory.GetDirectories(vault));
 
@@ -616,8 +619,6 @@ public sealed class InSyncClosureTests : IAsyncDisposable
     /// <summary>The snapshot records a local path holds for the set, by key.</summary>
     private static List<string> VaultSnapshotKeys(string vault) =>
         Directory.Exists(vault) ? [.. Directory.GetDirectories(vault).SelectMany(SnapshotsUnder)] : [];
-
-    private List<string> StagingSnapshotKeys(ServiceRuntime runtime) => [.. SnapshotsUnder(Staging(runtime))];
 
     private static IEnumerable<string> SnapshotsUnder(string replica)
     {
@@ -670,5 +671,11 @@ public sealed class InSyncClosureTests : IAsyncDisposable
         public string Name => Key[(Key.LastIndexOf('/') + 1)..];
 
         public void Restore() => File.Move(Aside, From);
+    }
+
+    /// <summary>A path's directory put back where the set expects it.</summary>
+    private sealed class PluggedBackIn(string aside, string path) : IDisposable
+    {
+        public void Dispose() => Directory.Move(aside, path);
     }
 }

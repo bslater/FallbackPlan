@@ -34,12 +34,16 @@ public sealed class DeltaRetirementServiceTests : IDisposable
 
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
 
+    private string SecondVault => Path.Combine(_harness.WorkPath, "vault-two");
+
     private string StagingPath => Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId);
 
     private string MetadataRoot => Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId);
 
     // A local destination holds each repository it receives under its own directory.
     private string Replica => Assert.ContainsSingle(Directory.GetDirectories(Vault));
+
+    private string SecondReplica => Assert.ContainsSingle(Directory.GetDirectories(SecondVault));
 
     public void Dispose()
     {
@@ -218,33 +222,42 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     }
 
     [TestMethod]
-    public async Task ALocalPathDestination_RetiresInItsSync_WhatThePlaneRetired_AndRestoresFromItAlone()
+    public async Task APathThatMissedARun_RetiresInItsSync_WhatThePlaneRetired_AndRestoresFromItAlone()
     {
+        // The run retires at the destinations it wrote; a path away for it
+        // retires in the sync that brings it level.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        Directory.CreateDirectory(SecondVault);
+        WriteConfiguration(directShip: true, secondPath: true);
 
         await using var runtime = await StartAsync(checkpointThreshold: 2);
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         var set = runtime.Configuration.BackupSets.Single();
-        await BackUpAndSyncAsync(runtime, set, "first");
+        await BackUpAsync(runtime, set, "first");
         var firstSnapshot = Assert.ContainsSingle(await SnapshotIdsAsync(handler));
-        await BackUpAndSyncAsync(runtime, set, "second");
-        var before = await LoadAsync(Replica);
+        await BackUpAsync(runtime, set, "second");
+        var before = await LoadAsync(SecondReplica);
         var carried = CarriedBy(before);
-        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(Replica)));
+        Assert.IsNotEmpty(carried);
+        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(SecondReplica)));
 
-        await BackUpAndSyncAsync(runtime, set, "third");
+        using (Away(SecondVault))
+        {
+            await BackUpAsync(runtime, set, "third");
+        }
 
-        Assert.IsFalse((await DeltasAtTheirKeysAsync(StagingPath)).Overlaps(carried));
+        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(SecondReplica)), "the premise: the path missed the run that retired them");
+        await SyncAsync(runtime, set, "vault-two");
+
+        Assert.IsFalse((await DeltasAtTheirKeysAsync(MetadataRoot)).Overlaps(carried));
         Assert.IsFalse(
-            (await DeltasAtTheirKeysAsync(Replica)).Overlaps(carried),
+            (await DeltasAtTheirKeysAsync(SecondReplica)).Overlaps(carried),
             "The sync retires at the destination what the plane retired.");
-        Assert.AreEqual(DestinationSyncState.InSync, runtime.DestinationSync.Find(set.Id, "vault")!.State);
-        Assert.IsTrue(before.AllEntries.ToHashSet().IsSubsetOf((await LoadAsync(Replica)).AllEntries));
+        Assert.IsTrue(before.AllEntries.ToHashSet().IsSubsetOf((await LoadAsync(SecondReplica)).AllEntries));
 
         // The first snapshot's delta is gone from both; the destination
         // restores it from the checkpoint it holds.
-        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", "vault", Timeout);
+        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", "vault-two", Timeout);
         var output = Path.Combine(_harness.WorkPath, "restored");
         Assert.IsInstanceOfType<Api.RestoreResult>(
             await handler.ExecuteAsync(new RunRestoreCommand(firstSnapshot, null, output, Source: source.SourceId), Timeout),
@@ -255,39 +268,44 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     }
 
     [TestMethod]
-    public async Task ADestination_RetiresNothingThePlaneStillHolds()
+    public async Task APathThatMissedARun_RetiresNothingThePlaneStillHolds()
     {
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        Directory.CreateDirectory(SecondVault);
+        WriteConfiguration(directShip: true, secondPath: true);
 
         await using var runtime = await StartAsync(checkpointThreshold: 2);
         var set = runtime.Configuration.BackupSets.Single();
-        await BackUpAndSyncAsync(runtime, set, "first");
-        await BackUpAndSyncAsync(runtime, set, "second");
-        var carried = CarriedBy(await LoadAsync(StagingPath));
+        await BackUpAsync(runtime, set, "first");
+        await BackUpAsync(runtime, set, "second");
+        var carried = CarriedBy(await LoadAsync(MetadataRoot));
+        Assert.IsNotEmpty(carried);
 
-        // The third run cannot retire at staging, so staging still lists
-        // what the checkpoint carries. Were the destination to retire it, the
-        // next sync would copy it straight back.
+        // The third run cannot retire, so the metadata store still lists
+        // what the checkpoint carries. Were the path to retire it, the next
+        // sync would copy it straight back.
         var gate = runtime.SetGate(set.Id);
         await gate.WaitAsync(Timeout);
         try
         {
-            await BackUpAsync(runtime, set, "third");
+            using (Away(SecondVault))
+            {
+                await BackUpAsync(runtime, set, "third");
+            }
         }
         finally
         {
             gate.Release();
         }
 
-        await SyncAsync(runtime, set);
+        await SyncAsync(runtime, set, "vault-two");
 
-        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(StagingPath)));
-        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(Replica)));
+        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(MetadataRoot)));
+        Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(SecondReplica)));
 
-        await BackUpAndSyncAsync(runtime, set, "fourth");
+        await BackUpAsync(runtime, set, "fourth");
 
-        Assert.IsFalse((await DeltasAtTheirKeysAsync(Replica)).Overlaps(carried));
+        Assert.IsFalse((await DeltasAtTheirKeysAsync(SecondReplica)).Overlaps(carried));
     }
 
     [TestMethod]
@@ -315,45 +333,52 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     }
 
     [TestMethod]
-    public async Task ASetUpgradedPastThisBuild_RetiresNothingAtItsDestination()
+    public async Task ASetUpgradedPastThisBuild_RetiresNothingAtAPathThatMissedARun()
     {
         // Which of a newer format's objects may go is not this build's to
         // judge (ADR-0066 Amendment 1): its sync still copies, and deletes
         // nothing on its reading of the format.
         Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
+        Directory.CreateDirectory(SecondVault);
+        WriteConfiguration(directShip: true, secondPath: true);
 
         HashSet<DeltaId> carried;
         await using (var runtime = await StartAsync(checkpointThreshold: 2))
         {
             var set = runtime.Configuration.BackupSets.Single();
-            await BackUpAndSyncAsync(runtime, set, "first");
-            await BackUpAndSyncAsync(runtime, set, "second");
-            carried = CarriedBy(await LoadAsync(Replica));
-            await BackUpAsync(runtime, set, "third");
-            Assert.IsFalse((await DeltasAtTheirKeysAsync(StagingPath)).Overlaps(carried));
-            Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(Replica)));
+            await BackUpAsync(runtime, set, "first");
+            await BackUpAsync(runtime, set, "second");
+            carried = CarriedBy(await LoadAsync(SecondReplica));
+            using (Away(SecondVault))
+            {
+                await BackUpAsync(runtime, set, "third");
+            }
+
+            Assert.IsFalse((await DeltasAtTheirKeysAsync(MetadataRoot)).Overlaps(carried));
+            Assert.IsTrue(carried.IsSubsetOf(await DeltasAtTheirKeysAsync(SecondReplica)));
         }
 
+        // A newer build upgraded the set where it reached it: the metadata
+        // store and the path that was here.
         using (var provisioning = new InstallationCredentialStore(_harness.StateDirectory).TryLoad())
         {
             Assert.IsNotNull(provisioning, "the installation is not set up");
-            await NewerBuildUpgrade.PlantAsync(
-                new LocalFileSystemObjectStore(StagingPath), provisioning.Credential,
-                Domain.FormatLimits.LatestFormatVersion, Timeout);
+            foreach (var plane in new[] { MetadataRoot, Replica })
+            {
+                await NewerBuildUpgrade.PlantAsync(
+                    new LocalFileSystemObjectStore(plane), provisioning.Credential,
+                    Domain.FormatLimits.LatestFormatVersion, Timeout);
+            }
         }
 
-        // The pass between reconciliations, which walks the named phases
-        // alone (ADR-0056): the record is one of them, so the pass carries it
-        // and its verification has nothing to ask about that it did not copy.
         await using (var runtime = await StartAsync(checkpointThreshold: 2))
         {
-            await SyncAsync(runtime, runtime.Configuration.BackupSets.Single());
+            await SyncAsync(runtime, runtime.Configuration.BackupSets.Single(), "vault-two");
         }
 
         Assert.IsTrue(
-            carried.IsSubsetOf(await DeltasAtTheirKeysAsync(Replica)),
-            "The destination's copies are kept, though staging let them go before the upgrade.");
+            carried.IsSubsetOf(await DeltasAtTheirKeysAsync(SecondReplica)),
+            "The path's copies are kept, though the metadata store let them go before the upgrade.");
     }
 
     [TestMethod]
@@ -461,13 +486,22 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     // On the clock as it stands after the run unless told otherwise: a
     // direct-ship set leaves out of its next run a destination whose last
     // success predates its last.
-    private async Task SyncAsync(ServiceRuntime runtime, BackupSetConfiguration set, DateTimeOffset? at = null)
+    private async Task SyncAsync(
+        ServiceRuntime runtime, BackupSetConfiguration set, string destination = "vault", DateTimeOffset? at = null)
     {
-        var sync = FanOut.Enqueue(runtime, set, "vault", at ?? DateTimeOffset.Now, userInitiated: true);
+        var sync = FanOut.Enqueue(runtime, set, destination, at ?? DateTimeOffset.Now, userInitiated: true);
         Assert.IsNotNull(sync);
         await sync.WaitAsync(Timeout);
-        var row = runtime.DestinationSync.Find(set.Id, "vault")!;
+        var row = runtime.DestinationSync.Find(set.Id, destination)!;
         Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
+    }
+
+    /// <summary>Moves a path's directory aside until the returned value is disposed, as a drive unplugged.</summary>
+    private static PluggedBackIn Away(string path)
+    {
+        var aside = path + "-away";
+        Directory.Move(path, aside);
+        return new PluggedBackIn(aside, path);
     }
 
     private async Task<HashSet<string>> SnapshotIdsAsync(ServiceCommandHandler handler)
@@ -483,7 +517,7 @@ public sealed class DeltaRetirementServiceTests : IDisposable
                 key, _ => ValueTask.FromResult<Stream>(new MemoryStream([1, 2, 3], writable: false)),
                 PutConditions.IfNotExists, Timeout)).Outcome);
 
-    private void WriteConfiguration(bool directShip) => new ClientConfiguration
+    private void WriteConfiguration(bool directShip, bool secondPath = false) => new ClientConfiguration
     {
         SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
         Destinations =
@@ -492,6 +526,12 @@ public sealed class DeltaRetirementServiceTests : IDisposable
             {
                 Id = new string('d', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = Vault,
             },
+            .. secondPath
+                ? [new DestinationConfiguration
+                {
+                    Id = new string('e', 32), Name = "vault-two", Kind = DestinationKind.LocalPath, Path = SecondVault,
+                }]
+                : Array.Empty<DestinationConfiguration>(),
         ],
         BackupSets =
         [
@@ -501,11 +541,21 @@ public sealed class DeltaRetirementServiceTests : IDisposable
                 Name = "docs",
                 Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                 Schedule = "every 1h",
-                Destinations = [new SetDestinationReference { Ref = "vault" }],
+                Destinations =
+                [
+                    new SetDestinationReference { Ref = "vault" },
+                    .. secondPath ? [new SetDestinationReference { Ref = "vault-two" }] : Array.Empty<SetDestinationReference>(),
+                ],
                 DirectShip = directShip,
             },
         ],
     }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+
+    /// <summary>A path's directory put back where the set expects it.</summary>
+    private sealed class PluggedBackIn(string aside, string path) : IDisposable
+    {
+        public void Dispose() => Directory.Move(aside, path);
+    }
 
     private async Task<ServiceRuntime> StartAsync(int? checkpointThreshold)
     {

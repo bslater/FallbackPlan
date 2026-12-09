@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Protocol;
@@ -74,6 +75,24 @@ internal sealed class LoopbackPeer : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Stops listening until the returned outage is disposed, then listens
+    /// again on the same address, so the destination configured for it is
+    /// reached once more.
+    /// </summary>
+    /// <remarks>
+    /// While away, a socket bound to the address and never listening refuses
+    /// every connection, and holds the port from a listener that asks for any
+    /// free one, as the test runner's own channels do.
+    /// </remarks>
+    public async Task<IDisposable> GoAwayAsync()
+    {
+        await StopAsync();
+        var outage = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        outage.Bind(Endpoint);
+        return new Outage(this, outage);
+    }
+
     public async Task StopAsync()
     {
         if (_listener is { } listener)
@@ -102,6 +121,23 @@ internal sealed class LoopbackPeer : IAsyncDisposable
             ? Directory.GetFiles(root, "*", SearchOption.AllDirectories)
                 .Select(path => Path.GetRelativePath(replica, path).Replace('\\', '/'))
             : [];
+    }
+
+    private void Return()
+    {
+        var listener = RemoteServiceListener.Start(
+            _keypair, _grants, Endpoint, "fallbackplan-agent/test", log: null, replicationStateDirectory: State);
+        listener.Bind(new UnusedService());
+        _listener = listener;
+    }
+
+    private sealed class Outage(LoopbackPeer peer, Socket held) : IDisposable
+    {
+        public void Dispose()
+        {
+            held.Dispose();
+            peer.Return();
+        }
     }
 
     /// <summary>The Bind contract needs a service; a replication peer never reaches it.</summary>
