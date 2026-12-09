@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bodu.Security.Cryptography;
+using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Crypto.Resources;
 
 namespace FallbackPlan.Repository.Crypto;
@@ -10,7 +11,10 @@ namespace FallbackPlan.Repository.Crypto;
 /// keypair per seal, X25519 ECDH, HKDF-SHA256 binding both public shares,
 /// AES-256-GCM over the content key. The nonce is fixed at zero because the
 /// AEAD key is single-use by construction — a fresh ephemeral share per seal
-/// means a fresh shared secret per seal.
+/// means a fresh shared secret per seal. Format 12 seals a data blob's
+/// record keys under one agreement instead, each under a wrapping key
+/// derived with its object, and the agreement seals each object once
+/// (<see cref="BlobSealingAgreement"/>).
 /// </summary>
 /// <remarks>
 /// This is the format-critical X25519 use ADR-0019 Amendment 3 admits into
@@ -151,6 +155,222 @@ public static class ContentSealing
 
             share.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Seals one record's <paramref name="contentKey"/> under a data blob's
+    /// key agreement (format 12;
+    /// [ADR-0235](../../docs/adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md);
+    /// specification 05 §2.2), into <paramref name="destination"/>: the
+    /// agreement's ephemeral public key, then the content key sealed under
+    /// AES-256-GCM with the zero nonce and a wrapping key derived from the
+    /// agreement with <paramref name="objectId"/> in the HKDF info. The
+    /// layout is format 3's, and
+    /// <see cref="OpenUnderBlobAgreement"/> opens it.
+    /// </summary>
+    /// <remarks>
+    /// The agreement refuses a second seal of one object, which is what keeps
+    /// every wrapping key it derives single-use under the zero nonce. Every
+    /// other refusal is made first, so a seal refused for a length or a
+    /// recipient leaves the object unsealed under it.
+    /// </remarks>
+    /// <param name="agreement">The blob's agreement, made with <paramref name="recipientPublicKey"/>.</param>
+    /// <param name="recipientPublicKey">The repository's sealing public key.</param>
+    /// <param name="contentKey">The record's 32-byte content key.</param>
+    /// <param name="objectId">The record's object identifier, which the derivation takes.</param>
+    /// <param name="associatedData">The context that pins the share to its record.</param>
+    /// <param name="destination">Exactly <see cref="SealedLength"/> bytes.</param>
+    /// <exception cref="ArgumentException">A length is wrong, or the agreement was made with another recipient.</exception>
+    /// <exception cref="InvalidOperationException">The agreement has sealed a record of this object already, or is disposed.</exception>
+    public static void Seal(
+        BlobSealingAgreement agreement,
+        ReadOnlySpan<byte> recipientPublicKey,
+        ReadOnlySpan<byte> contentKey,
+        ObjectId objectId,
+        ReadOnlySpan<byte> associatedData,
+        Span<byte> destination)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        if (recipientPublicKey.Length != KeyLength)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_KeyExactlyBytes(KeyLength), nameof(recipientPublicKey));
+        }
+
+        if (contentKey.Length != 32)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_ContentKeyExactlyBytes(32), nameof(contentKey));
+        }
+
+        if (destination.Length != SealedLength)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_SealedExactlyBytes(SealedLength), nameof(destination));
+        }
+
+        if (!agreement.IsFor(recipientPublicKey))
+        {
+            throw new ArgumentException(Strings.ContentSealing_AgreementForAnotherRecipient, nameof(agreement));
+        }
+
+        Span<byte> wrappingKey = stackalloc byte[32];
+        try
+        {
+            agreement.ClaimWrappingKey(objectId, wrappingKey);
+            agreement.EphemeralPublicKey.CopyTo(destination);
+            using var aead = new AesGcm(wrappingKey, tagSizeInBytes: 16);
+            aead.Encrypt(
+                ZeroNonce, contentKey, destination.Slice(KeyLength, 32), destination.Slice(KeyLength + 32, 16),
+                associatedData);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(wrappingKey);
+        }
+    }
+
+    /// <summary>
+    /// Opens one record's share sealed under its blob's agreement (format 12),
+    /// deriving the wrapping key with <paramref name="objectId"/> as
+    /// <see cref="Seal(BlobSealingAgreement, ReadOnlySpan{byte}, ReadOnlySpan{byte}, ObjectId, ReadOnlySpan{byte}, Span{byte})"/>
+    /// did. A share sealed by formats 3 to 11's construction does not open
+    /// here, nor this one by theirs.
+    /// </summary>
+    /// <exception cref="ArgumentException">A length is wrong, or the ephemeral share is a low-order point.</exception>
+    /// <exception cref="SealedContentException">The share does not open: another object, repository or construction, or tampered bytes.</exception>
+    public static byte[] OpenUnderBlobAgreement(
+        ReadOnlySpan<byte> sealingPrivateKey,
+        ReadOnlySpan<byte> sealedBytes,
+        ObjectId objectId,
+        ReadOnlySpan<byte> associatedData) =>
+        OpenRecordShare(
+            sealingPrivateKey, sealedBytes, objectId, associatedData, perRecordToo: false, out _);
+
+    /// <summary>
+    /// Opens one record's share whose construction its caller does not know:
+    /// one agreement, then format 12's derivation and, failing that, formats
+    /// 3 to 11's. Which opened it is said in
+    /// <paramref name="underBlobAgreement"/>, for the caller to hold the
+    /// record's own associated data to, which names its container's stamp.
+    /// </summary>
+    /// <exception cref="ArgumentException">A length is wrong, or the ephemeral share is a low-order point.</exception>
+    /// <exception cref="SealedContentException">The share opens by neither.</exception>
+    public static byte[] OpenUnderEitherDerivation(
+        ReadOnlySpan<byte> sealingPrivateKey,
+        ReadOnlySpan<byte> sealedBytes,
+        ObjectId objectId,
+        ReadOnlySpan<byte> associatedData,
+        out bool underBlobAgreement) =>
+        OpenRecordShare(
+            sealingPrivateKey, sealedBytes, objectId, associatedData, perRecordToo: true, out underBlobAgreement);
+
+    private static byte[] OpenRecordShare(
+        ReadOnlySpan<byte> sealingPrivateKey,
+        ReadOnlySpan<byte> sealedBytes,
+        ObjectId objectId,
+        ReadOnlySpan<byte> associatedData,
+        bool perRecordToo,
+        out bool underBlobAgreement)
+    {
+        if (sealingPrivateKey.Length != KeyLength)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_KeyExactlyBytes(KeyLength), nameof(sealingPrivateKey));
+        }
+
+        if (sealedBytes.Length != SealedLength)
+        {
+            throw new ArgumentException(Strings.FormatContentSealing_SealedExactlyBytes(SealedLength), nameof(sealedBytes));
+        }
+
+        var ephemeralPublic = sealedBytes[..KeyLength];
+        if (X25519.IsLowOrderPoint(ephemeralPublic))
+        {
+            throw new ArgumentException(Strings.ContentSealing_LowOrderShare, nameof(sealedBytes));
+        }
+
+        using var exchange = X25519.Create();
+        exchange.ImportPrivateKey(sealingPrivateKey);
+        var recipientPublic = exchange.ExportPublicKey();
+        var shared = exchange.DeriveSharedSecret(ephemeralPublic);
+        Span<byte> wrappingKey = stackalloc byte[32];
+        var contentKey = new byte[32];
+        try
+        {
+            DeriveRecordWrappingKey(shared, ephemeralPublic, recipientPublic, objectId, wrappingKey);
+            if (TryOpenContentKey(wrappingKey, sealedBytes, associatedData, contentKey))
+            {
+                underBlobAgreement = true;
+                return contentKey;
+            }
+
+            if (perRecordToo)
+            {
+                var perRecordKey = DeriveAeadKey(shared, ephemeralPublic, recipientPublic);
+                try
+                {
+                    if (TryOpenContentKey(perRecordKey, sealedBytes, associatedData, contentKey))
+                    {
+                        underBlobAgreement = false;
+                        return contentKey;
+                    }
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(perRecordKey);
+                }
+            }
+
+            CryptographicOperations.ZeroMemory(contentKey);
+            throw new SealedContentException(Strings.ContentSealing_DoesNotOpen);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(shared);
+            CryptographicOperations.ZeroMemory(wrappingKey);
+        }
+    }
+
+    private static bool TryOpenContentKey(
+        ReadOnlySpan<byte> key, ReadOnlySpan<byte> sealedBytes, ReadOnlySpan<byte> associatedData, Span<byte> contentKey)
+    {
+        using var aead = new AesGcm(key, tagSizeInBytes: 16);
+        try
+        {
+            aead.Decrypt(
+                ZeroNonce, sealedBytes.Slice(KeyLength, 32), sealedBytes.Slice(KeyLength + 32, 16), contentKey,
+                associatedData);
+            return true;
+        }
+        catch (CryptographicException)
+        {
+            CryptographicOperations.ZeroMemory(contentKey);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Format 12's wrapping key for one record: HKDF-SHA256 over the agreed
+    /// secret, both public keys as salt, and <c>"fbp/seal-record/v12"</c>
+    /// followed by the object identifier as info (05 §2.2). The object is
+    /// what makes the keys of one agreement's records many keys rather than
+    /// one, and so what the zero nonce rests on.
+    /// </summary>
+    internal static void DeriveRecordWrappingKey(
+        ReadOnlySpan<byte> shared,
+        ReadOnlySpan<byte> ephemeralPublic,
+        ReadOnlySpan<byte> recipientPublic,
+        ObjectId objectId,
+        Span<byte> destination)
+    {
+        Span<byte> salt = stackalloc byte[KeyLength * 2];
+        ephemeralPublic.CopyTo(salt);
+        recipientPublic.CopyTo(salt[KeyLength..]);
+
+        var label = "fbp/seal-record/v12"u8;
+        Span<byte> info = stackalloc byte[label.Length + ObjectId.Size];
+        label.CopyTo(info);
+        objectId.CopyTo(info[label.Length..]);
+
+        HKDF.DeriveKey(HashAlgorithmName.SHA256, shared, destination, salt, info);
     }
 
     /// <summary>

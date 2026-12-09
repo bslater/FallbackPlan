@@ -368,6 +368,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, BlobWriter_FormatVersionNotWritable, arg0, arg1, arg2, arg3);
 
     /// <summary>
+    /// This writer emits format {0}, format {1}, format {2} and format {3} data containers; {4} is none of them.
+    /// </summary>
+    private static string BlobWriter_SealedFormatVersionNotWritable => Get(nameof(BlobWriter_SealedFormatVersionNotWritable));
+
+    /// <summary>
+    /// This writer emits format {0}, format {1}, format {2} and format {3} data containers; {4} is none of them.
+    /// </summary>
+    internal static string FormatBlobWriter_SealedFormatVersionNotWritable(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriter_SealedFormatVersionNotWritable, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
     /// A record is padded only in a container stamped 9 or later, whose headers state no length; this one is format {0} (specification 04 §2.1, 10 §4.2).
     /// </summary>
     private static string BlobWriter_PaddingNeedsUnstatedContainer => Get(nameof(BlobWriter_PaddingNeedsUnstatedContainer));

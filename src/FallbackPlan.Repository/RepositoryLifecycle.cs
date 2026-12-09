@@ -328,6 +328,11 @@ public static class RepositoryLifecycle
             features.Add(RepositoryDescriptorCodec.FeatureAccountNames);
         }
 
+        if (FormatVersions.HasBlobSealingAgreements(formatVersion))
+        {
+            features.Add(RepositoryDescriptorCodec.FeatureBlobSealingAgreements);
+        }
+
         return [.. features];
     }
 

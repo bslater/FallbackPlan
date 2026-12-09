@@ -103,6 +103,15 @@
   <data name="ContentSealing_ShareForAnotherRecipient" xml:space="preserve">
     <value>The prepared share was made for another recipient's public key, so what it sealed would not open with this one's.</value>
   </data>
+  <data name="ContentSealing_AgreementForAnotherRecipient" xml:space="preserve">
+    <value>The blob's key agreement was made with another recipient's public key, so what it sealed would not open with this one's.</value>
+  </data>
+  <data name="BlobSealingAgreement_ObjectAlreadySealed" xml:space="preserve">
+    <value>This agreement has already sealed a record of this object: a second would be sealed under the same wrapping key and the zero nonce, so it is refused (specification 05 §2.2).</value>
+  </data>
+  <data name="BlobSealingAgreement_Disposed" xml:space="preserve">
+    <value>This blob's key agreement has been disposed, and its secret zeroed; it seals nothing more.</value>
+  </data>
   <data name="PreparedSealingShare_Spent" xml:space="preserve">
     <value>A prepared sealing share seals one key, once, and this one is spent: a second seal would reuse its key and nonce.</value>
   </data>

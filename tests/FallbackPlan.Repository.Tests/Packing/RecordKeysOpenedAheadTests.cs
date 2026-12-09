@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Packing;
@@ -16,7 +17,11 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// open ahead is opened at the read as before, so what it says is unchanged.
 /// What waits is bounded by a stated number (NFR-PERF-001), and is no more
 /// than the grant's scalar already opens. FR-WOR-003: the grant opens the
-/// content plane and nothing short of it does.
+/// content plane and nothing short of it does. A share is opened by the
+/// derivation its container's stamp names, format 12's with the object in it
+/// (ADR-0235); a key opened ahead of a stamp not yet known opens by either
+/// from one agreement, and answers only a read whose stamp names the
+/// derivation that opened it.
 /// </summary>
 [TestClass]
 public sealed class RecordKeysOpenedAheadTests
@@ -36,7 +41,7 @@ public sealed class RecordKeysOpenedAheadTests
 
         foreach (var record in records)
         {
-            SequenceAssert.AreEqual(record.Key, opener.OpenRecordKey(record.Share.Span, record.ObjectId));
+            SequenceAssert.AreEqual(record.Key, opener.OpenRecordKey(record.Share.Span, record.ObjectId, StampNine));
         }
 
         Assert.AreEqual(40, opener.KeysAnsweredAhead);
@@ -55,7 +60,7 @@ public sealed class RecordKeysOpenedAheadTests
 
         opener.OpenRecordKeysAhead([(first.Share, first.ObjectId)]);
 
-        SequenceAssert.AreEqual(second.Key, opener.OpenRecordKey(second.Share.Span, second.ObjectId));
+        SequenceAssert.AreEqual(second.Key, opener.OpenRecordKey(second.Share.Span, second.ObjectId, StampNine));
         Assert.AreEqual(0, opener.KeysAnsweredAhead);
     }
 
@@ -71,7 +76,7 @@ public sealed class RecordKeysOpenedAheadTests
         opener.OpenRecordKeysAhead([(damaged, record.ObjectId)]);
 
         Assert.AreEqual(0, opener.KeysHeldAhead);
-        Assert.ThrowsExactly<SealedContentException>(() => opener.OpenRecordKey(damaged, record.ObjectId));
+        Assert.ThrowsExactly<SealedContentException>(() => opener.OpenRecordKey(damaged, record.ObjectId, StampNine));
     }
 
     [TestMethod]
@@ -86,7 +91,7 @@ public sealed class RecordKeysOpenedAheadTests
 
         foreach (var record in records)
         {
-            SequenceAssert.AreEqual(record.Key, opener.OpenRecordKey(record.Share.Span, record.ObjectId));
+            SequenceAssert.AreEqual(record.Key, opener.OpenRecordKey(record.Share.Span, record.ObjectId, StampNine));
         }
 
         Assert.AreEqual(8, opener.KeysAnsweredAhead, "the four opened first were let go and opened at their reads");
@@ -104,6 +109,112 @@ public sealed class RecordKeysOpenedAheadTests
 
         Assert.AreEqual(1, opener.KeysOpenedAhead);
         Assert.AreEqual(1, opener.KeysHeldAhead);
+    }
+
+    [TestMethod]
+    public void KeysOpenedAheadOfAnUnknownStamp_AnswerStampTwelveReads()
+    {
+        // What a restore's read ahead has before it has read a blob's
+        // envelope: shares and objects, and no stamp.
+        using var authority = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x77, 32).ToArray());
+        using var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, Repo);
+        using var agreement = BlobSealingAgreement.Make(authority.Credential.SealingPublicKey);
+        var records = Enumerable.Range(0, 6).Select(ordinal => SealedUnder(agreement, authority, ordinal)).ToList();
+
+        opener.OpenRecordKeysAhead(records.Select(record => (record.Share, record.ObjectId)).ToList());
+        Assert.AreEqual(6, opener.KeysHeldAhead);
+
+        foreach (var record in records)
+        {
+            SequenceAssert.AreEqual(record.Key, opener.OpenRecordKey(record.Share.Span, record.ObjectId, StampTwelve));
+        }
+
+        Assert.AreEqual(6, opener.KeysAnsweredAhead);
+    }
+
+    [TestMethod]
+    public void AKeyOpenedAheadByOneDerivation_DoesNotAnswerAReadOfTheOthersStamp()
+    {
+        // A key is given only to a read whose stamp names the derivation that
+        // opened it: read as the other stamp's, the share is opened afresh by
+        // that one, and refused.
+        using var authority = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x77, 32).ToArray());
+        using var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, Repo);
+        using var agreement = BlobSealingAgreement.Make(authority.Credential.SealingPublicKey);
+        var blobAgreed = SealedUnder(agreement, authority, 1);
+        var perRecord = Sealed(authority, 2);
+
+        opener.OpenRecordKeysAhead([(blobAgreed.Share, blobAgreed.ObjectId), (perRecord.Share, perRecord.ObjectId)]);
+        Assert.AreEqual(2, opener.KeysHeldAhead);
+
+        Assert.ThrowsExactly<SealedContentException>(() =>
+            opener.OpenRecordKey(blobAgreed.Share.Span, blobAgreed.ObjectId, StampNine));
+        Assert.ThrowsExactly<SealedContentException>(() =>
+            opener.OpenRecordKey(perRecord.Share.Span, perRecord.ObjectId, StampTwelve));
+        Assert.AreEqual(0, opener.KeysAnsweredAhead);
+        Assert.AreEqual(0, opener.KeysHeldAhead, "a key its read would not take is let go, zeroed");
+    }
+
+    [TestMethod]
+    public void KeysOpenedAheadOfAKnownStamp_OpenByItsDerivationAlone()
+    {
+        using var authority = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x77, 32).ToArray());
+        using var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, Repo);
+        using var agreement = BlobSealingAgreement.Make(authority.Credential.SealingPublicKey);
+        var blobAgreed = SealedUnder(agreement, authority, 1);
+        var perRecord = Sealed(authority, 2);
+
+        // Each named with the other's stamp opens nothing ahead.
+        opener.OpenRecordKeysAhead(
+            [(blobAgreed.Share, blobAgreed.ObjectId, (ushort?)StampNine), (perRecord.Share, perRecord.ObjectId, StampTwelve)]);
+        Assert.AreEqual(0, opener.KeysHeldAhead);
+
+        opener.OpenRecordKeysAhead(
+            [(blobAgreed.Share, blobAgreed.ObjectId, (ushort?)StampTwelve), (perRecord.Share, perRecord.ObjectId, StampNine)]);
+        Assert.AreEqual(2, opener.KeysHeldAhead);
+        SequenceAssert.AreEqual(blobAgreed.Key, opener.OpenRecordKey(blobAgreed.Share.Span, blobAgreed.ObjectId, StampTwelve));
+        SequenceAssert.AreEqual(perRecord.Key, opener.OpenRecordKey(perRecord.Share.Span, perRecord.ObjectId, StampNine));
+        Assert.AreEqual(2, opener.KeysAnsweredAhead);
+    }
+
+    [TestMethod]
+    public void AReadOfAStampFromNine_TakesTheStampTheShareOpensBy()
+    {
+        // A read before its blob's envelope knows from the header only that
+        // the stamp is 9 or later; the share's derivation says which.
+        using var authority = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x77, 32).ToArray());
+        using var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, Repo);
+        using var agreement = BlobSealingAgreement.Make(authority.Credential.SealingPublicKey);
+        var blobAgreed = SealedUnder(agreement, authority, 1);
+        var perRecord = Sealed(authority, 2);
+
+        SequenceAssert.AreEqual(
+            blobAgreed.Key, opener.OpenRecordKeyOfStampNineOrLater(blobAgreed.Share.Span, blobAgreed.ObjectId, out var twelve));
+        Assert.AreEqual(StampTwelve, twelve);
+        SequenceAssert.AreEqual(
+            perRecord.Key, opener.OpenRecordKeyOfStampNineOrLater(perRecord.Share.Span, perRecord.ObjectId, out var nine));
+        Assert.AreEqual(StampNine, nine);
+
+        // And the same answer from a key opened ahead.
+        opener.OpenRecordKeysAhead([(blobAgreed.Share, blobAgreed.ObjectId)]);
+        SequenceAssert.AreEqual(
+            blobAgreed.Key, opener.OpenRecordKeyOfStampNineOrLater(blobAgreed.Share.Span, blobAgreed.ObjectId, out var held));
+        Assert.AreEqual(StampTwelve, held);
+        Assert.AreEqual(1, opener.KeysAnsweredAhead);
+    }
+
+    private const ushort StampNine = FormatVersions.UnstatedRecordLengths;
+
+    private const ushort StampTwelve = 12;
+
+    private static (ObjectId ObjectId, ReadOnlyMemory<byte> Share, byte[] Key) SealedUnder(
+        BlobSealingAgreement agreement, RepositoryReadAuthority authority, int ordinal)
+    {
+        var objectId = ObjectId.FromBytes(SHA256.HashData(BitConverter.GetBytes(ordinal)));
+        var key = SHA256.HashData([0x44, .. BitConverter.GetBytes(ordinal)]);
+        var share = new byte[SealedRecordKey.SealedLength];
+        SealedRecordKey.Seal(agreement, authority.Credential.SealingPublicKey, key, Repo, objectId, share);
+        return (objectId, share, key);
     }
 
     private static (ObjectId ObjectId, ReadOnlyMemory<byte> Share, byte[] Key) Sealed(

@@ -84,16 +84,24 @@ public sealed class CreatedFormatTests : IDisposable
             RepositoryDescriptorCodec.FeatureAccountNames,
             descriptor.RequiredFeatures,
             "and this one makes a reader that would refuse a folder naming accounts as damage refuse by name (ADR-0234)");
+        Assert.DoesNotContain(
+            RepositoryDescriptorCodec.FeatureBlobSealingAgreements,
+            descriptor.RequiredFeatures,
+            "format 12 is read and written by this build and created only on request (ADR-0235, Building it)");
     }
 
     [TestMethod]
-    public void TheCreationDefault_IsTheLatestThisBuildCanRead() =>
+    public void TheCreationDefault_IsFormatEleven_WhileThisBuildReadsAndWritesTwelve()
+    {
         // The two constants say different things: one what a reader accepts,
-        // the other what a writer creates. They agree again since format 11
-        // became the default (ADR-0234, Building it, step 4), and the day they
-        // diverge again is a decision somebody must take deliberately rather
-        // than inherit.
-        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
+        // the other what a writer creates. They diverge here by decision, as
+        // they did for the first steps of formats 9, 10 and 11: this build
+        // reads and writes format 12 and creates 11, so no repository is made
+        // at a format the build before cannot read, and they agree again when
+        // format 12 becomes the default (ADR-0235, Building it, step 2).
+        Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatVersions.BlobSealingAgreements, FormatLimits.LatestFormatVersion);
+    }
 
     public void Dispose()
     {

@@ -23,7 +23,10 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// and FR-WOR-003 for what the compactor is not entitled to see. In a
 /// repository upgraded to format 9 a record keeps its own container's stamp,
 /// which its associated data names: a format-3 record is carried into a
-/// format-3 blob and a format-9 one into a format-9 blob (ADR-0223).
+/// format-3 blob and a format-9 one into a format-9 blob (ADR-0223). In one
+/// upgraded to format 12 a stamp-9 record stays in a stamp-9 blob and a
+/// stamp-12 one, whose share is derived from its blob's agreement, in a
+/// stamp-12 blob (ADR-0235).
 /// </summary>
 /// <remarks>
 /// Does not establish FR-GC-011: which blobs are worth rewriting is
@@ -142,6 +145,62 @@ public sealed class BlobCompactionTests : IDisposable
             CollectionAssert.AreEquivalent(
                 payloads.Select(Convert.ToHexString).ToList(), read.Select(Convert.ToHexString).ToList());
         }
+    }
+
+    [TestMethod]
+    public async Task Compaction_InAFormatTwelveRepository_KeepsStampNineAndStampTwelveApart()
+    {
+        // A repository upgraded to 12 holds data blobs stamped 9 and 12. A
+        // stamp-12 record's share takes the per-blob derivation and its
+        // associated data names 12, so it opens only in a stamp-12 blob; a
+        // stamp-9 record only in a stamp-9 one. The compactor, which opens
+        // neither, keeps one destination for each, and a stamp-12 record
+        // keeps the ephemeral key it was sealed under wherever it lands.
+        using var authority = DeriveAuthority();
+        using var keys = RepositoryKeySet.FromWriteCredential(authority.Credential);
+        var store = CreateStore();
+
+        var older = Enumerable.Range(0, 2).Select(index => Enumerable.Repeat((byte)(0x90 + index), 600).ToArray()).ToList();
+        var newer = Enumerable.Range(0, 3).Select(index => Enumerable.Repeat((byte)(0xA0 + index), 700).ToArray()).ToList();
+        var formatNine = await WriteBlobAsync(store, keys, authority, older, counter: 1, FormatVersions.UnstatedRecordLengths);
+        var formatTwelve = await WriteBlobAsync(store, keys, authority, newer, counter: 2, containerVersion: 12);
+
+        var produced = await CompactAsync(
+            store,
+            keys,
+            authority,
+            [
+                new CompactionSource(formatNine.Key, formatNine.BlobId, formatNine.Table),
+                new CompactionSource(formatTwelve.Key, formatTwelve.BlobId, [formatTwelve.Table[0], formatTwelve.Table[2]]),
+            ],
+            repositoryFormatVersion: 12);
+
+        Assert.HasCount(2, produced);
+        foreach (var (source, payloads) in new[] { (formatNine, older), (formatTwelve, (List<byte[]>)[newer[0], newer[2]]) })
+        {
+            var stamp = BlobEnvelope.Parse(source.Bytes).FormatVersion;
+            var into = Assert.ContainsSingle(produced.Where(blob => blob.Drained.Contains(source.BlobId)));
+            var moved = await UploadAsync(store, keys, into.Sealed);
+            var movedBytes = await BytesOfAsync(into.Sealed);
+            Assert.AreEqual(stamp, BlobEnvelope.Parse(movedBytes).FormatVersion);
+
+            var read = await ReadPayloadsAsync(store, keys, authority, moved.Key, moved.Length);
+            CollectionAssert.AreEquivalent(
+                payloads.Select(Convert.ToHexString).ToList(), read.Select(Convert.ToHexString).ToList());
+        }
+
+        var twelve = Assert.ContainsSingle(produced.Where(blob => blob.Drained.Contains(formatTwelve.BlobId)));
+        var twelveBytes = await BytesOfAsync(twelve.Sealed);
+        Assert.HasCount(
+            1,
+            twelve.Sealed.RecordTable
+                .Select(entry => Convert.ToHexString(
+                    twelveBytes, (int)entry.PhysicalOffset + RecordHeader.Length + RecordFraming.SealedKeyOffset, 32))
+                .Append(Convert.ToHexString(
+                    formatTwelve.Bytes,
+                    (int)formatTwelve.Table[1].PhysicalOffset + RecordHeader.Length + RecordFraming.SealedKeyOffset,
+                    32))
+                .Distinct());
     }
 
     [TestMethod]

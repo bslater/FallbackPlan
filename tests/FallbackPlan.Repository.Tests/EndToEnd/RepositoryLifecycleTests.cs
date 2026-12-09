@@ -80,7 +80,102 @@ public sealed class RepositoryLifecycleTests : IDisposable
                     RepositoryDescriptorCodec.FeatureAccountNames,
                 ],
                 reopened.Descriptor.RequiredFeatures);
+            Assert.IsFalse(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureBlobSealingAgreements),
+                "a format-11 descriptor must not list blob-sealing-agreements (01 §3.2)");
         }
+    }
+
+    [TestMethod]
+    public async Task Repository_CreatedAsFormat12_DeclaresBlobSealingAgreements()
+    {
+        // Format 12 is read and written before it is the default (ADR-0235,
+        // Building it), and its descriptor lists blob-sealing-agreements
+        // after every feature a format-11 descriptor lists.
+        var store = CreateStore();
+        using var passphrase = Passphrase.Create("correct horse battery staple");
+        var (repository, createdAuthority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
+            store, passphrase, Settings with { FormatVersion = FormatVersions.BlobSealingAgreements },
+            createdAtUnixMilliseconds: 1, CancellationToken.None);
+        repository.Dispose();
+        createdAuthority.Dispose();
+
+        var (reopened, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, CancellationToken.None);
+        using (reopened)
+        using (authority)
+        {
+            Assert.AreEqual(FormatVersions.BlobSealingAgreements, reopened.Descriptor.FormatVersion);
+            Assert.AreEqual(FormatVersions.BlobSealingAgreements, reopened.EffectiveFormatVersion);
+            SequenceAssert.AreEqual<ushort>(
+                [
+                    RepositoryDescriptorCodec.FeatureSealedDataPlane,
+                    RepositoryDescriptorCodec.FeatureReclaimAuthority,
+                    RepositoryDescriptorCodec.FeatureRelocatableRecords,
+                    RepositoryDescriptorCodec.FeatureIndexGenerations,
+                    RepositoryDescriptorCodec.FeatureDeltaCheckpoints,
+                    RepositoryDescriptorCodec.FeatureFileFlagsAndLinkForms,
+                    RepositoryDescriptorCodec.FeatureStandInFailures,
+                    RepositoryDescriptorCodec.FeatureReferenceRuns,
+                    RepositoryDescriptorCodec.FeatureUnstatedRecordLengths,
+                    RepositoryDescriptorCodec.FeaturePaddedRecords,
+                    RepositoryDescriptorCodec.FeatureAccountNames,
+                    RepositoryDescriptorCodec.FeatureBlobSealingAgreements,
+                ],
+                reopened.Descriptor.RequiredFeatures);
+        }
+    }
+
+    [TestMethod]
+    public async Task Repository_CreatedAsFormat12_ArchivesAndRestoresAtItsOwnFormat()
+    {
+        // Created at 12 on request and written at its effective version: its
+        // data blobs are stamped 12 and restore byte for byte under the
+        // authority the open derived.
+        var store = CreateStore();
+        using var passphrase = Passphrase.Create("correct horse battery staple");
+
+        var (repository, authority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
+            store, passphrase, Settings with { FormatVersion = FormatVersions.BlobSealingAgreements },
+            createdAtUnixMilliseconds: 1, CancellationToken.None);
+        using var _repository = repository;
+        using var _authority = authority;
+
+        var data = new byte[300_000];
+        new Random(19).NextBytes(data);
+
+        var archiver = new FileArchiver(
+            CapturePolicy.Default with { SegmentSize = SegmentSize.Create(64 * 1024) },
+            repository.RepositoryId,
+            Domain.Identifiers.WriterId.FromBytes(Convert.FromHexString("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf")),
+            repository.CurrentDataGeneration,
+            repository.Keys,
+            store,
+            new MonotonicBlobCounterAllocator(1),
+            Path.Combine(_root, "spool"),
+            repository.EffectiveFormatVersion);
+
+        using var source = new MemoryStream(data);
+        var archived = await archiver.ArchiveAsync(source, CancellationToken.None);
+
+        var dataBlobs = Directory.EnumerateFiles(Path.Combine(_root, "store", "blobs", "data"), "*", SearchOption.AllDirectories)
+            .Where(file => !file.Contains(".fbp-tmp", StringComparison.Ordinal))
+            .ToList();
+        Assert.IsNotEmpty(dataBlobs);
+        foreach (var blob in dataBlobs)
+        {
+            var bytes = await File.ReadAllBytesAsync(blob, CancellationToken.None);
+            Assert.AreEqual(
+                FormatVersions.BlobSealingAgreements, FallbackPlan.Repository.Packing.BlobEnvelope.Parse(bytes).FormatVersion);
+        }
+
+        using var reader = new RepositoryReader(repository.RepositoryId, repository.Keys, store, authority);
+        await reader.LoadBlobsAsync(CancellationToken.None);
+
+        using var restored = new MemoryStream();
+        var restore = await reader.RestoreAsync(archived.SegmentReferences, restored, CancellationToken.None);
+
+        Assert.IsTrue(restore.Success, restore.FailureDetail);
+        SequenceAssert.AreEqual(data, restored.ToArray());
     }
 
     [TestMethod]

@@ -96,6 +96,17 @@ public static class FormatVersions
     /// </summary>
     public const ushort AccountNames = 11;
 
+    /// <summary>
+    /// Format 12: a writer makes one X25519 key agreement for the records of
+    /// a data blob it seals, and derives each record's wrapping key from it
+    /// with the record's object identifier in the HKDF info, where formats 3
+    /// to 11 make an agreement a record (05 §2.2; ADR-0235). Its data blobs
+    /// are stamped 12, because which derivation a share takes is the
+    /// container's to say; its metadata blobs, whose records seal no key,
+    /// keep stamp 9. Everything else is format 11's.
+    /// </summary>
+    public const ushort BlobSealingAgreements = 12;
+
     /// <summary>Whether a descriptor's version is one this implementation reads.</summary>
     public static bool IsReadable(ushort formatVersion) =>
         formatVersion is >= SealedDataPlane and <= FormatLimits.LatestFormatVersion;
@@ -199,6 +210,16 @@ public static class FormatVersions
     public static bool HasAccountNames(ushort formatVersion) => formatVersion >= AccountNames;
 
     /// <summary>
+    /// Whether a data container of this stamp seals its records' keys under
+    /// its blob's agreements, each record's wrapping key derived with its
+    /// object (05 §2.2), rather than under an agreement a record. Asked of a
+    /// container's stamp and not a repository's version: a repository
+    /// upgraded to format 12 still holds stamp-9 data blobs, whose shares
+    /// each took an agreement of their own.
+    /// </summary>
+    public static bool HasBlobSealingAgreements(ushort containerVersion) => containerVersion >= BlobSealingAgreements;
+
+    /// <summary>
     /// The version a blob of this class is stamped with inside a repository
     /// of <paramref name="repositoryFormatVersion"/> — which is not the same
     /// number, and the one place that says so.
@@ -217,9 +238,13 @@ public static class FormatVersions
     /// record's header, which a reader must know to parse before it holds
     /// any key, and so do format-10 ones, whose change is to what a writer
     /// puts in a record, and format-11 ones, whose change is to what a tree
-    /// may say. The stamp is AAD input, so answering this wrongly does not
-    /// produce a warning — it produces a blob whose own repository cannot
-    /// open it.
+    /// may say. A format-12 repository stamps its data blobs
+    /// <see cref="BlobSealingAgreements"/>, because a reader must know which
+    /// derivation a record's share takes, and its metadata blobs
+    /// <see cref="UnstatedRecordLengths"/>, because their records carry no
+    /// share and are format 9's byte for byte. The stamp is AAD input, so
+    /// answering this wrongly does not produce a warning — it produces a blob
+    /// whose own repository cannot open it.
     /// </remarks>
     /// <param name="repositoryFormatVersion">The descriptor's format version.</param>
     /// <param name="dataClass">Whether the blob is a data blob.</param>
@@ -229,6 +254,11 @@ public static class FormatVersions
     public static ushort ContainerVersion(ushort repositoryFormatVersion, bool dataClass)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(repositoryFormatVersion, FormatLimits.LatestFormatVersion);
+
+        if (dataClass && HasBlobSealingAgreements(repositoryFormatVersion))
+        {
+            return BlobSealingAgreements;
+        }
 
         if (HasUnstatedRecordLengths(repositoryFormatVersion))
         {

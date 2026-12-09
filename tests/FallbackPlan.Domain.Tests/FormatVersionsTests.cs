@@ -18,7 +18,12 @@ namespace FallbackPlan.Domain.Tests;
 /// keeps format 9's containers (ADR-0224). Format 11 lets a tree manifest
 /// name, in key 6, the accounts its entries' access lists name by number,
 /// and keeps everything format 10 wrote; it is the format this build
-/// creates (ADR-0234). A
+/// creates (ADR-0234). Format 12 seals a data blob's record keys under one
+/// key agreement, each record's wrapping key derived with its object, and
+/// stamps its data blobs 12 because which derivation a share takes is the
+/// container's to say; its metadata blobs keep stamp 9, whose records seal
+/// no key. This build reads and writes it and still creates format 11
+/// (ADR-0235). A
 /// version above the newest this build knows is never written (NFR-COMP-003;
 /// specification 11 §5.3): what such a repository's objects must carry is the
 /// newer build's to say.
@@ -234,7 +239,42 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_ReadsFormatsTwoToEleven_AndNothingAfter()
+    public void FormatTwelve_SealsABlobsRecordKeysUnderOneAgreement_AndNoEarlierContainerDoes()
+    {
+        // Asked of a container's stamp: a repository upgraded to 12 still
+        // holds stamp-9 data blobs, whose shares each took an agreement of
+        // their own (05 §2.2).
+        Assert.AreEqual((ushort)12, FormatVersions.BlobSealingAgreements);
+        Assert.IsTrue(FormatVersions.HasBlobSealingAgreements(FormatVersions.BlobSealingAgreements));
+        Assert.IsFalse(FormatVersions.HasBlobSealingAgreements(FormatVersions.AccountNames));
+        Assert.IsFalse(FormatVersions.HasBlobSealingAgreements(FormatVersions.UnstatedRecordLengths));
+        Assert.IsFalse(FormatVersions.HasBlobSealingAgreements(FormatVersions.RelocatableRecords));
+        Assert.IsFalse(FormatVersions.HasBlobSealingAgreements(FormatVersions.SealedDataPlane));
+    }
+
+    [TestMethod]
+    public void FormatTwelve_StampsItsDataBlobsTwelve_AndKeepsFormatElevensEverywhereElse()
+    {
+        // The stamp is associated data, and the share's derivation follows
+        // it, so a data blob is stamped 12. A metadata record seals no key,
+        // and is format 9's byte for byte, so its blob keeps stamp 9, and a
+        // read before its envelope guesses it as it always has (ADR-0235 §4).
+        Assert.AreEqual(
+            FormatVersions.BlobSealingAgreements,
+            FormatVersions.ContainerVersion(FormatVersions.BlobSealingAgreements, dataClass: true));
+        Assert.AreEqual(
+            FormatVersions.UnstatedRecordLengths,
+            FormatVersions.ContainerVersion(FormatVersions.BlobSealingAgreements, dataClass: false));
+        Assert.IsTrue(FormatVersions.HasAccountNames(FormatVersions.BlobSealingAgreements));
+        Assert.IsTrue(FormatVersions.HasPaddedRecords(FormatVersions.BlobSealingAgreements));
+        Assert.IsTrue(FormatVersions.HasUnstatedRecordLengths(FormatVersions.BlobSealingAgreements));
+        Assert.IsTrue(FormatVersions.HasRelocatableRecords(FormatVersions.BlobSealingAgreements));
+        Assert.IsTrue(FormatVersions.SealsContentPerRecord(FormatVersions.BlobSealingAgreements, dataClass: true));
+        Assert.IsFalse(FormatVersions.SealsContentPerBlob(FormatVersions.BlobSealingAgreements, dataClass: true));
+    }
+
+    [TestMethod]
+    public void ThisBuild_ReadsFormatsTwoToTwelve_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsReadable(1));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.SealedDataPlane));
@@ -247,22 +287,24 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.UnstatedRecordLengths));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.PaddedRecords));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.AccountNames));
-        Assert.IsFalse(FormatVersions.IsReadable(12));
-        Assert.AreEqual((ushort)11, FormatLimits.LatestFormatVersion);
+        Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.BlobSealingAgreements));
+        Assert.IsFalse(FormatVersions.IsReadable(13));
+        Assert.AreEqual((ushort)12, FormatLimits.LatestFormatVersion);
     }
 
     [TestMethod]
-    public void ThisBuild_CreatesFormatEleven_TheLatestItReads()
+    public void ThisBuild_CreatesFormatEleven_WhileItReadsAndWritesTwelve()
     {
-        // A product that can read a format creates at it, or the format
-        // reaches nobody; format 11 reached its default in its fourth step
-        // (ADR-0234, Building it).
+        // Format 12 lands in steps, as formats 9, 10 and 11 did: this build
+        // reads and writes it and still creates at 11, so no repository is
+        // made at a format the build before cannot read (ADR-0235, Building
+        // it).
         Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatVersions.BlobSealingAgreements, FormatLimits.LatestFormatVersion);
     }
 
     [TestMethod]
-    public void ThisBuild_WritesFormatsTwoToEleven_AndNothingAfter()
+    public void ThisBuild_WritesFormatsTwoToTwelve_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsWritable(FormatVersions.Symmetric));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.SealedDataPlane));
@@ -275,6 +317,7 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.UnstatedRecordLengths));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.PaddedRecords));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.AccountNames));
+        Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.BlobSealingAgreements));
         Assert.IsTrue(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion));
         Assert.IsFalse(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion + 1));
     }
@@ -282,7 +325,7 @@ public sealed class FormatVersionsTests
     [TestMethod]
     public void ContainerVersion_OfAFormatThisBuildDoesNotKnow_IsRefused()
     {
-        // Answering 9 for a format-12 repository, as every version from 3 up
+        // Answering 12 for a format-13 repository, as every version from 3 up
         // once answered 3, would stamp a container this build cannot vouch
         // for into a repository whose rules it has never seen.
         const ushort unknown = FormatLimits.LatestFormatVersion + 1;

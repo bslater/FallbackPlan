@@ -139,6 +139,21 @@ internal static class Strings
     internal static string ContentSealing_ShareForAnotherRecipient => Get(nameof(ContentSealing_ShareForAnotherRecipient));
 
     /// <summary>
+    /// The blob's key agreement was made with another recipient's public key, so what it sealed would not open with this one's.
+    /// </summary>
+    internal static string ContentSealing_AgreementForAnotherRecipient => Get(nameof(ContentSealing_AgreementForAnotherRecipient));
+
+    /// <summary>
+    /// This agreement has already sealed a record of this object: a second would be sealed under the same wrapping key and the zero nonce, so it is refused (specification 05 §2.2).
+    /// </summary>
+    internal static string BlobSealingAgreement_ObjectAlreadySealed => Get(nameof(BlobSealingAgreement_ObjectAlreadySealed));
+
+    /// <summary>
+    /// This blob's key agreement has been disposed, and its secret zeroed; it seals nothing more.
+    /// </summary>
+    internal static string BlobSealingAgreement_Disposed => Get(nameof(BlobSealingAgreement_Disposed));
+
+    /// <summary>
     /// A prepared sealing share seals one key, once, and this one is spent: a second seal would reuse its key and nonce.
     /// </summary>
     internal static string PreparedSealingShare_Spent => Get(nameof(PreparedSealingShare_Spent));
