@@ -228,8 +228,35 @@ public sealed class PhysicalDiskTests : IDisposable
         }
         finally
         {
-            Run("hdiutil", "detach", "-force", mount);
+            Detach(mount);
         }
+    }
+
+    /// <summary>
+    /// Detaches a disk image, asking again while macOS says the disk is busy.
+    /// An eject can be refused with Resource busy (16) for a while after the
+    /// image was attached and asked about, while a system process still holds
+    /// the disk, and that says nothing of what the test asserted.
+    /// </summary>
+    [SupportedOSPlatform("macos")]
+    private static void Detach(string mount)
+    {
+        var (code, error) = (0, string.Empty);
+        for (var attempt = 0; attempt < 6; attempt++)
+        {
+            if (attempt > 0)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(5));
+            }
+
+            (code, error) = Exec("hdiutil", "detach", "-force", mount);
+            if (code == 0)
+            {
+                return;
+            }
+        }
+
+        Assert.AreEqual(0, code, $"hdiutil detach -force {mount}: {error}");
     }
 
     private static bool OnABlockDevice(string path)
@@ -241,6 +268,12 @@ public sealed class PhysicalDiskTests : IDisposable
 
     private static void Run(string program, params string[] arguments)
     {
+        var (code, error) = Exec(program, arguments);
+        Assert.AreEqual(0, code, $"{program} {string.Join(' ', arguments)}: {error}");
+    }
+
+    private static (int Code, string Error) Exec(string program, params string[] arguments)
+    {
         var start = new ProcessStartInfo(program) { RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments)
         {
@@ -248,10 +281,10 @@ public sealed class PhysicalDiskTests : IDisposable
         }
 
         using var process = Process.Start(start)!;
-        var error = process.StandardError.ReadToEnd();
+        var error = process.StandardError.ReadToEndAsync();
         process.StandardOutput.ReadToEnd();
         process.WaitForExit();
-        Assert.AreEqual(0, process.ExitCode, $"{program} {string.Join(' ', arguments)}: {error}");
+        return (process.ExitCode, error.GetAwaiter().GetResult());
     }
 
     private string SysFs()
