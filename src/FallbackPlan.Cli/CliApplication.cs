@@ -524,9 +524,10 @@ public static class CliApplication
             var formatVersionOption = new Option<int>("--format-version")
             {
                 Description = "The on-disk format to create, fixed for the repository's life. "
-                    + $"{FormatLimits.FormatVersion} is the default, which pads every record's stored length to a "
-                    + $"Padme length (ADR-0224); {FormatVersions.AccountNames}'s folders may also name the accounts "
-                    + "their files' access lists name by number (ADR-0234); "
+                    + $"{FormatLimits.FormatVersion} is the default, whose folders name the accounts their files' "
+                    + "access lists name by number, so a restore on another machine can find them there (ADR-0234); "
+                    + $"{FormatVersions.PaddedRecords} names none, and pads every record's stored length to a Padme "
+                    + "length (ADR-0224); "
                     + $"{FormatVersions.UnstatedRecordLengths} does not pad, and its records' headers state no plaintext "
                     + "length (ADR-0223); "
                     + $"{FormatVersions.ReferenceRuns} states it, and is the first format a file "

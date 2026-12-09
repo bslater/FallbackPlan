@@ -110,8 +110,9 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
     {
         // The listener's TLS accept must complete under the same deadline as
         // the wait after it, so the deadline is one a handshake on a loaded
-        // runner meets, certificate and all: a second has not always been.
-        PeerTlsConnection.EstablishmentDeadline = TimeSpan.FromSeconds(5);
+        // runner meets, certificate and all: a second has not always been,
+        // nor five on a macOS runner running the suite at a quarter its speed.
+        PeerTlsConnection.EstablishmentDeadline = TimeSpan.FromSeconds(15);
         using var keypair = PeerKeypairStore.Open(_peerState);
         var log = new RecordingLogger();
         await using var listener = RemoteServiceListener.Start(
@@ -128,7 +129,7 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
             await ReadUntilClosedAsync(connection.Stream);
         }
 
-        await WaitForEndingAsync(log, "sent nothing within 5 s of its TLS handshake");
+        await WaitForEndingAsync(log, "sent nothing within 15 s of its TLS handshake");
     }
 
     /// <summary>Reads until the far end closes; a close with bytes unread is a reset on some platforms, and the same end.</summary>

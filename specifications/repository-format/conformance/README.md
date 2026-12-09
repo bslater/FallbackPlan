@@ -122,6 +122,8 @@ The vectors here cover algorithms and encodings. **Fixture repositories** — co
 
 `fixture-repository-v10` is the same repository at **format 10** (ADR-0224). Every record is stored under `zstd-padme-v1` at its frame's Padmé length — the metadata records compressed and padded, `fixture.bin`'s last segment framed raw and padded — except its three full 64 KiB segments, left as they are. Its blobs are stamped 9 and its descriptor declares `padded-records` beside the seven features before it. It holds format 9's read contract, plus every padded record at a Padmé length and read by its span alone through its padding.
 
+`fixture-repository-v11` is the same repository at **format 11** (ADR-0234). Its records are padded and its blobs stamped 9, as format 10's are. Its file, `fixture.bin`, carries a Linux access ACL in `system.posix_acl_access` granting uid 1001 and gid 1002 read by named-user and named-group entries, and its root tree carries key 6, `account_names`, naming them `[1, 1001, "fixture-user"]` and `[2, 1002, "fixture-group"]` ([06 §5.1](../06-manifests.md#51-account-names)). Its descriptor declares `account-names` beside the eight features before it. It holds format 10's read contract, plus the names: the tree names exactly the numbers its entries' ACLs grant, in key 6's order, and a reader on another machine that finds `fixture-user` and `fixture-group` there under other numbers translates the ACL into one granting those.
+
 A format-1 fixture with byte-identical regeneration existed while format v1 did; it was withdrawn with the format, before any freeze.
 
 Fixtures containing user data are never committed. Everything in this suite is synthetic and constant.

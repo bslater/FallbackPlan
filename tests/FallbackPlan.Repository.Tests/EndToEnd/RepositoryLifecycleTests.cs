@@ -41,11 +41,12 @@ public sealed class RepositoryLifecycleTests : IDisposable
     }
 
     [TestMethod]
-    public async Task Repository_CreatedWithTheDefaultSettings_IsFormat10AndDeclaresEveryFeature()
+    public async Task Repository_CreatedWithTheDefaultSettings_IsFormat11AndDeclaresEveryFeature()
     {
         // The creation default moved to format 3, then to 4 (ADR-0096), then
         // to 5 (ADR-0097), then to 6 (ADR-0184), then to 7 (ADR-0197), then
-        // to 8 (ADR-0202), then to 9 (ADR-0223), and then to 10 (ADR-0224).
+        // to 8 (ADR-0202), then to 9 (ADR-0223), then to 10 (ADR-0224), and
+        // then to 11 (ADR-0234).
         // It stayed at 2 while
         // format 3 was new and
         // untried, which was right
@@ -60,58 +61,7 @@ public sealed class RepositoryLifecycleTests : IDisposable
         using (reopened)
         using (authority)
         {
-            Assert.AreEqual(FormatVersions.PaddedRecords, reopened.Descriptor.FormatVersion);
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureRelocatableRecords),
-                "a format-10 descriptor must list relocatable-records (01 §3.2)");
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureIndexGenerations),
-                "a format-10 descriptor must list index-generations (01 §3.2)");
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureDeltaCheckpoints),
-                "a format-10 descriptor must list delta-checkpoints (01 §3.2)");
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureFileFlagsAndLinkForms),
-                "a format-10 descriptor must list file-flags-and-link-forms (01 §3.2)");
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureStandInFailures),
-                "a format-10 descriptor must list stand-in-failures (01 §3.2)");
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureReferenceRuns),
-                "a format-10 descriptor must list reference-runs (01 §3.2)");
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureUnstatedRecordLengths),
-                "a format-10 descriptor must list unstated-record-lengths (01 §3.2)");
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeaturePaddedRecords),
-                "a format-10 descriptor must list padded-records (01 §3.2)");
-            Assert.IsFalse(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureAccountNames),
-                "a format-10 descriptor must not list account-names (01 §3.2)");
-        }
-    }
-
-    [TestMethod]
-    public async Task Repository_CreatedAsFormat11_DeclaresAccountNames()
-    {
-        // Format 11 is read and written before it is the default (ADR-0234,
-        // Building it), and its descriptor lists account-names after every
-        // feature a format-10 descriptor lists.
-        var store = CreateStore();
-        using var passphrase = Passphrase.Create("correct horse battery staple");
-        var (repository, createdAuthority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
-            store, passphrase, Settings with { FormatVersion = FormatVersions.AccountNames },
-            createdAtUnixMilliseconds: 1, CancellationToken.None);
-        repository.Dispose();
-        createdAuthority.Dispose();
-
-        var (reopened, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, CancellationToken.None);
-        using (reopened)
-        using (authority)
-        {
             Assert.AreEqual(FormatVersions.AccountNames, reopened.Descriptor.FormatVersion);
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeaturePaddedRecords));
             Assert.IsTrue(
                 reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureAccountNames),
                 "a format-11 descriptor must list account-names (01 §3.2)");
@@ -130,6 +80,34 @@ public sealed class RepositoryLifecycleTests : IDisposable
                     RepositoryDescriptorCodec.FeatureAccountNames,
                 ],
                 reopened.Descriptor.RequiredFeatures);
+        }
+    }
+
+    [TestMethod]
+    public async Task Repository_CreatedAsFormat10_DeclaresPaddedRecordsAndNotAccountNames()
+    {
+        // Format 10 stays creatable after format 11 (ADR-0234 §5), and a
+        // format-10 descriptor never lists a feature a format-10 reader would
+        // refuse.
+        var store = CreateStore();
+        using var passphrase = Passphrase.Create("correct horse battery staple");
+        var (repository, createdAuthority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
+            store, passphrase, Settings with { FormatVersion = FormatVersions.PaddedRecords },
+            createdAtUnixMilliseconds: 1, CancellationToken.None);
+        repository.Dispose();
+        createdAuthority.Dispose();
+
+        var (reopened, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, CancellationToken.None);
+        using (reopened)
+        using (authority)
+        {
+            Assert.AreEqual(FormatVersions.PaddedRecords, reopened.Descriptor.FormatVersion);
+            Assert.IsTrue(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeaturePaddedRecords),
+                "a format-10 descriptor must list padded-records (01 §3.2)");
+            Assert.IsFalse(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureAccountNames),
+                "a format-10 descriptor must not list account-names (01 §3.2)");
         }
     }
 
@@ -455,7 +433,7 @@ public sealed class RepositoryLifecycleTests : IDisposable
         var descriptorPath = Path.Combine(_root, "store", "repository-format");
         var bytes = await File.ReadAllBytesAsync(descriptorPath);
         Assert.AreEqual(
-            FormatVersions.PaddedRecords, bytes[9],
+            FormatVersions.AccountNames, bytes[9],
             "the framing carries the created version as u16 at offset 8");
         bytes[9] = 1;
         // The body repeats the version under CBOR key 2: after the 16-byte
@@ -464,7 +442,7 @@ public sealed class RepositoryLifecycleTests : IDisposable
         const int bodyVersion = RepositoryDescriptorCodec.HeaderLength + 1 + 1 + 1 + 16 + 1;
         Assert.AreEqual(0x02, bytes[bodyVersion - 1], "key 2");
         Assert.AreEqual(
-            FormatVersions.PaddedRecords, bytes[bodyVersion], "the body repeats the created format_version");
+            FormatVersions.AccountNames, bytes[bodyVersion], "the body repeats the created format_version");
         bytes[bodyVersion] = 0x01;
         // Re-stamp the trailing digest so the refusal is the version's, not the digest's.
         System.Security.Cryptography.SHA256.HashData(bytes.AsSpan(0, bytes.Length - 32), bytes.AsSpan(bytes.Length - 32));
