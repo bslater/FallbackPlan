@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Jobs;
@@ -155,12 +156,17 @@ public sealed class AgentPassTests : IDisposable
 
         // Past the interval — one run again, no backlog however late
         // (missed runs coalesce, ADR-0027 §1). The second run is
-        // incremental: everything unchanged.
+        // incremental: every file it looks at is unchanged. How many it looks
+        // at is the platform's change journal's to say: three days on, the
+        // set's full walk is not yet due (ADR-0189 Amendment 5), so a journal
+        // that says nothing changed leaves its subfolder unwalked.
         var third = await RunPassAsync(now.AddDays(3));
         var caughtUp = Assert.ContainsSingle(third.Sets);
         Assert.AreEqual("ran", caughtUp.Outcome);
         Assert.IsNotNull(caughtUp.Detail);
-        Assert.Contains("2 unchanged", caughtUp.Detail);
+        var counts = Regex.Match(caughtUp.Detail, @"^(\d+) file\(s\), (\d+) unchanged");
+        Assert.IsTrue(counts.Success, caughtUp.Detail);
+        Assert.AreEqual(counts.Groups[1].Value, counts.Groups[2].Value, $"every file the run looked at is unchanged: {caughtUp.Detail}");
 
         // The journal shows exactly two completed jobs with snapshots.
         var jobs = JobStateStore.Open(StateDirectory);
