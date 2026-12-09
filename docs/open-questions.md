@@ -595,6 +595,39 @@ The lengths are known only where the blobs are. The inventory a peer sends names
 
 Without an answer, (c) holds.
 
+## Q35 — How does an ACL come back on a machine that did not capture it?
+
+**Owner:** maintainer · **Blocks:** a file's access list coming back after a restore to a rebuilt or another machine · **Related:** [ADR-0087](adr/0087-a-restore-writes-back-the-extended-attributes-it-may.md) §3, [ADR-0176](adr/0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md) §2, [ADR-0085](adr/0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md), [specification 06 §4.1 and §5](../specifications/repository-format/06-manifests.md#41-metadata-map)
+
+A file's owner and group are captured by name (§4.1 keys 5 and 6), because a number means nothing on another machine. A restore gives the file to whatever the name resolves to there ([ADR-0085](adr/0085-a-restore-gives-a-file-back-to-its-owner-where-it-may.md)). A file's access list is captured as the platform stores it, and that names accounts by number:
+
+- **On Linux,** a POSIX ACL (§4.1 key 8, `system.posix_acl_access` and a folder's `system.posix_acl_default`) names each account and group it grants by its number. `user:54321:r--` means whoever holds 54321 on the machine reading it. A restore writes such an ACL back only where this installation captured the snapshot. Anywhere else the number may belong to someone else, and the ACL would give them the file ([ADR-0087](adr/0087-a-restore-writes-back-the-extended-attributes-it-may.md) §3).
+- **On Windows,** a security descriptor (§4.1 key 7) names its owner, its group and every account its access list grants by SID. A restore writes a descriptor back only where the machine knows every SID it names ([ADR-0176](adr/0176-a-restore-writes-back-a-windows-security-descriptor-whose-accounts-the-machine-knows.md) §2). A built-in account's SID is the same on every machine, and a domain account's on every machine in the domain. A local account's SID is the machine's own, so a person who rebuilds Windows and makes their account again gets a new SID.
+
+So the restore this product exists for, onto a machine rebuilt after a loss, brings no access list back. On Linux that is every ACL naming an account, because the rebuilt machine is another installation. On Windows it is every descriptor naming a local account, which on a home machine is nearly every file a person owns. The plan says so. On Linux the file's group then gets no more than the ACL gave it ([ADR-0087](adr/0087-a-restore-writes-back-the-extended-attributes-it-may.md) §6). On Windows the file keeps its new folder's access, and a run that would open a file wider than it was is refused unless that is acknowledged ([ADR-0178](adr/0178-the-plan-names-a-file-its-new-folder-would-open-wider-than-it-was.md)). Both records list naming an ACL's accounts as owed: a capture change and a format question.
+
+Every answer that names accounts gives an ACL the trust ownership already takes: a name that resolves on the target is taken to be the same person. It is attribution by claim, as the device a snapshot names is ([threat model T-18](threat-model.md#t-18-writer-identity-cloning)). A member of the repository who lies can already name any owner.
+
+**(a) Each file names its ACL's accounts.** A new key in a file's metadata map, from format 11, lists each account or group its ACL or descriptor names by number: the number or SID, and its name as the capturing machine resolved it, with a Windows account's domain. A built-in SID needs no name. A restore anywhere but the capturing installation resolves each name on the target and writes the ACL with the target's numbers. A name that does not resolve holds the ACL back as now, and the plan names it.
+
+- The cost is about eleven bytes an entry for a Linux account, and about fifty for a Windows SID with its name, before compression.
+- The key changes the metadata digest an incremental compares. So the first backup after the upgrade writes a new version of every file whose ACL names an account, its content not stored again. On Windows, where a file's descriptor names its owner's account, that is nearly every file.
+- Renaming an account makes new versions of its files at the next backup.
+
+**(b) Each folder names its entries' accounts.** A new key in the tree manifest, from format 11, gives the name of every number or SID its entries' ACLs and descriptors name, each once. For a sharded tree, each manifest of the chain names those of its own entries. A restore reads the names from the folder it restores into, and translates as (a) does.
+
+- File versions are unchanged, so no file is rewritten at the upgrade. Only each folder's tree is, and a tree is rewritten whenever anything in the folder changes anyway.
+- A folder taken unwalked keeps its tree, names included, until a full walk reads it again ([ADR-0189](adr/0189-a-sets-full-walk-is-a-setting-of-the-set.md)). So a renamed account is caught up on the full walk's cadence.
+- A file is named through its folder alone. Every restore already reads a file's folder to find the file: the service's, the command line's `restore-file` and the recovery tool.
+
+**(c) The person maps accounts at restore.** No format change. The plan lists every number or SID an access list names that the target does not know, and a restore takes a mapping from each to a local account, through the CLI and the console. It works for every snapshot already written. But the person has to know who 54321 was, which on a rebuilt machine nothing here can tell them.
+
+**(d) As built.** An ACL naming accounts by number comes back only where this installation captured the snapshot. A descriptor comes back only where the machine knows every SID it names. Elsewhere each is held back and named.
+
+(a) and (b) are format changes ([ADR-0014](adr/0014-format-versioning-and-stability.md)): a reader learns the new key first, and the writer writes it from format 11. Neither helps a snapshot written before then, for which (c) would remain the only way. Neither touches macOS's own access lists, which are not captured.
+
+Without an answer, (d) holds.
+
 ---
 
 ## Closed

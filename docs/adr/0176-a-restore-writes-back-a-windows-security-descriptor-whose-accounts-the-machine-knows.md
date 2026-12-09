@@ -79,6 +79,9 @@ The plan's facts carry the SIDs each item's descriptor names. A target that writ
 
   > **Built 2026-10 ([Amendment 3](#amendment-3-2026-10--an-audit-list-comes-back-where-the-account-holds-the-security-privilege)).** Capture records it where the capturing account holds the privilege, enabled for that read alone, and a restore writes it back where the restoring account holds it and the machine knows every account it audits. Elsewhere the rest of the descriptor lands, and the audit list is named.
 - **Map an account.** A SID the machine does not know is not mapped to one it does, by name or otherwise. Capture records SIDs, not names.
+
+  > **2026-12 ([Q35](../open-questions.md#q35--how-does-an-acl-come-back-on-a-machine-that-did-not-capture-it)).** Taken up as an open question, with a Linux ACL's numbers beside it. A local account's SID is the machine's own, so on a machine rebuilt after a loss nearly every descriptor a person's files carry is held back.
+
 - **Refuse where the folder would grant more.** Architecture 06 §3 reserves refusal for a descriptor that cannot be applied into a place whose own access is broader. A descriptor that is not written is degraded and declared, as before. Comparing the two is not built.
 
   > **2026-10 ([ADR-0178](0178-the-plan-names-a-file-its-new-folder-would-open-wider-than-it-was.md)).** The comparison is built for the plan: a file whose descriptor is not written, and whose folder would give an account access its own did not, is named with the accounts that gain. The refusal is still not made.
