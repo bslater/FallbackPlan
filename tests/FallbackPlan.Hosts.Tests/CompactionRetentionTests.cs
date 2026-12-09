@@ -142,43 +142,6 @@ public sealed class CompactionRetentionTests : IDisposable
         await AssertRestoresAsync(handler, "steady.bin", seed: 1);
     }
 
-    [TestMethod]
-    public async Task AStagingSet_Compacts_AndTheArchiveStaysRestorable()
-    {
-        Directory.CreateDirectory(VaultA);
-        WriteConfiguration(directShip: false);
-        WriteIncompressible("docs/steady.bin", seed: 1);
-        WriteIncompressible("docs/churn.bin", seed: 2);
-
-        await using var runtime = await StartAsync();
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
-
-        await BackUpAsync(runtime);
-        WriteIncompressible("docs/churn.bin", seed: 3);
-        await BackUpAsync(runtime);
-        WriteIncompressible("docs/churn.bin", seed: 4);
-        await BackUpAsync(runtime);
-
-        var lines = new List<string>();
-        for (var pass = 0; pass < 5; pass++)
-        {
-            lines.AddRange(await RetainAsync(handler, grant));
-            WriteIncompressible("docs/churn.bin", seed: 10 + pass);
-            await BackUpAsync(runtime);
-        }
-
-        lines.AddRange(await RetainAsync(handler, grant));
-
-        Assert.HasCount(
-            1,
-            lines.Where(line => line.Contains("compacted:", StringComparison.Ordinal)).ToList(),
-            $"the backlog was rewritten none or more than once:{Environment.NewLine}"
-            + string.Join(Environment.NewLine, lines));
-
-        await AssertRestoresAsync(handler, "steady.bin", seed: 1);
-    }
-
     /// <summary>
     /// A compaction beside a backup of the same set (ADR-0025 exit criterion
     /// 11, against the product): a person's apply parks the set's scheduled

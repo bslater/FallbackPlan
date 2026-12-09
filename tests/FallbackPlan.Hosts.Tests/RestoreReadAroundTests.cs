@@ -11,8 +11,7 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// A restore that meets a damaged copy reads it from a sound one
 /// (FR-RST-007). The default restore — the set's own archive, with no
-/// destination named — tries the staging archive or the set's read path
-/// first, then the set's local-path destinations by priority, then its peers
+/// destination named — tries the set's read path first, then the set's local-path destinations by priority, then its peers
 /// over the retrieval session, each only when every earlier copy has failed.
 /// What it reads is verified exactly as the first copy's would have been
 /// (FR-RST-002), and with every copy failed the file still fails
@@ -86,23 +85,6 @@ public sealed class RestoreReadAroundTests : IDisposable
         var receipt = await File.ReadAllTextAsync(restored.ReceiptPath!, Timeout);
         Assert.Contains("\"read_from\"", receipt, StringComparison.Ordinal);
         Assert.Contains("\"read_around\"", receipt, StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    public async Task Restore_AStagingSetWhoseStagingCopyRotted_RestoresFromItsDestination_AndSaysSo()
-    {
-        await using var runtime = await StartAsync(directShip: false, ("vault", null));
-        await BackUpAsync(runtime);
-        await PassAsync(runtime, DateTimeOffset.Now);
-        TamperEveryDataBlob(_harness.RepositoryPath);
-
-        var restored = await RestoreAsync(runtime);
-
-        Assert.AreEqual("complete", restored.Outcome, string.Join(" | ", restored.FailedSample ?? []));
-        await AssertRestoredAsync(restored);
-        var line = restored.ReadAroundSample![0];
-        Assert.Contains("destination 'vault'", line, StringComparison.Ordinal);
-        Assert.Contains("the staging archive", line, StringComparison.Ordinal);
     }
 
     [TestMethod]

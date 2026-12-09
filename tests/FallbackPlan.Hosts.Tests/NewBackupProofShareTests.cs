@@ -12,9 +12,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// backup leaves its proof under way after the pass that sent it, a share of
 /// one having proven one blob; a share larger than the backup proves it in
 /// that pass, whatever the default. Each place a pass proves a new backup
-/// reads it: a local path's sync, which a store's shares, a staging set's
-/// push to a peer, and the read-back of a set whose content is only at the
-/// peer.
+/// reads it: a local path's sync, which a store's shares, and the read-back
+/// of a set whose content is at a peer.
 /// </summary>
 /// <remarks>
 /// The default is narrowed to one blob in the cases where the destination's
@@ -75,32 +74,6 @@ public sealed class NewBackupProofShareTests : IAsyncDisposable
         var row = Row(runtime, "vault");
         Assert.IsNull(row.ProvenSnapshot);
         Assert.AreEqual(1, row.ProvingBlobsProven);
-    }
-
-    [TestMethod]
-    public async Task AStagingSetsPeer_ProvesNoMoreThanItsShareAPass()
-    {
-        await using var runtime = await StartAtAPeerAsync(directShip: false, share: 1);
-
-        await PassAsync(runtime);
-
-        var row = Row(runtime, "friend");
-        Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
-        Assert.IsNull(row.ProvenSnapshot, "the push proved more of the backup than the peer's share");
-        Assert.IsNotNull(row.ProvingSnapshot, "the push began no proof of the backup");
-    }
-
-    [TestMethod]
-    public async Task AStagingSetsPeer_ProvesTheBackupInOnePass_WhereItsShareHoldsIt()
-    {
-        FanOut.NewBackupProofBudget = 1;
-        await using var runtime = await StartAtAPeerAsync(directShip: false, share: 256);
-
-        await PassAsync(runtime);
-
-        var row = Row(runtime, "friend");
-        Assert.AreEqual(DestinationSyncState.InSync, row.State, row.LastError);
-        Assert.IsNotNull(row.ProvenSnapshot, "the push proved the backup only as far as the default");
     }
 
     [TestMethod]

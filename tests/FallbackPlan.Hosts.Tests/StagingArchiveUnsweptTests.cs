@@ -124,7 +124,6 @@ public sealed class StagingArchiveUnsweptTests : IDisposable
             {
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
-                ConvertsStagingSets = true,
                 // The placement condition (ADR-0051) judges by volume, and the
                 // fixture's every path shares one real volume.
                 VolumeIdentityOverride = path => path.Contains("vault", StringComparison.Ordinal) ? 2UL : 1UL,

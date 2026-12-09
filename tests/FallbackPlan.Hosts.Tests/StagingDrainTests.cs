@@ -50,7 +50,7 @@ public sealed class StagingDrainTests : IDisposable
         await StageABackupWhileTheVaultIsAwayAsync();
         Directory.CreateDirectory(Vault);
 
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         Assert.IsInstanceOfType<SnapshotsResult>(
             await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
@@ -83,7 +83,7 @@ public sealed class StagingDrainTests : IDisposable
         await StageABackupWhileTheVaultIsAwayAsync();
 
         // Converted, with the vault still away: nothing has been seeded.
-        await using var runtime = await StartAsync(converts: true);
+        await using var runtime = await StartAsync();
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
         await pass.Transfers.WaitAsync(Timeout);
 
@@ -98,22 +98,6 @@ public sealed class StagingDrainTests : IDisposable
     }
 
     [TestMethod]
-    public async Task ARuntimeNotAskedToConvert_RetiresNothing()
-    {
-        await StageABackupWhileTheVaultIsAwayAsync();
-        Directory.CreateDirectory(Vault);
-
-        // A person's flip, seeded by the pass: retiring it stays theirs.
-        WriteConfiguration(directShip: true);
-        await using var runtime = await StartAsync(converts: false);
-        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
-        await pass.Transfers.WaitAsync(Timeout);
-
-        Assert.IsTrue(File.Exists(Path.Combine(StagingPath, "repository-format")));
-        Assert.IsTrue(runtime.Notices.Unacknowledged.Any(notice => notice.Key == Retirable));
-    }
-
-    [TestMethod]
     public async Task AStagingArchiveUnderALiveRun_IsRetiredOnceTheRunSettles()
     {
         await StageABackupWhileTheVaultIsAwayAsync();
@@ -122,7 +106,6 @@ public sealed class StagingDrainTests : IDisposable
         using var entered = new SemaphoreSlim(0);
         using var release = new SemaphoreSlim(0);
         await using var runtime = await StartAsync(
-            converts: true,
             enteredScanning: async (_, token) =>
             {
                 entered.Release();
@@ -179,7 +162,7 @@ public sealed class StagingDrainTests : IDisposable
         }.Save(ConfigurationPath);
 
     private async Task<ServiceRuntime> StartAsync(
-        bool converts, Func<string, CancellationToken, ValueTask>? enteredScanning = null)
+        Func<string, CancellationToken, ValueTask>? enteredScanning = null)
     {
         await _harness.SetupAsync();
         return await ServiceRuntime.StartAsync(
@@ -187,7 +170,6 @@ public sealed class StagingDrainTests : IDisposable
             {
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
-                ConvertsStagingSets = converts,
                 EnteredScanning = enteredScanning,
                 Logging = _logging,
                 // The placement condition (ADR-0051) judges by volume, and the

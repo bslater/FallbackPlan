@@ -15,9 +15,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// The service retires the deltas a set's own plane holds in checkpoints
 /// (FR-MAN-017; specification 07 §7). A backup run, once its snapshot and
-/// checkpoint are published, deletes from the set's staging archive (or a
-/// direct-ship set's metadata store) each delta a checkpoint there carries
-/// whose writer has published since. The run never waits for the set: while
+/// checkpoint are published, deletes from the set's metadata store each
+/// delta a checkpoint there carries whose writer has published since. The run never waits for the set: while
 /// a sync, a sweep or retention holds it, the run retires nothing and a later
 /// run does. Nothing that copies a set's metadata from one store to another
 /// is undone by a delta retired under it, and retiring a staging archive
@@ -49,31 +48,6 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     {
         _timeout.Dispose();
         _harness.Dispose();
-    }
-
-    [TestMethod]
-    public async Task AStagingSet_RetiresTheDeltasASettledCheckpointCarries_AndLoadsAllItHeld()
-    {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
-
-        await using var runtime = await StartAsync(checkpointThreshold: 2);
-        var set = runtime.Configuration.BackupSets.Single();
-        await BackUpAsync(runtime, set, "first");
-        await BackUpAsync(runtime, set, "second");
-
-        var before = await LoadAsync(StagingPath);
-        var carried = CarriedBy(before);
-        Assert.IsNotEmpty(carried, "The second run checkpoints the first two runs' deltas.");
-        Assert.IsTrue(
-            carried.IsSubsetOf(await DeltasAtTheirKeysAsync(StagingPath)),
-            "A checkpoint published by this run is not settled until its writer publishes again.");
-
-        await BackUpAsync(runtime, set, "third");
-
-        Assert.IsFalse((await DeltasAtTheirKeysAsync(StagingPath)).Overlaps(carried));
-        var after = await LoadAsync(StagingPath);
-        Assert.IsTrue(before.AllEntries.ToHashSet().IsSubsetOf(after.AllEntries));
     }
 
     [TestMethod]
@@ -132,7 +106,7 @@ public sealed class DeltaRetirementServiceTests : IDisposable
     }
 
     [TestMethod]
-    public async Task RetireStaging_ADeltaTheMetadataStoreRetired_IsNotTakenForOneThatNeverArrived()
+    public async Task Retirement_ADeltaTheMetadataStoreRetired_IsNotTakenForOneThatNeverArrived()
     {
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: false);
@@ -141,11 +115,10 @@ public sealed class DeltaRetirementServiceTests : IDisposable
         // carried to the vault, and a second whose delta only staging holds.
         await StageTwoErasAsync();
 
-        // ---- The flip. The first direct-ship run migrates staging's metadata
-        // and checkpoints every delta; the next settles that checkpoint, and
-        // the metadata store retires them all, the staging-only one among
-        // them.
-        WriteConfiguration(directShip: true);
+        // ---- The conversion. The first direct-ship run migrates staging's
+        // metadata and checkpoints every delta; the next settles that
+        // checkpoint, and the metadata store retires them all, the
+        // staging-only one among them.
         await using (var runtime = await StartAsync(checkpointThreshold: 2))
         {
             var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
@@ -162,10 +135,7 @@ public sealed class DeltaRetirementServiceTests : IDisposable
             var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
             await pass.Transfers.WaitAsync(Timeout);
 
-            Assert.IsInstanceOfType<ConfigurationChangeResult>(
-                await handler.ExecuteAsync(new RetireStagingCommand("docs"), Timeout), out var retired);
-            Assert.IsTrue(retired.Lines.Any(line => line.Contains("retired", StringComparison.Ordinal)));
-            Assert.IsFalse(Directory.Exists(StagingPath));
+            Assert.IsFalse(Directory.Exists(StagingPath), "the pass retires the staging archive");
 
             // The history whose delta only staging held restores from the
             // destination alone: its entries are in the checkpoint there.

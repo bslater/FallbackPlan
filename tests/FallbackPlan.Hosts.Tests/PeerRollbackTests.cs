@@ -54,7 +54,6 @@ public sealed class PeerRollbackTests : IDisposable
 
     private string MetadataRoot => Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId);
     private string OlderState => Path.Combine(_harness.WorkPath, "older-state");
-    private string OlderArchives => Path.Combine(_harness.WorkPath, "older-archives");
     private string NoticeKey => $"destination-ahead:{_harness.DocsSetId}:friend";
 
     private IPEndPoint? _endpoint;
@@ -65,7 +64,7 @@ public sealed class PeerRollbackTests : IDisposable
     [TestMethod]
     public async Task ASyncPass_AfterARollback_NoticesFromThePeersInventory_HealsAndMovesTheWriter()
     {
-        var replica = await TwoBackupsThenRollBackAsync(directShip: true);
+        var replica = await TwoBackupsThenRollBackAsync();
         var before = ReplicaKeys(replica);
         var sequenceBefore = await SequenceFileAsync();
 
@@ -148,7 +147,7 @@ public sealed class PeerRollbackTests : IDisposable
         // the run has no keep filter for the inventory to set aside: the
         // rollback must stop the retirement without one.
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip: true);
+        WriteConfiguration(fingerprint);
         await using (var runtime = await StartAsync(checkpointThreshold: 2))
         {
             foreach (var content in new[] { "first", "second", "third" })
@@ -193,7 +192,7 @@ public sealed class PeerRollbackTests : IDisposable
         // its key alone, which names no writer. Its prefix, read over the
         // retrieval session, is the one witness left (ADR-0008 Amendment 6).
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip: true);
+        WriteConfiguration(fingerprint);
         _harness.WriteSourceFile("docs/a.txt", "day one content");
         await using (var runtime = await StartAsync(checkpointThreshold: 1))
         {
@@ -241,7 +240,7 @@ public sealed class PeerRollbackTests : IDisposable
         // Amendment 7). The test changes the bytes behind the key only to see
         // whether a later pass asks again.
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip: true);
+        WriteConfiguration(fingerprint);
         _harness.WriteSourceFile("docs/a.txt", "day one content");
         var sequence = default(FileSequenceStateStore);
         ulong drew;
@@ -283,7 +282,7 @@ public sealed class PeerRollbackTests : IDisposable
         // asked for itself (ADR-0008 Amendment 7).
         Directory.CreateDirectory(Vault);
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip: true, withVault: true);
+        WriteConfiguration(fingerprint, withVault: true);
         _harness.WriteSourceFile("docs/a.txt", "day one content");
         await using var runtime = await StartAsync(checkpointThreshold: 1);
         await BackUpAsync(runtime);
@@ -330,7 +329,7 @@ public sealed class PeerRollbackTests : IDisposable
     {
         Directory.CreateDirectory(Vault);
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip: true, withVault: true);
+        WriteConfiguration(fingerprint, withVault: true);
         _harness.WriteSourceFile("docs/a.txt", new string('a', 20_000) + "the first content");
 
         await using (var runtime = await StartAsync())
@@ -369,7 +368,7 @@ public sealed class PeerRollbackTests : IDisposable
     public async Task TheCurrentStateDirectory_RaisesNothingAtThePeer()
     {
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip: true);
+        WriteConfiguration(fingerprint);
         _harness.WriteSourceFile("docs/a.txt", "day one content");
 
         await using var runtime = await StartAsync();
@@ -380,66 +379,6 @@ public sealed class PeerRollbackTests : IDisposable
 
         Assert.IsEmpty(runtime.Notices.Unacknowledged.Where(n => n.Key.StartsWith("destination-ahead:", StringComparison.Ordinal)));
     }
-
-    [TestMethod]
-    public async Task AStagingSet_RolledBackWithItsArchive_IsHealedOverTheRetrievalSession()
-    {
-        // A staging set's peer keeps what staging no longer lists, and the
-        // retrieval session is exactly how this machine reads it back: the
-        // pass notices from the inventory, moves the writer, and copies the
-        // newer history — content and metadata, blobs first, one chunk in
-        // memory at a time — into the staging archive. The second backup
-        // carries a file longer than one retrieval chunk, so the copy has
-        // to reassemble it, and the healed archive is held byte for byte
-        // against the peer's copy.
-        var replica = await TwoBackupsThenRollBackAsync(directShip: false, bigSecondBackup: true);
-        // A scheduled sync holds no authority to delete at a peer (ADR-0055
-        // §6), so the peer holds both backups; the rolled-back archive lists
-        // the first alone, and the second is what it is owed.
-        var before = ReplicaKeys(replica);
-        Assert.HasCount(2, SnapshotObjects(replica));
-        Assert.ContainsSingle(SnapshotObjects(Staging), "the rolled-back archive holds the first backup alone");
-        var newest = Assert.ContainsSingle(SnapshotObjects(replica).Except(SnapshotObjects(Staging), StringComparer.Ordinal));
-        var sequenceBefore = await SequenceFileAsync();
-
-        await using var runtime = await StartAsync();
-        await SyncAsync(runtime);
-
-        var notice = Assert.ContainsSingle(runtime.Notices.Unacknowledged.Where(n => n.Key == NoticeKey));
-        Assert.Contains("staging", notice.Message, StringComparison.Ordinal);
-        Assert.Contains("copied back", notice.Message, StringComparison.Ordinal);
-        Assert.AreNotEqual(sequenceBefore, await SequenceFileAsync());
-        Assert.IsEmpty(before.Except(ReplicaKeys(replica), StringComparer.Ordinal));
-
-        var spansChunks = false;
-        foreach (var key in before)
-        {
-            var theirs = await File.ReadAllBytesAsync(Path.Combine(replica, key), Timeout);
-            var mine = Path.Combine(Staging, key);
-            Assert.IsTrue(File.Exists(mine), $"{key} was not copied back into the staging archive");
-            var ours = await File.ReadAllBytesAsync(mine, Timeout);
-            Assert.IsTrue(theirs.AsSpan().SequenceEqual(ours), $"{key} came back from the peer as different bytes");
-            spansChunks |= theirs.Length > RetrieveRead.MaximumLength;
-        }
-
-        Assert.IsTrue(spansChunks, "no object at the peer was longer than one retrieval chunk, so the reassembly went unexercised");
-        Assert.HasCount(2, SnapshotObjects(Staging));
-
-        // The granted run converges from an archive that now knows the
-        // second backup: under KeepDaily=1 the peer keeps exactly the newest.
-        await ApplyRetentionAsync(runtime);
-        Assert.AreEqual(newest, Assert.ContainsSingle(SnapshotObjects(replica)), "the granted run trimmed the newer backup");
-
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        Assert.AreEqual("second content", await RestoreNewestAsync(handler, "restored-after-peer-heal", "a.txt"));
-        _harness.WriteSourceFile("docs/a.txt", "third content");
-        await BackUpAsync(runtime);
-        Assert.IsInstanceOfType<SnapshotsResult>(
-            await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var relisted);
-        Assert.HasCount(3, relisted.Snapshots);
-    }
-
-    private string Staging => Path.Combine(_harness.ArchivesRoot, _harness.DocsSetId);
 
     private static List<string> SnapshotObjects(string root) =>
         [.. Directory.GetFiles(Path.Combine(root, "snapshots"), "*", SearchOption.AllDirectories)
@@ -465,17 +404,16 @@ public sealed class PeerRollbackTests : IDisposable
     }
 
     /// <summary>
-    /// Two backups to the peer, the state directory (and, for a staging set,
-    /// the archives root) copied aside between them and put back afterwards.
+    /// Two backups to the peer, the state directory copied aside between them
+    /// and put back afterwards.
     /// </summary>
-    private async Task<string> TwoBackupsThenRollBackAsync(bool directShip, bool bigSecondBackup = false)
+    private async Task<string> TwoBackupsThenRollBackAsync(bool bigSecondBackup = false)
     {
         var fingerprint = await StartDestinationAsync();
-        WriteConfiguration(fingerprint, directShip);
+        WriteConfiguration(fingerprint);
         _harness.WriteSourceFile("docs/a.txt", "day one content");
 
-        // A staging set reaches its peer only through the fan-out pass; a
-        // direct-ship set ships during the run and the pass is a no-op.
+        // The run ships to the peer itself, and the pass is a no-op.
         await using (var runtime = await StartAsync())
         {
             await BackUpAsync(runtime);
@@ -483,10 +421,6 @@ public sealed class PeerRollbackTests : IDisposable
         }
 
         CopyDirectory(_harness.StateDirectory, OlderState);
-        if (!directShip)
-        {
-            CopyDirectory(_harness.ArchivesRoot, OlderArchives);
-        }
 
         await using (var runtime = await StartAsync())
         {
@@ -507,11 +441,6 @@ public sealed class PeerRollbackTests : IDisposable
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(_harness.StateDirectory, recursive: true);
         CopyDirectory(OlderState, _harness.StateDirectory);
-        if (!directShip)
-        {
-            Directory.Delete(_harness.ArchivesRoot, recursive: true);
-            CopyDirectory(OlderArchives, _harness.ArchivesRoot);
-        }
 
         return await ReplicaPathAsync();
     }
@@ -635,7 +564,7 @@ public sealed class PeerRollbackTests : IDisposable
 
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
 
-    private void WriteConfiguration(string fingerprint, bool directShip, bool withVault = false)
+    private void WriteConfiguration(string fingerprint, bool withVault = false)
     {
         CaptureDay.HoldToOneDay();
         List<DestinationConfiguration> destinations =
@@ -675,7 +604,7 @@ public sealed class PeerRollbackTests : IDisposable
                     Roots = [new BackupRootConfiguration { Path = _harness.SourceRoot }],
                     Schedule = "every 4h",
                     Destinations = references,
-                    DirectShip = directShip,
+                    DirectShip = true,
                 },
             ],
         }.Save(Path.Combine(_harness.StateDirectory, "config.json"));

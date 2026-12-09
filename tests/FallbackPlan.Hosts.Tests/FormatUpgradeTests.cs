@@ -109,43 +109,6 @@ public sealed class FormatUpgradeTests : IDisposable
     }
 
     [TestMethod]
-    public async Task AnUpgradedStagingSet_TheSyncAfterItsNextBackup_CarriesTheRecord_AndStaysInSync()
-    {
-        // The pass that follows a backup between reconciliations walks the
-        // named phases alone (ADR-0056), and its verification draws from the
-        // staging listing. The record has to travel on that pass: the next
-        // reconciliation is up to a day away, and every sync until then would
-        // otherwise ask the destination for an object it was never offered.
-        ServiceRuntime.ArchiveFormatVersion = FormatVersions.IndexGenerations;
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: false);
-        _harness.WriteSourceFile("docs/before.txt", "written while this set was at format 4");
-
-        await using var runtime = await StartAsync();
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-        var set = runtime.Configuration.BackupSets.Single();
-        await RunOnAsync(runtime, set);
-        await SyncAsync(runtime, set);
-        var reconciledAt = runtime.DestinationSync.Find(set.Id, "vault")!.LastReconciledAt;
-
-        Assert.IsInstanceOfType<ConfigurationChangeResult>(
-            await handler.ExecuteAsync(new UpgradeSetFormatCommand("docs"), Timeout), out _);
-        _harness.WriteSourceFile("docs/after.txt", "written after the upgrade");
-        await RunOnAsync(runtime, set);
-        await SyncAsync(runtime, set);
-
-        Assert.AreEqual(
-            reconciledAt, runtime.DestinationSync.Find(set.Id, "vault")!.LastReconciledAt,
-            "the pass read the inventories through, so it is not the pass this is about");
-        var replica = Assert.ContainsSingle(Directory.GetDirectories(Vault));
-        Assert.IsTrue(
-            File.Exists(Path.Combine(
-                replica,
-                FormatUpgradeRecordCodec.KeyFor(FormatLimits.FormatVersion).Replace('/', Path.DirectorySeparatorChar))),
-            "the upgrade record waits for the reconciling pass");
-    }
-
-    [TestMethod]
     public async Task ASetUpgradedBetweenBackups_SealsTheNewerFormatAndStillRestoresTheOlder()
     {
         // The whole point of the record, through the real service. The

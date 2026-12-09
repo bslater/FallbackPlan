@@ -482,7 +482,6 @@ public static class AgentHost
                         ArchivesRoot = archivesRoot!,
                         StateDirectory = stateDirectory,
                         Logging = logging,
-                        ConvertsStagingSets = true,
                     },
                     cancellationToken).ConfigureAwait(false);
 
@@ -982,7 +981,6 @@ public static class AgentHost
             StateDirectory = stateDirectory,
             PollSeconds = pollSeconds,
             Logging = logging,
-            ConvertsStagingSets = true,
         };
 
         try

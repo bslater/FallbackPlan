@@ -282,11 +282,6 @@ internal static class StagingRetirement
     internal static async Task RetireDrainedAsync(
         ServiceRuntime runtime, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (!runtime.Options.ConvertsStagingSets)
-        {
-            return;
-        }
-
         var logger = runtime.LoggerFor(typeof(StagingRetirement));
         var configuration = runtime.Configuration;
         var declarations = runtime.PeerDeclarations.TakeAll();

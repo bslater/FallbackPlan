@@ -18,11 +18,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Both hub paths are covered, because both exchange a receipt and they are
-/// written separately: a staging set syncs to its peer after capture, and a
-/// direct-ship set ships to it during capture. On both, the capture that
-/// first meets the peer records nothing — its manifest is signed before the
-/// peer answers — and the capture after it records what that exchange read.
+/// A set ships to its peer during capture, so the capture that first meets
+/// the peer records nothing — its manifest is signed before the peer answers
+/// — and the capture after it records what that exchange read.
 /// </para>
 /// <para>
 /// The peer's clock is the listener's receipt clock, the one this side of the
@@ -53,29 +51,6 @@ public sealed class ObservedClockSkewServiceTests : IDisposable
     private PeerKeypair? _listenerKeypair;
 
     private CancellationToken Timeout => _timeout.Token;
-
-    [TestMethod]
-    public async Task AStagingSet_RecordsWhatItsLastSyncRead_InTheNextSnapshot()
-    {
-        await using var runtime = await StartAsync(directShip: false);
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-
-        await BackUpAsync(runtime);
-        await SyncAsync(runtime);
-
-        var reading = Row(runtime).Clock;
-        Assert.IsNotNull(reading, "a verified receipt is a reading of the peer's clock");
-        AssertThreeHoursBehind(reading.SkewMilliseconds);
-
-        _harness.WriteSourceFile("docs/second.txt", "a second capture, after the peer was met");
-        await BackUpAsync(runtime);
-
-        var snapshots = await SnapshotsAsync(handler);
-        Assert.HasCount(2, snapshots);
-        var (first, second) = (snapshots.MinBy(s => s.CapturedAt)!, snapshots.MaxBy(s => s.CapturedAt)!);
-        Assert.IsNull(first.ObservedClockSkewMs, "the first capture had met no peer, and records no reading rather than a zero");
-        AssertThreeHoursBehind(second.ObservedClockSkewMs!.Value);
-    }
 
     [TestMethod]
     public async Task ADirectShipSet_RecordsWhatItsLastRunRead_InTheNextSnapshot()
