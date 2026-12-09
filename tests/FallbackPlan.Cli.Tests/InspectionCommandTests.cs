@@ -629,27 +629,11 @@ public sealed class InspectionCommandTests : IDisposable
         await BackUpAFileWithANumberedAclAsync();
         var destination = Path.Combine(_cli.WorkPath, "restored-by-manifest.txt");
 
-        var restore = await _cli.RunAsync("restore-file", "--manifest", await OnlyFileVersionAsync(), "--output", destination);
+        var restore = await _cli.RunAsync("restore-file", "--manifest", await _cli.OnlyFileVersionAsync(), "--output", destination);
 
         Assert.IsTrue(restore.ExitCode == 0, restore.All);
         Assert.IsNull(Xattr.Get(destination, "system.posix_acl_access"), restore.All);
         Assert.Contains("this installation did not capture the snapshot", restore.All, StringComparison.Ordinal);
-    }
-
-    /// <summary>The one file version the repository's metadata blobs hold, as <c>inspect-blob</c> lists it.</summary>
-    private async Task<string> OnlyFileVersionAsync()
-    {
-        var versions = new List<string>();
-        foreach (var blob in Directory.EnumerateFiles(Path.Combine(_cli.RepositoryPath, "blobs", "meta"), "*", SearchOption.AllDirectories))
-        {
-            var inspect = await _cli.RunAsync(
-                "inspect-blob", Path.GetRelativePath(_cli.RepositoryPath, blob).Replace(Path.DirectorySeparatorChar, '/'));
-            Assert.IsTrue(inspect.ExitCode == 0, inspect.All);
-            versions.AddRange(Regex.Matches(inspect.Output, @"\bFileVersionManifest\b.*\b([0-9a-f]{64})\s*$", RegexOptions.Multiline)
-                .Select(match => match.Groups[1].Value));
-        }
-
-        return Assert.ContainsSingle(versions);
     }
 
     /// <summary>user::rw-, user:54321:r--, group::r--, mask::r--, other::---: an ACL naming an account by number.</summary>

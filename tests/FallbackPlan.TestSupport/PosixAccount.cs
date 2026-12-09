@@ -50,6 +50,39 @@ public static unsafe partial class PosixAccount
     /// <param name="gid">The group's number.</param>
     public static string? GroupName(uint gid) => FirstField(GetGroupEntry(gid));
 
+    /// <summary>
+    /// The accounts <c>/etc/passwd</c> lists whose number <c>getpwuid</c>
+    /// names as the file does, by number, each number once: accounts this
+    /// machine has by name, which a test may grant an ACL entry to and a
+    /// restore find again by that name. Empty where the file is not there.
+    /// </summary>
+    public static IReadOnlyList<(string Name, uint Id)> NamedUsers() => Named("/etc/passwd", UserName);
+
+    /// <summary>The groups <c>/etc/group</c> lists whose number <c>getgrgid</c> names as the file does, by number, each number once.</summary>
+    public static IReadOnlyList<(string Name, uint Id)> NamedGroups() => Named("/etc/group", GroupName);
+
+    // Each line is name:password:number:…, and a number the system names
+    // otherwise, as a directory service may, is left out.
+    private static List<(string Name, uint Id)> Named(string database, Func<uint, string?> nameOf)
+    {
+        var named = new SortedDictionary<uint, string>();
+        if (File.Exists(database))
+        {
+            foreach (var fields in File.ReadLines(database).Select(line => line.Split(':')))
+            {
+                if (fields.Length >= 3
+                    && uint.TryParse(fields[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id)
+                    && !named.ContainsKey(id)
+                    && string.Equals(nameOf(id), fields[0], StringComparison.Ordinal))
+                {
+                    named[id] = fields[0];
+                }
+            }
+        }
+
+        return [.. named.Select(entry => (entry.Value, entry.Key))];
+    }
+
     // Both entries begin with a pointer to the name.
     private static string? FirstField(nint entry) =>
         entry == 0 ? null : Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(entry));

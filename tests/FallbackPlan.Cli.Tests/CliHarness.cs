@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text;
+using System.Text.RegularExpressions;
 using FallbackPlan.Cli;
 
 namespace FallbackPlan.Cli.Tests;
@@ -108,6 +109,22 @@ public sealed class CliHarness : IDisposable
         var result = await RunWithoutStateAsync("init", "--acknowledge-loss");
         Assert.IsTrue(result.ExitCode == 0, $"init failed: {result.All}");
         return result;
+    }
+
+    /// <summary>The one file version the repository's metadata blobs hold, as <c>inspect-blob</c> lists it.</summary>
+    public async Task<string> OnlyFileVersionAsync()
+    {
+        var versions = new List<string>();
+        foreach (var blob in Directory.EnumerateFiles(Path.Combine(RepositoryPath, "blobs", "meta"), "*", SearchOption.AllDirectories))
+        {
+            var inspect = await RunAsync(
+                "inspect-blob", Path.GetRelativePath(RepositoryPath, blob).Replace(Path.DirectorySeparatorChar, '/'));
+            Assert.IsTrue(inspect.ExitCode == 0, inspect.All);
+            versions.AddRange(Regex.Matches(inspect.Output, @"\bFileVersionManifest\b.*\b([0-9a-f]{64})\s*$", RegexOptions.Multiline)
+                .Select(match => match.Groups[1].Value));
+        }
+
+        return Assert.ContainsSingle(versions);
     }
 
     /// <summary>Writes a file under <see cref="WorkPath"/> and returns its full path.</summary>
