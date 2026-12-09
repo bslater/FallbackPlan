@@ -8,8 +8,9 @@
 **Built:**
 - The wire, step 1 of [Building it](#building-it) ([Amendment 1](#amendment-1-2026-12--the-wire-is-built)): `Domain/FormatVersions` defines format 12 (`BlobSealingAgreements`), whose data blobs are stamped 12 and whose metadata blobs keep stamp 9, and `Domain/FormatLimits` reads and writes it while still creating format 11. `Repository.Crypto/BlobSealingAgreement` is one blob's agreement, and refuses a second record of one object; `Repository.Crypto/ContentSealing` seals a record's key under it and opens a share by format 12's derivation, or by either from one agreement. `Repository.Packing/SealedRecordKey` pins both to the record. `Repository.Packing/BlobWriter` seals a stamp-12 blob's records under one agreement made at its first, makes another when it resumes, and takes nothing from a pool of shares. `Repository.Packing/SealedContentKeyOpener` opens a share by the derivation its container's stamp names, and by either where no stamp is known, holding a key opened ahead for a read of that derivation alone. `Repository.Packing/BlobReader` passes the stamp, or learns it from the share on a read before the envelope. `Repository/ArchiveSession` opens no pool for stamp-12 blobs, and `Repository/RepositoryReader` names the stamp of the keys it opens ahead where it has the envelope. `Repository.Format/Descriptor/RepositoryDescriptorCodec` adds feature `0x000C`, `blob-sealing-agreements`, `Repository/RepositoryLifecycle` lists it at format 12, and `Cli/CliApplication`'s `--format-version` names 12.
 - The tests: `Repository.Tests/Crypto/BlobSealingAgreementTests`, `Repository.Tests/Packing/AgreementSealedRecordTests`, `Repository.Tests/Packing/RecordKeysOpenedAheadTests`, `Repository.Tests/EndToEnd/AgreementSealedArchiveTests`, `Repository.Tests/Packing/BlobCompactionTests`, `Repository.Tests/Format/RepositoryDescriptorCodecTests`, `Repository.Tests/EndToEnd/RepositoryLifecycleTests`, `Domain.Tests/FormatVersionsTests`, `Cli.Tests/AgreementSealedCommandTests` and `Hosts.Tests/CreatedFormatTests`.
+- The measurement, step 3, made before step 2 at the maintainer's request ([Amendment 2](#amendment-2-2026-12--what-one-agreement-a-blob-buys-measured)): `PerformanceTests/RestoreRateBenchmark` times the walk inside the small-file publish and counts the ephemeral keys the stored shares carry. Format 12 seals 80 000 small files under 10 agreements where format 11 makes 80 000, and takes 27 % off the walk's processor, 16 % off the walk and 12 % off the publish.
 
-Steps 2 and 3 are not built. A repository is created at format 11 unless format 12 is asked for, and the service's upgrade verb moves a set to 11. The security review [Q30](../open-questions.md#q30--may-one-key-agreement-seal-more-than-one-record) names has not happened.
+Step 2 is not built. A repository is created at format 11 unless format 12 is asked for, and the service's upgrade verb moves a set to 11. Step 2 waits on the maintainer's decision about the security review [Q30](../open-questions.md#q30--may-one-key-agreement-seal-more-than-one-record) names, which has not happened.
 
 ---
 
@@ -93,6 +94,8 @@ Format 12 changes the data plane's seal and nothing else. Its manifests, trees, 
 
 **Positive**
 - **One agreement a blob, not one a record.** A small file's record costs the key derivation and two AEADs over 32 bytes, about what the scratch build in Q30 measured. What it bought is step 3's to measure.
+
+  > **Measured 2026-12 ([Amendment 2](#amendment-2-2026-12--what-one-agreement-a-blob-buys-measured)).** About 87 µs of processor a record, which is what a key and its agreement cost alone: 27 % of the small-file walk's processor, 16 % of the walk and 12 % of the publish. That is nearly the processor Q30's scratch build freed, and about half the time it bought.
 - **The pool goes from the archive path at 12.** No producer runs beside the walk, and no share waits in memory for its record.
 - **A repeated ephemeral key costs less** (§2).
 - **Nothing about reading moves.** The share is where it was and the length it was, and the grant opens it from its own bytes.
@@ -126,7 +129,7 @@ Format 12 changes the data plane's seal and nothing else. Its manifests, trees, 
 
 1. **The wire.** Format 12 defined, read and written on request, not yet created by default: the agreement and its guard, the writer, the reader by stamp and before the envelope, resume, feature `0x000C`, and specification 01, 03, 04 and 05.
 2. **Format 12 is what this build creates, and what an upgrade lands on.** A committed `fixture-repository-v12`, conformance vectors for a share sealed under an agreement from a pinned ephemeral scalar, made by the specification's generator as `records-v9.json` and `records-v10.json` were, and fuzz seeds.
-3. **Measure what it bought.** The small-file publish [ADR-0229 Amendment 2](0229-small-files-are-archived-several-at-a-time.md#amendment-2-2026-12--what-holds-the-small-file-publish) used, 80 000 files of 8 000 bytes four at a time, at formats 11 and 12 interleaved.
+3. **Measure what it bought.** The small-file publish [ADR-0229 Amendment 2](0229-small-files-are-archived-several-at-a-time.md#amendment-2-2026-12--what-holds-the-small-file-publish) used, 80 000 files of 8 000 bytes four at a time, at formats 11 and 12 interleaved. (Measured before step 2, at the maintainer's request: [Amendment 2](#amendment-2-2026-12--what-one-agreement-a-blob-buys-measured).)
 
 ## Amendment 1 (2026-12) — the wire is built
 
@@ -143,8 +146,41 @@ Pre-existing tests changed: `Repository.Tests/RecordKeysOpenedAheadTests`, whose
 
 Mutants were tried, each against the suites above. Killed: the object identifier dropped from the HKDF info; a fresh keypair for every record at 12; the guard removed; the opener using formats 3 to 11's derivation at stamp 12; the reader naming stamp 9 for every share; a format-12 data blob stamped 9; an ephemeral key derived from the checkpointed seed, so that a resumed writer remakes the keypair it had; the feature left unlisted at 12; the feature listed at 11, by the lifecycle and by the codec; a key held ahead answering a read of the other construction; a read before the envelope taking stamp 9 from the header alone; and the either-derivation open trying format 12's only. One survived, and costs only: an archive session opening a pool of shares for stamp-12 blobs, which no writer takes from.
 
+## Amendment 2 (2026-12) — what one agreement a blob buys, measured
+
+Step 3 of [Building it](#building-it) is measured, before step 2, at the maintainer's request. Step 2, format 12 as what this build creates and what an upgrade lands on, waits on the maintainer's decision about the security review [Q30](../open-questions.md#q30--may-one-key-agreement-seal-more-than-one-record) names, which has not happened. Nothing here changes what a repository is created at.
+
+**How.** `restore-rate` now reports the walk inside the publish: its elapsed time from the write intent to the last file in flight recorded, as the publication's own steps mark them, and the processor time between. It reports the records written and the data blobs sealed, as the engine counts them. And once the restore is done it reads the data blobs back from the store and counts the ephemeral public keys their records' shares carry, which is how many agreements sealed them. The publish is the one [ADR-0229 Amendment 2](0229-small-files-are-archived-several-at-a-time.md#amendment-2-2026-12--what-holds-the-small-file-publish) and Q30 measured: 80 000 files of 8 000 bytes as one snapshot through a catalogue, four at a time, with the files on memory-backed storage. It ran at formats 11, 12 and 2 in turn, one process a run, for twelve rounds. The machine was a cloud container with four cores of an Intel Xeon at 2.30 GHz and 15 GB of memory, with .NET SDK 10.0.405 and runtime 10.0.16. Nothing else ran on it: over each run it was busy within about a second and a half of the run's own processor time.
+
+**Ten agreements, not 80 000.** At format 12 the 80 000 records' shares carry 10 ephemeral keys, one for each of the 10 data blobs, all stamped 12. At format 11 they carry 80 000, in blobs stamped 9.
+
+Medians of the twelve runs, with their range:
+
+| | Format 11 | Format 12 | Format 2 |
+|---|---:|---:|---:|
+| The walk | 8.82 s (8.31–9.38) | 7.46 s (6.88–8.46) | 6.29 s (5.85–8.33) |
+| Its processor | 26.07 s (24.55–27.55) | 19.45 s (17.42–22.85) | 16.16 s (14.87–21.70) |
+| The walk's processor a file | 326 µs | 243 µs | 202 µs |
+| Cores busy in the walk | 2.96 (2.83–3.07) | 2.60 (2.47–2.70) | 2.61 (2.44–2.69) |
+| The publish | 11.79 s (11.26–12.53) | 10.38 s (9.79–11.84) | 9.26 s (8.75–11.60) |
+| Of which, the projection | 2.05 s | 2.06 s | 2.08 s |
+| The restore | 6.88 s (6.61–7.58) | 6.75 s (6.55–8.21) | 5.89 s (5.70–7.66) |
+
+The machine's speed wandered by about a tenth over the series, every format with it, so a round compares best within itself. Round by round, format 12 took a median of 1.40 s off the walk (0.29 to 1.87), 6.95 s off its processor (3.01 to 8.55) and 1.36 s off the publish (0.21 to 1.89).
+
+**Against Q30.** Q30's scratch build sealed every record under one agreement made once, unsafely, at format 10. It took the walk from 8.5–8.7 s to 6.2–6.6, about a quarter; its processor from 25.3–26.4 s to 17.1–18.7, about 31 %; and the publish from 11.9–12.2 s to 9.2–9.4, about 23 % and level with format 2's 9.1. Format 11's data plane is format 10's, and here it publishes in about what that build's "today" did. Format 12 buys nearly the processor and about half the time:
+
+- **The processor.** 6.95 s of the walk's 26.07, 27 %, is 87 µs a record. One fresh X25519 key and its agreement cost 84 to 94 µs alone on this machine, timed on one thread by a scratch program, apart from any publish. So format 12 takes out the agreement, and that is all it takes out: a record's wrapping key and its AEAD over 32 bytes remain, about 5 µs. The scratch build took about 100 µs a record out on a host where the agreement cost 78; what else it took is not known.
+- **The time.** The walk is 1.40 s shorter, 16 %, where the scratch build's was about 2.2 s shorter. The publish is 1.36 s shorter, 12 %, where the scratch build's was about 2.75 s. Format 12 publishes in 10.38 s and format 2 in 9.26: it closes a little over half the gap between formats 11 and 2, in the walk and in the publish.
+- **Why not more time.** At format 11 the walk is processor-bound, as ADR-0229 Amendment 2 found: 2.96 cores of 4 busy. At format 12 it keeps 2.60 busy, as format 2's walk does, so the processor it saves comes back as time at that rate, not at 3. A wider window did not change that. Format 12 alternated three times at concurrency 4 and 8 published in 9.66, 10.05 and 9.73 s at 4, and in 9.70, 10.27 and 9.62 s at 8. What keeps the walk at formats 12 and 2 from more of the processor is not attributed here. Nor are the 3.3 s of processor, 41 µs a file, that still lie between them, except that they are not the agreement.
+
+**The restore did not move:** 6.75 s against 6.88, and 16.70 s of processor against 17.57, where format 2 takes 8.89. A reader still makes an agreement for every share it opens. At format 12 the shares in a blob carry one ephemeral key, so every agreement a reader makes for that blob's records gives one secret. Whether a reader may keep it across them is not decided here.
+
+What a person gets: nothing yet. A repository is created at format 11, and `restore-rate` reports more; no product code changed.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | The maintainer chose Q30 (b). [Amendment 1](#amendment-1-2026-12--the-wire-is-built): the wire is built, tests first. Format 12 is read and written and created only on request; a data blob stamped 12 seals its records' keys under one agreement with the object in the derivation, the agreement refuses a second record of one object, a resumed writer makes a fresh one, the reader opens a share by its container's stamp or, before an envelope, by the derivation that opens it; metadata blobs keep stamp 9; feature 0x000C. `Domain/FormatVersions`; `Domain/FormatLimits`; `Repository.Crypto/BlobSealingAgreement`; `Repository.Crypto/ContentSealing`; `Repository.Packing/SealedRecordKey`; `Repository.Packing/BlobWriter`; `Repository.Packing/SealedContentKeyOpener`; `Repository.Packing/BlobReader`; `Repository/ArchiveSession`; `Repository/RepositoryReader`; `Repository.Format/Descriptor/RepositoryDescriptorCodec`; `Repository/RepositoryLifecycle`; `Repository.Tests/BlobSealingAgreementTests`; `Repository.Tests/AgreementSealedRecordTests`; `Repository.Tests/AgreementSealedArchiveTests`; `Domain.Tests/FormatVersionsTests`; `Cli.Tests/AgreementSealedCommandTests`; `Hosts.Tests/CreatedFormatTests` |
+| 2026-12 | Accepted | [Amendment 2](#amendment-2-2026-12--what-one-agreement-a-blob-buys-measured): step 3 measured before step 2, at the maintainer's request; step 2 waits on the maintainer's decision about the security review. `restore-rate`'s publish of 80 000 files of 8 000 bytes, four at a time, alternated at formats 11, 12 and 2 for twelve rounds: format 12 seals the records under 10 agreements where 11 makes 80 000, and takes 6.95 s (27 %) off the walk's processor, 1.40 s (16 %) off the walk and 1.36 s (12 %) off the publish, 10.38 s against 11.79 where format 2 takes 9.26. That is the agreement's own cost, 87 µs a record, nearly the processor Q30's scratch build freed and about half its time: the walk at 12 keeps 2.6 cores busy, as format 2's does, not 3.0, and a window of 8 does not change it. The restore did not move. `PerformanceTests/RestoreRateBenchmark` |
