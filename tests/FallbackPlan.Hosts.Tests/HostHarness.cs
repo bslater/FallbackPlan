@@ -308,9 +308,10 @@ public sealed class HostHarness : IDisposable
     /// <param name="schedule">The set's schedule.</param>
     /// <param name="withSecondSet">Whether a second set over the same root is written too.</param>
     /// <param name="directShip">
-    /// Whether the sets ship straight to the vault, as every set does
-    /// (ADR-0233 §1). False holds a staging set, for a test of a staging path
-    /// that ADR-0233's last step removes.
+    /// Whether the file says the sets ship straight to the vault. False
+    /// writes the shape an older build, or a person editing the file, left;
+    /// the service ships such a set straight all the same (ADR-0233
+    /// Amendment 16).
     /// </param>
     /// <param name="schedule">The docs set's schedule.</param>
     /// <param name="withSecondSet">Whether a second set, <c>extra</c>, backs up the same root.</param>

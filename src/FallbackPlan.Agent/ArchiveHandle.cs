@@ -17,34 +17,30 @@ namespace FallbackPlan.Agent;
 /// Extracted from <see cref="ServiceRuntime"/>'s flat fields so that "an
 /// archive and its writer-side state" is one value with one lifetime. Under
 /// ADR-0034 the service holds one of these per backup set — each set's
-/// archive, staging or direct-ship (ADR-0046), with its own gapless sequence
+/// archive, shipping straight to its destinations (ADR-0046), with its own gapless sequence
 /// — and this type is the unit that multiplies; the runtime keeps everything that stays singular (the
 /// state-directory lock, the job journal, the queue, the progress hub).
 /// </remarks>
 public sealed class ArchiveHandle : IDisposable
 {
     /// <summary>
-    /// The archive's object store: the staging archive's local filesystem
-    /// store, or — for a direct-ship set (ADR-0046) — the
-    /// <see cref="DestinationShipSink"/> that fans writes to the set's
-    /// destinations and keeps only metadata locally.
+    /// The archive's object store: the <see cref="DestinationShipSink"/> that
+    /// fans writes to the set's destinations and keeps only metadata locally
+    /// (ADR-0046, ADR-0233 §1).
     /// </summary>
     public required IObjectStore Store { get; init; }
 
     /// <summary>
-    /// The ship sink, when this archive direct-ships; null for a staging
-    /// archive. The same object as <see cref="Store"/>, typed for the run
-    /// hooks (<see cref="DestinationShipSink.BeginRunAsync"/> /
-    /// <see cref="DestinationShipSink.CompleteRunAsync"/>) only the backup runner
-    /// calls.
+    /// The ship sink: the same object as <see cref="Store"/>, typed for the
+    /// run hooks (<see cref="DestinationShipSink.BeginRunAsync"/> /
+    /// <see cref="DestinationShipSink.CompleteRunAsync"/>) and for what reads
+    /// its destinations.
     /// </summary>
-    public DestinationShipSink? ShipSink { get; init; }
+    public required DestinationShipSink ShipSink { get; init; }
 
     /// <summary>
-    /// The set's own store on this machine: the staging archive, or a
-    /// direct-ship set's metadata store. The same object as <see cref="Store"/>
-    /// for a staging archive; for a direct-ship one, the store the sink keeps
-    /// metadata in, without the destinations behind it.
+    /// The set's own store on this machine, its metadata store: the store the
+    /// sink keeps metadata in, without the destinations behind it.
     /// </summary>
     /// <remarks>
     /// What is deleted here is deleted from this store alone. A delete through

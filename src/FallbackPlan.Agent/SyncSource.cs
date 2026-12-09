@@ -16,8 +16,8 @@ namespace FallbackPlan.Agent;
 /// <para>
 /// The copy carries blobs before the snapshots that name them, so a snapshot
 /// it carries is complete at the destination only where its source lists the
-/// snapshot's whole closure. A staging set's archive does. A direct-ship set's
-/// archive is the union of the destinations it can read outside a run: its
+/// snapshot's whole closure. A set's archive is the union of the destinations
+/// it can read outside a run: its
 /// local paths, and its stores where they are all it has, and never a peer. So
 /// the union is whole only while one of those holds the newest backup whole.
 /// </para>
@@ -93,7 +93,8 @@ internal sealed class SyncSource : IAsyncDisposable
 
         // A migrating set's staging archive is part of the union and holds the
         // history its runs did not ship (ADR-0046 §3).
-        if (archive.ShipSink is not { } sink || syncedSequence == 0 || FanOut.StagingRemains(runtime, set))
+        var sink = archive.ShipSink;
+        if (syncedSequence == 0 || FanOut.StagingRemains(runtime, set))
         {
             return new SyncSource(archive.Store, refusal: null, peer: null);
         }

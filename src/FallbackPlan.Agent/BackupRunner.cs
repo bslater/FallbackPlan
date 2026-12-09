@@ -133,26 +133,23 @@ public static class BackupRunner
                 await entered(jobId, cancellationToken).ConfigureAwait(false);
             }
 
-            // The set's archive — staging, or a direct-ship sink over the
-            // metadata store — created on its first backup; either way it is
-            // internal, so nobody runs `init` for it (ADR-0034 §1, ADR-0046).
+            // The set's archive, a ship sink over its metadata store, created
+            // on its first backup; it is internal, so nobody runs `init` for
+            // it (ADR-0034 §1, ADR-0046).
             var archive = await runtime.ArchiveForAsync(set, cancellationToken).ConfigureAwait(false);
 
-            // A direct-ship run (ADR-0046) resolves its destinations before a
-            // byte moves. With none reachable a scheduled run is skipped over
-            // and a person's is refused (ADR-0233 §3); neither reads the source.
-            if (archive.ShipSink is { } shipSink)
-            {
-                sink = shipSink;
-                await shipSink.BeginRunAsync(
-                    set,
-                    nowMs,
-                    userInitiated,
-                    archive.Repository.Credential.ReclaimPublicKey.ToArray(),
-                    archive.Repository.Credential.ClaimPublicKey.ToArray(),
-                    cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            // The run resolves its destinations before a byte moves. With none
+            // reachable a scheduled run is skipped over and a person's is
+            // refused (ADR-0233 §3); neither reads the source.
+            sink = archive.ShipSink;
+            await sink.BeginRunAsync(
+                set,
+                nowMs,
+                userInitiated,
+                archive.Repository.Credential.ReclaimPublicKey.ToArray(),
+                archive.Repository.Credential.ClaimPublicKey.ToArray(),
+                cancellationToken)
+                .ConfigureAwait(false);
 
             // A full run empties both the parent list and the incremental
             // baseline, exactly as direct mode does — the flag was accepted
@@ -451,7 +448,7 @@ public static class BackupRunner
     /// to take, and the retirement left undone is the next run's.
     /// </para>
     /// <para>
-    /// Against the plane itself, never through a direct-ship sink: each
+    /// Against the plane itself, never through the ship sink: each
     /// destination decides what it may let go, from what it holds (07 §7).
     /// Best effort, like the checkpoint before it: nothing a retirement fails
     /// to delete is lost, only stored twice for a run longer.
@@ -489,9 +486,9 @@ public static class BackupRunner
             // destination it reached, so the checkpoint just settled here is
             // settled there too. The sync after it skips, because the run left
             // the pair level, so the run retires there itself.
-            if (archive.ShipSink is { } sink && retirement.Retired.Count > 0)
+            if (retirement.Retired.Count > 0)
             {
-                foreach (var (name, store) in sink.DirectDestinationsThisRun)
+                foreach (var (name, store) in archive.ShipSink.DirectDestinationsThisRun)
                 {
                     await FanOut.RetireAtReplicaAsync(runtime, set, name, archive, store, cancellationToken)
                         .ConfigureAwait(false);

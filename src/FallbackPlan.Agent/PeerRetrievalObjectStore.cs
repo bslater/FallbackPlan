@@ -12,7 +12,7 @@ namespace FallbackPlan.Agent;
 /// owner's to read, and a store that could write through this path would be
 /// replication wearing the wrong hat. A read of any size is served as a
 /// stream that fetches one chunk at a time as it is consumed, so a whole
-/// blob copied back into a staging archive or restored to a person holds
+/// blob read through the ship sink or restored to a person holds
 /// one chunk in memory and never the object (NFR-PERF-001); every consumer
 /// downstream — the repository open, the catalogue rebuild, the blob
 /// reader, the heal — goes through this one interface, which is the whole

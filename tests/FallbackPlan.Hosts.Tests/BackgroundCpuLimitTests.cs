@@ -220,7 +220,7 @@ public sealed class BackgroundCpuLimitTests : IDisposable
             .Replace(Path.DirectorySeparatorChar, '/');
 
         await using (var person = new SetCopies(
-            runtime, set, archive, excluding: null, includeStaging: false, userInitiated: true))
+            runtime, set, archive, excluding: null, userInitiated: true))
         {
             Assert.IsGreaterThan(0L, await ReadThroughAsync(person, key), "the control: the copy holds the blob");
         }
@@ -228,7 +228,7 @@ public sealed class BackgroundCpuLimitTests : IDisposable
         Assert.AreEqual(TimeSpan.Zero, limiter.ProcessorTimeCharged, "a person's copy is not looked at");
 
         await using (var background = new SetCopies(
-            runtime, set, archive, excluding: null, includeStaging: false, userInitiated: false))
+            runtime, set, archive, excluding: null, userInitiated: false))
         {
             await ReadThroughAsync(background, key);
         }
