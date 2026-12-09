@@ -75,7 +75,7 @@ Each destination of a set has its own row:
 | **Failed** | It did not finish. A recoverable failure is tried again at the next pass. |
 | **Cancelled** | Stopped before it finished. |
 
-**The progress bar** is three equal parts: files scanned, files processed, and files backed up, meaning confirmed by the destinations. It holds at 99 % until the snapshot is published. Each destination's circle shows how many of the newest backup's files it holds, and the set's circle is its least complete destination's.
+**The progress bar** is three equal parts: files scanned, files processed, and files backed up, meaning confirmed by the destinations. It holds at 99 % until the snapshot is published. Each destination's circle shows how many of the newest backup's files it holds, and the set's circle is its least complete destination's. How far behind a destination is, is how many of those files are **not backed up** there: its line in the console says so, and `fallbackplan status` prints it under each destination, such as `3 of 1,204 files not backed up` or `all 1,204 files backed up`.
 
 **Notices** stay until you acknowledge them, across restarts. A warning is shown beside the state of the set it concerns.
 

@@ -3910,32 +3910,7 @@ public static class CliApplication
 
                         foreach (var row in set.Destinations)
                         {
-                            output.WriteLine(
-                                $"  -> {row.Name,-18} {row.Kind,-11} {row.State,-13} {row.FailureDomain,-13} {row.Verification,-21} {DescribeDrill(row)}{(DescribeSweep(row) is { Length: > 0 } sweep ? $" {sweep}" : string.Empty)}{(row.Detail is null ? string.Empty : $" {row.Detail}")}");
-                            if (DescribeDrillFailure(row) is { } drillFailure)
-                            {
-                                output.WriteLine($"     {drillFailure}");
-                            }
-
-                            if (DescribeDrillLimit(row) is { } drillLimit)
-                            {
-                                output.WriteLine($"     {drillLimit}");
-                            }
-
-                            if (DescribeRequests(row) is { } requests)
-                            {
-                                output.WriteLine($"     {requests}");
-                            }
-
-                            if (DescribeArchivedMetadata(row) is { } archived)
-                            {
-                                output.WriteLine($"     {archived}");
-                            }
-
-                            if (DescribeNewBackupProof(row) is { } proof)
-                            {
-                                output.WriteLine($"     {proof}");
-                            }
+                            WriteDestinationRow(output, row);
                         }
                     }
                 }
@@ -4142,6 +4117,79 @@ public static class CliApplication
         }
 
         return qualifiers.Count == 0 ? token : $"{token} ({string.Join(", ", qualifiers)})";
+    }
+
+    /// <summary>
+    /// One destination's row of a service-answered <c>status</c>, and the
+    /// lines under it.
+    /// </summary>
+    internal static void WriteDestinationRow(TextWriter output, DestinationStatusDescriptor row)
+    {
+        ThrowHelper.ThrowIfNull(output);
+        ThrowHelper.ThrowIfNull(row);
+        output.WriteLine(
+            $"  -> {row.Name,-18} {row.Kind,-11} {row.State,-13} {row.FailureDomain,-13} {row.Verification,-21} {DescribeDrill(row)}{(DescribeSweep(row) is { Length: > 0 } sweep ? $" {sweep}" : string.Empty)}{(row.Detail is null ? string.Empty : $" {row.Detail}")}");
+        output.WriteLine($"     {DescribeFilesNotBackedUp(row)}");
+        if (DescribeDrillFailure(row) is { } drillFailure)
+        {
+            output.WriteLine($"     {drillFailure}");
+        }
+
+        if (DescribeDrillLimit(row) is { } drillLimit)
+        {
+            output.WriteLine($"     {drillLimit}");
+        }
+
+        if (DescribeRequests(row) is { } requests)
+        {
+            output.WriteLine($"     {requests}");
+        }
+
+        if (DescribeArchivedMetadata(row) is { } archived)
+        {
+            output.WriteLine($"     {archived}");
+        }
+
+        if (DescribeNewBackupProof(row) is { } proof)
+        {
+            output.WriteLine($"     {proof}");
+        }
+    }
+
+    /// <summary>
+    /// How far behind the destination is, for the line under its row
+    /// (FR-DEST-004, ADR-0088 Amendment 2): how many of the set's newest
+    /// backup's files it does not hold all the content of.
+    /// </summary>
+    /// <remarks>
+    /// Every file reads as backed up only where the destination holds the
+    /// backup whole: its snapshot record goes last, so every file's content
+    /// can be there while nothing yet lists the backup, and a count of none
+    /// missing must not read as a backup that restores. Not counted is not
+    /// none held. A set with no backup has nothing to count.
+    /// </remarks>
+    internal static string DescribeFilesNotBackedUp(DestinationStatusDescriptor row)
+    {
+        ThrowHelper.ThrowIfNull(row);
+        if (row.FilesTotal is not { } total)
+        {
+            return "nothing backed up yet";
+        }
+
+        if (row.FilesHeld is not { } held)
+        {
+            return "not counted yet";
+        }
+
+        var files = total == 1 ? "file" : "files";
+        if (held < total)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{total - held:N0} of {total:N0} {files} not backed up");
+        }
+
+        return row.HoldsNewest
+            ? string.Create(CultureInfo.InvariantCulture, $"all {total:N0} {files} backed up")
+            : string.Create(CultureInfo.InvariantCulture, $"{held:N0} of {total:N0} {files} held, not yet the backup whole");
     }
 
     /// <summary>

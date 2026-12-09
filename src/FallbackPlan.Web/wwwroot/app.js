@@ -1152,19 +1152,22 @@ function renderSetCard(set) {
     // something is moving files here, what — never the job's own counts,
     // which the live row below shows in full. Whether the run writes here is
     // the service's answer (in_run): a staging set's run, and a peer or a
-    // destination left out of a direct-ship run, gain nothing from it.
+    // destination left out of a direct-ship run, gain nothing from it. How far
+    // behind the destination is, is the files not backed up there (ADR-0088
+    // Amendment 2), said wherever any are; the bytes held stay a detail.
     const holding = destHolding(d, running && lm.determinate ? lp : null);
     const percent = holding.percent;
     const doing = running
       ? (d.inRun ? (lm.finishing ? "finishing" : "backing up") : "syncs once this backup is published")
       : d.syncing ? "syncing" : null;
+    const notBackedUp = holding.missing > 0 ? ` · ${fmtCount(holding.missing)} not backed up` : "";
     const caption = percent == null
       ? (d.filesTotal == null && !running ? "nothing backed up yet" : "not counted yet — no pass has reached it")
       : doing
-        ? `${percent}% of ${fmtCount(holding.total)} files backed up${holding.missing > 0 ? ` · ${fmtCount(holding.missing)} missing` : ""} — ${doing}`
+        ? `${percent}% of ${fmtCount(holding.total)} files backed up${notBackedUp} — ${doing}`
         : percent === 100
           ? `holds all ${fmtCount(holding.total)} files · last synced ${esc(rel(d.lastSuccessAt))}`
-          : `${fmtCount(holding.held)} of ${fmtCount(holding.total)} files · last synced ${esc(rel(d.lastSuccessAt))}`;
+          : `${fmtCount(holding.held)} of ${fmtCount(holding.total)} files${notBackedUp} · last synced ${esc(rel(d.lastSuccessAt))}`;
     const bytesHeld = destCompletion(d);
 
     return `<details class="dest" data-dest="${esc(key)}" ${S.openDests.has(key) ? "open" : ""}>
