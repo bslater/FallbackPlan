@@ -119,6 +119,13 @@ steps 2–3 ([ADR-0047 Amendment 1](../adr/0047-backup-pool-and-priorities.md#am
 a run suspended for a higher-priority one parks at a file boundary with its
 walker, session and spool held in memory, and resumes without re-scanning.
 
+> **2026-12 ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md#1-no-set-stages)).**
+> Every set takes this path: no set stages, and a staging set an older build
+> left is converted at upgrade. A scheduled run with no reachable destination
+> is skipped, not failed, and reads nothing from the source
+> ([Amendment 2](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-2-2026-12--3-is-built));
+> a person's run is still refused.
+
 ### 5.1 Interruption at each step
 
 | Interrupted after | State | Recovery |
@@ -198,6 +205,8 @@ Snapshot healthy when (example policy):
 
 This gives the status model in [`10-observability.md`](10-observability.md) something truthful to say. "Captured, waiting on the offsite copy" is a real state that the original design could not express — it would have shown no recent backup at all.
 
+> **2026-12 ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md#1-no-set-stages)).** No set stages, so the staging row no longer applies: every snapshot is captured once it is committed to at least one destination. The staging archive an older build left is read as a seed until it is retired, and no snapshot is committed to it.
+
 ### 6.4 `protected` requires an independent failure domain
 
 Decoupling commit from replication was necessary, but it must not make the reassuring word mean less than a user assumes. A local repository on the same disk as the source data is not a backup — the disk fails and both copies go with it.
@@ -214,6 +223,8 @@ Replicas therefore declare a **failure domain**, and `protected` requires at lea
 A snapshot committed only to staging, or replicated only to a same-volume destination, is `captured`, never `protected` — the staging archive shares the source's domain by construction and never counts ([ADR-0018 Amendment 1](../adr/0018-replica-failure-domains.md#amendment-1-2026-08--the-domain-is-declared-per-configured-destination)). A direct-ship snapshot starts one rung up: its first commit is already at a destination, so `captured` there means "held only within the source's failure domain" — a same-volume or same-machine destination — and `protected` is earned exactly as below. The first-run flow warns when all of a set's configured destinations share a failure domain with the source.
 
 > **Amended by [ADR-0051](../adr/0051-local-destination-placement.md) (2026-08).** The boundary `protected` asks about moved from the machine to the **volume**: a `same-machine` destination — a second drive — now earns `protected`, with its residual risk (drive failure yes; theft, fire, machine loss no) named beside the badge, and drive separation became the condition of *choosing* a local destination in the first place. Only `same-volume` still caps at `captured`, and it can no longer be newly chosen — so PT-8's same-disk false confidence stays impossible from both ends. **2026-10 ([ADR-0051 Amendment 2](../adr/0051-local-destination-placement.md#amendment-2-2026-10--a-debug-build-lets-the-binding-stand-and-says-so)):** a Debug build lets a developer choose one anyway and says so. It still caps at `captured`, and every build that ships refuses it.
+
+> **2026-12 ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md#1-no-set-stages)).** No snapshot is committed to staging now, since no set stages. Every snapshot starts where the direct-ship one does, at a destination.
 
 Without this, the most common consumer setup — accept the default local repository, never bring the offsite peer online — reads as `protected` right up until the disk dies. That is the "consumer UI hides degraded state → false confidence" risk the original proposal named as a major risk, and it would have been reintroduced by the fix for it ([PT-8](../review/2026-08-fix-pressure-test.md#pt-8--protected-does-not-require-a-replica-outside-the-sources-failure-domain), [ADR-0018](../adr/0018-replica-failure-domains.md)).
 
@@ -273,13 +284,14 @@ machine may hold it, and the answer is exactly one:
 Under [ADR-0034](../adr/0034-hub-and-spoke-destinations.md) the hub holds one
 such archive — and therefore one writer role, one gapless sequence, one spool —
 **per backup set**, all inside the one process the state-directory lock
-protects; for a direct-ship set the same role, sequence and spool attach to
-the set's metadata store ([ADR-0046](../adr/0046-direct-to-destination-publication.md)).
+protects; the role, sequence and spool attach to the set's metadata store
+([ADR-0046](../adr/0046-direct-to-destination-publication.md)), since every
+set ships straight ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md)).
 The rule's arithmetic changes; the rule does not. Destinations never hold a
 writer role at all: every object at a destination was **sealed on the hub** —
-in a staging archive and copied out, or in the spool and shipped through the
-sink — so nothing at a destination ever allocates a sequence number
-([ADR-0034 §3](../adr/0034-hub-and-spoke-destinations.md), ADR-0046 §1).
+in the spool and shipped through the sink, or, by an older build, in a
+staging archive and copied out — so nothing at a destination ever allocates
+a sequence number ([ADR-0034 §3](../adr/0034-hub-and-spoke-destinations.md), ADR-0046 §1).
 
 Per-set writer roles are also what make the **backup pool** safe
 ([ADR-0047 §3](../adr/0047-backup-pool-and-priorities.md)): the writer lane

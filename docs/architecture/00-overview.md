@@ -18,6 +18,8 @@ A repository is replicated between FallbackPlan instances and storage providers.
 
 The operational shape is **hub and spoke** ([ADR-0034](../adr/0034-hub-and-spoke-destinations.md)). The **hub** is the service instance installed on a user's machine: it manages that machine's backup sets and plans retention for every destination. The **spokes** are a set's declared destinations — a peer's FallbackPlan instance, a directory on a local or removable drive, in a later phase a cloud store — and each holds a complete, independently restorable repository for the set. Publication takes one of two shapes ([ADR-0046](../adr/0046-direct-to-destination-publication.md)): an unflagged set publishes once into its staging archive on the hub and fans out to every available destination, catching up the ones that were not; a `direct_ship` set packages once and ships straight to its destinations, the hub keeping metadata only — and a capture with no reachable destination refuses rather than pretending. Either way the content is packaged exactly once, and no destination has to be local: a set backed up only to a friend's machine is a first-class configuration.
 
+> **2026-12 ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md)).** Publication has one shape now. No set stages: every set ships straight to its destinations, and the hub keeps its metadata. A staging set an older build left is converted at upgrade, and its staging archive is read as a seed until it is retired. A scheduled run that can reach no destination is skipped, not failed.
+
 ## 2. Product promise
 
 A user should be able to answer all of these without specialist knowledge:
@@ -219,7 +221,7 @@ The third ([ADR-0034](../adr/0034-hub-and-spoke-destinations.md)):
 
 > Declare a set with two destinations and no other local copy → back up on schedule → the hub fans out to both, catches up the one that was offline → retention ages each destination under its own policy → either peer ends the peering and both sides see a durable notice → restore independently from each destination.
 
-Azure, S3, and the legacy conversion layer on only after all three are reliable — a cloud bucket enters as one more destination kind behind the same `IObjectStore` seam (the fan-out for staging sets, the ship sink for direct-ship ones — [ADR-0046](../adr/0046-direct-to-destination-publication.md)), not as a separate feature. This ordering makes recoverability — not feature count — the foundation.
+Azure, S3, and the legacy conversion layer on only after all three are reliable — a cloud bucket enters as one more destination kind behind the same `IObjectStore` seam (the ship sink every set writes through — [ADR-0046](../adr/0046-direct-to-destination-publication.md), [ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md)), not as a separate feature. This ordering makes recoverability — not feature count — the foundation.
 
 ---
 

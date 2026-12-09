@@ -271,6 +271,10 @@ Five rules close it:
 > metadata store, a local path and an object store retire; a peer retires
 > under a person's grant, judged from its own copies over retrieval and told in
 > the drop list the grant signs ([ADR-0098](../adr/0098-a-store-retires-what-its-own-checkpoints-carry.md) Amendment 1).
+>
+> **2026-12 ([ADR-0233 Amendment 16](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says)).**
+> No set stages, so nothing is published into a staging archive any more.
+> The one an older build left is read as a seed until it is retired whole.
 
 **5 — Conflicting checkpoints are merged under an explicit precedence rule.** Two writers may publish a checkpoint at the same generation. Both are retained and both applied.
 

@@ -167,6 +167,8 @@ Speaks the [peer protocol](../../specifications/peer-protocol/README.md) rather 
 
 > **2026-09 ([ADR-0058](../adr/0058-peer-write-adapter.md)).** It has landed. A direct-ship set ships to a peer through a session it holds open for the run, and a peer on such a set is written by its captures rather than recorded `NotSupported`. A set whose only destinations are peers still defaults to staging ([ADR-0046](../adr/0046-direct-to-destination-publication.md) §8).
 
+> **2026-12 ([ADR-0233 Amendment 1](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-1-2026-12--1-is-built)).** No longer: every new set is born direct-ship, a peer-only one too, and a staging set made before is converted ([Amendment 3](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-3-2026-12--2s-conversion-is-built)). A peer destination is written by every set's captures.
+
 ### 4.3 Azure Blob Storage
 
 > **Rewritten 2026-10 ([ADR-0093](../adr/0093-an-azure-blob-destination.md)).**

@@ -2,7 +2,7 @@
 
 **Status:** draft · **Explanatory, not normative** — see the note below
 
-**Built:** Yes — every step here is code you can run — see [implementation status](../implementation-status.md).
+**Built:** Yes — every step here is code you can run, except the staging shape, which no set takes since [ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md) — see [implementation status](../implementation-status.md).
 
 ---
 
@@ -25,6 +25,11 @@
 > destination through the ship sink, and stage 0 refuses before a byte
 > moves if none is reachable; and stage 10 — where the bytes end up and
 > what "done" means — differs per shape.
+>
+> **2026-12 ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md#1-no-set-stages), [Amendment 16](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says)).**
+> No set stages now. Every set ships straight, whatever the file says of it,
+> and a staging set an older build left is converted at upgrade. At each of
+> the three points below, every set takes the direct-ship side.
 
 
 Everything else in this set describes one concern at a time. This describes one *file* at a time, which is the view you need before any of the rest is legible.
@@ -33,7 +38,7 @@ Everything else in this set describes one concern at a time. This describes one 
 
 `~/Documents/accounts.sqlite` — 3,670,016 bytes (3.5 MiB), on its **second** backup. Since the last snapshot the user recorded a transaction, which rewrote one page in the middle of the file without changing its length.
 
-Defaults throughout, as the service actually configures a run (`CapturePolicy.Default`): `fixed-v1` at 1 MiB (`cdc-v1` is specified and benchmark-gated, not yet selectable per set), 64 MiB-target / 256 MiB-max blobs, Zstandard, AES-256-GCM. The dedup trust domain is `repository` for a staging set; a **direct-ship or write-only set runs `device`** — verify-on-reuse through the sink would pay a destination round trip per reuse.
+Defaults throughout, as the service actually configures a run (`CapturePolicy.Default`): `fixed-v1` at 1 MiB (`cdc-v1` is specified and benchmark-gated, not yet selectable per set), 64 MiB-target / 256 MiB-max blobs, Zstandard, AES-256-GCM. The dedup trust domain is **`device`**: every set ships straight since [ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md), and verify-on-reuse through the sink would pay a destination round trip per reuse.
 
 Two choices in that setup are deliberate:
 
@@ -51,6 +56,8 @@ Before the engine sees a byte, the service (`BackupRunner`) does five things, in
 **Journal and roots.** The job's journal row transitions to `Scanning` — every transition durable, so a stop at any instant leaves an honest record ([10 §3](10-observability.md#3-job-state-machine)). Every configured root must exist or the run refuses as recoverable before anything else: capturing with a whole labelled subtree silently missing would make everything under it read "deleted" ([ADR-0040](../adr/0040-multi-root-backup-sets.md)).
 
 **The archive, by shape.** The set's `direct_ship` flag decides what the pipeline writes to. A staging set opens its local staging archive. A direct-ship set opens its **metadata store** (`<state>/sets/<setId>/` — descriptor, keys, journal, index, snapshots; never file content) wrapped in the **ship sink**, and the sink resolves the run's write scope *before a byte moves*: every declared, defect-free, reachable local-path destination that holds the set's baseline. A destination that missed a run or awaits its seeding full backup is skipped as `behind` — its catch-up, not this run, brings it current — and if **nothing** is in scope the run refuses as a stated recoverable failure rather than fabricating protection ([ADR-0046](../adr/0046-direct-to-destination-publication.md) §3–4, FR-DEST-015).
+
+> **2026-12 ([ADR-0233 Amendment 16](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says)).** The flag no longer decides. Every set opens its metadata store wrapped in the ship sink, whatever the file says of it, and a staging archive an older build left is migrated at the set's first open. A scheduled run with nothing in scope is skipped, not failed; a person's run is refused ([Amendment 2](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-2-2026-12--3-is-built)).
 
 **The baseline.** An incremental takes the set's newest catalogue snapshot as the prior; a **full** run takes none, making the snapshot both parentless and reuse-free by construction.
 
@@ -263,11 +270,13 @@ The catalogue is projected — blobs, the applied delta, the snapshot row, every
 
 ## 10 · Delivery — where the bytes end up
 
-**Direct-ship (the default for local-path sets)**: delivery already happened. Every put in stages 4–7 fanned to each in-scope destination as it was made — highest priority first, the rest concurrently — so the run's completion *is* the destinations holding it, and the sync ledger records each destination's success with the run's own timestamp: no window in which a status poll can read "behind".
+**Direct-ship (every set)**: delivery already happened. Every put in stages 4–7 fanned to each in-scope destination as it was made — highest priority first, the rest concurrently — so the run's completion *is* the destinations holding it, and the sync ledger records each destination's success with the run's own timestamp: no window in which a status poll can read "behind".
 
-**The destination that missed a run** is the case deduplication makes dangerous, and the reason "in scope" is a judgement rather than a roll call. Reuse (stage 3c) is satisfied by *any* holder: a file whose first four segments matched an earlier run's blobs ships only the new ones, so admitting a destination that missed that earlier run would hand it a snapshot whose closure it cannot assemble — a replica that is not independently restorable while the ledger says it is. The sink therefore admits a destination to the run's write scope only when its last recorded success is no older than the set's last completed run; a stale one — offline last time, or dropped mid-run — is held out and recorded `behind`, deliberately not `failed`, so no back-off arms and the heal schedules at once. **Catch-up** then delivers the whole missing history, never the delta: the same fan-out machinery, copying through the sink, reads every object the replica lacks from whichever sibling holds it, and success is recorded only after sampled bytes have been read back off the replica's own disk. The next run re-admits it. And while any sibling is still owed a snapshot, no other destination's convergence may drop that snapshot's objects, whatever its own retention says — the **converge spare** ([ADR-0046](../adr/0046-direct-to-destination-publication.md) Amendment 1), which releases by itself once the debt is delivered. Two boundary cases: a run whose every destination is unreachable refuses outright (stage 0 — nothing ever commits nowhere), and a still-migrating set admits behind destinations, because the staging archive remains the full-history seed source until `retire_staging` certifies the destinations ([ADR-0046](../adr/0046-direct-to-destination-publication.md)).
+**The destination that missed a run** is the case deduplication makes dangerous, and the reason "in scope" is a judgement rather than a roll call. Reuse (stage 3c) is satisfied by *any* holder: a file whose first four segments matched an earlier run's blobs ships only the new ones, so admitting a destination that missed that earlier run would hand it a snapshot whose closure it cannot assemble — a replica that is not independently restorable while the ledger says it is. The sink therefore admits a destination to the run's write scope only when its last recorded success is no older than the set's last completed run; a stale one — offline last time, or dropped mid-run — is held out and recorded `behind`, deliberately not `failed`, so no back-off arms and the heal schedules at once. **Catch-up** then delivers the whole missing history, never the delta: the same fan-out machinery, copying through the sink, reads every object the replica lacks from whichever sibling holds it, and success is recorded only after sampled bytes have been read back off the replica's own disk. The next run re-admits it. And while any sibling is still owed a snapshot, no other destination's convergence may drop that snapshot's objects, whatever its own retention says — the **converge spare** ([ADR-0046](../adr/0046-direct-to-destination-publication.md) Amendment 1), which releases by itself once the debt is delivered. Two boundary cases: a run whose every destination is unreachable refuses outright (stage 0 — nothing ever commits nowhere), and a still-migrating set admits behind destinations, because the staging archive an older build left remains the full-history seed source until a pass retires it, or `retire_staging` does ([ADR-0046](../adr/0046-direct-to-destination-publication.md), [ADR-0233 §2](../adr/0233-every-set-ships-straight-to-its-destinations.md#2-a-staging-set-is-converted-at-upgrade-and-its-staging-archive-drained-and-removed)).
 
 **Staging**: the snapshot committed to the local staging archive, and fan-out now carries it outward as a separate scheduler phase — per destination, retention-converged, with every outcome (success, address defect, missing directory, failure) recorded in the per-`(set, destination)` sync ledger that the status matrix reads. Between the commit and that pass, a destination that held the previous backup reads `behind (catching-up)` while the set **keeps the badge its held copy earns** — the self-healing window is named, never dressed as degradation ([ADR-0050](../adr/0050-completed-run-record-and-drill-down.md)'s amendment).
+
+> **Withdrawn 2026-12 ([ADR-0233 Amendment 16](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says)).** No set stages, so no snapshot is committed to a staging archive and carried outward afterwards. The ledger and the `behind (catching-up)` window apply to a destination a run held out, as above.
 
 → [`09-replication-and-peers.md` §4.1](09-replication-and-peers.md#41-the-direct-write-path), [ADR-0046](../adr/0046-direct-to-destination-publication.md), [ADR-0034](../adr/0034-hub-and-spoke-destinations.md)
 
@@ -276,6 +285,8 @@ The catalogue is projected — blobs, the applied delta, the snapshot row, every
 ## What "done" actually means
 
 For a staging set the snapshot is now **committed to the local replica** — every object it references is durable *there*. Commit is a per-replica property, always achievable, and it is what makes a replica independently restorable. For a **direct-ship set there is no local replica**: the snapshot is committed at each destination that completed the run — the only copies — and stage 0's refusal governs the case where none could.
+
+> **2026-12 ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md#1-no-set-stages)).** No set stages, so every set is the direct-ship case: no local replica, and the snapshot committed at each destination that completed the run.
 
 Replication to a further peer or a cloud store is **separate state**, tracked per `(snapshot, destination)`. A peer that has been switched off for a fortnight delays policy compliance; it does not block the backup, and it does not stop the next incremental from having a recent version to compare against.
 

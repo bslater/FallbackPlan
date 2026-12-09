@@ -39,7 +39,7 @@ The status vocabulary is normative, because collapsing any two of these is how a
 | State | Meaning |
 |-------|---------|
 | `never backed up` | No committed snapshot exists for the set |
-| `captured` | Snapshot committed to a replica — the staging archive, or a same-volume destination — but only on the drive the files live on: real, and **not** a defence against losing that drive ([ADR-0051](../adr/0051-local-destination-placement.md): such a destination can no longer be newly chosen, except in a Debug build, which says so: [Amendment 2](../adr/0051-local-destination-placement.md#amendment-2-2026-10--a-debug-build-lets-the-binding-stand-and-says-so)) |
+| `captured` | Snapshot committed to a replica — a same-volume destination, or a staging archive before [ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md) ended staging — but only on the drive the files live on: real, and **not** a defence against losing that drive ([ADR-0051](../adr/0051-local-destination-placement.md): such a destination can no longer be newly chosen, except in a Debug build, which says so: [Amendment 2](../adr/0051-local-destination-placement.md#amendment-2-2026-10--a-debug-build-lets-the-binding-stand-and-says-so)) |
 | `protected` | Durable at a replica **separate from the drive the source lives on** — a second drive, a same-site machine, or an independent store, the best copy's residual risk always named beside the badge ([`04-concurrency-and-publication.md` §6.4](04-concurrency-and-publication.md#64-protected-requires-an-independent-failure-domain) as amended by [ADR-0051](../adr/0051-local-destination-placement.md)) |
 | `verified` | Independently confirmed at that destination, with coverage and age |
 | `degraded` | Recoverable, but below policy — an offline destination, failed verification, or quota exhaustion |
@@ -167,7 +167,7 @@ Three channels, deliberately distinct:
 |---|---|---|---|
 | Answers | "am I protected?" (§1) | "what is happening right now?" | "what happened while I was not looking?" |
 | Shape | Queried, derived on demand | Streamed while a job runs | Durable records, held until acknowledged |
-| Carries | The §1.1 vocabulary, per set and per destination, plus each destination's baseline facts (contract 1.19) | Job identity, §3 state, counts of files and bytes — a paused job's card says why it is suspended and that it resumes by itself | The event and its consequence: a peering ended, terms narrowed, a quota was hit, a removed destination still holds data, a migrated set's staging archive awaits retirement |
+| Carries | The §1.1 vocabulary, per set and per destination, plus each destination's baseline facts (contract 1.19) | Job identity, §3 state, counts of files and bytes — a paused job's card says why it is suspended and that it resumes by itself | The event and its consequence: a peering ended, terms narrowed, a quota was hit, a removed destination still holds data, the staging archive an older build left awaits retirement |
 | Survives a restart | Yes — derived from durable state | No — a job restarted is a new stream | Yes — that is the point |
 
 Notices exist because hub-and-spoke ([ADR-0034](../adr/0034-hub-and-spoke-destinations.md))
