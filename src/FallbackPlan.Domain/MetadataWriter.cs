@@ -1,4 +1,5 @@
 using Bodu;
+using System.Runtime.Versioning;
 
 namespace FallbackPlan.Domain;
 
@@ -19,6 +20,29 @@ public sealed class MetadataWriter(MetadataTarget target)
 
     /// <summary>The SIDs this writer has asked the machine whether it knows.</summary>
     private readonly Dictionary<string, bool> _accounts = new(StringComparer.Ordinal);
+
+    /// <summary>The Windows names this writer has asked the machine for the SID of, by their kind.</summary>
+    private readonly Dictionary<(AccountNameKind Kind, string Name), string?> _sids = [];
+
+    /// <summary>
+    /// Whether <see cref="Write"/> would translate <paramref name="metadata"/>'s
+    /// Windows security descriptor by its folder's names: the target writes
+    /// descriptors, and this one names an account the machine does not know,
+    /// as its owner, its group, or in its DACL or its audit list (ADR-0234
+    /// §3). A restore reads a folder's names only for an entry of which this,
+    /// or an ACL's like question, holds, so a restore on the machine that
+    /// captured it, which knows every account, reads none.
+    /// </summary>
+    /// <param name="metadata">What was captured with an entry.</param>
+    public bool NamesUnknownAccount(EntryMetadata metadata)
+    {
+        ThrowHelper.ThrowIfNull(metadata);
+        return WritesDescriptors && MetadataRules.NamesUnknownAccount(metadata, Known);
+    }
+
+    /// <summary>Whether this writer writes a security descriptor back: on Windows, where the target keeps one.</summary>
+    [SupportedOSPlatformGuard("windows")]
+    private bool WritesDescriptors => target.SupportsSecurityDescriptors && OperatingSystem.IsWindows();
 
     /// <summary>
     /// Gives the file, folder or link at <paramref name="destination"/> the
@@ -88,9 +112,13 @@ public sealed class MetadataWriter(MetadataTarget target)
     /// not capture it, is written translated by <paramref name="names"/>, the
     /// names its folder gives those numbers, where every one is an account
     /// or group of its own here, and withheld otherwise; given no names, it
-    /// is withheld (ADR-0234 §3). A write that fails, a name that resolves to
-    /// nothing, or a time no file can carry is that attribute not applied,
-    /// never the item failed.
+    /// is withheld (ADR-0234 §3). A Windows security descriptor that names
+    /// an account this machine does not know is written translated by the
+    /// names its folder gives such accounts, where each is an account of its
+    /// own sort here, and withheld otherwise, as it is wherever no names are
+    /// given. A write that fails, a name that resolves to nothing, or a time
+    /// no file can carry is that attribute not applied, never the item
+    /// failed.
     /// </para>
     /// <para>
     /// Where the file's captured ACL did not come back, its group is given
@@ -117,9 +145,10 @@ public sealed class MetadataWriter(MetadataTarget target)
     /// <param name="kind">What it is.</param>
     /// <param name="names">
     /// What its folder names the accounts and groups its Linux ACLs name by
-    /// number, a folder's own by its own tree: read where a restore
-    /// translates an ACL (<see cref="MetadataRules.TranslatesAcls"/>), and
-    /// null where it read none.
+    /// number, and the accounts its Windows security descriptor names by SID,
+    /// a folder's own by its own tree: read where a restore translates an ACL
+    /// (<see cref="MetadataRules.TranslatesAcls"/>) or a descriptor
+    /// (<see cref="NamesUnknownAccount"/>), and null where it read none.
     /// </param>
     public MetadataWritten Write(
         string destination, EntryMetadata metadata, EntryKind kind = EntryKind.File, FolderAccountNames? names = null)
@@ -272,53 +301,51 @@ public sealed class MetadataWriter(MetadataTarget target)
         // account the access they need. A SID names the account it meant only
         // where this machine or its domain issued it, so a descriptor naming
         // one this machine does not know would hand the file to nobody's
-        // access; it is not written, and the file keeps its folder's. The
-        // restore privilege is enabled only for a write refused without it,
-        // so a file given its own account's owner never runs under it. An
-        // audit list is written only by an account holding the security
-        // privilege, and only where the machine knows every account it
-        // audits; otherwise the rest lands and the audit list is named. It
-        // grants nothing, so it holds back nothing else.
+        // access. Each such SID is translated by the name its folder gives
+        // it; where one does not translate, the descriptor is not written,
+        // and the file keeps its folder's. The owner the account may give is
+        // judged by the account the owner becomes. The restore privilege is
+        // enabled only for a write refused without it, so a file given its
+        // own account's owner never runs under it. An audit list is written
+        // only by an account holding the security privilege, and only where
+        // every account it audits is known or translates; otherwise the rest
+        // lands and the audit list is named. It grants nothing, so it holds
+        // back nothing else.
         string? descriptorDetail = null;
-        if (target.SupportsSecurityDescriptors && OperatingSystem.IsWindows()
-            && metadata.WindowsSecurityDescriptor is { IsEmpty: false } descriptor)
+        if (WritesDescriptors && metadata.WindowsSecurityDescriptor is { IsEmpty: false } captured)
         {
-            var read = WindowsSecurityDescriptor.Read(descriptor.Span);
-            var strangers = read?.Accounts.Where(account => !Known(account)).ToList() ?? [];
-            var unaudited = read?.AuditedAccounts.Where(account => !Known(account)).ToList() ?? [];
-            var audit = target.HoldsSecurityPrivilege && unaudited.Count == 0;
-            if (read is null)
+            var translation = WindowsDescriptorTranslation.Translate(captured.Span, names ?? FolderAccountNames.None, Known, ResolveSid);
+            if (translation is not { Value: { } descriptor, Read: { } read })
             {
-                descriptorDetail = "security descriptor not applied: it does not read as one";
-            }
-            else if (strangers.Count > 0)
-            {
-                descriptorDetail = $"security descriptor not applied: it names {string.Join(", ", strangers)}, which this machine does not know";
-            }
-            else if (WindowsSecurity.TryWrite(destination, descriptor.Span, read, withOwner: true, withAuditList: audit, link: link)
-                || (target.HoldsRestorePrivilege
-                    && WindowsSecurity.TryWrite(
-                        destination, descriptor.Span, read, withOwner: true, withRestorePrivilege: true, withAuditList: audit, link: link)))
-            {
-                if (read.SaclPresent && !audit)
-                {
-                    descriptorDetail = unaudited.Count > 0
-                        ? $"security descriptor's audit list not applied: it names {string.Join(", ", unaudited)}, which this "
-                            + "machine does not know; its owner, group and access control list were"
-                        : "security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, "
-                            + "which the account does not hold; its owner, group and access control list were";
-                }
-                else
-                {
-                    applied |= CapturedMetadata.SecurityDescriptor;
-                }
+                descriptorDetail = $"security descriptor not applied: {translation.Why}";
             }
             else
             {
-                descriptorDetail = read.DaclPresent && WindowsSecurity.TryWrite(destination, descriptor.Span, read, withOwner: false, link: link)
-                    ? "security descriptor's owner and group not applied (refused by the target)"
-                        + (read.SaclPresent ? ", nor its audit list" : "") + "; its access control list was"
-                    : "security descriptor not applied (refused by the target)";
+                var audit = target.HoldsSecurityPrivilege && translation.AuditNotTranslated is null;
+                if (WindowsSecurity.TryWrite(destination, descriptor, read, withOwner: true, withAuditList: audit, link: link)
+                    || (target.HoldsRestorePrivilege
+                        && WindowsSecurity.TryWrite(
+                            destination, descriptor, read, withOwner: true, withRestorePrivilege: true, withAuditList: audit, link: link)))
+                {
+                    if (read.SaclPresent && !audit)
+                    {
+                        descriptorDetail = translation.AuditWhy is { } unaudited
+                            ? $"security descriptor's audit list not applied: {unaudited}; its owner, group and access control list were"
+                            : "security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, "
+                                + "which the account does not hold; its owner, group and access control list were";
+                    }
+                    else
+                    {
+                        applied |= CapturedMetadata.SecurityDescriptor;
+                    }
+                }
+                else
+                {
+                    descriptorDetail = read.DaclPresent && WindowsSecurity.TryWrite(destination, descriptor, read, withOwner: false, link: link)
+                        ? "security descriptor's owner and group not applied (refused by the target)"
+                            + (read.SaclPresent ? ", nor its audit list" : "") + "; its access control list was"
+                        : "security descriptor not applied (refused by the target)";
+                }
             }
         }
 
@@ -374,16 +401,28 @@ public sealed class MetadataWriter(MetadataTarget target)
             var (value, withheld) = MetadataRules.Judged(attribute, target, link, names, Resolve);
             return withheld ?? (ExtendedAttributes.TrySet(destination, attribute.Name.Span, value.Span) ? null : "refused by the target");
         }
+    }
 
-        bool Known(string account)
+    /// <summary>Whether this machine knows a SID a descriptor names, asked once a SID.</summary>
+    private bool Known(string account)
+    {
+        if (!_accounts.TryGetValue(account, out var known))
         {
-            if (!_accounts.TryGetValue(account, out var known))
-            {
-                _accounts[account] = known = target.KnowsAccount(account);
-            }
-
-            return known;
+            _accounts[account] = known = target.KnowsAccount(account);
         }
+
+        return known;
+    }
+
+    /// <summary>The SID a Windows account's or group's name has here, of its kind's sort, asked once a name.</summary>
+    private string? ResolveSid(AccountNameKind kind, string name)
+    {
+        if (!_sids.TryGetValue((kind, name), out var sid))
+        {
+            _sids[(kind, name)] = sid = target.ResolveAccount(kind, name);
+        }
+
+        return sid;
     }
 
     /// <summary>

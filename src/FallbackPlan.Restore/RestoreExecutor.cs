@@ -688,9 +688,9 @@ public sealed class RestoreExecutor(
 
     /// <summary>
     /// The names each folder's chain gives the accounts its entries' ACLs
-    /// name by number, read as the plan read them: once a folder, at the
-    /// first entry this run translates by them, and for no folder where it
-    /// translates nothing (ADR-0234 §4).
+    /// name by number and their descriptors by SID, read as the plan read
+    /// them: once a folder, at the first entry this run translates by them,
+    /// and for no folder where it translates nothing (ADR-0234 §4).
     /// </summary>
     private readonly RestoreAccountNames _accountNames = new(async (tree, token) =>
         await reader.ReadSegmentAsync(tree, token).ConfigureAwait(false) is { Outcome: RecordReadOutcome.Ok, Plaintext: { } plaintext }
@@ -1647,7 +1647,9 @@ public sealed class RestoreExecutor(
                     }
 
                     // Onto the link the run just made, never through it.
-                    var linkWritten = _metadata.Write(linkLanding, manifest.Metadata, EntryKind.Symlink);
+                    var linkWritten = _metadata.Write(
+                        linkLanding, manifest.Metadata, EntryKind.Symlink,
+                        await NamesForAsync(item, manifest.Metadata, cancellationToken).ConfigureAwait(false));
                     Flag(flagged, items.Count, item.Path, linkWrittenAs, linkLanding, WantedFlags(manifest), EntryKind.Symlink);
                     items.Add(ReadAroundOf(item.ObjectId, manifest, new ReceiptItem
                     {
@@ -1749,13 +1751,17 @@ public sealed class RestoreExecutor(
 
     /// <summary>
     /// What the folder that names <paramref name="item"/>'s accounts gives
-    /// them, where this run would translate one of its ACLs by them: a file's
-    /// or a special file's folder, a folder's own tree. Null where it
-    /// translates none, as for a link, on which Linux keeps no ACL.
+    /// them, where this run would translate one of its ACLs or its security
+    /// descriptor by them: a file's, a link's or a special file's folder, a
+    /// folder's own tree. Null where it translates neither: a link's ACL,
+    /// which Linux keeps on no link, and a descriptor naming no account this
+    /// machine does not know, as every one is where it was captured.
     /// </summary>
     private async ValueTask<FolderAccountNames?> NamesForAsync(
         RestorePlanItem item, EntryMetadata metadata, CancellationToken cancellationToken) =>
-        _translatesAcls && item.Kind != EntryKind.Symlink && item.NamedBy is { } head && MetadataRules.HasTranslatableAcl(metadata)
+        item.NamedBy is { } head
+        && ((_translatesAcls && item.Kind != EntryKind.Symlink && MetadataRules.HasTranslatableAcl(metadata))
+            || _metadata.NamesUnknownAccount(metadata))
             ? await _accountNames.OfAsync(head, cancellationToken).ConfigureAwait(false)
             : null;
 

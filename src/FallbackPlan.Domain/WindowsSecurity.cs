@@ -8,13 +8,27 @@ using System.Security.Principal;
 namespace FallbackPlan.Domain;
 
 /// <summary>
+/// The account domain a Windows machine's local security authority reports:
+/// the domain its own accounts and groups are issued in, a workstation's own
+/// or, on a domain controller, the domain's.
+/// </summary>
+/// <param name="Name">Its name, which a workstation's account domain shares with the machine.</param>
+/// <param name="Sid">Its SID in binary form, empty where it has none.</param>
+public sealed record WindowsAccountDomain(string Name, ReadOnlyMemory<byte> Sid);
+
+/// <summary>
 /// Whether this machine knows an account a captured Windows security
-/// descriptor names (ADR-0176). A SID names the account it meant only where
+/// descriptor names (ADR-0176), and which of its accounts a name a folder
+/// gives one is (ADR-0234 §3). A SID names the account it meant only where
 /// the machine or its domain issued it: one a rebuilt machine's old local
 /// account held names nobody on the new one.
 /// </summary>
-public static class WindowsAccounts
+public static partial class WindowsAccounts
 {
+    private const int InsufficientBuffer = 122;
+    private const uint PolicyViewLocalInformation = 0x1;
+    private const int PolicyAccountDomainInformation = 5;
+
     /// <summary>
     /// Whether <paramref name="sid"/>, as <c>S-1-5-21-…</c>, names an account
     /// or group this machine can name. False off Windows, for text that is no
@@ -56,6 +70,128 @@ public static class WindowsAccounts
 
         return OperatingSystem.IsWindows() && WindowsPrivileges.Owners().Contains(sid);
     }
+
+    /// <summary>
+    /// The SID, in its string form, that a name a format-11 tree gives as
+    /// <paramref name="kind"/> has on this machine, or null where it names
+    /// none of that kind's sort here (ADR-0234 §3). A name of the capturing
+    /// machine's own is asked as one of this machine's account domain, and
+    /// must be one of its own; a domain's is asked as captured,
+    /// <c>DOMAIN\name</c>. What the machine answers is held to
+    /// <see cref="WindowsAccountKinds.Resolved"/>. Null off Windows, and
+    /// where the lookup cannot be made, as with a domain out of reach.
+    /// </summary>
+    /// <param name="kind">The sort the folder named it as.</param>
+    /// <param name="name">The name the folder gives it.</param>
+    public static string? Resolve(AccountNameKind kind, string name)
+    {
+        ThrowHelper.ThrowIfNull(name);
+
+        if (!OperatingSystem.IsWindows() || name.Length == 0 || AccountDomain() is not { } domain)
+        {
+            return null;
+        }
+
+        var machines = kind is AccountNameKind.WindowsMachineAccount or AccountNameKind.WindowsMachineGroup;
+        return LookupName(machines ? $"{domain.Name}\\{name}" : name) is { } found
+            ? WindowsAccountKinds.Resolved(kind, found.Sid, found.Use, domain.Sid.Span)
+            : null;
+    }
+
+    /// <summary>
+    /// This machine's account domain, as its local security authority
+    /// reports it (<c>PolicyAccountDomainInformation</c>), or null where it
+    /// will not say.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    public static unsafe WindowsAccountDomain? AccountDomain()
+    {
+        // LsaOpenPolicy reads none of its object attributes, which must be zero.
+        var attributes = stackalloc byte[64];
+        new Span<byte>(attributes, 64).Clear();
+        if (LsaOpenPolicy(null, attributes, PolicyViewLocalInformation, out var policy) != 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (LsaQueryInformationPolicy(policy, PolicyAccountDomainInformation, out var information) != 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                // POLICY_ACCOUNT_DOMAIN_INFO: the domain's name, an
+                // LSA_UNICODE_STRING of its length in bytes, its room and its
+                // buffer, two pointers wide, then its SID.
+                var at = (byte*)information;
+                var nameBytes = *(ushort*)at;
+                var buffer = *(char**)(at + sizeof(nint));
+                var domainSid = *(byte**)(at + (2 * sizeof(nint)));
+                return new WindowsAccountDomain(
+                    buffer is null ? string.Empty : new string(buffer, 0, nameBytes / 2),
+                    domainSid is null ? Array.Empty<byte>() : new ReadOnlySpan<byte>(domainSid, 8 + (4 * domainSid[1])).ToArray());
+            }
+            finally
+            {
+                _ = LsaFreeMemory(information);
+            }
+        }
+        finally
+        {
+            _ = LsaClose(policy);
+        }
+    }
+
+    /// <summary>The SID <paramref name="name"/> names on this machine, and what the machine says it is, or null where it names none.</summary>
+    [SupportedOSPlatform("windows")]
+    private static unsafe (byte[] Sid, SidNameUse Use)? LookupName(string name)
+    {
+        uint sidLength = 0;
+        uint domainLength = 0;
+        if (LookupAccountName(null, name, null, ref sidLength, null, ref domainLength, out _)
+            || Marshal.GetLastPInvokeError() != InsufficientBuffer
+            || sidLength == 0)
+        {
+            return null;
+        }
+
+        var sid = new byte[sidLength];
+        var domain = new char[Math.Max(domainLength, 1)];
+        domainLength = (uint)domain.Length;
+        fixed (byte* sidAt = sid)
+        fixed (char* domainAt = domain)
+        {
+            return LookupAccountName(null, name, sidAt, ref sidLength, domainAt, ref domainLength, out var use)
+                && sidLength >= 8 && sidLength <= sid.Length
+                ? (sid[..(int)sidLength], use)
+                : null;
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport("advapi32.dll", EntryPoint = "LookupAccountNameW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool LookupAccountName(
+        string? systemName, string accountName, byte* sid, ref uint sidLength, char* domain, ref uint domainLength, out SidNameUse use);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport("advapi32.dll")]
+    private static unsafe partial int LsaOpenPolicy(void* systemName, void* objectAttributes, uint desiredAccess, out nint policy);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport("advapi32.dll")]
+    private static partial int LsaQueryInformationPolicy(nint policy, int informationClass, out nint buffer);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport("advapi32.dll")]
+    private static partial int LsaFreeMemory(nint buffer);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport("advapi32.dll")]
+    private static partial int LsaClose(nint policy);
 }
 
 /// <summary>

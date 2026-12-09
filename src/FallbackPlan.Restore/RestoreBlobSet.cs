@@ -40,7 +40,10 @@ public sealed record RestoreBlobSetResult(
     /// read is absent. Where the plan's target translates a Linux ACL that
     /// names accounts by number (<see cref="RestorePlan.TranslatesAcls"/>),
     /// an item carrying one has its folder's names, read once a folder, which
-    /// costs the probe one more chain for each such folder (ADR-0234 §4).
+    /// costs the probe one more chain for each such folder (ADR-0234 §4), and
+    /// so does an item whose Windows security descriptor names an account a
+    /// target that writes descriptors does not know
+    /// (<see cref="RestorePlan.KnowsDescriptorAccount"/>).
     /// </summary>
     public IReadOnlyDictionary<ObjectId, RestoreItemFacts> Facts { get; init; } =
         new Dictionary<ObjectId, RestoreItemFacts>();
@@ -322,17 +325,38 @@ public static class RestoreBlobSet
                     .ConfigureAwait(false)
                 : null);
 
-        async ValueTask<RestoreItemFacts> NamedAsync(RestorePlanItem item, RestoreItemFacts known, EntryMetadata metadata) =>
-            plan.TranslatesAcls
-            && known.Kind != EntryKind.Symlink
-            && item.NamedBy is { } head
-            && MetadataRules.HasTranslatableAcl(metadata)
+        // Asked once a SID, as the writer asks.
+        var knownAccounts = new Dictionary<string, bool>(StringComparer.Ordinal);
+        bool Knows(string account)
+        {
+            if (!knownAccounts.TryGetValue(account, out var known))
+            {
+                knownAccounts[account] = known = plan.KnowsDescriptorAccount!(account);
+            }
+
+            return known;
+        }
+
+        // Linux keeps no ACL on a link, and Windows keeps a link's own
+        // descriptor, which is translated as a file's is.
+        async ValueTask<RestoreItemFacts> NamedAsync(RestorePlanItem item, RestoreItemFacts known, EntryMetadata metadata)
+        {
+            if (item.NamedBy is not { } head)
+            {
+                return known;
+            }
+
+            var acls = plan.TranslatesAcls && known.Kind != EntryKind.Symlink && MetadataRules.HasTranslatableAcl(metadata);
+            var descriptor = plan.KnowsDescriptorAccount is not null && MetadataRules.NamesUnknownAccount(metadata, Knows);
+            return acls || descriptor
                 ? known with
                 {
-                    NumberedAcls = [.. metadata.ExtendedAttributes.Where(MetadataRules.NamesAccountsByNumber)],
+                    NumberedAcls = acls ? [.. metadata.ExtendedAttributes.Where(MetadataRules.NamesAccountsByNumber)] : null,
+                    Descriptor = descriptor ? metadata.WindowsSecurityDescriptor : null,
                     AccountNames = await accountNames.OfAsync(head, cancellationToken).ConfigureAwait(false),
                 }
                 : known;
+        }
 
         async ValueTask<Holding> HoldingAsync(ObjectId objectId, ResolvedLocation location, bool counted = true)
         {
