@@ -280,7 +280,7 @@ public interface IRestoreService
 }
 ```
 
-`SnapshotCommitResult` reports commit against the **set's repository seat** — its staging archive, or for a direct-ship set the destinations reached through the ship sink ([ADR-0046](../adr/0046-direct-to-destination-publication.md)); per-destination replication progresses separately and is observed through `IReplicationService` ([`04-concurrency-and-publication.md` §6](04-concurrency-and-publication.md#6-commit-versus-replication)). `IReplicationService.PlanAsync` is deliberately endpoint-shaped — source, destination, scope — because under [ADR-0034](../adr/0034-hub-and-spoke-destinations.md) the same planner serves the wire path to a peer and the store-to-store copy to a directory or, later, a cloud bucket.
+`SnapshotCommitResult` reports commit against the **set's repository seat** — the destinations reached through the ship sink ([ADR-0046](../adr/0046-direct-to-destination-publication.md)), since no set stages ([ADR-0233](../adr/0233-every-set-ships-straight-to-its-destinations.md)); per-destination replication progresses separately and is observed through `IReplicationService` ([`04-concurrency-and-publication.md` §6](04-concurrency-and-publication.md#6-commit-versus-replication)). `IReplicationService.PlanAsync` is deliberately endpoint-shaped — source, destination, scope — because under [ADR-0034](../adr/0034-hub-and-spoke-destinations.md) the same planner serves the wire path to a peer and the store-to-store copy to a directory or, later, a cloud bucket.
 
 The corrected `IObjectStore` is in [`05-storage-providers.md` §2](05-storage-providers.md#2-the-store-interface).
 

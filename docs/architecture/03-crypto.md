@@ -210,6 +210,8 @@ In any domain other than `device`, a member can determine whether another member
 
   > **2026-11 ([ADR-0008 Amendment 4](../adr/0008-index-generations-and-checkpoints.md#amendment-4-2026-11--the-witness-counts-the-number-a-checkpoint-drew)).** A backup writes a checkpoint from format 5, carrying deltas rather than watermarks ([ADR-0097](../adr/0097-format-5-a-checkpoint-carries-its-deltas.md)). The head the writer adopts counts the deltas a checkpoint carries and the number the checkpoint itself drew.
 
+  > **2026-12 ([ADR-0233 Amendment 17](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-17-2026-12--every-archive-ships-straight-and-the-staging-branches-go)).** No set stages, so every set is healed as a direct-ship set is: the destination's metadata into the set's metadata store, and the catalogue rebuilt from the destination. The staging heal of ADR-0062 Amendment 2, which copied content bounded by a closure, is gone.
+
 - Conflicting sequence use, identity cloning, and rollback raise a **security alert**, not a warning buried in a log.
 
 ## 7. What this does not protect
