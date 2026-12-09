@@ -137,6 +137,11 @@ claim is about the replica and not about the capture.
 > refusal a run is most likely to meet, now stops the run where it is sent.
 > The rest is [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close).
 
+> **2026-12: kept.** The maintainer closed [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close) as option (c), as
+> built. A run whose only peer refuses at the close stands, and the ledger
+> records the peer failed, as this decision says. Until the peer is healed
+> it holds a backup the metadata copy names and the peer lacks.
+
 ### 8 A peer that holds the only copy is not claimed verified
 
 This is the decision's uncomfortable half, and it is stated rather than
@@ -411,6 +416,10 @@ reported, and what the peer refused is held nowhere. Decision 7 accepted this
 when a staging archive held every run. It is
 [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close).
 
+> **2026-12.** Q33 is closed as option (c), as built: the maintainer kept
+> decision 7's behaviour for a set that ships straight, so the run stands
+> and the peer is recorded failed. Nothing more is built for it.
+
 **Built:** `Agent/PeerShipStore` keeps and spends the headroom and raises the
 narrowing notice. `Agent/DestinationShipSink` judges a dropped peer's refusal.
 `Agent/FanOut` holds the one rule for both paths.
@@ -492,3 +501,5 @@ digest, which only an older build writes, and no test stands one up.
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-run-that-ships-straight-to-a-peer-hears-its-refusals): a run that ships straight to a peer stops at the headroom the peer stated, at the object the peer would refuse, so a peer-only run with no room left fails rather than reporting a backup nothing holds; a peer dropped from a run is recorded and noticed by its refusal's reason, as a sync's push records it; a narrowing is noticed at the run. Peer-protocol 05 §3.1 noted. A refusal the headroom cannot foresee is still read at the close, [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close); §7 noted. `Agent/PeerShipStore`, `Agent/DestinationShipSink`, `Agent/FanOut`; `Hosts.Tests/PeerQuotaTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-peer-holding-a-sets-only-copy-has-the-newest-backups-record-read-back): a peer holding a set's only copy of its content, proved by read-back, also has the newest backup's record compared with the copy kept here, as FR-VER-002 asks of every sample; a record that differs fails the pass, and one that matches counts as no proof of content. §8 noted. `Agent/FanOut`; `Hosts.Tests/DestinationVerificationTests` |
 | 2026-12 | Noted | [Q34](../open-questions.md#q34--how-does-this-machine-count-what-a-peer-holding-a-sets-only-copy-is-owed) opened: a peer holding a set's only copy is counted owed the set's records, index and journal and no blob, because a sync's push sums what this machine lists and a set that ships straight lists no blob a peer alone holds. The figure says the peer holds everything it is owed, and understates how much. Pinned by `Hosts.Tests/PeerReplicationTests`, now shipping straight |
+| 2026-12 | Noted | [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close) closed as option (c), as built: the maintainer kept §7's behaviour. A run whose only peer refuses at the close stands, and the ledger records the peer failed. §7 and Amendment 1 noted; nothing built |
+| 2026-12 | Noted | [Q34](../open-questions.md#q34--how-does-this-machine-count-what-a-peer-holding-a-sets-only-copy-is-owed) closed by [ADR-0088 Amendment 2](0088-a-backups-percentage-is-what-it-has-backed-up.md#amendment-2-2026-12--how-far-behind-a-destination-is-is-the-files-not-backed-up-there): how far behind a destination is, is the newest backup's files it does not hold whole, which the ledger already counts for a peer holding a set's only copy as for any other. The bytes held of owed stay a detail, and for such a peer still count no blob |

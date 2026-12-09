@@ -21,7 +21,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// whether a peer replicates or commands; the exchange is idempotent on re-run.
 /// Establishes FR-REP-001 and FR-REP-003, and since
 /// [ADR-0064](../../docs/adr/0064-replication-receipts.md) the destination's
-/// signed statement of what a push created (FR-DEST-004).
+/// signed statement of what a push created (FR-DEST-004). A peer holding a
+/// set's only copy is counted owed the set's records, index and journal and no
+/// blob, since this machine lists none, and is counted as holding the newest
+/// backup's files whole, which is how far behind it is (FR-DEST-004,
+/// ADR-0088 Amendment 2).
 /// </summary>
 [TestClass]
 public sealed class PeerReplicationTests : IDisposable
@@ -233,6 +237,21 @@ public sealed class PeerReplicationTests : IDisposable
                     && !pair.Key.StartsWith("leases/", StringComparison.Ordinal))
                 .Sum(pair => (long)pair.Value.LongLength),
             record.OwedBytes);
+
+        // How far behind the peer is, though, is the newest backup's files it
+        // does not hold whole (ADR-0088 Amendment 2), worked out from what the
+        // ledger says it was delivered rather than from what this machine
+        // lists: none, its status says, and the backup whole.
+        await using var runtime = await ServiceRuntime.StartAsync(
+            new ServiceOptions { ArchivesRoot = _source.ArchivesRoot, StateDirectory = _source.StateDirectory },
+            _timeout.Token);
+        Assert.IsInstanceOfType<StatusResult>(
+            await new ServiceCommandHandler(runtime, RemoteBindingState.Off).ExecuteAsync(new GetStatusCommand(), _timeout.Token),
+            out var status);
+        var friend = Assert.ContainsSingle(Assert.ContainsSingle(status.Sets).Destinations);
+        Assert.AreEqual(1L, friend.FilesTotal);
+        Assert.AreEqual(1L, friend.FilesHeld);
+        Assert.IsTrue(friend.HoldsNewest, "the run shipped the whole backup to the peer, its record included");
     }
 
     [TestMethod]

@@ -26,6 +26,14 @@ The user-facing view answers the six questions in [`00-overview.md` §2](00-over
 | Last verified restore point | Verification coverage ([`09-replication-and-peers.md` §5](09-replication-and-peers.md#5-destination-verification)) |
 | Warnings requiring action | Damage reports, quota exhaustion, unusual deletion rates |
 
+> **2026-12 ([ADR-0088 Amendment 2](../adr/0088-a-backups-percentage-is-what-it-has-backed-up.md#amendment-2-2026-12--how-far-behind-a-destination-is-is-the-files-not-backed-up-there)).** How far behind a destination
+> is, is the number of the set's newest backup's files it does not hold
+> whole: the row's files held of files total (contract 1.55, §3). The
+> console's card and the CLI's `status` say it as files **not backed up**
+> there. The completeness row above, in bytes, stays as a detail; for a peer
+> holding a set's only copy it counts the set's records, index and journal
+> and no blob.
+
 A set's warnings travel with its state. Every surface that shows the state shows the warnings beside it: the console's expanded card, and the CLI's `status`, whether it read the state itself or a service answered it (NFR-OPS-002). The state says what is wrong; only the warnings say why and what to do.
 
 ### 1.1 States must be distinguishable
@@ -237,6 +245,11 @@ and only then may a client draw 100%. `in_run` names the destinations a live
 run writes to, so a console can fold the run's stored files into their
 circles; it folds in what the run found unchanged for the rest. The set's
 circle is its least complete destination's.
+
+> **2026-12 ([ADR-0088 Amendment 2](../adr/0088-a-backups-percentage-is-what-it-has-backed-up.md#amendment-2-2026-12--how-far-behind-a-destination-is-is-the-files-not-backed-up-there)).** The newest backup's files a
+> destination does not hold, `files_total` less `files_held`, are how far
+> behind it is. A client says them as not backed up, and reads none short
+> only where `holds_newest` says the destination holds the backup whole.
 
 **A console watching several machines** ([ADR-0028](../adr/0028-service-boundary-and-deployment-topologies.md) §8)
 aggregates only by derivation: a machine's summary is computed from its per-set,
