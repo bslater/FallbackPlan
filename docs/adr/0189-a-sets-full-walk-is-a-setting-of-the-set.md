@@ -242,6 +242,7 @@ The owner saw every scheduled backup look in every folder, and asked that the se
 - `Hosts.Tests/ChangeJournalRunTests`: a set backed up daily asks the journal on each of the six days after a full walk and walks in full on the seventh. The due check, the next full walk and the status count a week by default, and a set naming `every 1d` still a day. A week after the last full walk a backup walks in full, and the next asks from where it stood. `status` says the full walk is due eight days on.
 - `Hosts.Tests/ConfigurationCommandTests`: empty still clears a set's full walk to the default.
 - `Web.DomTests/FullWalkDomTests`: the wizard's default choice reads "weekly (the default)", and a set naming none is summarised so.
+- `Repository.Tests/EndToEnd/AgentPassTests`: a scheduled backup three days after the first is incremental, every file it looks at unchanged. It had asserted that both files were looked at, which held only while the day made that backup a full walk; CI found it on Linux and Windows, where the backup now asks the journal, is told nothing changed and leaves the subfolder unwalked.
 
 Red first: four host tests and three console tests failed against the day.
 
