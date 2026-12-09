@@ -31,13 +31,6 @@ internal static class StagingRetirement
         ServiceRuntime runtime, ClientConfiguration configuration, BackupSetConfiguration set,
         IReadOnlyDictionary<string, IReadOnlySet<string>>? peerHoldings, CancellationToken cancellationToken)
     {
-        if (!set.DirectShip)
-        {
-            return (new ServiceError(
-                ServiceErrorReason.Refused,
-                $"Backup set '{set.Name}' is not direct-ship; its staging archive is where its backups live."), 0L);
-        }
-
         var stagingPath = runtime.ArchivePath(set.Id);
         if (!File.Exists(Path.Combine(stagingPath, Repository.RepositoryLifecycle.DescriptorKey.Value)))
         {
@@ -290,8 +283,7 @@ internal static class StagingRetirement
             // The check reads the whole staging archive, so it is made only
             // once every destination's catch-up has succeeded: before that
             // it would be refused, at that cost, every pass.
-            if (!set.DirectShip
-                || !File.Exists(Path.Combine(runtime.ArchivePath(set.Id), Repository.RepositoryLifecycle.DescriptorKey.Value))
+            if (!File.Exists(Path.Combine(runtime.ArchivePath(set.Id), Repository.RepositoryLifecycle.DescriptorKey.Value))
                 || Scheduler.LiveBackupOf(runtime, set.Id) is not null
                 || !set.Destinations.All(reference =>
                     runtime.DestinationSync.Find(set.Id, reference.Ref) is { State: DestinationSyncState.InSync }))

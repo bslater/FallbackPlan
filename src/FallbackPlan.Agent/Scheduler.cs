@@ -96,8 +96,8 @@ public static class Scheduler
         // Read once per pass through the logged path, so "what was in force
         // when this ran" is answerable afterwards — and so the loop below
         // works from one snapshot rather than re-reading per set.
-        var configuration = await StagingConversion
-            .ConvertAsync(runtime, runtime.LoadConfiguration(), cancellationToken).ConfigureAwait(false);
+        var configuration = StagingConversion.Convert(
+            runtime.ConfigurationPath, runtime.LoadConfiguration(), runtime.LoggerFor<ServiceRuntime>());
 
         // Ahead of the window: a signature's expiry is read from the token
         // the service holds, and asks nothing of the machine or the link.
@@ -650,15 +650,14 @@ public static class Scheduler
             return true;
         }
 
-        // A migrating direct-ship set (ADR-0046) keeps syncing while its
+        // A migrating set (ADR-0046) keeps syncing while its
         // staging archive remains: a run's ledger success says the run's own
         // objects shipped, not that the history only staging still holds has
         // reached anyone — and the catch-up copy through the sink is what
         // carries it out. Cheap once converged (an inventory diff), gone
         // once retire_staging deletes the archive. Failures still back off
         // through the ordinary arm below.
-        if (set.DirectShip
-            && record.State == DestinationSyncState.InSync
+        if (record.State == DestinationSyncState.InSync
             && File.Exists(Path.Combine(
                 runtime.ArchivePath(set.Id), Repository.RepositoryLifecycle.DescriptorKey.Value)))
         {

@@ -739,11 +739,6 @@ public sealed partial class ServiceCommandHandler(
     {
         ThrowHelper.ThrowIfNull(configuration);
         ThrowHelper.ThrowIfNull(set);
-        if (!set.DirectShip)
-        {
-            return false;
-        }
-
         var kinds = set.Destinations.Select(reference => configuration.FindDestination(reference.Ref)?.Kind).ToList();
         return kinds.Contains(DestinationKind.Peer) && !kinds.Contains(DestinationKind.LocalPath);
     }
@@ -1893,7 +1888,8 @@ public sealed partial class ServiceCommandHandler(
                     ToOverrideDescriptors(set.Destinations),
                     [.. set.Roots.Select(root => new BackupRootDescriptor(root.Path, root.Label))],
                     set.Priority,
-                    set.DirectShip,
+                    // No set stages, whatever the file says (ADR-0233 §1).
+                    DirectShip: true,
                     // The archive's own derivation facts (contract 1.30): an
                     // adopted set's differ from the installation's.
                     facts is null ? null : Convert.ToHexStringLower(facts.KdfSalt.Span),
@@ -1950,14 +1946,11 @@ public sealed partial class ServiceCommandHandler(
         var existing = configuration.BackupSets
             .FirstOrDefault(set => string.Equals(set.Id, command.Set.Id, StringComparison.Ordinal));
 
-        // The storage shape (ADR-0046, contract 1.23): null preserves, so a
-        // pre-1.23 client cannot convert a set, and a new set naming none
-        // ships straight to its destinations. No set stages (ADR-0233 §1): a
-        // save that would make a set stage that does not already is refused.
-        // A staging set made before ADR-0233 keeps its shape until §2
-        // converts it, so a save that leaves it as it stands is not refused.
-        var directShip = command.Set.DirectShip ?? existing?.DirectShip ?? true;
-        if (!directShip && existing is not { DirectShip: false })
+        // The storage shape (ADR-0046, contract 1.23): no set stages
+        // (ADR-0233 §1), so a save asking for a staging archive is refused,
+        // whatever the file said of the set before, and every set saved is
+        // written back as shipping straight to its destinations.
+        if (command.Set.DirectShip == false)
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
@@ -1965,30 +1958,13 @@ public sealed partial class ServiceCommandHandler(
                 + "backups on this machine (ADR-0233). Save it without asking for a staging archive.");
         }
 
-        if (directShip && !command.Set.Destinations.Any(name =>
+        if (!command.Set.Destinations.Any(name =>
                 ShipsDirectly(configuration.FindDestination(name))))
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
                 "A direct-ship set needs at least one local-path, peer or object-store destination — a capture with "
                 + "nowhere to ship has nothing it can promise (ADR-0046).");
-        }
-
-        // Changing the shape re-homes the set's repository: the archive
-        // handle is swapped out beneath whoever holds it, so a live run must
-        // finish or be cancelled first — the delete-set rule, applied to the
-        // one edit with the same blast radius.
-        var shapeChanged = existing is not null && existing.DirectShip != directShip;
-        if (shapeChanged)
-        {
-            var lastJob = runtime.Jobs.Jobs.LastOrDefault(job => job.BackupSetId == existing!.Id);
-            if (lastJob is not null && !JobStateStore.HasSettled(lastJob.State) && runtime.Queue.IsActive(lastJob.Id))
-            {
-                return new ServiceError(
-                    ServiceErrorReason.Refused,
-                    $"Backup set '{existing!.Name}' has a run in progress — the storage shape cannot change "
-                    + "under a live run. Cancel it or let it finish, then save again.");
-            }
         }
 
         // The 1↔N transitions change the rule coordinate system (ADR-0040):
@@ -2018,7 +1994,7 @@ public sealed partial class ServiceCommandHandler(
             // Null preserves (a pre-1.17 client cannot see the field); zero
             // is the explicit default a 1.17 client may set back.
             Priority = command.Set.Priority ?? existing?.Priority,
-            DirectShip = directShip,
+            DirectShip = true,
             Destinations = [.. command.Set.Destinations.Select(name => new SetDestinationReference
             {
                 Ref = name,
@@ -2103,27 +2079,8 @@ public sealed partial class ServiceCommandHandler(
             runtime.Options.ChangeJournal?.LetGo(ChangeHints.FoldersOf([existing]), ChangeHints.FoldersOf(sets));
         }
 
-        if (shapeChanged)
-        {
-            // The cached handle still speaks the old shape; evicted, the next
-            // open reads the flag fresh — and a staging set flipped on
-            // migrates there and then, in this process, no restart needed.
-            await runtime.EvictArchiveAsync(replacement.Id, cancellationToken).ConfigureAwait(false);
-        }
-
         var now = DateTimeOffset.Now;
         var nowMs = (ulong)now.ToUnixTimeMilliseconds();
-
-        if (shapeChanged && directShip)
-        {
-            // Seed at once rather than at the next scheduler pass: a flipped
-            // set's next capture refuses until a destination holds its full
-            // history (the sink's scope rule), and a person who just flipped
-            // will press "Back up now" before any pass has run. The gained-
-            // destination path queues its seed immediately for the same
-            // reason (ADR-0047).
-            FanOut.EnqueueAll(runtime, replacement, now, userInitiated: true);
-        }
 
         if (existing is null)
         {

@@ -558,8 +558,9 @@ internal static partial class Log
 
     [LoggerMessage(
         EventId = 3802, Level = LogLevel.Warning,
-        Message = "{Count} staging set(s) could not be converted to ship straight to their destinations, because the "
-            + "configuration would not save ({Reason}); the next pass tries again")]
+        Message = "{Count} set(s) the configuration says stage could not be written back as shipping straight to "
+            + "their destinations, because it would not save ({Reason}); they ship straight all the same, and the next "
+            + "pass tries again")]
     internal static partial void StagingSetsNotConverted(ILogger logger, int count, string reason);
 
     [LoggerMessage(

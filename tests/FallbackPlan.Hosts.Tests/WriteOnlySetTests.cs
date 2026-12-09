@@ -73,6 +73,33 @@ public sealed class WriteOnlySetTests : IDisposable
     }
 
     [TestMethod]
+    public async Task ProvisioningASetWrittenBackToStagingByHand_CreatesItsMetadataStore_NeverAStagingArchive()
+    {
+        // What the file says of a set's shape is read by nothing the service
+        // does with it (ADR-0233 §1), the ceremony included.
+        _harness.WriteConfiguration("every 1h");
+        await using var runtime = await StartWithoutPassphraseAsync(_harness.StateDirectory);
+        _harness.WriteConfiguration("every 1h", directShip: false);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<ServiceDescriptionResult>(
+            await handler.ExecuteAsync(new DescribeServiceCommand(), _timeout.Token), out var description);
+
+        var salt = RandomNumberGenerator.GetBytes(KekDerivation.SaltLength);
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(
+            await handler.ExecuteAsync(
+                new ProvisionWriteOnlySetCommand(
+                    "docs", SealProvision(description.RestoreGrantRecipient!, PassphraseText, salt)),
+                _timeout.Token), out var provisioned);
+
+        Assert.IsTrue(File.Exists(Path.Combine(
+            _harness.StateDirectory, "sets", _harness.DocsSetId, RepositoryLifecycle.DescriptorKey.Value)));
+        Assert.IsFalse(File.Exists(Path.Combine(_harness.RepositoryPath, RepositoryLifecycle.DescriptorKey.Value)));
+        Assert.IsTrue(
+            provisioned.Lines.Any(line => line.Contains("metadata store", StringComparison.Ordinal)),
+            string.Join(Environment.NewLine, provisioned.Lines));
+    }
+
+    [TestMethod]
     public async Task ReProvisioningADirectShipSet_AdoptsItsExistingMetadataStore()
     {
         // The adoption story a lost state directory needs (ADR-0042 §10),
