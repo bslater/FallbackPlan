@@ -226,12 +226,12 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ClientConfiguration_DestinationFieldNotForKind, arg0, arg1);
 
     /// <summary>
-    /// Destination '{0}' cannot declare verification 'acknowledged-none': the hub can always read back a directory it owns or a bucket or container it writes to, and excusing the check costs the staging trim its licence to reclaim space.
+    /// Destination '{0}' cannot declare verification 'acknowledged-none': the hub can always read back a directory it owns or a bucket or container it writes to, and excusing the check would leave it a copy that could never be reported verified, for nothing saved.
     /// </summary>
     private static string ClientConfiguration_DestinationCannotDeclineVerification => Get(nameof(ClientConfiguration_DestinationCannotDeclineVerification));
 
     /// <summary>
-    /// Destination '{0}' cannot declare verification 'acknowledged-none': the hub can always read back a directory it owns or a bucket or container it writes to, and excusing the check costs the staging trim its licence to reclaim space.
+    /// Destination '{0}' cannot declare verification 'acknowledged-none': the hub can always read back a directory it owns or a bucket or container it writes to, and excusing the check would leave it a copy that could never be reported verified, for nothing saved.
     /// </summary>
     internal static string FormatClientConfiguration_DestinationCannotDeclineVerification(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, ClientConfiguration_DestinationCannotDeclineVerification, arg0);

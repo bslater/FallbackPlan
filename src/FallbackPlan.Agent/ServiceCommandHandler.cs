@@ -498,9 +498,7 @@ public sealed partial class ServiceCommandHandler(
                 {
                     runtime.Notices.Raise(
                         $"retention-deferred:{set.Id}:{laggard}",
-                        $"Set '{set.Name}' holds expired history because destination '{laggard}' has not "
-                        + "received it for longer than the deferral bound — reconnect the destination or "
-                        + "remove it, or the staging archive keeps growing (FR-GC-009).",
+                        RetentionDeferredNotice(set.Name, laggard),
                         now);
                 }
             }
@@ -1760,6 +1758,20 @@ public sealed partial class ServiceCommandHandler(
     /// rather than a checkable claim once the dialog closed.
     /// </summary>
     private string PersistReceipt(RestoreReceipt receipt, string runId) => receipt.Keep(runtime.ReceiptsRoot, runId);
+
+    /// <summary>
+    /// The notice a retention pass raises for a destination that has gone
+    /// without a snapshot it is owed for longer than the deferral bound
+    /// (FR-GC-009). The held snapshot stays at every destination that has it,
+    /// so that is the cost the notice names.
+    /// </summary>
+    /// <param name="setName">The set holding the history.</param>
+    /// <param name="destinationName">The destination it waits on.</param>
+    /// <returns>The notice's text.</returns>
+    internal static string RetentionDeferredNotice(string setName, string destinationName) =>
+        $"Set '{setName}' holds expired history because destination '{destinationName}' has not "
+        + "received it for longer than the deferral bound — reconnect the destination or remove it, "
+        + "or the set's other destinations keep history its retention would let go (FR-GC-009).";
 
     /// <summary>Verifies every stored blob of every set's archive at the requested level.</summary>
     private async ValueTask<ServiceResult> VerifyAsync(VerifyCommand command, CancellationToken cancellationToken)
