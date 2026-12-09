@@ -493,8 +493,17 @@ public sealed record AcknowledgeReplicaClaimCommand(string RepositoryId) : Servi
 
 /// <summary>Runs a backup now, outside the schedule.</summary>
 /// <param name="SetName">The set to run; null runs the default set.</param>
-/// <param name="Full">Whether to ignore prior versions and re-capture everything.</param>
-public sealed record RunBackupCommand(string? SetName, bool Full) : ServiceCommand;
+/// <param name="Full">
+/// Whether to ignore prior versions and re-capture everything, reading every
+/// file again. A full backup walks every folder too.
+/// </param>
+/// <param name="WalkInFull">
+/// Whether the backup walks every folder, told nothing of what changed, as a
+/// set's full walk does (contract 1.112, ADR-0189 Amendment 6). A file
+/// unchanged by its metadata is still reused, not read again. False, which a
+/// client before 1.112 sends by saying nothing, lets the change journal say.
+/// </param>
+public sealed record RunBackupCommand(string? SetName, bool Full, bool WalkInFull = false) : ServiceCommand;
 
 /// <summary>
 /// Stops a running job. Cancellation is a first-class command (ADR-0029 §4),

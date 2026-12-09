@@ -78,10 +78,12 @@ public sealed record BackupSetConfiguration
     /// <summary>
     /// When the set is walked in full whatever the change journal says
     /// (ADR-0189), in the grammar <see cref="Schedule"/> uses: the first
-    /// backup after it falls due looks at every folder. It starts no backup
-    /// of its own. Null means <see cref="DefaultFullWalk"/>; one that does
-    /// not read walks every backup in full, and is refused at the command
-    /// boundary rather than at load, as a schedule is.
+    /// backup after it falls due looks at every folder. A set with a
+    /// <see cref="Schedule"/> starts that backup when it falls due, unless one
+    /// has begun since (ADR-0189 Amendment 6); a manual set's next backup is
+    /// it. Null means <see cref="DefaultFullWalk"/>; one that does not read
+    /// walks every backup in full and starts none, and is refused at the
+    /// command boundary rather than at load, as a schedule is.
     /// </summary>
     [JsonPropertyName("full_walk")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

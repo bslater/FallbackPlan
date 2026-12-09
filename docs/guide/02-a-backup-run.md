@@ -11,6 +11,7 @@ A backup run turns the folders of one set into one new **snapshot** at each of t
 A run starts when:
 
 - the set's **schedule** falls due;
+- the set has a schedule and its **full walk** falls due, unless a backup of the set has started since;
 - you press **Back up now**, or run `fallbackplan backup --set <name>`;
 - you save a new set, which queues its first backup at once.
 
@@ -36,6 +37,8 @@ First a quick **counting pass** reads only names and sizes, so the progress bar 
 - A symbolic link is kept as a link; the walk never follows it.
 - Where the operating system can say which folders changed, only those folders, and the folders above them, are visited. Every other folder's listing is taken from the last snapshot as it was. Windows reads the volume's change journal, macOS reads its file-system event history, and Linux has the service watch the folders while it runs.
 - A **full walk** visits every folder. It happens on a set's first backup, when the full-walk interval falls due (once a week by default), when you ask for one, and whenever the change record cannot be trusted. On Linux the first backup after the service starts is always a full walk, because nothing watched the folders while it was stopped.
+- When the full-walk interval falls due, a set with a schedule starts a backup for it, unless one has started since. If that backup fails, the set's next backup walks in full instead. A set backed up only when you ask walks in full at its next backup.
+- To ask for a full walk, press **Walk every folder** on the set, or run `fallbackplan backup --set <name> --walk-all`. Unlike a full backup (**Full…**, or `--full`), it reads no file that has not changed.
 
 What the operating system reports is only a hint. For each file the walk still decides for itself:
 

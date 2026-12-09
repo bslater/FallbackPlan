@@ -1230,13 +1230,15 @@ public static class CliApplication
             var setOption = new Option<string?>("--set") { Description = "Name of a configured backup set (config.json)." };
             var includeOption = new Option<string[]>("--include") { Description = "rules-v1 include rule (repeatable).", AllowMultipleArgumentsPerToken = true };
             var excludeOption = new Option<string[]>("--exclude") { Description = "rules-v1 exclude rule (repeatable).", AllowMultipleArgumentsPerToken = true };
-            var fullOption = new Option<bool>("--full") { Description = "Ignore the prior snapshot; read every file." };
+            var fullOption = new Option<bool>("--full") { Description = "Ignore the prior snapshot; read every file. Walks every folder too, so --walk-all adds nothing to it." };
+            var walkAllOption = new Option<bool>("--walk-all") { Description = "Walk every folder, finding changes the change journal missed, without re-reading unchanged files." };
             var command = WithRemoteCapableSession(new Command("backup", "Back up a directory tree as a snapshot (incremental against the latest catalogue snapshot). With --set and no --repo, asks the running service to run that configured set — locally, or on the remote one named by --connect."));
             command.Arguments.Add(rootArgument);
             command.Options.Add(setOption);
             command.Options.Add(includeOption);
             command.Options.Add(excludeOption);
             command.Options.Add(fullOption);
+            command.Options.Add(walkAllOption);
             command.Options.Add(directOption);
 
             command.SetAction((parse, cancellationToken) => GuardAsync(async () =>
@@ -1280,6 +1282,7 @@ public static class CliApplication
                             IncludeRules = parse.GetValue(includeOption) ?? [],
                             ExcludeRules = parse.GetValue(excludeOption) ?? [],
                             Full = parse.GetValue(fullOption),
+                            WalkInFull = parse.GetValue(walkAllOption),
                         },
                         cancellationToken).ConfigureAwait(false);
 

@@ -191,6 +191,35 @@ internal static class ChangeHints
         || schedule.IsDue(Local(lastFullWalk), now);
 
     /// <summary>
+    /// Whether a set's full walk starts a backup of its own at
+    /// <paramref name="now"/>, a wall-clock time (ADR-0189 Amendment 6): its
+    /// schedule says it is due from <paramref name="lastFullWalk"/>, and no
+    /// backup of the set has begun since it fell due.
+    /// <paramref name="lastBegun"/> is when the set's latest backup began, if
+    /// one has. A full walk that cannot be told when it falls due starts none,
+    /// since it would be due at every pass; every backup of such a set walks
+    /// in full instead.
+    /// </summary>
+    public static bool FullWalkStartsBackup(string? fullWalk, ulong lastFullWalk, ulong? lastBegun, DateTimeOffset now)
+    {
+        if (FullWalkSchedule(fullWalk, lastFullWalk, now) is not { } schedule
+            || !schedule.IsDue(Local(lastFullWalk), now))
+        {
+            return false;
+        }
+
+        // Once due, a full walk stays due until one is recorded, so a backup
+        // that began where it was already due began since it fell due. That
+        // backup walked in full or ended without publishing, and the set's
+        // next backup walks in full either way: one run each time it falls
+        // due, however that run ends. A backup begun before the last full walk
+        // is older than anything this counts.
+        return lastBegun is not { } begun
+            || begun < lastFullWalk
+            || !schedule.IsDue(Local(lastFullWalk), Local(begun));
+    }
+
+    /// <summary>
     /// When a set's next full walk falls due, given when it was last walked in
     /// full (ADR-0189 Amendment 2): the first time <see cref="FullWalkDue"/>
     /// says it is. Once it is due, or where that cannot be told,
@@ -228,11 +257,12 @@ internal static class ChangeHints
     }
 
     /// <summary>
-    /// The last full walk in the frame the set's own schedule is judged in
+    /// A time the service recorded, the last full walk or a backup's start,
+    /// in the frame the set's own schedule is judged in
     /// (JobStateStore.ScheduleAnchor).
     /// </summary>
-    private static DateTimeOffset Local(ulong lastFullWalk) =>
-        DateTimeOffset.FromUnixTimeMilliseconds((long)lastFullWalk).ToLocalTime();
+    private static DateTimeOffset Local(ulong recorded) =>
+        DateTimeOffset.FromUnixTimeMilliseconds((long)recorded).ToLocalTime();
 
     /// <summary>Every folder <paramref name="sets"/> name, as each set spells it.</summary>
     internal static IReadOnlyCollection<string> FoldersOf(IEnumerable<BackupSetConfiguration> sets) =>

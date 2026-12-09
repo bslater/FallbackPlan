@@ -50,7 +50,8 @@ namespace FallbackPlan.Api.Tests;
 /// background work is held to, the wire half of NFR-PERF-013's CPU limit
 /// (ADR-0200); and 1.110's time a destination may be away before it is
 /// warned of, the wire half of FR-DEST-022's amendment by ADR-0233
-/// Amendment 7.
+/// Amendment 7; and 1.112's full walk a backup may be asked for, the wire
+/// half of FR-SNP-012's amendment by ADR-0189 Amendment 6.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -1464,6 +1465,27 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         Assert.AreNotEqual(status, oldStatus, "the strip must have removed the field, or the old frame proves nothing");
         Assert.IsNull(JsonSerializer.Deserialize<BackupSetDescriptor>(oldSet, FrameCodec.SerializerOptions)!.FullWalk);
         Assert.IsNull(JsonSerializer.Deserialize<BackupSetStatusDescriptor>(oldStatus, FrameCodec.SerializerOptions)!.LastFullWalkAt);
+    }
+
+    [TestMethod]
+    public void AFullWalkAskedFor_WireNameAndPre1112Default()
+    {
+        // Contract 1.112 (ADR-0189 Amendment 6): a backup asked for may walk
+        // every folder without the full backup's re-reading.
+        var command = JsonSerializer.Serialize<ServiceCommand>(
+            new RunBackupCommand("docs", Full: false, WalkInFull: true), FrameCodec.SerializerOptions);
+
+        Assert.Contains("\"command\":\"run_backup\"", command, StringComparison.Ordinal);
+        Assert.Contains("\"walk_in_full\":true", command, StringComparison.Ordinal);
+
+        // A pre-1.112 client sends none, which lets the change journal say.
+        var old = command.Replace(",\"walk_in_full\":true", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(command, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsInstanceOfType<RunBackupCommand>(
+            JsonSerializer.Deserialize<ServiceCommand>(old, FrameCodec.SerializerOptions), out var read);
+        Assert.AreEqual("docs", read.SetName);
+        Assert.IsFalse(read.Full);
+        Assert.IsFalse(read.WalkInFull);
     }
 
     [TestMethod]

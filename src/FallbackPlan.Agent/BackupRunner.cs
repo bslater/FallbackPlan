@@ -67,6 +67,11 @@ public static class BackupRunner
     /// (ADR-0038 Amendment 2): a run resolves the set-changed notice only when
     /// it captured the generation still current.
     /// </param>
+    /// <param name="walkInFull">
+    /// Whether to walk every folder, told nothing of what changed, as a set's
+    /// full walk does (ADR-0189 Amendment 6). Unlike <paramref name="full"/>
+    /// it keeps the prior snapshot, so an unchanged file is reused.
+    /// </param>
     /// <param name="cancellationToken">Cancels the backup.</param>
     /// <returns>What happened.</returns>
     public static async ValueTask<BackupOutcome> RunAsync(
@@ -78,6 +83,7 @@ public static class BackupRunner
         bool full = false,
         IPauseGate? pauseGate = null,
         long settingsGeneration = 0,
+        bool walkInFull = false,
         CancellationToken cancellationToken = default)
     {
         ThrowHelper.ThrowIfNull(runtime);
@@ -165,7 +171,7 @@ public static class BackupRunner
             // (ADR-0188).
             var journalPlaces = new JournalPlaceStore(runtime.Options.StateDirectory);
             var hints = ChangeHints.Plan(
-                runtime.Options.ChangeJournal, journalPlaces.Read(set.Id), set, prior?.SnapshotId, now, full);
+                runtime.Options.ChangeJournal, journalPlaces.Read(set.Id), set, prior?.SnapshotId, now, full || walkInFull);
 
             var generation =
                 archive.Repository.CurrentDataGeneration.Value >= archive.Repository.CurrentMetadataGeneration.Value

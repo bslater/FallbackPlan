@@ -2480,7 +2480,7 @@ public sealed partial class ServiceCommandHandler(
         // durable stamp goes through ToUnixTimeMilliseconds, which is
         // offset-aware — the instant is identical to UtcNow's.
         var now = DateTimeOffset.Now;
-        var job = Scheduler.Enqueue(runtime, set, now, userInitiated: true, command.Full);
+        var job = Scheduler.Enqueue(runtime, set, now, userInitiated: true, command.Full, walkInFull: command.WalkInFull);
 
         // A committed snapshot starts its fan-out promptly rather than waiting
         // for the next pass (ADR-0034 §3); the pass still catches up anything

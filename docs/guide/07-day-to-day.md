@@ -26,7 +26,7 @@ There is no packaged installer yet. `fallbackplan-agent install` prints the serv
 | `daily at 02:00` | At that time each day, in local time |
 | (empty) | Only when you ask. This is the default. |
 
-The service checks every minute for work that is due. A set's **full walk** interval is written the same way, and defaults to once a week; it never starts a backup by itself, it makes the next backup look in every folder.
+The service checks every minute for work that is due. A set's **full walk** interval is written the same way, and defaults to once a week. When it falls due, a set with a schedule starts a backup that looks in every folder, unless one has started since; it waits for the background window as a scheduled backup does. A set backed up only when you ask looks in every folder at its next backup.
 
 ## Which work goes first
 

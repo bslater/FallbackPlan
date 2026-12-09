@@ -1051,8 +1051,18 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// client reading a pre-1.111 service skips the member as it skips any
     /// it does not know.
     /// </para>
+    /// <para>
+    /// 1.112 lets a person ask for a full walk without a full backup
+    /// (FR-SNP-012, ADR-0189 Amendment 6). `run_backup` gains `walk_in_full`:
+    /// the backup walks every folder, told nothing of what changed, and still
+    /// reuses each file unchanged by its metadata, as a set's full walk does.
+    /// `full` keeps its meaning, every file read again, and walks every folder
+    /// too. Additive: a pre-1.112 client sends nothing, which reads as false
+    /// and lets the change journal say, and a pre-1.112 service ignores it and
+    /// runs an ordinary backup.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 111);
+    public static ContractVersion Current { get; } = new(1, 112);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>
