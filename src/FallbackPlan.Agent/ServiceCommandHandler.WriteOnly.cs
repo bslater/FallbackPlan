@@ -55,15 +55,12 @@ public sealed partial class ServiceCommandHandler
 
         using (credential)
         {
-            // The set's repository lives where its shape says (ADR-0046): a
-            // direct-ship set's is its metadata store beside the state, a
-            // staging set's is its staging archive. Routing by flag keeps a
-            // provision-then-flag ceremony from minting a staging archive
-            // that would read as a bogus migration source — and existence is
-            // asked of the SAME path, so an already-captured direct-ship set
-            // adopts its metadata store instead of mis-detecting against an
-            // empty staging directory.
-            var path = set.DirectShip ? runtime.SetMetadataPath(set.Id) : runtime.ArchivePath(set.Id);
+            // The set's repository is its metadata store beside the state
+            // (ADR-0046), whatever the file says of its shape (ADR-0233 §1):
+            // a staging archive minted here would read as a bogus migration
+            // source. Existence is asked of the same path, so a set already
+            // captured adopts its metadata store.
+            var path = runtime.SetMetadataPath(set.Id);
             var exists = File.Exists(Path.Combine(path, RepositoryLifecycle.DescriptorKey.Value));
             Directory.CreateDirectory(path);
             var store = StoreComposition.OpenLocal(path);
@@ -107,9 +104,7 @@ public sealed partial class ServiceCommandHandler
                         (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), cancellationToken)
                     .ConfigureAwait(false);
                 opened.Dispose();
-                lines.Add(set.DirectShip
-                    ? $"Set '{set.Name}' now has a write-only (format 2) metadata store; the write credential is stored."
-                    : $"Set '{set.Name}' now has a write-only (format 2) staging archive; the write credential is stored.");
+                lines.Add($"Set '{set.Name}' now has a write-only (format 2) metadata store; the write credential is stored.");
             }
 
             runtime.WriteCredentials.Save(set.Id, credential);

@@ -82,7 +82,7 @@ naming the job either way (ADR-0038 Amendment 2, no wire change); since 1.25
 the set descriptor carries `direct_ship` (null preserves — a pre-1.25
 client cannot convert a set; an explicit value sets the storage shape,
 refused mid-run and without a local-path destination, and a new local-path
-set defaults to direct-ship); since 1.82 it carries `full_walk`, when the set
+set defaults to direct-ship; since [ADR-0233](../../docs/adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says), with no wire change, a listing says true of every set and an upsert asking for false is refused); since 1.82 it carries `full_walk`, when the set
 is walked in full whatever the change journal says, in the grammar its
 schedule uses (null keeps it, empty clears it back to daily, one that does
 not read is refused). Since 1.44, `get_service_settings` /

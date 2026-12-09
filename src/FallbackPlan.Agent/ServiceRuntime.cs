@@ -822,20 +822,9 @@ public sealed class ServiceRuntime : IAsyncDisposable
     public string SetMetadataPath(string setId) => Path.Combine(Options.StateDirectory, "sets", setId);
 
     /// <summary>
-    /// The directory a set's repository is actually read and written at: its
-    /// metadata store when it publishes directly, its staging archive
-    /// otherwise (ADR-0046). One name for the mapping, because a caller that
-    /// spelled it a second time and got it wrong would write into a
-    /// repository nothing opens.
-    /// </summary>
-    /// <param name="setId">The set's 32-hex identity.</param>
-    public string SetStorePath(string setId) =>
-        FindConfiguredSet(setId)?.DirectShip == true ? SetMetadataPath(setId) : ArchivePath(setId);
-
-    /// <summary>
-    /// Whether a set's archive exists on disk yet — its staging archive, or
-    /// a direct-ship set's metadata store (ADR-0046); which of the two also
-    /// decides which mode <see cref="ArchiveForAsync(BackupSetConfiguration, CancellationToken)"/> opens.
+    /// Whether a set's archive exists on disk yet: its metadata store
+    /// (ADR-0046), or the staging archive an older build left, which
+    /// <see cref="ArchiveForAsync(BackupSetConfiguration, CancellationToken)"/> migrates at its first open.
     /// </summary>
     /// <param name="setId">The set's 32-hex identity.</param>
     public bool ArchiveExists(string setId) =>
@@ -940,14 +929,12 @@ public sealed class ServiceRuntime : IAsyncDisposable
             {
                 started = ClientConfiguration.Load(Path.Combine(options.StateDirectory, "config.json"));
 
-                // No run is live and no archive open yet, so a staging set is
-                // converted here by saving the configuration alone; its next
-                // open migrates it, and the first pass seeds it.
+                // A staging set is converted here by saving the configuration
+                // alone; its first open migrates it, and the first pass seeds it.
                 started = StagingConversion.Convert(
                     Path.Combine(options.StateDirectory, "config.json"),
                     started,
-                    _ => false,
-                    Logger(options, typeof(ServiceRuntime))).Configuration;
+                    Logger(options, typeof(ServiceRuntime)));
 
                 new JournalPlaceStore(options.StateDirectory).LetGoOfAllBut(started.BackupSets.Select(set => set.Id));
             }
@@ -1344,7 +1331,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             // would write records this archive's passphrase can never read
             // back, so it is refused by name and adoption is the remedy.
             throw new RepositoryOpenException(
-                $"Set '{setId}' has a write-only staging archive derived from a different passphrase than "
+                $"Set '{setId}' has a write-only archive derived from a different passphrase than "
                 + "this installation's — adopt the set with that passphrase (ADR-0042 §10).");
         }
 
@@ -1364,23 +1351,23 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 return open;
             }
 
-            // Which mode: the configuration's direct_ship flag decides, and a
-            // direct-ship set's local store holds metadata only (ADR-0046). A
-            // flagged set that still has a staging archive is mid-migration:
-            // its metadata is copied into the metadata store at this first
-            // open, and the staging archive stays on disk — a read-only seed
-            // source the sink falls back to — until the explicit
-            // retire_staging verb proves nothing would be lost and deletes it.
+            // Every set opens shipping straight to its destinations, whatever
+            // its configuration says (ADR-0233 §1): its local store holds
+            // metadata only (ADR-0046). A set with the staging archive an
+            // older build left is mid-migration: its metadata is copied into
+            // the metadata store at this first open, and the staging archive
+            // stays on disk, a read-only seed source the sink falls back to,
+            // until a pass or retire_staging proves nothing would be lost and
+            // deletes it.
             var stagingExists = File.Exists(
                 Path.Combine(ArchivePath(setId), RepositoryLifecycle.DescriptorKey.Value));
-            var directShip = FindConfiguredSet(setId)?.DirectShip == true;
 
-            var path = directShip ? SetMetadataPath(setId) : ArchivePath(setId);
+            var path = SetMetadataPath(setId);
             Directory.CreateDirectory(path);
             var store = new LocalFileSystemObjectStore(path, LoggerFor<LocalFileSystemObjectStore>());
             var descriptorExists = File.Exists(Path.Combine(path, RepositoryLifecycle.DescriptorKey.Value));
 
-            if (directShip && stagingExists && !descriptorExists)
+            if (stagingExists && !descriptorExists)
             {
                 await MigrateStagingMetadataAsync(setId, store, cancellationToken).ConfigureAwait(false);
                 descriptorExists = true;
@@ -1406,7 +1393,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
                                 store, credential, cancellationToken, LoggerFor(typeof(RepositoryLifecycle)))
                             .ConfigureAwait(false)
                         : throw new RepositoryOpenException(
-                            $"Set '{setId}' is provisioned write-only but its staging archive is missing — "
+                            $"Set '{setId}' is provisioned write-only but its metadata store is missing — "
                             + "adopt it again with the passphrase (ADR-0042 §10).");
                 }
             }
@@ -1483,32 +1470,26 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 // (ADR-0046). The repository was opened/created against the
                 // metadata store above, so its descriptor and keys are the
                 // planning copy the sink seeds outward from.
-                var sink = directShip
-                    ? new DestinationShipSink(
-                        this, store, setId, repositoryIdHex, LoggerFor<DestinationShipSink>(),
-                        stagingFallback: stagingExists
-                            ? new LocalFileSystemObjectStore(
-                                ArchivePath(setId), LoggerFor<LocalFileSystemObjectStore>())
-                            : null)
-                    : null;
+                var sink = new DestinationShipSink(
+                    this, store, setId, repositoryIdHex, LoggerFor<DestinationShipSink>(),
+                    stagingFallback: stagingExists
+                        ? new LocalFileSystemObjectStore(ArchivePath(setId), LoggerFor<LocalFileSystemObjectStore>())
+                        : null);
 
-                if (sink is not null)
+                // What a tree read from a store must pass before the sink
+                // keeps a copy: the sweep's own check, bound to the key
+                // (ADR-0196 Amendment 5).
+                var opened = repository;
+                sink.VerifiesMetadataBlob = async (holder, key, length, token) =>
                 {
-                    // What a tree read from a store must pass before the sink
-                    // keeps a copy: the sweep's own check, bound to the key
-                    // (ADR-0196 Amendment 5).
-                    var opened = repository;
-                    sink.VerifiesMetadataBlob = async (holder, key, length, token) =>
-                    {
-                        using var verifier = new VerifyEngine(opened.RepositoryId, opened.Keys, holder);
-                        return (await verifier.VerifyBlobAsync(key, length, VerifyLevel.FooterAndDigest, bindKey: true, token)
-                            .ConfigureAwait(false)).Ok;
-                    };
-                }
+                    using var verifier = new VerifyEngine(opened.RepositoryId, opened.Keys, holder);
+                    return (await verifier.VerifyBlobAsync(key, length, VerifyLevel.FooterAndDigest, bindKey: true, token)
+                        .ConfigureAwait(false)).Ok;
+                };
 
                 archive = new ArchiveHandle
                 {
-                    Store = (Storage.Abstractions.IObjectStore?)sink ?? store,
+                    Store = sink,
                     ShipSink = sink,
                     Plane = store,
                     Repository = repository,
@@ -1870,7 +1851,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             ?? throw new RepositoryOpenException($"Set '{setId}' holds no archive to upgrade.");
         var from = archive.Repository.EffectiveFormatVersion;
 
-        var store = new LocalFileSystemObjectStore(SetStorePath(setId), LoggerFor<LocalFileSystemObjectStore>());
+        var store = new LocalFileSystemObjectStore(SetMetadataPath(setId), LoggerFor<LocalFileSystemObjectStore>());
         await RepositoryLifecycle.WriteFormatUpgradeAsync(
             store,
             archive.Repository.Descriptor,

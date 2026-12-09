@@ -172,13 +172,12 @@ public sealed record BackupRootDescriptor(string Path, string? Label = null);
 /// </param>
 /// <param name="DirectShip">
 /// The set's storage shape (ADR-0046, contract 1.23): true publishes
-/// straight into the destinations with no staging archive; false stages
-/// locally and fans out after. On an upsert, null preserves what the set
-/// already has — what every pre-1.23 client sends, so an old console
-/// cannot silently convert a set. Changing it re-homes the set's
-/// repository: refused while a run is live, and a staging set flipped on
-/// migrates at its next open with staging kept as a read-only seed until
-/// the explicit retire_staging.
+/// straight into the destinations with no staging archive. No set stages
+/// (ADR-0233 §1), so a listing says true of every set, whatever the
+/// configuration file says, and an upsert asking for false is refused;
+/// null and true both leave the set shipping straight. A service before
+/// ADR-0233 may list false, for a set that staged locally and fanned out
+/// after.
 /// </param>
 /// <param name="KdfSalt">
 /// The set's archive's Argon2id salt, lowercase hex (contract 1.30): the

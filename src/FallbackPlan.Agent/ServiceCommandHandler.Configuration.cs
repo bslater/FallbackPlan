@@ -78,15 +78,12 @@ public sealed partial class ServiceCommandHandler
         runtime.Options.ChangeJournal?.LetGo(ChangeHints.FoldersOf([set]), ChangeHints.FoldersOf(sets));
 
         // Removal is a config edit, never an erasure — say what remains,
-        // because "deleted the set" is the dangerous misreading (ADR-0037 §4)
-        // — and what remains depends on the set's shape: a direct-ship set
-        // has no staging archive, only its local metadata store (ADR-0046).
+        // because "deleted the set" is the dangerous misreading (ADR-0037 §4).
+        // What remains here is the set's local metadata store (ADR-0046).
         List<string> lines =
         [
             $"Backup set '{command.Name}' is no longer configured; no data was deleted.",
-            set.DirectShip
-                ? $"Its local metadata store remains at '{runtime.SetMetadataPath(set.Id)}'."
-                : $"Its staging archive remains at '{runtime.ArchivePath(set.Id)}'.",
+            $"Its local metadata store remains at '{runtime.SetMetadataPath(set.Id)}'.",
         ];
         lines.AddRange(set.Destinations.Select(reference =>
             $"Destination '{reference.Ref}' keeps every copy it holds for this set."));

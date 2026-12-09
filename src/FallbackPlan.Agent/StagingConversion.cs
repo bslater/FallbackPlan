@@ -6,42 +6,38 @@ using Microsoft.Extensions.Logging;
 namespace FallbackPlan.Agent;
 
 /// <summary>
-/// Makes every staging set direct-ship (ADR-0233 §2), as a person's flip of
-/// the storage shape does: the set's next open migrates its metadata, its
-/// staging archive stays as a seed source, and the catch-up seeds its
-/// destinations from it.
+/// Writes every staging set back into the configuration as shipping straight
+/// to its destinations (ADR-0233 §2). Nothing the service does with a set
+/// reads its shape from the file (§1), so this keeps the file saying what the
+/// service does: the set's first open migrates the staging archive an older
+/// build left, which stays as a seed source the catch-up seeds its
+/// destinations from.
 /// </summary>
 internal static class StagingConversion
 {
     /// <summary>
-    /// Converts the staging sets <paramref name="configuration"/> names that
-    /// <paramref name="isLive"/> does not hold, and saves the configuration.
+    /// Converts the staging sets <paramref name="configuration"/> names, and
+    /// saves the configuration.
     /// </summary>
     /// <param name="configurationPath">Where the configuration is saved.</param>
     /// <param name="configuration">The configuration as it was read.</param>
-    /// <param name="isLive">Whether a set has a run in progress, which holds it until the run settles.</param>
     /// <param name="logger">Where each conversion is recorded.</param>
-    /// <returns>The configuration as saved, and the sets it converted; the configuration unchanged when none.</returns>
-    internal static (ClientConfiguration Configuration, IReadOnlyList<BackupSetConfiguration> Converted) Convert(
-        string configurationPath,
-        ClientConfiguration configuration,
-        Func<string, bool> isLive,
-        ILogger logger)
+    /// <returns>The configuration as saved; the configuration unchanged when it names none, or will not save.</returns>
+    internal static ClientConfiguration Convert(
+        string configurationPath, ClientConfiguration configuration, ILogger logger)
     {
-        // A live run's archive would be swapped out beneath it, so such a
-        // set waits for a pass after the run has settled. A set naming
-        // nowhere a run can write is converted all the same: no set stages
-        // (ADR-0233 §1), and its scheduled runs are skipped until it names
-        // somewhere (§3).
+        // A set naming nowhere a run can write is converted all the same: no
+        // set stages (ADR-0233 §1), and its scheduled runs are skipped until
+        // it names somewhere (§3).
         List<BackupSetConfiguration> converted =
         [
             .. configuration.BackupSets
-                .Where(set => !set.DirectShip && !isLive(set.Id))
+                .Where(set => !set.DirectShip)
                 .Select(set => set with { DirectShip = true }),
         ];
         if (converted.Count == 0)
         {
-            return (configuration, []);
+            return configuration;
         }
 
         var byId = converted.ToDictionary(set => set.Id, StringComparer.Ordinal);
@@ -57,7 +53,7 @@ internal static class StagingConversion
         catch (Exception exception) when (exception is ClientStateException or IOException or UnauthorizedAccessException)
         {
             Log.StagingSetsNotConverted(logger, converted.Count, exception.Message);
-            return (configuration, []);
+            return configuration;
         }
 
         foreach (var set in converted)
@@ -65,34 +61,6 @@ internal static class StagingConversion
             Log.StagingSetConverted(logger, new LogLabel(set.Name));
         }
 
-        return (saved, converted);
-    }
-
-    /// <summary>
-    /// Converts at a pass: the sets with no live run, each let go of so its
-    /// next open migrates it. The pass's own catch-up then seeds it, as every
-    /// pass does a direct-ship set whose staging archive remains.
-    /// </summary>
-    /// <param name="runtime">The service.</param>
-    /// <param name="configuration">The configuration the pass read.</param>
-    /// <param name="cancellationToken">Cancels the letting go.</param>
-    /// <returns>The configuration the rest of the pass works from.</returns>
-    internal static async ValueTask<ClientConfiguration> ConvertAsync(
-        ServiceRuntime runtime, ClientConfiguration configuration, CancellationToken cancellationToken)
-    {
-        var (_, converted) = Convert(
-            runtime.ConfigurationPath,
-            configuration,
-            setId => Scheduler.LiveBackupOf(runtime, setId) is not null,
-            runtime.LoggerFor<ServiceRuntime>());
-
-        // An archive a person's run opened as staging would otherwise go on
-        // serving the converted set unmigrated.
-        foreach (var set in converted)
-        {
-            await runtime.EvictArchiveAsync(set.Id, cancellationToken).ConfigureAwait(false);
-        }
-
-        return converted.Count == 0 ? configuration : runtime.LoadConfiguration();
+        return saved;
     }
 }

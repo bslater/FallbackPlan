@@ -228,7 +228,7 @@ public sealed class IncrementalSyncTests : IDisposable
 
         // In the set's store here, which a reading-through lists.
         var stray = ObjectKey.Parse("from-a-newer-build/object");
-        await new LocalFileSystemObjectStore(runtime.SetStorePath(set.Id)).PutAsync(
+        await new LocalFileSystemObjectStore(runtime.SetMetadataPath(set.Id)).PutAsync(
             stray,
             _ => ValueTask.FromResult<Stream>(new MemoryStream(new byte[512], writable: false)),
             PutConditions.None,

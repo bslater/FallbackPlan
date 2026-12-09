@@ -9,12 +9,12 @@ namespace FallbackPlan.Hosts.Tests;
 /// one written into the file by hand, the set is made direct-ship and the
 /// configuration saved, as a person's flip does. Its staging archive is the
 /// seed source the catch-up carries its history to its destinations from.
-/// A set with a live run is converted once the run settles, and a set naming
-/// nowhere a run can write is converted too, keeping no copy here. The
-/// service, <c>agent run</c> and every one-shot verb convert; a runtime a
-/// test starts without asking leaves a staging set as it stands, and a notice
-/// from before the upgrade saying a set could ship straight to its stores is
-/// resolved (FR-DEST-021). Establishes FR-DEST-015's conversion at upgrade.
+/// A set with a live run is converted at the pass all the same, since nothing
+/// opens it staging for the conversion to swap out, and a set naming nowhere
+/// a run can write is converted too, keeping no copy here. The service,
+/// <c>agent run</c> and every one-shot verb convert, and a notice from before
+/// the upgrade saying a set could ship straight to its stores is resolved
+/// (FR-DEST-021). Establishes FR-DEST-015's conversion at upgrade.
 /// </summary>
 [TestClass]
 public sealed class StagingConversionTests : IDisposable
@@ -86,7 +86,7 @@ public sealed class StagingConversionTests : IDisposable
     }
 
     [TestMethod]
-    public async Task ASetWithALiveRun_IsConvertedOnceTheRunSettles()
+    public async Task ASetWithALiveRun_IsConvertedAtThePass_AndItsRunLandsAtItsDestination()
     {
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: true);
@@ -104,18 +104,15 @@ public sealed class StagingConversionTests : IDisposable
         var run = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true);
         await entered.WaitAsync(Timeout);
 
-        // Swapping the archive out from under a live run is what the shape
-        // rule refuses a person, and the conversion waits for it the same way.
         WriteConfiguration(directShip: false);
         var during = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
         await during.Transfers.WaitAsync(Timeout);
-        Assert.IsFalse(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
+        Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
 
         release.Release();
-        await run.WaitAsync(Timeout);
-        var after = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(1), Timeout);
-        await after.Transfers.WaitAsync(Timeout);
-        Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
+        var outcome = await run.WaitAsync(Timeout);
+        Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+        Assert.IsFalse(File.Exists(Path.Combine(_harness.RepositoryPath, "repository-format")));
     }
 
     [TestMethod]
@@ -144,30 +141,6 @@ public sealed class StagingConversionTests : IDisposable
         await AgentPass.RunAsync(_harness.ArchivesRoot, _harness.StateDirectory, DateTimeOffset.Now, Timeout);
 
         Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).BackupSets.Single().DirectShip);
-    }
-
-    [TestMethod]
-    public async Task ASetWhoseStagingArchiveIsOpen_IsMigratedOnceThePassConvertsIt()
-    {
-        Directory.CreateDirectory(Vault);
-        WriteConfiguration(directShip: true);
-        _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
-        await using var runtime = await StartAsync();
-
-        // A person's backup of a set written back to staging by hand opens
-        // its staging archive, and the runtime holds it open.
-        WriteConfiguration(directShip: false);
-        var staging = runtime.Configuration.BackupSets.Single();
-        var outcome = await Scheduler.Enqueue(runtime, staging, DateTimeOffset.Now, userInitiated: true)
-            .WaitAsync(Timeout);
-        Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
-
-        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(1), Timeout);
-        await pass.Transfers.WaitAsync(Timeout);
-
-        Assert.IsTrue(
-            File.Exists(Path.Combine(_harness.StateDirectory, "sets", _harness.DocsSetId, "repository-format")),
-            "the pass let go of the open staging archive, so the converted set's next open migrated it");
     }
 
     [TestMethod]
