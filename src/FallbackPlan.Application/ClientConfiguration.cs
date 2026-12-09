@@ -941,10 +941,10 @@ public sealed record ClientConfiguration
         // challenged — an older peer, a kind with no verification path. A
         // directory this hub owns is neither: the hub reads it back to verify
         // and the check costs sixteen ranges of a few kilobytes. Accepting the
-        // excuse here would buy nothing measurable and permanently forfeit the
-        // staging trim, so it is refused at load rather than regretted later
-        // (FR-VER-006). A bucket or a container is read back the same way, at
-        // the same cost.
+        // excuse here would buy nothing measurable and leave the destination
+        // unprovable for good, so it is refused at load rather than regretted
+        // later (FR-VER-006). A bucket or a container is read back the same
+        // way, at the same cost.
         if ((requiresPath || requiresStore || requiresContainer) && !destination.RequiresVerification)
         {
             throw new ClientStateException(

@@ -1843,8 +1843,8 @@ function renderMaintenance() {
     <div class="grid cols-2">
 
       <div class="card">
-        <h3>🔍 Verify the staging archives</h3>
-        <p class="sub">Re-reads the hub's own stored blobs against their seals.</p>
+        <h3>🔍 Verify every set's backups</h3>
+        <p class="sub">Re-reads each set's stored blobs against their seals, where its destinations keep them.</p>
         <label class="field" for="verify-level">Depth</label>
         <select id="verify-level">
           <option value="locator">locator — headers and footers</option>
@@ -5542,7 +5542,7 @@ Object.assign(actions, {
     const name = el.dataset.name;
     openDialog(`
       <h3>Delete backup set</h3>
-      <p class="dlg-sub">This removes '<b>${esc(name)}</b>' from the configuration only. Its staging archive and
+      <p class="dlg-sub">This removes '<b>${esc(name)}</b>' from the configuration only. Its records on this machine and
       every destination's copies remain on disk — deleting data is retention's job, never a config edit's.</p>
       <label class="field" for="confirm-word">Type <b>${esc(name)}</b> to confirm</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"

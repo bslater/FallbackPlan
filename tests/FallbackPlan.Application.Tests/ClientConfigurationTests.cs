@@ -16,7 +16,9 @@ namespace FallbackPlan.Application.Tests;
 /// a new backup's blobs one pass proves (FR-VER-002) is written under its own
 /// name, a file that says nothing of it leaving the service's default, and a
 /// share of none is refused naming it. So is its rotating sample a pass
-/// (FR-VER-002, ADR-0035 Amendment 4).
+/// (FR-VER-002, ADR-0035 Amendment 4). A destination the hub reads back
+/// itself may not decline verification, and the refusal says what declining
+/// would cost: a copy never reported verified (FR-VER-006).
 /// </summary>
 [TestClass]
 public sealed class ClientConfigurationTests
@@ -359,8 +361,10 @@ public sealed class ClientConfigurationTests
         // The acknowledgement is for destinations that genuinely cannot be
         // challenged. A directory this hub owns is not one: it reads it back
         // itself, at a cost of sixteen ranges of a few kilobytes. Accepting
-        // the excuse would buy nothing and permanently forfeit the staging
-        // trim, so it is refused at load rather than regretted later.
+        // the excuse would buy nothing and leave the destination unprovable
+        // for good, so it is refused at load rather than regretted later. The
+        // refusal says that, and names no staging trim: no set stages
+        // (ADR-0233), so there is none to forfeit.
         var declining = new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
@@ -371,6 +375,8 @@ public sealed class ClientConfigurationTests
         var refusal = Assert.ThrowsExactly<ClientStateException>(() => declining.Save(ConfigPath));
         Assert.Contains("usb", refusal.Message, StringComparison.Ordinal);
         Assert.Contains("acknowledged-none", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("could never be reported verified", refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("staging", refusal.Message, StringComparison.OrdinalIgnoreCase);
 
         // Stating the default explicitly is fine — it is the same policy.
         new ClientConfiguration

@@ -9,7 +9,9 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// The hash-routed views, driven by real clicks against faked service
 /// answers: what each view renders from its result records, and that its
-/// actions send the commands they claim to.
+/// actions send the commands they claim to. The maintenance view's verify
+/// card names every set's backups, not a staging archive no set keeps, and
+/// sends the depth chosen (ADR-0233 Amendment 18).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -490,5 +492,36 @@ public sealed class ConsoleViewsDomTests
         await Expect(page.Locator(".job-live").GetByText("Packing")).ToBeVisibleAsync();
         await Expect(page.Locator(".job-live .meter > i")).ToHaveAttributeAsync("data-w", "60");
         await Expect(page.GetByText("512 B")).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task Maintenance_TheVerifyCard_NamesEverySetsBackups_AndSendsTheChosenDepth()
+    {
+        // The service verifies each set's stored blobs where its destinations
+        // keep them; no set keeps a staging archive here to verify (ADR-0233).
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
+            ListDestinationsCommand => new DestinationsResult([]),
+            VerifyCommand => new VerificationResult(ObjectsChecked: 4, Failures: 0, Level: "locator"),
+            _ => new AcknowledgedResult(),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync($"{harness.TokenedUrl}#maintenance");
+
+        var card = page.Locator(".card", new() { Has = page.Locator("#verify-level") });
+        await Expect(card.Locator("h3")).ToHaveTextAsync("🔍 Verify every set's backups");
+        await Expect(card).ToContainTextAsync("Re-reads each set's stored blobs against their seals, where its destinations keep them.");
+        await Expect(card).Not.ToContainTextAsync("staging");
+
+        await page.SelectOptionAsync("#verify-level", "locator");
+        await card.Locator("[data-action=\"verify\"]").ClickAsync();
+        var sent = await harness.ReceivedAsync<VerifyCommand>();
+        Assert.AreEqual("locator", sent.Level);
+        await Expect(page.GetByText("Verified 4 blob(s) at locator — 0 failure(s).")).ToBeVisibleAsync();
     }
 }

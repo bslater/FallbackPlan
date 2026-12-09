@@ -112,8 +112,7 @@ public enum VerificationPolicy
     /// <summary>
     /// This destination is knowingly kept without proof. It still receives
     /// backups and still counts as a copy, but it can never report
-    /// <c>verified</c> and never authorises a staging trim — nothing that
-    /// refuses to prove may license deleting the last local copy.
+    /// <c>verified</c>: its status reads <c>unprovable (accepted)</c>.
     /// </summary>
     [JsonStringEnumMemberName("acknowledged-none")]
     AcknowledgedNone = 1,

@@ -728,6 +728,12 @@ public sealed class ConfigEditingDomTests
 
         await page.ClickAsync("[data-action=\"cfg-delete-set\"]");
 
+        // What stays is the set's records here and its destinations' copies:
+        // no set keeps a staging archive to leave behind (ADR-0233).
+        var said = page.Locator("#dialog .dlg-sub").First;
+        await Expect(said).ToContainTextAsync("Its records on this machine and every destination's copies remain");
+        await Expect(said).Not.ToContainTextAsync("staging");
+
         // The confirm-word chain: disabled until the set's own name is typed.
         var remove = page.Locator("#delete-set-go");
         await Expect(remove).ToBeDisabledAsync();
