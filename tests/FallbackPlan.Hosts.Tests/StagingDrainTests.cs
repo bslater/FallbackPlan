@@ -47,10 +47,14 @@ public sealed class StagingDrainTests : IDisposable
     [TestMethod]
     public async Task APassThatSeededEveryDestination_RetiresTheStagingArchive_AndSaysWhatWent()
     {
-        var snapshot = await StageABackupWhileTheVaultIsAwayAsync();
+        await StageABackupWhileTheVaultIsAwayAsync();
         Directory.CreateDirectory(Vault);
 
         await using var runtime = await StartAsync(converts: true);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<SnapshotsResult>(
+            await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
+        var snapshot = Assert.ContainsSingle(listed.Snapshots).SnapshotId;
         var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
         await pass.Transfers.WaitAsync(Timeout);
 
@@ -63,7 +67,6 @@ public sealed class StagingDrainTests : IDisposable
         Assert.Contains("retired", said.Message, StringComparison.Ordinal);
 
         // What staging held restores from the vault alone.
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         var output = Path.Combine(_harness.WorkPath, "restored");
         var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, Timeout);
         Assert.IsInstanceOfType<RestoreResult>(
@@ -142,22 +145,12 @@ public sealed class StagingDrainTests : IDisposable
         Assert.IsFalse(Directory.Exists(StagingPath));
     }
 
-    /// <summary>A backup made the old way, into the staging archive, while the vault is away.</summary>
-    /// <returns>The snapshot it took.</returns>
-    private async Task<string> StageABackupWhileTheVaultIsAwayAsync()
+    /// <summary>A backup an older build made into the staging archive while the vault was away.</summary>
+    private async Task StageABackupWhileTheVaultIsAwayAsync()
     {
         WriteConfiguration(directShip: false);
         _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
-        await using var before = await StartAsync(converts: false);
-        var outcome = await Scheduler.Enqueue(
-                before, before.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true)
-            .WaitAsync(Timeout);
-        Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
-
-        var handler = new ServiceCommandHandler(before, RemoteBindingState.Off);
-        Assert.IsInstanceOfType<SnapshotsResult>(
-            await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
-        return Assert.ContainsSingle(listed.Snapshots).SnapshotId;
+        await OlderBuildStaging.BackUpAsync(_harness);
     }
 
     private void WriteConfiguration(bool directShip) =>

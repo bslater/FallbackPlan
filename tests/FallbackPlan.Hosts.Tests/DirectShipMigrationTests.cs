@@ -40,31 +40,14 @@ public sealed class DirectShipMigrationTests : IDisposable
         WriteConfiguration(directShip: false);
         _harness.WriteSourceFile("docs/history.txt", new string('h', 60_000) + "the first era's bytes");
 
-        // ---- The classic era: a staging capture fanned out by the pass (so
-        // the destination holds a baseline), then a second capture the
-        // fan-out never carried — history only staging holds, which is
-        // exactly what retirement must refuse to lose.
-        string historySnapshot;
-        await using (var runtime = await StartAsync())
-        {
-            var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-            Assert.AreEqual(1, pass.Ran);
-            await pass.Transfers.WaitAsync(Timeout);
-            Assert.IsNotNull(runtime.DestinationSync.Find(_harness.DocsSetId, "vault")!.BaselineCompletedAt);
-
-            var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-            Assert.IsInstanceOfType<SnapshotsResult>(
-                await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
-            historySnapshot = Assert.ContainsSingle(listed.Snapshots).SnapshotId;
-
-            _harness.WriteSourceFile("docs/second-era.txt", new string('s', 40_000) + "unsynced history");
-            Assert.AreEqual(
-                "ran",
-                (await Scheduler.Enqueue(runtime, runtime.Configuration.BackupSets.Single(),
-                    DateTimeOffset.Now.AddMinutes(1), userInitiated: true).WaitAsync(Timeout)).Outcome);
-        }
-
-        Assert.IsTrue(File.Exists(Path.Combine(StagingPath, "repository-format")));
+        // ---- An older build's era: a backup its sync carried to the vault
+        // (so the destination holds a baseline), then a second backup the
+        // sync never carried — history only staging holds, which is exactly
+        // what retirement must refuse to lose.
+        await OlderBuildStaging.BackUpAsync(_harness);
+        await OlderBuildStaging.SyncAsync(_harness, "vault", Vault, Timeout);
+        _harness.WriteSourceFile("docs/second-era.txt", new string('s', 40_000) + "unsynced history");
+        await OlderBuildStaging.BackUpAsync(_harness);
 
         // ---- The flip: same set, direct_ship = true. The next open migrates
         // metadata; the next capture ships new blobs to the destination while
@@ -77,6 +60,7 @@ public sealed class DirectShipMigrationTests : IDisposable
         {
             var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
             var set = runtime.Configuration.BackupSets.Single();
+            var historySnapshot = await OldestSnapshotAsync(handler);
 
             var outcome = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true)
                 .WaitAsync(Timeout);
@@ -142,24 +126,16 @@ public sealed class DirectShipMigrationTests : IDisposable
         WriteConfiguration(directShip: false);
         _harness.WriteSourceFile("docs/first.txt", "the staging era's bytes");
 
-        string firstSnapshot;
-        await using (var runtime = await StartAsync())
-        {
-            var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-            Assert.AreEqual(1, pass.Ran);
-            await pass.Transfers.WaitAsync(Timeout);
-
-            var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-            Assert.IsInstanceOfType<SnapshotsResult>(
-                await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
-            firstSnapshot = Assert.ContainsSingle(listed.Snapshots).SnapshotId;
-        }
+        await OlderBuildStaging.BackUpAsync(_harness);
+        await OlderBuildStaging.SyncAsync(_harness, "vault", Vault, Timeout);
 
         WriteConfiguration(directShip: true);
 
         // Open one: the flip migrates.
+        string firstSnapshot;
         await using (var runtime = await StartAsync())
         {
+            firstSnapshot = await OldestSnapshotAsync(new ServiceCommandHandler(runtime, RemoteBindingState.Off));
             var set = runtime.Configuration.BackupSets.Single();
             Assert.AreEqual(
                 "ran",
@@ -311,13 +287,8 @@ public sealed class DirectShipMigrationTests : IDisposable
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: false);
         _harness.WriteSourceFile("docs/history.txt", new string('h', 60_000) + "the first era's bytes");
-
-        await using (var runtime = await StartAsync())
-        {
-            var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-            Assert.AreEqual(1, pass.Ran);
-            await pass.Transfers.WaitAsync(Timeout);
-        }
+        await OlderBuildStaging.BackUpAsync(_harness);
+        await OlderBuildStaging.SyncAsync(_harness, "vault", Vault, Timeout);
 
         WriteConfiguration(directShip: true);
         _harness.WriteSourceFile("docs/fresh.txt", "the direct-ship era's bytes");
@@ -363,20 +334,12 @@ public sealed class DirectShipMigrationTests : IDisposable
         Directory.CreateDirectory(Vault);
         WriteConfiguration(directShip: false);
         _harness.WriteSourceFile("docs/history.txt", new string('h', 60_000) + "the first era's bytes");
+        await OlderBuildStaging.BackUpAsync(_harness);
+        await OlderBuildStaging.SyncAsync(_harness, "vault", Vault, Timeout);
 
-        await using (var runtime = await StartAsync())
-        {
-            var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
-            Assert.AreEqual(1, pass.Ran);
-            await pass.Transfers.WaitAsync(Timeout);
-
-            // A second era staging holds alone: captured, never fanned out.
-            _harness.WriteSourceFile("docs/second-era.txt", new string('s', 40_000) + "unsynced history");
-            Assert.AreEqual(
-                "ran",
-                (await Scheduler.Enqueue(runtime, runtime.Configuration.BackupSets.Single(),
-                    DateTimeOffset.Now.AddMinutes(1), userInitiated: true).WaitAsync(Timeout)).Outcome);
-        }
+        // A second era staging holds alone: backed up, never synced.
+        _harness.WriteSourceFile("docs/second-era.txt", new string('s', 40_000) + "unsynced history");
+        await OlderBuildStaging.BackUpAsync(_harness);
 
         WriteConfiguration(directShip: true);
 
@@ -420,6 +383,14 @@ public sealed class DirectShipMigrationTests : IDisposable
             },
         ],
     }.Save(Path.Combine(_harness.StateDirectory, "config.json"));
+
+    private async Task<string> OldestSnapshotAsync(ServiceCommandHandler handler)
+    {
+        Assert.IsInstanceOfType<SnapshotsResult>(
+            await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
+        Assert.IsNotEmpty(listed.Snapshots, "the premise: the older build's backups are listed");
+        return listed.Snapshots[^1].SnapshotId;
+    }
 
     private async Task<ServiceRuntime> StartAsync()
     {

@@ -65,15 +65,9 @@ public sealed class StagingConversionTests : IDisposable
         WriteConfiguration(directShip: false);
         _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
 
-        // A backup made the old way, into the staging archive, while the
-        // vault is away: only the staging archive holds it.
-        await using (var before = await StartAsync(converts: false))
-        {
-            var set = before.Configuration.BackupSets.Single();
-            var outcome = await Scheduler.Enqueue(before, set, DateTimeOffset.Now, userInitiated: true)
-                .WaitAsync(Timeout);
-            Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
-        }
+        // A backup an older build made into the staging archive while the
+        // vault was away: only the staging archive holds it.
+        await OlderBuildStaging.BackUpAsync(_harness);
 
         // The upgrade, with the vault back: the set is converted, and the
         // pass seeds the vault from the staging archive.

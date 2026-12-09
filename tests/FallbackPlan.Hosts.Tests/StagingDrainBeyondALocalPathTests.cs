@@ -39,16 +39,48 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
     [TestMethod]
     public async Task APass_RetiresAPeerOnlySetsStagingArchive_OnceThePeerHoldsWhatItHeld()
     {
-        // The first backup reached the peer while the set staged, so the
-        // converting pass finds it declared there; the second it sends.
-        var first = await StageABackupAsync(Destination.Peer, shipped: true);
-        CollectionAssert.IsSubsetOf(first, Friend.Blobs(), "the premise: the first backup reached the peer as the set staged");
-        _harness.WriteSourceFile("docs/later.bin", new string('n', 40_000));
+        // The pass that first seeds the peer leaves the archive standing, a
+        // run being live. Every run fails before it publishes, so no backup
+        // joins the history the archive is checked against. The peer loses
+        // one blob staging held, so the next pass's push finds the rest
+        // declared there and sends that one: the archive goes on what the
+        // peer held and what it was sent.
         var staged = await StageABackupAsync(Destination.Peer);
-        Assert.IsTrue(staged.Except(first).Any(), "the premise: the second backup staged blobs the peer lacks");
+        using var entered = new SemaphoreSlim(0);
+        using var release = new SemaphoreSlim(0);
+        var held = 0;
+        await using var runtime = await StartAsync(
+            converts: true,
+            Destination.Peer,
+            enteredScanning: async (_, token) =>
+            {
+                if (Interlocked.Exchange(ref held, 1) == 0)
+                {
+                    entered.Release();
+                    await release.WaitAsync(token);
+                }
 
-        await using var runtime = await StartAsync(converts: true, Destination.Peer);
-        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
+                throw new IOException("the source went away under the run");
+            });
+        var run = Scheduler.Enqueue(
+            runtime, runtime.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true);
+        try
+        {
+            await entered.WaitAsync(Timeout);
+            var seeding = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(2), Timeout);
+            await seeding.Transfers.WaitAsync(Timeout);
+            CollectionAssert.IsSubsetOf(staged, Friend.Blobs(), "the premise: the first pass seeded the peer");
+            Assert.IsTrue(Directory.Exists(StagingPath), "the premise: the live run held the archive back");
+        }
+        finally
+        {
+            release.Release();
+        }
+
+        Assert.AreNotEqual("ran", (await run.WaitAsync(Timeout)).Outcome, "the premise: the run published nothing");
+        Friend.Lose(staged.First(key => key.StartsWith("blobs/data/", StringComparison.Ordinal)));
+
+        var pass = await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now.AddMinutes(3), Timeout);
         await pass.Transfers.WaitAsync(Timeout);
 
         Assert.IsFalse(Directory.Exists(StagingPath), "a staging archive the peer holds is retired by the pass");
@@ -156,36 +188,20 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
         Store,
     }
 
-    /// <summary>A backup made the old way, into the staging archive.</summary>
+    /// <summary>A backup an older build made into the staging archive.</summary>
     /// <param name="destination">Where the set ships.</param>
-    /// <param name="shipped">Whether a pass of the staging set then ships it, as one did before the upgrade.</param>
     /// <returns>Each blob the staging archive holds, by its key from <c>blobs/</c> on.</returns>
-    private async Task<List<string>> StageABackupAsync(Destination destination, bool shipped = false)
+    private async Task<List<string>> StageABackupAsync(Destination destination)
     {
         _harness.WriteSourceFile("docs/report.txt", "backed up while the set staged");
         _harness.WriteSourceFile("docs/large.bin", new string('l', 40_000));
-        await using var before = await StartAsync(converts: false, destination);
-        var outcome = await Scheduler.Enqueue(
-                before, before.Configuration.BackupSets.Single(), DateTimeOffset.Now, userInitiated: true)
-            .WaitAsync(Timeout);
-        Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
-        if (shipped)
-        {
-            var pass = await Scheduler.RunPassAsync(before, DateTimeOffset.Now.AddMinutes(2), Timeout);
-            await pass.Transfers.WaitAsync(Timeout);
-        }
-
-        var blobs = Path.Combine(StagingPath, "blobs");
-        List<string> staged =
-        [
-            .. Directory.GetFiles(blobs, "*", SearchOption.AllDirectories)
-                .Select(path => Path.GetRelativePath(StagingPath, path).Replace('\\', '/')),
-        ];
+        await PrepareAsync(destination, write: true);
+        var staged = await OlderBuildStaging.BackUpAsync(_harness);
         Assert.IsTrue(staged.Any(key => key.StartsWith("blobs/data/", StringComparison.Ordinal)), "the premise: data was staged");
         return staged;
     }
 
-    private async Task<ServiceRuntime> StartAsync(bool converts, Destination destination, bool write = true)
+    private async Task PrepareAsync(Destination destination, bool write)
     {
         if (destination == Destination.Peer)
         {
@@ -208,13 +224,22 @@ public sealed class StagingDrainBeyondALocalPathTests : IAsyncDisposable
                 new PeerGrant(Friend.Identity, "friend", PeerRole.StoresForUs, PeerTerms.None, 1_722_600_000_000));
             Friend.Admit(_harness.StateDirectory);
         }
+    }
 
+    private async Task<ServiceRuntime> StartAsync(
+        bool converts,
+        Destination destination,
+        bool write = true,
+        Func<string, CancellationToken, ValueTask>? enteredScanning = null)
+    {
+        await PrepareAsync(destination, write);
         return await ServiceRuntime.StartAsync(
             new ServiceOptions
             {
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
                 ConvertsStagingSets = converts,
+                EnteredScanning = enteredScanning,
             },
             Timeout);
     }
