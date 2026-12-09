@@ -81,12 +81,17 @@ public sealed class CreatedFormatTests : IDisposable
     }
 
     [TestMethod]
-    public void TheCreationDefault_IsTheLatestThisBuildCanRead() =>
+    public void TheCreationDefault_IsFormatTen_WhileThisBuildReadsAndWritesEleven()
+    {
         // The two constants say different things: one what a reader accepts,
-        // the other what a writer creates. They agree again since format 10
-        // became the default (ADR-0224 §6), and the day they diverge again is
-        // a decision somebody must take deliberately rather than inherit.
-        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
+        // the other what a writer creates. They diverge here by decision, as
+        // they did for the first steps of formats 9 and 10: this build reads
+        // and writes format 11 and creates 10, so no repository is made at a
+        // format the build before cannot read, and they agree again when
+        // format 11 becomes the default (ADR-0234, Building it, step 4).
+        Assert.AreEqual(FormatVersions.PaddedRecords, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.LatestFormatVersion);
+    }
 
     public void Dispose()
     {

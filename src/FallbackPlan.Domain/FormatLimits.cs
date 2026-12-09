@@ -19,21 +19,22 @@ public static class FormatLimits
     /// and whose index is format 5's. The descriptor carries it.
     /// </summary>
     /// <remarks>
-    /// It equals <see cref="LatestFormatVersion"/>, and that is the rule
+    /// It normally equals <see cref="LatestFormatVersion"/>, and that is the rule
     /// rather than a coincidence: a product that can read a format creates at
     /// it, or the format reaches nobody. The two constants stay separate
     /// because they answer different questions — what a reader accepts, and
     /// what a writer makes — and a build that ever needs them to differ is
     /// taking a decision, not inheriting one, as the build that brought format
-    /// 9's wire before its default did (ADR-0223 §7), and as the one that
-    /// brought format 10's did (ADR-0224 §6). An existing repository
+    /// 9's wire before its default did (ADR-0223 §7), as the one that
+    /// brought format 10's did (ADR-0224 §6), and as this one does for format
+    /// 11's (ADR-0234, Building it, step 4). An existing repository
     /// is not migrated by this: its version is fixed at creation and moves
     /// only under a signed upgrade record.
     /// </remarks>
     public const ushort FormatVersion = FormatVersions.PaddedRecords;
 
     /// <summary>
-    /// The newest repository format this implementation reads: format 10.
+    /// The newest repository format this implementation reads: format 11.
     /// Readers accept every version from <see cref="FormatVersions.SealedDataPlane"/>
     /// to this one (<see cref="FormatVersions.IsReadable"/>), so a format-2
     /// repository written before the default moved is read in place and never
@@ -41,7 +42,7 @@ public static class FormatLimits
     /// not renumbered, because they are bound into every descriptor and every
     /// sealed blob's AAD already on disk.
     /// </summary>
-    public const ushort LatestFormatVersion = FormatVersions.PaddedRecords;
+    public const ushort LatestFormatVersion = FormatVersions.AccountNames;
 
     /// <summary>
     /// The version stamped on a <b>symmetric</b> container — a metadata blob

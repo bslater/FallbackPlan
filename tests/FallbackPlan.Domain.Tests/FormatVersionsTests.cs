@@ -14,7 +14,11 @@ namespace FallbackPlan.Domain.Tests;
 /// everything format 7 wrote (ADR-0202). Format 9 stops a record's cleartext
 /// header stating the plaintext length of what it holds, and stamps its
 /// containers 9 because the stamp is associated data and the header rule
-/// follows it (ADR-0223). A
+/// follows it (ADR-0223). Format 10 pads every record a writer frames and
+/// keeps format 9's containers (ADR-0224). Format 11 lets a tree manifest
+/// name, in key 6, the accounts its entries' access lists name by number,
+/// and keeps everything format 10 wrote; this build reads and writes it and
+/// still creates format 10 (ADR-0234). A
 /// version above the newest this build knows is never written (NFR-COMP-003;
 /// specification 11 §5.3): what such a repository's objects must carry is the
 /// newer build's to say.
@@ -200,7 +204,37 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_ReadsFormatsTwoToTen_AndNothingAfter()
+    public void FormatEleven_NamesAccounts_AndNoEarlierFormatDoes()
+    {
+        Assert.AreEqual((ushort)11, FormatVersions.AccountNames);
+        Assert.IsTrue(FormatVersions.HasAccountNames(FormatVersions.AccountNames));
+        Assert.IsFalse(FormatVersions.HasAccountNames(FormatVersions.PaddedRecords));
+        Assert.IsFalse(FormatVersions.HasAccountNames(FormatVersions.RelocatableRecords));
+        Assert.IsFalse(FormatVersions.HasAccountNames(FormatVersions.Symmetric));
+    }
+
+    [TestMethod]
+    public void FormatEleven_KeepsFormatTensContainers_AndEverythingElseItWrote()
+    {
+        // Format 11 adds a key a tree manifest may carry and changes nothing
+        // a record, a container or the index carries: its containers are
+        // format 10's, stamped 9, and its records are padded (ADR-0234 §5).
+        Assert.IsTrue(FormatVersions.HasPaddedRecords(FormatVersions.AccountNames));
+        Assert.IsTrue(FormatVersions.HasUnstatedRecordLengths(FormatVersions.AccountNames));
+        Assert.IsTrue(FormatVersions.HasReferenceRuns(FormatVersions.AccountNames));
+        Assert.IsTrue(FormatVersions.HasFileFlagsAndLinkForms(FormatVersions.AccountNames));
+        Assert.IsTrue(FormatVersions.HasRelocatableRecords(FormatVersions.AccountNames));
+        Assert.IsTrue(FormatVersions.SealsContentPerRecord(FormatVersions.AccountNames, dataClass: true));
+        Assert.AreEqual(
+            FormatVersions.UnstatedRecordLengths,
+            FormatVersions.ContainerVersion(FormatVersions.AccountNames, dataClass: true));
+        Assert.AreEqual(
+            FormatVersions.UnstatedRecordLengths,
+            FormatVersions.ContainerVersion(FormatVersions.AccountNames, dataClass: false));
+    }
+
+    [TestMethod]
+    public void ThisBuild_ReadsFormatsTwoToEleven_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsReadable(1));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.SealedDataPlane));
@@ -212,22 +246,23 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.ReferenceRuns));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.UnstatedRecordLengths));
         Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.PaddedRecords));
-        Assert.IsFalse(FormatVersions.IsReadable(11));
-        Assert.AreEqual((ushort)10, FormatLimits.LatestFormatVersion);
+        Assert.IsTrue(FormatVersions.IsReadable(FormatVersions.AccountNames));
+        Assert.IsFalse(FormatVersions.IsReadable(12));
+        Assert.AreEqual((ushort)11, FormatLimits.LatestFormatVersion);
     }
 
     [TestMethod]
-    public void ThisBuild_CreatesFormatTen_TheLatestItReads()
+    public void ThisBuild_CreatesFormatTen_WhileItReadsAndWritesEleven()
     {
-        // A product that can read a format creates at it, or the format
-        // reaches nobody; format 10 reached its default in its second step
-        // (ADR-0224 §6).
+        // Format 11 lands in steps, as formats 9 and 10 did: this build reads
+        // and writes it and still creates at 10, so no repository is made at
+        // a format the build before cannot read (ADR-0234, Building it).
         Assert.AreEqual(FormatVersions.PaddedRecords, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.LatestFormatVersion);
     }
 
     [TestMethod]
-    public void ThisBuild_WritesFormatsTwoToTen_AndNothingAfter()
+    public void ThisBuild_WritesFormatsTwoToEleven_AndNothingAfter()
     {
         Assert.IsFalse(FormatVersions.IsWritable(FormatVersions.Symmetric));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.SealedDataPlane));
@@ -239,6 +274,7 @@ public sealed class FormatVersionsTests
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.ReferenceRuns));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.UnstatedRecordLengths));
         Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.PaddedRecords));
+        Assert.IsTrue(FormatVersions.IsWritable(FormatVersions.AccountNames));
         Assert.IsTrue(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion));
         Assert.IsFalse(FormatVersions.IsWritable(FormatLimits.LatestFormatVersion + 1));
     }
@@ -246,7 +282,7 @@ public sealed class FormatVersionsTests
     [TestMethod]
     public void ContainerVersion_OfAFormatThisBuildDoesNotKnow_IsRefused()
     {
-        // Answering 9 for a format-11 repository, as every version from 3 up
+        // Answering 9 for a format-12 repository, as every version from 3 up
         // once answered 3, would stamp a container this build cannot vouch
         // for into a repository whose rules it has never seen.
         const ushort unknown = FormatLimits.LatestFormatVersion + 1;
