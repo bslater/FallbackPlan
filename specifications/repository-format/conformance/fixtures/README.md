@@ -234,6 +234,33 @@ full segments left as they are, the last segment padded, and every record
 read by its span alone with its length taken from its frame past its
 padding. Regeneration is no more byte-identical than format 3's.
 
+## fixture-repository-v11
+
+The same objects, written at **format 11**
+([ADR-0234](../../../../docs/adr/0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md))
+under the passphrase `fallbackplan-fixture-v11-passphrase`. Format 11 lets a
+folder's tree name, in key 6, the accounts and groups its entries' access
+lists name by number ([06 §5.1](../../06-manifests.md#51-account-names)), so
+this fixture gives one something to name. `fixture.bin` carries a Linux
+access ACL in `system.posix_acl_access`: the owner reads and writes, uid
+1001 and gid 1002 read by a named-user and a named-group entry, the mask
+lets them, and everyone else nothing. The root tree's key 6 names those two,
+`[1, 1001, "fixture-user"]` then `[2, 1002, "fixture-group"]`, by kind and
+then by number. Everything else is format 10's: the records are padded as
+format 10's are, the blobs stamped **9**, and the descriptor declares
+format 11 and lists `account-names` beside the eight features before it as
+**required**. The ACL and the names make its metadata blob 97 bytes larger
+than format 10's.
+
+`FixtureRepositoryV11Tests` holds the read contract on these bytes: what
+`FixtureRepositoryV10Tests` holds, the descriptor naming format 11 and its
+features in order, the root tree naming exactly the uid and gid the file's
+ACL grants and no number an entry grants going unnamed, and the names, read
+as the service's restore reads a folder's, translating the ACL into one
+granting 2001 and 2002 for a machine where `fixture-user` and
+`fixture-group` have those numbers. Regeneration is no more byte-identical
+than format 3's.
+
 A format-1 fixture (`fixture-repository-v1`, with a key object and a
 byte-identical regeneration) and its committed recovery kit lived here while
 format v1 did. Both were withdrawn with the format, before any freeze; the

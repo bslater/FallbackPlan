@@ -12,6 +12,7 @@ using FallbackPlan.Repository.Index.Journal;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
+using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Repository.ConformanceTests;
 
@@ -30,6 +31,8 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// saves; the file's segments do not compress and are stored as they are.
 /// From format 10 every record is padded to its frame's Padmé length but the
 /// file's full segments, and its last segment is framed raw to be padded.
+/// From format 11 the file carries a Linux access ACL granting an account
+/// and a group by number, and the tree names both (06 §5 key 6).
 /// </summary>
 /// <remarks>
 /// One generator, one identity per fixture. It exists parameterised rather
@@ -115,6 +118,35 @@ internal static class FixtureRepositoryBuilder
     /// <summary>Where the format-6 fixture's junction leads.</summary>
     internal const string JunctionTarget = "C:\\FixtureFolder";
 
+    /// <summary>The extended attribute a Linux file's access ACL is kept in (06 §4.1 key 8).</summary>
+    internal const string AccessAclName = "system.posix_acl_access";
+
+    /// <summary>The uid the format-11 fixture's ACL grants by a named-user entry.</summary>
+    internal const uint AclAccountNumber = 1001;
+
+    /// <summary>The gid the format-11 fixture's ACL grants by a named-group entry.</summary>
+    internal const uint AclGroupNumber = 1002;
+
+    /// <summary>What the format-11 fixture's tree names <see cref="AclAccountNumber"/>.</summary>
+    internal const string AclAccountName = "fixture-user";
+
+    /// <summary>What the format-11 fixture's tree names <see cref="AclGroupNumber"/>.</summary>
+    internal const string AclGroupName = "fixture-group";
+
+    /// <summary>
+    /// The format-11 fixture's ACL, as <c>system.posix_acl_access</c> holds
+    /// it, with the account and group it grants given these numbers: the
+    /// owner reads and writes, the named account and group read, the mask
+    /// lets them, and everyone else nothing.
+    /// </summary>
+    internal static byte[] AccessAcl(uint account, uint group) => Xattr.Acl(
+        (Xattr.AclUserObject, 6, Xattr.AclUndefinedId),
+        (Xattr.AclUser, 4, account),
+        (Xattr.AclGroupObject, 4, Xattr.AclUndefinedId),
+        (Xattr.AclGroup, 4, group),
+        (Xattr.AclMask, 4, Xattr.AclUndefinedId),
+        (Xattr.AclOther, 0, Xattr.AclUndefinedId));
+
     internal static byte[] Salt(byte fill) => [.. Enumerable.Repeat(fill, 32)];
 
     /// <summary>The full authority a fixture's passphrase derives.</summary>
@@ -167,6 +199,11 @@ internal static class FixtureRepositoryBuilder
         if (FormatVersions.HasPaddedRecords(formatVersion))
         {
             features.Add(RepositoryDescriptorCodec.FeaturePaddedRecords);
+        }
+
+        if (FormatVersions.HasAccountNames(formatVersion))
+        {
+            features.Add(RepositoryDescriptorCodec.FeatureAccountNames);
         }
 
         return [.. features];
@@ -266,6 +303,15 @@ internal static class FixtureRepositoryBuilder
                     FileFlags = FormatVersions.HasFileFlagsAndLinkForms(identity.FormatVersion)
                         ? FileFlagBits.NoDump
                         : FileFlagBits.None,
+
+                    // An ACL naming accounts by number is what a format-11
+                    // tree names, and only the format-11 fixture's file may
+                    // carry one: the earlier fixtures' read contracts were
+                    // frozen without it.
+                    ExtendedAttributes = FormatVersions.HasAccountNames(identity.FormatVersion)
+                        ? [new ExtendedAttributeEntry(
+                            System.Text.Encoding.UTF8.GetBytes(AccessAclName), AccessAcl(AclAccountNumber, AclGroupNumber))]
+                        : [],
                 },
             };
             var fileVersionId = await AppendManifestAsync(
@@ -355,6 +401,15 @@ internal static class FixtureRepositoryBuilder
                 Name = "/"u8.ToArray(),
                 NameNormalisation = NameNormalisation.Nfc,
                 Metadata = EntryMetadata.Empty,
+
+                // Key 6 rides only at format 11 (06 §5.1): a reader that
+                // predates it refuses a tree carrying it. It names each
+                // number the file's ACL grants, in the order the product's
+                // writer lists them.
+                AccountNames = FormatVersions.HasAccountNames(identity.FormatVersion)
+                    ? [.. MetadataRules.NumberedAccountsOf(fileVersion.Metadata)
+                        .Select(account => AccountName.Posix(account.Kind, account.Number, FixtureNameOf(account.Kind)))]
+                    : null,
             };
             var treeId = await AppendManifestAsync(
                 identity.FormatVersion, metaWriter, objectIds, ObjectType.TreeManifest,
@@ -515,6 +570,9 @@ internal static class FixtureRepositoryBuilder
             }
         }
     }
+
+    private static string FixtureNameOf(AccountNameKind kind) =>
+        kind == AccountNameKind.LinuxAccount ? AclAccountName : AclGroupName;
 
     private static async Task PublishJournalAsync(
         LocalFileSystemObjectStore store,

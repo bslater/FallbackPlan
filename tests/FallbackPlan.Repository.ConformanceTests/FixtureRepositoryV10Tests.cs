@@ -27,7 +27,8 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// segments, whose 64 KiB is left as it is. A record read by its span alone
 /// finds its length in its frame, past its padding. The index is format 5's,
 /// its delta carried in a checkpoint, the failure format 7's, a file's runs
-/// format 8's, and every file restores byte for byte.
+/// format 8's, and every file restores byte for byte. No tree names an
+/// account, since key 6 is format 11's.
 /// </summary>
 /// <remarks>Does not establish FR-MAN-017: nothing here deletes a delta.</remarks>
 [TestClass]
@@ -206,6 +207,10 @@ public sealed class FixtureRepositoryV10Tests : IDisposable
 
             Assert.HasCount(3, manifests);
 
+            // No entry carries an extended attribute, an ACL among them, and
+            // the tree below names nobody: key 6 is format 11's (ADR-0234 §5).
+            Assert.IsTrue(manifests.All(manifest => manifest.Metadata.ExtendedAttributes.Count == 0));
+
             var file = manifests.Single(manifest => manifest.EntryKind == EntryKind.File && manifest.ReferenceRuns.Count == 0);
             Assert.AreEqual(FileFlagBits.NoDump, file.Metadata.FileFlags);
             Assert.AreEqual(LinkForm.SymbolicLink, file.LinkForm);
@@ -249,6 +254,12 @@ public sealed class FixtureRepositoryV10Tests : IDisposable
             Assert.AreEqual(RecordReadOutcome.Ok, snapshotRead.Outcome);
             var snapshot = SnapshotManifestCodec.Decode(snapshotRead.Plaintext!).Manifest;
             Assert.AreEqual((byte)2, snapshot.CaptureStatus);
+
+            var treeRead = await reader.ReadSegmentAsync(snapshot.RootTree, CancellationToken.None);
+            Assert.AreEqual(RecordReadOutcome.Ok, treeRead.Outcome);
+            Assert.IsNull(
+                TreeManifestCodec.Decode(treeRead.Plaintext!).AccountNames,
+                "a format-10 tree names nobody, or a format-10 reader refuses it for an unknown key");
 
             var errorRead = await reader.ReadSegmentAsync(snapshot.ErrorManifest!.Value, CancellationToken.None);
             Assert.AreEqual(RecordReadOutcome.Ok, errorRead.Outcome);

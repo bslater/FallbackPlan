@@ -290,6 +290,52 @@ public sealed class FormatUpgradeTests : IDisposable
         Assert.HasCount(before.Count, after.Where(delta => delta.IndexGeneration is null).ToList());
     }
 
+    /// <summary>
+    /// A format-10 set is offered the upgrade and moved to format 11, the
+    /// format this build creates (ADR-0234, Building it, step 4). Asserted by
+    /// the literal version: every other test here follows
+    /// <see cref="FormatLimits.FormatVersion"/> wherever it goes, and so
+    /// would not notice where an upgrade lands.
+    /// </summary>
+    [TestMethod]
+    public async Task AnUpgrade_MovesAFormatTenSetToFormatEleven()
+    {
+        ServiceRuntime.ArchiveFormatVersion = FormatVersions.PaddedRecords;
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration();
+        _harness.WriteSourceFile("docs/report.txt", "written while this set was at format 10");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var set = runtime.Configuration.BackupSets.Single();
+        await RunOnAsync(runtime, set);
+
+        Assert.IsTrue(
+            runtime.Notices.Unacknowledged.Any(notice => notice.Key == $"format-upgradable:{set.Id}"),
+            "a format-10 set raised no notice, so nobody learns its folders could name their accounts");
+
+        var result = await handler.ExecuteAsync(new UpgradeSetFormatCommand("docs"), Timeout);
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var change);
+        Assert.Contains("repository format 10 → 11", string.Join('\n', change.Lines), StringComparison.Ordinal);
+        Assert.IsTrue(
+            File.Exists(Path.Combine(
+                MetadataRoot,
+                FormatUpgradeRecordCodec.KeyFor(FormatVersions.AccountNames).Replace('/', Path.DirectorySeparatorChar))),
+            "the upgrade wrote no record for format 11");
+
+        var store = new LocalFileSystemObjectStore(MetadataRoot);
+        using var passphrase = Passphrase.Create(Environment.GetEnvironmentVariable(_harness.PassphraseVariable)!);
+        var (repository, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, Timeout);
+        using (repository)
+        using (authority)
+        {
+            Assert.AreEqual(
+                FormatVersions.AccountNames,
+                await RepositoryLifecycle.ReadEffectiveFormatAsync(
+                    store, repository.Descriptor, repository.Credential, Timeout));
+        }
+    }
+
     [TestMethod]
     public async Task AnUpgrade_WithADestinationThatRefusesTheWrite_IsStillRecordedLocally()
     {
