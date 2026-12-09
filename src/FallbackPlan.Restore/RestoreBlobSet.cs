@@ -37,7 +37,10 @@ public sealed record RestoreBlobSetResult(
     /// manifest to find the segments it names, so this costs it nothing
     /// more. A folder's manifest is its tree, whose head carries the folder's
     /// own metadata (ADR-0086). An item whose manifest is missing or will not
-    /// read is absent.
+    /// read is absent. Where the plan's target translates a Linux ACL that
+    /// names accounts by number (<see cref="RestorePlan.TranslatesAcls"/>),
+    /// an item carrying one has its folder's names, read once a folder, which
+    /// costs the probe one more chain for each such folder (ADR-0234 §4).
     /// </summary>
     public IReadOnlyDictionary<ObjectId, RestoreItemFacts> Facts { get; init; } =
         new Dictionary<ObjectId, RestoreItemFacts>();
@@ -309,6 +312,28 @@ public static class RestoreBlobSet
             readBytesByBlob[blob] = readBytesByBlob.GetValueOrDefault(blob) + bytes;
         }
 
+        // A folder's chain is read as the run reads it, once, and counted
+        // among what the run reads. One no copy holds readable gives no names
+        // to use, as the run finds it.
+        var accountNames = new RestoreAccountNames(async (tree, token) =>
+            catalogue.ResolveLocation(tree) is { } at
+                && await HoldingAsync(tree, at).ConfigureAwait(false) == Holding.Readable
+                ? await ReadManifestAsync(store, repositoryId, keys, tree, at, keyDeriver, objectIdDeriver, metaReaders, token)
+                    .ConfigureAwait(false)
+                : null);
+
+        async ValueTask<RestoreItemFacts> NamedAsync(RestorePlanItem item, RestoreItemFacts known, EntryMetadata metadata) =>
+            plan.TranslatesAcls
+            && known.Kind != EntryKind.Symlink
+            && item.NamedBy is { } head
+            && MetadataRules.HasTranslatableAcl(metadata)
+                ? known with
+                {
+                    NumberedAcls = [.. metadata.ExtendedAttributes.Where(MetadataRules.NamesAccountsByNumber)],
+                    AccountNames = await accountNames.OfAsync(head, cancellationToken).ConfigureAwait(false),
+                }
+                : known;
+
         async ValueTask<Holding> HoldingAsync(ObjectId objectId, ResolvedLocation location, bool counted = true)
         {
             if (!blobKeys.TryGetValue(location.BlobId, out var blob))
@@ -379,13 +404,16 @@ public static class RestoreBlobSet
             {
                 if (Decode(record, TreeManifestCodec.Decode)?.Metadata is { } own)
                 {
-                    facts[item.ObjectId] = new RestoreItemFacts(
-                        EntryKind.DirectoryPlaceholder, 0, MetadataRules.Captured(own),
-                        own.OwnerName, own.GroupName, own.PosixMode, MetadataRules.KindsOf(own),
-                        Accounts: MetadataRules.AccountsOf(own), FileAttributes: own.FileAttributes,
-                        DescriptorOwner: MetadataRules.DescriptorOwnerOf(own),
-                        RefusedAttributeNames: MetadataRules.RefusedAttributeNames(own), Access: MetadataRules.AccessOf(own),
-                        AuditedAccounts: MetadataRules.AuditedAccountsOf(own), Flags: own.FileFlags);
+                    facts[item.ObjectId] = await NamedAsync(
+                        item,
+                        new RestoreItemFacts(
+                            EntryKind.DirectoryPlaceholder, 0, MetadataRules.Captured(own),
+                            own.OwnerName, own.GroupName, own.PosixMode, MetadataRules.KindsOf(own),
+                            Accounts: MetadataRules.AccountsOf(own), FileAttributes: own.FileAttributes,
+                            DescriptorOwner: MetadataRules.DescriptorOwnerOf(own),
+                            RefusedAttributeNames: MetadataRules.RefusedAttributeNames(own), Access: MetadataRules.AccessOf(own),
+                            AuditedAccounts: MetadataRules.AuditedAccountsOf(own), Flags: own.FileFlags),
+                        own).ConfigureAwait(false);
                 }
 
                 continue;
@@ -473,7 +501,7 @@ public static class RestoreBlobSet
                 continue;
             }
 
-            facts[item.ObjectId] = new RestoreItemFacts(
+            facts[item.ObjectId] = await NamedAsync(item, new RestoreItemFacts(
                 manifest.EntryKind, measure.WrittenBytes, MetadataRules.Captured(manifest.Metadata),
                 manifest.Metadata.OwnerName, manifest.Metadata.GroupName, manifest.Metadata.PosixMode,
                 MetadataRules.KindsOf(manifest.Metadata), HardLinkGroups.KeyOf(manifest),
@@ -490,7 +518,8 @@ public static class RestoreBlobSet
                 MetadataRules.FileFlagsOf(manifest.Metadata, manifest.CaptureDiagnostics),
                 MountPoints.IsJunction(
                     manifest.LinkForm, manifest.CaptureDiagnostics,
-                    manifest.LinkTarget is { } named ? System.Text.Encoding.UTF8.GetString(named.Span) : null));
+                    manifest.LinkTarget is { } named ? System.Text.Encoding.UTF8.GetString(named.Span) : null)),
+                manifest.Metadata).ConfigureAwait(false);
 
             foreach (var stream in manifest.Metadata.AlternateStreams)
             {

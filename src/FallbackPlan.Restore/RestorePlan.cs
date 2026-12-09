@@ -423,12 +423,31 @@ public sealed record RestoreTargetProfile
 }
 
 /// <summary>One planned restore item.</summary>
+/// <param name="Path">Where the snapshot holds it.</param>
+/// <param name="Kind">What it is.</param>
+/// <param name="ObjectId">Its manifest: a file version's, or a folder's head tree.</param>
+/// <param name="Length">Its logical length.</param>
+/// <param name="HasAlternateStreams">Whether it carries alternate streams.</param>
+/// <param name="Folder">
+/// The head tree of the folder that holds it, whose chain names the accounts
+/// its access lists name by number (ADR-0234 §3); null where the plan was not
+/// told. A folder's own are named by its own tree, <paramref name="ObjectId"/>.
+/// </param>
 public sealed record RestorePlanItem(
     string Path,
     EntryKind Kind,
     ObjectId ObjectId,
     ulong Length,
-    bool HasAlternateStreams = false);
+    bool HasAlternateStreams = false,
+    ObjectId? Folder = null)
+{
+    /// <summary>
+    /// The head tree whose chain names the accounts this item's access lists
+    /// name by number: a folder's own, and any other entry's folder's
+    /// (ADR-0234 §3). Null where the plan was not told the folder.
+    /// </summary>
+    public ObjectId? NamedBy => Kind == EntryKind.DirectoryPlaceholder ? ObjectId : Folder;
+}
 
 /// <summary>A conflict the plan surfaces BEFORE any byte moves (architecture 08 §2).</summary>
 public sealed record RestoreConflict(string Path, string Reason);
@@ -457,6 +476,15 @@ public sealed record RestorePlan
 
     /// <summary>Declared degradations for this target.</summary>
     public required IReadOnlyList<MetadataDegradation> Degradations { get; init; }
+
+    /// <summary>
+    /// Whether the target it was planned for translates a Linux ACL that
+    /// names accounts by number by its folder's names
+    /// (<see cref="MetadataRules.TranslatesAcls"/>; ADR-0234 §3), so that the
+    /// plan's probe reads the names of each folder holding an item whose ACL
+    /// it would translate, and no other.
+    /// </summary>
+    public bool TranslatesAcls { get; init; }
 
     /// <summary>The sum of logical lengths — the space the restore needs.</summary>
     public ulong SpaceEstimateBytes => Items.Aggregate(0ul, (sum, item) => sum + item.Length);
@@ -502,17 +530,20 @@ public static class RestorePlanner
         var conflicts = new List<RestoreConflict>();
         var degradations = new List<MetadataDegradation>();
 
-        void Walk(string parent)
+        // Each item knows the head tree of the folder holding it: a walked
+        // folder's own entry names it, and the catalogue the folder above a
+        // path asked for.
+        void Walk(string parent, ObjectId? folder)
         {
             foreach (var entry in catalogue.ListDirectory(snapshotId, parent))
             {
                 items.Add(new RestorePlanItem(
                     entry.Path, entry.EntryKind, entry.ObjectId, entry.LogicalLength ?? 0,
-                    entry.HasAlternateStreams));
+                    entry.HasAlternateStreams, folder));
 
                 if (entry.EntryKind == EntryKind.DirectoryPlaceholder)
                 {
-                    Walk(entry.Path);
+                    Walk(entry.Path, entry.ObjectId);
                 }
             }
         }
@@ -520,7 +551,7 @@ public static class RestorePlanner
         var prefixes = Normalise(pathPrefixes);
         if (prefixes.Count == 0)
         {
-            Walk(string.Empty);
+            Walk(string.Empty, catalogue.LookupDirectory(snapshotId, string.Empty)?.TreeId);
         }
         else
         {
@@ -533,12 +564,13 @@ public static class RestorePlanner
                     continue;
                 }
 
+                var above = entry.Path.LastIndexOf('/') is var slash and >= 0 ? entry.Path[..slash] : string.Empty;
                 items.Add(new RestorePlanItem(
                     entry.Path, entry.EntryKind, entry.ObjectId, entry.LogicalLength ?? 0,
-                    entry.HasAlternateStreams));
+                    entry.HasAlternateStreams, catalogue.LookupDirectory(snapshotId, above)?.TreeId));
                 if (entry.EntryKind == EntryKind.DirectoryPlaceholder)
                 {
-                    Walk(entry.Path);
+                    Walk(entry.Path, entry.ObjectId);
                 }
             }
         }
@@ -666,6 +698,7 @@ public static class RestorePlanner
             Items = items,
             Conflicts = conflicts,
             Degradations = degradations,
+            TranslatesAcls = MetadataRules.TranslatesAcls(target.Metadata),
         };
     }
 

@@ -91,6 +91,18 @@ namespace FallbackPlan.Restore;
 /// (<see cref="MountPoints.IsJunction"/>), which the plan declares where the
 /// target makes none (ADR-0183 Amendment 2).
 /// </param>
+/// <param name="NumberedAcls">
+/// Its Linux ACLs that name accounts by number, which the plan translates by
+/// <paramref name="AccountNames"/> (ADR-0234 §3), or null where its folder's
+/// names were not read.
+/// </param>
+/// <param name="AccountNames">
+/// What its folder's tree names those accounts, a folder's own by its own
+/// tree, read once a folder where the plan's target translates an ACL
+/// (<see cref="RestorePlan.TranslatesAcls"/>), or null where they were not
+/// read: an item whose ACLs name nobody, one restored where it was captured,
+/// and one of a plan told no folder.
+/// </param>
 public sealed record RestoreItemFacts(
     EntryKind Kind,
     ulong WrittenBytes,
@@ -112,7 +124,9 @@ public sealed record RestoreItemFacts(
     int LongestStreamName = 0,
     ulong LargestStream = 0,
     FileFlagBits Flags = FileFlagBits.None,
-    bool Junction = false);
+    bool Junction = false,
+    IReadOnlyList<ExtendedAttributeEntry>? NumberedAcls = null,
+    FolderAccountNames? AccountNames = null);
 
 /// <summary>
 /// The files and the folders a restore would open wider than they were
@@ -158,7 +172,7 @@ public sealed record WiderAccess(int Files, IReadOnlyList<string> Folders, IRead
 /// decided item by item. A set-user-id or set-group-id bit is kept only
 /// where the owner or group it goes with was given back. Extended
 /// attributes come back where the target writes them, each alone, with the
-/// exceptions <c>MetadataRules.Withheld</c> names. On Windows a file's and a
+/// exceptions <c>MetadataRules.Judged</c> names. On Windows a file's and a
 /// folder's attribute bits come back (ADR-0175), and their security
 /// descriptor where the target knows every account it names (ADR-0176),
 /// which is decided item by item too. Nothing else is written back yet. A
@@ -190,7 +204,7 @@ public static class RestoreMetadata
     /// a file carries, what the platform's calls that
     /// never follow a link can write for a symlink it makes, and nothing for
     /// anything else. Extended attributes are counted written back where the
-    /// target writes them, though <c>MetadataRules.Withheld</c> keeps some of them
+    /// target writes them, though <c>MetadataRules.Judged</c> keeps some of them
     /// back item by item, as ownership is decided item by item, and as a
     /// link's permissions are on Linux (<see cref="MetadataRules.LinkPermissionsLand"/>).
     /// </summary>
@@ -337,12 +351,19 @@ public static class RestoreMetadata
     /// </para>
     /// <para>
     /// On a target that writes extended attributes, those the rule withholds
-    /// (<c>MetadataRules.Withheld</c>) are declared on lines of their own, one a
+    /// (<c>MetadataRules.Judged</c>) are declared on lines of their own, one a
     /// reason: ACLs that name accounts by number where this installation did
     /// not capture the snapshot, every ACL where the target keeps none, and on
     /// Linux the namespaces only root writes, to an account that is not root.
-    /// An ACL's line says the group keeps no more than the ACL gave it
-    /// (<c>MetadataRules.WithoutAcl</c>).
+    /// An ACL that names accounts by number is held back where this
+    /// installation did not capture it only where its folder's names do not
+    /// translate it (<see cref="PosixAclTranslation"/>; ADR-0234 §3), and is
+    /// declared on a line for why, naming the accounts: its folder does not
+    /// name a number, a name is no account here, or two names are one account
+    /// here; or its folder's names could not be used. One whose folder names
+    /// nobody, as a tree written before format 11, or that does not parse, is
+    /// declared as before. An ACL's line says the group keeps no more than the
+    /// ACL gave it (<c>MetadataRules.WithoutAcl</c>).
     /// </para>
     /// <para>
     /// On a target that writes security descriptors, one is declared where it
@@ -404,6 +425,7 @@ public static class RestoreMetadata
         var unknown = new Tally();
         var setIds = new Tally();
         var numbered = new Tally();
+        var untranslated = new Dictionary<AclNotTranslated, (Tally Items, SortedSet<string> Named)>();
         var unkept = new Tally();
         var privileged = new Tally();
         var linkPermissions = new Tally();
@@ -516,7 +538,22 @@ public static class RestoreMetadata
 
                     if (!link && !target.CapturedHere && known.Attributes.HasFlag(ExtendedAttributeKinds.NumberedAcl))
                     {
-                        numbered.Add(item.Kind);
+                        foreach (var (reason, named) in HeldBack(known, target, names))
+                        {
+                            if (reason is AclNotTranslated.NoNames or AclNotTranslated.Unparsed)
+                            {
+                                numbered.Add(item.Kind);
+                                continue;
+                            }
+
+                            if (!untranslated.TryGetValue(reason, out var line))
+                            {
+                                untranslated[reason] = line = (new Tally(), new SortedSet<string>(StringComparer.Ordinal));
+                            }
+
+                            line.Items.Add(item.Kind);
+                            line.Named.UnionWith(named);
+                        }
                     }
 
                     if (target.Account is not { IsSuperuser: true } && known.Attributes.HasFlag(ExtendedAttributeKinds.Privileged))
@@ -694,6 +731,15 @@ public static class RestoreMetadata
             $"Access control lists captured on {numbered} name accounts by number, and this installation did not "
             + $"capture them; a number may belong to another account here, so they will not be applied, and the "
             + $"group keeps no more access than the lists gave it."));
+        foreach (var (reason, capability, says) in AclLines)
+        {
+            if (untranslated.TryGetValue(reason, out var line))
+            {
+                Add(capability, line.Items, string.Create(CultureInfo.InvariantCulture,
+                    $"Access control lists captured on {line.Items} {says} ({string.Join(", ", line.Named)}), so they will "
+                    + $"not be applied, and the group keeps no more access than the lists gave it."));
+            }
+        }
         Add("posix-acls", unkept, string.Create(CultureInfo.InvariantCulture,
             $"Access control lists captured on {unkept} will not be applied, because this target keeps no POSIX "
             + $"access control lists; the group keeps no more access than the lists gave it."));
@@ -748,6 +794,56 @@ public static class RestoreMetadata
             $"{junctions} captured as Windows junctions will be made as symbolic links to the same path: this target makes no junction."));
 
         return declared;
+    }
+
+    /// <summary>
+    /// The plan's line for each reason a Linux ACL naming accounts by number
+    /// is not translated (ADR-0234 §3), save a folder that names nobody and an
+    /// ACL that does not parse, which the line before format 11 says: its
+    /// capability, and what it says of the lists between their count and the
+    /// accounts or reasons it names.
+    /// </summary>
+    private static readonly (AclNotTranslated Reason, string Capability, string Says)[] AclLines =
+    [
+        (AclNotTranslated.Unnamed, "acl-unnamed-accounts", "name accounts by number that their folders do not name"),
+        (AclNotTranslated.Unresolved, "acl-unknown-accounts", "name accounts this machine does not have"),
+        (AclNotTranslated.Shared, "acl-shared-accounts", "name accounts that are one account on this machine"),
+        (AclNotTranslated.NamesUnread, "acl-names-unread", "name accounts by number, and their folders' names for them could not be used"),
+    ];
+
+    /// <summary>
+    /// Why each of an item's ACLs that names accounts by number will not be
+    /// written where this installation did not capture it, each reason once
+    /// with the accounts it names, or the reasons its folder's names could
+    /// not be used; none where every one translates (ADR-0234 §3). An item
+    /// whose folder's names were not read is held back as before format 11.
+    /// </summary>
+    private static Dictionary<AclNotTranslated, List<string>> HeldBack(
+        RestoreItemFacts known, RestoreTargetProfile target, Names names)
+    {
+        var held = new Dictionary<AclNotTranslated, List<string>>();
+        if (known.AccountNames is not { } folder || known.NumberedAcls is not { } acls)
+        {
+            held[AclNotTranslated.NoNames] = [];
+            return held;
+        }
+
+        foreach (var acl in acls)
+        {
+            var translation = PosixAclTranslation.Translate(
+                acl.Value.Span, folder, (kind, name) => names.Resolve(kind, name, target.Account));
+            if (translation.NotTranslated is { } reason)
+            {
+                if (!held.TryGetValue(reason, out var named))
+                {
+                    held[reason] = named = [];
+                }
+
+                named.AddRange(reason == AclNotTranslated.NamesUnread ? [folder.Unreadable!] : translation.Accounts);
+            }
+        }
+
+        return held;
     }
 
     /// <summary>
@@ -1151,6 +1247,16 @@ public static class RestoreMetadata
         public uint? User(string name, RestoreAccount account) => Resolved(_users, name, account.ResolveUser);
 
         public uint? Group(string name, RestoreAccount account) => Resolved(_groups, name, account.ResolveGroup);
+
+        /// <summary>
+        /// The number an ACL's account or group has here by its name, through
+        /// the account the restore runs as where the target has one, as the
+        /// writer resolves it.
+        /// </summary>
+        public uint? Resolve(AccountNameKind kind, string name, RestoreAccount? account) =>
+            kind == AccountNameKind.LinuxAccount
+                ? Resolved(_users, name, account?.ResolveUser ?? FileOwnership.UserId)
+                : Resolved(_groups, name, account?.ResolveGroup ?? FileOwnership.GroupId);
 
         public bool Knows(string account, Func<string, bool> knows)
         {
