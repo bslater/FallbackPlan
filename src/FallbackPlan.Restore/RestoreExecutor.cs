@@ -681,6 +681,23 @@ public sealed class RestoreExecutor(
     private readonly MetadataWriter _metadata = new(target.Metadata with { Streams = streams ?? AlternateStreams.OfThisPlatform });
 
     /// <summary>
+    /// Whether this target translates a Linux ACL that names accounts by
+    /// number by its folder's names (ADR-0234 §3), as the plan judged it.
+    /// </summary>
+    private readonly bool _translatesAcls = MetadataRules.TranslatesAcls(target.Metadata);
+
+    /// <summary>
+    /// The names each folder's chain gives the accounts its entries' ACLs
+    /// name by number, read as the plan read them: once a folder, at the
+    /// first entry this run translates by them, and for no folder where it
+    /// translates nothing (ADR-0234 §4).
+    /// </summary>
+    private readonly RestoreAccountNames _accountNames = new(async (tree, token) =>
+        await reader.ReadSegmentAsync(tree, token).ConfigureAwait(false) is { Outcome: RecordReadOutcome.Ok, Plaintext: { } plaintext }
+            ? plaintext
+            : null);
+
+    /// <summary>
     /// Whether this target keeps a file's streams as extended attributes of
     /// the same names, as Linux and macOS do (ADR-0179).
     /// </summary>
@@ -1276,9 +1293,10 @@ public sealed class RestoreExecutor(
 
             var streamsLeft = await WriteStreamsAsync(landing, manifest, token).ConfigureAwait(false);
             var runsReadAround = await RunSegmentsReadAroundAsync(manifest, token).ConfigureAwait(false);
+            var names = await NamesForAsync(item, manifest.Metadata, token).ConfigureAwait(false);
             var (settled, notApplied, degraded) = Settle(
                 item, manifest, landing, (ulong)result.Length, writtenAs, notLinked, foundInPlace: false,
-                streamsLeft, resumedAt: (ulong)result.Resumed, readAroundInRuns: runsReadAround);
+                streamsLeft, names, resumedAt: (ulong)result.Resumed, readAroundInRuns: runsReadAround);
             if (!degraded && group is not null && notLinked is null)
             {
                 groups.TryAdd(group, new LandedName(HardLinkGroups.KeyOf(manifest)!, item.Path, landing, notApplied));
@@ -1377,7 +1395,8 @@ public sealed class RestoreExecutor(
                         WindowsSecurityDescriptor = target.SupportsSecurityDescriptors ? captured.WindowsSecurityDescriptor : null,
                         AlternateStreams = [],
                     },
-                    unread));
+                    unread,
+                    captured is null ? null : await NamesForAsync(item, captured, cancellationToken).ConfigureAwait(false)));
                 continue;
             }
 
@@ -1494,10 +1513,11 @@ public sealed class RestoreExecutor(
                     if (inPlace is { } standing)
                     {
                         var keptStreams = await WriteStreamsAsync(standing, manifest, cancellationToken).ConfigureAwait(false);
+                        var keptNames = await NamesForAsync(item, manifest.Metadata, cancellationToken).ConfigureAwait(false);
                         var (kept, keptNotApplied, keptDegraded) = Settle(
                             item, manifest, standing, manifest.LogicalLength,
                             writtenAs: string.Equals(standing, destination, StringComparison.Ordinal) ? null : BesidePath(item.Path, standing),
-                            notLinked, foundInPlace: true, keptStreams);
+                            notLinked, foundInPlace: true, keptStreams, keptNames);
                         if (!keptDegraded && group is not null && notLinked is null)
                         {
                             groups.TryAdd(group, new LandedName(HardLinkGroups.KeyOf(manifest)!, item.Path, standing, keptNotApplied));
@@ -1639,7 +1659,9 @@ public sealed class RestoreExecutor(
                 }
 
                 case EntryKind.Special when fifo:
-                    items.Add(Fifo(item, manifest, destination, chosen, displaced, options));
+                    items.Add(Fifo(
+                        item, manifest, destination, chosen, displaced, options,
+                        await NamesForAsync(item, manifest.Metadata, cancellationToken).ConfigureAwait(false)));
                     break;
 
                 case EntryKind.Symlink:
@@ -1726,11 +1748,25 @@ public sealed class RestoreExecutor(
     }
 
     /// <summary>
+    /// What the folder that names <paramref name="item"/>'s accounts gives
+    /// them, where this run would translate one of its ACLs by them: a file's
+    /// or a special file's folder, a folder's own tree. Null where it
+    /// translates none, as for a link, on which Linux keeps no ACL.
+    /// </summary>
+    private async ValueTask<FolderAccountNames?> NamesForAsync(
+        RestorePlanItem item, EntryMetadata metadata, CancellationToken cancellationToken) =>
+        _translatesAcls && item.Kind != EntryKind.Symlink && item.NamedBy is { } head && MetadataRules.HasTranslatableAcl(metadata)
+            ? await _accountNames.OfAsync(head, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    /// <summary>
     /// The receipt's item for a file whose verified content stands at
     /// <paramref name="landing"/>, its captured metadata written back first,
     /// and whether it is degraded, in which case it is no hard-link group's
     /// first name. <paramref name="streamsLeft"/> is what
-    /// <see cref="WriteStreamsAsync"/> said of the file's alternate streams.
+    /// <see cref="WriteStreamsAsync"/> said of the file's alternate streams,
+    /// and <paramref name="names"/> what its folder names the accounts its ACL
+    /// names by number, where this run translates it.
     /// </summary>
     private (ReceiptItem Item, IReadOnlyList<string>? NotApplied, bool Degraded) Settle(
         RestorePlanItem item,
@@ -1741,6 +1777,7 @@ public sealed class RestoreExecutor(
         string? notLinked,
         bool foundInPlace,
         string? streamsLeft,
+        FolderAccountNames? names,
         ulong resumedAt = 0,
         IReadOnlyList<ObjectId>? readAroundInRuns = null)
     {
@@ -1750,7 +1787,7 @@ public sealed class RestoreExecutor(
         // catch, because a write the platform refuses leaves that attribute
         // not applied; it does not undo content that landed and verified
         // (ADR-0084).
-        var written = _metadata.Write(landing, manifest.Metadata);
+        var written = _metadata.Write(landing, manifest.Metadata, EntryKind.File, names);
         var streamsWritten = (target.SupportsAlternateStreams || _streamsAsAttributes) && streamsLeft is null;
         var notApplied = MetadataRules.NotApplied(
             MetadataRules.Captured(manifest.Metadata),
@@ -2034,6 +2071,7 @@ public sealed class RestoreExecutor(
     /// <param name="Captured">What was captured with it.</param>
     /// <param name="Values">The captured values the rule can apply, or null when its record would not read.</param>
     /// <param name="Unread">Why its record would not read.</param>
+    /// <param name="Names">What its own tree names the accounts its ACLs name by number, where this run translates them.</param>
     private sealed record Folder(
         int Receipt,
         RestorePlanItem Item,
@@ -2041,7 +2079,8 @@ public sealed class RestoreExecutor(
         bool Found,
         CapturedMetadata Captured,
         EntryMetadata? Values,
-        string? Unread);
+        string? Unread,
+        FolderAccountNames? Names);
 
     /// <summary>
     /// A folder's own captured metadata, from the head of its tree, or why
@@ -2105,7 +2144,7 @@ public sealed class RestoreExecutor(
         }
 
         // Its flags last: an immutable folder refuses its own times too.
-        var written = _metadata.Write(folder.Destination, values, EntryKind.DirectoryPlaceholder);
+        var written = _metadata.Write(folder.Destination, values, EntryKind.DirectoryPlaceholder, folder.Names);
         var flags = stopped ? FileFlagBits.None : _metadata.WriteFlags(folder.Destination, values.FileFlags, EntryKind.DirectoryPlaceholder);
         return made with
         {
@@ -2488,7 +2527,7 @@ public sealed class RestoreExecutor(
     /// </remarks>
     private ReceiptItem Fifo(
         RestorePlanItem item, FileVersionManifest manifest, string destination, string chosen, List<string> displaced,
-        RestoreExecutionOptions options)
+        RestoreExecutionOptions options, FolderAccountNames? names)
     {
         if (Directory.Exists(destination))
         {
@@ -2555,7 +2594,7 @@ public sealed class RestoreExecutor(
             return new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = exception.Message };
         }
 
-        var written = _metadata.Write(landing, manifest.Metadata, EntryKind.Special);
+        var written = _metadata.Write(landing, manifest.Metadata, EntryKind.Special, names);
         return ReadAroundOf(item.ObjectId, manifest, new ReceiptItem
         {
             Path = item.Path, Outcome = "restored", Bytes = 0, WrittenAs = writtenAs,

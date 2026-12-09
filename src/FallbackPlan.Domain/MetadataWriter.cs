@@ -82,10 +82,15 @@ public sealed class MetadataWriter(MetadataTarget target)
     /// An owner or group is attempted wherever its name resolves, whatever
     /// the plan predicted, and the platform decides: the receipt records
     /// that. So is each extended attribute the rule does not withhold
-    /// (<see cref="MetadataRules.Withheld"/>); any that is withheld or
-    /// refused leaves extended attributes not applied, and the detail names
-    /// it. A write that fails, a name that resolves to nothing, or a time no
-    /// file can carry is that attribute not applied, never the item failed.
+    /// (<c>MetadataRules.Judged</c>); any that is withheld or refused leaves
+    /// extended attributes not applied, and the detail names it. A Linux ACL
+    /// that names accounts by number, restored where this installation did
+    /// not capture it, is written translated by <paramref name="names"/>, the
+    /// names its folder gives those numbers, where every one is an account
+    /// or group of its own here, and withheld otherwise; given no names, it
+    /// is withheld (ADR-0234 §3). A write that fails, a name that resolves to
+    /// nothing, or a time no file can carry is that attribute not applied,
+    /// never the item failed.
     /// </para>
     /// <para>
     /// Where the file's captured ACL did not come back, its group is given
@@ -107,7 +112,17 @@ public sealed class MetadataWriter(MetadataTarget target)
     /// they are those (<see cref="MetadataRules.LinkPermissionsLand"/>).
     /// </para>
     /// </remarks>
-    public MetadataWritten Write(string destination, EntryMetadata metadata, EntryKind kind = EntryKind.File)
+    /// <param name="destination">What the restore landed or made.</param>
+    /// <param name="metadata">What was captured with it.</param>
+    /// <param name="kind">What it is.</param>
+    /// <param name="names">
+    /// What its folder names the accounts and groups its Linux ACLs name by
+    /// number, a folder's own by its own tree: read where a restore
+    /// translates an ACL (<see cref="MetadataRules.TranslatesAcls"/>), and
+    /// null where it read none.
+    /// </param>
+    public MetadataWritten Write(
+        string destination, EntryMetadata metadata, EntryKind kind = EntryKind.File, FolderAccountNames? names = null)
     {
         ThrowHelper.ThrowIfNullOrEmpty(destination);
         ThrowHelper.ThrowIfNull(metadata);
@@ -118,8 +133,8 @@ public sealed class MetadataWriter(MetadataTarget target)
 
         if (target.SupportsPosixMetadata && !OperatingSystem.IsWindows() && target.Account is { } account)
         {
-            var userId = metadata.OwnerName is { } owner ? Resolved(_owners, owner, account.ResolveUser) : null;
-            var groupId = metadata.GroupName is { } group ? Resolved(_groups, group, account.ResolveGroup) : null;
+            var userId = metadata.OwnerName is { } owner ? Resolve(AccountNameKind.LinuxAccount, owner) : null;
+            var groupId = metadata.GroupName is { } group ? Resolve(AccountNameKind.LinuxGroup, group) : null;
 
             // One call where the account's rule lets it give both, which a
             // refusal of either refuses whole. Apart otherwise, and wherever
@@ -164,9 +179,7 @@ public sealed class MetadataWriter(MetadataTarget target)
             var isAcl = MetadataRules.IsAccessAcl(attribute.Name.Span);
             var why = streams is not null
                 ? streams[at] is { Stream: { } stream } ? target.Streams.Write(destination, stream, attribute.Value.Span) : streams[at].Why
-                : !native ? null : MetadataRules.Withheld(attribute, target, link) is { } withheld
-                    ? withheld
-                    : ExtendedAttributes.TrySet(destination, attribute.Name.Span, attribute.Value.Span) ? null : "refused by the target";
+                : !native ? null : WriteAttribute(attribute);
             var landedHere = writes && why is null;
             if (writes && !landedHere)
             {
@@ -356,6 +369,12 @@ public sealed class MetadataWriter(MetadataTarget target)
             }
         }
 
+        string? WriteAttribute(ExtendedAttributeEntry attribute)
+        {
+            var (value, withheld) = MetadataRules.Judged(attribute, target, link, names, Resolve);
+            return withheld ?? (ExtendedAttributes.TrySet(destination, attribute.Name.Span, value.Span) ? null : "refused by the target");
+        }
+
         bool Known(string account)
         {
             if (!_accounts.TryGetValue(account, out var known))
@@ -365,16 +384,26 @@ public sealed class MetadataWriter(MetadataTarget target)
 
             return known;
         }
+    }
 
-        static uint? Resolved(Dictionary<string, uint?> known, string name, Func<string, uint?> resolve)
+    /// <summary>
+    /// The number a captured account's or group's name has on the target,
+    /// through the account the restore runs as where the target has one and
+    /// the platform's lookup otherwise, asked once a name.
+    /// </summary>
+    /// <param name="kind">Whether it names an account or a group.</param>
+    /// <param name="name">The name.</param>
+    private uint? Resolve(AccountNameKind kind, string name)
+    {
+        var (known, resolve) = kind == AccountNameKind.LinuxAccount
+            ? (_owners, target.Account?.ResolveUser ?? FileOwnership.UserId)
+            : (_groups, target.Account?.ResolveGroup ?? FileOwnership.GroupId);
+        if (!known.TryGetValue(name, out var id))
         {
-            if (!known.TryGetValue(name, out var id))
-            {
-                known[name] = id = resolve(name);
-            }
-
-            return id;
+            known[name] = id = resolve(name);
         }
+
+        return id;
     }
 }
 

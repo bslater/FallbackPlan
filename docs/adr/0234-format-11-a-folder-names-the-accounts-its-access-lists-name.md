@@ -11,7 +11,9 @@
 
 - A Linux walk names its ACLs' accounts, step 2 ([Amendment 2](#amendment-2-2026-12--a-linux-walk-names-its-acls-accounts)): `Domain/MetadataRules` lists the numbers an entry's ACLs name, `Filesystem.Local/LocalFileSystemSource` names each as the machine names it now, and `Repository/SnapshotPublication` writes, at format 11, each folder's names into the manifest of its chain that holds the entries naming them, the folder's own into the head. The tests: `Repository.Tests/TreeAccountNamesCaptureTests`, `Repository.Tests/LocalTreeAccountNamesCaptureTests`, `Domain.Tests/AclNumberedAccountsTests` and `Filesystem.Tests/LocalAccountNamingTests`.
 
-Steps 3 to 7 are not built. No restore reads key 6 yet, no Windows walk names a SID, and a repository is still created at format 10, so only a repository created or upgraded at 11 on request carries the names.
+- The service's restore translates a Linux ACL, step 3 ([Amendment 3](#amendment-3-2026-12--the-services-restore-translates-a-linux-acl)): `Domain/PosixAclTranslation` translates an ACL by a folder's names (`Domain/FolderAccountNames`), `Domain/MetadataWriter` writes what it gives, `Restore/RestoreAccountNames` reads a folder's chain once for the plan and once for the run, and `Restore/RestoreMetadata` says in the plan what will be held back and why. The tests: `Domain.Tests/AclTranslationTests` and `Repository.Tests/RestoreAclTranslationTests`.
+
+Steps 4 to 7 are not built. The recovery tool and the command line's restore-file read no names yet, no Windows walk names a SID, and a repository is still created at format 10, so only a repository created or upgraded at 11 on request carries the names.
 
 ---
 
@@ -148,6 +150,27 @@ Step 2 of [Building it](#building-it) is built, tests first: 23 compile errors i
 
 Ten mutants were tried against these tests. Nine were killed: names asked below format 11, the folder's own not named, a continuation or the head naming nothing, the folder's own names not counted toward the head's budget, a tree's reuse judged without names, an unchanged or a captured file not named, and groups not named. The tenth, an ACL naming no account read for its entries anyway, is equivalent: such an ACL has no named entry to read. The head's budget was caught only once `AFoldersOwnNames_CountTowardItsHeadsBudget` was added.
 
+## Amendment 3 (2026-12) — the service's restore translates a Linux ACL
+
+Step 3 of [Building it](#building-it) is built, tests first: the new suites failed to compile against the missing names and facts.
+
+- **The rule.** On Linux, an ACL that names accounts by number is written as captured where this installation captured the snapshot, as before. Elsewhere it is translated by its folder's names and written, or held back, and the plan and the receipt say why:
+  - its folder names nobody, a tree written before format 11 among them, or it does not parse: "names accounts by number, and this installation did not capture the snapshot", as before;
+  - a number its folder does not name: "names account 54321 and group 54322 by number, which its folder does not name";
+  - a name this machine does not have: "names account alice, which this machine does not have";
+  - two names, or two numbers, landing on one account here: "names account alice and account bob, which are one account on this machine";
+  - a folder whose names will not read, or give one account two names: "names accounts by number, and its folder's names for them could not be used", and why.
+
+  The group then keeps no more than the list gave it, as [ADR-0087](0087-a-restore-writes-back-the-extended-attributes-it-may.md) §6 has it, only where the list is held back.
+- **The translation.** Each named entry's number becomes the number its name has here, by `getpwnam_r` and `getgrnam_r`, and the entries are put back in the order Linux's tools keep: by kind, as the kernel requires, and within a kind by number. §3 said "the order Linux requires"; the kernel enforces only the kinds' order.
+- **Where the names come from.** Each item of a plan records the folder that holds it, found in the catalogue, or its own tree for a folder. A folder's names are read from its whole chain, its continuations too, once.
+- **The plan and the run each read them.** §4 said the plan keeps a folder's names for the run. It cannot: the service plans and runs a restore as two requests, and the run plans again without reading what the plan read. So the run reads each folder's chain once as well, the first time one of its entries needs translating, and judges it by the same rule. The two decisions can differ only if the machine's accounts change between them, as an owner's can.
+- **What the plan says.** Today's line for an ACL held back with no names stands. Four lines are new, one for each other reason, each counting the lists by kind of entry and naming the accounts: `acl-unnamed-accounts`, `acl-unknown-accounts`, `acl-shared-accounts` and `acl-names-unread`. A translated list says nothing. A special file's list is translated by the run as a file's is, and the plan, which judges no special file's metadata, says nothing of it.
+- **What the receipt says.** A list held back is named not applied, with its reason, as before. A translated one is applied and names nothing.
+- **What reads no names yet.** The recovery tool and `restore-file` hold a numbered ACL back on a machine that did not capture it, as before. That is step 5.
+
+Nine mutants were tried. Each was killed: entries not put back in order, two names on one account admitted, a name the machine lacks kept as captured, a number its folder does not name dropped, permissions not kept, a list translated on the capturing installation, names read there, the plan's line for an unknown account dropped, and a list given no names written as captured, which only `Cli.Tests`' restore of one file catches. The agent's own four, a chain read from its head alone, the per-folder reading not kept, the run given no names, and a folder's own list named by its parent, were killed too.
+
 ## Status history
 
 | Date | Status | Note |
@@ -155,3 +178,4 @@ Ten mutants were tried against these tests. Nine were killed: names asked below 
 | 2026-12 | Accepted (specified only) | Q35 answered as (b). Nothing built yet. |
 | 2026-12 | Accepted | [Amendment 1](#amendment-1-2026-12--the-wire-is-built): the wire is built. Format 11 is read and written and not yet created; tree key 6 is read and written and held to its rules; a chain gives an account one name; feature 0x000B. `Domain/FormatVersions`; `Domain/FormatLimits`; `Domain/AccountName`; `Repository.Format/Manifests/TreeManifest`; `Repository.Format/Descriptor/RepositoryDescriptorCodec`; `Repository/RepositoryLifecycle`; `Repository.Tests/TreeAccountNamesTests`; `Repository.Tests/RepositoryDescriptorCodecTests`; `Repository.Tests/RepositoryLifecycleTests`; `Domain.Tests/FormatVersionsTests`; `Hosts.Tests/CreatedFormatTests` |
 | 2026-12 | Accepted | [Amendment 2](#amendment-2-2026-12--a-linux-walk-names-its-acls-accounts): a Linux walk names its ACLs' accounts at format 11, each manifest of a chain its own entries', the head the folder's own, as the machine names them at the walk; a tree's reuse sees the names. `Domain/MetadataRules`; `Filesystem/ScanModel`; `Filesystem.Local/LocalFileSystemSource`; `Agent/PacedFileSystemSource`; `Repository/SnapshotPublication`; `Repository.Tests/TreeAccountNamesCaptureTests`; `Repository.Tests/LocalTreeAccountNamesCaptureTests`; `Domain.Tests/AclNumberedAccountsTests`; `Filesystem.Tests/LocalAccountNamingTests` |
+| 2026-12 | Accepted | [Amendment 3](#amendment-3-2026-12--the-services-restore-translates-a-linux-acl): the service's restore translates a Linux ACL by its folder's names where it would hold it back, and says in the plan and the receipt why it holds one back; the plan and the run each read a folder's chain once. `Domain/PosixAclTranslation`; `Domain/FolderAccountNames`; `Domain/MetadataRules`; `Domain/MetadataWriter`; `Restore/RestoreAccountNames`; `Restore/RestorePlan`; `Restore/RestoreBlobSet`; `Restore/RestoreMetadata`; `Restore/RestoreExecutor`; `Domain.Tests/AclTranslationTests`; `Repository.Tests/RestoreAclTranslationTests` |

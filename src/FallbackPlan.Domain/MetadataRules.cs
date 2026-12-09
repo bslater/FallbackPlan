@@ -31,13 +31,13 @@ public static class MetadataRules
     private const ushort AclUserObject = 0x01;
 
     /// <summary>A Linux ACL entry's tag for an account named by number.</summary>
-    private const ushort AclUser = 0x02;
+    internal const ushort AclUser = 0x02;
 
     /// <summary>A Linux ACL entry's tag for the file's group.</summary>
     private const ushort AclGroupObject = 0x04;
 
     /// <summary>A Linux ACL entry's tag for a group named by number.</summary>
-    private const ushort AclGroup = 0x08;
+    internal const ushort AclGroup = 0x08;
 
     /// <summary>A Linux ACL entry's tag for the mask.</summary>
     private const ushort AclMask = 0x10;
@@ -398,10 +398,43 @@ public static class MetadataRules
     }
 
     /// <summary>
-    /// Why a restore to <paramref name="target"/> does not attempt to write
-    /// <paramref name="attribute"/> back onto a file, a folder or, where
-    /// <paramref name="link"/>, a symlink, or null when it does (ADR-0087,
-    /// ADR-0101).
+    /// Whether one of the Linux POSIX ACLs of <paramref name="metadata"/>
+    /// names an account or a group by number and parses, so that its folder's
+    /// names could translate it (ADR-0234 §3). One that does not parse is
+    /// never translated, and needs no names.
+    /// </summary>
+    /// <param name="metadata">An entry's captured metadata.</param>
+    public static bool HasTranslatableAcl(EntryMetadata metadata)
+    {
+        ThrowHelper.ThrowIfNull(metadata);
+        return metadata.ExtendedAttributes.Any(
+            attribute => IsPosixAcl(attribute.Name.Span) && TryReadAcl(attribute.Value.Span, out var acl) && acl.NamesAccounts);
+    }
+
+    /// <summary>
+    /// Whether a restore to <paramref name="target"/> translates a Linux
+    /// POSIX ACL that names accounts by number by the names its folder gives
+    /// them, rather than writing it as captured (ADR-0234 §3): on Linux, where
+    /// the target writes extended attributes and this installation did not
+    /// capture what it restores (<see cref="MetadataTarget.CapturedHere"/>).
+    /// </summary>
+    /// <remarks>
+    /// The capturing installation keeps the numbers: a uid there still names
+    /// the account it named, and an account renamed since keeps its number,
+    /// so translating there would hold back a renamed account's ACL.
+    /// </remarks>
+    /// <param name="target">What the restore's target lets it write back.</param>
+    public static bool TranslatesAcls(MetadataTarget target)
+    {
+        ThrowHelper.ThrowIfNull(target);
+        return OperatingSystem.IsLinux() && target.SupportsExtendedAttributes && ExtendedAttributes.CanSet && !target.CapturedHere;
+    }
+
+    /// <summary>
+    /// What a restore to <paramref name="target"/> writes of
+    /// <paramref name="attribute"/> onto a file, a folder or, where
+    /// <paramref name="link"/>, a symlink: its value, or why it does not
+    /// attempt to write it (ADR-0087, ADR-0101, ADR-0234 §3).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -412,9 +445,13 @@ public static class MetadataRules
     /// A POSIX ACL is written back only on Linux, which keeps one as an
     /// extended attribute. macOS keeps no POSIX ACLs, and would take it as an
     /// attribute that grants nothing. An ACL that names an account or group by
-    /// number is written back only where this installation captured the
-    /// snapshot (<see cref="MetadataTarget.CapturedHere"/>): anywhere
-    /// else the number may be someone else.
+    /// number is written as captured only where this installation captured
+    /// the snapshot (<see cref="MetadataTarget.CapturedHere"/>): anywhere
+    /// else the number may be someone else. There it is written translated by
+    /// <paramref name="names"/>, the names its folder gives its numbers,
+    /// where every one is an account or group of its own on the target
+    /// (<see cref="PosixAclTranslation"/>), and held back otherwise, as it is
+    /// wherever no names are given.
     /// </para>
     /// <para>
     /// On Linux only root writes the security and trusted namespaces, so a
@@ -423,19 +460,29 @@ public static class MetadataRules
     /// account still leaves the label the policy gave the file it made.
     /// </para>
     /// </remarks>
-    internal static string? Withheld(ExtendedAttributeEntry attribute, MetadataTarget target, bool link = false)
+    /// <param name="attribute">The captured attribute.</param>
+    /// <param name="target">What the restore's target lets it write back.</param>
+    /// <param name="link">Whether it is written onto a symlink.</param>
+    /// <param name="names">What the entry's folder names the accounts its ACLs name by number; null where none were read.</param>
+    /// <param name="resolve">The number a name has on the target, by its kind.</param>
+    internal static (ReadOnlyMemory<byte> Value, string? Why) Judged(
+        ExtendedAttributeEntry attribute,
+        MetadataTarget target,
+        bool link,
+        FolderAccountNames? names,
+        Func<AccountNameKind, string, uint?> resolve)
     {
         var name = attribute.Name.Span;
         if (link && OperatingSystem.IsLinux())
         {
             if (IsPosixAcl(name))
             {
-                return "Linux keeps no access control list on a symlink";
+                return (default, "Linux keeps no access control list on a symlink");
             }
 
             if (IsUser(name))
             {
-                return "Linux keeps no user attributes on a symlink";
+                return (default, "Linux keeps no user attributes on a symlink");
             }
         }
 
@@ -443,17 +490,26 @@ public static class MetadataRules
         {
             if (!OperatingSystem.IsLinux())
             {
-                return "no POSIX access control lists on this target";
+                return (default, "no POSIX access control lists on this target");
             }
 
-            return !target.CapturedHere && NamesAccountsByNumber(attribute)
-                ? "names accounts by number, and this installation did not capture the snapshot"
-                : null;
+            if (target.CapturedHere || !NamesAccountsByNumber(attribute))
+            {
+                return (attribute.Value, null);
+            }
+
+            if (names is null)
+            {
+                return (default, PosixAclTranslation.NotCapturedHere);
+            }
+
+            var translation = PosixAclTranslation.Translate(attribute.Value.Span, names, resolve);
+            return translation.Value is { } translated ? (translated, null) : (default, translation.Why);
         }
 
         return OperatingSystem.IsLinux() && IsPrivileged(name) && target.Account is not { IsSuperuser: true }
-            ? "writable only by root"
-            : null;
+            ? (default, "writable only by root")
+            : (attribute.Value, null);
     }
 
     /// <summary>
@@ -865,7 +921,7 @@ public static class MetadataRules
     /// then each entry's tag, permissions and id, eight bytes little-endian.
     /// False where it will not parse, a tag it does not know among it.
     /// </summary>
-    private static bool TryReadAcl(ReadOnlySpan<byte> value, out AclRead read)
+    internal static bool TryReadAcl(ReadOnlySpan<byte> value, out AclRead read)
     {
         read = default;
         if (value.Length < 4 || (value.Length - 4) % 8 != 0 || BinaryPrimitives.ReadUInt32LittleEndian(value) != AclVersion)
@@ -905,7 +961,7 @@ public static class MetadataRules
     /// <param name="NamesAccounts">Whether an entry names an account or a group by number.</param>
     /// <param name="GroupObject">The permissions its group entry gives the file's group.</param>
     /// <param name="Mask">Its mask, which bounds every entry but the owner's and everyone else's.</param>
-    private readonly record struct AclRead(bool NamesAccounts, uint? GroupObject, uint? Mask);
+    internal readonly record struct AclRead(bool NamesAccounts, uint? GroupObject, uint? Mask);
 }
 
 /// <summary>
