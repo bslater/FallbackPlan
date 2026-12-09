@@ -36,6 +36,8 @@ It writes:
 - for this platform, as the account it runs as;
 - with no claim to have captured what it restores, so a Linux ACL that names accounts by number is withheld. The tool has no installation to compare the snapshot's device with.
 
+  > **2026-12 ([ADR-0234 Amendment 5](0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md#amendment-5-2026-12--the-recovery-tool-and-restore-file-translate-a-linux-acl)).** It still claims nothing, and so translates such an ACL by the names its folder's tree gives, on every machine, where each is an account or group there. It withholds one only where a name does not resolve, the tree gives a number none, or the tree names nobody, as one written before format 11 does.
+
 A file's metadata goes on once its content has verified and landed, as the executor's does (architecture 08 §3). A refused write leaves that attribute not applied, and never fails the file.
 
 ### 2. A folder is held to ADR-0086
@@ -149,3 +151,4 @@ Three mutants were killed: the names not kept, the terminal's lines not printed,
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-tool-names-the-entries-that-did-not-get-an-attribute-back): the report names, per attribute, each item that did not get it back, in the order the tool settled them and at most 10 000 of each; the terminal names the first twenty and how many more, and the bundle carries the names it kept, each rendered as it renders a path. `Recovery/RecoverySession`, `Recovery/RecoveryHost`, `Recovery/RecoveryBundle`; `Repository.Tests/RecoveryMetadataTests`, `Hosts.Tests/RecoveryHostTests`, `Hosts.Tests/RecoveryBundleTests` |
 | 2026-12 | Accepted (related) | [ADR-0026 §4](0026-phase-1-capture-shapes.md#amendment-2026-12-the-recovery-tool-makes-a-fifo-again), amended: the tool makes a FIFO again where the platform makes one and gives it its metadata by path, by the shared writer. |
 | 2026-12 | Accepted | Noted: Amendment 1's bound of 10 000 names, and the bundle's count of names left out past it, are held by tests. `Repository.Tests/RecoveryMetadataTests`, `Hosts.Tests/RecoveryBundleTests`. |
+| 2026-12 | Accepted (related) | [ADR-0234 Amendment 5](0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md#amendment-5-2026-12--the-recovery-tool-and-restore-file-translate-a-linux-acl): the tool translates a Linux ACL that names accounts by number by its folder's names rather than withholding it, by the service's rule; one it holds back is counted and named under extended_attributes, as before, and why is not said. |

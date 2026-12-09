@@ -34,10 +34,14 @@ The device a snapshot names is attribution by claim ([ADR-0020](0020-ed25519-sig
 - On the machine that captured it, a file restored from a snapshot with `restore-file` gets its ACL back as the executor would give it.
 - From another installation of the same repository, the ACL is withheld, and the line says that this installation did not capture the snapshot.
 
+  > **2026-12 ([ADR-0234 Amendment 5](0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md#amendment-5-2026-12--the-recovery-tool-and-restore-file-translate-a-linux-acl)).** From format 11 it is translated there by the names the snapshot's root tree gives its numbers, and withheld only where a name does not resolve or the tree gives a number none, the line saying which. A tree that names nobody, as one written before format 11 does, withholds it with these words, as before.
+
 ## What this does not do
 
 - **Judge a manifest named alone.** It could be looked up among the snapshots that hold that version, but a version held by snapshots of two devices would still have no answer.
 - **Give the recovery tool the judgement.** The recovery tool runs on a machine with no installation, so it claims to have captured nothing, and withholds such an ACL wherever it runs.
+
+  > **2026-12 ([ADR-0234 Amendment 5](0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md#amendment-5-2026-12--the-recovery-tool-and-restore-file-translate-a-linux-acl)).** It still claims nothing, and now translates such an ACL by its folder's names wherever it runs.
 
 ## Alternatives considered
 
@@ -49,3 +53,4 @@ The device a snapshot names is attribution by claim ([ADR-0020](0020-ed25519-sig
 | Date | Status | Note |
 |------|--------|------|
 | 2026-10 | Accepted | Built in one slice, tests first. `restore-file` given a snapshot compares the device it names with this installation's own, and writes an ACL that names accounts by number back where they agree. Given a manifest alone it still withholds one. |
+| 2026-12 | Accepted (related) | [ADR-0234 Amendment 5](0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md#amendment-5-2026-12--the-recovery-tool-and-restore-file-translate-a-linux-acl): where the devices differ, restore-file translates such an ACL by the names its folder's tree gives rather than withholding it, and names one it holds back with why; this record's judgement of who captured the snapshot is unchanged, and a manifest named alone still withholds one. |

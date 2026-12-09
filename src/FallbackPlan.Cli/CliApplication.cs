@@ -1042,18 +1042,22 @@ public static class CliApplication
                 using var reader = new RepositoryReader(session.Repository.RepositoryId, session.Repository.Keys, session.Store, session.ReadAuthority);
                 await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
 
-                // A manifest named alone says nothing of who captured it; a
-                // snapshot names its device, by claim, as the executor takes
-                // it (ADR-0020, ADR-0154).
+                // A manifest named alone says nothing of who captured it, nor
+                // which folder holds it, so nothing names its ACL's accounts;
+                // a snapshot names its device, by claim, as the executor
+                // takes it (ADR-0020, ADR-0154), and the tree the file is
+                // found in names them (ADR-0234 §4).
                 ObjectId manifestId;
                 var capturedHere = false;
+                FolderAccountNames? names = null;
                 if (parse.GetValue(manifestOption) is { } manifestHex)
                 {
                     manifestId = ParseObjectId(manifestHex);
                 }
                 else if (parse.GetValue(snapshotOption) is { } snapshotHex)
                 {
-                    (manifestId, capturedHere) = await LocateSnapshotFileAsync(session, reader, snapshotHex, cancellationToken).ConfigureAwait(false);
+                    (manifestId, capturedHere, names) = await LocateSnapshotFileAsync(session, reader, snapshotHex, cancellationToken)
+                        .ConfigureAwait(false);
                 }
                 else
                 {
@@ -1117,7 +1121,7 @@ public static class CliApplication
                     $"restored {result.Length} bytes to {outputPath} (whole-file hash verified)"));
                 var streamsWritten = await WriteBackStreamsAsync(reader, outputPath, manifest.Metadata, cancellationToken)
                     .ConfigureAwait(false);
-                WriteBackMetadata(outputPath, manifest.Metadata, capturedHere, streamsWritten);
+                WriteBackMetadata(outputPath, manifest.Metadata, capturedHere, names, streamsWritten);
 
                 // Its flags last, as the executor's go on (ADR-0180 Amendment 5).
                 var wanted = MetadataRules.FileFlagsOf(manifest.Metadata, manifest.CaptureDiagnostics);
@@ -1134,10 +1138,11 @@ public static class CliApplication
             // executor holds every item to (architecture 08 §3; ADR-0149),
             // and what did not land said in the receipt's words. The output
             // is a file whatever the manifest's kind.
-            void WriteBackMetadata(string outputPath, EntryMetadata metadata, bool capturedHere, bool streamsWritten)
+            void WriteBackMetadata(
+                string outputPath, EntryMetadata metadata, bool capturedHere, FolderAccountNames? names, bool streamsWritten)
             {
                 var written = new MetadataWriter(MetadataTarget.ForLocalPlatform() with { CapturedHere = capturedHere })
-                    .Write(outputPath, metadata, EntryKind.File);
+                    .Write(outputPath, metadata, EntryKind.File, names);
                 var applied = written.Applied | (streamsWritten ? CapturedMetadata.AlternateStreams : CapturedMetadata.None);
                 if (MetadataRules.NotApplied(MetadataRules.Captured(metadata), applied) is { } left)
                 {
@@ -1178,7 +1183,7 @@ public static class CliApplication
                 return left.Count == 0;
             }
 
-            async ValueTask<(ObjectId File, bool CapturedHere)> LocateSnapshotFileAsync(
+            async ValueTask<(ObjectId File, bool CapturedHere, FolderAccountNames Names)> LocateSnapshotFileAsync(
                 CliSession session, RepositoryReader reader, string snapshotHex, CancellationToken cancellationToken)
             {
                 var wanted = Convert.FromHexString(snapshotHex);
@@ -1210,10 +1215,16 @@ public static class CliApplication
                         throw new CliFailureException(Strings.FormatCliApplication_SnapshotSRootTreeFailed(treeRead.Outcome));
                     }
 
+                    // The file is the head's, so the head names its ACL's
+                    // accounts, as a reader of the manifest holding an entry
+                    // takes them (specification 06 §5.1).
                     var tree = TreeManifestCodec.Decode(treeRead.Plaintext!);
                     var file = tree.Entries.FirstOrDefault(treeEntry => treeEntry.EntryKind == EntryKind.File)
                         ?? throw new CliFailureException(Strings.CliApplication_SnapshotSTreeHoldsNo);
-                    return (file.ObjectId, decoded.Manifest.DeviceId.Span.SequenceEqual(session.DeviceId));
+                    return (
+                        file.ObjectId,
+                        decoded.Manifest.DeviceId.Span.SequenceEqual(session.DeviceId),
+                        FolderAccountNames.Of(tree.AccountNames ?? []));
                 }
 
                 throw new CliFailureException(Strings.FormatCliApplication_NoSnapshotExistsRepository(snapshotHex));

@@ -469,10 +469,14 @@ public sealed class RecoverySession : IDisposable
     /// the executor's writer and by its rule (ADR-0150): for this platform,
     /// as the account the tool runs as, and with no claim to have captured
     /// it, since the tool has no installation to compare the snapshot's
-    /// device with. A file's goes on once its content has landed. A folder's
-    /// goes on once nothing more will land in it, deepest folder first, and
-    /// only onto a folder the tool made that still stands where it made it
-    /// (ADR-0086). A run that stops part way settles the folders it made.
+    /// device with. So a Linux ACL that names accounts by number is written
+    /// translated by the names the manifest holding its entry gives them, a
+    /// folder's own by its head's, where each is an account or group of its
+    /// own here, and held back otherwise (ADR-0234 §3 and §4). A file's goes
+    /// on once its content has landed. A folder's goes on once nothing more
+    /// will land in it, deepest folder first, and only onto a folder the
+    /// tool made that still stands where it made it (ADR-0086). A run that
+    /// stops part way settles the folders it made.
     /// </para>
     /// <para>
     /// Flags go on as the executor's do (ADR-0180 Amendment 5): a file's and
@@ -651,7 +655,7 @@ public sealed class RecoverySession : IDisposable
                     folder.Path,
                     folder.Captured,
                     settled
-                        ? writer.Write(folder.Destination, folder.Values, EntryKind.DirectoryPlaceholder).Applied
+                        ? writer.Write(folder.Destination, folder.Values, EntryKind.DirectoryPlaceholder, folder.Names).Applied
                         : CapturedMetadata.None);
 
                 // Its flags last: an immutable folder refuses its own times too.
@@ -731,10 +735,17 @@ public sealed class RecoverySession : IDisposable
 
                 var tree = TreeManifestCodec.Decode(treeBytes);
 
+                // Each manifest names the accounts its own entries' access
+                // lists name by number, and the head the folder's own too
+                // (specification 06 §5.1), so an entry is translated by the
+                // manifest the walk found it in, with no other read.
+                var names = FolderAccountNames.Of(tree.AccountNames ?? []);
+
                 // A folder's own metadata rides on the first manifest of its
                 // chain. Only what the writer can apply is kept, so a tree of
-                // many folders holds no streams, and descriptors only where
-                // the writer writes them.
+                // many folders holds no streams, descriptors only where the
+                // writer writes them, and names only where its own ACL could
+                // be translated by them.
                 if (id == treeId && folder is { } made)
                 {
                     var own = tree.Metadata ?? EntryMetadata.Empty;
@@ -747,7 +758,8 @@ public sealed class RecoverySession : IDisposable
                         {
                             WindowsSecurityDescriptor = target.SupportsSecurityDescriptors ? own.WindowsSecurityDescriptor : null,
                             AlternateStreams = [],
-                        }));
+                        },
+                        MetadataRules.HasTranslatableAcl(own) ? names : FolderAccountNames.None));
                 }
 
                 // The name each file here is first written under is the
@@ -851,7 +863,7 @@ public sealed class RecoverySession : IDisposable
                         && MountPoints.IsJunction(manifest.LinkForm, manifest.CaptureDiagnostics, targetText) is var junction
                         && (symbolicLinks || (junction && junctionMaker is not null)))
                     {
-                        if (MakeLink(manifest, path, destination, targetText, foldersHere, junction ? junctionMaker : null))
+                        if (MakeLink(manifest, path, destination, targetText, foldersHere, junction ? junctionMaker : null, names))
                         {
                             restored++;
                             landed.Add(path);
@@ -871,7 +883,7 @@ public sealed class RecoverySession : IDisposable
 
                     if (fifo)
                     {
-                        if (MakeFifo(manifest, path, destination))
+                        if (MakeFifo(manifest, path, destination, names))
                         {
                             restored++;
                             landed.Add(path);
@@ -923,7 +935,7 @@ public sealed class RecoverySession : IDisposable
                         }
                     }
 
-                    if (await RestoreFileAsync(manifest, path, destination).ConfigureAwait(false) is { } applied)
+                    if (await RestoreFileAsync(manifest, path, destination, names).ConfigureAwait(false) is { } applied)
                     {
                         restored++;
                         landed.Add(path);
@@ -1001,7 +1013,13 @@ public sealed class RecoverySession : IDisposable
         // nothing. Windows resolves only its own separators in a link, and
         // makes a folder's link apart from a file's.
         bool MakeLink(
-            FileVersionManifest manifest, string path, string destination, string target, HashSet<string> foldersHere, IMountPoints? junction)
+            FileVersionManifest manifest,
+            string path,
+            string destination,
+            string target,
+            HashSet<string> foldersHere,
+            IMountPoints? junction,
+            FolderAccountNames names)
         {
             if (junction is not null)
             {
@@ -1036,7 +1054,7 @@ public sealed class RecoverySession : IDisposable
             Count(
                 path,
                 MetadataRules.Captured(manifest.Metadata),
-                writer.Write(destination, manifest.Metadata, EntryKind.Symlink).Applied);
+                writer.Write(destination, manifest.Metadata, EntryKind.Symlink, names).Applied);
             return true;
         }
 
@@ -1044,7 +1062,7 @@ public sealed class RecoverySession : IDisposable
         // FIFO is given its metadata only by calls that name it, since an
         // open waits for its other end; flags are set only through a
         // descriptor, so are not given.
-        bool MakeFifo(FileVersionManifest manifest, string path, string destination)
+        bool MakeFifo(FileVersionManifest manifest, string path, string destination, FolderAccountNames names)
         {
             if (!Placed(path, () =>
                 {
@@ -1061,7 +1079,7 @@ public sealed class RecoverySession : IDisposable
             Count(
                 path,
                 MetadataRules.Captured(manifest.Metadata),
-                writer.Write(destination, manifest.Metadata, EntryKind.Special).Applied);
+                writer.Write(destination, manifest.Metadata, EntryKind.Special, names).Applied);
             NoteFlags(path, MetadataRules.FileFlagsOf(manifest.Metadata, manifest.CaptureDiagnostics), FileFlagBits.None);
             return true;
         }
@@ -1134,7 +1152,8 @@ public sealed class RecoverySession : IDisposable
 
         // What the landed file got of its captured metadata, or null where
         // it did not land.
-        async ValueTask<CapturedMetadata?> RestoreFileAsync(FileVersionManifest manifest, string path, string destination)
+        async ValueTask<CapturedMetadata?> RestoreFileAsync(
+            FileVersionManifest manifest, string path, string destination, FolderAccountNames names)
         {
             var spool = RestorePaths.SpoolBeside(destination, "recover");
 
@@ -1248,7 +1267,7 @@ public sealed class RecoverySession : IDisposable
 
                 // Streams before the times, which writing one moves (ADR-0174).
                 var streamsWritten = await WriteStreamsAsync(manifest, path, destination).ConfigureAwait(false);
-                var applied = writer.Write(destination, manifest.Metadata, EntryKind.File).Applied
+                var applied = writer.Write(destination, manifest.Metadata, EntryKind.File, names).Applied
                     | (streamsWritten ? CapturedMetadata.AlternateStreams : CapturedMetadata.None);
                 Count(path, MetadataRules.Captured(manifest.Metadata), applied);
                 return applied;
@@ -1326,8 +1345,9 @@ public sealed class RecoverySession : IDisposable
     /// <param name="Found">Whether a folder already stood there.</param>
     /// <param name="Captured">What was captured with it.</param>
     /// <param name="Values">The captured values the writer can apply.</param>
+    /// <param name="Names">What the head of its chain names the accounts its own access lists name by number.</param>
     private sealed record Folder(
-        string Path, string Destination, bool Found, CapturedMetadata Captured, EntryMetadata Values);
+        string Path, string Destination, bool Found, CapturedMetadata Captured, EntryMetadata Values, FolderAccountNames Names);
 
     /// <summary>How many folders deep <paramref name="path"/> lies.</summary>
     private static int Depth(string path) => path.Count(character => character == '/');
