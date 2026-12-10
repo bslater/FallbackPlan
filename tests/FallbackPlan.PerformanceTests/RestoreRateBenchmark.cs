@@ -31,8 +31,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// how often and for how long it asked the catalogue where a record is,
 /// and how many key agreements the restore grant made to open the sealed
 /// keys: one a record below format 12, and from it one a data blob whose
-/// agreement the grant keeps (ADR-0235 Amendment 4); and how many padded
+/// agreement the grant keeps (ADR-0235 Amendment 4); how many padded
 /// records it copied out of their raw frames without the decoder (ADR-0224
+/// Amendment 1); and how many records' shares its read ahead found, and for
+/// how many it found the key held already, asking by object (ADR-0228
 /// Amendment 1).
 /// Of the publish, it reports the processor time beside the elapsed too, and
 /// how much of the elapsed went to the publication's last step, projecting
@@ -253,6 +255,9 @@ public static class RestoreRateBenchmark
                 $"  locations          {resolves:N0} asked of the catalogue in {Stopwatch.GetElapsedTime(0, resolveTicks).TotalSeconds:F2} s"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  record keys        {reader.RecordKeysAnsweredAhead:N0} opened ahead of their reads"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  shares ahead       {reader.RecordSharesFoundAhead:N0} found in the bytes read ahead, {reader.RecordKeysFoundHeldAhead:N0} records' keys found held by object"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  agreements         {reader.KeyAgreementsMade:N0} made by the grant to open sealed keys"));
             Console.WriteLine(string.Create(

@@ -102,6 +102,8 @@ public sealed class RepositoryReader : IDisposable
     private int _prefetchedRuns;
     private long _prefetchedBytes;
     private int _locationFallbacks;
+    private long _recordSharesFoundAhead;
+    private long _recordKeysFoundHeldAhead;
 
     // The fast read (NFR-PERF-009). Opening a blob costs three ranged reads
     // before a byte of payload, so a path that opens every blob it reads from
@@ -1533,7 +1535,9 @@ public sealed class RepositoryReader : IDisposable
     /// agreement. A guess that is wrong costs an agreement that does not
     /// open, never a key: the opener holds only what opened, and gives it
     /// only to a read of the same share in a container of the construction
-    /// that opened it.
+    /// that opened it. A record whose key is held already is neither located
+    /// nor sliced: a file's own prefetch, on the restore's serial loop, comes
+    /// after the read ahead that opened its keys (ADR-0228 Amendment 1).
     /// </remarks>
     private async ValueTask OpenRecordKeysAheadAsync(
         IReadOnlyCollection<ObjectId> objectIds, CancellationToken cancellationToken)
@@ -1543,9 +1547,17 @@ public sealed class RepositoryReader : IDisposable
             return;
         }
 
-        var shares = new List<(ReadOnlyMemory<byte> Share, ObjectId ObjectId, ushort? ContainerVersion)>();
+        List<(ReadOnlyMemory<byte> Share, ObjectId ObjectId, ushort? ContainerVersion)>? shares = null;
         foreach (var objectId in objectIds.Distinct())
         {
+            // Asked first, by object: a key held for it is not opened again
+            // whatever share it came from, so its share is not looked for.
+            if (_sealedContentKeyOpener.HoldsKeyAhead(objectId))
+            {
+                Interlocked.Increment(ref _recordKeysFoundHeldAhead);
+                continue;
+            }
+
             if (Locate(objectId) is not { } location
                 || await LocateBlobAsync(location, cancellationToken).ConfigureAwait(false) is not { } blob
                 || BlobStoreKeys.ClassOf(blob.Key) != BlobClass.Data
@@ -1558,11 +1570,12 @@ public sealed class RepositoryReader : IDisposable
             if (RunCovering(blob.Key, shareAt, SealedRecordKey.SealedLength) is { } run
                 && run.TrySlice(shareAt, SealedRecordKey.SealedLength, out var share))
             {
-                shares.Add((share, objectId, containerVersion));
+                (shares ??= []).Add((share, objectId, containerVersion));
+                Interlocked.Increment(ref _recordSharesFoundAhead);
             }
         }
 
-        if (shares.Count > 0)
+        if (shares is not null)
         {
             _sealedContentKeyOpener.OpenRecordKeysAhead(shares);
         }
@@ -1718,6 +1731,18 @@ public sealed class RepositoryReader : IDisposable
 
     /// <summary>How many format-3 data records were read with a key opened ahead of the read (ADR-0228).</summary>
     public long RecordKeysAnsweredAhead => _sealedContentKeyOpener?.KeysAnsweredAhead ?? 0;
+
+    /// <summary>
+    /// How many format-3 data records' shares a read ahead found in the bytes
+    /// it held and handed the grant to open ahead of their reads (ADR-0228).
+    /// </summary>
+    public long RecordSharesFoundAhead => Interlocked.Read(ref _recordSharesFoundAhead);
+
+    /// <summary>
+    /// How many records a read ahead found a key already held for, asked by
+    /// object, and so did not look for their shares (ADR-0228 Amendment 1).
+    /// </summary>
+    public long RecordKeysFoundHeldAhead => Interlocked.Read(ref _recordKeysFoundHeldAhead);
 
     /// <summary>
     /// How many X25519 key agreements this reader's grant made to open sealed

@@ -32,6 +32,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// one key agreement a data blob from format 12 and one a record below it
 /// (ADR-0235 Amendment 4). From format 10 it copies a small file's raw frame
 /// out from behind its padding without the decoder (ADR-0224 Amendment 1).
+/// A read ahead asks the opener by object whether a record's key is held
+/// before it finds the record's share, so each share is found once
+/// (ADR-0228 Amendment 1).
 /// </summary>
 /// <remarks>
 /// The budget case began as a characterisation of a shortfall and is now the
@@ -362,6 +365,111 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
             FormatVersions.HasBlobSealingAgreements(formatVersion) ? dataBlobs : 24L,
             reader.KeyAgreementsMade,
             $"{dataBlobs} data blobs, 24 data records");
+    }
+
+    [TestMethod]
+    [DataRow(FormatVersions.BlobSealingAgreements)]
+    [DataRow(FormatVersions.AccountNames)]
+    [DataRow(FormatVersions.SealedDataPlane)]
+    public async Task ARestore_FindsEachDataRecordsShareOnce_AndEachFilesOwnPrefetchFindsItsKeyHeld(ushort formatVersion)
+    {
+        // The read ahead finds a batch's shares and opens their keys; each
+        // file's own prefetch then asks the opener by object and finds its
+        // key held, rather than finding the share again (ADR-0228
+        // Amendment 1). Format 2's records carry no share.
+        var source = new FakeFileSystemSource();
+        var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        for (var index = 0; index < 24; index++)
+        {
+            var content = Incompressible(800 + index, 6_000 + index);
+            contents[$"data/file-{index}.bin"] = content;
+            source.AddFile($"data/file-{index}.bin", content, fileId: (ulong)(9_600 + index));
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue($"breadth-shares-once-{formatVersion}");
+        await CreateOrchestrator(store, keys, credential, catalogue, $"breadth-shares-once-{formatVersion}", formatVersion)
+            .PublishAsync(Job(source, 0xEB), CancellationToken.None);
+
+        var target = RestoreTargetProfile.ForLocalPlatform();
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xEB, 16).ToArray(), string.Empty, target);
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        var output = Path.Combine(SpoolDirectory, $"shares-once-{formatVersion}-out");
+        var receipt = await new RestoreExecutor(reader, target).ExecuteAsync(
+            plan, output,
+            new RestoreExecutionOptions
+            {
+                DestinationMode = RestoreDestinationMode.InPlace,
+                RunId = "shares-once",
+                NowUnixMilliseconds = 1_722_700_000_000,
+            },
+            CancellationToken.None);
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        foreach (var (path, content) in contents)
+        {
+            SequenceAssert.AreEqual(content, File.ReadAllBytes(Path.Combine(output, path)));
+        }
+
+        var carriesShares = FormatVersions.HasRelocatableRecords(formatVersion);
+        Assert.AreEqual(carriesShares ? 24L : 0L, reader.RecordSharesFoundAhead, "each data record's share found once");
+        Assert.AreEqual(carriesShares ? 24L : 0L, reader.RecordKeysFoundHeldAhead, "each file's own prefetch found its key held");
+        Assert.AreEqual(carriesShares ? 24L : 0L, reader.RecordKeysAnsweredAhead);
+    }
+
+    [TestMethod]
+    public async Task AReadAhead_AsksForAHeldKeyByObject_AndFindsAShareOnlyWhereNoKeyIsHeld()
+    {
+        var source = new FakeFileSystemSource();
+        for (var index = 0; index < 6; index++)
+        {
+            source.AddFile($"data/file-{index}.bin", Incompressible(850 + index, 5_000 + index), fileId: (ulong)(9_650 + index));
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue("breadth-held-by-object");
+        await CreateOrchestrator(store, keys, credential, catalogue, "breadth-held-by-object", FormatVersions.BlobSealingAgreements)
+            .PublishAsync(Job(source, 0xEC), CancellationToken.None);
+
+        var target = RestoreTargetProfile.ForLocalPlatform();
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xEC, 16).ToArray(), string.Empty, target);
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+
+        // As a restore's read ahead goes: the manifests, then their segments.
+        var files = plan.Items.Where(item => item.Kind == EntryKind.File).Select(item => item.ObjectId).ToList();
+        await reader.PrefetchAsync(files, CancellationToken.None);
+        var segments = new List<ObjectId>();
+        foreach (var file in files)
+        {
+            var read = await reader.ReadSegmentAsync(file, CancellationToken.None);
+            Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome);
+            segments.AddRange(FileVersionManifestCodec.Decode(read.Plaintext!).SegmentReferences.Select(reference => reference.ObjectId));
+        }
+
+        Assert.HasCount(6, segments);
+        await reader.PrefetchAsync(segments, CancellationToken.None);
+        Assert.AreEqual(6L, reader.RecordSharesFoundAhead, "a manifest's record carries no share");
+        Assert.AreEqual(0L, reader.RecordKeysFoundHeldAhead);
+
+        // A file's own prefetch, its key held: asked by object, its share not found again.
+        await reader.PrefetchAsync([segments[0]], CancellationToken.None);
+        Assert.AreEqual(6L, reader.RecordSharesFoundAhead);
+        Assert.AreEqual(1L, reader.RecordKeysFoundHeldAhead);
+        Assert.AreEqual(RecordReadOutcome.Ok, (await reader.ReadSegmentAsync(segments[0], CancellationToken.None)).Outcome);
+        Assert.AreEqual(1L, reader.RecordKeysAnsweredAhead);
+
+        // Its key taken by that read, the next prefetch finds its share and opens it ahead again.
+        await reader.PrefetchAsync([segments[0]], CancellationToken.None);
+        Assert.AreEqual(7L, reader.RecordSharesFoundAhead);
+        Assert.AreEqual(1L, reader.RecordKeysFoundHeldAhead);
+        Assert.AreEqual(RecordReadOutcome.Ok, (await reader.ReadSegmentAsync(segments[0], CancellationToken.None)).Outcome);
+        Assert.AreEqual(2L, reader.RecordKeysAnsweredAhead);
     }
 
     [TestMethod]

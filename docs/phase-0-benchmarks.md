@@ -1446,6 +1446,33 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > place is that second buffer, not the decoder, and the 0.2 s expected of
 > this change was not there to take.
 
+> **2026-12-10, later again: a held key asked for by object**
+> ([ADR-0228](adr/0228-a-restore-opens-record-keys-ahead-of-their-reads.md)
+> Amendment 1). Measured in place before it was built, in two scratch
+> builds, not committed: at format 12 every key a file's own prefetch
+> asked about was already held, and its step that finds keys to open took
+> 2.06 to 2.09 µs a file. Asking the opener by object first took 0.79 to
+> 0.82 µs of that, within each run and across runs, about 0.06 s of the
+> restore on its serial loop, where ADR-0235 Amendment 5 expected 1.8 µs:
+> it skips locating the record and slicing its share, and in place the
+> lookup under the opener's lock cost most of what asking with the share
+> had, though alone it is 0.09 µs against 0.53 to 0.56. Built, and
+> `restore-rate` now prints the shares its read ahead found, 80 000 at
+> format 12, and the keys it found held by object, 80 000. Format 12 with
+> the change, format 12 on the build before it and format 2, the order
+> rotated each round, for ten rounds on the same machine, the restore's
+> medians:
+>
+> | Arm | Restore | Its processor | Allocated a file |
+> |---|---:|---:|---:|
+> | 12, asking first | 6.63 s | 11.14 s | 44.85 KiB |
+> | 12, before it | 6.46 s | 11.05 s | 45.30 KiB |
+> | 2 | 5.95 s | 9.12 s | 35.6 KiB |
+>
+> Round by round the change moved the restore by −0.08 s (−1.80 to
+> +1.46), within noise on runs that each spread about two seconds, and
+> took 0.45 KiB a file off what it allocates in every run.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
