@@ -101,6 +101,12 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
     public string Address => _options.Address;
 
     /// <summary>
+    /// How many more connections it would take off its queue now. A caller
+    /// beyond them waits in the queue, or, where the queue is full, is refused.
+    /// </summary>
+    internal int FreeConnections => _slots.CurrentCount;
+
+    /// <summary>
     /// Starts listening, then reaps every volume snapshot of its prefix: once
     /// it holds its address no other helper is running to own one.
     /// </summary>

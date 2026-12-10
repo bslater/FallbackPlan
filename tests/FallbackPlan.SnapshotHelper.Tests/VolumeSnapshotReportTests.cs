@@ -186,6 +186,11 @@ public sealed class VolumeSnapshotReportTests
                 silent.Add(await RunningHelper.ConnectRawAsync(helper.Address));
             }
 
+            // Taken off the queue first: macOS refuses a connection to a full
+            // queue at once, where Linux leaves it waiting, so four still
+            // queued would make the question a refusal, not a wait.
+            await SnapshotHelperSurfaceTests.Eventually(() => helper.Server.FreeConnections == 0);
+
             var asked = System.Diagnostics.Stopwatch.StartNew();
             var report = await VolumeSnapshotReport.DescribeAsync(
                 [volume], helper.Volumes.Describe, VolumeSnapshotReport.Helper(helper.Address), CancellationToken.None);
