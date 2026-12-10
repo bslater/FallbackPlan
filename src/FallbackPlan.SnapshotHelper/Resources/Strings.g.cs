@@ -371,4 +371,75 @@ internal static class Strings
     /// </summary>
     internal static string FormatBtrfsMechanism_NoDevice(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_NoDevice, arg0);
+
+    /// <summary>
+    /// {0} failed with {1}
+    /// </summary>
+    private static string Vss_Failed => Get(nameof(Vss_Failed));
+
+    /// <summary>
+    /// {0} failed with {1}
+    /// </summary>
+    internal static string FormatVss_Failed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Vss_Failed, arg0, arg1);
+
+    /// <summary>
+    /// {0}; then {1}
+    /// </summary>
+    private static string Vss_AndThen => Get(nameof(Vss_AndThen));
+
+    /// <summary>
+    /// {0}; then {1}
+    /// </summary>
+    internal static string FormatVss_AndThen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Vss_AndThen, arg0, arg1);
+
+    /// <summary>
+    /// {0} had not finished after {1} seconds, and was cancelled
+    /// </summary>
+    private static string Vss_NotFinished => Get(nameof(Vss_NotFinished));
+
+    /// <summary>
+    /// {0} had not finished after {1} seconds, and was cancelled
+    /// </summary>
+    internal static string FormatVss_NotFinished(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Vss_NotFinished, arg0, arg1);
+
+    /// <summary>
+    /// this snapshot helper is not a 64-bit process, and VSS takes no shadow copy for a requester under WOW64
+    /// </summary>
+    internal static string Vss_Not64Bit => Get(nameof(Vss_Not64Bit));
+
+    /// <summary>
+    /// IVssBackupComponents::DeleteSnapshots reported deleting nothing for shadow copy {0}
+    /// </summary>
+    private static string Vss_NoneDeleted => Get(nameof(Vss_NoneDeleted));
+
+    /// <summary>
+    /// IVssBackupComponents::DeleteSnapshots reported deleting nothing for shadow copy {0}
+    /// </summary>
+    internal static string FormatVss_NoneDeleted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Vss_NoneDeleted, arg0);
+
+    /// <summary>
+    /// IVssBackupComponents::GetSnapshotProperties named no device for shadow copy {0}
+    /// </summary>
+    private static string VssMechanism_NoDeviceObject => Get(nameof(VssMechanism_NoDeviceObject));
+
+    /// <summary>
+    /// IVssBackupComponents::GetSnapshotProperties named no device for shadow copy {0}
+    /// </summary>
+    internal static string FormatVssMechanism_NoDeviceObject(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VssMechanism_NoDeviceObject, arg0);
+
+    /// <summary>
+    /// the probe found no mount point for the volume {0}
+    /// </summary>
+    private static string VssMechanism_NoMountPoint => Get(nameof(VssMechanism_NoMountPoint));
+
+    /// <summary>
+    /// the probe found no mount point for the volume {0}
+    /// </summary>
+    internal static string FormatVssMechanism_NoMountPoint(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VssMechanism_NoMountPoint, arg0);
 }

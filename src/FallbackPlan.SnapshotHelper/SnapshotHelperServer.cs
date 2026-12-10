@@ -24,7 +24,7 @@ namespace FallbackPlan.SnapshotHelper;
 /// </param>
 internal sealed record SnapshotHelperOptions(string Address, string Admitted)
 {
-    /// <summary>The mechanisms it takes volume snapshots with; none unless given, and the host gives Btrfs's on Linux.</summary>
+    /// <summary>The mechanisms it takes volume snapshots with; none unless given, and the host gives Btrfs's on Linux and VSS's on Windows.</summary>
     public IReadOnlyList<IVolumeSnapshotMechanism> Mechanisms { get; init; } = [];
 
     /// <summary>The probe it describes a caller's path with.</summary>

@@ -157,4 +157,25 @@
   <data name="BtrfsMechanism_NoDevice" xml:space="preserve">
     <value>the mount table names no device for '{0}'</value>
   </data>
+  <data name="Vss_Failed" xml:space="preserve">
+    <value>{0} failed with {1}</value>
+  </data>
+  <data name="Vss_AndThen" xml:space="preserve">
+    <value>{0}; then {1}</value>
+  </data>
+  <data name="Vss_NotFinished" xml:space="preserve">
+    <value>{0} had not finished after {1} seconds, and was cancelled</value>
+  </data>
+  <data name="Vss_Not64Bit" xml:space="preserve">
+    <value>this snapshot helper is not a 64-bit process, and VSS takes no shadow copy for a requester under WOW64</value>
+  </data>
+  <data name="Vss_NoneDeleted" xml:space="preserve">
+    <value>IVssBackupComponents::DeleteSnapshots reported deleting nothing for shadow copy {0}</value>
+  </data>
+  <data name="VssMechanism_NoDeviceObject" xml:space="preserve">
+    <value>IVssBackupComponents::GetSnapshotProperties named no device for shadow copy {0}</value>
+  </data>
+  <data name="VssMechanism_NoMountPoint" xml:space="preserve">
+    <value>the probe found no mount point for the volume {0}</value>
+  </data>
 </root>

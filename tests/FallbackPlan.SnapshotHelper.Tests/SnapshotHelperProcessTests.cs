@@ -85,7 +85,11 @@ public sealed class SnapshotHelperProcessTests
         Assert.IsFalse(ServiceControlManager.StartedThisProcess());
     }
 
-    private static async Task<string> ReadAllSayingWhenStartedAsync(StreamReader output, TaskCompletionSource started)
+    /// <summary>Reads all a helper's executable writes, saying when it logs its start.</summary>
+    /// <param name="output">Its output.</param>
+    /// <param name="started">Completed as it logs its start.</param>
+    /// <returns>All it wrote, once it ends.</returns>
+    internal static async Task<string> ReadAllSayingWhenStartedAsync(StreamReader output, TaskCompletionSource started)
     {
         var all = new StringBuilder();
         while (await output.ReadLineAsync().ConfigureAwait(false) is { } line)
@@ -100,7 +104,10 @@ public sealed class SnapshotHelperProcessTests
         return all.ToString();
     }
 
-    private static Process Start(params string[] arguments)
+    /// <summary>Starts the helper's executable from beside the tests, its streams read by the test.</summary>
+    /// <param name="arguments">Its command line.</param>
+    /// <returns>The process.</returns>
+    internal static Process Start(params string[] arguments)
     {
         var executable = Path.Combine(
             AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "FallbackPlan.SnapshotHelper.exe" : "FallbackPlan.SnapshotHelper");

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Agent;
 using FallbackPlan.Filesystem.Local;
@@ -11,7 +12,10 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// roots, reads each root beneath the volume snapshot of its volume, and
 /// reads a root live, saying why, where its volume offers none, where no
 /// helper is installed, where the helper refuses, and where it does not
-/// answer in time. Its set releases every volume snapshot it was given.
+/// answer in time. Its set releases every volume snapshot it was given. A
+/// volume snapshot this account cannot read is released at once and its
+/// volume's roots read live, saying why, so a backup that would have
+/// completed live still does (ADR-0072 Amendment 9).
 /// </summary>
 [TestClass]
 public sealed class SnapshotHelperCaptureTests
@@ -215,6 +219,85 @@ public sealed class SnapshotHelperCaptureTests
     }
 
     [TestMethod]
+    public async Task ATakenRootThisAccountCannotRead_IsReleasedAtOnce_AndThatVolumesRootsAreReadLive_SayingWhy()
+    {
+        using var scratch = new ScratchFolder();
+        var volumes = new TestVolumes();
+        var bad = volumes.Btrfs(Path.Combine(scratch.Path, "bad"));
+        var good = volumes.Btrfs(Path.Combine(scratch.Path, "good"));
+        var missing = Path.Combine(scratch.Path, "never-made");
+        var shown = Directory.CreateDirectory(Path.Combine(scratch.Path, "shown")).FullName;
+        var helper = new TakingHelper(path => path.StartsWith(bad, StringComparison.Ordinal) ? missing : shown);
+        ScanRoot[] roots = [new(Path.Combine(bad, "x"), "x"), new(Path.Combine(bad, "y"), "y"), new(good, "good")];
+
+        var set = await new SnapshotHelperCapture(volumes.Describe, helper).TakeAsync(roots, CancellationToken.None);
+
+        foreach (var capture in set.Roots.Take(2))
+        {
+            Assert.AreEqual(ConsistencyMethod.Live, capture.Method, capture.Root.Label);
+            Assert.AreEqual(capture.Root.Path, capture.Root.ReadPath, "read where it is declared");
+            Assert.StartsWith("this account cannot read the volume snapshot the helper took (", capture.LiveBecause!, StringComparison.Ordinal);
+            Assert.Contains(missing, capture.LiveBecause!, StringComparison.Ordinal, "in the platform's words, which name the root");
+            Assert.EndsWith("); captures will be live", capture.LiveBecause!, StringComparison.Ordinal);
+        }
+
+        Assert.AreEqual(new RootCapture(roots[2] with { ReadPath = shown }, ConsistencyMethod.FilesystemSnapshot), set.Roots[2], "another volume's is read through its own");
+        // Released at once, before the set is.
+        SequenceAssert.AreEqual([helper.Taken[0]], helper.Released);
+
+        await set.DisposeAsync();
+
+        // The other released by the set, and the first not again.
+        SequenceAssert.AreEqual([helper.Taken[0], helper.Taken[1]], helper.Released);
+    }
+
+    [TestMethod]
+    [UnprivilegedPlatformCondition(TestPlatforms.Posix, "a folder whose mode admits nobody stops only an unprivileged account")]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task ATakenRootWhoseModeAdmitsNobody_IsReleasedAtOnce_AndReadLive()
+    {
+        using var scratch = new ScratchFolder();
+        var volumes = new TestVolumes();
+        var volume = volumes.Btrfs(Path.Combine(scratch.Path, "vol"));
+        var closed = Directory.CreateDirectory(Path.Combine(scratch.Path, "closed")).FullName;
+        File.SetUnixFileMode(closed, UnixFileMode.None);
+        try
+        {
+            var helper = new TakingHelper(_ => closed);
+
+            await using var set = await new SnapshotHelperCapture(volumes.Describe, helper).TakeAsync([new(volume, "vol")], CancellationToken.None);
+
+            var capture = Assert.ContainsSingle(set.Roots);
+            Assert.AreEqual(ConsistencyMethod.Live, capture.Method);
+            Assert.StartsWith("this account cannot read the volume snapshot the helper took (", capture.LiveBecause!, StringComparison.Ordinal);
+            SequenceAssert.AreEqual(helper.Taken, helper.Released);
+        }
+        finally
+        {
+            File.SetUnixFileMode(closed, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    [TestMethod]
+    public async Task ABackupWhoseVolumeSnapshotThisAccountCannotRead_CompletesLive_SayingWhy()
+    {
+        using var scratch = new ScratchFolder();
+        var folder = Directory.CreateDirectory(Path.Combine(scratch.Path, "docs")).FullName;
+        File.WriteAllBytes(Path.Combine(folder, "notes.txt"), new byte[3_000]);
+        var describe = (string path) => new VolumeDescription(folder, "btrfs", "/dev/test", new VolumeSnapshotOffer.Btrfs(folder));
+        var helper = new TakingHelper(_ => Path.Combine(scratch.Path, "never-made"));
+        using var rig = new BackupRig();
+
+        var (published, id) = await rig.BackUpAsync(folder, new SnapshotHelperCapture(describe, helper));
+
+        Assert.StartsWith(
+            "this account cannot read the volume snapshot the helper took (", Assert.ContainsSingle(published.ReadLiveBecause), StringComparison.Ordinal);
+        Assert.AreEqual((byte)ConsistencyMethod.Live, Assert.ContainsSingle(rig.Catalogue.EnumerateSnapshots()).ConsistencyMethod);
+        Assert.AreEqual(3_000UL, rig.Catalogue.LookupPath(id, "notes.txt")?.LogicalLength, "captured live");
+        SequenceAssert.AreEqual(helper.Taken, helper.Released);
+    }
+
+    [TestMethod]
     public async Task ACancelledTake_IsCancelled_AndWhateverWasTakenIsReleased()
     {
         using var cancel = new CancellationTokenSource();
@@ -228,5 +311,47 @@ public sealed class SnapshotHelperCaptureTests
 
         await SnapshotHelperSurfaceTests.Eventually(() => helper.Mechanism.Released.Count == helper.Mechanism.Taken.Count);
         Assert.ContainsSingle(helper.Mechanism.Taken, "the second volume is never asked for");
+    }
+
+    /// <summary>
+    /// A helper that takes every volume it is asked for and answers the root
+    /// a test chooses for the path asked about, recording what it took and
+    /// what it is asked to release.
+    /// </summary>
+    /// <param name="rootFor">The root answered for the path a take names.</param>
+    private sealed class TakingHelper(Func<string, string> rootFor) : ISnapshotHelper
+    {
+        private readonly ConcurrentQueue<string> _taken = new();
+        private readonly ConcurrentQueue<string> _released = new();
+
+        public IReadOnlyList<string> Taken => [.. _taken];
+
+        public IReadOnlyList<string> Released => [.. _released];
+
+        public ValueTask<HelperMessage> AskAsync(HelperMessage request, CancellationToken cancellationToken)
+        {
+            switch (request)
+            {
+                case HelperMessage.Take take:
+                    var name = $"fallbackplan-20261210T000000Z-{_taken.Count:x8}";
+                    _taken.Enqueue(name);
+                    return ValueTask.FromResult<HelperMessage>(new HelperMessage.Taken(name, rootFor(take.Path), take.Path));
+                case HelperMessage.Release release:
+                    _released.Enqueue(release.Name);
+                    return ValueTask.FromResult<HelperMessage>(new HelperMessage.Released(release.Name));
+                default:
+                    return ValueTask.FromResult<HelperMessage>(new HelperMessage.Refused("not asked of this helper"));
+            }
+        }
+    }
+
+    /// <summary>A short folder of the test's own, removed after it.</summary>
+    private sealed class ScratchFolder : IDisposable
+    {
+        public ScratchFolder() => Directory.CreateDirectory(Path);
+
+        public string Path { get; } = RunningHelper.ShortDirectory();
+
+        public void Dispose() => Directory.Delete(Path, recursive: true);
     }
 }

@@ -261,7 +261,8 @@ public sealed class SnapshotHelperSurfaceTests
     [TestMethod]
     public async Task Describe_WithNoMechanismAtAll_RefusesEveryKind()
     {
-        // What a Windows or macOS helper is today.
+        // What a macOS helper is today, and a Windows one was until its host
+        // gave it VSS's mechanism (2026-12, ADR-0072 Amendment 9).
         await using var helper = await RunningHelper.StartAsync(configure: options => options with { Mechanisms = [] });
         var client = helper.Client();
 

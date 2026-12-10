@@ -298,6 +298,17 @@ internal static class Strings
     internal static string SnapshotHelperCapture_AnsweredOtherwise => Get(nameof(SnapshotHelperCapture_AnsweredOtherwise));
 
     /// <summary>
+    /// this account cannot read the volume snapshot the helper took ({0}); captures will be live
+    /// </summary>
+    private static string SnapshotHelperCapture_Unreadable => Get(nameof(SnapshotHelperCapture_Unreadable));
+
+    /// <summary>
+    /// this account cannot read the volume snapshot the helper took ({0}); captures will be live
+    /// </summary>
+    internal static string FormatSnapshotHelperCapture_Unreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperCapture_Unreadable, arg0);
+
+    /// <summary>
     /// the snapshot helper did not release volume snapshot {0}: {1}
     /// </summary>
     private static string SnapshotHelperCapture_NotReleased => Get(nameof(SnapshotHelperCapture_NotReleased));
