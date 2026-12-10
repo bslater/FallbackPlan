@@ -21,6 +21,7 @@
     <Project Path="src/FallbackPlan.Repository/FallbackPlan.Repository.csproj" />
     <Project Path="src/FallbackPlan.Restore/FallbackPlan.Restore.csproj" />
     <Project Path="src/FallbackPlan.Retention/FallbackPlan.Retention.csproj" />
+    <Project Path="src/FallbackPlan.SnapshotHelper/FallbackPlan.SnapshotHelper.csproj" />
     <Project Path="src/FallbackPlan.Storage.Abstractions/FallbackPlan.Storage.Abstractions.csproj" />
     <Project Path="src/FallbackPlan.Storage.AzureBlob/FallbackPlan.Storage.AzureBlob.csproj" />
     <Project Path="src/FallbackPlan.Storage.Local/FallbackPlan.Storage.Local.csproj" />
@@ -44,6 +45,7 @@
     <Project Path="tests/FallbackPlan.Repository.FuzzTests/FallbackPlan.Repository.FuzzTests.csproj" />
     <Project Path="tests/FallbackPlan.Repository.Tests/FallbackPlan.Repository.Tests.csproj" />
     <Project Path="tests/FallbackPlan.Retention.Tests/FallbackPlan.Retention.Tests.csproj" />
+    <Project Path="tests/FallbackPlan.SnapshotHelper.Tests/FallbackPlan.SnapshotHelper.Tests.csproj" />
     <Project Path="tests/FallbackPlan.Storage.ContractTests/FallbackPlan.Storage.ContractTests.csproj" />
     <Project Path="tests/FallbackPlan.TestSupport/FallbackPlan.TestSupport.csproj" />
     <Project Path="tests/FallbackPlan.Web.DomTests/FallbackPlan.Web.DomTests.csproj" />

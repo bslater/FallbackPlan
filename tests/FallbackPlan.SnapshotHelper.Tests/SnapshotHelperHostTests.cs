@@ -1,0 +1,112 @@
+using System.Runtime.Versioning;
+using FallbackPlan.Agent;
+using FallbackPlan.Filesystem.Local;
+using FallbackPlan.TestSupport;
+
+namespace FallbackPlan.SnapshotHelper.Tests;
+
+/// <summary>
+/// How the snapshot helper is started (ADR-0072 Amendment 3; FR-SNP-017):
+/// naming the one account it admits besides root or the administrators, and
+/// optionally an address other than its own. It refuses to start without an
+/// account the machine knows, and runs until it is stopped.
+/// </summary>
+[TestClass]
+public sealed class SnapshotHelperHostTests
+{
+    [TestMethod]
+    public async Task WithoutAnAccountToAdmit_ItRefusesToStart_AndSaysHowToStartIt()
+    {
+        var (code, _, error) = await RunAsync([], CancellationToken.None);
+
+        Assert.AreEqual(2, code);
+        Assert.Contains("--admit", error, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task NamingAnAccountTheMachineDoesNotHave_ItRefusesToStart()
+    {
+        var (code, _, error) = await RunAsync(["--admit", "no-such-account-fbp-4242"], CancellationToken.None);
+
+        Assert.AreEqual(2, code);
+        Assert.Contains("no-such-account-fbp-4242", error, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task AnArgumentItDoesNotTake_RefusesToStart()
+    {
+        var (code, _, error) = await RunAsync(["--admit", Self.Account, "--mechanism", "btrfs"], CancellationToken.None);
+
+        Assert.AreEqual(2, code);
+        Assert.Contains("--mechanism", error, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task NamingAnAccount_ItListensUntilStopped_AndThenExitsCleanly()
+    {
+        var directory = RunningHelper.ShortDirectory();
+        var address = RunningHelper.AddressFor(directory);
+        using var stop = new CancellationTokenSource();
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        // Named by its name rather than its number, as a service definition names it.
+        var running = SnapshotHelperHost.RunAsync(["--admit", Self.Name, "--address", address], output, error, stop.Token);
+        var client = new SnapshotHelperClient(address) { AnswerWithin = TimeSpan.FromSeconds(10) };
+        HelperMessage? answer = null;
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (answer is null)
+        {
+            try
+            {
+                answer = await client.AskAsync(new HelperMessage.Release("nothing-held"), CancellationToken.None);
+            }
+            catch (SnapshotHelperUnavailableException) when (DateTime.UtcNow < deadline && !running.IsCompleted)
+            {
+                await Task.Delay(20);
+            }
+        }
+
+        Assert.IsInstanceOfType<HelperMessage.Refused>(answer, error.ToString());
+        await stop.CancelAsync();
+
+        Assert.AreEqual(0, await running);
+        Assert.Contains(address, output.ToString(), StringComparison.Ordinal);
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.Delete(address, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a socket's folder is a file system's")]
+    [UnsupportedOSPlatform("windows")]
+    public async Task AnAddressItMayNotListenAt_EndsItWithASayingWhy()
+    {
+        var directory = RunningHelper.ShortDirectory();
+        Directory.CreateDirectory(directory);
+        File.SetUnixFileMode(directory, (UnixFileMode)0b111_111_111);
+        try
+        {
+            // Bounded, so a helper that did start ends the test rather than
+            // running for ever.
+            using var bound = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var (code, _, error) = await RunAsync(["--admit", Self.Account, "--address", directory], bound.Token);
+
+            Assert.AreEqual(1, code);
+            Assert.Contains(directory, error, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static async Task<(int Code, string Output, string Error)> RunAsync(string[] args, CancellationToken cancellationToken)
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var code = await SnapshotHelperHost.RunAsync(args, output, error, cancellationToken);
+        return (code, output.ToString(), error.ToString());
+    }
+}

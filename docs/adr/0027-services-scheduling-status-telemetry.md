@@ -408,6 +408,14 @@ added a dependency.
 > run below is unchanged; it backs up to a local path and makes no HTTP
 > request.
 
+> **Amended 2026-12 ([ADR-0072 Amendment 3](0072-snapshot-based-capture.md#amendment-3-2026-12--the-helper-and-its-boundary)).**
+> The second rule names six owners. The sixth is `SnapshotHelper`, for its
+> own boundary: a Unix domain socket at a path, or a named pipe, of this
+> machine and never an address on a network. The agent's provider beside the
+> probe opens nothing, and the agent dials for it, so the scanner gained no
+> socket; `Domain` reads who holds a socket from the socket's handle, naming
+> no network type.
+
 > **Amended 2026-10 ([ADR-0093](0093-an-azure-blob-destination.md)).**
 > The allowlist has two entries: `Storage.AzureBlob`, which speaks the Azure
 > Blob API to the endpoint a person declares, joins on the same terms. The
@@ -499,3 +507,4 @@ for that reason.
 | 2026-10 | Amended (§3) | The allowlist gains a second entry, `Storage.AzureBlob`, for the Azure Blob destination ([ADR-0093](0093-an-azure-blob-destination.md)), on the first entry's terms; the other three rules and the captured default run are unchanged |
 | 2026-12 | Amended (§3) | The instrument table gains the live catalogue's projection time per snapshot, step 9 of the publication timed apart from the whole, for [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) Amendment 2; it carries no attribute, so the allowlist is unchanged, and `Repository.Tests/EndToEnd/TelemetryPrivacyTests` holds that it fires once inside the publication's time and not without a catalogue |
 | 2026-12 | Amended (§1) | A run holds its set's books from before its ship sink opens until the sink has recorded where the run went, so the set's next run, which may begin once this run's job settles, reads a ledger that holds this run's deliveries; the job is still reported when it settles. A destination's last success never moves back, so a sync an earlier run queued that finishes after a later run leaves the destination current. `Agent/BackupRunner`, `Agent/ServiceRuntime`, `Application/DestinationSyncStore`, `Hosts.Tests/RunBooksTests` |
+| 2026-12 | Amended (§3, related) | The network rule gains a sixth owner, the snapshot helper, for its local socket or pipe ([ADR-0072 Amendment 3](0072-snapshot-based-capture.md#amendment-3-2026-12--the-helper-and-its-boundary)); the scanner and Domain stay off it, and the HTTP rule, the listener rule, the package pin and the captured default run are unchanged. `ArchitectureTests/TelemetrySilenceTests` |

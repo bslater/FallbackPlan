@@ -306,7 +306,7 @@ internal static partial class LinuxVolumes
     /// existing ancestor's where it does not exist: a path that does not exist
     /// is on its nearest existing ancestor's volume.
     /// </summary>
-    private static unsafe string Resolved(string path)
+    internal static unsafe string Resolved(string path)
     {
         var buffer = stackalloc byte[PathMax];
         for (var current = path; current is not null; current = Parent(current))

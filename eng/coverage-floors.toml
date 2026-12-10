@@ -64,6 +64,10 @@
 "FallbackPlan.Repository.Segmentation" = 93
 "FallbackPlan.Restore" = 83
 "FallbackPlan.Retention" = 89
+# Set from a Linux run alone (73.89%), since none has merged it yet: its pipe
+# code runs only on Windows, so the merged figure will be higher (ADR-0072
+# Amendment 3).
+"FallbackPlan.SnapshotHelper" = 71
 "FallbackPlan.Storage.Abstractions" = 81
 "FallbackPlan.Storage.AzureBlob" = 86
 "FallbackPlan.Storage.Local" = 84

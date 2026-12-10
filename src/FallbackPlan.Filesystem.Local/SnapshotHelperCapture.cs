@@ -1,0 +1,243 @@
+using Bodu;
+using FallbackPlan.Filesystem.Local.Resources;
+
+namespace FallbackPlan.Filesystem.Local;
+
+/// <summary>
+/// The provider that asks the snapshot helper for the volume snapshots a
+/// publication reads its roots through (ADR-0072 Amendment 3).
+/// </summary>
+/// <remarks>
+/// <para>
+/// It probes each root's volume itself, unprivileged, and asks the helper
+/// once for each volume that offers a volume snapshot, not once for each root
+/// on it: two roots one volume holds are read beneath one volume snapshot. A
+/// volume is the one the offer names — a Btrfs subvolume, a ZFS dataset, an
+/// LVM logical volume, a Windows or APFS volume — so two roots on one Btrfs
+/// mount but in two subvolumes are two volumes.
+/// </para>
+/// <para>
+/// A root is read live, saying why, where its volume offers none, where no
+/// helper is installed, where the helper refuses, and where it does not
+/// answer within the client's bound. None of these fails a backup: each is
+/// the capture there would be without a helper. A cancelled run releases what
+/// it had taken and is cancelled; a take already asked is answered first.
+/// </para>
+/// </remarks>
+/// <param name="describe">The probe: the volume a root is on, as <see cref="IFileSystemSource.DescribeVolume"/> answers.</param>
+/// <param name="helper">The helper, as the agent asks it.</param>
+public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> describe, ISnapshotHelper helper) : IVolumeSnapshotProvider
+{
+    private static readonly char[] PosixSeparators = ['/'];
+    private static readonly char[] WindowsSeparators = ['\\', '/'];
+
+    /// <summary>A declared path with its links resolved, as the probe resolves it.</summary>
+    internal Func<string, string> Resolve { get; init; } = Resolved;
+
+    /// <inheritdoc />
+    public async ValueTask<VolumeSnapshotSet> TakeAsync(IReadOnlyList<ScanRoot> roots, CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(roots);
+        ThrowHelper.ThrowIfNull(describe);
+        ThrowHelper.ThrowIfNull(helper);
+
+        var captures = new RootCapture[roots.Count];
+        var volumes = new Dictionary<VolumeSnapshotOffer, List<int>>();
+        List<VolumeSnapshotOffer> order = [];
+        for (var index = 0; index < roots.Count; index++)
+        {
+            var offer = describe(Path.GetFullPath(roots[index].Path)).Offer;
+            if (offer is VolumeSnapshotOffer.None none)
+            {
+                captures[index] = new RootCapture(roots[index], ConsistencyMethod.Live, none.Reason);
+                continue;
+            }
+
+            if (!volumes.TryGetValue(offer, out var onIt))
+            {
+                volumes[offer] = onIt = [];
+                order.Add(offer);
+            }
+
+            onIt.Add(index);
+        }
+
+        // A take in flight is not cut off, since the name it answers is the
+        // only way to give back what it took: a cancelled run is seen between
+        // volumes, each take bounded by the client's wait, and releases what
+        // it took before it ends.
+        List<string> taken = [];
+        try
+        {
+            foreach (var offer in order)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var onIt = volumes[offer];
+                var answer = await AskAsync(new HelperMessage.Take(Path.GetFullPath(roots[onIt[0]].Path)), CancellationToken.None)
+                    .ConfigureAwait(false);
+                if (answer is HelperMessage.Taken volumeSnapshot)
+                {
+                    taken.Add(volumeSnapshot.Name);
+                }
+
+                var method = offer is VolumeSnapshotOffer.Vss ? ConsistencyMethod.Vss : ConsistencyMethod.FilesystemSnapshot;
+                foreach (var index in onIt)
+                {
+                    captures[index] = Capture(roots[index], answer, method);
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException)
+        {
+            await ReleaseQuietlyAsync(taken).ConfigureAwait(false);
+            throw;
+        }
+
+        return new VolumeSnapshotSet(captures, taken.Count == 0 ? null : () => ReleaseAsync(taken));
+    }
+
+    /// <summary>
+    /// Where a walk reads a root through a volume snapshot: the snapshot's
+    /// root joined with the part of the root's path beyond the mount point or
+    /// subvolume root the helper answered, matched by whole components; null
+    /// where the volume snapshot does not hold the root.
+    /// </summary>
+    /// <param name="declared">The root's full path, its links resolved.</param>
+    /// <param name="root">Where the volume snapshot can be read from.</param>
+    /// <param name="base">The mount point or subvolume root the volume snapshot copies.</param>
+    /// <param name="windows">Whether the paths are Windows': either separator, and any case.</param>
+    /// <returns>The read path, or null.</returns>
+    internal static string? ReadPath(string declared, string root, string @base, bool windows)
+    {
+        var separators = windows ? WindowsSeparators : PosixSeparators;
+        var comparison = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var under = @base.TrimEnd(separators);
+        var path = declared.TrimEnd(separators);
+
+        if (!path.StartsWith(under, comparison))
+        {
+            return null;
+        }
+
+        var beyond = path[under.Length..];
+        if (beyond.Length > 0 && Array.IndexOf(separators, beyond[0]) < 0)
+        {
+            return null;
+        }
+
+        beyond = beyond.TrimStart(separators);
+        if (beyond.Length == 0)
+        {
+            return root;
+        }
+
+        return windows
+            ? root.TrimEnd(separators) + '\\' + beyond.Replace('/', '\\')
+            : root.TrimEnd(separators) + '/' + beyond;
+    }
+
+    /// <summary>
+    /// <paramref name="path"/> made full, with its links resolved where the
+    /// probe resolves them: on Linux, through its nearest existing ancestor,
+    /// as the probe finds a root's volume (ADR-0072 Amendment 2).
+    /// </summary>
+    /// <param name="path">A root's path, where it is declared.</param>
+    /// <returns>The resolved path.</returns>
+    internal static string Resolved(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (!OperatingSystem.IsLinux())
+        {
+            return full;
+        }
+
+        // The probe resolves the nearest ancestor that exists; what lies
+        // beyond it is joined back, since it is where the root will be.
+        List<string> beyond = [];
+        for (var current = full; current is not null; current = Path.GetDirectoryName(current))
+        {
+            if (Path.Exists(current))
+            {
+                beyond.Reverse();
+                return Path.Join([LinuxVolumes.Resolved(current), .. beyond]);
+            }
+
+            beyond.Add(Path.GetFileName(current));
+        }
+
+        return full;
+    }
+
+    private RootCapture Capture(ScanRoot root, HelperMessage answer, ConsistencyMethod method)
+    {
+        switch (answer)
+        {
+            case HelperMessage.Taken taken:
+                var read = ReadPath(Resolve(Path.GetFullPath(root.Path)), taken.Root, taken.Base, OperatingSystem.IsWindows());
+
+                // A read path that is the declared one would read the root
+                // live and record a volume snapshot's method.
+                return read is null || string.Equals(read, root.Path, StringComparison.Ordinal)
+                    ? new RootCapture(root, ConsistencyMethod.Live, Strings.FormatSnapshotHelperCapture_NotHeld(taken.Name))
+                    : new RootCapture(root with { ReadPath = read }, method);
+            case HelperMessage.Refused refused:
+                return new RootCapture(root, ConsistencyMethod.Live, refused.Reason);
+            default:
+                return new RootCapture(root, ConsistencyMethod.Live, Strings.SnapshotHelperCapture_AnsweredOtherwise);
+        }
+    }
+
+    /// <summary>The helper's answer, or a refusal saying why it could not be asked.</summary>
+    private async ValueTask<HelperMessage> AskAsync(HelperMessage request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await helper.AskAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SnapshotHelperUnavailableException unavailable)
+        {
+            return new HelperMessage.Refused(unavailable.Message);
+        }
+    }
+
+    /// <summary>Releases every name, each whatever became of the others, and says which were not.</summary>
+    private async ValueTask ReleaseAsync(IReadOnlyList<string> names)
+    {
+        List<Exception> failures = [];
+        foreach (var name in names)
+        {
+            var answer = await AskAsync(new HelperMessage.Release(name), CancellationToken.None).ConfigureAwait(false);
+            switch (answer)
+            {
+                case HelperMessage.Released released when string.Equals(released.Name, name, StringComparison.Ordinal):
+                    break;
+                case HelperMessage.Refused refused:
+                    failures.Add(new IOException(Strings.FormatSnapshotHelperCapture_NotReleased(name, refused.Reason)));
+                    break;
+                default:
+                    failures.Add(new IOException(Strings.FormatSnapshotHelperCapture_NotReleased(name, Strings.SnapshotHelperCapture_AnsweredOtherwise)));
+                    break;
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException(failures);
+        }
+    }
+
+    private async ValueTask ReleaseQuietlyAsync(IReadOnlyList<string> names)
+    {
+        try
+        {
+            await ReleaseAsync(names).ConfigureAwait(false);
+        }
+        catch (AggregateException)
+        {
+            // The run is cancelled, and what could not be released is the
+            // helper's to reap once it outlives the longest it is held.
+        }
+    }
+}

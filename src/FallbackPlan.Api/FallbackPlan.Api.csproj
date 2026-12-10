@@ -3,11 +3,12 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- Required by the source-generated LibraryImport marshalling that reads
-         peer credentials on macOS. The alternative, DllImport, generates a
-         warning that warnings-as-errors would turn into a build failure — so
-         this is the honest option rather than the quiet one. The unsafe surface
-         is one libc call in PeerCredentials. -->
+    <!-- Required by the source-generated LibraryImport marshalling that asks
+         for this process's effective user id, which names the per-user
+         fallback directory a long socket path moves to. The alternative,
+         DllImport, generates a warning that warnings-as-errors would turn into
+         a build failure — so this is the honest option rather than the quiet
+         one. The unsafe surface is one libc call in LocalEndpoint. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

@@ -2,8 +2,8 @@ using Bodu;
 using System.Globalization;
 using System.IO.Pipes;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using FallbackPlan.Domain;
 
 namespace FallbackPlan.Api.Transport;
 
@@ -19,27 +19,29 @@ namespace FallbackPlan.Api.Transport;
 /// the answer is <see cref="PeerIdentity.Unknown"/> — an invented identity
 /// would be worse than an absent one.
 /// </remarks>
-public static partial class PeerCredentials
+public static class PeerCredentials
 {
-    /// <summary>Linux's <c>SOL_SOCKET</c>, the native level SO_PEERCRED lives under.</summary>
-    private const int SolSocketLinux = 1;
-
-    /// <summary>Linux's <c>SO_PEERCRED</c>.</summary>
-    private const int SoPeerCredLinux = 17;
-
     /// <summary>Reads the caller's identity from a connected socket.</summary>
     /// <param name="socket">The accepted socket.</param>
     /// <returns>The caller's identity, or <see cref="PeerIdentity.Unknown"/>.</returns>
+    /// <remarks>
+    /// The kernel's answer is <see cref="SocketPeer"/>'s, which the snapshot
+    /// helper admits its callers by too (ADR-0072 Amendment 3). Linux names
+    /// the process as well as the account; macOS names only the account.
+    /// </remarks>
     public static PeerIdentity Read(Socket socket)
     {
         ThrowHelper.ThrowIfNull(socket);
 
-        if (OperatingSystem.IsLinux())
+        if (SocketPeer.Read(socket.SafeHandle) is not { } peer)
         {
-            return ReadLinux(socket);
+            return PeerIdentity.Unknown;
         }
 
-        return OperatingSystem.IsMacOS() ? ReadMacOs(socket) : PeerIdentity.Unknown;
+        var name = peer.ProcessId >= 0
+            ? string.Create(CultureInfo.InvariantCulture, $"uid {peer.UserId}, pid {peer.ProcessId}")
+            : string.Create(CultureInfo.InvariantCulture, $"uid {peer.UserId}");
+        return new PeerIdentity(true, peer.UserId, peer.ProcessId, name);
     }
 
     /// <summary>Reads the caller's identity from a connected named pipe.</summary>
@@ -63,75 +65,4 @@ public static partial class PeerCredentials
             return PeerIdentity.Unknown;
         }
     }
-
-    [SupportedOSPlatform("linux")]
-    private static PeerIdentity ReadLinux(Socket socket)
-    {
-        // struct ucred { pid_t pid; uid_t uid; gid_t gid; } — three 32-bit
-        // fields, read through the RAW option accessor because .NET names no
-        // SocketOptionName for SO_PEERCRED.
-        //
-        // `GetSocketOption` is the wrong door and fails silently through it:
-        // it translates .NET's portable option names to native ones, so a raw
-        // native number handed to it is rejected as "operation not supported"
-        // before any syscall happens. This read therefore returned Unknown for
-        // every local connection ever accepted, on the one platform whose
-        // branch it is. `GetRawSocketOption` takes the native level and name
-        // and passes them through, which is what the comment above always
-        // meant.
-        var buffer = new byte[12];
-        try
-        {
-            if (socket.GetRawSocketOption(SolSocketLinux, SoPeerCredLinux, buffer) < buffer.Length)
-            {
-                // A short answer is not a credential. Reading a partly-filled
-                // buffer would invent a pid and a uid out of zeroes.
-                return PeerIdentity.Unknown;
-            }
-        }
-        catch (SocketException)
-        {
-            return PeerIdentity.Unknown;
-        }
-
-        var processId = BitConverter.ToInt32(buffer, 0);
-        var userId = BitConverter.ToInt32(buffer, 4);
-        return new PeerIdentity(
-            true,
-            userId,
-            processId,
-            string.Create(CultureInfo.InvariantCulture, $"uid {userId}, pid {processId}"));
-    }
-
-    [SupportedOSPlatform("macos")]
-    private static PeerIdentity ReadMacOs(Socket socket)
-    {
-        // getpeereid is the documented API and avoids reasoning about the
-        // layout of struct xucred, which has changed shape historically.
-        try
-        {
-            if (GetPeerEid(socket.Handle, out var effectiveUser, out _) != 0)
-            {
-                return PeerIdentity.Unknown;
-            }
-
-            return new PeerIdentity(
-                true,
-                effectiveUser,
-                -1,
-                string.Create(CultureInfo.InvariantCulture, $"uid {effectiveUser}"));
-        }
-        catch (EntryPointNotFoundException)
-        {
-            return PeerIdentity.Unknown;
-        }
-        catch (DllNotFoundException)
-        {
-            return PeerIdentity.Unknown;
-        }
-    }
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport("libc", EntryPoint = "getpeereid", SetLastError = true)]
-    private static partial int GetPeerEid(nint socket, out uint effectiveUser, out uint effectiveGroup);
 }

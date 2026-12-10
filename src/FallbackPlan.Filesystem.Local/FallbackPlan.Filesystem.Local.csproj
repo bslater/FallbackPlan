@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FallbackPlan.Filesystem.Tests" />
+    <InternalsVisibleTo Include="FallbackPlan.SnapshotHelper.Tests" />
   </ItemGroup>
 
   <ItemGroup>

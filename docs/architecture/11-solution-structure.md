@@ -42,6 +42,7 @@ FallbackPlan.slnx
 │   ├── FallbackPlan.Desktop/
 │   ├── FallbackPlan.Cli/                     ✓
 │   ├── FallbackPlan.Recovery/                ✓ standalone emergency restore
+│   ├── FallbackPlan.SnapshotHelper/          ✓ the privileged snapshot helper and its boundary (ADR-0072)
 │   ├── FallbackPlan.Relay/
 │   ├── FallbackPlan.Discovery.Server/
 │   └── FallbackPlan.Repository.Server/
@@ -66,6 +67,7 @@ FallbackPlan.slnx
 │   ├── FallbackPlan.Cli.Tests/               ✓ drives real commands in process
 │   ├── FallbackPlan.Web.DomTests/            ✓ the console page in a real browser (ADR-0073)
 │   ├── FallbackPlan.Web.Tests/               ✓ the web console over real loopback HTTP
+│   ├── FallbackPlan.SnapshotHelper.Tests/    ✓ the snapshot helper, its boundary and the agent's side of it
 │   └── FallbackPlan.Hosts.Tests/             ✓ drives the Agent and Recovery hosts
 ├── external/
 │   └── packages/                  committed Bodu package feed — see §5.1
@@ -99,6 +101,7 @@ That policy needs the map to say which half is which, and for a while it did not
 - **User interfaces depend on the client contract, never on the engine.** `Desktop` and `Web` reference `Api`'s client surface and nothing below it — not `Application`, not `Repository`, not a store provider. A UI that could open the repository directly would be a second writer, which [`04-concurrency-and-publication.md` §9](04-concurrency-and-publication.md#9-two-different-concurrencies-and-why-conflating-them-is-dangerous) forbids, and it would let a front end derive status by its own rules rather than the service's. `Web` is the first front end held to it ([ADR-0036](../adr/0036-local-web-console.md)): the rule is enforced at the IL and as an exact project-reference whitelist, and unlike the CLI it has no direct-mode exception at all.
 - **`Cli` is a client too**, with one exception: its direct mode ([ADR-0028](../adr/0028-service-boundary-and-deployment-topologies.md) §3) takes the writer role when no service is running, so it alone among the front ends may reference `Application`. That exception is why the CLI is the one place the rule must be checked rather than assumed.
 - **`Recovery` references neither `Api` nor `Application`.** It speaks to no service in any topology (NFR-OPS-005).
+- **`SnapshotHelper` reaches the probe and its own boundary, and nothing else** ([ADR-0072 Amendment 3](../adr/0072-snapshot-based-capture.md#amendment-3-2026-12--the-helper-and-its-boundary)). It runs privileged, so what it can reach is the whole of its safety. It references `Filesystem.Local` alone, for the probe it asks and the protocol it speaks, and loads nothing beyond that, `Filesystem` and `Domain`: no repository, store, use-case layer, host, contract or console. The agent's side is split by the same care. The provider sits beside the probe in `Filesystem.Local` and opens nothing; the client that opens the socket is the `Agent`'s. So the scanner stays off the list of assemblies that may reach a network, and the helper joins it, for a socket or pipe of this machine.
 - **What a restore writes back of a file's metadata is one writer, in `Domain`** ([ADR-0149](../adr/0149-the-single-file-restore-writes-back-a-files-metadata-by-the-executors-rule.md)). The writer, the rules it writes by and the captured map live beside the platform calls they order, so a tool that may not reference the executor can still reach them. The executor, the command line and the recovery tool write through it ([ADR-0150](../adr/0150-the-recovery-tool-writes-back-metadata-by-the-executors-rule.md)), and a canary fails if any of them writes through a copy.
 
   > **2026-10 ([ADR-0174 Amendment 2](../adr/0174-a-restore-writes-a-files-alternate-streams-back-where-the-target-keeps-them.md#amendment-2-2026-10--the-single-file-restore-writes-a-files-streams-back-by-the-same-rule)).** A file's alternate streams are written by one helper beside it, `Domain/AlternateStreams`, which the command line and the recovery tool call. The executor writes them itself, by the same name rule, since it also leaves a stream a resume finds standing.

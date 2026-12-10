@@ -83,6 +83,9 @@ public sealed class DependencyRuleTests
     /// <summary>The retention engine — markerless, loaded by name.</summary>
     internal static Assembly Retention => Assembly.Load("FallbackPlan.Retention");
 
+    /// <summary>The snapshot helper (ADR-0072 Amendment 3) — an executable, loaded by name.</summary>
+    internal static Assembly SnapshotHelper => Assembly.Load("FallbackPlan.SnapshotHelper");
+
     /// <summary>
     /// Every src assembly. Containment rules iterate this list rather than a
     /// hand-picked subset, because a subset is how Repository.Packing acquired
@@ -101,7 +104,7 @@ public sealed class DependencyRuleTests
         [Domain, Format, Crypto, Segmentation, Packing, Index, Catalogue,
          RepositoryRootAssembly, StorageAbstractions, StorageLocal, StorageS3, StorageAzureBlob, ImportAbstractions,
          Filesystem, FilesystemLocal, Restore, Application, Api, Protocol, Cli, Recovery, Agent, Web,
-         Diagnostics, Replication, Retention];
+         Diagnostics, Replication, Retention, SnapshotHelper];
 
     internal static void AssertPasses(TestResult result, string rule)
     {
@@ -726,6 +729,69 @@ public sealed class DependencyRuleTests
             ["FallbackPlan.Repository.Crypto", "FallbackPlan.Repository.Format",
              "FallbackPlan.Repository.Packing", "FallbackPlan.Storage.Abstractions", "FallbackPlan.Storage.Local"],
             references);
+    }
+
+    /// <summary>
+    /// The snapshot helper runs privileged, and it is safe to run privileged
+    /// because there is nothing in it to want: it opens no repository, reads
+    /// no keystore and holds no key material (ADR-0072; Amendment 3). That is
+    /// a property of what it can reach, so it is held three ways. Its own IL
+    /// reaches no engine, store, use-case layer, host, contract or console.
+    /// Its project names one project, <c>Filesystem.Local</c>, for the probe
+    /// it asks and the protocol it speaks. And every FallbackPlan assembly it
+    /// loads, followed through their references, is that project,
+    /// <c>Filesystem</c> and <c>Domain</c>. <c>Filesystem</c>'s project names
+    /// <c>Repository.Format</c>, so its assembly is deployed beside the
+    /// helper, but nothing the helper loads refers to it. A fourth assembly
+    /// arriving in that list is the change to catch.
+    /// </summary>
+    [TestMethod]
+    public void SnapshotHelper_DependencyClosure_ReachesOnlyTheProbeAndItsBoundary()
+    {
+        AssertPasses(
+            Types.InAssembly(SnapshotHelper)
+                .ShouldNot()
+                .HaveDependencyOnAny(
+                    "FallbackPlan.Repository",
+                    "FallbackPlan.Storage",
+                    "FallbackPlan.Application",
+                    "FallbackPlan.Agent",
+                    "FallbackPlan.Replication",
+                    "FallbackPlan.Restore",
+                    "FallbackPlan.Retention",
+                    "FallbackPlan.Web",
+                    "FallbackPlan.Api",
+                    "FallbackPlan.Protocol",
+                    "FallbackPlan.Cli",
+                    "FallbackPlan.Diagnostics",
+                    "Microsoft.Data.Sqlite")
+                .GetResult(),
+            "FallbackPlan.SnapshotHelper runs privileged and must reach nothing but the probe and its own boundary (ADR-0072 Amendment 3).");
+
+        var project = Path.Combine(RepositoryRoot(), "src", "FallbackPlan.SnapshotHelper", "FallbackPlan.SnapshotHelper.csproj");
+        var references = System.Text.RegularExpressions.Regex
+            .Matches(File.ReadAllText(project), "ProjectReference Include=\"[^\"]*\\\\([^\"\\\\]+)\\.csproj\"")
+            .Select(match => match.Groups[1].Value)
+            .Order()
+            .ToArray();
+        SequenceAssert.AreEqual(["FallbackPlan.Filesystem.Local"], references);
+
+        var closure = new SortedSet<string>(StringComparer.Ordinal);
+        var waiting = new Queue<AssemblyName>(SnapshotHelper.GetReferencedAssemblies());
+        while (waiting.TryDequeue(out var name))
+        {
+            if (name.Name is { } named && named.StartsWith("FallbackPlan.", StringComparison.Ordinal) && closure.Add(named))
+            {
+                foreach (var next in Assembly.Load(name).GetReferencedAssemblies())
+                {
+                    waiting.Enqueue(next);
+                }
+            }
+        }
+
+        SequenceAssert.AreEqual(
+            ["FallbackPlan.Domain", "FallbackPlan.Filesystem", "FallbackPlan.Filesystem.Local"],
+            closure.ToArray());
     }
 
     /// <summary>

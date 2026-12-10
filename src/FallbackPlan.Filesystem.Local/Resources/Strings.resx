@@ -88,4 +88,64 @@
   <data name="WindowsVolumes_NetworkDrive" xml:space="preserve">
     <value>this root is on network drive {0}, which only its server can snapshot; captures will be live</value>
   </data>
+  <data name="SnapshotHelperProtocol_CutShort" xml:space="preserve">
+    <value>the message ended before the length it gave</value>
+  </data>
+  <data name="SnapshotHelperProtocol_TooLong" xml:space="preserve">
+    <value>a message of {0} bytes, where the snapshot helper's protocol takes from 1 to {1}</value>
+  </data>
+  <data name="SnapshotHelperProtocol_OtherVersion" xml:space="preserve">
+    <value>version {0} of the snapshot helper's protocol is spoken here, and the message is version {1}</value>
+  </data>
+  <data name="SnapshotHelperProtocol_NoVersion" xml:space="preserve">
+    <value>the message names no version of the snapshot helper's protocol</value>
+  </data>
+  <data name="SnapshotHelperProtocol_NotOneObject" xml:space="preserve">
+    <value>the message is not one JSON object naming each member once, with a string or a whole number for each</value>
+  </data>
+  <data name="SnapshotHelperProtocol_Twice" xml:space="preserve">
+    <value>member '{0}' of the message appears twice</value>
+  </data>
+  <data name="SnapshotHelperProtocol_NotAValue" xml:space="preserve">
+    <value>member '{0}' of the message is neither a string nor a whole number</value>
+  </data>
+  <data name="SnapshotHelperProtocol_Empty" xml:space="preserve">
+    <value>member '{0}' of the message is missing, empty, or holds a NUL</value>
+  </data>
+  <data name="SnapshotHelperProtocol_NotARequest" xml:space="preserve">
+    <value>the message is not a request the snapshot helper takes: take, naming a path, or release, naming a volume snapshot</value>
+  </data>
+  <data name="SnapshotHelperProtocol_NotAnAnswer" xml:space="preserve">
+    <value>the message is not an answer the snapshot helper gives: taken, released or refused</value>
+  </data>
+  <data name="SnapshotHelperClient_NoHelper" xml:space="preserve">
+    <value>no snapshot helper is installed; captures will be live</value>
+  </data>
+  <data name="SnapshotHelperClient_NotAdmitted" xml:space="preserve">
+    <value>the snapshot helper does not admit this service's account; captures will be live</value>
+  </data>
+  <data name="SnapshotHelperClient_NotTheHelper" xml:space="preserve">
+    <value>the snapshot helper's address is held by {0}, which is neither a privileged account nor this service's; captures will be live</value>
+  </data>
+  <data name="SnapshotHelperClient_Unnamed" xml:space="preserve">
+    <value>an account the system would not name</value>
+  </data>
+  <data name="SnapshotHelperClient_NoAnswer" xml:space="preserve">
+    <value>the snapshot helper did not answer within {0} seconds; captures will be live</value>
+  </data>
+  <data name="SnapshotHelperClient_Unreadable" xml:space="preserve">
+    <value>the snapshot helper's answer could not be read ({0}); captures will be live</value>
+  </data>
+  <data name="SnapshotHelperClient_ClosedUnanswered" xml:space="preserve">
+    <value>the snapshot helper closed the connection without answering; captures will be live</value>
+  </data>
+  <data name="SnapshotHelperCapture_NotHeld" xml:space="preserve">
+    <value>volume snapshot {0} does not hold this root; captures will be live</value>
+  </data>
+  <data name="SnapshotHelperCapture_AnsweredOtherwise" xml:space="preserve">
+    <value>the snapshot helper answered something other than what was asked; captures will be live</value>
+  </data>
+  <data name="SnapshotHelperCapture_NotReleased" xml:space="preserve">
+    <value>the snapshot helper did not release volume snapshot {0}: {1}</value>
+  </data>
 </root>
