@@ -208,14 +208,25 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, SnapshotHelperProtocol_Empty, arg0);
 
     /// <summary>
-    /// the message is not a request the snapshot helper takes: take, naming a path, or release, naming a volume snapshot
+    /// the message is not a request the snapshot helper takes: take, naming a path; release, naming a volume snapshot; or describe, naming a kind of volume snapshot
     /// </summary>
     internal static string SnapshotHelperProtocol_NotARequest => Get(nameof(SnapshotHelperProtocol_NotARequest));
 
     /// <summary>
-    /// the message is not an answer the snapshot helper gives: taken, released or refused
+    /// the message is not an answer the snapshot helper gives: taken, released, takes or refused
     /// </summary>
     internal static string SnapshotHelperProtocol_NotAnAnswer => Get(nameof(SnapshotHelperProtocol_NotAnAnswer));
+
+    /// <summary>
+    /// member '{0}' of the message names no kind of volume snapshot: vss, apfs, btrfs, zfs or lvm
+    /// </summary>
+    private static string SnapshotHelperProtocol_NotAKind => Get(nameof(SnapshotHelperProtocol_NotAKind));
+
+    /// <summary>
+    /// member '{0}' of the message names no kind of volume snapshot: vss, apfs, btrfs, zfs or lvm
+    /// </summary>
+    internal static string FormatSnapshotHelperProtocol_NotAKind(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperProtocol_NotAKind, arg0);
 
     /// <summary>
     /// no snapshot helper is installed; captures will be live

@@ -64,6 +64,9 @@
   <data name="SnapshotKeeper_NoMechanism" xml:space="preserve">
     <value>this root is on {0}, and this snapshot helper has no mechanism that takes its volume snapshots yet; captures will be live</value>
   </data>
+  <data name="SnapshotKeeper_TakesNone" xml:space="preserve">
+    <value>this snapshot helper has no mechanism that takes {0} volume snapshots yet; captures will be live</value>
+  </data>
   <data name="SnapshotKeeper_NotTaken" xml:space="preserve">
     <value>the volume snapshot could not be taken ({0}); captures will be live</value>
   </data>

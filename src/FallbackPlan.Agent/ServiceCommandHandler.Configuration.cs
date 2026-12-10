@@ -936,7 +936,8 @@ public sealed partial class ServiceCommandHandler
             new(bucket.Count, withheld ? [] : bucket.Sample);
     }
 
-    private SetDraftValidationResult ValidateSetDraft(ValidateSetDraftCommand command)
+    private async ValueTask<SetDraftValidationResult> ValidateSetDraftAsync(
+        ValidateSetDraftCommand command, CancellationToken cancellationToken)
     {
         List<string> defects = [];
         List<string> allowed = [];
@@ -1022,7 +1023,35 @@ public sealed partial class ServiceCommandHandler
 
         var durability = DurabilityWarnings(command);
         return new SetDraftValidationResult(
-            defects, nextRuns, allowed.Count == 0 ? durability : [.. allowed, .. durability ?? []]);
+            defects,
+            nextRuns,
+            allowed.Count == 0 ? durability : [.. allowed, .. durability ?? []],
+            await RootVolumesAsync(command, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// What each of the draft's roots would be read through (ADR-0072
+    /// Amendment 8, FR-SNP-018): its volume and what that offers, probed as
+    /// this service's account, which is the one that backs up, whether or not
+    /// the draft asks; and, where it asks, what the snapshot helper says it
+    /// takes. A draft that does not ask asks the helper nothing, so typing a
+    /// draft reaches a privileged process only once a person asks for what it
+    /// gives.
+    /// </summary>
+    private async ValueTask<IReadOnlyList<RootVolumeDescriptor>?> RootVolumesAsync(
+        ValidateSetDraftCommand command, CancellationToken cancellationToken)
+    {
+        if (command.Roots is not { Count: > 0 } roots)
+        {
+            return null;
+        }
+
+        var helper = command.CaptureThroughVolumeSnapshot == true
+            ? VolumeSnapshotReport.Helper(runtime.Options.SnapshotHelperAddressOverride)
+            : null;
+        return await VolumeSnapshotReport.DescribeAsync(
+            roots, new FallbackPlan.Filesystem.Local.LocalFileSystemSource().DescribeVolume, helper, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>

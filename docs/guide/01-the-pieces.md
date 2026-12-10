@@ -29,7 +29,7 @@ A **backup set** is what you configure: one named collection of folders, with th
 | **Full walk** | How often a backup looks in every folder rather than only the ones known to have changed. The default is once a week. A set with a schedule starts a backup for it when it falls due. |
 | **Retention** | Which backups to keep as they age ([chapter 5](05-history-and-deletion.md)). With no rules, every backup is kept. |
 | **Priority** | A number that decides which work goes first when several sets want to run. The default is 0. |
-| **Volume snapshot** | Whether its backups read the folders through a volume snapshot, one moment of their disk, so a file written during a backup is captured as it was. It needs the snapshot helper ([chapter 7](07-day-to-day.md#setting-up)). Off unless you tick it among the set's other settings. Where none can be taken, a backup reads the folders as they are and says why. |
+| **Volume snapshot** | Whether its backups read the folders through a volume snapshot, one moment of their disk, so a file written during a backup is captured as it was. It needs the snapshot helper ([chapter 7](07-day-to-day.md#setting-up)). Off unless you tick it among the set's other settings, where a line for each folder says what its disk offers and, ticked, whether backups will read it through a volume snapshot or as it is, and why. Where none can be taken, a backup reads the folders as they are and says why. |
 
 Each set is its own **repository**, and each of its destinations holds a whole one. Two sets never share storage, even on the same destination. Saving a new set queues its first backup at once.
 

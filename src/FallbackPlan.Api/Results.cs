@@ -512,10 +512,52 @@ public sealed record FolderListingResult(
 /// <c>captured</c> and <c>protected</c> and is worth knowing before the
 /// first backup rather than after it.
 /// </param>
+/// <param name="RootVolumes">
+/// For each root the draft names, in its order, the volume it is on, what
+/// that volume offers, and what the setting to capture through a volume
+/// snapshot would give it (contract 1.114, ADR-0072 Amendment 8). Given
+/// whether or not the draft asks, since what a volume offers is worth seeing
+/// before asking. Null where the draft names no roots, and from a pre-1.114
+/// service.
+/// </param>
 public sealed record SetDraftValidationResult(
     IReadOnlyList<string> Defects,
     IReadOnlyList<string> NextRuns,
-    IReadOnlyList<string>? Warnings = null) : ServiceResult;
+    IReadOnlyList<string>? Warnings = null,
+    IReadOnlyList<RootVolumeDescriptor>? RootVolumes = null) : ServiceResult;
+
+/// <summary>
+/// One root of a draft, as a backup would read it (contract 1.114, ADR-0072
+/// Amendment 8): the volume the service's own account finds it on, what that
+/// volume offers, and what the setting would give it.
+/// </summary>
+/// <param name="Root">The root, as the draft declares it.</param>
+/// <param name="MountPoint">Where its volume is mounted; null where the volume could not be identified.</param>
+/// <param name="FileSystem">The volume's filesystem as the platform names it, <c>ext4</c>, <c>btrfs</c>, <c>ntfs</c>; <c>unknown</c> where it could not be identified.</param>
+/// <param name="Offers">
+/// The kind of volume snapshot the volume offers: <c>vss</c>, <c>apfs</c>,
+/// <c>btrfs</c>, <c>zfs</c> or <c>lvm</c>; null where it offers none.
+/// </param>
+/// <param name="ThroughVolumeSnapshot">
+/// Where the draft asks: true where a backup would read the root through a
+/// volume snapshot, the helper taking what its volume offers, and false where
+/// it would read it live. Null where the draft does not ask, and the helper
+/// was asked nothing.
+/// </param>
+/// <param name="LiveBecause">
+/// Why a backup would read the root live, in the service's words, which end
+/// as every reason to read live does: the probe's reason where its volume
+/// offers none, whether or not the draft asks; and, where the draft asks, the
+/// helper's answer, or why it could not be asked. Null where it would not be
+/// read live for want of a volume snapshot.
+/// </param>
+public sealed record RootVolumeDescriptor(
+    string Root,
+    string? MountPoint,
+    string FileSystem,
+    string? Offers,
+    bool? ThroughVolumeSnapshot,
+    string? LiveBecause);
 
 /// <summary>One bucket of a set-change preview: the exact count, and at most the sample cap of paths.</summary>
 /// <param name="Count">Every file the bucket matched — exact, never truncated.</param>

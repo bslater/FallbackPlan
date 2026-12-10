@@ -1073,8 +1073,24 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// the setting, a pre-1.113 service ignores the field and keeps what its
     /// file says, and its status says nothing of either.
     /// </para>
+    /// <para>
+    /// 1.114 reports, before a set is saved, what each of a draft's roots
+    /// would be read through (FR-SNP-018, ADR-0072 Amendment 8).
+    /// `validate_set_draft` gains `capture_through_volume_snapshot`: true asks
+    /// the snapshot helper whether it takes what each root's volume offers,
+    /// and false or none asks it nothing. Its answer gains `root_volumes`,
+    /// one for each root the draft names, in its order, whether or not the
+    /// draft asks: the `root` as declared, its volume's `mount_point` and
+    /// `file_system`, the kind of volume snapshot it `offers` (vss, apfs,
+    /// btrfs, zfs or lvm, null for none), `through_volume_snapshot`, true or
+    /// false where the draft asks and null where it does not, and
+    /// `live_because`, why it would be read live, in the words a backup would
+    /// give. Additive: a pre-1.114 client asks nothing of the helper and is
+    /// sent a field it skips, and a pre-1.114 service ignores the question and
+    /// reports nothing.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 113);
+    public static ContractVersion Current { get; } = new(1, 114);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

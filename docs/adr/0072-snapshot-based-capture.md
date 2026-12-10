@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5), FR-SNP-018 (Amendments 6 and 7), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5 and 8), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -126,6 +126,12 @@ captures will be live" — rather than discovered later by reading
 > **2026-12 ([Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)).** Not yet. A person sets the
 > setting in the console now, and a backup that read live says why on the set's
 > status, but the reason before a backup is step 4c's.
+
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)).** Built. As a person sets the setting, the
+> console says of each root the volume it is on, what that volume offers or the
+> probe's reason in these words, and whether captures will be through a volume
+> snapshot or live and why, having asked the helper whether it takes what the
+> volume offers.
 
 **Application-quiesced capture (method 4) is out of scope here.** It needs a hook
 contract, a trust decision about running user-supplied commands as part of a
@@ -465,6 +471,8 @@ be its own amendment.
 > minor, both clients and the diagnostic bundle. The probe's reason reported
 > where a person sets the setting is a step of its own, 4c.
 
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)).** 4c is built, and with it step 4.
+
 ### Consequences
 
 - A backup is what it was: every host uses `LiveCapture`, and every snapshot
@@ -628,6 +636,10 @@ ask yet, through a contract change step 4 makes anyway. So the probe names the
 reason here, and step 4 reports it, where the setting it describes lands. No
 host asks the probe for a description yet.
 
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)).** Step 4c reports it: the answer to a draft
+> gives each root's volume and, where it offers none, this reason in its words,
+> as the setting is set.
+
 ### A finding step 3 inherits: a nested subvolume in a Btrfs volume snapshot
 
 > **2026-12 ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).** Step 3b's, with Btrfs, where a real
@@ -747,6 +759,10 @@ whole surface is three things:**
   it releases each of that prefix that has outlived 24 hours, by the time its
   name carries. It never touches a volume snapshot of another prefix.
 
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)).** And a fourth, which takes nothing: **describe**.
+> Given a kind of volume snapshot, it says whether a mechanism of the helper
+> takes that kind.
+
 It opens no repository, reads no keystore and holds no key material. That is
 now held by a test rather than by this record. `ArchitectureTests/DependencyRuleTests`
 keeps the helper's own code clear of every repository, store, use-case, host,
@@ -836,6 +852,11 @@ of what follows, most significant first, then one JSON object.
 | taken | `{"version":1,"taken":"<name>","root":"<root>","base":"<base>"}` |
 | released | `{"version":1,"released":"<name>"}` |
 | refused | `{"version":1,"refused":"<why>"}` |
+
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)).** A fourth request, `describe`, names a kind
+> of volume snapshot, and is answered `takes`, naming it, or refused. The
+> helper answers from its mechanisms, probing nothing and taking nothing. The
+> version stays 1: an older helper refuses it as outside its protocol.
 
 One request is sent on a connection, and one answer is given. A reader takes
 only these shapes. It takes one object, no member twice, no member the message
@@ -1651,6 +1672,9 @@ apart only within their own project.
 > the bundle's copy of the set. The probe's reason where a person sets the
 > setting is 4c's.
 
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)).** The second is done too, in the console,
+> asking the helper whether it takes what each root's volume offers.
+
 ### Consequences
 
 - A set that asks, on Linux, with its roots on Btrfs and the helper running, is
@@ -1849,6 +1873,10 @@ job's detail is.
   helper answers.
 - **Change the helper's protocol.** Nothing here asks the helper anything.
 
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)).** 4c does both: the answer to a draft reports
+> each root before a backup, and the helper's protocol gains `describe`, which
+> the report asks it.
+
 ### Consequences
 
 - A person sets a set's volume snapshot in the console, and sees there why its
@@ -1905,6 +1933,280 @@ leaving off the token or the reasons. In the console: a new set ticked, a set
 that asks shown unticked, the tick not read, null sent, the summary silent, the
 help not naming the helper, and the card silent.
 
+## Amendment 8 (2026-12) — the report at configuration time
+
+**Requirements:** FR-SNP-018 (amended), FR-SNP-017 (amended)
+
+### Context
+
+Step 4c of the [build plan](#the-build-plan), and the last of step 4. This
+record's Decision says the Linux caveat is stated in the product: the probe's
+finding is reported at configuration time, "this root is on ext4 with no volume
+manager; captures will be live", rather than found later in a snapshot's method.
+[Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism) made the
+probe say it, in those words. [Amendments 6](#amendment-6-2026-12--a-sets-setting)
+and [7](#amendment-7-2026-12--the-setting-through-the-contract) put the setting
+in the configuration file, the contract and the console, and made a set's status
+say why its last backup read live. That is after a backup. Before one, a person
+who ticks the setting is told nothing.
+
+What a root will get depends on two things. One is what its volume offers, which
+the probe says. The other is whether a helper is there **and whether it takes
+that kind**. Today's helper has one mechanism, Btrfs's; on Windows and macOS it
+refuses every take. A report built from the probe and the helper's presence
+alone would say "VSS offered, the helper running, captures through a volume
+snapshot" on every Windows machine with a helper today, and be wrong on each.
+So the service has to learn what the helper takes, and that is a question the
+helper's protocol could not answer.
+
+### Decision
+
+**For each root of a draft, the report says three things:**
+
+- the volume it is on: its mount point and filesystem, as the probe finds them;
+- what that volume offers, VSS, APFS, Btrfs, ZFS or LVM, or, where it offers
+  none, the probe's reason in the probe's words;
+- what the setting would give it: through a volume snapshot, or live and why.
+
+**The service learns what the helper takes by asking it: a fourth request of
+the helper's protocol, `describe`.** Three ways were weighed:
+
+- **Connect only,** and judge by whether a listener the client trusts answers.
+  It is cheap, and it cannot say which mechanisms the helper has, so it would
+  make exactly the Windows report above. Nor does the helper see it: a
+  connection that sends nothing is answered nothing and logged nothing, read
+  until it ends or its ten seconds pass, so a helper that is too old, or wrong,
+  looks the same as one that is right.
+- **A test take and release.** Its answer would be the most exact, the
+  volume's own. It costs the volume a volume snapshot for each question, and
+  the console asks as a person types: on Windows a shadow copy takes seconds to
+  make and holds the volume's changed blocks while it lives, each counts against
+  the eight the helper holds, and each is logged as a take and a release. The
+  backup's own take is exact too, and its status says why where it is refused.
+  Rejected.
+- **`describe`,** naming a kind of volume snapshot. Taken.
+
+| Message | Members |
+|---|---|
+| describe | `{"version":1,"describe":"<kind>"}` |
+| takes | `{"version":1,"takes":"<kind>"}` |
+
+- **A kind is one an offer names:** `vss`, `apfs`, `btrfs`, `zfs` or `lvm`, the
+  offer's `Kind` (`Filesystem/VolumeSnapshots`). A reader takes no other, in a
+  request or an answer.
+- **The helper answers from its mechanisms alone.** Each mechanism names the
+  kind it takes. Where one is of the kind asked, the helper answers `takes`,
+  naming it; where none is, it refuses: "this snapshot helper has no mechanism
+  that takes VSS volume snapshots yet; captures will be live", the words its
+  take gives where no mechanism takes an offer. It probes nothing, since the
+  request names no path; it takes nothing; it waits for no take being made; and
+  it logs nothing, since it changes nothing and is asked as a person types. A
+  caller it does not admit is refused before anything it sends is decoded, as
+  for every request.
+- **A kind, not a path.** Asked of a path, the helper would probe a draft's
+  folders as root, at every keystroke, for what the service's own probe already
+  says as the account that backs up; what the service needs from the helper is
+  what the helper is. A kind is also what differs between platforms today.
+- **What a kind cannot say** is whether a take of this volume would be refused
+  for the volume itself: a Btrfs subvolume beneath a folder not every account
+  may pass ([Amendment 4](#amendment-4-2026-12--btrfs)'s reach rule), a helper
+  already holding eight, or a later mechanism that takes only some volumes of
+  its kind. There the report says through a volume snapshot, the backup's take
+  is refused, and the set's status says why. Judging those before a take would
+  put the helper's probe on a draft's paths, which asking by kind avoids.
+- **The protocol's version stays 1.** The request is additive, and each side's
+  reader takes the new shapes. An agent never sends `describe` to a helper
+  before it. **An agent asking an older helper** is refused as asking outside
+  its protocol: the older helper logs it (event 4209) and answers "the message
+  is not a request the snapshot helper takes: take, naming a path, or release,
+  naming a volume snapshot", and the report reads that root live with those
+  words, though the older helper would take a Btrfs volume snapshot. That errs
+  towards live, as a volume that could not be identified does
+  ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)), never
+  towards a volume snapshot that will not be taken. The two are built and
+  installed together, so an older helper is one left running across an upgrade,
+  and restarting it ends this.
+- **Bounded, more tightly than a take.** The service asks through the agent's
+  client, whose every request is bounded, and bounds a description at five
+  seconds rather than the minute a take is given. A take may wait for a shadow
+  copy; a description waits for nothing, so one unanswered in five seconds is a
+  helper every one of whose four connections is held, or one not answering. The
+  root reads live, saying so. On Windows a helper with no connection free offers
+  no pipe, which the client reads after its two seconds as no helper installed.
+
+**It is asked in `validate_set_draft`'s answer, at contract 1.114, additive.** A
+verb of its own was weighed. The console already asks `validate_set_draft` as a
+draft is typed, with the draft's roots, and paints its answer into whatever
+dialog is open, with a rule that only the newest answer paints. A second verb
+would carry the same roots on the same pause with a staleness rule of its own.
+The cost is a probe of each root at each validation: reading the process's own
+mount table and stating the root, as the durability warnings' volume lookups
+already do for a draft with destinations.
+
+- The command gains `capture_through_volume_snapshot`, what the draft's tick
+  shows. True asks the helper, false or none asks it nothing.
+- The answer gains `root_volumes`, one for each root the draft names, in its
+  order, whether or not the draft asks: the `root` as declared, its volume's
+  `mount_point` and `file_system`, the kind it `offers` or null,
+  `through_volume_snapshot`, and `live_because`.
+  - `through_volume_snapshot` is true where a backup would read the root through
+    a volume snapshot, false where it would read it live, and null where the
+    draft does not ask.
+  - `live_because` is why it would be read live, in the words a backup gives:
+    the probe's reason where its volume offers none, whether or not the draft
+    asks; and, where the draft asks, the helper's refusal, or why it could not be
+    asked.
+  - It is null where the draft names no root, and from a service before 1.114.
+- **The helper is asked only where the draft asks,** once for each kind its
+  roots' volumes offer. Asked always, every keystroke in any set's editor would
+  reach a privileged process for an answer nobody asked for. Unticked, a draft is
+  told what each volume offers, which is what a person decides the tick by, and
+  ticking asks again. A client before 1.114 sends nothing, so it asks nothing.
+- **The probe is the service's, as its account,** the local source's own as a
+  backup's provider uses, since the account that backs up is the one whose view
+  counts. A root that is not a full path is on a volume that could not be
+  identified, and is not probed.
+
+**The console.** Beside the tick, in a set's other settings and the new-set
+wizard's last step, one line for each root:
+
+```text
+/srv/db — btrfs at /srv, which offers a Btrfs volume snapshot: captures will be through a volume snapshot.
+/home/me — ext4 at /, which offers no volume snapshot: this root is on ext4 with no volume manager; captures will be live.
+C:\Users\me — ntfs at C:\, which offers a VSS volume snapshot: this snapshot helper has no mechanism that takes VSS volume snapshots yet; captures will be live.
+```
+
+- Unticked, a line says what the volume offers and no more, "/srv/db — btrfs at
+  /srv, which offers a Btrfs volume snapshot."; one that offers none gives the
+  probe's reason, ticked or not. A volume that could not be identified is said
+  in its reason alone: "/mnt/lost — the volume this root is on could not be
+  identified; captures will be live."
+- A root a ticked draft would read live is said so in this record's own words,
+  "captures will be live", and its line is marked.
+- The draft asks with what the tick shows, and ticking or unticking asks again.
+  The other settings dialog now asks about the draft as it opens, as the
+  schedule's and the destinations' do.
+- A service before 1.114 reports nothing, and nothing is shown.
+
+**The command line shows no report.** It has no verb that edits a set
+([Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)), and
+the report answers a person setting the setting, before saving. The nearest
+surfaces were weighed. `status` already says how a set's last backup read and
+why, after it. `changes` says what a backup would capture, but runs in direct
+mode too, where nothing may ask the helper ([Amendment 6](#amendment-6-2026-12--a-sets-setting)),
+so it would give a second and different answer there. A verb asking the report
+of a saved set would open the family of set verbs Amendment 7 declined.
+
+**The status's reasons still say "this root".** [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)
+noted that a reason reads "this root is on…", so a multi-root set's card cannot
+tell its roots apart. The report does not make naming them cheap. It is built
+before a backup from the probe and the helper, and shares nothing with the
+reasons a publication gives, which are kept each once by design
+([Amendment 6](#amendment-6-2026-12--a-sets-setting)): two roots read live for
+one reason are one thing to do. Naming each root would change the publication's
+result, the file each set's reasons are kept in, and `read_live_because`, a
+change of its own. Before a backup the report does say which root each reason
+belongs to.
+
+### What this does not do
+
+- **Judge a volume before a take.** The reach rule, the eight held, and any
+  later mechanism's own refusal are found by the backup, and said on the set's
+  status.
+- **Name a root in the status's reasons,** above.
+- **Give the command line a report,** above.
+- **Tell a busy helper from an absent one.** A helper whose every connection
+  is held cannot take another caller. On Windows no instance of its pipe is
+  free, and the client's connect gives up; on macOS a caller beyond its full
+  queue is refused at once. Either reads as no snapshot helper installed, for
+  a take as for the report. On Linux the caller waits in the queue and is
+  answered as not answering within the bound. Saying the helper is busy is
+  left to follow.
+
+### Consequences
+
+- The Linux caveat is stated in the product: a root on ext4 with no volume
+  manager says so, in this record's words, as a person sets the setting. On
+  Windows and macOS a root says its volume offers a VSS or an APFS volume
+  snapshot and that captures will be live because the helper has no mechanism
+  for it yet, which is true today and changes as steps 5 and 6 land, with no
+  change here.
+- The helper's surface is four things: take, release, reap by name, and
+  describe. Describe takes no path and changes nothing, and it tells an
+  admitted caller only which kinds the helper takes.
+  [Threat model T-16](../threat-model.md#t-16-local-privilege-boundaries) says
+  so.
+- No backup changes.
+
+**Built:** `Filesystem/VolumeSnapshots`, `Filesystem.Local/SnapshotHelperProtocol`,
+`SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`,
+`SnapshotHelper/BtrfsMechanism`, `Agent/VolumeSnapshotReport`,
+`Agent/ServiceCommandHandler`, `Api/Results`, `Api/ContractVersion` (1.114)
+and `Web/wwwroot/app.js`:
+
+- `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`: a description of a kind
+  a mechanism takes answers that it does, probing and taking nothing; of any
+  other kind, and of every kind where the helper has no mechanism, it is
+  refused, naming the kind, in the words of a reason to read live; and it is
+  answered while a take is still being made.
+- `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`: an account not admitted
+  is not told what the helper takes; a description of a kind no offer names,
+  one beside a take, and its answer sent as a request are refused; both new
+  messages read back as themselves.
+- `SnapshotHelper.Tests/SnapshotHelperLogTests`: a description is not logged,
+  whatever it answers.
+- `SnapshotHelper.Tests/VolumeSnapshotReportTests`: a root whose volume offers
+  none is live for the probe's reason, asked or not, and the helper is not
+  asked for it; a draft that does not ask is told each offer and asks no
+  helper; a draft that asks is told through a volume snapshot where the helper
+  takes the kind, and nothing is taken, and live in the helper's words where it
+  does not, where none is installed, and where it does not answer within five
+  seconds; roots of one kind ask once; an answer of another kind is not
+  believed; a root that is not a full path is not identified, and not probed.
+- `SnapshotHelper.Tests/BtrfsSetReportTests`, as root on CI's Btrfs file
+  system, the service asked to validate a draft rooted on a subvolume: with a
+  helper listening, through a volume snapshot, and nothing taken; with none,
+  live, saying no helper is installed; not asking, the volume and its offer,
+  and nothing of the helper.
+- `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, unprivileged on every
+  runner: a draft rooted in the temporary folder is told what that folder's
+  volume offers, VSS on Windows and APFS on macOS, and that it would be read
+  live and why where it asks, and nothing of a helper where it does not; a
+  draft naming no root reports nothing.
+- `Api.Tests/ContractAdditiveFieldsTests`: the wire names, and an older
+  client's and service's silence. `Api.Tests/ConfigurationContractTests` pins
+  1.114. `Web.Tests/CommandRelayTests`: the console's names.
+- `Web.DomTests/VolumeSnapshotReportDomTests`: the other settings give one line
+  for each root, through a volume snapshot or live and why where ticked, the
+  offer alone or the probe's reason where unticked, and a volume not identified
+  in its reason; ticking asks again; the wizard's last step shows it; an older
+  service's answer shows nothing.
+
+Red first: the new tests did not compile without the fields, the messages and
+the report. With those in place and nothing behind them, the pinned version, two
+of the three host tests, twenty-one of the helper project's fifty-three it
+filtered to, and all four of the console's failed; the wire names and the relay
+passed, the relay being generic.
+
+Forty mutants were killed. In the report: a root offering none ignoring
+whether the draft asks, or losing the probe's reason; a helper's refusal
+believed as taking, and an answer of another kind believed; the helper asked
+once per root rather than once per kind, and of the wrong kind; a root that is
+not a full path probed; and the minute a take waits in place of five seconds.
+In the service: the helper asked whatever the draft says, and never asked, each
+caught both unprivileged and as root on Btrfs; and no report at all. In the
+protocol: `describe` and `takes` each written under another name and each not
+read, and any kind read. In the helper: a description not answered, every kind
+taken, no kind taken, a description that waits for a take and logs, and
+Btrfs's mechanism naming another kind, caught as root. On the wire:
+`root_volumes`, `live_because`, `through_volume_snapshot`, `offers` and the
+draft's `capture_through_volume_snapshot` renamed, the first and the last
+caught by the relay as well. In the console: through a volume snapshot said
+otherwise, why live left out, no offer said otherwise, a line read live not
+marked, the tick not read for the draft, ticking not asking again, the other
+settings not asking as they open, the report not painted, the draft never
+asking, and a volume not identified said as one at a mount point.
+
 ---
 
 ## Status history
@@ -1921,3 +2223,4 @@ help not naming the helper, and the card silent.
 | 2026-12 | Accepted (amended) | [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log) is step 3c: the helper's service definitions and its log. The agent's install --snapshot-helper prints a systemd unit, a LaunchDaemon or the `sc.exe` commands that run the helper as root or LocalSystem, admitting the account the agent's own definition runs as, on Windows by its virtual account's identifier; nothing is applied. The systemd unit takes no mount namespace, says so, and is hardened by settings that leave it alone, a capability bounding set of the four the helper fails without among them. Stopping releases what the helper holds and removes its socket; a start that fails says why and exits non-zero; under the SCM it reports as a service does, by the agent's rule for telling the SCM apart, now in Domain. It logs events 4200 to 4299 to its output, which each manager keeps. Live tests run the definitions under systemd, launchd and the SCM in CI. `Agent/ServiceUnit`, `SnapshotHelper/SnapshotHelperProcess`, `SnapshotHelper/SnapshotHelperService`, `SnapshotHelper/HelperLog`, `Domain/ServiceControlManager`; `SnapshotHelper.Tests/SnapshotHelperDefinitionTests`, `SnapshotHelper.Tests/SnapshotHelperSystemdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests` |
 | 2026-12 | Accepted (amended) | [Amendment 6](#amendment-6-2026-12--a-sets-setting) is step 4a of two: a set's `capture_through_volume_snapshot`, true or false and off unless set, in configuration schema 16 with nothing to migrate. The service's backups of a set that asks take their volume snapshots through the helper, over the local probe and the agent's client at the helper's own address; every other set reads live. A root read live says why in the job's detail as well as the log, and the snapshot records 1; reading live never fails a backup. An edit through the service keeps the setting, which the contract does not carry yet. Direct mode does not ask the helper, whose client is the agent's and which admits only the service's account, root and the administrators, and its report says so. The end-to-end tests run beside the helper's other Btrfs tests, since a helper reaps the shared top level as it starts. Step 4b, the contract minor, both clients and the probe's reason reported where a person sets it, remains. `Application/ClientConfiguration`, `Agent/BackupRunner`, `Agent/ServiceCommandHandler`, `Repository/SnapshotPublication`, `Cli/OperationGateway`; `Application.Tests/VolumeSnapshotSettingTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Repository.Tests/VolumeSnapshotCaptureTests`, `Cli.Tests/BackupVolumeSnapshotDirectTests`, `SnapshotHelper.Tests/BtrfsSetBackupTests` |
 | 2026-12 | Accepted (amended) | [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract) is step 4b: the setting through the contract and both clients, at contract 1.113. A set's descriptor carries `capture_through_volume_snapshot`, true or false in a listing; an upsert that sends none keeps what the set has, so a client before 1.113 changes nothing of it, and a new set that sends none does not ask. A set's status says that it asks and gives the reasons its last backup read live, each once, kept for each set as the files its last backup did not fetch are, and let go of by a backup that gives none. The console's other settings offer it as a tick, off for a new set, with a line saying it needs the snapshot helper; an edit sends what the tick shows, and a set's card gives each reason. The command line edits no set and gains no verb for it: its status line prints `capture:volume-snapshot` and `read-live`, with each reason beneath. The diagnostic bundle's copy of a set carries the setting. The probe's reason reported where a person sets it is step 4c. `Api/Results`, `Api/ContractVersion`, `Agent/ServiceCommandHandler`, `Agent/BackupRunner`, `Agent/ReadLiveStore`, `Agent/DiagnosticBundle`, `Cli/CliApplication`, `Web/wwwroot/app.js`; `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Hosts.Tests/DiagnosticBundleTests`, `Cli.Tests/StatusVolumeSnapshotTokenTests`, `Web.Tests/CommandRelayTests`, `Web.Tests/StatusRelayNamesTests`, `Web.DomTests/VolumeSnapshotDomTests` |
+| 2026-12 | Accepted (amended) | [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time) is step 4c, the last of step 4: the report at configuration time, at contract 1.114. Answering a draft, the service probes each root as its own account and says the volume it is on, what that volume offers or the probe's reason, and, where the draft asks, whether captures will be through a volume snapshot or live and why. It learns what the helper takes by a fourth request of the helper's protocol, `describe`, naming a kind of volume snapshot and answered from the helper's mechanisms, probing and taking nothing and logging nothing; connecting only, which cannot tell a helper's mechanisms, and a test take, which costs a volume snapshot a keystroke, were rejected. The helper is asked only where the draft asks, bounded at five seconds, and an older helper's refusal reads live. The console gives one line per root beside the tick, in the other settings and the wizard's last step; the command line gains no report, and the status's reasons still say this root. `Filesystem/VolumeSnapshots`, `Filesystem.Local/SnapshotHelperProtocol`, `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Agent/VolumeSnapshotReport`, `Agent/ServiceCommandHandler`, `Api/Results`, `Api/ContractVersion`, `Web/wwwroot/app.js`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests`, `SnapshotHelper.Tests/VolumeSnapshotReportTests`, `SnapshotHelper.Tests/BtrfsSetReportTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Web.Tests/CommandRelayTests`, `Web.DomTests/VolumeSnapshotReportDomTests` |

@@ -51,6 +51,22 @@ public sealed partial class SnapshotHelperLogTests
     }
 
     [TestMethod]
+    public async Task ADescription_ChangesNothing_AndIsNotLogged_WhetherItTakesTheKindOrNot()
+    {
+        // A description is asked as a person types a draft (ADR-0072
+        // Amendment 8), so one logged would fill the log with nothing done.
+        var log = new RecordingLogger();
+        var helper = await RunningHelper.StartAsync(configure: options => options with { Logging = log });
+        var client = helper.Client();
+
+        Assert.IsInstanceOfType<HelperMessage.Takes>(await client.AskAsync(new HelperMessage.Describe("btrfs"), CancellationToken.None));
+        Assert.IsInstanceOfType<HelperMessage.Refused>(await client.AskAsync(new HelperMessage.Describe("vss"), CancellationToken.None));
+        await helper.DisposeAsync();
+
+        SequenceAssert.AreEqual([4200, 4201], [.. log.Records.Select(record => record.EventId)]);
+    }
+
+    [TestMethod]
     [UnprivilegedPlatformCondition(
         TestPlatforms.Any, "root and an administrator are admitted by design, so a refusal is seen only from an account that is neither")]
     public async Task ACallerItDoesNotAdmit_IsLoggedRefused_ByTheNameTheSystemGaveIt()

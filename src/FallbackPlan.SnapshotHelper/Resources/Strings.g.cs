@@ -56,6 +56,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, SnapshotKeeper_NoMechanism, arg0);
 
     /// <summary>
+    /// this snapshot helper has no mechanism that takes {0} volume snapshots yet; captures will be live
+    /// </summary>
+    private static string SnapshotKeeper_TakesNone => Get(nameof(SnapshotKeeper_TakesNone));
+
+    /// <summary>
+    /// this snapshot helper has no mechanism that takes {0} volume snapshots yet; captures will be live
+    /// </summary>
+    internal static string FormatSnapshotKeeper_TakesNone(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotKeeper_TakesNone, arg0);
+
+    /// <summary>
     /// the volume snapshot could not be taken ({0}); captures will be live
     /// </summary>
     private static string SnapshotKeeper_NotTaken => Get(nameof(SnapshotKeeper_NotTaken));

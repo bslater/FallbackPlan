@@ -35,7 +35,7 @@ public static class SnapshotHelperAddress
 public interface ISnapshotHelper
 {
     /// <summary>Asks the helper one thing.</summary>
-    /// <param name="request">A <see cref="HelperMessage.Take"/> or a <see cref="HelperMessage.Release"/>.</param>
+    /// <param name="request">A <see cref="HelperMessage.Take"/>, a <see cref="HelperMessage.Release"/> or a <see cref="HelperMessage.Describe"/>.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The helper's answer.</returns>
     /// <exception cref="SnapshotHelperUnavailableException">The helper could not be asked; the message says why.</exception>
@@ -45,8 +45,8 @@ public interface ISnapshotHelper
 /// <summary>
 /// The snapshot helper could not be asked: none is installed, what listens
 /// is not the helper, it does not admit this account, it did not answer in
-/// time, or its answer could not be read. The message says which, in the
-/// words a root read live is logged with.
+/// time, or its answer could not be read or answered something else. The
+/// message says which, in the words a root read live is logged with.
 /// </summary>
 public sealed class SnapshotHelperUnavailableException : Exception
 {
@@ -107,6 +107,11 @@ public sealed class SnapshotHelperUnavailableException : Exception
         ThrowHelper.ThrowIfNull(cause);
         return new(Strings.FormatSnapshotHelperClient_Unreadable(cause.Message), cause);
     }
+
+    /// <summary>The helper answered, but not what was asked.</summary>
+    /// <returns>The exception.</returns>
+    public static SnapshotHelperUnavailableException AnsweredOtherwise() =>
+        new(Strings.SnapshotHelperCapture_AnsweredOtherwise);
 
     private static SnapshotHelperUnavailableException Of(string message, Exception? cause) =>
         cause is null ? new(message) : new(message, cause);

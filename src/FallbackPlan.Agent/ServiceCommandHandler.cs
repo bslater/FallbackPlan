@@ -641,7 +641,7 @@ public sealed partial class ServiceCommandHandler(
         ReadLogCommand readLog => ReadLog(readLog),
         ExportDiagnosticsCommand export => await ExportDiagnosticsAsync(export, cancellationToken).ConfigureAwait(false),
         BrowseFoldersCommand browse => BrowseFolders(browse),
-        ValidateSetDraftCommand draft => ValidateSetDraft(draft),
+        ValidateSetDraftCommand draft => await ValidateSetDraftAsync(draft, cancellationToken).ConfigureAwait(false),
         CreatePairingInviteCommand invite => CreatePairingInvite(invite),
         ListPairingInvitesCommand => ListPairingInvites(),
         RevokePairingInviteCommand revoke => RevokePairingInvite(revoke),

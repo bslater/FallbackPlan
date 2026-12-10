@@ -21,7 +21,10 @@ namespace FallbackPlan.Filesystem.Tests;
 /// NTFS and ReFS on a volume that is not remote offer a shadow copy; on macOS
 /// statfs names the volume and APFS offers an APFS volume snapshot. The
 /// filesystem name the probe gives, which a snapshot records in
-/// <c>source_filesystem</c>, comes from the same volume (FR-SNP-008).
+/// <c>source_filesystem</c>, comes from the same volume (FR-SNP-008). Each
+/// offer names its kind in one word, which the snapshot helper is asked
+/// whether it takes and a draft's report says a volume offers (ADR-0072
+/// Amendment 8).
 /// </summary>
 /// <remarks>
 /// The temporary directory's tests assert what each CI runner has: ext4 on a
@@ -42,6 +45,23 @@ public sealed partial class VolumeProbeTests : IDisposable
     private readonly string _root = Directory.CreateTempSubdirectory("fbp-volume-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    [TestMethod]
+    public void EachOffer_NamesItsKindInOneWord_AndAVolumeOfferingNoneNamesNone()
+    {
+        VolumeSnapshotOffer[] offers =
+        [
+            new VolumeSnapshotOffer.Vss(VolumeGuidPath),
+            new VolumeSnapshotOffer.Apfs("/dev/disk3s5"),
+            new VolumeSnapshotOffer.Btrfs("/home"),
+            new VolumeSnapshotOffer.Zfs("tank/home", "/home"),
+            new VolumeSnapshotOffer.Lvm("vg", "home"),
+        ];
+
+        CollectionAssert.AreEqual(VolumeSnapshotOffer.Kinds.ToArray(), offers.Select(offer => offer.Kind).ToArray());
+        CollectionAssert.AreEqual(new[] { "vss", "apfs", "btrfs", "zfs", "lvm" }, VolumeSnapshotOffer.Kinds.ToArray());
+        Assert.IsNull(new VolumeSnapshotOffer.None("this root is on ext4 with no volume manager; captures will be live").Kind);
+    }
 
     [TestMethod]
     public void AMountPoint_HoldsAPathOnlyByWholeComponents()

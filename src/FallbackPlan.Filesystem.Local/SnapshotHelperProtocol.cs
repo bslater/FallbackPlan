@@ -38,6 +38,18 @@ public abstract record HelperMessage
     /// <param name="Name">Its name.</param>
     public sealed record Released(string Name) : HelperMessage;
 
+    /// <summary>
+    /// Asks whether the helper takes volume snapshots of a kind at all
+    /// (ADR-0072 Amendment 8). It names no path, so nothing is probed, and
+    /// nothing is taken.
+    /// </summary>
+    /// <param name="Kind">The kind, as an offer names it.</param>
+    public sealed record Describe(string Kind) : HelperMessage;
+
+    /// <summary>The helper takes volume snapshots of the kind asked about.</summary>
+    /// <param name="Kind">The kind.</param>
+    public sealed record Takes(string Kind) : HelperMessage;
+
     /// <summary>A request refused.</summary>
     /// <param name="Reason">Why, in words a person can act on.</param>
     public sealed record Refused(string Reason) : HelperMessage;
@@ -53,13 +65,22 @@ public abstract record HelperMessage
 /// significant first, then that many bytes of one JSON object whose values are
 /// strings but for <c>version</c>, a number. A request names a verb and its
 /// one argument — <c>{"version":1,"take":"/home"}</c>,
-/// <c>{"version":1,"release":"&lt;name&gt;"}</c> — and an answer says what
+/// <c>{"version":1,"release":"&lt;name&gt;"}</c>,
+/// <c>{"version":1,"describe":"btrfs"}</c> — and an answer says what
 /// happened: <c>taken</c> with <c>root</c> and <c>base</c>,
-/// <c>released</c>, or <c>refused</c> with the reason.
+/// <c>released</c>, <c>takes</c> naming the kind described, or
+/// <c>refused</c> with the reason.
+/// </para>
+/// <para>
+/// <c>describe</c> came after the protocol's first release (ADR-0072
+/// Amendment 8) and kept its version: a helper from before it refuses it as
+/// it refuses any request outside its protocol, which a caller reads as it
+/// reads any refusal, as a reason to read live.
 /// </para>
 /// <para>
 /// A reader takes only those shapes: one object, no member twice, no member
-/// the message does not have, no empty value, and nothing after the object. A
+/// the message does not have, no empty value, nothing after the object, and
+/// no kind but those <see cref="VolumeSnapshotOffer.Kinds"/> names. A
 /// frame longer than <see cref="MaximumFrameBytes"/> is refused before any of
 /// it is read. Whatever else arrives is a <see cref="HelperProtocolException"/>.
 /// </para>
@@ -92,7 +113,7 @@ public static class SnapshotHelperProtocol
         await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Reads one request: <see cref="HelperMessage.Take"/> or <see cref="HelperMessage.Release"/>.</summary>
+    /// <summary>Reads one request: <see cref="HelperMessage.Take"/>, <see cref="HelperMessage.Release"/> or <see cref="HelperMessage.Describe"/>.</summary>
     /// <param name="stream">The connection.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The request, or null where the connection ended before a frame began.</returns>
@@ -100,7 +121,7 @@ public static class SnapshotHelperProtocol
     public static async ValueTask<HelperMessage?> ReadRequestAsync(Stream stream, CancellationToken cancellationToken) =>
         await ReadFrameAsync(stream, cancellationToken).ConfigureAwait(false) is { } frame ? DecodeRequest(frame) : null;
 
-    /// <summary>Reads one answer: <see cref="HelperMessage.Taken"/>, <see cref="HelperMessage.Released"/> or <see cref="HelperMessage.Refused"/>.</summary>
+    /// <summary>Reads one answer: <see cref="HelperMessage.Taken"/>, <see cref="HelperMessage.Released"/>, <see cref="HelperMessage.Takes"/> or <see cref="HelperMessage.Refused"/>.</summary>
     /// <param name="stream">The connection.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The answer, or null where the connection ended before a frame began.</returns>
@@ -149,7 +170,7 @@ public static class SnapshotHelperProtocol
         return body;
     }
 
-    /// <summary>Reads a frame's body as a request: <see cref="HelperMessage.Take"/> or <see cref="HelperMessage.Release"/>.</summary>
+    /// <summary>Reads a frame's body as a request: <see cref="HelperMessage.Take"/>, <see cref="HelperMessage.Release"/> or <see cref="HelperMessage.Describe"/>.</summary>
     /// <param name="frame">The body, as <see cref="ReadFrameAsync"/> read it.</param>
     /// <returns>The request.</returns>
     /// <exception cref="HelperProtocolException">The body is not a request of this version.</exception>
@@ -176,6 +197,9 @@ public static class SnapshotHelperProtocol
                 case HelperMessage.Release release:
                     writer.WriteString("release", release.Name);
                     break;
+                case HelperMessage.Describe describe:
+                    writer.WriteString("describe", describe.Kind);
+                    break;
                 case HelperMessage.Taken taken:
                     writer.WriteString("taken", taken.Name);
                     writer.WriteString("root", taken.Root);
@@ -183,6 +207,9 @@ public static class SnapshotHelperProtocol
                     break;
                 case HelperMessage.Released released:
                     writer.WriteString("released", released.Name);
+                    break;
+                case HelperMessage.Takes takes:
+                    writer.WriteString("takes", takes.Kind);
                     break;
                 case HelperMessage.Refused refused:
                     writer.WriteString("refused", refused.Reason);
@@ -227,15 +254,22 @@ public static class SnapshotHelperProtocol
         bool Exactly(params string[] names) =>
             members.Count == names.Length + 1 && Array.TrueForAll(names, members.ContainsKey);
 
+        string Kind(string name) =>
+            Text(name) is var kind && VolumeSnapshotOffer.Kinds.Contains(kind, StringComparer.Ordinal)
+                ? kind
+                : throw new HelperProtocolException(Strings.FormatSnapshotHelperProtocol_NotAKind(name));
+
         if (request)
         {
             return Exactly("take") ? new HelperMessage.Take(Text("take"))
                 : Exactly("release") ? new HelperMessage.Release(Text("release"))
+                : Exactly("describe") ? new HelperMessage.Describe(Kind("describe"))
                 : throw new HelperProtocolException(Strings.SnapshotHelperProtocol_NotARequest);
         }
 
         return Exactly("taken", "root", "base") ? new HelperMessage.Taken(Text("taken"), Text("root"), Text("base"))
             : Exactly("released") ? new HelperMessage.Released(Text("released"))
+            : Exactly("takes") ? new HelperMessage.Takes(Kind("takes"))
             : Exactly("refused") ? new HelperMessage.Refused(Text("refused"))
             : throw new HelperProtocolException(Strings.SnapshotHelperProtocol_NotAnAnswer);
     }

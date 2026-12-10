@@ -56,6 +56,40 @@ public sealed class LocalPipeListenerTests : IDisposable
         }
     }
 
+    [TestMethod]
+    public async Task AClient_ThatLeavesTheInstanceItTookBeforeTheListenerComesBackForIt_LeavesTheServiceListening()
+    {
+        using var handedOn = new ManualResetEventSlim();
+        using var late = new ManualResetEventSlim();
+        var handOns = 0;
+        LocalServiceListener.AfterHandingOn = () =>
+        {
+            if (Interlocked.Increment(ref handOns) == 1)
+            {
+                handedOn.Set();
+                late.Wait(TimeSpan.FromSeconds(30));
+            }
+        };
+
+        await using var listener = LocalServiceListener.Start(new FakeService(), _state);
+        using var first = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await first.ConnectAsync(5_000);
+        Assert.IsTrue(handedOn.Wait(TimeSpan.FromSeconds(10)), "the listener handed the first connection on");
+
+        // Takes the instance offered ahead and leaves it while the loop is
+        // held, so the loop comes back to an instance whose client has gone.
+        using (var leaving = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous))
+        {
+            await leaving.ConnectAsync(1_000);
+        }
+
+        late.Set();
+
+        using var next = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await next.ConnectAsync(5_000);
+        Assert.IsTrue(next.IsConnected);
+    }
+
     public void Dispose()
     {
         try

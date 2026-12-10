@@ -11,7 +11,8 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// The mechanism these tests put behind the helper: it "takes" a volume
 /// snapshot by making an empty folder of the snapshot's name, and releases it
 /// by deleting the folder. It takes for any offer but none, so the helper's
-/// own refusals are what decide where it is not asked.
+/// own refusals are what decide where it is not asked; described, it is a
+/// mechanism of the kind <see cref="TestVolumes"/> makes, Btrfs.
 /// </summary>
 internal sealed class TestMechanism(string scratch) : IVolumeSnapshotMechanism
 {
@@ -68,6 +69,8 @@ internal sealed class TestMechanism(string scratch) : IVolumeSnapshotMechanism
             _existing.AddRange(names);
         }
     }
+
+    public string Kind => "btrfs";
 
     public bool Takes(VolumeSnapshotOffer offer) => offer is not VolumeSnapshotOffer.None;
 

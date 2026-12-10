@@ -21,7 +21,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// says that it asks and why its last backup read live, each reason once,
 /// and the command line's status line says both (ADR-0072 Amendment 7); a
 /// backup that gives no reason lets go of the last one's. An edit through the
-/// service is <c>ConfigurationCommandTests</c>'.
+/// service is <c>ConfigurationCommandTests</c>'. Before any of it, a draft
+/// rooted in this machine's temporary folder is answered with what that
+/// folder's volume offers, probed as the service's own account, and, where
+/// the draft asks, that its backups would read it live and why (ADR-0072
+/// Amendment 8).
 /// </summary>
 /// <remarks>
 /// No helper listens where these backups ask, so what a root is read live
@@ -151,6 +155,51 @@ public sealed class CaptureThroughVolumeSnapshotTests : IDisposable
     }
 
     [TestMethod]
+    public async Task ADraftThatAsks_RootedInTheTemporaryFolder_ReportsWhatItsVolumeOffers_AndThatItWouldBeReadLive()
+    {
+        WriteTree(asks: false);
+        await using var runtime = await StartAsync();
+        var volume = new LocalFileSystemSource().DescribeVolume(_harness.SourceRoot);
+
+        var root = await ReportAsync(runtime, asks: true);
+
+        Assert.AreEqual(
+            new RootVolumeDescriptor(
+                _harness.SourceRoot, volume.MountPoint, volume.FileSystem, OffersOnThisRunner(), ThroughVolumeSnapshot: false,
+                LiveBecause: WhyLive()),
+            root);
+    }
+
+    [TestMethod]
+    public async Task ADraftThatDoesNotAsk_ReportsWhatItsVolumeOffers_AndNothingOfAHelper()
+    {
+        WriteTree(asks: false);
+        await using var runtime = await StartAsync();
+        var volume = new LocalFileSystemSource().DescribeVolume(_harness.SourceRoot);
+
+        var root = await ReportAsync(runtime, asks: false);
+
+        Assert.AreEqual(
+            new RootVolumeDescriptor(
+                _harness.SourceRoot, volume.MountPoint, volume.FileSystem, OffersOnThisRunner(), ThroughVolumeSnapshot: null,
+                LiveBecause: volume.Offer is VolumeSnapshotOffer.None none ? none.Reason : null),
+            root);
+    }
+
+    [TestMethod]
+    public async Task ADraftNamingNoRoots_ReportsNoVolumes()
+    {
+        WriteTree(asks: false);
+        await using var runtime = await StartAsync();
+
+        var answer = await new ServiceCommandHandler(runtime, RemoteBindingState.Off).ExecuteAsync(
+            new ValidateSetDraftCommand(null, [], [], CaptureThroughVolumeSnapshot: true), Timeout);
+
+        Assert.IsInstanceOfType<SetDraftValidationResult>(answer, out var validation);
+        Assert.IsNull(validation.RootVolumes);
+    }
+
+    [TestMethod]
     public void TheReasonsKept_SayNothingWhereTheirFileDoesNotRead()
     {
         var store = new ReadLiveStore(_harness.StateDirectory);
@@ -182,6 +231,34 @@ public sealed class CaptureThroughVolumeSnapshotTests : IDisposable
     }
 
     private string ConfigurationPath => Path.Combine(_harness.StateDirectory, "config.json");
+
+    /// <summary>
+    /// What a runner's temporary folder offers, by its platform: a Windows
+    /// runner's NTFS a VSS volume snapshot, a macOS runner's APFS one of its
+    /// own, and a Linux runner's ext4 on a plain partition none.
+    /// </summary>
+    private string? OffersOnThisRunner()
+    {
+        var offered = new LocalFileSystemSource().DescribeVolume(_harness.SourceRoot).Offer.Kind;
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.AreEqual("vss", offered, "a Windows runner's temporary folder is on NTFS");
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            Assert.AreEqual("apfs", offered, "a macOS runner's temporary folder is on APFS");
+        }
+
+        return offered;
+    }
+
+    private async Task<RootVolumeDescriptor> ReportAsync(ServiceRuntime runtime, bool asks)
+    {
+        var answer = await new ServiceCommandHandler(runtime, RemoteBindingState.Off).ExecuteAsync(
+            new ValidateSetDraftCommand(null, [], [], [_harness.SourceRoot], CaptureThroughVolumeSnapshot: asks), Timeout);
+        Assert.IsInstanceOfType<SetDraftValidationResult>(answer, out var validation, (answer as ServiceError)?.Message);
+        return Assert.ContainsSingle(validation.RootVolumes!);
+    }
 
     /// <summary>Why a root of this machine's temporary volume is read live where no helper listens.</summary>
     private string WhyLive() =>
