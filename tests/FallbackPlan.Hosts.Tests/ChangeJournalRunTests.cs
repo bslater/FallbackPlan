@@ -11,7 +11,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// <summary>
 /// How the service tells a backup what changed since the set's last one,
 /// from the change journal (ADR-0188, FR-SNP-012). A backup keeps where the
-/// journal stood before it walked; the next asks the journal from there, and
+/// journal stood before it walked, taken before it asked the journal what
+/// changed (ADR-0187 Amendment 4); the next asks the journal from there, and
 /// walks only what it names. It walks in full where it has nothing to ask
 /// from, where the journal cannot say, where the set's folders changed, where
 /// a full walk was asked for, and when the set's full walk falls due whatever
@@ -71,6 +72,28 @@ public sealed class ChangeJournalRunTests : IDisposable
 
         Assert.AreEqual(kept, Assert.ContainsSingle(_journal.Asked), "from where the first backup stood before it walked");
         Assert.AreEqual("1 file(s), 0 unchanged, 1 folder(s) not walked", second.Detail);
+    }
+
+    [TestMethod]
+    public async Task ABackup_TakesThePlaceItKeeps_BeforeItAsksTheJournalWhatChanged()
+    {
+        // An answer holds the records up to where the journal was first read
+        // for it, and takes from a later reading only which folders were
+        // deleted (ADR-0187 Amendment 4). What it leaves is the next backup's
+        // to hear because that backup asks from a place taken before this
+        // one asked.
+        WriteTree();
+        await using var runtime = await StartAsync();
+        var start = DateTimeOffset.Now;
+        await BackUpAsync(runtime, start);
+        await BackUpAsync(runtime, start.AddHours(1));
+        await BackUpAsync(runtime, start.AddHours(2));
+
+        Assert.HasCount(3, _journal.Given);
+        var (first, second, third) = (_journal.Given[0], _journal.Given[1], _journal.Given[2]);
+        CollectionAssert.AreEqual(
+            new[] { ("gave", first), ("gave", second), ("asked", first), ("gave", third), ("asked", second) },
+            _journal.Calls);
     }
 
     [TestMethod]
@@ -565,6 +588,9 @@ public sealed class ChangeJournalRunTests : IDisposable
         /// <summary>Every place it was asked from, in order.</summary>
         public List<JournalPosition> Asked { get; } = [];
 
+        /// <summary>Every place it gave or was asked from, in the order of both.</summary>
+        public List<(string Call, JournalPosition Place)> Calls { get; } = [];
+
         public JournalPosition? PositionOf(string folder)
         {
             if (!Keeps)
@@ -574,12 +600,14 @@ public sealed class ChangeJournalRunTests : IDisposable
 
             var place = new JournalPosition(@"\\?\Volume{test}\", 7, _next++);
             Given.Add(place);
+            Calls.Add(("gave", place));
             return place;
         }
 
         public IReadOnlyList<ChangedFolder>? ChangedSince(JournalPosition since, IReadOnlyCollection<string> roots)
         {
             Asked.Add(since);
+            Calls.Add(("asked", since));
             return Answer(since);
         }
     }

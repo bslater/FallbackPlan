@@ -16,14 +16,18 @@ namespace FallbackPlan.Filesystem.Tests;
 /// changed through another. A folder outside the roots is never named, and a
 /// root spelled in another case or by its short name is still the root. A
 /// place in another journal, or one older than the journal still holds,
-/// cannot be answered, and neither can a place on a path that keeps none.
+/// cannot be answered, and neither can a place on a path that keeps none. A
+/// folder elsewhere deleted as the records are followed is no doubt
+/// (Amendment 2), and nor are folders made and deleted elsewhere on the
+/// volume throughout the read (Amendment 4).
 /// </summary>
 /// <remarks>
 /// These read the real journal of the volume the temporary folder is on, so
 /// they run where Windows does. Each works in a folder of its own, so the
 /// rest of the volume's traffic is only ever outside the roots.
 /// <see cref="ReFSChangeJournalTests"/> asks every one of them again of a
-/// ReFS volume.
+/// ReFS volume. How an answer is made from its readings is
+/// <see cref="JournalAnswerTests"/>', on every platform.
 /// </remarks>
 [TestClass]
 public partial class WindowsChangeJournalTests : IDisposable
@@ -205,8 +209,8 @@ public partial class WindowsChangeJournalTests : IDisposable
     public void ChangedSince_AFolderElsewhereDeletedAsTheJournalIsRead_IsNoDoubt()
     {
         // Another program deletes a folder after its records were read and
-        // before they were followed: the journal is read again, and holds
-        // the deletion then.
+        // before they were followed: the journal is read on, and holds the
+        // deletion then.
         Make("docs");
         Make("elsewhere/passing");
         var journal = new WindowsChangeJournal();

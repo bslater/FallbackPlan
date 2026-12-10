@@ -57,10 +57,7 @@ internal struct FileIdDescriptor
 public sealed partial class WindowsChangeJournal : IChangeJournal
 {
     /// <summary>The most entries one read names before a walk is the cheaper way to find them.</summary>
-    public const int MostEntriesNamed = 200_000;
-
-    /// <summary>How many times the journal is read for one answer, while a folder it names is gone as it is followed.</summary>
-    private const int ReadingsForAFolderGone = 4;
+    public const int MostEntriesNamed = JournalAnswer.MostEntriesNamed;
 
     private const uint GenericRead = 0x8000_0000;
     private const uint ShareAll = 0x7;
@@ -70,10 +67,6 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     private const uint ReadUsnJournal = 0x0009_00BB;
     private const uint EveryReason = 0xFFFF_FFFF;
     private const int ReadBufferBytes = 64 * 1024;
-    private const int ErrorFileNotFound = 2;
-    private const int ErrorPathNotFound = 3;
-    private const int ErrorInvalidParameter = 87;
-    private const int ErrorDeletePending = 303;
     private const uint FileReadAttributes = 0x80;
     private const int FileHardLinkInformation = 46;
     private const int FileHardLinkFullIdInformation = 62;
@@ -188,10 +181,24 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
             return null;
         }
 
-        // A folder another program deletes after its records are read, and
-        // before they are followed, cannot be opened, and its deletion is not
-        // among them: the journal is read again, and holds it then.
-        for (var reading = 1; ; reading++)
+        return JournalAnswer.Find(since.Usn, spelled, new Volume(device, hint, since, afterReading), out doubt);
+    }
+
+    /// <summary>
+    /// The volume an answer asks (ADR-0187 Amendment 4), through a handle to
+    /// it and one to a folder on it, which opens an identity there. The
+    /// hook, where one is given, runs once the records are first read.
+    /// </summary>
+    private sealed class Volume(SafeFileHandle device, SafeFileHandle hint, JournalPosition since, Action? afterReading)
+        : IJournalVolume
+    {
+        private Action? _afterReading = afterReading;
+
+        public string? FolderPath(UInt128 id, out int error) => PathOfId(hint, id, out error);
+
+        public IReadOnlyList<UInt128>? LinkParents(UInt128 file, out string? doubt) => LinkParentsOf(hint, file, out doubt);
+
+        public JournalReading? Read(long from, out string? doubt)
         {
             if (Query(device) is not { } journal)
             {
@@ -199,140 +206,39 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
                 return null;
             }
 
-            if (!JournalCoverage.Covers(since, journal.Id, journal.LowestValid, journal.Next))
+            if (!JournalCoverage.Covers(since with { Usn = from }, journal.Id, journal.LowestValid, journal.Next))
             {
                 doubt = "the journal does not hold every record since the place";
                 return null;
             }
 
-            if (Read(device, since, journal.Next) is not { } changes)
+            if (WindowsChangeJournal.Read(device, since.JournalId, from, journal.Next) is not { } reading)
             {
                 doubt = Failed("reading the journal");
                 return null;
             }
 
-            if (changes.Folders.Count + changes.Files.Count > MostEntriesNamed)
-            {
-                doubt = "it names more entries than a walk would cost";
-                return null;
-            }
-
-            if (reading == 1)
-            {
-                afterReading?.Invoke();
-            }
-
-            var named = Follow(changes, hint, spelled, out doubt, out var vanished);
-            if (named is not null || !vanished || reading == ReadingsForAFolderGone)
-            {
-                return named;
-            }
-
-            Thread.Sleep(50 * reading);
+            doubt = null;
+            _afterReading?.Invoke();
+            _afterReading = null;
+            return reading;
         }
+
+        public void Pause(TimeSpan pause) => Thread.Sleep(pause);
     }
 
     /// <summary>
-    /// The folders in the set that <paramref name="changes"/> name, or null
-    /// with why; <paramref name="vanished"/> says a folder they name was gone
-    /// by the time it was followed.
+    /// Every record of the journal <paramref name="journalId"/> from
+    /// <paramref name="from"/> to at least <paramref name="until"/>, and where
+    /// they end, or null where a read fails.
     /// </summary>
-    private static List<ChangedFolder>? Follow(
-        JournalChanges changes, SafeFileHandle hint, List<(string Root, string OnVolume)> spelled,
-        out string? doubt, out bool vanished)
-    {
-        doubt = null;
-        vanished = false;
-
-        // Folders first, so that only a file changed in one of the set's
-        // folders is opened to find its other names: a file another program
-        // is writing elsewhere on the volume is never held open under it.
-        var named = new HashSet<ChangedFolder>();
-        var inTheSet = new HashSet<UInt128>();
-        foreach (var folder in changes.Folders)
-        {
-            if (changes.Gone.Contains(folder))
-            {
-                continue;
-            }
-
-            if (PathOfId(hint, folder, out var error) is not { } path)
-            {
-                vanished = Vanished(error);
-                doubt = string.Create(CultureInfo.InvariantCulture, $"finding folder {folder:X}: error {error}");
-                return null;
-            }
-
-            if (Name(path))
-            {
-                inTheSet.Add(folder);
-            }
-        }
-
-        // A file's every name is in a folder its records may not name.
-        foreach (var file in changes.FilesIn(inTheSet.Contains).ToList())
-        {
-            if (changes.Gone.Contains(file))
-            {
-                continue;
-            }
-
-            if (LinkParentsOf(hint, file, out doubt) is not { } parents)
-            {
-                return null;
-            }
-
-            foreach (var folder in parents.Where(parent => !inTheSet.Contains(parent)))
-            {
-                if (PathOfId(hint, folder, out var error) is not { } path)
-                {
-                    vanished = Vanished(error);
-                    doubt = string.Create(CultureInfo.InvariantCulture, $"finding folder {folder:X}: error {error}");
-                    return null;
-                }
-
-                Name(path);
-            }
-        }
-
-        return [.. named];
-
-        // Whether the folder is in the set: under one of its roots.
-        bool Name(string found)
-        {
-            var path = found.TrimEnd('\\');
-            var inside = false;
-            foreach (var (root, onVolume) in spelled)
-            {
-                if (string.Equals(path, onVolume, StringComparison.OrdinalIgnoreCase))
-                {
-                    named.Add(new ChangedFolder(root, string.Empty));
-                    inside = true;
-                }
-                else if (path.Length > onVolume.Length + 1
-                    && path.StartsWith(onVolume, StringComparison.OrdinalIgnoreCase)
-                    && path[onVolume.Length] == '\\')
-                {
-                    named.Add(new ChangedFolder(root, path[(onVolume.Length + 1)..].Replace('\\', '/')));
-                    inside = true;
-                }
-            }
-
-            return inside;
-        }
-    }
-
-    // The errors an id gives once what it named is gone, or going.
-    private static bool Vanished(int error) =>
-        error is ErrorFileNotFound or ErrorPathNotFound or ErrorInvalidParameter or ErrorDeletePending;
-
-    /// <summary>Every record from <paramref name="since"/> to at least <paramref name="until"/>, or null where a read fails.</summary>
-    private static unsafe JournalChanges? Read(SafeFileHandle device, JournalPosition since, long until)
+    private static unsafe JournalReading? Read(SafeFileHandle device, ulong journalId, long from, long until)
     {
         var changes = new JournalChanges();
         var buffer = new byte[ReadBufferBytes];
         var request = new byte[48];
-        for (var start = since.Usn; start < until;)
+        var start = from;
+        while (start < until)
         {
             // READ_USN_JOURNAL_DATA_V1: from where, for every reason, without
             // waiting for more, in this journal and no other, in records of
@@ -343,7 +249,7 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
             BinaryPrimitives.WriteUInt32LittleEndian(request.AsSpan(12), 0);
             BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(16), 0);
             BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(24), 0);
-            BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(32), since.JournalId);
+            BinaryPrimitives.WriteUInt64LittleEndian(request.AsSpan(32), journalId);
             BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(40), LowestRecordVersion);
             BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(42), HighestRecordVersion);
 
@@ -375,7 +281,7 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
             start = read.NextUsn;
         }
 
-        return changes;
+        return new JournalReading(changes, start);
     }
 
     /// <summary>The journal's identity, the oldest record it holds, and its next, or null where the volume keeps none.</summary>
@@ -411,7 +317,7 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
         if (handle.IsInvalid)
         {
             var error = Marshal.GetLastPInvokeError();
-            if (Vanished(error))
+            if (JournalAnswer.GoneOrGoing(error))
             {
                 return [];
             }
