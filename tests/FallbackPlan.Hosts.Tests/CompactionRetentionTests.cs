@@ -7,6 +7,7 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Index;
+using FallbackPlan.Repository.Packing;
 using CompactionStep = FallbackPlan.Repository.CompactionStep;
 using ICompactionObserver = FallbackPlan.Repository.ICompactionObserver;
 
@@ -20,7 +21,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// next pass condemns the drained blobs and their grace runs, and the set is
 /// a whole restorable repository throughout. Establishes FR-GC-011 and
 /// FR-MAN-019, and the service's half of FR-MAN-015: a blob whose relocation
-/// would not stand is left whole.
+/// would not stand is left whole. In a set upgraded to format 12 a record is
+/// carried only into a blob of its own container's stamp
+/// ([ADR-0235](../../docs/adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md) §4).
 /// </summary>
 /// <remarks>
 /// The direct-ship case is the one worth having. Its candidates are read
@@ -210,6 +213,86 @@ public sealed class CompactionRetentionTests : IDisposable
 
         await AssertRestoresAsync(handler, "steady.bin", seed: 1);
         await AssertRestoresAsync(handler, "churn.bin", seed: 20);
+    }
+
+    /// <summary>
+    /// A set upgraded from format 11 to 12 holds data blobs stamped 9, sealed
+    /// before the upgrade, and 12, sealed after it, and a record's associated
+    /// data names its container's stamp, so it opens only in a blob of that
+    /// stamp (ADR-0235 §4, ADR-0223 §5). One pass compacts a candidate of each
+    /// stamp into a blob of each, and every file, the one the set kept from
+    /// format 11 and the one it wrote at 12, restores byte for byte after.
+    /// </summary>
+    [TestMethod]
+    public async Task ASetUpgradedToFormatTwelve_CompactsEachStampIntoABlobOfItsOwn_AndEveryFileRestores()
+    {
+        ServiceRuntime.ArchiveFormatVersion = FormatVersions.AccountNames;
+        Directory.CreateDirectory(VaultA);
+        WriteConfiguration(directShip: true);
+        WriteIncompressible("docs/steady.bin", seed: 1);
+        WriteIncompressible("docs/churn.bin", seed: 2);
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var grant = await _harness.ReclaimGrantAsync(handler, Timeout);
+
+        // At 11: a stamp-9 blob that keeps the steady file alive once the
+        // churning file's copy in it dies.
+        await BackUpAsync(runtime);
+        WriteIncompressible("docs/churn.bin", seed: 3);
+        await BackUpAsync(runtime);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(
+            await handler.ExecuteAsync(new UpgradeSetFormatCommand("docs"), Timeout), out _);
+
+        // At 12: a stamp-12 blob of the same shape, a file that stays and a
+        // copy of the churning one that dies.
+        WriteIncompressible("docs/later.bin", seed: 5);
+        WriteIncompressible("docs/churn.bin", seed: 4);
+        await BackUpAsync(runtime);
+        WriteIncompressible("docs/churn.bin", seed: 6);
+        await BackUpAsync(runtime);
+
+        var replica = Assert.ContainsSingle(Directory.GetDirectories(VaultA));
+        var stamps = DataBlobStamps(replica, BlobObjects(replica));
+        Assert.Contains(FormatVersions.UnstatedRecordLengths, stamps, "the set sealed nothing at 11");
+        Assert.Contains(FormatVersions.BlobSealingAgreements, stamps, "the backups after the upgrade sealed nothing at 12");
+
+        var lines = new List<string>();
+        List<ushort>? compactedInto = null;
+        var lastChurn = 6;
+        for (var pass = 0; pass < 6; pass++)
+        {
+            var before = BlobObjects(replica);
+            var passLines = await RetainAsync(handler, grant);
+            lines.AddRange(passLines);
+            if (compactedInto is null && passLines.Any(line => line.Contains("compacted:", StringComparison.Ordinal)))
+            {
+                compactedInto = DataBlobStamps(replica, BlobObjects(replica).Except(before, StringComparer.Ordinal));
+            }
+
+            lastChurn = 10 + pass;
+            WriteIncompressible("docs/churn.bin", seed: lastChurn);
+            await BackUpAsync(runtime);
+        }
+
+        var report = string.Join(Environment.NewLine, lines);
+        var compacted = Assert.ContainsSingle(
+            lines.Where(line => line.Contains("compacted:", StringComparison.Ordinal)).ToList(), report);
+        Assert.Contains("out of 2 blob(s) into 2", compacted, StringComparison.Ordinal, report);
+
+        // One blob of each stamp, each holding only records of its own: a
+        // record carried into a blob of the other stamp would never open, and
+        // the restores below would say so.
+        Assert.IsNotNull(compactedInto);
+        CollectionAssert.AreEquivalent(
+            new[] { FormatVersions.UnstatedRecordLengths, FormatVersions.BlobSealingAgreements },
+            compactedInto,
+            report);
+
+        await AssertRestoresAsync(handler, "steady.bin", seed: 1);
+        await AssertRestoresAsync(handler, "later.bin", seed: 5);
+        await AssertRestoresAsync(handler, "churn.bin", seed: lastChurn);
     }
 
     /// <summary>
@@ -602,6 +685,21 @@ public sealed class CompactionRetentionTests : IDisposable
         var when = DateTimeOffset.Now.AddMinutes(5 * ++_runs);
         var outcome = await Scheduler.Enqueue(runtime, set, when, userInitiated: true).WaitAsync(Timeout);
         Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+    }
+
+    /// <summary>The stamp of each data blob among <paramref name="files"/>, read off its envelope.</summary>
+    private static List<ushort> DataBlobStamps(string replica, IEnumerable<string> files)
+    {
+        var data = Path.Combine(replica, "blobs", "data") + Path.DirectorySeparatorChar;
+        return [.. files
+            .Where(file => file.StartsWith(data, StringComparison.Ordinal))
+            .Select(file =>
+            {
+                using var stream = File.OpenRead(file);
+                var envelope = new byte[Math.Min(BlobEnvelope.MaxLength, stream.Length)];
+                stream.ReadExactly(envelope);
+                return BlobEnvelope.Parse(envelope).FormatVersion;
+            })];
     }
 
     private static List<string> BlobObjects(string replica) =>

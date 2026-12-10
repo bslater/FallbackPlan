@@ -32,7 +32,10 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// From format 10 every record is padded to its frame's Padmé length but the
 /// file's full segments, and its last segment is framed raw to be padded.
 /// From format 11 the file carries a Linux access ACL granting an account
-/// and a group by number, and the tree names both (06 §5 key 6).
+/// and a group by number, and the tree names both (06 §5 key 6). From format
+/// 12 the data blob is stamped 12 and its writer seals every record's key
+/// under one key agreement, each record's wrapping key derived with its
+/// object (05 §2.2), and the metadata blob keeps stamp 9.
 /// </summary>
 /// <remarks>
 /// One generator, one identity per fixture. It exists parameterised rather
@@ -206,6 +209,11 @@ internal static class FixtureRepositoryBuilder
             features.Add(RepositoryDescriptorCodec.FeatureAccountNames);
         }
 
+        if (FormatVersions.HasBlobSealingAgreements(formatVersion))
+        {
+            features.Add(RepositoryDescriptorCodec.FeatureBlobSealingAgreements);
+        }
+
         return [.. features];
     }
 
@@ -248,8 +256,11 @@ internal static class FixtureRepositoryBuilder
 
             // --- sealed data blob (counter 2): content sealed to the
             // repository public key — one key for the blob in format 2, one
-            // per record in format 3 — with the footer, the structure plane,
-            // under the METADATA class key in both (ADR-0042 §2).
+            // per record from format 3, each under an agreement of its own
+            // until format 12 seals them all under the blob's one — with the
+            // footer, the structure plane, under the METADATA class key in
+            // all (ADR-0042 §2). The writer takes the construction from the
+            // stamp it is given.
             var content = FileContent();
             var references = new List<SegmentReference>();
             var entries = new List<IndexEntry>();

@@ -291,37 +291,45 @@ public sealed class FormatUpgradeTests : IDisposable
     }
 
     /// <summary>
-    /// A format-10 set is offered the upgrade and moved to format 11, the
-    /// format this build creates (ADR-0234, Building it, step 4). Asserted by
+    /// A format-11 set is offered the upgrade and moved to format 12, the
+    /// format this build creates (ADR-0235, Building it, step 2). Asserted by
     /// the literal version: every other test here follows
     /// <see cref="FormatLimits.FormatVersion"/> wherever it goes, and so
-    /// would not notice where an upgrade lands.
+    /// would not notice where an upgrade lands. The set then holds data blobs
+    /// of both stamps, 9 sealed before the upgrade and 12 after it, and the
+    /// newest snapshot, which spans both, restores whole.
     /// </summary>
     [TestMethod]
-    public async Task AnUpgrade_MovesAFormatTenSetToFormatEleven()
+    public async Task AnUpgrade_MovesAFormatElevenSetToFormatTwelve()
     {
-        ServiceRuntime.ArchiveFormatVersion = FormatVersions.PaddedRecords;
+        ServiceRuntime.ArchiveFormatVersion = FormatVersions.AccountNames;
         Directory.CreateDirectory(Vault);
         WriteConfiguration();
-        _harness.WriteSourceFile("docs/report.txt", "written while this set was at format 10");
+        _harness.WriteSourceFile("docs/before.txt", "written while this set was at format 11");
 
         await using var runtime = await StartAsync();
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         var set = runtime.Configuration.BackupSets.Single();
         await RunOnAsync(runtime, set);
 
+        var replica = Assert.ContainsSingle(Directory.GetDirectories(Vault));
+        var before = await DataBlobVersionsAsync(replica);
+        Assert.IsNotEmpty(before);
+        Assert.IsTrue(
+            before.All(version => version == FormatVersions.UnstatedRecordLengths),
+            "a format-11 set sealed a data blob stamped other than 9");
         Assert.IsTrue(
             runtime.Notices.Unacknowledged.Any(notice => notice.Key == $"format-upgradable:{set.Id}"),
-            "a format-10 set raised no notice, so nobody learns its folders could name their accounts");
+            "a format-11 set raised no notice, so nobody learns its small files could share a key agreement a blob");
 
         var result = await handler.ExecuteAsync(new UpgradeSetFormatCommand("docs"), Timeout);
         Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var change);
-        Assert.Contains("repository format 10 → 11", string.Join('\n', change.Lines), StringComparison.Ordinal);
+        Assert.Contains("repository format 11 → 12", string.Join('\n', change.Lines), StringComparison.Ordinal);
         Assert.IsTrue(
             File.Exists(Path.Combine(
                 MetadataRoot,
-                FormatUpgradeRecordCodec.KeyFor(FormatVersions.AccountNames).Replace('/', Path.DirectorySeparatorChar))),
-            "the upgrade wrote no record for format 11");
+                FormatUpgradeRecordCodec.KeyFor(FormatVersions.BlobSealingAgreements).Replace('/', Path.DirectorySeparatorChar))),
+            "the upgrade wrote no record for format 12");
 
         var store = new LocalFileSystemObjectStore(MetadataRoot);
         using var passphrase = Passphrase.Create(Environment.GetEnvironmentVariable(_harness.PassphraseVariable)!);
@@ -330,9 +338,50 @@ public sealed class FormatUpgradeTests : IDisposable
         using (authority)
         {
             Assert.AreEqual(
-                FormatVersions.AccountNames,
+                FormatVersions.BlobSealingAgreements,
                 await RepositoryLifecycle.ReadEffectiveFormatAsync(
                     store, repository.Descriptor, repository.Credential, Timeout));
+        }
+
+        // The next backup seals its data blobs at stamp 12, and the blobs the
+        // set sealed at 11 keep stamp 9: an upgrade rewrites nothing sealed.
+        _harness.WriteSourceFile(
+            "docs/after.txt", "written after the upgrade, and bigger: " + new string('b', 200_000));
+        await RunOnAsync(runtime, set);
+
+        var after = await DataBlobVersionsAsync(replica);
+        Assert.HasCount(before.Count, after.Where(version => version == FormatVersions.UnstatedRecordLengths).ToList());
+        Assert.IsNotEmpty(
+            after.Where(version => version == FormatVersions.BlobSealingAgreements).ToList(),
+            "the backup after the upgrade sealed no stamp-12 data blob");
+        Assert.IsTrue(
+            after.All(version => version is FormatVersions.UnstatedRecordLengths or FormatVersions.BlobSealingAgreements),
+            "an upgraded set holds a data blob of a stamp it never wrote");
+
+        // The newest snapshot spans both stamps, and the reader opens each
+        // record's share by its own container's derivation.
+        await SyncAsync(runtime, set);
+        var listing = await RunRecoveryAsync(
+            "snapshots", "--repo", replica, "--passphrase-env", _harness.PassphraseVariable);
+        Assert.AreEqual(0, listing.ExitCode, listing.Error);
+        var newest = listing.Output
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0])
+            .First();
+        var into = Path.Combine(_harness.WorkPath, "recovered");
+        var restore = await RunRecoveryAsync(
+            "restore", "--repo", replica, "--passphrase-env", _harness.PassphraseVariable,
+            "--snapshot", newest, "--output", into);
+        Assert.AreEqual(0, restore.ExitCode, restore.Error);
+
+        foreach (var name in new[] { "before.txt", "after.txt" })
+        {
+            var recovered = Path.Combine(into, "docs", name);
+            Assert.IsTrue(File.Exists(recovered), $"{name} did not come back");
+            CollectionAssert.AreEqual(
+                await File.ReadAllBytesAsync(Path.Combine(_harness.SourceRoot, "docs", name), Timeout),
+                await File.ReadAllBytesAsync(recovered, Timeout),
+                $"{name} did not come back byte for byte");
         }
     }
 

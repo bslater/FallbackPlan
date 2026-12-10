@@ -37,6 +37,32 @@
       "aad": "0102030405060708090a0b0c0d0e0f10000301b0e02efebb5ba7effa08a5ae81ed7e6c13e5e44c6eed38f4f1a224045c28ff24",
       "ciphertext": "5b864b6faf5d1f5b185a6f32413cc12d0e6679f218d8309516abef99bd097d5afc59e75862e94a86108f883dbd0c3e",
       "tag": "f52db06ac1176245e4fe7a4c77ffc32c"
+    },
+    {
+      "name": "share_v12_first_record",
+      "provenance": "platform-derived: computed once with an independent AES-256-GCM (Node crypto over OpenSSL) and pinned. Regression vector, not conformance evidence. Key is records-v12.json records[first_record].wrapping_key; the nonce is the zero nonce every share is sealed under; the plaintext is its content_key and the AAD its share_aad.",
+      "provenance_reverified": false,
+      "key": "44d791d22a964992675e65f5c857df507802de686a595b6f2fcfa14e89da5fd4",
+      "iv": "000000000000000000000000",
+      "plaintext": "a7237a4d996bbac1b8bdbad9cecfb9117bb941f6f2a230c17129f5fb36b01589",
+      "aad": "0102030405060708090a0b0c0d0e0f10b0e02efebb5ba7effa08a5ae81ed7e6c13e5e44c6eed38f4f1a224045c28ff24",
+      "ciphertext": "a2e6589332c3dcd4643da5cf3e948a98c56ebdd260989fa6c0c0f004cd2fec2a",
+      "tag": "ccdcc37eb755c44cdd2e2f0737a2ff23",
+      "share": "675dd574ed7789310b3d2e7681f3790b466c773b1521fecf36577958371ea52fa2e6589332c3dcd4643da5cf3e948a98c56ebdd260989fa6c0c0f004cd2fec2accdcc37eb755c44cdd2e2f0737a2ff23",
+      "share_comment": "The record's 80-byte share: records-v12.json's agreement.ephemeral_public_key, then this case's ciphertext and tag (specification 05 section 2.2)."
+    },
+    {
+      "name": "share_v12_second_record",
+      "provenance": "platform-derived: computed once with an independent AES-256-GCM (Node crypto over OpenSSL) and pinned. Regression vector, not conformance evidence. Key is records-v12.json records[second_record].wrapping_key; the nonce is the zero nonce every share is sealed under; the plaintext is its content_key and the AAD its share_aad.",
+      "provenance_reverified": false,
+      "key": "3dc03911db192b36fddcc2a1de5e990d96709a879660ecc5f79be762b5d4e3c8",
+      "iv": "000000000000000000000000",
+      "plaintext": "3336bc3df50740a1b57527db2745069dd6f21e8eef69fb1bd00dea9d3667b1e9",
+      "aad": "0102030405060708090a0b0c0d0e0f100724692aacf027aab5bfa236f4f08b06367dcc49ed99e6a049bf95b490aa1844",
+      "ciphertext": "ff0a96254a8887eb8b3959459cce49b1e8e1ec24622d9093890e84986c48a1ae",
+      "tag": "f10d972cff4b60f2868a518c2e0594e6",
+      "share": "675dd574ed7789310b3d2e7681f3790b466c773b1521fecf36577958371ea52fff0a96254a8887eb8b3959459cce49b1e8e1ec24622d9093890e84986c48a1aef10d972cff4b60f2868a518c2e0594e6",
+      "share_comment": "The record's 80-byte share: records-v12.json's agreement.ephemeral_public_key, then this case's ciphertext and tag (specification 05 section 2.2)."
     }
   ]
 }

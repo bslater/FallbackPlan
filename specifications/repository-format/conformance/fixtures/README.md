@@ -261,6 +261,34 @@ granting 2001 and 2002 for a machine where `fixture-user` and
 `fixture-group` have those numbers. Regeneration is no more byte-identical
 than format 3's.
 
+## fixture-repository-v12
+
+The same objects, written at **format 12**
+([ADR-0235](../../../../docs/adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md))
+under the passphrase `fallbackplan-fixture-v12-passphrase`. Format 12 seals a
+data blob's record keys under one key agreement: its writer makes one
+ephemeral X25519 keypair for the blob, agrees it once with the sealing public
+key, and derives each record's wrapping key from that agreement with the
+record's object identifier in the HKDF info,
+`"fbp/seal-record/v12" ‖ object_id` ([05 §2.2](../../05-blob.md#22-format-v3-data-blobs-the-sealed-record-key)).
+So the data blob is stamped **12**, and the shares of `fixture.bin`'s four
+segments carry one ephemeral public key, where format 11's carry four. Each
+share is still 80 bytes, in the same place in its record. The metadata blob
+keeps stamp **9**, since its records seal no key. Everything else is format
+11's: the records are padded, the file carries its ACL and the tree names
+its accounts, and the descriptor declares format 12 and lists
+`blob-sealing-agreements` beside the nine features before it as
+**required**, which makes it one byte longer than format 11's; nothing else
+changes size.
+
+`FixtureRepositoryV12Tests` holds the read contract on these bytes: what
+`FixtureRepositoryV11Tests` holds of the records, the names and the files,
+the descriptor naming format 12 and its features in order, the data blob
+stamped 12 and the metadata blob 9, every data record's share carrying the
+blob's one ephemeral key and opening by format 12's derivation with its own
+object and by no other, nor for another record's object. Regeneration is no
+more byte-identical than format 3's.
+
 A format-1 fixture (`fixture-repository-v1`, with a key object and a
 byte-identical regeneration) and its committed recovery kit lived here while
 format v1 did. Both were withdrawn with the format, before any freeze; the

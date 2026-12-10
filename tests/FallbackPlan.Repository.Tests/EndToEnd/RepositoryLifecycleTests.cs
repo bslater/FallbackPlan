@@ -41,12 +41,12 @@ public sealed class RepositoryLifecycleTests : IDisposable
     }
 
     [TestMethod]
-    public async Task Repository_CreatedWithTheDefaultSettings_IsFormat11AndDeclaresEveryFeature()
+    public async Task Repository_CreatedWithTheDefaultSettings_IsFormat12AndDeclaresEveryFeature()
     {
         // The creation default moved to format 3, then to 4 (ADR-0096), then
         // to 5 (ADR-0097), then to 6 (ADR-0184), then to 7 (ADR-0197), then
-        // to 8 (ADR-0202), then to 9 (ADR-0223), then to 10 (ADR-0224), and
-        // then to 11 (ADR-0234).
+        // to 8 (ADR-0202), then to 9 (ADR-0223), then to 10 (ADR-0224), then
+        // to 11 (ADR-0234), and then to 12 (ADR-0235).
         // It stayed at 2 while
         // format 3 was new and
         // untried, which was right
@@ -61,51 +61,10 @@ public sealed class RepositoryLifecycleTests : IDisposable
         using (reopened)
         using (authority)
         {
-            Assert.AreEqual(FormatVersions.AccountNames, reopened.Descriptor.FormatVersion);
-            Assert.IsTrue(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureAccountNames),
-                "a format-11 descriptor must list account-names (01 §3.2)");
-            SequenceAssert.AreEqual<ushort>(
-                [
-                    RepositoryDescriptorCodec.FeatureSealedDataPlane,
-                    RepositoryDescriptorCodec.FeatureReclaimAuthority,
-                    RepositoryDescriptorCodec.FeatureRelocatableRecords,
-                    RepositoryDescriptorCodec.FeatureIndexGenerations,
-                    RepositoryDescriptorCodec.FeatureDeltaCheckpoints,
-                    RepositoryDescriptorCodec.FeatureFileFlagsAndLinkForms,
-                    RepositoryDescriptorCodec.FeatureStandInFailures,
-                    RepositoryDescriptorCodec.FeatureReferenceRuns,
-                    RepositoryDescriptorCodec.FeatureUnstatedRecordLengths,
-                    RepositoryDescriptorCodec.FeaturePaddedRecords,
-                    RepositoryDescriptorCodec.FeatureAccountNames,
-                ],
-                reopened.Descriptor.RequiredFeatures);
-            Assert.IsFalse(
-                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureBlobSealingAgreements),
-                "a format-11 descriptor must not list blob-sealing-agreements (01 §3.2)");
-        }
-    }
-
-    [TestMethod]
-    public async Task Repository_CreatedAsFormat12_DeclaresBlobSealingAgreements()
-    {
-        // Format 12 is read and written before it is the default (ADR-0235,
-        // Building it), and its descriptor lists blob-sealing-agreements
-        // after every feature a format-11 descriptor lists.
-        var store = CreateStore();
-        using var passphrase = Passphrase.Create("correct horse battery staple");
-        var (repository, createdAuthority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
-            store, passphrase, Settings with { FormatVersion = FormatVersions.BlobSealingAgreements },
-            createdAtUnixMilliseconds: 1, CancellationToken.None);
-        repository.Dispose();
-        createdAuthority.Dispose();
-
-        var (reopened, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, CancellationToken.None);
-        using (reopened)
-        using (authority)
-        {
             Assert.AreEqual(FormatVersions.BlobSealingAgreements, reopened.Descriptor.FormatVersion);
-            Assert.AreEqual(FormatVersions.BlobSealingAgreements, reopened.EffectiveFormatVersion);
+            Assert.IsTrue(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureBlobSealingAgreements),
+                "a format-12 descriptor must list blob-sealing-agreements (01 §3.2)");
             SequenceAssert.AreEqual<ushort>(
                 [
                     RepositoryDescriptorCodec.FeatureSealedDataPlane,
@@ -122,6 +81,35 @@ public sealed class RepositoryLifecycleTests : IDisposable
                     RepositoryDescriptorCodec.FeatureBlobSealingAgreements,
                 ],
                 reopened.Descriptor.RequiredFeatures);
+        }
+    }
+
+    [TestMethod]
+    public async Task Repository_CreatedAsFormat11_DeclaresAccountNamesAndNotBlobSealingAgreements()
+    {
+        // Format 11 stays creatable after format 12 (ADR-0235 §5), and a
+        // format-11 descriptor never lists a feature a format-11 reader would
+        // refuse.
+        var store = CreateStore();
+        using var passphrase = Passphrase.Create("correct horse battery staple");
+        var (repository, createdAuthority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
+            store, passphrase, Settings with { FormatVersion = FormatVersions.AccountNames },
+            createdAtUnixMilliseconds: 1, CancellationToken.None);
+        repository.Dispose();
+        createdAuthority.Dispose();
+
+        var (reopened, authority) = await RepositoryLifecycle.OpenForReadAsync(store, passphrase, CancellationToken.None);
+        using (reopened)
+        using (authority)
+        {
+            Assert.AreEqual(FormatVersions.AccountNames, reopened.Descriptor.FormatVersion);
+            Assert.AreEqual(FormatVersions.AccountNames, reopened.EffectiveFormatVersion);
+            Assert.IsTrue(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureAccountNames),
+                "a format-11 descriptor must list account-names (01 §3.2)");
+            Assert.IsFalse(
+                reopened.Descriptor.RequiredFeatures.Contains(RepositoryDescriptorCodec.FeatureBlobSealingAgreements),
+                "a format-11 descriptor must not list blob-sealing-agreements (01 §3.2)");
         }
     }
 
@@ -528,7 +516,7 @@ public sealed class RepositoryLifecycleTests : IDisposable
         var descriptorPath = Path.Combine(_root, "store", "repository-format");
         var bytes = await File.ReadAllBytesAsync(descriptorPath);
         Assert.AreEqual(
-            FormatVersions.AccountNames, bytes[9],
+            FormatVersions.BlobSealingAgreements, bytes[9],
             "the framing carries the created version as u16 at offset 8");
         bytes[9] = 1;
         // The body repeats the version under CBOR key 2: after the 16-byte
@@ -537,7 +525,7 @@ public sealed class RepositoryLifecycleTests : IDisposable
         const int bodyVersion = RepositoryDescriptorCodec.HeaderLength + 1 + 1 + 1 + 16 + 1;
         Assert.AreEqual(0x02, bytes[bodyVersion - 1], "key 2");
         Assert.AreEqual(
-            FormatVersions.AccountNames, bytes[bodyVersion], "the body repeats the created format_version");
+            FormatVersions.BlobSealingAgreements, bytes[bodyVersion], "the body repeats the created format_version");
         bytes[bodyVersion] = 0x01;
         // Re-stamp the trailing digest so the refusal is the version's, not the digest's.
         System.Security.Cryptography.SHA256.HashData(bytes.AsSpan(0, bytes.Length - 32), bytes.AsSpan(bytes.Length - 32));
