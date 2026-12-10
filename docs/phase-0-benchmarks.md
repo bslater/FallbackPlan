@@ -1390,6 +1390,39 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > The opens already ran across the cores beside the restore, so the
 > processor they took was not what held its time.
 
+> **2026-12-10, later: what still separates format 12 from format 2**
+> ([ADR-0235](adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)
+> Amendment 5). The same 80 000 files at formats 2, 3, 8, 9, 10, 11 and
+> 12, the order rotated each round, for eight rounds on the same machine,
+> medians:
+>
+> | Format | Walk | Its processor | Publish | Restore | Its processor |
+> |---:|---:|---:|---:|---:|---:|
+> | 2 | 6.03 s | 15.81 s | 8.85 s | 5.67 s | 8.59 s |
+> | 3 | 8.60 s | 24.98 s | 11.41 s | 6.33 s | 16.67 s |
+> | 8 | 8.29 s | 24.73 s | 11.17 s | 6.47 s | 16.84 s |
+> | 9 | 8.65 s | 25.10 s | 11.59 s | 6.42 s | 16.73 s |
+> | 10 | 8.39 s | 24.77 s | 11.32 s | 6.55 s | 16.89 s |
+> | 11 | 8.58 s | 24.70 s | 11.38 s | 6.57 s | 16.95 s |
+> | 12 | 7.05 s | 18.34 s | 9.97 s | 6.23 s | 10.33 s |
+>
+> Round by round, format 12 walks 0.95 s longer than format 2 on 2.73 s
+> more processor, and restores 0.51 s later on 1.74 s more. No step from 3
+> to 11 moves either by more than its rounds spread either side of zero.
+> Probes in a scratch build, not committed, put the walk's difference under
+> the archive session's lock: each data record's share sealed under its
+> blob's agreement, 9 to 10 µs in place and 4.4 alone, and the data
+> record's and its manifest's own nonce, key and cipher, 5.6 to 6.3 µs
+> each. They put the restore's in its loop: format 10's padding read
+> through the decoder into a second buffer, 3.2 to 3.9 µs a file, and the
+> loop finding again the keys its read ahead opened, 1.8 µs. With padding
+> turned off, format 12 restored in 6.13 s against 6.37. Four changes that
+> keep the format would take back about a third of a second of the
+> restore and 0.15 to 0.25 s of the walk; none is built. `restore-rate`
+> now prints what the collector did in each half: the restore allocates
+> 45.2 KiB a file at format 12 against 35.6 at format 2, and pauses for
+> 0.6 to 0.8 s of it at either.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

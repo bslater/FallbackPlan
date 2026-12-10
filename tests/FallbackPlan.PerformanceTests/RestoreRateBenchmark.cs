@@ -39,7 +39,9 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// records and data blobs it wrote. Of what was stored, it reports how many
 /// ephemeral public keys the data records' shares carry, which is how many
 /// key agreements sealed them: one a record below format 12, one a data blob
-/// from it (ADR-0235).
+/// from it (ADR-0235). Of the publish and of the restore each, it reports
+/// what the collector did: its collections, how long it paused the process,
+/// and how many bytes were allocated (ADR-0235 Amendment 5).
 /// </summary>
 /// <remarks>
 /// Not a BenchmarkDotNet case: the setup is a published repository and the
@@ -144,6 +146,7 @@ public static class RestoreRateBenchmark
             });
             projectionListener.Start();
 
+            var publishCollector = CollectorSpan.Start();
             var publishProcessorBefore = Process.GetCurrentProcess().TotalProcessorTime;
             var publish = Stopwatch.StartNew();
             await orchestrator.PublishAsync(
@@ -162,6 +165,7 @@ public static class RestoreRateBenchmark
                 CancellationToken.None);
             publish.Stop();
             var publishProcessor = Process.GetCurrentProcess().TotalProcessorTime - publishProcessorBefore;
+            var publishCollected = publishCollector.Stop();
 
             var target = RestoreTargetProfile.ForLocalPlatform();
             var plan = RestorePlanner.Plan(catalogue, SnapshotId, string.Empty, target);
@@ -188,6 +192,7 @@ public static class RestoreRateBenchmark
                 }
             });
 
+            var restoreCollector = CollectorSpan.Start();
             var processorBefore = Process.GetCurrentProcess().TotalProcessorTime;
             var restore = Stopwatch.StartNew();
             var receipt = await new RestoreExecutor(reader, target).ExecuteAsync(
@@ -203,6 +208,7 @@ public static class RestoreRateBenchmark
                 CancellationToken.None);
             restore.Stop();
             var processor = Process.GetCurrentProcess().TotalProcessorTime - processorBefore;
+            var restoreCollected = restoreCollector.Stop();
 
             var census = await ShareCensus.TakeAsync(keys, objectStore, authority);
 
@@ -219,6 +225,7 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  walk               {walk.Elapsed.TotalSeconds:F2} s elapsed, {walk.Processor.TotalSeconds:F2} s processor, {walk.Processor / walk.Elapsed:F2} cores, {walk.Processor.TotalMicroseconds / files:F0} µs a file"));
+            Console.WriteLine("  collector          " + publishCollected.Describe(files));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  sealed             {recordsWritten:N0} records written into {dataBlobsSealed:N0} data blobs"));
@@ -232,6 +239,7 @@ public static class RestoreRateBenchmark
                 CultureInfo.InvariantCulture, $"  outcome            {receipt.Outcome}, {restored:N0} items restored, the files and their folders"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  elapsed            {restore.Elapsed.TotalSeconds:F2} s"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  processor          {processor.TotalSeconds:F2} s"));
+            Console.WriteLine("  collector          " + restoreCollected.Describe(files));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  files/s            {files / restore.Elapsed.TotalSeconds:N0}"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  per file           {restore.Elapsed.TotalMicroseconds / files:F0} µs"));
@@ -300,6 +308,42 @@ public static class RestoreRateBenchmark
                 _processorAtEnd = Process.GetCurrentProcess().TotalProcessorTime;
             }
         }
+    }
+
+    /// <summary>
+    /// What the collector did between two points: its collections, counted
+    /// as the runtime counts them, so a collection of generation 1 or 2 is
+    /// counted at generation 0 too; how long it paused the process; and how
+    /// many bytes were allocated, to within what each thread had been handed
+    /// and not yet used. The whole process's, which across a publish or a
+    /// restore is theirs.
+    /// </summary>
+    private readonly record struct CollectorSpan(
+        int Generation0, int Generation1, int Generation2, TimeSpan Paused, long Allocated)
+    {
+        public static CollectorSpan Start() => Now();
+
+        public CollectorSpan Stop()
+        {
+            var now = Now();
+            return new CollectorSpan(
+                now.Generation0 - Generation0,
+                now.Generation1 - Generation1,
+                now.Generation2 - Generation2,
+                now.Paused - Paused,
+                now.Allocated - Allocated);
+        }
+
+        public string Describe(int files) => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Generation0:N0} collections, {Generation1:N0} reaching generation 1 and {Generation2:N0} generation 2, {Paused.TotalSeconds:F2} s paused, {Allocated / (1024.0 * 1024):N0} MiB allocated, {Allocated / 1024.0 / files:F1} KiB a file");
+
+        private static CollectorSpan Now() => new(
+            GC.CollectionCount(0),
+            GC.CollectionCount(1),
+            GC.CollectionCount(2),
+            GC.GetTotalPauseDuration(),
+            GC.GetTotalAllocatedBytes(precise: false));
     }
 
     /// <summary>
