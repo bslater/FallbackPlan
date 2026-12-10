@@ -28,7 +28,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// catalogue says it is, as the service's restore does. Reports the
 /// restore's elapsed time, files a second, the processor time it took
 /// beside the elapsed, which says how much of it ran on more than one core,
-/// and how often and for how long it asked the catalogue where a record is.
+/// how often and for how long it asked the catalogue where a record is,
+/// and how many key agreements the restore grant made to open the sealed
+/// keys: one a record below format 12, and from it one a data blob whose
+/// agreement the grant keeps (ADR-0235 Amendment 4).
 /// Of the publish, it reports the processor time beside the elapsed too, and
 /// how much of the elapsed went to the publication's last step, projecting
 /// what was published into the live catalogue, as the engine times it. Of
@@ -240,6 +243,8 @@ public static class RestoreRateBenchmark
                 $"  locations          {resolves:N0} asked of the catalogue in {Stopwatch.GetElapsedTime(0, resolveTicks).TotalSeconds:F2} s"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  record keys        {reader.RecordKeysAnsweredAhead:N0} opened ahead of their reads"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture, $"  agreements         {reader.KeyAgreementsMade:N0} made by the grant to open sealed keys"));
 
             return receipt.Outcome == RestoreOutcome.Complete && restored >= files ? 0 : 1;
         }

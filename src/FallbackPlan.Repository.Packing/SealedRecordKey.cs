@@ -143,4 +143,47 @@ public static class SealedRecordKey
         return ContentSealing.OpenUnderEitherDerivation(
             sealingPrivateKey, sealedBytes, objectId, aad, out underBlobAgreement);
     }
+
+    /// <summary>
+    /// Opens one record's sealed content key by the construction its
+    /// container's stamp names, as
+    /// <see cref="Open(ReadOnlySpan{byte}, ReadOnlySpan{byte}, RepositoryId, ObjectId, ushort)"/>
+    /// does, with a reader's agreements: from stamp 12 under the secret they
+    /// keep for the share's ephemeral key.
+    /// </summary>
+    /// <exception cref="SealedContentException">The share does not open.</exception>
+    public static byte[] Open(
+        KeptAgreements agreements,
+        ReadOnlySpan<byte> sealedBytes,
+        RepositoryId repositoryId,
+        ObjectId objectId,
+        ushort containerVersion)
+    {
+        ArgumentNullException.ThrowIfNull(agreements);
+        ThrowHelper.ThrowIfNull(objectId);
+        Span<byte> aad = stackalloc byte[AadLength];
+        WriteAad(repositoryId, objectId, aad);
+        return FormatVersions.HasBlobSealingAgreements(containerVersion)
+            ? agreements.OpenUnderBlobAgreement(sealedBytes, objectId, aad)
+            : agreements.Open(sealedBytes, aad);
+    }
+
+    /// <summary>
+    /// Opens one record's sealed content key whose container's stamp is not
+    /// known, by either construction from one secret, with a reader's
+    /// agreements.
+    /// </summary>
+    /// <exception cref="SealedContentException">The share opens by neither.</exception>
+    public static byte[] OpenUnderEitherDerivation(
+        KeptAgreements agreements,
+        ReadOnlySpan<byte> sealedBytes,
+        RepositoryId repositoryId,
+        ObjectId objectId,
+        out bool underBlobAgreement)
+    {
+        ArgumentNullException.ThrowIfNull(agreements);
+        Span<byte> aad = stackalloc byte[AadLength];
+        WriteAad(repositoryId, objectId, aad);
+        return agreements.OpenUnderEitherDerivation(sealedBytes, objectId, aad, out underBlobAgreement);
+    }
 }

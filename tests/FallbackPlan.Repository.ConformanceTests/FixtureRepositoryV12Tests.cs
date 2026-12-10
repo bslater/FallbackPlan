@@ -24,7 +24,8 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// after format 11's features, so a reader that predates it refuses by name.
 /// The data blob is stamped 12, and every record's share in it carries the
 /// one ephemeral key its writer agreed for the blob; each opens by format
-/// 12's derivation with its own object and by no other. The metadata blob is
+/// 12's derivation with its own object and by no other, and a grant opens
+/// them all with one key agreement (Amendment 4). The metadata blob is
 /// stamped 9, every record is padded but a full segment, the root tree names
 /// the accounts its file's ACL grants as format 11's does, and every file
 /// restores byte for byte.
@@ -346,6 +347,35 @@ public sealed class FixtureRepositoryV12Tests : IDisposable
         _ = SealedRecordKey.OpenUnderEitherDerivation(
             authority.SealingPrivateKey, share, FixtureRepositoryV12.Repo, first.ObjectId, out var underBlobAgreement);
         Assert.IsTrue(underBlobAgreement);
+    }
+
+    [TestMethod]
+    public async Task FixtureRepositoryV12_TheDataBlobsRecords_OpenUnderOneKeyAgreement()
+    {
+        // The four records' shares carry the blob's one ephemeral key, and a
+        // grant reading them keeps the agreement it makes for the first
+        // (ADR-0235 Amendment 4): one X25519 agreement opens all four.
+        var store = new LocalFileSystemObjectStore(await CommittedFixtureAsync(bootstrap: false));
+        using var authority = FixtureRepositoryV12.DeriveAuthority();
+        using var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, FixtureRepositoryV12.Repo);
+        using var keys = RepositoryKeySet.FromWriteCredential(authority.Credential);
+        using var deriver = new ObjectIdDeriver(keys.ContentIdKey);
+
+        var data = Assert.ContainsSingle(await ListAsync(store, "blobs/data/"));
+        using var reader = await BlobReader.OpenAsync(
+            store, data.Key, data.Length, FixtureRepositoryV12.Repo, keys.DeriveClassKey,
+            deriver, CancellationToken.None, opener);
+        using var framing = await BlobReader.OpenFramingAsync(
+            store, data.Key, data.Length, FixtureRepositoryV12.Repo, keys.DeriveClassKey,
+            deriver, CancellationToken.None, opener);
+        Assert.HasCount(4, reader.RecordTable);
+        foreach (var record in reader.RecordTable)
+        {
+            var read = await framing.ReadRecordAsync(RecordSpan.From(record), CancellationToken.None);
+            Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome, read.Detail);
+        }
+
+        Assert.AreEqual(1L, opener.AgreementsMade);
     }
 
     private static async Task<List<ObjectEntry>> ListAsync(LocalFileSystemObjectStore store, string prefix)
