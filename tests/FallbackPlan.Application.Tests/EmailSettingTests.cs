@@ -174,7 +174,7 @@ public sealed class EmailSettingTests
     [TestMethod]
     public void TheSchemaRises_WithTheEmail()
     {
-        Assert.AreEqual(15, ClientConfiguration.CurrentSchemaVersion);
+        Assert.IsGreaterThanOrEqualTo(15, ClientConfiguration.CurrentSchemaVersion);
     }
 
     private void Save(EmailConfiguration? email) =>

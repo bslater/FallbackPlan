@@ -1998,6 +1998,9 @@ public sealed partial class ServiceCommandHandler(
                 : existing?.FullWalk,
             // Null preserves (a pre-1.89 client cannot see the choice).
             LeaveOnlineOnly = command.Set.LeaveOnlineOnly ?? existing?.LeaveOnlineOnly ?? false,
+            // The contract carries no field for it (ADR-0072 Amendment 6), so
+            // an edit keeps what the file says.
+            CaptureThroughVolumeSnapshot = existing?.CaptureThroughVolumeSnapshot ?? false,
             IncludeRules = includeRules,
             ExcludeRules = excludeRules,
             Retention = ToRetention(command.Set.Retention, existing?.Retention, existing?.Retention?.KeepDeletedDays),

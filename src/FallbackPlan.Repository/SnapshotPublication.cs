@@ -264,6 +264,15 @@ public sealed record PublishedTreeSnapshot(
     /// is a failure.
     /// </summary>
     public int LeftOnlineOnly { get; init; }
+
+    /// <summary>
+    /// Why the run read roots live rather than through a volume snapshot,
+    /// where it was told why (ADR-0072 Amendments 1 and 6): each reason once,
+    /// in the order of the first root read live for it. Empty where every
+    /// root was read through one, and where no provider gave a reason, as
+    /// <see cref="LiveCapture"/> gives none.
+    /// </summary>
+    public IReadOnlyList<string> ReadLiveBecause { get; init; } = [];
 }
 
 /// <summary>
@@ -806,6 +815,7 @@ public sealed partial class PublicationOrchestrator
                 BytesArchived = walker.BytesArchived,
                 NotFetched = walker.NotFetched,
                 LeftOnlineOnly = walker.LeftOnlineOnly,
+                ReadLiveBecause = [.. volumeSnapshots.Roots.Select(capture => capture.LiveBecause).OfType<string>().Distinct(StringComparer.Ordinal)],
             };
         }
     }

@@ -183,6 +183,16 @@ public sealed record ServiceOptions
     internal Func<Filesystem.IFileSystemSource, Filesystem.IFileSystemSource>? WrapSource { get; init; }
 
     /// <summary>
+    /// Where the backups of a set that asks to capture through a volume
+    /// snapshot ask the snapshot helper (ADR-0072 Amendment 6): a test
+    /// harness's knob, so a suite asks a helper it started at an address of
+    /// its own, or one where none listens. Null, the production value, is the
+    /// helper's own address on this platform
+    /// (<see cref="Filesystem.Local.SnapshotHelperAddress.Default"/>).
+    /// </summary>
+    internal string? SnapshotHelperAddressOverride { get; init; }
+
+    /// <summary>
     /// Awaited by every backup run of a format-5 set as it begins to
     /// checkpoint its index after the commit (ADR-0097), with the run's job id
     /// and cancellation token: a test harness's way to hold a committed run at

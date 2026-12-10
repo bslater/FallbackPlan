@@ -15,7 +15,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// snapshot captures, under the root's own paths; the snapshot records where the root
 /// is declared and the weakest consistency method any root got; a provider
 /// that fails takes the backup live and says so; and what was taken is
-/// released once, however the publication ends.
+/// released once, however the publication ends. The publication's result says
+/// why its roots were read live, each reason once, which a backup's job says
+/// in its detail (FR-SNP-018, ADR-0072 Amendment 6).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -277,6 +279,66 @@ public sealed class VolumeSnapshotCaptureTests : ArchiveTestHarness
 
         var why = Assert.ContainsSingle(record => record.EventId == RootReadLive, log.Records);
         Assert.Contains("on ext4 with no volume manager", why.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ThePublication_SaysWhyItsRootsWereReadLive_EachReasonOnce_InTheRootsOrder()
+    {
+        var source = ChangedSinceTheVolumeSnapshot();
+        source.AddFile("pics/beach.jpg", Bytes(900, 5));
+        source.AddFile("music/song.ogg", Bytes(700, 6));
+        source.AddFile("films/reel.mkv", Bytes(500, 7));
+        source.AddFile("misc/note.txt", Bytes(300, 8));
+        var provider = Taking("live", "frozen");
+        provider.LiveBecause["pics"] = "no snapshot helper is installed; captures will be live";
+        provider.LiveBecause["music"] = "this root is on ext4 with no volume manager; captures will be live";
+        provider.LiveBecause["films"] = "no snapshot helper is installed; captures will be live";
+        using var catalogue = OpenCatalogue();
+
+        var published = await PublishAsync(
+            Job(
+                source,
+                provider,
+                new ScanRoot("live", "Documents"),
+                new ScanRoot("pics", "Photos"),
+                new ScanRoot("music", "Music"),
+                new ScanRoot("films", "Films"),
+                new ScanRoot("misc", "Misc")),
+            catalogue);
+
+        // The root read through a volume snapshot says nothing, and so does
+        // one read live with no reason given.
+        SequenceAssert.AreEqual(
+            [
+                "no snapshot helper is installed; captures will be live",
+                "this root is on ext4 with no volume manager; captures will be live",
+            ],
+            published.ReadLiveBecause);
+    }
+
+    [TestMethod]
+    public async Task APublicationThatReadEveryRootThroughAVolumeSnapshot_OrLiveWithNoReason_SaysNoReason()
+    {
+        using var throughOne = OpenCatalogue("through");
+        var through = await PublishAsync(
+            Job(ChangedSinceTheVolumeSnapshot(), Taking("live", "frozen"), new ScanRoot("live")), throughOne);
+        using var liveOne = OpenCatalogue("live");
+        var live = await PublishAsync(
+            Job(ChangedSinceTheVolumeSnapshot(), LiveCapture.Instance, new ScanRoot("live")), liveOne);
+
+        Assert.IsEmpty(through.ReadLiveBecause);
+        Assert.IsEmpty(live.ReadLiveBecause);
+    }
+
+    [TestMethod]
+    public async Task APublicationWhoseProviderThrew_SaysWhyItWasReadLive()
+    {
+        var provider = new FakeVolumeSnapshots { TakeFailure = new InvalidOperationException("the helper did not answer") };
+        using var catalogue = OpenCatalogue();
+
+        var published = await PublishAsync(Job(ChangedSinceTheVolumeSnapshot(), provider, new ScanRoot("live")), catalogue);
+
+        Assert.AreEqual("the helper did not answer", Assert.ContainsSingle(published.ReadLiveBecause));
     }
 
     [TestMethod]

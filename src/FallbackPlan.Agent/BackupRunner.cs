@@ -207,6 +207,7 @@ public static class BackupRunner
             var snapshotId = RandomNumberGenerator.GetBytes(16);
             jobs.Transition(jobId, JobState.Publishing, nowMs);
 
+            var local = new LocalFileSystemSource(runtime.LoggerFor<LocalFileSystemSource>());
             var published = await orchestrator.PublishAsync(
                 new SnapshotJob
                 {
@@ -214,9 +215,10 @@ public static class BackupRunner
                     // installation's read limit (NFR-PERF-013, ADR-0074); a
                     // person's run reads through none.
                     Source = PacedFileSystemSource.Over(
-                        WrapSource(runtime, new LocalFileSystemSource(runtime.LoggerFor<LocalFileSystemSource>())),
+                        WrapSource(runtime, local),
                         userInitiated ? null : runtime.Pacing.PaceForSourceReads(runtime.Configuration)),
                     Roots = SetChangeScan.ScanRootsOf(set),
+                    VolumeSnapshots = VolumeSnapshotsFor(runtime.Options, set, local),
                     IncludeRules = set.IncludeRules,
                     ExcludeRules = set.ExcludeRules,
                     SetName = set.Name,
@@ -293,9 +295,11 @@ public static class BackupRunner
             // Always an explicit detail: Transition keeps the prior detail on
             // null, and a preempted run's prior detail is "resumed" — which
             // must not survive onto the terminal record a person reads.
+            var readLive = string.Concat(published.ReadLiveBecause.Select(reason => $"; read live: {reason}"));
             var summary = $"{published.FileCount} file(s), {published.FilesReused} unchanged"
                 + (published.FoldersReused > 0 ? $", {published.FoldersReused} folder(s) not walked" : string.Empty)
-                + (published.LeftOnlineOnly > 0 ? $"; {published.LeftOnlineOnly} online-only file(s) left to their cloud provider" : string.Empty);
+                + (published.LeftOnlineOnly > 0 ? $"; {published.LeftOnlineOnly} online-only file(s) left to their cloud provider" : string.Empty)
+                + readLive;
             try
             {
                 // Inside the run, so a direct-ship set's checkpoint reaches its
@@ -314,7 +318,7 @@ public static class BackupRunner
                     jobId,
                     outcome,
                     nowMs,
-                    detail: partial ? $"partial: {published.Failures.Count} failure(s)" : published.Behind ? $"{summary}; {Behind(published)}" : summary,
+                    detail: partial ? $"partial: {published.Failures.Count} failure(s){readLive}" : published.Behind ? $"{summary}; {Behind(published)}" : summary,
                     snapshotId: Convert.ToHexString(snapshotId).ToLowerInvariant(),
                     stats: StatsOf(progress.Latest));
                 progress.Enter(outcome);
@@ -551,6 +555,22 @@ public static class BackupRunner
 
         public void Enter(JobState state) => Report(_latest with { State = state });
     }
+
+    /// <summary>
+    /// What takes the volume snapshots a backup of <paramref name="set"/> reads
+    /// its roots through (ADR-0072 Amendment 6): the snapshot helper, asked
+    /// through the agent's client over the local probe, where the set asks to
+    /// capture through a volume snapshot, and nothing where it does not.
+    /// </summary>
+    /// <param name="options">The service's options, which name the helper's address only in a test.</param>
+    /// <param name="set">The set the backup is of.</param>
+    /// <param name="probe">The local source, whose probe names the volume each root is on.</param>
+    /// <returns>The provider.</returns>
+    internal static IVolumeSnapshotProvider VolumeSnapshotsFor(
+        ServiceOptions options, BackupSetConfiguration set, LocalFileSystemSource probe) =>
+        set.CaptureThroughVolumeSnapshot
+            ? new SnapshotHelperCapture(probe.DescribeVolume, new SnapshotHelperClient(options.SnapshotHelperAddressOverride))
+            : LiveCapture.Instance;
 
     /// <summary>
     /// The terminal numbers for the journal row (ADR-0050): the run's last
