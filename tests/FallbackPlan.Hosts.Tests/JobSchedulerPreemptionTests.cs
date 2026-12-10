@@ -30,9 +30,10 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
         // untouched (ADR-0047 A1 rule 3's "worst-first").
         await using var queue = new JobScheduler(writerWorkers: 2);
         var order = new ConcurrentQueue<string>();
+        var release = Tcs();
 
-        var (gateWorse, doneWorse) = StartPausableLoop(queue, "worse", priority: 1, order);
-        var (gateBetter, doneBetter) = StartPausableLoop(queue, "better", priority: 2, order);
+        var (gateWorse, doneWorse) = StartPausableLoop(queue, "worse", priority: 1, order, runsUntil: release.Task);
+        var (gateBetter, doneBetter) = StartPausableLoop(queue, "better", priority: 2, order, runsUntil: release.Task);
         await WaitForAsync(() => order.Count == 2, Timeout);
 
         var highDone = Tcs();
@@ -51,6 +52,7 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
         Assert.IsTrue(doneWorse.Task.IsCompleted is false, "the victim should be parked, not finished");
 
         // Freed slot resumes the parked victim; both loops then finish.
+        release.SetResult();
         await doneWorse.Task.WaitAsync(Timeout);
         await doneBetter.Task.WaitAsync(Timeout);
         _ = gateWorse;
@@ -61,10 +63,11 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
     {
         await using var queue = new JobScheduler(writerWorkers: 1);
         var order = new ConcurrentQueue<string>();
+        var release = Tcs();
 
         // low (priority 1) parks under H1; H1 then holds the slot while
         // mid (priority 3) queues, runs, and parks under H2.
-        var (_, lowDone) = StartPausableLoop(queue, "low", priority: 1, order);
+        var (_, lowDone) = StartPausableLoop(queue, "low", priority: 1, order, runsUntil: release.Task);
         await WaitForAsync(() => order.Contains("low-start"), Timeout);
 
         var h1Done = Tcs();
@@ -74,7 +77,7 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
             Priority: 9));
         await h1Done.Task.WaitAsync(Timeout);
 
-        var (_, midDone) = StartPausableLoop(queue, "mid", priority: 3, order);
+        var (_, midDone) = StartPausableLoop(queue, "mid", priority: 3, order, runsUntil: release.Task);
         await WaitForAsync(() => order.Contains("mid-start"), Timeout);
 
         var h2Done = Tcs();
@@ -85,6 +88,7 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
         await h2Done.Task.WaitAsync(Timeout);
 
         // Both parked; the better-ranked (mid) resumes and finishes first.
+        release.SetResult();
         await midDone.Task.WaitAsync(Timeout);
         await lowDone.Task.WaitAsync(Timeout);
         var finish = order.Where(entry => entry.EndsWith("-end", StringComparison.Ordinal)).ToList();
@@ -433,7 +437,9 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
             PauseGate: stuckGate));
         await stuckStarted.Task.WaitAsync(Timeout);
 
-        var (responsiveGate, responsiveDone) = StartPausableLoop(queue, "responsive", priority: 2, order);
+        var releaseResponsive = Tcs();
+        var (responsiveGate, responsiveDone) = StartPausableLoop(
+            queue, "responsive", priority: 2, order, runsUntil: releaseResponsive.Task);
         await WaitForAsync(() => order.Contains("responsive-start"), Timeout);
 
         var highDone = Tcs();
@@ -452,6 +458,7 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
         _ = responsiveGate;
 
         releaseStuck.SetResult();
+        releaseResponsive.SetResult();
         await responsiveDone.Task.WaitAsync(Timeout);
     }
 
@@ -494,8 +501,15 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
         Assert.IsNotNull(runtime.Queue);
     }
 
+    /// <param name="runsUntil">
+    /// Where given, the loop keeps passing pause points until this completes,
+    /// so a test whose premise is that the run is still going when an incomer
+    /// arrives holds however slowly the machine runs; a fixed number of steps
+    /// can all be taken before the test reaches its incomer.
+    /// </param>
     private static (PauseGate Gate, TaskCompletionSource Done) StartPausableLoop(
-        JobScheduler queue, string name, int priority, ConcurrentQueue<string> order, bool userInitiated = false)
+        JobScheduler queue, string name, int priority, ConcurrentQueue<string> order, bool userInitiated = false,
+        Task? runsUntil = null)
     {
         var gate = new PauseGate();
         var done = Tcs();
@@ -504,7 +518,7 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
             async token =>
             {
                 order.Enqueue($"{name}-start");
-                for (var i = 0; i < 60; i++)
+                for (var i = 0; runsUntil is null ? i < 60 : !runsUntil.IsCompleted; i++)
                 {
                     await gate.WaitWhilePausedAsync(token);
                     await Task.Delay(5, token);
