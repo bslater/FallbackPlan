@@ -309,6 +309,30 @@ public partial class WindowsChangeJournalTests : IDisposable
     [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
     [PlatformTrait(TestPlatforms.Windows)]
     [SupportedOSPlatform("windows")]
+    public void AFolderDeletedOnceItIsOpened_IsFoundElsewhereOrGoing_NotADoubt()
+    {
+        // An answer opens a folder by its identity and then reads its path;
+        // another program deleting it between the two left the churn test,
+        // on ReFS, a folder that opened and had no path (ADR-0187 Amendment
+        // 4). Here the folder is opened as the answer opens it, deleted, and
+        // its path read as the answer reads it.
+        var folder = Path.Combine(Root, "opened");
+        Directory.CreateDirectory(folder);
+        using var opened = CreateFile(folder, 0, ShareAll, 0, OpenExisting, BackupSemantics, 0);
+        Assert.IsFalse(opened.IsInvalid, $"opening the folder failed with error {Marshal.GetLastPInvokeError()}");
+        Directory.Delete(folder);
+
+        var path = WindowsChangeJournal.PathOf(opened, out var error);
+
+        Assert.IsTrue(
+            path is not null || JournalAnswer.GoneOrGoing(error),
+            $"deleted once opened, it was neither found nor going: error {error}; the folder held: {Describe(opened)}");
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
+    [PlatformTrait(TestPlatforms.Windows)]
+    [SupportedOSPlatform("windows")]
     public void AFolderWhoseDeletionIsPending_IsGoing_NotRefused_AndGoneOnceItIsDeleted()
     {
         // Windows refuses to open a folder whose deletion is pending as it

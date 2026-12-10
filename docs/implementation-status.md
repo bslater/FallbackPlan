@@ -6535,7 +6535,9 @@ readings and a third of a second, and the doubt names what each reading
 left unfound. A folder that will not open, whose name a reading says was
 removed, is passed over as one deleted: ReFS records a folder deleted
 while a handle holds it as the removal of its one name
-(`Filesystem.Local/UsnRecords`), and never its deletion.
+(`Filesystem.Local/UsnRecords`), and never its deletion. A folder whose
+deletion is pending, which Windows refuses to open as access denied, is
+told apart from a refusal by the status beneath and taken as going.
 `Filesystem.Local/WindowsChangeJournal` only reads the journal and opens
 identities for it, so every decision is tested on every platform, by
 `Filesystem.Tests/JournalAnswerTests`;

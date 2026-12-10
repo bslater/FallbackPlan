@@ -73,6 +73,9 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     private const ushort LowestRecordVersion = 2;
     private const ushort HighestRecordVersion = 3;
     private const int StatusBufferOverflow = unchecked((int)0x8000_0005);
+    private const int StatusDeletePending = unchecked((int)0xC000_0056);
+    private const int ErrorAccessDenied = 5;
+    private const int ErrorDeletePending = 303;
     private const int StatusBufferTooSmall = unchecked((int)0xC000_0023);
 
     /// <inheritdoc />
@@ -370,7 +373,7 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
         using var handle = OpenFileById(hint, ref descriptor, FileReadAttributes, ShareAll, 0, FileFlagBackupSemantics);
         if (handle.IsInvalid)
         {
-            var error = Marshal.GetLastPInvokeError();
+            var error = OpenError();
             if (JournalAnswer.GoneOrGoing(error))
             {
                 return [];
@@ -430,12 +433,35 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
         using var handle = OpenFileById(hint, ref descriptor, 0, ShareAll, 0, FileFlagBackupSemantics);
         if (handle.IsInvalid)
         {
-            error = Marshal.GetLastPInvokeError();
+            error = OpenError();
             return null;
         }
 
+        return PathOf(handle, out error);
+    }
+
+    /// <summary>
+    /// The path of the folder <paramref name="handle"/> holds, as the volume
+    /// spells it, or null with why: the platform's error, 0 where the path
+    /// could not be read.
+    /// </summary>
+    internal static string? PathOf(SafeFileHandle handle, out int error)
+    {
+        ArgumentNullException.ThrowIfNull(handle);
         error = 0;
         return FinalPathOf(handle);
+    }
+
+    /// <summary>
+    /// Why an identity would not open, from the call that just failed: the
+    /// platform's error, but a pending deletion as such. Opening an entry
+    /// whose deletion is pending is refused with access denied, as opening
+    /// one the account may not is; only the status beneath tells them apart.
+    /// </summary>
+    private static int OpenError()
+    {
+        var error = Marshal.GetLastPInvokeError();
+        return error == ErrorAccessDenied && RtlGetLastNtStatus() == StatusDeletePending ? ErrorDeletePending : error;
     }
 
     private static string? FinalPathOf(string path)
@@ -549,6 +575,9 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     [LibraryImport("kernel32", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetFileInformationByHandle(SafeFileHandle handle, out ByHandleFileInformation information);
+
+    [LibraryImport("ntdll")]
+    private static partial int RtlGetLastNtStatus();
 
     [LibraryImport("ntdll")]
     private static unsafe partial int NtQueryInformationFile(
