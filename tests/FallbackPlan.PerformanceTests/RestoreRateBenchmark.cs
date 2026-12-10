@@ -8,7 +8,10 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.Repository;
+using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Index;
+using FallbackPlan.Repository.Packing;
 using FallbackPlan.Restore;
 using FallbackPlan.Storage.Local;
 using FallbackPlan.TestSupport;
@@ -28,7 +31,12 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// and how often and for how long it asked the catalogue where a record is.
 /// Of the publish, it reports the processor time beside the elapsed too, and
 /// how much of the elapsed went to the publication's last step, projecting
-/// what was published into the live catalogue, as the engine times it.
+/// what was published into the live catalogue, as the engine times it. Of
+/// the walk inside it, it reports the elapsed and processor time, and the
+/// records and data blobs it wrote. Of what was stored, it reports how many
+/// ephemeral public keys the data records' shares carry, which is how many
+/// key agreements sealed them: one a record below format 12, one a data blob
+/// from it (ADR-0235).
 /// </summary>
 /// <remarks>
 /// Not a BenchmarkDotNet case: the setup is a published repository and the
@@ -90,26 +98,47 @@ public static class RestoreRateBenchmark
             using var authority = TestAuthority.Create();
             using var keys = RepositoryKeySet.FromWriteCredential(authority.Credential);
             using var catalogue = Catalogue.Open(Path.Combine(spool, "published.db"), Repo);
+            var walk = new WalkClock();
             var orchestrator = new PublicationOrchestrator(
                 CapturePolicyFor(concurrency), Repo, Writer, KeyGeneration.Zero, keys, authority.Credential, objectStore,
                 new WriterSequence(new FileSequenceStateStore(Path.Combine(spool, "sequence.txt"))),
                 spool,
                 formatVersion,
+                observer: walk,
                 catalogue: catalogue);
 
             // The engine's own timing of step 9, which runs after the walk
-            // and is not spread across the concurrency setting.
+            // and is not spread across the concurrency setting, and its counts
+            // of the data blobs sealed and the records written, which come
+            // from every file in flight at once.
             var projection = 0d;
+            var dataBlobsSealed = 0L;
+            var recordsWritten = 0L;
             using var projectionListener = new MeterListener();
             projectionListener.InstrumentPublished = (instrument, listener) =>
             {
                 if (instrument.Meter.Name == EngineDiagnostics.Name &&
-                    instrument.Name == "fallbackplan.catalogue.projection_duration")
+                    instrument.Name is "fallbackplan.catalogue.projection_duration" or "fallbackplan.blob.sealed"
+                        or "fallbackplan.archive.segments")
                 {
                     listener.EnableMeasurementEvents(instrument);
                 }
             };
             projectionListener.SetMeasurementEventCallback<double>((_, seconds, _, _) => projection += seconds);
+            projectionListener.SetMeasurementEventCallback<long>((instrument, count, tags, _) =>
+            {
+                foreach (var tag in tags)
+                {
+                    if (instrument.Name == "fallbackplan.blob.sealed" && tag is { Key: "class", Value: "data" })
+                    {
+                        Interlocked.Add(ref dataBlobsSealed, count);
+                    }
+                    else if (instrument.Name == "fallbackplan.archive.segments" && tag is { Key: "reused", Value: "false" })
+                    {
+                        Interlocked.Add(ref recordsWritten, count);
+                    }
+                }
+            });
             projectionListener.Start();
 
             var publishProcessorBefore = Process.GetCurrentProcess().TotalProcessorTime;
@@ -172,6 +201,8 @@ public static class RestoreRateBenchmark
             restore.Stop();
             var processor = Process.GetCurrentProcess().TotalProcessorTime - processorBefore;
 
+            var census = await ShareCensus.TakeAsync(keys, objectStore, authority);
+
             var restored = receipt.Items.Count(item => item.Outcome == "restored");
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
@@ -182,6 +213,15 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  of which           {projection:F2} s projecting it into the live catalogue, {projection / publish.Elapsed.TotalSeconds:P0} of the publish"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  walk               {walk.Elapsed.TotalSeconds:F2} s elapsed, {walk.Processor.TotalSeconds:F2} s processor, {walk.Processor / walk.Elapsed:F2} cores, {walk.Processor.TotalMicroseconds / files:F0} µs a file"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  sealed             {recordsWritten:N0} records written into {dataBlobsSealed:N0} data blobs"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  shares             {census.Describe()}"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  assembled          {(parts ? "in a part of the run's, as the service and direct mode do" : "in the engine's own spool, as no product does")}"));
@@ -224,4 +264,96 @@ public static class RestoreRateBenchmark
             DedupTrustDomain = DedupTrustDomain.Device,
             Concurrency = concurrency,
         };
+
+    /// <summary>
+    /// The walk's span, as the publication's own steps mark it: from the
+    /// write intent being durable to the last file in flight recorded, before
+    /// the session's last data blob is sealed. The processor beside it is the
+    /// whole process's, which during the walk is the walk's.
+    /// </summary>
+    private sealed class WalkClock : IPublicationObserver
+    {
+        private long _startedAt;
+        private long _endedAt;
+        private TimeSpan _processorAtStart;
+        private TimeSpan _processorAtEnd;
+
+        public TimeSpan Elapsed => Stopwatch.GetElapsedTime(_startedAt, _endedAt);
+
+        public TimeSpan Processor => _processorAtEnd - _processorAtStart;
+
+        public void AfterStep(PublicationStep completedStep)
+        {
+            if (completedStep == PublicationStep.PublishIntent)
+            {
+                _processorAtStart = Process.GetCurrentProcess().TotalProcessorTime;
+                _startedAt = Stopwatch.GetTimestamp();
+            }
+            else if (completedStep == PublicationStep.ScanSource)
+            {
+                _endedAt = Stopwatch.GetTimestamp();
+                _processorAtEnd = Process.GetCurrentProcess().TotalProcessorTime;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The data records' sealed keys as the store holds them, read after the
+    /// restore and outside every timing: how many data blobs of which stamps,
+    /// how many records carry a share, and how many distinct ephemeral public
+    /// keys those shares carry, which is how many key agreements sealed them.
+    /// A format-2 data blob seals one key in its envelope and its records
+    /// carry none.
+    /// </summary>
+    private sealed record ShareCensus(long Records, int Blobs, string Stamps, int EphemeralKeys)
+    {
+        public string Describe() => Records == 0
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"none: {Blobs:N0} data blobs, stamped {Stamps}, each with one key sealed in its envelope")
+            : string.Create(
+                CultureInfo.InvariantCulture,
+                $"{Records:N0} in {Blobs:N0} data blobs, stamped {Stamps}, carrying {EphemeralKeys:N0} ephemeral keys");
+
+        public static async Task<ShareCensus> TakeAsync(
+            RepositoryKeySet keys, LocalFileSystemObjectStore objectStore, RepositoryReadAuthority authority)
+        {
+            using var reader = new RepositoryReader(Repo, keys, objectStore, authority);
+            await reader.LoadBlobsAsync(CancellationToken.None);
+
+            var records = 0L;
+            var blobs = 0;
+            var stamps = new SortedSet<ushort>();
+            var ephemeral = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (storeKey, _, entries) in reader.Blobs)
+            {
+                if (BlobStoreKeys.ClassOf(storeKey) != BlobClass.Data)
+                {
+                    continue;
+                }
+
+                using var opened = await objectStore.OpenReadAsync(storeKey, null, CancellationToken.None);
+                using var bytes = new MemoryStream();
+                await opened.Content!.CopyToAsync(bytes);
+                var blob = bytes.GetBuffer().AsMemory(0, (int)bytes.Length);
+
+                blobs++;
+                var stamp = BlobEnvelope.Parse(blob.Span).FormatVersion;
+                stamps.Add(stamp);
+                if (!FormatVersions.SealsContentPerRecord(stamp, dataClass: true))
+                {
+                    continue;
+                }
+
+                foreach (var entry in entries)
+                {
+                    records++;
+                    var share = (int)entry.PhysicalOffset + RecordHeader.Length + RecordFraming.SealedKeyOffset;
+                    ephemeral.Add(Convert.ToHexString(blob.Span.Slice(share, 32)));
+                }
+            }
+
+            return new ShareCensus(records, blobs, string.Join(" and ", stamps), ephemeral.Count);
+        }
+    }
 }

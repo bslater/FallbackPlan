@@ -129,6 +129,8 @@ public static class BackupRunner
 
         DestinationShipSink? sink = null;
         var runCommitted = false;
+        var books = runtime.RunBooks(set.Id);
+        var holdsBooks = false;
         try
         {
             jobs.Transition(jobId, JobState.Scanning, nowMs);
@@ -147,6 +149,8 @@ public static class BackupRunner
             // The run resolves its destinations before a byte moves. With none
             // reachable a scheduled run is skipped over and a person's is
             // refused (ADR-0233 §3); neither reads the source.
+            await books.WaitAsync(cancellationToken).ConfigureAwait(false);
+            holdsBooks = true;
             sink = archive.ShipSink;
             await sink.BeginRunAsync(
                 set,
@@ -381,9 +385,24 @@ public static class BackupRunner
             // never schedules — and the run's read scope is released so a
             // destination plugged back in answers without a restart.
             // Successes are recorded only when the snapshot committed.
-            if (sink is not null)
+            try
             {
-                await sink.CompleteRunAsync(nowMs, runCommitted).ConfigureAwait(false);
+                if (runtime.Options.ClosingRun is { } closing)
+                {
+                    await closing(jobId).ConfigureAwait(false);
+                }
+
+                if (sink is not null)
+                {
+                    await sink.CompleteRunAsync(nowMs, runCommitted).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                if (holdsBooks)
+                {
+                    books.Release();
+                }
             }
         }
     }

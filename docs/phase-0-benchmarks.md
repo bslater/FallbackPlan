@@ -52,6 +52,7 @@ dotnet run -c Release -- rebuild-rate 40000 10 changing # every file changed in 
 dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 30 ms round trip
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 # a whole snapshot of small files restored, at format 10
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 4 # the same, its publish at concurrency 4, with the live catalogue's projection under it
+TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 12 4 # the same at format 12, the walk timed and the shares' ephemeral keys counted
 ```
 
 `BenchmarkDotNet.Artifacts/` output is gitignored; the numbers in this file
@@ -1348,6 +1349,27 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > the walk about 300 to 330 µs of processor. About 30 % of that is the
 > X25519 share each data record is sealed with, about 78 µs alone on this
 > machine.
+
+> **2026-12-09: what one agreement a blob buys**
+> ([ADR-0235](adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)
+> Amendment 2). Format 12 seals a data blob's records under one key
+> agreement. `restore-rate` now prints the walk's elapsed and processor
+> time, the records and data blobs it wrote, and how many ephemeral keys the
+> stored shares carry. The same 80 000 files at concurrency 4, formats 11,
+> 12 and 2 alternated for twelve rounds on a 4-core Xeon at 2.30 GHz,
+> medians:
+>
+> | Format | Walk | Its processor | Cores | Publish | Agreements |
+> |---:|---:|---:|---:|---:|---:|
+> | 11 | 8.82 s | 26.07 s | 2.96 | 11.79 s | 80 000 |
+> | 12 | 7.46 s | 19.45 s | 2.60 | 10.38 s | 10 |
+> | 2 | 6.29 s | 16.16 s | 2.61 | 9.26 s | none a record |
+>
+> Format 12 takes out the agreement, 87 µs of processor a record, about
+> what a key and its agreement cost alone here. Its walk keeps 2.6 cores
+> busy, as format 2's does, where format 11's keeps 3.0, so the processor
+> it saves takes 1.4 s off the walk where at 3.0 it would take 2.3. A
+> window of 8 did not change that. The restore did not move.
 
 ---
 

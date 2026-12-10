@@ -75,6 +75,44 @@ predates: a run suspended for a higher-priority one reports `Paused` and
 resumes unattended (ADR-0047 Amendment 1); it is in-flight, not settled, and
 anchors nothing.
 
+#### Amendment (2026-12): a set's next run reads the ledger its last run left
+
+One run per set at a time held for the run's job, and its job settles before
+the run has closed its books: a run that ships straight marks its job
+complete, and only then does its ship sink record in the ledger which
+destinations took the run. A settled job lets the set's next run begin. A
+next run that opened its books in between read each destination's last
+success as older than the last completed run, skipped it as having missed a
+run ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md) §3),
+and, with no other destination, failed with nowhere to write. Windows CI
+caught it once, three backups of one set asked for back to back.
+
+So a run now holds the set's books, `ServiceRuntime.RunBooks`, from before
+its ship sink opens until the sink has recorded where the run went, and the
+next run of the set waits for them before it opens its own. Its job is
+reported when it settles, as before: a run's report does not wait on the
+close, which [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close)
+kept as built. The sink is the set's archive's, one for every run of the
+set, so its books are one run's at a time as well.
+`Hosts.Tests/RunBooksTests` holds a run's close open after its job settled,
+starts the next run, and finds it waiting and then writing to the
+destination the first reached; without the books it failed as CI did, and a
+run that let them go as soon as it took them failed it too.
+
+The full Hosts.Tests run then found the same refusal by a second road. A sync
+carries the clock of the run that queued it, and a run a person asks for
+queues one sync per destination once it commits. Such a sync can finish
+after a later run of the set has recorded its own success, and the ledger
+took its stamp as the destination's last success, moving it back to before
+the later run; the run after that skipped the destination as having missed
+one. A sync that finishes late takes nothing back from the destination, so
+`DestinationSyncStore.RecordSuccess` now keeps the later of the two stamps,
+as it already kept the higher synced sequence.
+`Application.Tests/DestinationSyncStoreTests` records a success stamped
+before the last and finds the last kept, and `Hosts.Tests/RunBooksTests`
+runs an earlier run's sync after a later run and finds the next run writing
+to the destination; both failed before.
+
 #### Amendment (2026-08-05): the arithmetic moves to a shared library
 
 The grammar above is unchanged and the rules still hold; what changed is
@@ -460,3 +498,4 @@ for that reason.
 | 2026-10 | Amended (§3) | The HTTP rule gains an allowlist of one, `Storage.S3`, for the S3-compatible destination ([ADR-0091](0091-an-s3-compatible-destination.md)); the other three rules and the captured default run are unchanged |
 | 2026-10 | Amended (§3) | The allowlist gains a second entry, `Storage.AzureBlob`, for the Azure Blob destination ([ADR-0093](0093-an-azure-blob-destination.md)), on the first entry's terms; the other three rules and the captured default run are unchanged |
 | 2026-12 | Amended (§3) | The instrument table gains the live catalogue's projection time per snapshot, step 9 of the publication timed apart from the whole, for [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) Amendment 2; it carries no attribute, so the allowlist is unchanged, and `Repository.Tests/EndToEnd/TelemetryPrivacyTests` holds that it fires once inside the publication's time and not without a catalogue |
+| 2026-12 | Amended (§1) | A run holds its set's books from before its ship sink opens until the sink has recorded where the run went, so the set's next run, which may begin once this run's job settles, reads a ledger that holds this run's deliveries; the job is still reported when it settles. A destination's last success never moves back, so a sync an earlier run queued that finishes after a later run leaves the destination current. `Agent/BackupRunner`, `Agent/ServiceRuntime`, `Application/DestinationSyncStore`, `Hosts.Tests/RunBooksTests` |

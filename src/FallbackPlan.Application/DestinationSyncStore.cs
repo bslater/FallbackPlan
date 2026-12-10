@@ -891,7 +891,12 @@ public sealed class DestinationSyncStore
                 // that is left standing is the damage.
                 DamageOnly = damaged is not null,
                 LastAttemptAt = nowUnixMilliseconds,
-                LastSuccessAt = nowUnixMilliseconds,
+                // A sync carries the clock of the run that queued it and can
+                // finish after a later run's success. The destination holds
+                // the later run all the same, and a set's next run skips a
+                // destination whose last success predates its last completed
+                // run (ADR-0027).
+                LastSuccessAt = Math.Max(nowUnixMilliseconds, previous?.LastSuccessAt ?? 0),
                 Objects = objects,
                 ConsecutiveFailures = damaged is null ? 0 : previous!.ConsecutiveFailures,
                 // Success clears the last failure's message. Stated, because `with`
