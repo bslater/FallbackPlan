@@ -18,7 +18,10 @@ namespace FallbackPlan.Repository.Tests.Crypto;
 /// agreement of its own, and a share that does not open, keeps nothing.
 /// What is kept is bounded by a stated number, the least recently used let
 /// go first, and every secret is zeroed when it is let go and when the
-/// reader is disposed (NFR-PERF-001).
+/// reader is disposed (NFR-PERF-001). What is kept is the agreement's HKDF
+/// extract, in place of its secret, so a blob's shares open with one extract
+/// as with one agreement, and both derivations of a share read before its
+/// envelope expand one extract (Amendment 6).
 /// </summary>
 [TestClass]
 public sealed class KeptAgreementsTests
@@ -42,6 +45,82 @@ public sealed class KeptAgreementsTests
 
         Assert.AreEqual(1L, kept.AgreementsMade, "one agreement for the blob, not one for each record");
         Assert.AreEqual(1, kept.Count);
+    }
+
+    [TestMethod]
+    public void TheSharesOfOneBlobAgreement_OpenWithOneExtract_ByEitherDerivationToo()
+    {
+        // The extract depends on the agreement alone, so the one kept for a
+        // blob's ephemeral key serves all its shares, each expanded with its
+        // own object, whichever way the share is read.
+        using var authority = Authority();
+        using var kept = new KeptAgreements(authority.SealingPrivateKey);
+        using var agreement = BlobSealingAgreement.Make(authority.Credential.SealingPublicKey);
+        var records = Enumerable.Range(0, 8).Select(ordinal => SealedUnder(agreement, authority, ordinal)).ToList();
+
+        foreach (var record in records.Take(4))
+        {
+            SequenceAssert.AreEqual(record.Key, kept.OpenUnderBlobAgreement(record.Share, record.ObjectId, record.Aad));
+        }
+
+        foreach (var record in records.Skip(4))
+        {
+            SequenceAssert.AreEqual(
+                record.Key, kept.OpenUnderEitherDerivation(record.Share, record.ObjectId, record.Aad, out var underBlobAgreement));
+            Assert.IsTrue(underBlobAgreement);
+        }
+
+        Assert.AreEqual(1L, kept.AgreementsMade);
+        Assert.AreEqual(1L, kept.ExtractsMade, "one extract for the blob's agreement, not one for each record");
+    }
+
+    [TestMethod]
+    public void ASharesBothDerivations_ExpandOneExtract()
+    {
+        // Formats 3 to 11's derivation takes the same secret and salt as
+        // format 12's, so a share read before its envelope is tried by both
+        // from one extract, as it is from one agreement.
+        using var authority = Authority();
+        using var kept = new KeptAgreements(authority.SealingPrivateKey);
+        var records = Enumerable.Range(0, 6).Select(ordinal => SealedAlone(authority, ordinal)).ToList();
+
+        foreach (var record in records)
+        {
+            SequenceAssert.AreEqual(
+                record.Key, kept.OpenUnderEitherDerivation(record.Share, record.ObjectId, record.Aad, out var underBlobAgreement));
+            Assert.IsFalse(underBlobAgreement);
+        }
+
+        Assert.AreEqual(6L, kept.AgreementsMade);
+        Assert.AreEqual(6L, kept.ExtractsMade, "one extract for each agreement, both derivations expanding it");
+        Assert.AreEqual(0, kept.Count);
+    }
+
+    [TestMethod]
+    public void WhatIsKept_IsTheAgreementsExtract_AndNotItsSecret()
+    {
+        // What is kept for an ephemeral key is the agreement's HKDF extract,
+        // in place of its secret, so the tests below that see what is kept
+        // zeroed when it is let go and when the reader is disposed see the
+        // extract zeroed.
+        using var authority = Authority();
+        using var kept = new KeptAgreements(authority.SealingPrivateKey);
+        using var agreement = BlobSealingAgreement.Make(authority.Credential.SealingPublicKey);
+        var record = SealedUnder(agreement, authority, 1);
+
+        _ = kept.OpenUnderBlobAgreement(record.Share, record.ObjectId, record.Aad);
+
+        using var recipient = Bodu.Security.Cryptography.X25519.Create();
+        recipient.ImportPrivateKey(authority.SealingPrivateKey);
+        var shared = recipient.DeriveSharedSecret(record.Share.AsSpan(0, ContentSealing.KeyLength));
+        var extract = new byte[32];
+        HKDF.Extract(
+            HashAlgorithmName.SHA256, shared, [.. record.Share.AsSpan(0, ContentSealing.KeyLength), .. authority.Credential.SealingPublicKey],
+            extract);
+
+        var keptKey = Assert.ContainsSingle(kept.KeptSecrets());
+        SequenceAssert.AreEqual(extract, keptKey);
+        SequenceAssert.AreNotEqual(shared, keptKey);
     }
 
     [TestMethod]

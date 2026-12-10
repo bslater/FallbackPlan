@@ -1473,6 +1473,36 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > +1.46), within noise on runs that each spread about two seconds, and
 > took 0.45 KiB a file off what it allocates in every run.
 
+> **2026-12-10, last: the agreement's extract kept, nonces drawn in
+> blocks** ([ADR-0235](adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)
+> Amendment 6). Measured in place before they were built, in a scratch
+> build, not committed, whose files took the treatments by turns inside
+> each run, eight rounds at formats 12 and 2. At format 12 a file held the
+> archive session's lock 41.66 µs as built, 37.66 with the agreement's HKDF
+> extract kept, 38.16 with its nonce from a block and 35.17 with both, and
+> the manifest builder's 12.32 as built and 9.89 with nonces from a block;
+> at format 2 the arms, one piece of work there, differed by under 0.2 µs.
+> A 12-byte nonce drawn alone took 3.15 µs for a data record and 2.48 for a
+> manifest's, against 0.69 alone, and from a block 0.21 and 0.16. A share
+> opened under a kept agreement on the restore took 9.77 µs as built and
+> 6.84 with the extract kept. Both built; nothing written changes. Format
+> 12 with them, format 12 on the build before them and format 2, the order
+> rotated each round, for ten rounds on the same machine, medians:
+>
+> | Arm | Walk | Its processor | Publish | Restore | Its processor |
+> |---|---:|---:|---:|---:|---:|
+> | 12, with them | 7.14 s | 18.62 s | 10.25 s | 6.62 s | 10.75 s |
+> | 12, before them | 7.54 s | 19.38 s | 10.62 s | 6.60 s | 10.88 s |
+> | 2 | 6.62 s | 16.87 s | 9.66 s | 6.29 s | 9.47 s |
+>
+> Round by round they moved the walk by −0.35 s (−1.53 to +1.37), less in
+> eight rounds of ten, its processor by −0.72 s (−4.11 to +3.37) and the
+> restore's processor by −0.36 s (−1.82 to +0.65), less in eight. Each
+> arm's walk spread over a second across its rounds, so this is consistent
+> with the 0.5 s of the session's lock and 0.2 s of the builder's given up
+> in place rather than a finer measure of it. The walk's gap to format 2
+> went from 0.90 s to 0.53 s at the medians of the rounds' differences.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)
