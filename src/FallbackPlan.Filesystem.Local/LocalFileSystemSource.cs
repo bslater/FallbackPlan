@@ -29,6 +29,13 @@ namespace FallbackPlan.Filesystem.Local;
 /// </remarks>
 public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemSource
 {
+    /// <summary>
+    /// The inode number of the folder a Btrfs volume snapshot holds where a
+    /// subvolume was nested in the one it copies: an empty placeholder, which
+    /// no inode of a subvolume's own ever numbers.
+    /// </summary>
+    private const ulong NestedSubvolumePlaceholder = 2;
+
     private readonly ILogger _logger = logger ?? NullLogger.Instance;
 
     /// <summary>
@@ -134,7 +141,8 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             throw new DirectoryNotFoundException(Strings.FormatLocalFileSystemSource_NotScannableDirectory(rootPath));
         }
 
-        var rootEntry = BuildEntry(full, relativePath: "", "/"u8.ToArray(), rootStat, options, root);
+        var elsewhere = ReadElsewhere.Of(options.DeclaredRoot, full, rootStat.Device, this);
+        var rootEntry = BuildEntry(full, relativePath: "", "/"u8.ToArray(), rootStat, options, root, naming: elsewhere?.Naming);
 
         Log.ScanningRoot(_logger, new LogPath(full));
         var files = 0;
@@ -142,7 +150,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
         var failures = 0;
 
         yield return new ScanEvent.EnterDirectory(rootEntry);
-        await foreach (var scanEvent in WalkAsync(full, root, "", rootStat.Device, options, listedAlready: null, cancellationToken)
+        await foreach (var scanEvent in WalkAsync(full, root, "", rootStat.Device, elsewhere, options, listedAlready: null, cancellationToken)
             .ConfigureAwait(false))
         {
             switch (scanEvent)
@@ -165,6 +173,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
         PosixDirectoryScope? scope,
         string relativePrefix,
         ulong rootDevice,
+        ReadElsewhere? elsewhere,
         ScanOptions options,
         List<(string Name, byte[] NameBytes, string FullPath)>? listedAlready,
         [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -247,6 +256,30 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                 stat = stat with { Dataless = true };
             }
 
+            if (stat.IsDirectory && elsewhere is { Placeholders: true } && stat.FileId == NestedSubvolumePlaceholder)
+            {
+                ScanEntry? nested = null;
+                ScanFailure? nestedFailure = null;
+                try
+                {
+                    nested = NestedSubvolume(elsewhere, fullPath, relativePath, nameBytes, stat, options);
+                }
+                catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
+                {
+                    nestedFailure = ToFailure(relativePath, exception);
+                }
+
+                if (nested is null)
+                {
+                    yield return new ScanEvent.Failure(nestedFailure!);
+                    continue;
+                }
+
+                yield return new ScanEvent.EnterDirectory(nested);
+                yield return new ScanEvent.LeaveDirectory(nested);
+                continue;
+            }
+
             if (stat.IsDirectory)
             {
                 using var childScope = scope?.TryOpenChild(nameBytes);
@@ -273,7 +306,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                 try
                 {
                     directoryEntry = BuildEntry(
-                        fullPath, relativePath, nameBytes, stat, options, childScope);
+                        fullPath, relativePath, nameBytes, stat, options, childScope, naming: elsewhere?.Naming);
                 }
                 catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
                 {
@@ -357,7 +390,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                 Log.EnteringDirectory(_logger, new LogPath(relativePath));
                 yield return new ScanEvent.EnterDirectory(directoryEntry);
                 await foreach (var scanEvent in WalkAsync(
-                    fullPath, childScope, relativePath, rootDevice, options, listed, cancellationToken).ConfigureAwait(false))
+                    fullPath, childScope, relativePath, rootDevice, elsewhere, options, listed, cancellationToken).ConfigureAwait(false))
                 {
                     yield return scanEvent;
                 }
@@ -399,7 +432,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             ScanFailure? entryFailure = null;
             try
             {
-                entry = BuildEntry(fullPath, relativePath, nameBytes, stat, options, scope, nameBytes, content);
+                entry = BuildEntry(fullPath, relativePath, nameBytes, stat, options, scope, nameBytes, content, elsewhere?.Naming);
             }
             catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
             {
@@ -411,6 +444,29 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                     relativePath, CaptureFailureReason.IoError, "The entry could not be captured."))
                 : new ScanEvent.Leaf(entry);
         }
+    }
+
+    /// <summary>
+    /// What a walk through a Btrfs volume snapshot records of the placeholder
+    /// the volume snapshot holds where a subvolume was nested in the one it
+    /// copies (ADR-0072 Amendment 4): the folder as the declared tree holds
+    /// it, from its own stat there, with the boundary and nothing beneath,
+    /// which is what a live walk records. The placeholder's own metadata is
+    /// made up as it is looked up, another time for each volume snapshot.
+    /// </summary>
+    /// <remarks>
+    /// Where the declared tree no longer holds a folder there, the placeholder
+    /// itself is recorded at the boundary: the volume snapshot held a nested
+    /// subvolume there, and nothing of it.
+    /// </remarks>
+    private ScanEntry NestedSubvolume(
+        ReadElsewhere elsewhere, string fullPath, string relativePath, byte[] nameBytes, StatResult placeholder, ScanOptions options)
+    {
+        var declared = Path.Join(elsewhere.Declared, relativePath);
+        var entry = TryStat(declared, out var live) && live.IsDirectory
+            ? BuildEntry(declared, relativePath, nameBytes, live, options)
+            : BuildEntry(fullPath, relativePath, nameBytes, placeholder, options, naming: elsewhere.Naming);
+        return entry with { Diagnostics = [.. entry.Diagnostics, "mount-boundary: " + Probe(entry.FullPath).Name] };
     }
 
     private static ScanFailure ToFailure(string relativePath, Exception exception) => new(
@@ -505,6 +561,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
     /// </param>
     /// <param name="nameInScope">The leaf's name within <paramref name="scope"/>; null for a directory.</param>
     /// <param name="content">An open handle on a regular file's content.</param>
+    /// <param name="naming">How a walk through a volume snapshot names the device it reads; null names it as read.</param>
     private static ScanEntry BuildEntry(
         string fullPath,
         string relativePath,
@@ -513,7 +570,8 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
         ScanOptions options,
         PosixDirectoryScope? scope = null,
         byte[]? nameInScope = null,
-        SafeFileHandle? content = null)
+        SafeFileHandle? content = null,
+        DeviceNaming? naming = null)
     {
         var kind = stat switch
         {
@@ -605,7 +663,8 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             NameNormalisation = normalisation,
             Kind = kind,
             Length = kind == ScanEntryKind.File ? stat.Size : 0,
-            Identity = new ScanIdentity(stat.Device, stat.FileId, stat.LinkCount),
+            Identity = new ScanIdentity(naming?.Name(stat.Device) ?? stat.Device, stat.FileId, stat.LinkCount),
+            ReadDevice = naming is { } renamed && stat.Device == renamed.Read ? stat.Device : null,
             Metadata = metadata,
             LinkTarget = linkTarget,
             // The probe opens the file when its holes are asked for, and an
@@ -822,7 +881,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             return new RevalidationProbe(
                 fromHandle.Size,
                 fromHandle.ModifiedAtMs,
-                new ScanIdentity(fromHandle.Device, fromHandle.FileId, fromHandle.LinkCount));
+                new ScanIdentity(Named(entry, fromHandle.Device), fromHandle.FileId, fromHandle.LinkCount));
         }
 
         // No handle — Windows, or a fallback walk. The identity still travels,
@@ -831,8 +890,13 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
         // repointed while the file was being read.
         return TryStat(entry.FullPath, out var stat)
             ? new RevalidationProbe(
-                stat.Size, stat.ModifiedAtMs, new ScanIdentity(stat.Device, stat.FileId, stat.LinkCount))
+                stat.Size, stat.ModifiedAtMs, new ScanIdentity(Named(entry, stat.Device), stat.FileId, stat.LinkCount))
             : null;
+
+        // In the identity's terms: the device the entry was read on is named
+        // as its identity names it, and any other device is not.
+        static ulong Named(ScanEntry entry, ulong device) =>
+            entry.ReadDevice == device && entry.Identity is { } identity ? identity.Device : device;
     }
 
     /// <inheritdoc />
@@ -903,5 +967,60 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             Access = FileAccess.Read,
             Share = FileShare.ReadWrite | FileShare.Delete,
         });
+    }
+
+    /// <summary>
+    /// How a walk names a device it reads through a volume snapshot: the
+    /// device it reads the root on by the declared root's, and any other as
+    /// it is (ADR-0072 Amendment 4).
+    /// </summary>
+    /// <param name="Read">The device the walk reads the root on: the volume snapshot's.</param>
+    /// <param name="Declared">The device the root is on where it is declared.</param>
+    private readonly record struct DeviceNaming(ulong Read, ulong Declared)
+    {
+        public ulong Name(ulong device) => device == Read ? Declared : device;
+    }
+
+    /// <summary>
+    /// A walk reading its root somewhere other than where it is declared
+    /// (<see cref="ScanOptions.DeclaredRoot"/>).
+    /// </summary>
+    /// <param name="Declared">Where the root is declared, made full.</param>
+    /// <param name="Naming">How the walk names the device it reads; null where the declared root is on that device, or cannot be stated.</param>
+    /// <param name="Placeholders">
+    /// Whether it reads a Btrfs volume snapshot, which holds a subvolume nested
+    /// in the one it copies as a placeholder.
+    /// </param>
+    private sealed record ReadElsewhere(string Declared, DeviceNaming? Naming, bool Placeholders)
+    {
+        /// <summary>How a walk of <paramref name="read"/> reads its root, or null where it reads it where it is declared.</summary>
+        public static ReadElsewhere? Of(string? declaredRoot, string read, ulong readDevice, LocalFileSystemSource source)
+        {
+            if (declaredRoot is null)
+            {
+                return null;
+            }
+
+            var declared = Path.GetFullPath(declaredRoot);
+
+            DeviceNaming? naming = TryStat(Followed(declared), out var stat) && stat.IsDirectory && stat.Device != readDevice
+                ? new DeviceNaming(readDevice, stat.Device)
+                : null;
+            return new ReadElsewhere(
+                declared, naming, OperatingSystem.IsLinux() && source.Probe(read).Name == "btrfs");
+        }
+
+        /// <summary>A root declared through a link is the folder it leads to, as the probe resolves it.</summary>
+        private static string Followed(string declared)
+        {
+            try
+            {
+                return new DirectoryInfo(declared).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? declared;
+            }
+            catch (Exception unresolved) when (unresolved is IOException or UnauthorizedAccessException)
+            {
+                return declared;
+            }
+        }
     }
 }

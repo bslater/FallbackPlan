@@ -64,10 +64,12 @@
 "FallbackPlan.Repository.Segmentation" = 93
 "FallbackPlan.Restore" = 83
 "FallbackPlan.Retention" = 89
-# Set from a Linux run alone (73.89%), since none has merged it yet: its pipe
-# code runs only on Windows, so the merged figure will be higher (ADR-0072
-# Amendment 3).
-"FallbackPlan.SnapshotHelper" = 71
+# Set from Linux alone: the union of the suite's run and the root step's
+# (80.09%), since its Btrfs mechanism runs only as root on a Btrfs file system
+# (ADR-0072 Amendment 4). Unprivileged alone it is 50.82%, so this floor also
+# fails a run whose root step took no coverage. Its pipe code runs only on
+# Windows, so the merged figure will be higher (Amendment 3).
+"FallbackPlan.SnapshotHelper" = 78
 "FallbackPlan.Storage.Abstractions" = 81
 "FallbackPlan.Storage.AzureBlob" = 86
 "FallbackPlan.Storage.Local" = 84

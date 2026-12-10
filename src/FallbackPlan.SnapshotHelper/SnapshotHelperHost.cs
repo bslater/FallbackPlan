@@ -64,11 +64,16 @@ internal static class SnapshotHelperHost
             return 2;
         }
 
+        address ??= SnapshotHelperAddress.Default;
         SnapshotHelperServer server;
         try
         {
             server = await SnapshotHelperServer.StartAsync(
-                new SnapshotHelperOptions(address ?? SnapshotHelperAddress.Default, admitted), cancellationToken).ConfigureAwait(false);
+                new SnapshotHelperOptions(address, admitted)
+                {
+                    Mechanisms = OperatingSystem.IsLinux() ? [new BtrfsMechanism(address)] : [],
+                },
+                cancellationToken).ConfigureAwait(false);
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException or SocketException)
         {

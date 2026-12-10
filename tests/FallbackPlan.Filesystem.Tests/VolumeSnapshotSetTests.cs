@@ -10,13 +10,14 @@ namespace FallbackPlan.Filesystem.Tests;
 /// The engine's seam for capture through a volume snapshot (ADR-0072
 /// Amendment 1, FR-SNP-016): what a provider answers for a publication's roots,
 /// the one consistency method several roots record, the release that ends a
-/// set, and the walk reading each root from where its capture names.
+/// set, and the walk reading each root from where its capture names, told
+/// where the root is declared where that is elsewhere (Amendment 4).
 /// </summary>
 /// <remarks>
-/// No mechanism exists yet, so nothing here takes a volume snapshot. What is
-/// held is the part every mechanism will lean on: a root read through a volume
-/// snapshot is walked from its path and still named by its own, and a set never
-/// records a stronger method than its weakest root got.
+/// Nothing here takes a volume snapshot. What is held is the part every
+/// mechanism leans on: a root read through a volume snapshot is walked from
+/// its path and still named by its own, and a set never records a stronger
+/// method than its weakest root got.
 /// </remarks>
 [TestClass]
 public sealed class VolumeSnapshotSetTests
@@ -162,6 +163,34 @@ public sealed class VolumeSnapshotSetTests
             events.OfType<ScanEvent.Leaf>().Select(leaf => leaf.Entry.RelativePath));
     }
 
+    [TestMethod]
+    public async Task ASingleRootScan_TellsTheWalkWhereTheRootIsDeclared_OnlyWhereItIsReadElsewhere()
+    {
+        var through = new ByRootSource();
+        var live = new ByRootSource();
+
+        await CollectAsync(through, [new ScanRoot("/home/someone/Documents") { ReadPath = "/run/volume-snapshot/Documents" }]);
+        await CollectAsync(live, [new ScanRoot("/home/someone/Documents")]);
+
+        Assert.AreEqual("/home/someone/Documents", Assert.ContainsSingle(through.Declared));
+        Assert.IsNull(Assert.ContainsSingle(live.Declared), "a root read where it is declared is walked as it always was");
+    }
+
+    [TestMethod]
+    public async Task AMultiRootScan_TellsEachRootsWalkWhereItIsDeclared_OnlyWhereItIsReadElsewhere()
+    {
+        var source = new ByRootSource();
+        var roots = new[]
+        {
+            Documents with { ReadPath = "/run/volume-snapshot/Documents" },
+            Photos,
+        };
+
+        await CollectAsync(source, roots);
+
+        SequenceAssert.AreEqual(["/home/someone/Documents", null], source.Declared);
+    }
+
     private static async Task<List<ScanEvent>> CollectAsync(IFileSystemSource source, IReadOnlyList<ScanRoot> roots)
     {
         var collected = new List<ScanEvent>();
@@ -177,6 +206,9 @@ public sealed class VolumeSnapshotSetTests
     private sealed class ByRootSource : IFileSystemSource
     {
         public List<string> Walked { get; } = [];
+
+        /// <summary>Where each walk was told its root is declared, in the order the roots were walked.</summary>
+        public List<string?> Declared { get; } = [];
 
         public SourceFilesystemInfo Probe(string rootPath) => throw new NotSupportedException();
 
@@ -198,6 +230,7 @@ public sealed class VolumeSnapshotSetTests
             string rootPath, ScanOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
         {
             Walked.Add(rootPath);
+            Declared.Add(options.DeclaredRoot);
             await Task.Yield();
 
             var root = Entry(string.Empty, ScanEntryKind.Directory, rootPath);

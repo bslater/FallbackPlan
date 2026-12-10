@@ -129,18 +129,50 @@ jobs:
       # codebase. The merge job below unions them.
       - name: Test
         run: dotnet test FallbackPlan.slnx -c Release --no-build --collect:"XPlat Code Coverage" --logger trx --results-directory coverage
+      # The snapshot helper's Btrfs mechanism takes, shows and deletes real
+      # volume snapshots, and this runner's disk is ext4. A Btrfs file system
+      # on a loop device gives the root step below one: a subvolume of it is
+      # mounted at the folder the tests are told of, and its top level, where
+      # the helper keeps its volume snapshots, is mounted nowhere (ADR-0072
+      # Amendment 4). A runner that cannot make one fails here, by name,
+      # rather than skip them. Like the root step, it runs though the suite's
+      # step failed, or the root step would skip them for want of it.
+      - name: Keep a Btrfs file system on a loop device (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          set -euo pipefail
+          if ! command -v mkfs.btrfs >/dev/null; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q btrfs-progs
+          fi
+          image="$RUNNER_TEMP/btrfs.img"
+          truncate -s 1G "$image"
+          device=$(sudo losetup --find --show "$image")
+          sudo mkfs.btrfs -q "$device"
+          top="$RUNNER_TEMP/btrfs-top"
+          mkdir -p "$top"
+          sudo mount "$device" "$top"
+          sudo btrfs subvolume create "$top/tests"
+          sudo umount "$top"
+          sudo mkdir -p /mnt/fallbackplan-btrfs
+          sudo mount -o subvol=tests "$device" /mnt/fallbackplan-btrfs
+          findmnt /mnt/fallbackplan-btrfs
+          echo "FALLBACKPLAN_BTRFS_FOLDER=/mnt/fallbackplan-btrfs" >> "$GITHUB_ENV"
       # Registering a unit with systemd, or loading a LaunchDaemon, needs
-      # root, and the step above runs as the runner's own account, where the
-      # classes that do report as skipped. They run again here, alone, as root
-      # (ADR-0033 Amendments 4 and 5); the Windows runner is elevated already,
+      # root, and so does taking a Btrfs volume snapshot. The step above runs
+      # as the runner's own account, where the classes that do report as
+      # skipped. They run again here, alone, as root (ADR-0033 Amendments 4
+      # and 5, ADR-0072 Amendment 4); the Windows runner is elevated already,
       # and runs its own in the step above. sudo resets the environment and
-      # refuses -E on these runners, so PATH and the runtime's location are
-      # passed through by name. It runs though the suite's step failed: its
+      # refuses -E on these runners, so PATH, the runtime's location and the
+      # Btrfs folder are passed through by name. Coverage is collected here
+      # too, since the Btrfs mechanism runs nowhere else, and the merge below
+      # unions it with the rest. It runs though the suite's step failed: its
       # tests are not the suite's, and a failure there would otherwise hide
       # whether a service manager still starts the agent.
-      - name: Test under the service manager (Linux, macOS)
+      - name: Test as root (Linux, macOS)
         if: ${{ !cancelled() && runner.os != 'Windows' }}
-        run: sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" dotnet test tests/FallbackPlan.Hosts.Tests/FallbackPlan.Hosts.Tests.csproj -c Release --no-build --filter TestCategory=ServiceManager --logger trx --results-directory coverage/service-manager
+        run: sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "FALLBACKPLAN_BTRFS_FOLDER=${FALLBACKPLAN_BTRFS_FOLDER:-}" dotnet test FallbackPlan.slnx -c Release --no-build --filter "TestCategory=ServiceManager|TestCategory=VolumeSnapshot" --collect:"XPlat Code Coverage" --logger trx --results-directory coverage/root
       - name: Upload coverage
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
