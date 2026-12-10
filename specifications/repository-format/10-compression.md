@@ -93,6 +93,8 @@ A reader of a `zstd-padme-v1` record:
 2. MUST refuse a payload whose length is not the stored length the rule above gives for the frame that follows its padding — padding where the rule gives none, none where it gives some, or any other amount;
 3. decompresses the frame as §4.1 requires, taking the record's length from the footer or, by span, from the frame's content size.
 
+> **2026-12 ([ADR-0224](../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md) Amendment 1).** A raw frame of exactly the shape above, stating the record's length and ending where the payload does, decompresses to its blocks' content laid end to end. A reader may copy that content out instead of running a decoder over it, and decode every other frame. Nothing a writer emits changes.
+
 A conforming writer has one answer for each frame, so a payload that differs from it was not written by one. Padding is inside the ciphertext, so a store sees only the padded length; the compression profile in the cleartext header says that a record is padded, not how long it is.
 
 ## 5 Codec version pinning

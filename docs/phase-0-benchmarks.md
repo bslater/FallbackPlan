@@ -1423,6 +1423,29 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > 45.2 KiB a file at format 12 against 35.6 at format 2, and pauses for
 > 0.6 to 0.8 s of it at either.
 
+> **2026-12-10, later still: a padded raw frame read without the decoder**
+> ([ADR-0224](adr/0224-format-10-a-records-stored-length-is-padded.md)
+> Amendment 1). A reader copies a padded record's raw frame out without
+> the decoder and outside its lock, and `restore-rate` prints how many it
+> copied: at format 12, all 161 250 records the restore reads. Format 12
+> with the copy, format 12 on the build before it and format 2, the order
+> rotated each round, for ten rounds on the same machine, the restore's
+> medians:
+>
+> | Arm | Restore | Its processor | Allocated a file |
+> |---|---:|---:|---:|
+> | 12, the copy | 6.95 s | 11.59 s | 45.3 KiB |
+> | 12, before it | 6.58 s | 10.96 s | 45.3 KiB |
+> | 2 | 6.14 s | 9.55 s | 35.7 KiB |
+>
+> Round by round the copy moved the restore by +0.05 s (−0.99 to +1.05),
+> within noise, on runs that spread two to five times as wide as the
+> series before. Alone, the decoder reads a raw frame of 8 000 bytes in
+> 92 ns and the copy in 53, and allocating the plaintext takes 0.9 to
+> 1.0 µs, an allocation the copy keeps. The unpadding Amendment 5 timed in
+> place is that second buffer, not the decoder, and the 0.2 s expected of
+> this change was not there to take.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

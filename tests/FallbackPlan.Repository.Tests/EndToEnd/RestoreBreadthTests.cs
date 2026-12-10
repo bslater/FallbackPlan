@@ -30,7 +30,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// once (NFR-PERF-009's located reads, at a catalogue query a record; ADR-0227),
 /// and opens a format-3 data record's key ahead of its read (ADR-0228), with
 /// one key agreement a data blob from format 12 and one a record below it
-/// (ADR-0235 Amendment 4).
+/// (ADR-0235 Amendment 4). From format 10 it copies a small file's raw frame
+/// out from behind its padding without the decoder (ADR-0224 Amendment 1).
 /// </summary>
 /// <remarks>
 /// The budget case began as a characterisation of a shortfall and is now the
@@ -361,6 +362,65 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
             FormatVersions.HasBlobSealingAgreements(formatVersion) ? dataBlobs : 24L,
             reader.KeyAgreementsMade,
             $"{dataBlobs} data blobs, 24 data records");
+    }
+
+    [TestMethod]
+    [DataRow(FormatVersions.BlobSealingAgreements)]
+    [DataRow(FormatVersions.PaddedRecords)]
+    [DataRow(FormatVersions.UnstatedRecordLengths)]
+    public async Task ARestore_CopiesAPaddedSmallFilesRawFrame_WithoutTheDecoder(ushort formatVersion)
+    {
+        // From format 10 a small file that does not compress is one raw
+        // frame behind its padding, and the reader copies its content out
+        // (ADR-0224 Amendment 1); at 9 it is stored as it is, and nothing is
+        // framed.
+        var source = new FakeFileSystemSource();
+        var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        for (var index = 0; index < 24; index++)
+        {
+            var content = Incompressible(700 + index, 7_000 + index);
+            contents[$"data/file-{index}.bin"] = content;
+            source.AddFile($"data/file-{index}.bin", content, fileId: (ulong)(9_950 + index));
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue($"breadth-raw-frames-{formatVersion}");
+        await CreateOrchestrator(store, keys, credential, catalogue, $"breadth-raw-frames-{formatVersion}", formatVersion)
+            .PublishAsync(Job(source, 0xEA), CancellationToken.None);
+
+        var target = RestoreTargetProfile.ForLocalPlatform();
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xEA, 16).ToArray(), string.Empty, target);
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        var output = Path.Combine(SpoolDirectory, $"raw-frames-{formatVersion}-out");
+        var receipt = await new RestoreExecutor(reader, target).ExecuteAsync(
+            plan, output,
+            new RestoreExecutionOptions
+            {
+                DestinationMode = RestoreDestinationMode.InPlace,
+                RunId = "raw-frames",
+                NowUnixMilliseconds = 1_722_700_000_000,
+            },
+            CancellationToken.None);
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        foreach (var (path, content) in contents)
+        {
+            SequenceAssert.AreEqual(content, File.ReadAllBytes(Path.Combine(output, path)));
+        }
+
+        if (FormatVersions.HasPaddedRecords(formatVersion))
+        {
+            // Every file's data record, and any manifest that did not compress.
+            Assert.IsGreaterThanOrEqualTo(24L, reader.RawFramesCopied);
+            Assert.IsLessThanOrEqualTo(reader.RecordsRead, reader.RawFramesCopied);
+        }
+        else
+        {
+            Assert.AreEqual(0L, reader.RawFramesCopied);
+        }
     }
 
     [TestMethod]
