@@ -61,6 +61,12 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
     private static readonly AsyncLocal<Func<string, Exception?>?> ListingRefusedInFlow = new();
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The filesystem's name is that of the volume <see cref="DescribeVolume"/>
+    /// finds: on Linux the mount holding the root by whole path components,
+    /// its links resolved; on Windows the volume mounted at the root's volume
+    /// mount point; on macOS the volume <c>statfs</c> names.
+    /// </remarks>
     public SourceFilesystemInfo Probe(string rootPath)
     {
         ThrowHelper.ThrowIfNullOrWhiteSpace(rootPath);
@@ -68,22 +74,13 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
 
         if (OperatingSystem.IsWindows())
         {
-            string name;
-            try
-            {
-                name = new DriveInfo(Path.GetPathRoot(full)!).DriveFormat.ToLowerInvariant();
-            }
-            catch (IOException)
-            {
-                name = "unknown";
-            }
-
+            var name = WindowsVolumes.FileSystemOf(full);
             return new SourceFilesystemInfo(
                 CaseSensitive: false, SupportsSparse: name == "ntfs", Name: name,
                 MaxPathBytes: 32_767 * 2, MaxComponentBytes: 255 * 2, ReservedNames: true);
         }
 
-        var fsName = OperatingSystem.IsMacOS() ? "apfs" : LinuxFilesystemName(full);
+        var fsName = OperatingSystem.IsMacOS() ? MacVolumes.FileSystemOf(full) : LinuxVolumes.FileSystemOf(full);
         var sparse = fsName is "ext4" or "xfs" or "btrfs" or "zfs" or "apfs" or "tmpfs" or "overlay";
 
         return new SourceFilesystemInfo(
@@ -95,29 +92,18 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             ReservedNames: false);
     }
 
-    private static string LinuxFilesystemName(string path)
+    /// <inheritdoc />
+    public VolumeDescription DescribeVolume(string rootPath)
     {
-        // Longest mount-point prefix wins; /proc/mounts is authoritative and
-        // cheap. Failure degrades to "unknown" — the probe is informational.
-        try
-        {
-            var best = ("", "unknown");
-            foreach (var line in File.ReadLines("/proc/mounts"))
-            {
-                var fields = line.Split(' ');
-                if (fields.Length >= 3 && path.StartsWith(fields[1], StringComparison.Ordinal)
-                    && fields[1].Length > best.Item1.Length)
-                {
-                    best = (fields[1], fields[2]);
-                }
-            }
+        ThrowHelper.ThrowIfNullOrWhiteSpace(rootPath);
+        var full = Path.GetFullPath(rootPath);
 
-            return best.Item2;
-        }
-        catch (IOException)
+        if (OperatingSystem.IsWindows())
         {
-            return "unknown";
+            return WindowsVolumes.Describe(full);
         }
+
+        return OperatingSystem.IsMacOS() ? MacVolumes.Describe(full) : LinuxVolumes.Describe(full);
     }
 
     /// <inheritdoc />

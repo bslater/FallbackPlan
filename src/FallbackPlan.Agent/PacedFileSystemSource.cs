@@ -69,6 +69,9 @@ internal sealed class PacedFileSystemSource : IFileSystemSource
     /// <inheritdoc />
     public ulong? DeviceOf(string path) => _inner.DeviceOf(path);
 
+    /// <inheritdoc />
+    public VolumeDescription DescribeVolume(string rootPath) => _inner.DescribeVolume(rootPath);
+
     public string? FreeAgain(ScanEntry entry) => _inner.FreeAgain(entry);
 
     /// <inheritdoc />

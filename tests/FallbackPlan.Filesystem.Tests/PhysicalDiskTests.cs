@@ -234,7 +234,7 @@ public sealed class PhysicalDiskTests : IDisposable
     }
 
     /// <summary>The whole disk an attach names first, <c>/dev/diskN</c>, not one of its slices.</summary>
-    private static string WholeDisk(string attachOutput)
+    internal static string WholeDisk(string attachOutput)
     {
         var device = Regex.Match(attachOutput, @"^(/dev/disk\d+)\s", RegexOptions.Multiline);
         Assert.IsTrue(device.Success, attachOutput);
@@ -250,7 +250,7 @@ public sealed class PhysicalDiskTests : IDisposable
     /// the next attempt names the disk, which outlives its mount point.
     /// </summary>
     [SupportedOSPlatform("macos")]
-    private static void Detach(string device)
+    internal static void Detach(string device)
     {
         var (code, error) = (0, string.Empty);
         for (var attempt = 0; attempt < 6; attempt++)
@@ -277,7 +277,7 @@ public sealed class PhysicalDiskTests : IDisposable
         return stat.Device >> 32 != 0;
     }
 
-    private static string Run(string program, params string[] arguments)
+    internal static string Run(string program, params string[] arguments)
     {
         var (code, output, error) = Exec(program, arguments);
         Assert.AreEqual(0, code, $"{program} {string.Join(' ', arguments)}: {error}");

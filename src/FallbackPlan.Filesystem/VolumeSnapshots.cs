@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Filesystem.Resources;
 
 namespace FallbackPlan.Filesystem;
 
@@ -147,4 +148,72 @@ public sealed class LiveCapture : IVolumeSnapshotProvider
     /// <inheritdoc />
     public ValueTask<VolumeSnapshotSet> TakeAsync(IReadOnlyList<ScanRoot> roots, CancellationToken cancellationToken) =>
         ValueTask.FromResult(VolumeSnapshotSet.Live(roots));
+}
+
+/// <summary>
+/// The volume a path is on, as the probe finds it, and the volume snapshot
+/// that volume offers, or why it offers none (ADR-0072 Amendment 2).
+/// </summary>
+/// <param name="MountPoint">
+/// Where the volume is mounted: on Linux and macOS the mount point holding the
+/// path, on Windows the volume mount point, a drive's root or a folder a volume
+/// is mounted at. Null where the volume could not be identified.
+/// </param>
+/// <param name="FileSystem">
+/// The filesystem's type as the platform names it, in lower case, as the
+/// probe's <see cref="SourceFilesystemInfo.Name"/> gives it: <c>ext4</c>,
+/// <c>btrfs</c>, <c>apfs</c>, <c>ntfs</c>; <c>unknown</c> where it could not be
+/// identified.
+/// </param>
+/// <param name="Source">
+/// What is mounted there, as the platform names it: a device, a ZFS dataset, a
+/// network export, a Windows volume GUID path. Null where it names none.
+/// </param>
+/// <param name="Offer">The volume snapshot the volume offers, or why none.</param>
+public sealed record VolumeDescription(string? MountPoint, string FileSystem, string? Source, VolumeSnapshotOffer Offer)
+{
+    /// <summary>A volume that could not be identified, which offers nothing, and says so.</summary>
+    public static VolumeDescription NotIdentified =>
+        new(null, "unknown", null, new VolumeSnapshotOffer.None(Strings.VolumeDescription_NotIdentified));
+}
+
+/// <summary>
+/// The volume snapshot a volume offers, with what its mechanism needs to take
+/// one, or <see cref="None"/> and why (ADR-0072 Amendment 2). An offer is what
+/// the volume could give; nothing is taken by naming it.
+/// </summary>
+public abstract record VolumeSnapshotOffer
+{
+    private VolumeSnapshotOffer()
+    {
+    }
+
+    /// <summary>A Windows shadow copy of the volume.</summary>
+    /// <param name="VolumeGuidPath">The volume's GUID path, <c>\\?\Volume{…}\</c>, which names it to VSS.</param>
+    public sealed record Vss(string VolumeGuidPath) : VolumeSnapshotOffer;
+
+    /// <summary>An APFS volume snapshot.</summary>
+    /// <param name="Device">The APFS volume's device, <c>/dev/diskNsM</c>.</param>
+    public sealed record Apfs(string Device) : VolumeSnapshotOffer;
+
+    /// <summary>A Btrfs snapshot of the subvolume holding the path.</summary>
+    /// <param name="SubvolumeRoot">
+    /// The subvolume's root directory, which is not always the one mounted: a
+    /// subvolume inside another has a device of its own and no mount.
+    /// </param>
+    public sealed record Btrfs(string SubvolumeRoot) : VolumeSnapshotOffer;
+
+    /// <summary>A ZFS snapshot of the dataset holding the path.</summary>
+    /// <param name="Dataset">The dataset's name, <c>pool/…</c>.</param>
+    /// <param name="MountPoint">Where the dataset is mounted, under which its snapshots appear.</param>
+    public sealed record Zfs(string Dataset, string MountPoint) : VolumeSnapshotOffer;
+
+    /// <summary>An LVM snapshot of the logical volume the filesystem is on.</summary>
+    /// <param name="VolumeGroup">The volume group's name.</param>
+    /// <param name="LogicalVolume">The logical volume's name.</param>
+    public sealed record Lvm(string VolumeGroup, string LogicalVolume) : VolumeSnapshotOffer;
+
+    /// <summary>No volume snapshot: a root here is read live.</summary>
+    /// <param name="Reason">Why, in words a person can act on.</param>
+    public sealed record None(string Reason) : VolumeSnapshotOffer;
 }

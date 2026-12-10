@@ -280,6 +280,20 @@ public interface IFileSystemSource
     ulong? DeviceOf(string path);
 
     /// <summary>
+    /// The volume <paramref name="rootPath"/> is on, and the volume snapshot
+    /// that volume offers, or why it offers none (ADR-0072 Amendment 2).
+    /// </summary>
+    /// <remarks>
+    /// A wrapper asks the source it wraps. The default says the volume could
+    /// not be identified: a source that does not say is read live, as every
+    /// root is that no volume snapshot holds, and so it can never claim a
+    /// mechanism its volume does not have.
+    /// </remarks>
+    /// <param name="rootPath">The root, where it is declared.</param>
+    /// <returns>The volume, or <see cref="VolumeDescription.NotIdentified"/>.</returns>
+    VolumeDescription DescribeVolume(string rootPath) => VolumeDescription.NotIdentified;
+
+    /// <summary>
     /// Asks whatever keeps an online-only entry's content to free it from
     /// this device again, after the run fetched it (ADR-0185 Amendment 2).
     /// </summary>

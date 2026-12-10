@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendment 1)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 and 2), FR-SNP-008 (Amendment 2)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -113,6 +113,9 @@ reported at configuration time — "this root is on ext4 with no volume manager;
 captures will be live" — rather than discovered later by reading
 `consistency_method` on a snapshot they have already taken.
 
+> **2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** The probe names the reason, in these words for
+> ext4 on a plain partition. Step 4 reports it, with the setting it describes.
+
 **Application-quiesced capture (method 4) is out of scope here.** It needs a hook
 contract, a trust decision about running user-supplied commands as part of a
 backup, and a failure policy when a hook hangs. That is a separate ADR.
@@ -180,6 +183,11 @@ the filesystem type.
 > `ConsistencyFloor` records the weakest method any root got, beside
 > `SourceFilesystemIntersection`. The groundwork in the paragraph above is still
 > unused: step 2 of the amendment's plan reuses it.
+
+> **Built 2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** Reused, and corrected: the
+> Windows probe resolved the drive's root, not the volume mount point, and now
+> finds the volume mounted where a root is; the Linux probe keeps the mount point
+> it finds, from the process's own table.
 
 ---
 
@@ -393,6 +401,10 @@ be its own amendment.
 6. **APFS.**
 7. **ZFS and LVM.**
 
+> **2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** Step 2 is built. The reason it names
+> is reported by step 4, where a set's setting lands, since until then there is
+> no setting to configure.
+
 ### Consequences
 
 - A backup is what it was: every host uses `LiveCapture`, and every snapshot
@@ -434,6 +446,194 @@ be its own amendment.
 
 ---
 
+## Amendment 2 (2026-12) — the probe names the mechanism
+
+**Requirements:** FR-SNP-016 (amended), FR-SNP-008 (amended)
+
+### Context
+
+Step 2 of [Amendment 1's plan](#the-build-plan). Each mechanism the later steps
+build has to know, before a backup walks, which volume snapshot a root's volume
+offers and what it takes to name that volume to the mechanism; and a person has
+to be told when the answer is none, and why. The probe is where that belongs: it
+already found each root's volume to name its filesystem in `source_filesystem`,
+and on Linux it found the volume's mount point too, then discarded it.
+
+Reading the probe to extend it found it wrong in five ways. Each put a wrong
+name in `source_filesystem`, which the snapshot signs, and in the sparse
+capability the probe derives from the name:
+
+- **On Linux a mount held a path by string prefix.** A root under `/homes` was
+  named by a volume mounted at `/home`.
+- **On Linux the mount table's escapes were never decoded.** The table writes a
+  space, a tab, a newline and a backslash in a path as `\040`, `\011`, `\012`
+  and `\134`, so a root under a mount point with a space in its name matched no
+  mount there, and was named by the volume above it.
+- **On macOS the name was a constant**, `apfs`, so a root on an HFS+, FAT, exFAT
+  or SMB volume was recorded as APFS, and as able to keep holes.
+- On Linux a root declared through a link was named by the link's volume, not
+  its target's.
+- On Windows a root under a volume mounted at a folder was named by its drive
+  letter's volume.
+
+The same name is the one a walk records in its `mount-boundary` diagnostic
+where it stops at another volume, so that was wrong in the same cases.
+
+### Decision
+
+**The probe describes the volume a root is on, and the volume snapshot that
+volume offers.** `IFileSystemSource.DescribeVolume` answers with a
+`VolumeDescription`, in `Filesystem/VolumeSnapshots` beside step 1's types:
+where the volume is mounted, its filesystem's type, its source — a device, a
+ZFS dataset, a network export, a Windows volume GUID path — and a
+`VolumeSnapshotOffer`. An offer names one mechanism and carries what that
+mechanism will need, or is none and carries why:
+
+| Offer | Offered for | Carries |
+|---|---|---|
+| VSS | NTFS or ReFS on a Windows volume that is not remote | The volume GUID path |
+| APFS | APFS | The volume's device |
+| Btrfs | Btrfs | The root directory of the subvolume holding the root |
+| ZFS | ZFS | The dataset and its mount point |
+| LVM | Any other filesystem on an LVM logical volume | The volume group and the logical volume |
+| None | Everything else, and a volume that could not be identified | Why, in words a person can act on |
+
+A reason reads as this record's own example: "this root is on ext4 with no
+volume manager; captures will be live". The others name a network file system,
+one held in memory, an overlay, a file system in user space, a filesystem with
+no mechanism (FAT, exFAT, HFS+), a Windows network drive, a device-mapper volume
+that is not LVM, a Btrfs mount of a folder inside a subvolume, and a volume that
+could not be identified. A person reads them, so they are resources
+([ADR-0031](0031-exception-messages-are-resources.md)).
+
+**Naming an offer takes nothing.** The probe asks the platform what is there,
+needs no privilege, and changes nothing.
+
+**Each platform:**
+
+- **Linux** reads `/proc/self/mountinfo`, the process's own table, rather than
+  `/proc/mounts`: a mount namespace, and a service's private temporary
+  directory with it, is the process's. It resolves the root's links first
+  (`realpath`), and a root that does not exist yet is on its nearest existing
+  ancestor's volume. A mount holds a path by whole components — `/` holds every
+  path, `/home` holds `/home` and `/home/x` and never `/homes` — the longest such
+  mount point wins, and of two at one point the later, which hides the earlier.
+  Every path field is decoded. Then:
+  - **Btrfs** offers the subvolume holding the root, which is not always the one
+    mounted: a subvolume inside another has no line in the table. Each subvolume
+    has a device number of its own, so the probe climbs from the root while the
+    parent is on the same device, no higher than the mount point; the highest
+    such directory is the subvolume's root, and its inode number, 256, confirms
+    it. A mount of a folder inside a subvolume, as a bind mount makes, reaches
+    no subvolume's root, and offers none, saying so.
+  - **ZFS** offers the dataset the table names as the mount's source. A nested
+    dataset has its own line, so the longest match finds it.
+  - A filesystem on a **device-mapper** device whose `dm/uuid` in sysfs starts
+    `LVM-` offers **LVM**, its names read from `dm/name` (`vg-lv`, a dash within
+    either name doubled). Btrfs and ZFS are judged first, so Btrfs or ZFS on LVM
+    offers its own mechanism. Any other device-mapper device, an encrypted one
+    for instance, offers none and is named.
+  - A network, memory, overlay or user-space filesystem, or one on an anonymous
+    device, offers none, and so does a filesystem on a plain block device: "with
+    no volume manager".
+- **Windows** finds the volume mount point with `GetVolumePathNameW` — a drive's
+  root, or the folder a volume is mounted at — its GUID path with
+  `GetVolumeNameForVolumeMountPointW`, its filesystem with
+  `GetVolumeInformationW`, and whether it is remote with `GetDriveTypeW`. NTFS
+  and ReFS on a volume that is not remote offer VSS; FAT, exFAT and a network
+  drive offer none.
+- **macOS** asks `statfs`, by its 64-bit-inode layout, for the volume's type,
+  mount point and device. APFS offers an APFS volume snapshot; anything else
+  offers none.
+
+**The probe's filesystem name is the description's.** `Probe` names the
+filesystem of the volume `DescribeVolume` finds, the same way, so the five faults
+are fixed in `source_filesystem`, in the sparse capability, and in the
+`mount-boundary` diagnostic.
+
+**A source that does not describe a volume says it could not be identified.**
+`DescribeVolume` has a default, so the fourteen sources in the solution and its
+tests did not all change: it answers `VolumeDescription.NotIdentified`, whose
+offer is none. That default can only err towards reading a root live, which is
+what every backup does today; it can never claim a mechanism a volume does not
+have. The service's paced source, which wraps the local one, asks the source it
+wraps.
+
+**The report moves to step 4.** Amendment 1's plan said this step reports the
+reason when a set is configured. There is nothing to configure yet: step 4
+brings a set's setting to capture through a volume snapshot, with the
+configuration schema, a contract minor and both clients. A reason reported
+before a person can ask for a volume snapshot would answer a question nobody can
+ask yet, through a contract change step 4 makes anyway. So the probe names the
+reason here, and step 4 reports it, where the setting it describes lands. No
+host asks the probe for a description yet.
+
+### A finding step 3 inherits: a nested subvolume in a Btrfs volume snapshot
+
+A Btrfs volume snapshot holds a subvolume nested in the one it copies as an
+empty directory. The kernel makes that directory up as it is looked up: inode
+number 2, mode 0755, the snapshot's own device number, and the time it was
+first looked up as its modification time.
+
+Today's walk stops at a directory whose device differs from its root's, since
+nothing sets `ScanOptions.CrossMountBoundaries`: it records the directory with
+its own metadata and a `mount-boundary: btrfs` diagnostic, and nothing beneath
+it. Read live, then, a nested subvolume is a directory with nothing in it and a
+diagnostic saying why.
+
+Read through a Btrfs volume snapshot, the same folder is the made-up empty
+directory, on the snapshot's device, so the walk sees no boundary. It enters
+it, finds nothing, and records an empty directory with the made-up metadata and
+no diagnostic. Neither walk records anything beneath it, so no file is lost.
+But the directory's record differs from the live one, and its modification time
+differs every run, so its tree and every tree above it would be written again on
+every run; and a walk told to cross boundaries would capture the nested
+subvolume's files live and an empty directory through a volume snapshot. Step 3
+has to tell the made-up directory from a real one — inode 2 on Btrfs — and
+record it as the live walk records the boundary, or take a volume snapshot of
+the nested subvolume too.
+
+### Consequences
+
+- `source_filesystem` names the volume each root is on, on every platform. A
+  snapshot taken before keeps the name it recorded.
+- Each later step has its mechanism's input from the probe: step 3 the
+  subvolume's root, step 5 the volume GUID path, step 6 the device, step 7 the
+  dataset or the volume group and logical volume.
+- A backup is otherwise what it was: every host uses `LiveCapture`.
+
+**Built:** `Filesystem/VolumeSnapshots`, `Filesystem.Local/LocalVolumes`,
+`Filesystem.Local/LocalFileSystemSource` and `Agent/PacedFileSystemSource`:
+
+- `Filesystem.Tests/VolumeProbeTests`:
+  - A mount holds a path by whole components; the longest holding it wins in
+    whatever order the table lists them, and the later of two at one point;
+    each of the four escapes is decoded in the root, the mount point and the
+    source; a bind mount is a volume of its own; a line the table cannot have
+    written is passed over.
+  - Ext4 on a plain partition offers none, in this record's words. A Btrfs root
+    offers the subvolume mounted there, or the nested one holding it, and a
+    mount of a folder inside a subvolume offers none and says so. ZFS offers the
+    nearest dataset; LVM its volume group and logical volume, a dash doubled in
+    either; another device-mapper volume none, naming it; Btrfs or ZFS on LVM its
+    own. Network, memory, layered and user-space filesystems offer none and say
+    which. An unreadable table, or one holding no mount for the path, is not
+    identified.
+  - On Windows, NTFS and ReFS on a volume that is not remote offer VSS, and a
+    network drive, FAT and exFAT none. On macOS, APFS offers an APFS volume
+    snapshot and anything else none.
+  - On the running machine: on Linux a root declared through a link is on its
+    target's volume, and the temporary directory is ext4 with no volume manager;
+    on Windows the temporary directory's volume offers VSS, and a root under a
+    volume mounted at a folder is on that volume; on macOS the temporary
+    directory offers an APFS volume snapshot, and a root on an HFS+ volume is
+    named hfs and offers none.
+  - A source that does not describe a volume says it could not be identified.
+- `Hosts.Tests/PacedFileSystemSourceTests`: the paced source asks the source it
+  paces.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -442,3 +642,4 @@ be its own amendment.
 | 2026-09 | Proposed | Renumbered from ADR-0048 in the merge that brought this line together with the branch, which had already assigned 0048 to a different decision. The decision itself is unchanged and arrives whole: nothing on the branch overlaps it. |
 | 2026-12 | Proposed (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §5: a claim its attempt never appends is released, so the bound on retries this record's alternatives note is gone; held by `Repository.Tests/EndToEnd/UnwrittenClaimTests` |
 | 2026-12 | Accepted | The maintainer chose to build it. [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot) is step 1 of a seven-step plan: a publication reads each root through the volume snapshot a provider takes, records the declared path and the weakest method any root got, reads every root live when the provider fails, and releases what was taken however it ends. No provider takes one yet, so every backup is still live. The amendment also corrects *Consequences*: CI's root step and its elevated Windows runner can test the helper's privileged calls. `Filesystem/VolumeSnapshots`, `Repository/SnapshotPublication`; `Filesystem.Tests/VolumeSnapshotSetTests`, `Repository.Tests/VolumeSnapshotCaptureTests` |
+| 2026-12 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism) is step 2: the probe describes the volume each root is on and names the volume snapshot it offers (VSS, APFS, Btrfs, ZFS or LVM, with what each will need) or none and why. It fixes the probe's filesystem name, which the snapshot signs, where a mount was matched by string prefix, the mount table's escapes went undecoded, macOS named every volume APFS, a root was declared through a link, and a Windows volume was mounted at a folder. It finds that a Btrfs volume snapshot holds a nested subvolume as an empty directory the walk would record unlike the live one, and moves the reason's report to step 4, where a set's setting lands. `Filesystem/VolumeSnapshots`, `Filesystem.Local/LocalVolumes`; `Filesystem.Tests/VolumeProbeTests` |

@@ -11,7 +11,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// gives back that source's answer (ADR-0185 Amendment 2, FR-SNP-009). It
 /// asks that source too for the name of each account an access list names
 /// by number or a security descriptor by SID, which a format-11 tree keeps
-/// (FR-MAN-003, ADR-0234 §2 and Amendment 6). Under
+/// (FR-MAN-003, ADR-0234 §2 and Amendment 6), and for the volume a root is
+/// on and the volume snapshot it offers (FR-SNP-016, ADR-0072 Amendment 2). Under
 /// the CPU limit its walk is looked at too, every sixty-four events, and every
 /// event passes through unchanged; a byte limit alone leaves the walk alone,
 /// because a stat moves no bytes (NFR-PERF-013, ADR-0200 Amendment 2).
@@ -68,6 +69,17 @@ public sealed class PacedFileSystemSourceTests
             AccountName.Windows(AccountNameKind.WindowsDomainAccount, FreeingSource.Dana, @"CORP\dana"),
             paced.NameAccount(FreeingSource.Dana));
         Assert.IsNull(paced.NameAccount(FreeingSource.Stranger));
+    }
+
+    [TestMethod]
+    public void DescribeVolume_AsksTheSourceItPaces_AndGivesItsAnswer()
+    {
+        Assert.IsTrue(ByteRate.TryParse("64 KiB/s", out var rate, out var defect), defect);
+        var inner = new FreeingSource();
+        var paced = PacedFileSystemSource.Over(inner, new BackgroundPace(new ByteRateLimiter(rate!, PacingClock.System), null));
+        Assert.AreNotSame(inner, paced, "the premise: a rate gives a pacing source");
+
+        Assert.AreEqual(FreeingSource.Volume, paced.DescribeVolume("/srv/photos"));
     }
 
     [TestMethod]
@@ -181,6 +193,10 @@ public sealed class PacedFileSystemSourceTests
         /// <summary>S-1-5-21-1-2-3-4242, which it does not.</summary>
         public static readonly byte[] Stranger = [1, 5, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0x92, 0x10, 0, 0];
 
+        /// <summary>What this source says of the volume a root is on.</summary>
+        public static readonly VolumeDescription Volume =
+            new("/srv", "xfs", "/dev/mapper/vg-srv", new VolumeSnapshotOffer.Lvm("vg", "srv"));
+
         public List<string> Freed { get; } = [];
 
         public SourceFilesystemInfo Probe(string rootPath) => throw new NotSupportedException();
@@ -211,5 +227,7 @@ public sealed class PacedFileSystemSourceTests
 
         public AccountName? NameAccount(ReadOnlySpan<byte> sid) =>
             sid.SequenceEqual(Dana) ? AccountName.Windows(AccountNameKind.WindowsDomainAccount, sid, @"CORP\dana") : null;
+
+        public VolumeDescription DescribeVolume(string rootPath) => Volume;
     }
 }
