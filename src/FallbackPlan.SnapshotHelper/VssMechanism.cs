@@ -15,21 +15,23 @@ namespace FallbackPlan.SnapshotHelper;
 /// components are made and readied for a backup, the context and the backup
 /// state set, a set begun with the volume in it, prepared, and taken, each
 /// asynchronous call waited for and its status checked; then the shadow
-/// copy's device is read from its properties. The root answered is that
-/// device as a folder, <c>\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopyN\</c>,
-/// and the base the volume's mount point, so a root's read path is the device
-/// joined with its path beyond the mount point. Nothing is mounted, linked or
-/// exposed.
+/// copy's device is read from its properties and given a name of its own in
+/// the object manager (<see cref="ShadowCopyName"/>). The root answered is
+/// that name as a root, <c>\\?\FallbackPlan-ShadowCopy-{id}\</c>, and the
+/// base the volume's mount point, so a root's read path is the name joined
+/// with its path beyond the mount point. Nothing is mounted or exposed, and
+/// nothing is written to a disk.
 /// </para>
 /// <para>
 /// <b>Held</b> by holding the components that took it, under the keeper's
 /// name, since VSS names no shadow copy: the name maps to the shadow copy's
-/// id. <b>Released</b> by deleting that shadow copy, then releasing the
-/// components, which would release it anyway. A non-persistent shadow copy
-/// goes with its components, and with the process that holds them, so the
-/// only shadow copies of the keeper's prefix this mechanism can ever name are
-/// those it holds: a helper starting finds none to reap, and the sweep
-/// releases, by the time in its name, one held longer than a day.
+/// id. <b>Released</b> by removing its name, deleting the shadow copy, then
+/// releasing the components, which would release it anyway. A non-persistent
+/// shadow copy goes with its components, and its name with its handle, both
+/// with the process that holds them, so the only shadow copies of the keeper's
+/// prefix this mechanism can ever name are those it holds: a helper starting
+/// finds none to reap, and the sweep releases, by the time in its name, one
+/// held longer than a day.
 /// </para>
 /// <para>
 /// The calls block for as long as VSS takes, seconds as a rule, so each take
@@ -68,7 +70,7 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
             _held[name] = held;
         }
 
-        return new TakenVolumeSnapshot(Vss.RootOf(held.Properties.DeviceObject!), mountPoint);
+        return new TakenVolumeSnapshot(held.Name.Root, mountPoint);
     }
 
     /// <inheritdoc />
@@ -131,7 +133,7 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
             var properties = components.GetSnapshotProperties(snapshot);
             return properties.DeviceObject is null
                 ? throw new IOException(Strings.FormatVssMechanism_NoDeviceObject(snapshot))
-                : new Held(components, snapshot, properties);
+                : new Held(components, snapshot, properties, ShadowCopyName.Create(snapshot, properties.DeviceObject));
         }
         catch (Exception failure)
         {
@@ -151,6 +153,9 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
 
     private static void Release(Held held)
     {
+        // The name first, so that nothing reads through it while the shadow
+        // copy it names is being deleted.
+        held.Name.Dispose();
         try
         {
             held.Components.DeleteSnapshot(held.SnapshotId);
@@ -161,6 +166,10 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
         }
     }
 
-    /// <summary>A shadow copy held: the components that took it, the id they gave it, and its properties, its device among them.</summary>
-    private sealed record Held(VssBackupComponents Components, Guid SnapshotId, ShadowCopyProperties Properties);
+    /// <summary>
+    /// A shadow copy held: the components that took it, the id they gave it,
+    /// its properties, its device among them, and the name its root is read
+    /// through.
+    /// </summary>
+    private sealed record Held(VssBackupComponents Components, Guid SnapshotId, ShadowCopyProperties Properties, ShadowCopyName Name);
 }

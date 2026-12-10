@@ -442,4 +442,26 @@ internal static class Strings
     /// </summary>
     internal static string FormatVssMechanism_NoMountPoint(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, VssMechanism_NoMountPoint, arg0);
+
+    /// <summary>
+    /// the shadow copy's device '{0}' is not one the object manager names
+    /// </summary>
+    private static string ShadowCopyName_NotADevice => Get(nameof(ShadowCopyName_NotADevice));
+
+    /// <summary>
+    /// the shadow copy's device '{0}' is not one the object manager names
+    /// </summary>
+    internal static string FormatShadowCopyName_NotADevice(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ShadowCopyName_NotADevice, arg0);
+
+    /// <summary>
+    /// naming the shadow copy {0} for its device {1} failed with NTSTATUS {2}: {3}
+    /// </summary>
+    private static string ShadowCopyName_NotMade => Get(nameof(ShadowCopyName_NotMade));
+
+    /// <summary>
+    /// naming the shadow copy {0} for its device {1} failed with NTSTATUS {2}: {3}
+    /// </summary>
+    internal static string FormatShadowCopyName_NotMade(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ShadowCopyName_NotMade, arg0, arg1, arg2, arg3);
 }

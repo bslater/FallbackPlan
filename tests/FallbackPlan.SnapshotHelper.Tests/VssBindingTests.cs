@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FallbackPlan.Filesystem.Local;
+using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.SnapshotHelper.Tests;
 
@@ -11,9 +12,13 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// <c>vsbackup.h</c> and <c>vss.h</c>; the context, one with no writers that
 /// is not persistent; a failed call named with its HRESULT; the shadow copy's
 /// properties read as the header lays them out, each string freed once; the
-/// root answered, which is the shadow copy's device as a folder; and a process
-/// that is not 64-bit refused. Pure, so they run on every platform. What VSS
-/// does with them is <see cref="VssVolumeSnapshotTests"/>', on Windows.
+/// root answered, a name of the shadow copy's own that the object manager
+/// links to its device, and on Windows a root every file API keeps, as the
+/// device as a folder is not; and a process that is not 64-bit refused. Pure,
+/// but for the one that asks Windows's own path rules, so they run on every
+/// platform. What VSS does with them is <see cref="VssVolumeSnapshotTests"/>',
+/// on Windows, and what the object manager does with a name is
+/// <see cref="ShadowCopyNameTests"/>'.
 /// </summary>
 [TestClass]
 public sealed class VssBindingTests
@@ -178,17 +183,57 @@ public sealed class VssBindingTests
     }
 
     [TestMethod]
-    [DataRow(Device, Device + @"\")]
-    [DataRow(Device + @"\", Device + @"\")]
-    public void TheRootAnswered_IsTheShadowCopysDevice_AsAFolder(string deviceObject, string root) =>
-        Assert.AreEqual(root, Vss.RootOf(deviceObject));
+    public void TheRootAnswered_IsANameOfTheShadowCopysOwn_AsAFolder()
+    {
+        var snapshot = Guid.Parse("6f1d3c2b-8a4e-4b5d-9c7f-0e1a2b3c4d5e");
+
+        Assert.AreEqual("FallbackPlan-ShadowCopy-6f1d3c2b8a4e4b5d9c7f0e1a2b3c4d5e", ShadowCopyName.NameOf(snapshot));
+        Assert.AreEqual(@"\\?\FallbackPlan-ShadowCopy-6f1d3c2b8a4e4b5d9c7f0e1a2b3c4d5e\", ShadowCopyName.RootOf(snapshot));
+    }
 
     [TestMethod]
-    [DataRow(@"D:\", @"D:\", Device + @"\", DisplayName = "a root at the mount point, read at the shadow copy's root folder, not its device")]
-    [DataRow(@"D:\a\_temp\tmp\fbp-vss-1", @"D:\", Device + @"\a\_temp\tmp\fbp-vss-1", DisplayName = "a root beneath it")]
-    [DataRow(@"C:\mnt\data\x", @"C:\mnt\data\", Device + @"\x", DisplayName = "a root beneath a volume mounted at a folder")]
-    public void ARoot_IsReadBeneathTheRootAnswered(string declared, string mountPoint, string expected) =>
-        Assert.AreEqual(expected, SnapshotHelperCapture.ReadPath(declared, Vss.RootOf(Device), mountPoint, windows: true));
+    [DataRow(Device, @"\Device\HarddiskVolumeShadowCopy7")]
+    [DataRow(Device + @"\", @"\Device\HarddiskVolumeShadowCopy7")]
+    [DataRow(@"\\?\globalroot\Device\HarddiskVolumeShadowCopy7", @"\Device\HarddiskVolumeShadowCopy7")]
+    public void TheNamesTarget_IsTheShadowCopysDevice_AsTheObjectManagerNamesIt(string deviceObject, string target) =>
+        Assert.AreEqual(target, ShadowCopyName.TargetOf(deviceObject));
+
+    [TestMethod]
+    [DataRow(@"\Device\HarddiskVolumeShadowCopy7")]
+    [DataRow(@"\\?\Volume{0b1e5d1a-7c3e-4f6a-9d2b-1e0f3a5c7b9d}\")]
+    [DataRow(@"\\?\GLOBALROOT\")]
+    public void ADeviceTheObjectManagerDoesNotName_IsRefused(string deviceObject)
+    {
+        var refused = Assert.ThrowsExactly<IOException>(() => ShadowCopyName.TargetOf(deviceObject));
+        Assert.Contains(deviceObject, refused.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Windows, "Windows's own path rules")]
+    public void TheRootAnswered_IsARootToEveryFileApi_WhereTheDeviceAsAFolderIsNot()
+    {
+        // A file API trims a separator that ends a path unless the path is a
+        // root, and takes \\?\GLOBALROOT\ for the root of the device's path:
+        // the device as a folder loses its separator, and opens the volume
+        // rather than its root folder. A name of its own is a root, as a
+        // volume GUID path is.
+        var root = ShadowCopyName.RootOf(Guid.NewGuid());
+
+        Assert.AreEqual(root, Path.GetPathRoot(root));
+        Assert.AreEqual(root, Path.TrimEndingDirectorySeparator(root));
+        Assert.AreEqual(Device, Path.TrimEndingDirectorySeparator(Device + @"\"));
+    }
+
+    [TestMethod]
+    [DataRow(@"D:\", @"D:\", "", DisplayName = "a root at the mount point, read at the shadow copy's root")]
+    [DataRow(@"D:\a\_temp\tmp\fbp-vss-1", @"D:\", @"a\_temp\tmp\fbp-vss-1", DisplayName = "a root beneath it")]
+    [DataRow(@"C:\mnt\data\x", @"C:\mnt\data\", "x", DisplayName = "a root beneath a volume mounted at a folder")]
+    public void ARoot_IsReadBeneathTheRootAnswered(string declared, string mountPoint, string beneath)
+    {
+        var root = ShadowCopyName.RootOf(Guid.NewGuid());
+
+        Assert.AreEqual(root + beneath, SnapshotHelperCapture.ReadPath(declared, root, mountPoint, windows: true));
+    }
 
     [TestMethod]
     [DataRow(VolumeGuid, VolumeGuid)]

@@ -178,4 +178,10 @@
   <data name="VssMechanism_NoMountPoint" xml:space="preserve">
     <value>the probe found no mount point for the volume {0}</value>
   </data>
+  <data name="ShadowCopyName_NotADevice" xml:space="preserve">
+    <value>the shadow copy's device '{0}' is not one the object manager names</value>
+  </data>
+  <data name="ShadowCopyName_NotMade" xml:space="preserve">
+    <value>naming the shadow copy {0} for its device {1} failed with NTSTATUS {2}: {3}</value>
+  </data>
 </root>

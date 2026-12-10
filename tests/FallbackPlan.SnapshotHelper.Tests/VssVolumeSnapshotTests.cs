@@ -11,15 +11,16 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// The helper's VSS mechanism, taking and releasing real shadow copies
 /// (ADR-0072 Amendment 9; FR-SNP-017). It takes a shadow copy of the volume
 /// holding a folder, which VSS describes as a copy of that volume with no
-/// writers and neither persistent nor kept from release, and answers the
-/// shadow copy's device as the root and the volume's mount point as the
-/// base, so a file written before the take reads through the root as it was
-/// though it has changed since. It names the shadow copy by the keeper's name
-/// and holds it until released; a release deletes it, and neither its device
-/// nor <c>vssadmin</c> shows it again. The same holds through the helper's
-/// surface, asked by the agent's client, and as its host runs it; stopping
-/// the helper releases what it holds; and a helper process that dies holding
-/// one leaves none behind, with nothing for the next to reap.
+/// writers and neither persistent nor kept from release, and answers a name
+/// of the shadow copy's own, linked to its device, as the root and the
+/// volume's mount point as the base, so the root lists and a file written
+/// before the take reads through it as it was though it has changed since. It
+/// names the shadow copy by the keeper's name and holds it until released; a
+/// release deletes it, and neither its name nor <c>vssadmin</c> shows it
+/// again. The same holds through the helper's surface, asked by the agent's
+/// client, and as its host runs it; stopping the helper releases what it
+/// holds; and a helper process that dies holding one leaves neither its name
+/// nor the shadow copy behind, with nothing for the next to reap.
 /// </summary>
 /// <remarks>
 /// Only an elevated process takes a shadow copy. CI's Windows runner runs
@@ -63,26 +64,28 @@ public sealed class VssVolumeSnapshotTests : IDisposable
             File.WriteAllText(file, "as it is now");
 
             Assert.AreEqual(volume.MountPoint, taken.Base, "a read path is relative to the volume's mount point");
-            Assert.StartsWith(@"\\?\GLOBALROOT\Device\", taken.Root, StringComparison.Ordinal, "the shadow copy's own device");
-            Assert.EndsWith(@"\", taken.Root, StringComparison.Ordinal, "as a folder, not the device itself");
-            Assert.IsTrue(Directory.Exists(taken.Root), $"the shadow copy's root is not there while it is held: {taken.Root}");
-            Assert.AreEqual("as it was", VssVolume.ReadThrough(file, taken.Root, taken.Base));
-            Assert.AreEqual("as it is now", File.ReadAllText(file), "the volume itself is as it was left");
             Assert.AreEqual(Name, Assert.ContainsSingle(await mechanism.NamesAsync(CancellationToken.None)), "held by the keeper's name");
             var shadowCopy = mechanism.ShadowCopyOf(Name);
             Assert.IsNotNull(shadowCopy, "the keeper's name maps to the shadow copy it holds");
-            Assert.AreEqual(Vss.RootOf(shadowCopy.DeviceObject!), taken.Root);
+            Assert.AreEqual(ShadowCopyName.RootOf(shadowCopy.SnapshotId), taken.Root, "a name of the shadow copy's own, as a root");
+            var device = ShadowCopyName.TargetOf(shadowCopy.DeviceObject!);
+            Assert.AreEqual(device, VssVolume.DeviceOf(taken.Root), "the name links to the shadow copy's device");
+            Assert.IsTrue(Directory.Exists(taken.Root), $"the shadow copy's root is not there while it is held: {taken.Root}");
+            Assert.IsNotEmpty(Directory.EnumerateFileSystemEntries(taken.Root), $"the shadow copy's root lists nothing: {taken.Root}");
+            Assert.AreEqual("as it was", VssVolume.ReadThrough(file, taken.Root, taken.Base));
+            Assert.AreEqual("as it is now", File.ReadAllText(file), "the volume itself is as it was left");
             Assert.AreEqual(
                 ((VolumeSnapshotOffer.Vss)volume.Offer).VolumeGuidPath, shadowCopy.OriginalVolumeName, ignoreCase: true, "a copy of the volume offered");
             Assert.AreEqual(Vss.NoWriters, shadowCopy.Attributes & Vss.NoWriters, $"taken with no writers: attributes 0x{shadowCopy.Attributes:X}");
             Assert.AreEqual(
                 0, shadowCopy.Attributes & (Vss.Persistent | Vss.NoAutoRelease), $"going with its requester: attributes 0x{shadowCopy.Attributes:X}");
-            Assert.IsTrue(VssVolume.Listed(taken.Root), $"vssadmin does not list {taken.Root} while it is held: {VssVolume.Shadows()}");
+            Assert.IsTrue(VssVolume.Listed(device), $"vssadmin does not list {device} while it is held: {VssVolume.Shadows()}");
 
             await mechanism.ReleaseAsync(Name, CancellationToken.None);
 
+            Assert.IsNull(VssVolume.DeviceOf(taken.Root), $"the name {taken.Root} is still there once released");
             Assert.IsFalse(Directory.Exists(taken.Root), $"the shadow copy's root is still there once released: {taken.Root}");
-            Assert.IsFalse(VssVolume.Listed(taken.Root), $"vssadmin still lists {taken.Root} once released: {VssVolume.Shadows()}");
+            Assert.IsFalse(VssVolume.Listed(device), $"vssadmin still lists {device} once released: {VssVolume.Shadows()}");
             Assert.IsEmpty(await mechanism.NamesAsync(CancellationToken.None));
             Assert.IsNull(mechanism.ShadowCopyOf(Name));
         }
@@ -105,12 +108,16 @@ public sealed class VssVolumeSnapshotTests : IDisposable
 
         Assert.StartsWith(SnapshotKeeper.NamePrefix, taken.Name, StringComparison.Ordinal);
         Assert.AreEqual(VssVolume.Describe(_folder).MountPoint, taken.Base);
+        var device = VssVolume.DeviceOf(taken.Root);
+        Assert.IsNotNull(device, $"the root {taken.Root} names nothing while it is held");
+        Assert.IsTrue(Directory.Exists(taken.Root), $"the shadow copy's root is not there while it is held: {taken.Root}");
         Assert.AreEqual("as it was", VssVolume.ReadThrough(file, taken.Root, taken.Base));
         Assert.AreEqual(
             new HelperMessage.Released(taken.Name),
             await helper.Client().AskAsync(new HelperMessage.Release(taken.Name), CancellationToken.None));
+        Assert.IsNull(VssVolume.DeviceOf(taken.Root), $"the name {taken.Root} is still there once released");
         Assert.IsFalse(Directory.Exists(taken.Root), $"the shadow copy's root is still there once released: {taken.Root}");
-        Assert.IsFalse(VssVolume.Listed(taken.Root), $"vssadmin still lists {taken.Root} once released: {VssVolume.Shadows()}");
+        Assert.IsFalse(VssVolume.Listed(device), $"vssadmin still lists {device} once released: {VssVolume.Shadows()}");
     }
 
     [TestMethod]
@@ -119,19 +126,25 @@ public sealed class VssVolumeSnapshotTests : IDisposable
     {
         var helper = await VssHelper.StartAsync();
         HelperMessage.Taken[] taken;
+        string?[] devices;
         try
         {
             taken = [await helper.TakeAsync(_folder), await helper.TakeAsync(_folder)];
-            Assert.AreNotEqual(taken[0].Root, taken[1].Root, "two shadow copies, each a device of its own");
+            devices = [.. taken.Select(each => VssVolume.DeviceOf(each.Root))];
+            Assert.AreNotEqual(taken[0].Root, taken[1].Root, "two shadow copies, each a name of its own");
+            Assert.IsNotNull(devices[0], $"{taken[0].Root} names nothing while it is held");
+            Assert.IsNotNull(devices[1], $"{taken[1].Root} names nothing while it is held");
+            Assert.AreNotEqual(devices[0], devices[1], "two shadow copies, each a device of its own");
         }
         finally
         {
             await helper.DisposeAsync();
         }
 
-        foreach (var each in taken)
+        foreach (var (each, device) in taken.Zip(devices))
         {
-            Assert.IsFalse(Directory.Exists(each.Root), $"{each.Name}'s root is still there once the helper stopped: {each.Root}");
+            Assert.IsNull(VssVolume.DeviceOf(each.Root), $"{each.Name}'s name is still there once the helper stopped: {each.Root}");
+            Assert.IsFalse(VssVolume.Listed(device!), $"vssadmin still lists {device} once the helper stopped: {VssVolume.Shadows()}");
         }
     }
 
@@ -151,9 +164,11 @@ public sealed class VssVolumeSnapshotTests : IDisposable
 
             Assert.IsInstanceOfType<HelperMessage.Taken>(answer, out var taken, $"{answer}{Environment.NewLine}{output}");
             Assert.IsTrue(Directory.Exists(taken.Root), $"the shadow copy's root is not there while it is held: {taken.Root}");
+            Assert.IsNotEmpty(Directory.EnumerateFileSystemEntries(taken.Root), $"the shadow copy's root lists nothing: {taken.Root}");
             Assert.AreEqual(
                 new HelperMessage.Released(taken.Name),
                 await client.AskAsync(new HelperMessage.Release(taken.Name), CancellationToken.None));
+            Assert.IsNull(VssVolume.DeviceOf(taken.Root), $"the name {taken.Root} is still there once released");
             Assert.IsFalse(Directory.Exists(taken.Root), $"the shadow copy's root is still there once released: {taken.Root}");
         }
         finally
@@ -180,20 +195,25 @@ public sealed class VssVolumeSnapshotTests : IDisposable
             var answer = await client.AskAsync(new HelperMessage.Take(_folder), CancellationToken.None);
             Assert.IsInstanceOfType<HelperMessage.Taken>(answer, out var taken, answer.ToString());
             Assert.IsTrue(Directory.Exists(taken.Root), $"the shadow copy's root is not there while it is held: {taken.Root}");
+            var device = VssVolume.DeviceOf(taken.Root);
+            Assert.IsNotNull(device, $"the root {taken.Root} names nothing while it is held");
+            Assert.IsTrue(VssVolume.Listed(device), $"vssadmin does not list {device} while it is held: {VssVolume.Shadows()}");
 
             // Ended as a crash ends it: nothing it holds is released.
             helper.Kill(entireProcessTree: true);
             Assert.IsTrue(helper.WaitForExit(TimeSpan.FromSeconds(30)), "the helper did not end when killed");
+
+            // The name goes with the handle that held it, so with the process.
+            Assert.IsNull(VssVolume.DeviceOf(taken.Root), $"the name {taken.Root} outlived the helper that made it");
             var since = Stopwatch.StartNew();
-            while (Directory.Exists(taken.Root) && since.Elapsed < GoneWithin)
+            while (VssVolume.Listed(device) && since.Elapsed < GoneWithin)
             {
                 await Task.Delay(TimeSpan.FromSeconds(1));
             }
 
             Assert.IsFalse(
-                Directory.Exists(taken.Root),
-                $"the shadow copy at {taken.Root} outlived the helper that took it by {since.Elapsed}: {VssVolume.Shadows()}");
-            Assert.IsFalse(VssVolume.Listed(taken.Root), $"vssadmin still lists {taken.Root}: {VssVolume.Shadows()}");
+                VssVolume.Listed(device),
+                $"the shadow copy at {device} outlived the helper that took it by {since.Elapsed}: {VssVolume.Shadows()}");
             TestContext.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"The shadow copy went {since.Elapsed.TotalSeconds:F1} s after its helper was killed."));
         }

@@ -141,16 +141,6 @@ internal static class Vss
     /// <returns>The exception to throw.</returns>
     public static IOException Failed(string call, int hresult) => new(Strings.FormatVss_Failed(call, Named(hresult)), hresult);
 
-    /// <summary>
-    /// The root the helper answers for a shadow copy: its device, as a folder.
-    /// The device itself, with no separator after it, opens the volume rather
-    /// than its root folder, and a root at the volume's mount point is read at
-    /// the answered root exactly.
-    /// </summary>
-    /// <param name="deviceObject">The device <c>GetSnapshotProperties</c> names, as <c>\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy7</c>.</param>
-    /// <returns>The root.</returns>
-    public static string RootOf(string deviceObject) => deviceObject.TrimEnd('\\') + '\\';
-
     /// <summary>A volume as <c>AddToSnapshotSet</c> takes it, which must end in a separator.</summary>
     /// <param name="volumeGuidPath">The volume GUID path the probe's offer carries.</param>
     /// <returns>The path, ending in a separator.</returns>

@@ -2054,10 +2054,13 @@ exported constructor of the requester's components, then every method through
 the object's vtable by function pointer, each slot checked against the public
 headers and pinned by a test, every HRESULT named in the failure it raises. It
 takes a shadow copy with no writers and not persistent, in the multithreaded
-apartment, and answers its own device as the root and the volume's mount point
-as the base, making nothing on disk. The shadow copy is held for as long as the
-helper holds the components that took it, deleted on release, and goes with
-the helper's process if it dies, so on Windows there is nothing to reap. The
+apartment, and answers a name of its own as the root and the volume's mount
+point as the base, making nothing on disk. The name is a link to the shadow
+copy's device in the object manager, `\\?\FallbackPlan-ShadowCopy-{id}\`,
+because a file API will not open the device's own path as a folder: CI's first
+take showed it. The shadow copy is held for as long as the helper holds the
+components that took it, deleted on release, and goes with the helper's
+process if it dies, as its name does, so on Windows there is nothing to reap. The
 helper's host gives it the mechanism on Windows, so the report at configuration
 time says a root on NTFS or ReFS will be read through a volume snapshot where
 the helper runs, and a set that asks is. The step was built in a Linux

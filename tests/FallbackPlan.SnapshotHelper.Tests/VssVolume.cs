@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using FallbackPlan.Agent;
 using FallbackPlan.Filesystem;
@@ -44,12 +45,15 @@ public sealed class VssConditionAttribute : ConditionBaseAttribute
 /// What a VSS test reads and looks at: a folder of its own under the
 /// temporary folder, which CI keeps on the runner's local NTFS disk; the
 /// volume the probe finds it on; a file read through a shadow copy's root;
-/// and the shadow copies <c>vssadmin</c> lists, an oracle independent of the
-/// helper's own binding.
+/// the device a root's name links to, as the object manager says; and the
+/// shadow copies <c>vssadmin</c> lists, an oracle independent of the helper's
+/// own binding.
 /// </summary>
 [SupportedOSPlatform("windows")]
-internal static class VssVolume
+internal static partial class VssVolume
 {
+    private const int ErrorInsufficientBuffer = 122;
+
     /// <summary>A new folder of the test's own.</summary>
     /// <returns>Its path.</returns>
     public static string NewFolder() => Directory.CreateTempSubdirectory("fbp-vss-").FullName;
@@ -77,16 +81,40 @@ internal static class VssVolume
         return File.ReadAllText(read);
     }
 
-    /// <summary>Whether <c>vssadmin list shadows</c> lists a shadow copy at a root's device.</summary>
-    /// <param name="root">The root the helper answered: the device, as a folder.</param>
-    /// <returns>Whether it is listed.</returns>
-    public static bool Listed(string root)
+    /// <summary>
+    /// The device a root's name links to, as the object manager names it, as
+    /// <c>\Device\HarddiskVolumeShadowCopy7</c>; null where the name is not
+    /// there.
+    /// </summary>
+    /// <param name="root">A root, as <c>\\?\FallbackPlan-ShadowCopy-...\</c> or <c>D:\</c>.</param>
+    /// <returns>The device, or null.</returns>
+    public static string? DeviceOf(string root)
     {
-        var device = root.TrimEnd('\\');
-        return Shadows()
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Contains(device, StringComparer.OrdinalIgnoreCase);
+        var name = (root.StartsWith(@"\\?\", StringComparison.Ordinal) ? root[4..] : root).TrimEnd('\\');
+        var target = new char[1024];
+        while (true)
+        {
+            if (QueryDosDevice(name, target, target.Length) > 0)
+            {
+                return new string(target, 0, Array.IndexOf(target, '\0'));
+            }
+
+            if (Marshal.GetLastPInvokeError() != ErrorInsufficientBuffer)
+            {
+                return null;
+            }
+
+            target = new char[target.Length * 2];
+        }
     }
+
+    /// <summary>Whether <c>vssadmin list shadows</c> lists a shadow copy at a device.</summary>
+    /// <param name="device">The device, as the object manager names it, as <see cref="DeviceOf"/> answers.</param>
+    /// <returns>Whether it is listed.</returns>
+    public static bool Listed(string device) =>
+        Shadows()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Contains(@"\\?\GLOBALROOT" + device, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>What <c>vssadmin list shadows</c> says, for a failure's message.</summary>
     /// <returns>Its output.</returns>
@@ -108,6 +136,9 @@ internal static class VssVolume
         // It exits non-zero where it lists none, so what it says is the answer.
         return output.Result + error.Result;
     }
+
+    [LibraryImport("kernel32", EntryPoint = "QueryDosDeviceW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int QueryDosDevice(string deviceName, [Out] char[] targetPath, int max);
 }
 
 /// <summary>

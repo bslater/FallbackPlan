@@ -2446,8 +2446,8 @@ keeper's rules are kept, and on Windows reaping has nothing to do:
   finds nothing of its prefix, and reaps nothing; a shadow copy another
   process took is that process's, and has no name the helper could find.
 - A helper that dies leaves none behind. CI proves it rather than assumes it:
-  a helper's own process, killed holding one, leaves no device and nothing
-  `vssadmin` lists, and the test says in its output how long the shadow copy
+  a helper's own process, killed holding one, leaves neither its name nor
+  anything `vssadmin` lists, and the test says in its output how long the shadow copy
   outlived the process. COM releases what a client that is gone held after
   at most three missed two-minute pings, and the test waits past that.
 - The sweep still releases one held longer than a day, by the time in its
@@ -2456,26 +2456,36 @@ keeper's rules are kept, and on Windows reaping has nothing to do:
   leaves a volume snapshot the next run reaps by name. On Windows it leaves
   none.
 
-**What a take answers: the shadow copy's own device.** The root is the device
-as a folder, `\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopyN\`, since the
-device with no separator after it opens the volume rather than its root
-folder; the base is the volume's mount point, as the probe found it. The
-agent's provider joins a root beneath it as it already did, a shape its tests
-have held since [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary).
-Three were weighed:
+**What a take answers: a name of the shadow copy's own.** The helper links
+`\??\FallbackPlan-ShadowCopy-{id}` to the shadow copy's device in the object
+manager, `{id}` the shadow copy's id, and answers
+`\\?\FallbackPlan-ShadowCopy-{id}\` as the root; the base is the volume's
+mount point, as the probe found it. The agent's provider joins a root beneath
+it as it already did, a shape its tests have held since
+[Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary). Four were
+weighed:
 
-| | The device | A link beneath the helper's folder | `ExposeSnapshot` |
-|---|---|---|---|
-| What the helper makes | Nothing | A directory link, as Btrfs's bind mount shows its volume snapshot | A drive letter or a folder the volume is mounted at |
-| What a helper that dies leaves | Nothing: the device goes with the shadow copy | A link to a device that is gone, for the next start to remove by name | Believed to need a persistent shadow copy, which outlives its requester; not tried |
-| The path a walk reads | `\\?\GLOBALROOT\...`, long but needing no lookup | A short one | A short one |
-| Whether the agent's account reads through it | 5b's question | 5b's, and the link's evaluation besides | 5b's |
+| | The device | A name in the object manager, held open | A link beneath the helper's folder | `ExposeSnapshot` |
+|---|---|---|---|---|
+| What the helper makes | Nothing | A link object, made temporary, whose handle it holds | A directory link, as Btrfs's bind mount shows its volume snapshot | A drive letter or a folder the volume is mounted at |
+| What a helper that dies leaves | Nothing: the device goes with the shadow copy | Nothing: the name goes with its last handle, so with the process | A link to a device that is gone, for the next start to remove by name | Believed to need a persistent shadow copy, which outlives its requester; not tried |
+| The path a walk reads | `\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopyN\`, which a file API does not keep as a root | `\\?\FallbackPlan-ShadowCopy-{id}\`, a root as a volume GUID path is | A short one | A short one |
+| Whether the agent's account reads through it | 5b's question | 5b's, and whether it finds the name besides | 5b's, and the link's evaluation besides | 5b's |
 
-The device is taken: it needs nothing made or removed, so nothing can be left
-behind, and it is the read path the agent's provider already builds.
+The device was taken first, and CI's first take showed it cannot serve. A
+file API takes `\\?\GLOBALROOT\` for the root of the device's path, so it
+trims the separator that ends the device as a folder, and the device with no
+separator after it opens the volume rather than its root folder: the root
+itself was not found and would not list ("The parameter is incorrect"),
+though every path beneath it read. A set whose root is the volume's mount
+point would not have been read at all. The name is taken: it leaves nothing
+behind, as the device did, and it is a root. Made by the system's account, as
+the helper runs, it is in the global namespace, which every account looks in;
+made by an administrator's process, as the tests run the helper, it is in that
+logon session's, which every process of the session sees.
 
 **5b's question, with what is known.** Whether `NT SERVICE\<agent>`, the
-agent's virtual account, reads through the device:
+agent's virtual account, reads through the name and the device it links to:
 
 - A shadow copy keeps every file's and folder's access list as the volume had
   it when taken, so beneath the volume's root an account may read what it
@@ -2539,7 +2549,7 @@ was, and releases it.
 
 ### What remains
 
-- **5b**: the agent's own account reading through the device, a walk through a
+- **5b**: the agent's own account reading through the name, a walk through a
   shadow copy naming its entries as a live walk does, and an online-only file
   met through one.
 - **6**, APFS; **7**, ZFS and LVM.
@@ -2549,7 +2559,7 @@ was, and releases it.
 - On Windows a set that asks, with the helper running, is read through a
   shadow copy and records 2, a crash-consistent image of each volume, so a
   file held open with no sharing, which live capture cannot open at all, is
-  reachable through the shadow copy's device where its access list lets the
+  reachable through the shadow copy's name where its access list lets the
   reader. Whether the agent's account is such a reader is 5b's to show; where
   it is not, the set reads live, says why, and completes.
 - The console's report tells a person setting the setting on Windows that
@@ -2557,15 +2567,17 @@ was, and releases it.
 - [Threat model T-16](../threat-model.md#t-16-local-privilege-boundaries)
   gains the second mechanism: the helper runs as before, as LocalSystem, and
   VSS takes a shadow copy only for LocalSystem, an administrator or a backup
-  operator; it makes, mounts and links nothing; and what it takes goes with
-  it.
+  operator; it mounts nothing and writes nothing to a disk, and the one thing
+  it makes, a name for the shadow copy's device in the object manager, goes
+  with its handle; and what it takes goes with it.
 - The helper's surface, protocol, limits and log are unchanged. No contract
   changes.
 - `FallbackPlan.SnapshotHelper`'s VSS code runs only on CI's Windows runner,
   whose coverage the merged figure already unions; the floor, 78%, stands.
 
 **Built:** `SnapshotHelper/Vss`, `SnapshotHelper/VssBackupComponents`,
-`SnapshotHelper/VssMechanism`, `SnapshotHelper/SnapshotHelperHost` and
+`SnapshotHelper/VssMechanism`, `SnapshotHelper/ShadowCopyName`,
+`SnapshotHelper/SnapshotHelperHost` and
 `Filesystem.Local/SnapshotHelperCapture`:
 
 - `SnapshotHelper.Tests/VssBindingTests`, on every platform: each slot called
@@ -2575,22 +2587,31 @@ was, and releases it.
   by its number, and anything else by its code; a failed call names the call
   and carries its HRESULT; the shadow copy's properties are laid out as the
   header lays them, read, and each string freed once and cleared, none freed
-  that is null; the root answered is the device as a folder, and a root at the
-  mount point reads at it; a volume is named with its separator; a process
-  that is not 64-bit is refused.
+  that is null; the root answered is a name of the shadow copy's own as a
+  root, which on Windows every file API keeps where it trims the device as a
+  folder; the name links to the device as the object manager names it, and a
+  device it does not name is refused; a root at the mount point reads at the
+  root answered; a volume is named with its separator; a process that is not
+  64-bit is refused.
+- `SnapshotHelper.Tests/ShadowCopyNameTests`, on Windows, unelevated, with the
+  temporary folder's own volume for the device: a name's root lists, reads
+  and names that device while it is held, and is gone once disposed; a second
+  name for the same shadow copy is refused, naming it.
 - `SnapshotHelper.Tests/VssMechanismTests`, on Windows: it takes a VSS offer
   and no other, as the kind `vss`; holding nothing it names nothing; a release
   of a name it does not hold has nothing to release.
 - `SnapshotHelper.Tests/VssVolumeSnapshotTests`, on Windows, elevated: a take
-  answers the device as a folder and the mount point; a file written before it
-  reads through the root as it was; VSS describes it as a copy of the volume
-  offered with no writers, not persistent, not kept from release; it is held
-  by the keeper's name; a release leaves neither the device nor a shadow copy
-  `vssadmin` lists. The same through the helper's surface, and as its host
-  runs it; stopping the helper releases every one it holds; a helper process
-  killed holding one leaves none, and says how long it took.
+  answers its name as the root, linked to its device, and the mount point; the
+  root lists, and a file written before it reads through the root as it was;
+  VSS describes it as a copy of the volume offered with no writers, not
+  persistent, not kept from release; it is held by the keeper's name; a
+  release leaves neither the name nor a shadow copy `vssadmin` lists. The same
+  through the helper's surface, and as its host runs it; stopping the helper
+  releases every one it holds; a helper process killed holding one leaves its
+  name gone at once and the shadow copy gone later, and says how long that
+  took.
 - `SnapshotHelper.Tests/VssBackupTests`, on Windows, elevated: a backup
-  through the agent's provider and the helper reads beneath the device,
+  through the agent's provider and the helper reads beneath the name,
   captures a file as it was when the shadow copy was taken, leaves out one
   made since, says nothing of reading live, records 2, and releases it.
 - `SnapshotHelper.Tests/SnapshotHelperHostTests`, on every platform: as its
@@ -2631,8 +2652,10 @@ laid out with its count after the device and its time stamp four bytes wide.
 In the host: Linux given no mechanism. The Windows half can be mutated only
 on CI, and these are listed for it: the mechanism taking any offer, naming
 another kind, naming nothing while it holds one, releasing nothing, answering
-the device without its separator or the volume GUID path as the base, and
-taking in `VSS_CTX_BACKUP`, each of which a test above should kill; and the
+the device rather than its name or the volume GUID path as the base, keeping
+the name past its release, making the name permanent, which would outlive a
+killed helper, and taking in `VSS_CTX_BACKUP`, each of which a test above
+should kill; and the
 host giving Windows no mechanism, which the host's test, the host's own take
 and the SCM's test should. Three are expected to survive, and what they would
 show is worth the run: a release that only releases the components, which
