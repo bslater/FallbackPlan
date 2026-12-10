@@ -61,4 +61,31 @@
   <data name="LocalFileSystemSource_NotScannableDirectory" xml:space="preserve">
     <value>'{0}' is not a scannable directory.</value>
   </data>
+  <data name="LinuxVolumes_NoVolumeManager" xml:space="preserve">
+    <value>this root is on {0} with no volume manager; captures will be live</value>
+  </data>
+  <data name="LinuxVolumes_NotLogicalVolume" xml:space="preserve">
+    <value>this root is on {0} on device-mapper volume {1}, which is not an LVM logical volume; captures will be live</value>
+  </data>
+  <data name="LinuxVolumes_SubvolumeOutOfReach" xml:space="preserve">
+    <value>this root is on btrfs mounted from {0}, a folder inside a subvolume rather than the subvolume itself, so the subvolume cannot be reached from here; captures will be live</value>
+  </data>
+  <data name="VolumeOffers_Network" xml:space="preserve">
+    <value>this root is on {0}, a network file system that only its server can snapshot; captures will be live</value>
+  </data>
+  <data name="VolumeOffers_Memory" xml:space="preserve">
+    <value>this root is on {0}, which is held in memory; captures will be live</value>
+  </data>
+  <data name="VolumeOffers_Layered" xml:space="preserve">
+    <value>this root is on {0}, which layers other file systems that no one volume snapshot holds; captures will be live</value>
+  </data>
+  <data name="VolumeOffers_UserSpace" xml:space="preserve">
+    <value>this root is on {0}, a file system in user space that offers no volume snapshot; captures will be live</value>
+  </data>
+  <data name="VolumeOffers_NoMechanism" xml:space="preserve">
+    <value>this root is on {0}, which offers no volume snapshot; captures will be live</value>
+  </data>
+  <data name="WindowsVolumes_NetworkDrive" xml:space="preserve">
+    <value>this root is on network drive {0}, which only its server can snapshot; captures will be live</value>
+  </data>
 </root>

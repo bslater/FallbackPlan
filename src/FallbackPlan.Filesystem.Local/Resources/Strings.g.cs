@@ -37,4 +37,103 @@ internal static class Strings
     /// </summary>
     internal static string FormatLocalFileSystemSource_NotScannableDirectory(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, LocalFileSystemSource_NotScannableDirectory, arg0);
+
+    /// <summary>
+    /// this root is on {0} with no volume manager; captures will be live
+    /// </summary>
+    private static string LinuxVolumes_NoVolumeManager => Get(nameof(LinuxVolumes_NoVolumeManager));
+
+    /// <summary>
+    /// this root is on {0} with no volume manager; captures will be live
+    /// </summary>
+    internal static string FormatLinuxVolumes_NoVolumeManager(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LinuxVolumes_NoVolumeManager, arg0);
+
+    /// <summary>
+    /// this root is on {0} on device-mapper volume {1}, which is not an LVM logical volume; captures will be live
+    /// </summary>
+    private static string LinuxVolumes_NotLogicalVolume => Get(nameof(LinuxVolumes_NotLogicalVolume));
+
+    /// <summary>
+    /// this root is on {0} on device-mapper volume {1}, which is not an LVM logical volume; captures will be live
+    /// </summary>
+    internal static string FormatLinuxVolumes_NotLogicalVolume(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LinuxVolumes_NotLogicalVolume, arg0, arg1);
+
+    /// <summary>
+    /// this root is on btrfs mounted from {0}, a folder inside a subvolume rather than the subvolume itself, so the subvolume cannot be reached from here; captures will be live
+    /// </summary>
+    private static string LinuxVolumes_SubvolumeOutOfReach => Get(nameof(LinuxVolumes_SubvolumeOutOfReach));
+
+    /// <summary>
+    /// this root is on btrfs mounted from {0}, a folder inside a subvolume rather than the subvolume itself, so the subvolume cannot be reached from here; captures will be live
+    /// </summary>
+    internal static string FormatLinuxVolumes_SubvolumeOutOfReach(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LinuxVolumes_SubvolumeOutOfReach, arg0);
+
+    /// <summary>
+    /// this root is on {0}, a network file system that only its server can snapshot; captures will be live
+    /// </summary>
+    private static string VolumeOffers_Network => Get(nameof(VolumeOffers_Network));
+
+    /// <summary>
+    /// this root is on {0}, a network file system that only its server can snapshot; captures will be live
+    /// </summary>
+    internal static string FormatVolumeOffers_Network(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VolumeOffers_Network, arg0);
+
+    /// <summary>
+    /// this root is on {0}, which is held in memory; captures will be live
+    /// </summary>
+    private static string VolumeOffers_Memory => Get(nameof(VolumeOffers_Memory));
+
+    /// <summary>
+    /// this root is on {0}, which is held in memory; captures will be live
+    /// </summary>
+    internal static string FormatVolumeOffers_Memory(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VolumeOffers_Memory, arg0);
+
+    /// <summary>
+    /// this root is on {0}, which layers other file systems that no one volume snapshot holds; captures will be live
+    /// </summary>
+    private static string VolumeOffers_Layered => Get(nameof(VolumeOffers_Layered));
+
+    /// <summary>
+    /// this root is on {0}, which layers other file systems that no one volume snapshot holds; captures will be live
+    /// </summary>
+    internal static string FormatVolumeOffers_Layered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VolumeOffers_Layered, arg0);
+
+    /// <summary>
+    /// this root is on {0}, a file system in user space that offers no volume snapshot; captures will be live
+    /// </summary>
+    private static string VolumeOffers_UserSpace => Get(nameof(VolumeOffers_UserSpace));
+
+    /// <summary>
+    /// this root is on {0}, a file system in user space that offers no volume snapshot; captures will be live
+    /// </summary>
+    internal static string FormatVolumeOffers_UserSpace(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VolumeOffers_UserSpace, arg0);
+
+    /// <summary>
+    /// this root is on {0}, which offers no volume snapshot; captures will be live
+    /// </summary>
+    private static string VolumeOffers_NoMechanism => Get(nameof(VolumeOffers_NoMechanism));
+
+    /// <summary>
+    /// this root is on {0}, which offers no volume snapshot; captures will be live
+    /// </summary>
+    internal static string FormatVolumeOffers_NoMechanism(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VolumeOffers_NoMechanism, arg0);
+
+    /// <summary>
+    /// this root is on network drive {0}, which only its server can snapshot; captures will be live
+    /// </summary>
+    private static string WindowsVolumes_NetworkDrive => Get(nameof(WindowsVolumes_NetworkDrive));
+
+    /// <summary>
+    /// this root is on network drive {0}, which only its server can snapshot; captures will be live
+    /// </summary>
+    internal static string FormatWindowsVolumes_NetworkDrive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsVolumes_NetworkDrive, arg0);
 }
