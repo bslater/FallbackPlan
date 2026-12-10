@@ -23,6 +23,14 @@ namespace FallbackPlan.Filesystem.Local;
 /// the capture there would be without a helper. A cancelled run releases what
 /// it had taken and is cancelled; a take already asked is answered first.
 /// </para>
+/// <para>
+/// A volume snapshot whose root this account cannot read is released as soon
+/// as it is answered, and its volume's roots are read live, saying why
+/// (ADR-0072 Amendment 9). Read through, the walk would fail where reading
+/// live would not, and reading live is never a failure. A root this account
+/// may pass but not list errs the same way, costing the volume snapshot and
+/// never the backup.
+/// </para>
 /// </remarks>
 /// <param name="describe">The probe: the volume a root is on, as <see cref="IFileSystemSource.DescribeVolume"/> answers.</param>
 /// <param name="helper">The helper, as the agent asks it.</param>
@@ -77,7 +85,21 @@ public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> descri
                     .ConfigureAwait(false);
                 if (answer is HelperMessage.Taken volumeSnapshot)
                 {
-                    taken.Add(volumeSnapshot.Name);
+                    if (WhyUnreadable(volumeSnapshot.Root) is { } unreadable)
+                    {
+                        // One the helper would not release stays the set's
+                        // to release, so its release says it was refused.
+                        if (!await ReleasedAsync(volumeSnapshot.Name).ConfigureAwait(false))
+                        {
+                            taken.Add(volumeSnapshot.Name);
+                        }
+
+                        answer = new HelperMessage.Refused(Strings.FormatSnapshotHelperCapture_Unreadable(unreadable));
+                    }
+                    else
+                    {
+                        taken.Add(volumeSnapshot.Name);
+                    }
                 }
 
                 var method = offer is VolumeSnapshotOffer.Vss ? ConsistencyMethod.Vss : ConsistencyMethod.FilesystemSnapshot;
@@ -136,6 +158,28 @@ public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> descri
         return windows
             ? root.TrimEnd(separators) + '\\' + beyond.Replace('/', '\\')
             : root.TrimEnd(separators) + '/' + beyond;
+    }
+
+    /// <summary>
+    /// Why this account cannot read a volume snapshot's root, in the
+    /// platform's words, or null where it can: the root is opened and one
+    /// entry of it read, the cheapest real read on every platform.
+    /// </summary>
+    /// <param name="root">The root the helper answered.</param>
+    /// <returns>Why not, or null.</returns>
+    internal static string? WhyUnreadable(string root)
+    {
+        try
+        {
+            using var entries = Directory.EnumerateFileSystemEntries(root).GetEnumerator();
+            _ = entries.MoveNext();
+            return null;
+        }
+        catch (Exception unreadable) when (unreadable
+            is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
+        {
+            return unreadable.Message;
+        }
     }
 
     /// <summary>
@@ -225,6 +269,20 @@ public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> descri
         if (failures.Count > 0)
         {
             throw new AggregateException(failures);
+        }
+    }
+
+    /// <summary>Releases one name, saying whether the helper released it.</summary>
+    private async ValueTask<bool> ReleasedAsync(string name)
+    {
+        try
+        {
+            await ReleaseAsync([name]).ConfigureAwait(false);
+            return true;
+        }
+        catch (AggregateException)
+        {
+            return false;
         }
     }
 

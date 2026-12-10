@@ -164,10 +164,11 @@ jobs:
       # skipped. They run again here, alone, as root (ADR-0033 Amendments 4
       # and 5, ADR-0072 Amendments 4 and 5): the agent's units and the
       # snapshot helper's, whose systemd unit takes a volume snapshot on the
-      # Btrfs file system made for these; the Windows runner is elevated already,
-      # and runs its own in the step above. sudo resets the environment and
-      # refuses -E on these runners, so PATH, the runtime's location and the
-      # Btrfs folder are passed through by name. Coverage is collected here
+      # Btrfs file system made for these; the Windows runner runs every test
+      # elevated already, and runs its own in the step above, the helper's
+      # VSS shadow copies among them (ADR-0072 Amendment 9). sudo resets the
+      # environment and refuses -E on these runners, so PATH, the runtime's
+      # location and the Btrfs folder are passed through by name. Coverage is collected here
       # too, since the Btrfs mechanism runs nowhere else, and the merge below
       # unions it with the rest. It runs though the suite's step failed: its
       # tests are not the suite's, and a failure there would otherwise hide

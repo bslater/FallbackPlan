@@ -99,7 +99,9 @@ internal static class SnapshotHelperHost
             server = await SnapshotHelperServer.StartAsync(
                 new SnapshotHelperOptions(address, admitted)
                 {
-                    Mechanisms = OperatingSystem.IsLinux() ? [new BtrfsMechanism(address)] : [],
+                    Mechanisms = OperatingSystem.IsLinux() ? [new BtrfsMechanism(address)]
+                        : OperatingSystem.IsWindows() ? [new VssMechanism()]
+                        : [],
                     Logging = logging,
                 },
                 cancellationToken).ConfigureAwait(false);

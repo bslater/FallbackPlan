@@ -148,6 +148,9 @@
   <data name="SnapshotHelperCapture_AnsweredOtherwise" xml:space="preserve">
     <value>the snapshot helper answered something other than what was asked; captures will be live</value>
   </data>
+  <data name="SnapshotHelperCapture_Unreadable" xml:space="preserve">
+    <value>this account cannot read the volume snapshot the helper took ({0}); captures will be live</value>
+  </data>
   <data name="SnapshotHelperCapture_NotReleased" xml:space="preserve">
     <value>the snapshot helper did not release volume snapshot {0}: {1}</value>
   </data>

@@ -19,15 +19,24 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// live SCM starts it. Its pipe admits the agent's virtual account by the
 /// security identifier the commands name, the helper's own account and the
 /// administrators, and refuses the network. A take and a release round-trip
-/// through the agent's client: no mechanism takes a shadow copy yet, so each
-/// is refused, saying why. The SCM's stop is a clean shutdown, exit code 0,
+/// through the agent's client: the helper, as LocalSystem, takes a shadow
+/// copy of the volume holding a folder, which the test reads through as it
+/// was, and releases it; a release of a name it never took is refused. The
+/// SCM's stop is a clean shutdown, exit code 0,
 /// and the pipe goes; a second start listens again; and its log reaches the
 /// Application event log under the service's name. A helper refused as it
 /// starts is a stopped service with its own exit code.
 /// </summary>
 /// <remarks>
+/// <para>
 /// CI's Windows runner is elevated, and runs this in the suite's own step. It
 /// runs alone: the service's name and the helper's pipe are the machine's own.
+/// </para>
+/// <para>
+/// 2026-12 (ADR-0072 Amendment 9): until the helper's host gave it the VSS
+/// mechanism, no mechanism took a shadow copy, and this test held that the
+/// take was refused, saying so. It now holds that the take is a shadow copy.
+/// </para>
 /// </remarks>
 [TestClass]
 [TestCategory("ServiceManager")]
@@ -99,11 +108,19 @@ public sealed class SnapshotHelperWindowsServiceTests : IDisposable
                     $"start {start}: and nobody over the network");
             }
 
-            // Through the agent's client: no mechanism takes a shadow copy
-            // yet, which the helper says rather than taking one.
+            // Through the agent's client: a shadow copy, taken by the
+            // service's own account and read by this process.
+            var file = Path.Combine(_scratch, $"start-{start}.txt");
+            File.WriteAllText(file, "as it was");
             var take = await client.AskAsync(new HelperMessage.Take(_scratch), CancellationToken.None);
-            Assert.IsInstanceOfType<HelperMessage.Refused>(take, out var refused, take.ToString());
-            Assert.EndsWith("captures will be live", refused.Reason, StringComparison.Ordinal);
+            Assert.IsInstanceOfType<HelperMessage.Taken>(take, out var taken, $"start {start}: {take}");
+            File.WriteAllText(file, "as it is now");
+            Assert.AreEqual("as it was", VssVolume.ReadThrough(file, taken.Root, taken.Base), $"start {start}");
+            Assert.AreEqual(
+                new HelperMessage.Released(taken.Name),
+                await client.AskAsync(new HelperMessage.Release(taken.Name), CancellationToken.None),
+                $"start {start}");
+            Assert.IsFalse(Directory.Exists(taken.Root), $"start {start}: the shadow copy's root is still there once released");
             Assert.IsInstanceOfType<HelperMessage.Refused>(
                 await client.AskAsync(new HelperMessage.Release("fallbackplan-never-taken"), CancellationToken.None));
 

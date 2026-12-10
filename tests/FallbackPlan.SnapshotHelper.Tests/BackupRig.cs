@@ -21,7 +21,10 @@ internal sealed class BackupRig : IDisposable
     private static readonly RepositoryId Repo = RepositoryId.FromBytes(Convert.FromHexString("0172000000000000000000000000004b"));
     private static readonly WriterId Writer = WriterId.FromBytes(Convert.FromHexString("b072000000000000000000000000004b"));
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "fbp-sh-backups", Guid.NewGuid().ToString("n"));
+    // A folder of its own at the top of the temporary folder: the rig runs as
+    // root in CI's root step and unprivileged in the suite's, and a parent
+    // the two shared would be root's.
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"fbp-sh-backup-{Guid.NewGuid():n}");
 
     public BackupRig()
     {

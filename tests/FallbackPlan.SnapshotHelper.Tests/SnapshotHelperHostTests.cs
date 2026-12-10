@@ -10,7 +10,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// naming the one account it admits besides root or the administrators, and
 /// optionally an address other than its own. It refuses to start without an
 /// account the machine knows, and runs until it is stopped, cleanly even
-/// where the stop comes before it listens (ADR-0072 Amendment 5).
+/// where the stop comes before it listens (ADR-0072 Amendment 5). It gives
+/// the helper Btrfs's mechanism on Linux and VSS's on Windows, and none yet
+/// on macOS (ADR-0072 Amendments 4 and 9).
 /// </summary>
 [TestClass]
 public sealed class SnapshotHelperHostTests
@@ -80,6 +82,44 @@ public sealed class SnapshotHelperHostTests
     }
 
     [TestMethod]
+    public async Task AsItsHostRunsIt_TheHelperTakesBtrfsOnLinux_VssOnWindows_AndNothingYetOnMacOs()
+    {
+        // Asked by description, which probes nothing and takes nothing, so
+        // an ordinary account learns what the host gave the helper.
+        var expected = OperatingSystem.IsLinux() ? "btrfs" : OperatingSystem.IsWindows() ? "vss" : null;
+        var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
+        using var stop = new CancellationTokenSource();
+        var output = new StringWriter();
+        var running = SnapshotHelperHost.RunAsync(["--admit", Self.Account, "--address", address], output, TextWriter.Null, stop.Token);
+        try
+        {
+            var client = new SnapshotHelperClient(address) { AnswerWithin = TimeSpan.FromSeconds(10) };
+            foreach (var kind in FallbackPlan.Filesystem.VolumeSnapshotOffer.Kinds)
+            {
+                var answer = await AskOnceListeningAsync(client, new HelperMessage.Describe(kind), running);
+
+                if (kind == expected)
+                {
+                    Assert.AreEqual(new HelperMessage.Takes(kind), answer, output.ToString());
+                }
+                else
+                {
+                    Assert.IsInstanceOfType<HelperMessage.Refused>(answer, $"{kind}: {answer}");
+                }
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            Assert.AreEqual(0, await running, output.ToString());
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.Delete(address, recursive: true);
+            }
+        }
+    }
+
+    [TestMethod]
     public async Task StoppedBeforeItListens_ItExitsCleanly_AndLeavesNoSocket()
     {
         // A service manager's stop can arrive while the helper is still
@@ -119,6 +159,27 @@ public sealed class SnapshotHelperHostTests
         finally
         {
             Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>Asks a helper that is starting, once it listens.</summary>
+    /// <param name="client">The client.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="running">The helper's run, which ends the wait where it did not start.</param>
+    /// <returns>The answer.</returns>
+    internal static async Task<HelperMessage> AskOnceListeningAsync(SnapshotHelperClient client, HelperMessage request, Task running)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (true)
+        {
+            try
+            {
+                return await client.AskAsync(request, CancellationToken.None);
+            }
+            catch (SnapshotHelperUnavailableException) when (DateTime.UtcNow < deadline && !running.IsCompleted)
+            {
+                await Task.Delay(20);
+            }
         }
     }
 
