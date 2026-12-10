@@ -143,6 +143,16 @@ internal static partial class VssVolume
         return null;
     }
 
+    /// <summary>The id of every shadow copy <c>vssadmin list shadows</c> lists.</summary>
+    /// <returns>The ids.</returns>
+    public static IReadOnlySet<Guid> ShadowCopyIds() =>
+        Shadows()
+            .Split('\n', StringSplitOptions.TrimEntries)
+            .Where(line => line.StartsWith("Shadow Copy ID:", StringComparison.Ordinal))
+            .Select(line => Guid.TryParse(line["Shadow Copy ID:".Length..].Trim(), out var id) ? id : Guid.Empty)
+            .Where(id => id != Guid.Empty)
+            .ToHashSet();
+
     /// <summary>What <c>vssadmin list shadows</c> says, for a failure's message.</summary>
     /// <returns>Its output.</returns>
     public static string Shadows()
@@ -170,16 +180,19 @@ internal static partial class VssVolume
 
 /// <summary>
 /// The helper with its VSS mechanism, running in this process as the test's
-/// own elevated account, at a pipe of its own, its probe the real one.
+/// own elevated account, at a pipe of its own, recording in a key of its own,
+/// its probe the real one.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed class VssHelper : IAsyncDisposable
 {
+    private readonly string _records;
     private bool _stopped;
 
-    private VssHelper(string address, SnapshotHelperServer server)
+    private VssHelper(string address, string records, SnapshotHelperServer server)
     {
         Address = address;
+        _records = records;
         Server = server;
     }
 
@@ -201,10 +214,11 @@ internal sealed class VssHelper : IAsyncDisposable
     public static async Task<VssHelper> StartAsync()
     {
         var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
+        var records = TestRecordKeys.New();
         var server = await SnapshotHelperServer.StartAsync(
-            new SnapshotHelperOptions(address, Self.Account) { Mechanisms = [new VssMechanism()] },
+            new SnapshotHelperOptions(address, Self.Account) { Mechanisms = [new VssMechanism(new RegistryShadowCopyRecords(records))] },
             CancellationToken.None);
-        return new VssHelper(address, server);
+        return new VssHelper(address, records, server);
     }
 
     /// <summary>Takes a shadow copy of the volume holding a path, failing the test where it is refused.</summary>
@@ -217,13 +231,14 @@ internal sealed class VssHelper : IAsyncDisposable
         return taken;
     }
 
-    /// <summary>Stops the helper, which releases what it holds. A second stop does nothing.</summary>
+    /// <summary>Stops the helper, which releases what it holds, and deletes its records' key. A second stop does nothing.</summary>
     public async ValueTask DisposeAsync()
     {
         if (!_stopped)
         {
             _stopped = true;
             await Server.DisposeAsync();
+            TestRecordKeys.Delete(_records);
         }
     }
 }

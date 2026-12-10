@@ -159,7 +159,7 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, SnapshotHelperServer_NotGiven, arg0, arg1);
 
     /// <summary>
-    /// usage: FallbackPlan.SnapshotHelper --admit &lt;account&gt; [--address &lt;address&gt;]
+    /// usage: FallbackPlan.SnapshotHelper --admit &lt;account&gt; [--address &lt;address&gt;] [--records &lt;key&gt;]
     /// </summary>
     internal static string SnapshotHelperHost_Usage => Get(nameof(SnapshotHelperHost_Usage));
 
@@ -442,6 +442,50 @@ internal static class Strings
     /// </summary>
     internal static string FormatVssMechanism_NoMountPoint(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, VssMechanism_NoMountPoint, arg0);
+
+    /// <summary>
+    /// '{0}' is not a key the snapshot helper records its shadow copies in: it takes one beneath HKEY_LOCAL_MACHINE or HKEY_CURRENT_USER, and {1} unless told otherwise
+    /// </summary>
+    private static string ShadowCopyRecords_NotAKey => Get(nameof(ShadowCopyRecords_NotAKey));
+
+    /// <summary>
+    /// '{0}' is not a key the snapshot helper records its shadow copies in: it takes one beneath HKEY_LOCAL_MACHINE or HKEY_CURRENT_USER, and {1} unless told otherwise
+    /// </summary>
+    internal static string FormatShadowCopyRecords_NotAKey(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ShadowCopyRecords_NotAKey, arg0, arg1);
+
+    /// <summary>
+    /// the snapshot helper records the shadow copies it holds at {0}, which {1} owns; it uses that key only where the system's account or the administrators own it
+    /// </summary>
+    private static string ShadowCopyRecords_Owned => Get(nameof(ShadowCopyRecords_Owned));
+
+    /// <summary>
+    /// the snapshot helper records the shadow copies it holds at {0}, which {1} owns; it uses that key only where the system's account or the administrators own it
+    /// </summary>
+    internal static string FormatShadowCopyRecords_Owned(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ShadowCopyRecords_Owned, arg0, arg1);
+
+    /// <summary>
+    /// the snapshot helper records the shadow copies it holds at {0}, which {1} may change; it uses that key only where no account but the system's, the administrators and the installer may
+    /// </summary>
+    private static string ShadowCopyRecords_Changeable => Get(nameof(ShadowCopyRecords_Changeable));
+
+    /// <summary>
+    /// the snapshot helper records the shadow copies it holds at {0}, which {1} may change; it uses that key only where no account but the system's, the administrators and the installer may
+    /// </summary>
+    internal static string FormatShadowCopyRecords_Changeable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ShadowCopyRecords_Changeable, arg0, arg1);
+
+    /// <summary>
+    /// the snapshot helper records the shadow copies it holds at {0}, which it could not use: {1}
+    /// </summary>
+    private static string ShadowCopyRecords_Unusable => Get(nameof(ShadowCopyRecords_Unusable));
+
+    /// <summary>
+    /// the snapshot helper records the shadow copies it holds at {0}, which it could not use: {1}
+    /// </summary>
+    internal static string FormatShadowCopyRecords_Unusable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ShadowCopyRecords_Unusable, arg0, arg1);
 
     /// <summary>
     /// the shadow copy's device '{0}' is not one the object manager names

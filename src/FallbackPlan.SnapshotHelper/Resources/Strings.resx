@@ -98,7 +98,7 @@
     <value>the socket at '{0}' could not be given to uid {1}</value>
   </data>
   <data name="SnapshotHelperHost_Usage" xml:space="preserve">
-    <value>usage: FallbackPlan.SnapshotHelper --admit &lt;account&gt; [--address &lt;address&gt;]</value>
+    <value>usage: FallbackPlan.SnapshotHelper --admit &lt;account&gt; [--address &lt;address&gt;] [--records &lt;key&gt;]</value>
   </data>
   <data name="SnapshotHelperHost_NoAccount" xml:space="preserve">
     <value>no account named '{0}' is known on this machine</value>
@@ -177,6 +177,18 @@
   </data>
   <data name="VssMechanism_NoMountPoint" xml:space="preserve">
     <value>the probe found no mount point for the volume {0}</value>
+  </data>
+  <data name="ShadowCopyRecords_NotAKey" xml:space="preserve">
+    <value>'{0}' is not a key the snapshot helper records its shadow copies in: it takes one beneath HKEY_LOCAL_MACHINE or HKEY_CURRENT_USER, and {1} unless told otherwise</value>
+  </data>
+  <data name="ShadowCopyRecords_Owned" xml:space="preserve">
+    <value>the snapshot helper records the shadow copies it holds at {0}, which {1} owns; it uses that key only where the system's account or the administrators own it</value>
+  </data>
+  <data name="ShadowCopyRecords_Changeable" xml:space="preserve">
+    <value>the snapshot helper records the shadow copies it holds at {0}, which {1} may change; it uses that key only where no account but the system's, the administrators and the installer may</value>
+  </data>
+  <data name="ShadowCopyRecords_Unusable" xml:space="preserve">
+    <value>the snapshot helper records the shadow copies it holds at {0}, which it could not use: {1}</value>
   </data>
   <data name="ShadowCopyName_NotADevice" xml:space="preserve">
     <value>the shadow copy's device '{0}' is not one the object manager names</value>

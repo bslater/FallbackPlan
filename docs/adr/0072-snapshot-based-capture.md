@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss), [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4 and 9), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5, 8 and 9), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4 and 9), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5 and 8 to 10), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -503,6 +503,10 @@ be its own amendment.
 > through: its own account reading through the shadow copy's device, a walk
 > through one naming its entries as a live walk does, and an online-only file
 > met through one.
+
+> **2026-12 ([Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them)).** The reaping 5a left on Windows,
+> a step of its own before 5b, is built: the helper records each shadow copy
+> it holds, and the next start deletes by id what one that died left.
 
 ### Consequences
 
@@ -2461,6 +2465,16 @@ three missed two-minute pings at most. CI showed otherwise:
   helper that crashes holding a shadow copy leaves it, using the volume's
   shadow storage, until VSS lets it go.
 
+> **2026-12 ([Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them)).** That step is built. The
+> helper records each shadow copy it holds, by the keeper's name and its id,
+> in a registry key beneath `HKEY_LOCAL_MACHINE\SOFTWARE` that it uses only
+> where the system's account or the administrators own it and no other
+> account but the installer may change it. The record is written after
+> `AddToSnapshotSet` and before `DoSnapshotSet`, and removed once the shadow
+> copy is deleted or VSS no longer has it. The mechanism names what is
+> recorded as well as what it holds, so a helper starting reaps what one that
+> died left, deleting it by its id from components of its own.
+
 **What a take answers: a name of the shadow copy's own.** The helper links
 `\??\FallbackPlan-ShadowCopy-{id}` to the shadow copy's device in the object
 manager, `{id}` the shadow copy's id, and answers
@@ -2557,6 +2571,8 @@ was, and releases it.
 - **Reaping**: recording each shadow copy the helper holds where only the
   system's account and the administrators can write, and deleting by id, as
   a helper starts, what one before it left.
+
+  > **2026-12 ([Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them)).** Built.
 - **5b**: the agent's own account reading through the name, a walk through a
   shadow copy naming its entries as a live walk does, and an online-only file
   met through one.
@@ -2675,6 +2691,263 @@ context does not need it.
 
 ---
 
+## Amendment 10 (2026-12) — recording shadow copies, and reaping them
+
+**Requirements:** FR-SNP-017 (amended)
+
+### Context
+
+[Amendment 9](#amendment-9-2026-12--vss) found on CI that a helper killed
+holding a shadow copy takes the shadow copy's name with it at once, and that
+VSS keeps the shadow copy: `vssadmin` still listed it eight minutes later.
+Another process's components deleted it by its id, so the operation a reaper
+needs was proven; nothing could find the id. The keeper reaps by name: as it
+starts, every name of its prefix a mechanism names, and in its sweep each
+older than a day ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).
+Btrfs's mechanism names what is on disk, so a helper that dies there leaves
+nothing the next start misses. VSS's named only what it held in memory, so a
+helper that died on Windows left a shadow copy using the volume's shadow
+storage until VSS let it go, and FR-SNP-017's reaping clause was not met there.
+
+Amendment 9 made this a step of its own, before 5b, and said where its record
+must live: where only the system's account and the administrators can write,
+since a record names a shadow copy the helper, as LocalSystem, will delete.
+
+### Decision
+
+**Each shadow copy the helper holds is recorded, by the keeper's name, with
+its id**, and the record goes only once the shadow copy has. The store is an
+interface of the mechanism's constructor, `IShadowCopyRecords`: every record
+read, one written under a name, one removed. The helper's is the registry's.
+
+**The order.** In the sequence Amendment 9 lists, the record is written after
+step 6, `AddToSnapshotSet`, which gives the shadow copy its id, and before
+step 7, `DoSnapshotSet`, which makes it. So a helper that dies while VSS makes
+the shadow copy leaves the record, whether the shadow copy was made or not;
+reaping one never made finds VSS answering `VSS_E_OBJECT_NOT_FOUND`, which
+counts as gone. A record that cannot be written fails the take, saying why,
+and the take gives back what it began, as any failed take does: the set is
+aborted before anything is made, since an untracked shadow copy is what the
+record exists to prevent. A take that fails after the record was written
+leaves it, whatever it gave back, and whoever reaps it next deletes what was
+left or finds it gone. A value set in the registry is the kernel's once the
+call returns, so a process's death cannot lose it; a machine's crash may,
+and a restart keeps no shadow copy that is not persistent.
+
+**Where it lives: the registry.** `HKEY_LOCAL_MACHINE\SOFTWARE\FallbackPlan\SnapshotHelper\ShadowCopies`
+by default, one value per shadow copy held, named by the keeper's name and
+holding the id. Three were weighed:
+
+- **A file beneath the machine's program data.** That folder's default access
+  list lets Users create files and folders in it, so a folder of the helper's
+  would need its own list set and checked, as the key does, and a record
+  rewritten whole and in place besides.
+- **No record: asking VSS for every shadow copy in the context.** VSS says
+  nothing of which requester took a shadow copy, so the helper would delete
+  another's: a second product's, or a person's.
+- **The registry.** Taken. Beneath `HKEY_LOCAL_MACHINE\SOFTWARE` only the
+  system's account and the administrators may make keys or set values by
+  default, a value is written or removed alone, and a key carries an owner
+  and an access list the helper can read through the handle it writes
+  through.
+
+**The key's security is judged, not assumed.** Before each read, write or
+removal the helper opens the key, reads its owner and access list through
+that handle, and refuses the key where any account but the system's
+(`S-1-5-18`), the administrators (`S-1-5-32-544`) and the installer
+(`NT SERVICE\TrustedInstaller`) is granted a right that changes it or what it
+holds, or where its owner is neither the system's account nor the
+administrators. The rights are `KEY_SET_VALUE`, `KEY_CREATE_SUB_KEY`,
+`DELETE`, `WRITE_DAC` and `WRITE_OWNER`, and `GENERIC_WRITE` and `GENERIC_ALL`,
+which carry them in a rule not yet mapped to a key's own rights.
+`CREATOR OWNER` is trusted, since its rule applies only to what is made
+beneath a key, and on a key that exists grants nothing. A rule that denies
+grants nothing and is passed over, and the rules are judged before the owner.
+The decision is a function of the owner's identifier and the rules,
+`ShadowCopyRecordKey.Judge` in `SnapshotHelper/ShadowCopyRecords`, tested on
+every platform; the registry's calls are Windows's alone. Nothing changes the
+key between the judging and the use but an account the judging trusts, since
+both are made through one handle.
+
+A key not there reads as no record. The first record written makes it, owned
+by the administrators, its access list protected from what the key above
+would give it and granting the system's account and the administrators
+alone. That is the shape the judging trusts whatever the machine's policy for
+a new key's owner, which on a client edition of Windows makes an elevated
+person's process, not the administrators, the owner of what it makes. The
+registry's 64-bit view is used, the only one a helper runs in.
+
+A refused key fails every take, saying which account may change it, and the
+take's refusal carries that to the agent, which reads live and says why, and
+to the helper's log. Starting and the sweep pass over records they cannot
+read, as Btrfs's mechanism passes over a file system it cannot reach, and
+nothing those records name is deleted until a start or a sweep can read
+them. That is quiet, as the sweep is; the take, which every backup that asks
+makes, is not.
+
+**The mechanism names and reaps what is recorded.** It names what it holds
+and what is recorded, each once, so the keeper's reap as it starts, and its
+sweep of one older than a day, reach a shadow copy a helper that died left.
+A release of a name it holds releases it as before and then removes its
+record. A release of a name only recorded deletes the shadow copy by its id
+from components of its own, `CreateVssBackupComponentsInternal`,
+`InitializeForBackup`, `SetContext(VSS_CTX_FILE_SHARE_BACKUP)` and
+`DeleteSnapshots`, the calls CI's test made, on a thread-pool thread as every
+other call is, and then removes the record. Either way a shadow copy VSS
+answers `VSS_E_OBJECT_NOT_FOUND` for counts as gone: deleted by VSS, by a
+take's give-back, or never made. Any other failure fails the release and
+leaves the record, for a later release, the next start or the sweep. The
+record goes last because a record removed before its shadow copy went would
+leave that shadow copy for nobody to find. So a held shadow copy whose
+deletion failed is no longer only its components' to release: its record
+names it until a delete succeeds or finds it gone.
+
+**Tests record in keys of their own.** The helper's host gives the mechanism
+the registry's records at the default key, or at the key `--records <key>`
+names, which must be beneath `HKEY_LOCAL_MACHINE` or `HKEY_CURRENT_USER` and
+is refused otherwise, wherever the helper runs. The service definitions name
+none, so a helper a service manager runs records at the default. Two helpers
+given one key would reap each other's shadow copies, and tests run several
+helpers at once, so each Windows test that takes one records in a key of its
+own beneath `HKEY_LOCAL_MACHINE\SOFTWARE\FallbackPlan\SnapshotHelper\Tests`,
+deleted after. The SCM's test, which runs the printed definition verbatim
+and alone, records at the default. The mechanism's own tests stand in for
+VSS and keep the records in memory, on every platform.
+
+**CI.** No step changes: the Windows runner runs every test elevated in the
+suite's own step. A green run shows a take recorded before VSS made it and
+the record gone with the release; a take refused, naming Users, where they
+may change the key, with no shadow copy left; a helper killed holding one,
+its record kept, and the next helper over that record deleting the shadow
+copy as it starts, removing the record and logging the reap; the helper as
+LocalSystem recording at the default key and removing the record; a key the
+helper makes owned by the administrators and changeable by them and the
+system alone; and a key Users may change refused, beneath the machine's
+software elevated and beneath the user's own hive.
+
+### What remains
+
+- **5b**, as [Amendment 9](#amendment-9-2026-12--vss) left it: the agent's own
+  account reading through the name, a walk through a shadow copy naming its
+  entries as a live walk does, and an online-only file met through one.
+- **6**, APFS; **7**, ZFS and LVM.
+
+### Consequences
+
+- On Windows a helper that dies holding shadow copies leaves their records,
+  and the next start deletes each by its id, logging it as a reap of what a
+  helper before it left, event 4205. Until that start, such a shadow copy
+  uses the volume's shadow storage as before; nothing reads through it, since
+  its name went with the helper. A helper that dies and is never started
+  again leaves it until VSS lets it go.
+- [Threat model T-16](../threat-model.md#t-16-local-privilege-boundaries)
+  gains the record: who may write it, why that matters, and what the helper
+  does with a key another account may change.
+- The helper's command line gains `--records`; its surface, protocol, limits
+  and log are unchanged. No contract changes.
+- The registry's calls run only on CI's Windows runner, whose coverage the
+  merged figure already unions; the judging, the key's form and the
+  mechanism's names and releases run everywhere.
+
+**Built:** `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`,
+`SnapshotHelper/Vss` and `SnapshotHelper/SnapshotHelperHost`:
+
+- `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, on every platform: the
+  default key is beneath the machine's software; a key beneath the machine's
+  root or the user's is split into its root and path, case aside, and any
+  other refused; the shape a key beneath `HKEY_LOCAL_MACHINE\SOFTWARE` is
+  given by default, the one the helper gives a key it makes, and the
+  installer's full control are trusted; a key that Users may change by any of
+  the seven rights, or that Everyone, Authenticated Users, a person or an
+  account whose identifier only begins as the administrators' does may set
+  values in, is not, naming it; a rule that only reads, and one that denies,
+  leave a key trusted; a key another account owns, or none, is not, naming
+  its owner; the rules are judged before the owner.
+- `SnapshotHelper.Tests/MemoryShadowCopyRecordsTests`, on every platform,
+  and `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`'s contract class,
+  on Windows, elevated, in a key of the test's own: nothing recorded reads as
+  none; a record reads back by its name; writing a name again replaces it;
+  removing a name removes its record and no other, and one not recorded,
+  nothing.
+- `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`, on Windows: elevated,
+  a key the helper makes is the administrators', protected, and granted to
+  the system's account and the administrators alone; a store over the same
+  key reads what another wrote; a key beneath the machine's software that
+  Users may set values in is refused for a read, a write and a removal,
+  naming the key and Users, and nothing in it is used. Wherever the test
+  runs, elevated or not, the same holds of such a key beneath the user's own
+  hive.
+- `SnapshotHelper.Tests/VssMechanismTests`, on every platform, VSS stood in
+  for: a take records its shadow copy by the keeper's name before it is made,
+  and one whose record cannot be written fails saying why and makes and holds
+  nothing; it names what it holds and what is recorded, each once, passing
+  over records it cannot read; a release of a held name releases it and then
+  removes its record; of a name only recorded, deletes the shadow copy by id
+  and then removes the record; one VSS no longer has counts as gone, held or
+  recorded; a delete that fails fails the release, saying why, and leaves the
+  record, which a later release deletes; a name neither held nor recorded
+  deletes nothing; and a keeper starting over the records reaps its own
+  prefix's by id, logs it, and leaves another prefix's.
+- `SnapshotHelper.Tests/VssBindingTests`, on every platform: a failure whose
+  HRESULT is `VSS_E_OBJECT_NOT_FOUND` is a shadow copy already gone, and no
+  other failure is.
+- `SnapshotHelper.Tests/SnapshotHelperHostTests`, on every platform: a
+  records key beneath any other root, or none, refuses the start, naming it
+  and the default; the usage names `--records`.
+- `SnapshotHelper.Tests/VssVolumeSnapshotTests`, on Windows, elevated: a take
+  records its shadow copy, whose id `vssadmin` did not list when the record
+  was written, and a release removes the record; a take whose key Users may
+  change fails naming them and leaves no shadow copy; a helper process killed
+  holding one leaves its record, and the next helper started over that record
+  deletes the shadow copy as it starts, removes the record, and logs the reap
+  by name.
+- `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, under the SCM: the
+  helper as LocalSystem records each take at the default key and removes the
+  record on release.
+
+Red first: the new tests did not compile without the records' store, the
+key's judging, the mechanism's seams and the not-found rule. The ten new
+Windows tests, and the four changed, were skipped on Linux, saying why.
+
+Forty-two mutants were killed on Linux. In the key: the default renamed;
+the user's root refused, and the machine's taken only in its own case; a key with
+nothing beneath its root taken, its separators kept, and a path with none
+not refused. In the judging: a rule that denies taken for one that allows,
+any right taken for a changing one, each of the seven changing rights
+dropped in turn, each of the four trusted accounts distrusted, the installer
+allowed to own the key, the system's account or the administrators not, any
+owner trusted, and the owner judged before the rules. In the not-found rule:
+every failure taken for not found, none, and the wrong HRESULT. In the
+mechanism: a take recording nothing, or under another name; a release
+keeping the record, or removing it before the held shadow copy was released
+or before the one only recorded was deleted; a name only recorded not
+deleted; not found not counted as gone, held or recorded, and every failure
+counted as gone; names only held, only recorded, or held ones twice; and
+records it cannot read not passed over. In the host: any key taken, and
+`--records` not taken.
+
+The registry's half and VSS's can be mutated only on CI, and these are
+listed for it: a take that records nothing, which the first VSS test, the
+killed helper's and the SCM's should kill; one that records after
+`DoSnapshotSet`, which the first VSS test's watching store should, since
+`vssadmin` would then list the shadow copy as its record is written; the
+judging skipped, which the registry's refusals and the refused take should;
+a key made without the helper's access list, or with another account in it,
+or in the user's hive for the machine's, which the test of a key the helper
+makes should; a store reading no value, setting none or removing none, which
+the contract should; the host giving VSS the default key in place of the one
+`--records` names, which the killed helper's test should; and a delete by
+id that deletes nothing, which the killed helper's test should where VSS
+kept the shadow copy, as CI saw it do. Two are expected to survive there. A
+key made without its owner set is owned by the administrators anyway where
+the elevated runner's policy says so, as Windows Server's does by default;
+it would be killed on a client edition. And the order is shown only as far
+as a watching store sees it: no test kills a helper between the record and
+`DoSnapshotSet`, which would show the record left and the shadow copy
+perhaps never made.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -2691,3 +2964,4 @@ context does not need it.
 | 2026-12 | Accepted (amended) | [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract) is step 4b: the setting through the contract and both clients, at contract 1.113. A set's descriptor carries `capture_through_volume_snapshot`, true or false in a listing; an upsert that sends none keeps what the set has, so a client before 1.113 changes nothing of it, and a new set that sends none does not ask. A set's status says that it asks and gives the reasons its last backup read live, each once, kept for each set as the files its last backup did not fetch are, and let go of by a backup that gives none. The console's other settings offer it as a tick, off for a new set, with a line saying it needs the snapshot helper; an edit sends what the tick shows, and a set's card gives each reason. The command line edits no set and gains no verb for it: its status line prints `capture:volume-snapshot` and `read-live`, with each reason beneath. The diagnostic bundle's copy of a set carries the setting. The probe's reason reported where a person sets it is step 4c. `Api/Results`, `Api/ContractVersion`, `Agent/ServiceCommandHandler`, `Agent/BackupRunner`, `Agent/ReadLiveStore`, `Agent/DiagnosticBundle`, `Cli/CliApplication`, `Web/wwwroot/app.js`; `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Hosts.Tests/DiagnosticBundleTests`, `Cli.Tests/StatusVolumeSnapshotTokenTests`, `Web.Tests/CommandRelayTests`, `Web.Tests/StatusRelayNamesTests`, `Web.DomTests/VolumeSnapshotDomTests` |
 | 2026-12 | Accepted (amended) | [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time) is step 4c, the last of step 4: the report at configuration time, at contract 1.114. Answering a draft, the service probes each root as its own account and says the volume it is on, what that volume offers or the probe's reason, and, where the draft asks, whether captures will be through a volume snapshot or live and why. It learns what the helper takes by a fourth request of the helper's protocol, `describe`, naming a kind of volume snapshot and answered from the helper's mechanisms, probing and taking nothing and logging nothing; connecting only, which cannot tell a helper's mechanisms, and a test take, which costs a volume snapshot a keystroke, were rejected. The helper is asked only where the draft asks, bounded at five seconds, and an older helper's refusal reads live. The console gives one line per root beside the tick, in the other settings and the wizard's last step; the command line gains no report, and the status's reasons still say this root. `Filesystem/VolumeSnapshots`, `Filesystem.Local/SnapshotHelperProtocol`, `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Agent/VolumeSnapshotReport`, `Agent/ServiceCommandHandler`, `Api/Results`, `Api/ContractVersion`, `Web/wwwroot/app.js`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests`, `SnapshotHelper.Tests/VolumeSnapshotReportTests`, `SnapshotHelper.Tests/BtrfsSetReportTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Web.Tests/CommandRelayTests`, `Web.DomTests/VolumeSnapshotReportDomTests` |
 | 2026-12 | Accepted (amended) | [Amendment 9](#amendment-9-2026-12--vss) is step 5a of two: VSS, the helper's second mechanism, closing this record's open spike with no dependency. The helper creates its backup components through vssapi.dll's exported CreateVssBackupComponentsInternal and calls every method by hand-rolled function pointers through the vtables of IVssBackupComponents and IVssAsync, each slot checked against mingw-w64's headers and Wine's IDL, IVssAsync's also against the Windows SDK's metadata, and every HRESULT named in the failure it raises. A shadow copy is taken in the file-share backup context, non-persistent and with no writers, as a copy backup, in the multithreaded apartment the process keeps, without CoInitializeSecurity, and only by a 64-bit process. It is held by holding the components under the keeper's name and released by deleting it and releasing them; a helper that dies leaves it, which CI showed, and reaping it is a step of its own. A take answers the shadow copy's device as the root and the volume's mount point as the base; a link beneath the helper's folder and ExposeSnapshot were weighed, and whether the agent's own account reads through the device is step 5b's. The host gives the helper the mechanism on Windows, so describe takes vss and a set that asks there reads through a shadow copy; the agent's provider reads one entry of each root the helper answers first, and where its account cannot, releases the volume snapshot at once and reads that volume's roots live, saying why, so the open question cannot fail a backup. CI's Windows runner, elevated in the suite's own step, takes one, reads through it, releases it, backs up through it, and kills a helper holding one. `SnapshotHelper/Vss`, `SnapshotHelper/VssBackupComponents`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`; `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/VssBackupTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests` |
+| 2026-12 | Accepted (amended) | [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them) is the reaping step 5a left, before 5b. The helper records each shadow copy it holds, by the keeper's name and the shadow copy's id, as a value of a registry key beneath HKEY_LOCAL_MACHINE\SOFTWARE by default, written after AddToSnapshotSet gives the id and before DoSnapshotSet makes it, and removed only once the shadow copy is deleted or VSS no longer has it. Before every use the key's owner and access list are read through the handle used, and the key is refused, failing every take and naming the account, unless the system's account or the administrators own it and no account but theirs and the installer's is granted a right that changes it; a key the helper makes is given exactly that. The mechanism names what is recorded as well as what it holds, and releases a name only recorded by deleting its shadow copy by id from components of its own, so the keeper's reap as a helper starts deletes what one that died left; not found counts as gone, and a failed delete keeps the record. A file beneath the machine's program data and asking VSS for every shadow copy of the context were weighed. The host takes the key as --records, and tests record in keys of their own. CI's Windows runner kills a helper holding a shadow copy and sees the next helper reap it as it starts. `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/Vss`, `SnapshotHelper/SnapshotHelperHost`; `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, `SnapshotHelper.Tests/MemoryShadowCopyRecordsTests`, `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests` |

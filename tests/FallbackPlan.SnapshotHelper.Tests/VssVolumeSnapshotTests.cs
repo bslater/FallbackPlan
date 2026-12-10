@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using FallbackPlan.Agent;
 using FallbackPlan.Filesystem;
@@ -7,25 +8,29 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 
 /// <summary>
 /// The helper's VSS mechanism, taking and releasing real shadow copies
-/// (ADR-0072 Amendment 9; FR-SNP-017). It takes a shadow copy of the volume
-/// holding a folder, which VSS describes as a copy of that volume with no
-/// writers and neither persistent nor kept from release, and answers a name
-/// of the shadow copy's own, linked to its device, as the root and the
+/// (ADR-0072 Amendments 9 and 10; FR-SNP-017). It takes a shadow copy of the
+/// volume holding a folder, which VSS describes as a copy of that volume with
+/// no writers and neither persistent nor kept from release, and answers a
+/// name of the shadow copy's own, linked to its device, as the root and the
 /// volume's mount point as the base, so the root lists and a file written
 /// before the take reads through it as it was though it has changed since. It
-/// names the shadow copy by the keeper's name and holds it until released; a
-/// release deletes it, and neither its name nor <c>vssadmin</c> shows it
-/// again. The same holds through the helper's surface, asked by the agent's
-/// client, and as its host runs it; stopping the helper releases what it
-/// holds; and a helper process that dies holding one takes its name with it,
-/// while the shadow copy, which VSS may keep past its requester's death, is
-/// deleted by its id from another process's components.
+/// names the shadow copy by the keeper's name and holds it until released,
+/// recording it by that name in the registry before VSS makes it; a release
+/// deletes it and then its record, and neither its name, <c>vssadmin</c> nor
+/// the record shows it again. A take whose record key another account may
+/// change fails, saying so, and leaves no shadow copy. The same holds through
+/// the helper's surface, asked by the agent's client, and as its host runs
+/// it; stopping the helper releases what it holds; and a helper process that
+/// dies holding one takes its name with it and leaves its record, and the
+/// next helper started over that record deletes, as it starts, the shadow
+/// copy VSS may keep past its requester's death, and logs the reap.
 /// </summary>
 /// <remarks>
 /// Only an elevated process takes a shadow copy. CI's Windows runner runs
 /// every test elevated, in the suite's own step, and these are skipped
 /// elsewhere, saying why. They run alone: VSS makes one shadow copy set at a
 /// time on a machine, and refuses a second begun while one is being made.
+/// Each records in a key of its own, so that no helper here reaps another's.
 /// </remarks>
 [TestClass]
 [TestCategory("VolumeSnapshot")]
@@ -36,19 +41,26 @@ public sealed class VssVolumeSnapshotTests : IDisposable
     private const string Name = "fallbackplan-20261210T000000Z-0badf00d";
 
     private readonly string _folder = VssVolume.NewFolder();
+    private readonly string _records = TestRecordKeys.New();
 
     public TestContext TestContext { get; set; } = null!;
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose()
+    {
+        Directory.Delete(_folder, recursive: true);
+        TestRecordKeys.Delete(_records);
+    }
 
     [TestMethod]
     [VssCondition]
-    public async Task Take_ReadsAFileAsItWasWhenTaken_ThroughTheRootItAnswers_AndAReleaseLeavesNoShadowCopy()
+    public async Task Take_ReadsAFileAsItWasWhenTaken_ThroughTheRootItAnswers_RecordedFirst_AndAReleaseLeavesNeitherShadowCopyNorRecord()
     {
         var file = Path.Combine(_folder, "notes.txt");
         File.WriteAllText(file, "as it was");
         var volume = VssVolume.Describe(_folder);
-        var mechanism = new VssMechanism();
+        bool? listedWhenRecorded = null;
+        var mechanism = new VssMechanism(new WatchedRecords(
+            new RegistryShadowCopyRecords(_records), snapshot => listedWhenRecorded = VssVolume.ShadowCopyIds().Contains(snapshot)));
         try
         {
             var taken = await mechanism.TakeAsync(volume, Name, CancellationToken.None);
@@ -71,12 +83,15 @@ public sealed class VssVolumeSnapshotTests : IDisposable
             Assert.AreEqual(
                 0, shadowCopy.Attributes & (Vss.Persistent | Vss.NoAutoRelease), $"going with its requester: attributes 0x{shadowCopy.Attributes:X}");
             Assert.IsTrue(VssVolume.Listed(device), $"vssadmin does not list {device} while it is held: {VssVolume.Shadows()}");
+            Assert.AreEqual(shadowCopy.SnapshotId, TestRecordKeys.Read(_records)[Name], "recorded by the keeper's name while it is held");
+            Assert.IsFalse(listedWhenRecorded, "recorded only before VSS made it");
 
             await mechanism.ReleaseAsync(Name, CancellationToken.None);
 
             Assert.IsNull(VssVolume.DeviceOf(taken.Root), $"the name {taken.Root} is still there once released");
             Assert.IsFalse(Directory.Exists(taken.Root), $"the shadow copy's root is still there once released: {taken.Root}");
             Assert.IsFalse(VssVolume.Listed(device), $"vssadmin still lists {device} once released: {VssVolume.Shadows()}");
+            Assert.IsEmpty(TestRecordKeys.Read(_records), "its record went with it");
             Assert.IsEmpty(await mechanism.NamesAsync(CancellationToken.None));
             Assert.IsNull(mechanism.ShadowCopyOf(Name));
         }
@@ -84,6 +99,24 @@ public sealed class VssVolumeSnapshotTests : IDisposable
         {
             await mechanism.ReleaseAsync(Name, CancellationToken.None);
         }
+    }
+
+    [TestMethod]
+    [VssCondition]
+    public async Task ATake_WhoseRecordKeyUsersMayChange_FailsSayingSo_AndLeavesNoShadowCopy()
+    {
+        TestRecordKeys.MakeChangeableByUsers(_records);
+        var volume = VssVolume.Describe(_folder);
+        var before = VssVolume.ShadowCopyIds();
+        var mechanism = new VssMechanism(new RegistryShadowCopyRecords(_records));
+
+        var refused = await Assert.ThrowsExactlyAsync<IOException>(async () => await mechanism.TakeAsync(volume, Name, CancellationToken.None));
+
+        Assert.Contains("S-1-5-32-545", refused.Message, StringComparison.Ordinal);
+        Assert.Contains(_records, refused.Message, StringComparison.Ordinal);
+        Assert.IsNull(mechanism.ShadowCopyOf(Name));
+        var after = VssVolume.ShadowCopyIds();
+        Assert.IsEmpty(after.Except(before), $"a shadow copy was left that nothing records: {VssVolume.Shadows()}");
     }
 
     [TestMethod]
@@ -146,7 +179,8 @@ public sealed class VssVolumeSnapshotTests : IDisposable
         var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
         using var stop = new CancellationTokenSource();
         var output = new StringWriter();
-        var running = SnapshotHelperHost.RunAsync(["--admit", Self.Account, "--address", address], output, TextWriter.Null, stop.Token);
+        var running = SnapshotHelperHost.RunAsync(
+            ["--admit", Self.Account, "--address", address, "--records", _records], output, TextWriter.Null, stop.Token);
         try
         {
             var client = new SnapshotHelperClient(address) { AnswerWithin = TimeSpan.FromMinutes(3) };
@@ -171,13 +205,16 @@ public sealed class VssVolumeSnapshotTests : IDisposable
 
     [TestMethod]
     [VssCondition]
-    public async Task AHelperProcessThatDiesHoldingAShadowCopy_TakesItsNameWithIt_AndAnotherDeletesTheShadowCopyItLeft()
+    public async Task AHelperProcessThatDiesHoldingAShadowCopy_TakesItsNameWithIt_LeavesItsRecord_AndTheNextHelperReapsTheShadowCopyItLeft()
     {
         var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
-        using var helper = SnapshotHelperProcessTests.Start("--admit", Self.Account, "--address", address);
+        using var helper = SnapshotHelperProcessTests.Start("--admit", Self.Account, "--address", address, "--records", _records);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var output = SnapshotHelperProcessTests.ReadAllSayingWhenStartedAsync(helper.StandardOutput, started);
         var error = helper.StandardError.ReadToEndAsync();
+        Process? next = null;
+        Task<string>? nextOutput = null;
+        Task<string>? nextError = null;
         try
         {
             await Task.WhenAny(started.Task, helper.WaitForExitAsync(), Task.Delay(TimeSpan.FromSeconds(30)));
@@ -190,43 +227,70 @@ public sealed class VssVolumeSnapshotTests : IDisposable
             Assert.IsNotNull(device, $"the root {taken.Root} names nothing while it is held");
             var shadowCopy = VssVolume.ShadowCopyIdOf(device);
             Assert.IsNotNull(shadowCopy, $"vssadmin does not list {device} while it is held: {VssVolume.Shadows()}");
+            Assert.AreEqual(shadowCopy, TestRecordKeys.Read(_records)[taken.Name], "recorded by the keeper's name while it is held");
 
             // Ended as a crash ends it: nothing it holds is released.
             helper.Kill(entireProcessTree: true);
             Assert.IsTrue(helper.WaitForExit(TimeSpan.FromSeconds(30)), "the helper did not end when killed");
 
-            // The name goes with the handle that held it, so with the process.
+            // The name goes with the handle that held it, so with the process;
+            // the record stays, as the shadow copy may: VSS was seen to keep
+            // one eight minutes past its requester's death.
             Assert.IsNull(VssVolume.DeviceOf(taken.Root), $"the name {taken.Root} outlived the helper that made it");
-
-            // The shadow copy need not: VSS was seen to keep one eight minutes
-            // past its requester's death. Another process's components delete
-            // it by its id, as a helper starting after a crash would.
+            Assert.AreEqual(shadowCopy, TestRecordKeys.Read(_records)[taken.Name], "the record outlived the helper that wrote it");
             var left = VssVolume.Listed(device);
-            if (left)
-            {
-                await Task.Run(() =>
-                {
-                    using var components = VssBackupComponents.Create();
-                    components.InitializeForBackup();
-                    components.SetContext(Vss.FileShareBackup);
-                    components.DeleteSnapshot(shadowCopy.Value);
-                });
-            }
+
+            // The next helper over the same records reaps it as it starts, by
+            // its id, before it says it has started.
+            var nextAddress = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
+            next = SnapshotHelperProcessTests.Start("--admit", Self.Account, "--address", nextAddress, "--records", _records);
+            var nextStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            nextOutput = SnapshotHelperProcessTests.ReadAllSayingWhenStartedAsync(next.StandardOutput, nextStarted);
+            nextError = next.StandardError.ReadToEndAsync();
+            await Task.WhenAny(nextStarted.Task, next.WaitForExitAsync(), Task.Delay(TimeSpan.FromMinutes(3)));
+            Assert.IsTrue(nextStarted.Task.IsCompleted, $"the next helper never started: {(next.HasExited ? await nextError : "it is still starting")}");
 
             Assert.IsFalse(VssVolume.Listed(device), $"the shadow copy at {device} is still there: {VssVolume.Shadows()}");
+            Assert.IsFalse(TestRecordKeys.Read(_records).ContainsKey(taken.Name), "its record went with it");
+            next.Kill(entireProcessTree: true);
+            Assert.IsTrue(next.WaitForExit(TimeSpan.FromSeconds(30)), "the next helper did not end when killed");
+            var reaped = (await nextOutput).Split('\n').Where(line => line.Contains("  4205 ", StringComparison.Ordinal)).ToList();
+            Assert.Contains(taken.Name, Assert.ContainsSingle(reaped), StringComparison.Ordinal);
             TestContext.WriteLine(left
-                ? $"The shadow copy {shadowCopy:B} outlived its helper, and was deleted by id from another process's components."
-                : $"The shadow copy {shadowCopy:B} had gone with its helper.");
+                ? $"The shadow copy {shadowCopy:B} outlived its helper, and the next helper deleted it by id as it started."
+                : $"The shadow copy {shadowCopy:B} had gone with its helper, and the next helper found it gone and removed its record.");
         }
         finally
         {
-            if (!helper.HasExited)
+            foreach (var each in new[] { helper, next })
             {
-                helper.Kill(entireProcessTree: true);
+                if (each is { HasExited: false })
+                {
+                    each.Kill(entireProcessTree: true);
+                }
             }
 
             _ = await output;
             _ = await error;
+            _ = nextOutput is null ? string.Empty : await nextOutput;
+            _ = nextError is null ? string.Empty : await nextError;
+            next?.Dispose();
         }
+    }
+
+    /// <summary>A store of records that says, as each is written, which shadow copy it names.</summary>
+    /// <param name="inner">The store.</param>
+    /// <param name="written">Told the id of each shadow copy recorded, before the record is written.</param>
+    private sealed class WatchedRecords(IShadowCopyRecords inner, Action<Guid> written) : IShadowCopyRecords
+    {
+        public IReadOnlyDictionary<string, Guid> Read() => inner.Read();
+
+        public void Write(string name, Guid snapshot)
+        {
+            written(snapshot);
+            inner.Write(name, snapshot);
+        }
+
+        public void Remove(string name) => inner.Remove(name);
     }
 }
