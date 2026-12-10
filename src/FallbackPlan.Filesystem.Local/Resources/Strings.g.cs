@@ -136,4 +136,164 @@ internal static class Strings
     /// </summary>
     internal static string FormatWindowsVolumes_NetworkDrive(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, WindowsVolumes_NetworkDrive, arg0);
+
+    /// <summary>
+    /// the message ended before the length it gave
+    /// </summary>
+    internal static string SnapshotHelperProtocol_CutShort => Get(nameof(SnapshotHelperProtocol_CutShort));
+
+    /// <summary>
+    /// a message of {0} bytes, where the snapshot helper's protocol takes from 1 to {1}
+    /// </summary>
+    private static string SnapshotHelperProtocol_TooLong => Get(nameof(SnapshotHelperProtocol_TooLong));
+
+    /// <summary>
+    /// a message of {0} bytes, where the snapshot helper's protocol takes from 1 to {1}
+    /// </summary>
+    internal static string FormatSnapshotHelperProtocol_TooLong(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperProtocol_TooLong, arg0, arg1);
+
+    /// <summary>
+    /// version {0} of the snapshot helper's protocol is spoken here, and the message is version {1}
+    /// </summary>
+    private static string SnapshotHelperProtocol_OtherVersion => Get(nameof(SnapshotHelperProtocol_OtherVersion));
+
+    /// <summary>
+    /// version {0} of the snapshot helper's protocol is spoken here, and the message is version {1}
+    /// </summary>
+    internal static string FormatSnapshotHelperProtocol_OtherVersion(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperProtocol_OtherVersion, arg0, arg1);
+
+    /// <summary>
+    /// the message names no version of the snapshot helper's protocol
+    /// </summary>
+    internal static string SnapshotHelperProtocol_NoVersion => Get(nameof(SnapshotHelperProtocol_NoVersion));
+
+    /// <summary>
+    /// the message is not one JSON object naming each member once, with a string or a whole number for each
+    /// </summary>
+    internal static string SnapshotHelperProtocol_NotOneObject => Get(nameof(SnapshotHelperProtocol_NotOneObject));
+
+    /// <summary>
+    /// member '{0}' of the message appears twice
+    /// </summary>
+    private static string SnapshotHelperProtocol_Twice => Get(nameof(SnapshotHelperProtocol_Twice));
+
+    /// <summary>
+    /// member '{0}' of the message appears twice
+    /// </summary>
+    internal static string FormatSnapshotHelperProtocol_Twice(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperProtocol_Twice, arg0);
+
+    /// <summary>
+    /// member '{0}' of the message is neither a string nor a whole number
+    /// </summary>
+    private static string SnapshotHelperProtocol_NotAValue => Get(nameof(SnapshotHelperProtocol_NotAValue));
+
+    /// <summary>
+    /// member '{0}' of the message is neither a string nor a whole number
+    /// </summary>
+    internal static string FormatSnapshotHelperProtocol_NotAValue(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperProtocol_NotAValue, arg0);
+
+    /// <summary>
+    /// member '{0}' of the message is missing, empty, or holds a NUL
+    /// </summary>
+    private static string SnapshotHelperProtocol_Empty => Get(nameof(SnapshotHelperProtocol_Empty));
+
+    /// <summary>
+    /// member '{0}' of the message is missing, empty, or holds a NUL
+    /// </summary>
+    internal static string FormatSnapshotHelperProtocol_Empty(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperProtocol_Empty, arg0);
+
+    /// <summary>
+    /// the message is not a request the snapshot helper takes: take, naming a path, or release, naming a volume snapshot
+    /// </summary>
+    internal static string SnapshotHelperProtocol_NotARequest => Get(nameof(SnapshotHelperProtocol_NotARequest));
+
+    /// <summary>
+    /// the message is not an answer the snapshot helper gives: taken, released or refused
+    /// </summary>
+    internal static string SnapshotHelperProtocol_NotAnAnswer => Get(nameof(SnapshotHelperProtocol_NotAnAnswer));
+
+    /// <summary>
+    /// no snapshot helper is installed; captures will be live
+    /// </summary>
+    internal static string SnapshotHelperClient_NoHelper => Get(nameof(SnapshotHelperClient_NoHelper));
+
+    /// <summary>
+    /// the snapshot helper does not admit this service's account; captures will be live
+    /// </summary>
+    internal static string SnapshotHelperClient_NotAdmitted => Get(nameof(SnapshotHelperClient_NotAdmitted));
+
+    /// <summary>
+    /// the snapshot helper's address is held by {0}, which is neither a privileged account nor this service's; captures will be live
+    /// </summary>
+    private static string SnapshotHelperClient_NotTheHelper => Get(nameof(SnapshotHelperClient_NotTheHelper));
+
+    /// <summary>
+    /// the snapshot helper's address is held by {0}, which is neither a privileged account nor this service's; captures will be live
+    /// </summary>
+    internal static string FormatSnapshotHelperClient_NotTheHelper(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperClient_NotTheHelper, arg0);
+
+    /// <summary>
+    /// an account the system would not name
+    /// </summary>
+    internal static string SnapshotHelperClient_Unnamed => Get(nameof(SnapshotHelperClient_Unnamed));
+
+    /// <summary>
+    /// the snapshot helper did not answer within {0} seconds; captures will be live
+    /// </summary>
+    private static string SnapshotHelperClient_NoAnswer => Get(nameof(SnapshotHelperClient_NoAnswer));
+
+    /// <summary>
+    /// the snapshot helper did not answer within {0} seconds; captures will be live
+    /// </summary>
+    internal static string FormatSnapshotHelperClient_NoAnswer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperClient_NoAnswer, arg0);
+
+    /// <summary>
+    /// the snapshot helper's answer could not be read ({0}); captures will be live
+    /// </summary>
+    private static string SnapshotHelperClient_Unreadable => Get(nameof(SnapshotHelperClient_Unreadable));
+
+    /// <summary>
+    /// the snapshot helper's answer could not be read ({0}); captures will be live
+    /// </summary>
+    internal static string FormatSnapshotHelperClient_Unreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperClient_Unreadable, arg0);
+
+    /// <summary>
+    /// the snapshot helper closed the connection without answering; captures will be live
+    /// </summary>
+    internal static string SnapshotHelperClient_ClosedUnanswered => Get(nameof(SnapshotHelperClient_ClosedUnanswered));
+
+    /// <summary>
+    /// volume snapshot {0} does not hold this root; captures will be live
+    /// </summary>
+    private static string SnapshotHelperCapture_NotHeld => Get(nameof(SnapshotHelperCapture_NotHeld));
+
+    /// <summary>
+    /// volume snapshot {0} does not hold this root; captures will be live
+    /// </summary>
+    internal static string FormatSnapshotHelperCapture_NotHeld(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperCapture_NotHeld, arg0);
+
+    /// <summary>
+    /// the snapshot helper answered something other than what was asked; captures will be live
+    /// </summary>
+    internal static string SnapshotHelperCapture_AnsweredOtherwise => Get(nameof(SnapshotHelperCapture_AnsweredOtherwise));
+
+    /// <summary>
+    /// the snapshot helper did not release volume snapshot {0}: {1}
+    /// </summary>
+    private static string SnapshotHelperCapture_NotReleased => Get(nameof(SnapshotHelperCapture_NotReleased));
+
+    /// <summary>
+    /// the snapshot helper did not release volume snapshot {0}: {1}
+    /// </summary>
+    internal static string FormatSnapshotHelperCapture_NotReleased(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperCapture_NotReleased, arg0, arg1);
 }

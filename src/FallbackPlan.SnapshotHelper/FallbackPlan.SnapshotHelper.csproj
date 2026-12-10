@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FallbackPlan.SnapshotHelper.Tests" />
+  </ItemGroup>
+
+  <!-- The helper runs privileged, so what it can reach is the whole of its
+       safety: the probe it asks and the protocol it speaks, both in
+       Filesystem.Local, and nothing that opens a repository, a store or a
+       key (ADR-0072 Amendment 3). DependencyRuleTests pins this list and the
+       closure it brings. -->
+  <ItemGroup>
+    <ProjectReference Include="..\FallbackPlan.Filesystem.Local\FallbackPlan.Filesystem.Local.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- From nuget.org, pinned centrally: parameter
+         validation (ADR-0019 section 4 / ADR-0021). Guard clauses are one
+         vocabulary across the solution rather than per-project taste. -->
+    <PackageReference Include="Bodu.Core" />
+  </ItemGroup>
+
+</Project>

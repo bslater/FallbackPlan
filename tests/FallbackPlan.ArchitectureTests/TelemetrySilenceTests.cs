@@ -14,8 +14,8 @@ namespace FallbackPlan.ArchitectureTests;
 /// structural half: the product contains no MEANS of transmitting — no HTTP
 /// client outside the one provider that speaks the S3 API to an endpoint a
 /// person declared (ADR-0091), no exporter, no analytics package, and the
-/// outbound-capable types confined to the five assemblies that are the peer
-/// protocol and the loopback IPC. The other half — that a default run in fact
+/// outbound-capable types confined to the six assemblies that are the peer
+/// protocol, the loopback IPC and the snapshot helper's local boundary. The other half — that a default run in fact
 /// transmits nothing — is observed rather than argued, in Hosts.Tests.
 ///
 /// Neither half is sufficient alone, and saying so is the point. An
@@ -29,7 +29,7 @@ namespace FallbackPlan.ArchitectureTests;
 public sealed class TelemetrySilenceTests
 {
     /// <summary>
-    /// The five assemblies that are allowed to reach the network, and what
+    /// The six assemblies that are allowed to reach the network, and what
     /// each of them is for. Nothing here is a telemetry path: an operator
     /// configured every one of these connections, to an endpoint they named.
     ///
@@ -37,19 +37,26 @@ public sealed class TelemetrySilenceTests
     /// <item>Api — the loopback IPC. LocalServiceListener binds
     /// AddressFamily.Unix to a UnixDomainSocketEndPoint, which is a filesystem
     /// path and never an IP address; PeerCredentials reads the calling uid
-    /// across it (ADR-0028).</item>
+    /// across it (ADR-0028), through Domain's SocketPeer, which takes the
+    /// socket's handle and names no network type.</item>
     /// <item>Protocol — the peer dial (PeerTlsConnection), to an identity
     /// pinned at pairing (ADR-0030).</item>
     /// <item>Agent — the peer listener, bound only to an interface an
-    /// administrator names; the rest of its network surface is
-    /// SocketException handling.</item>
+    /// administrator names, and SnapshotHelperClient, which dials the
+    /// snapshot helper's Unix socket or named pipe on this machine; the rest
+    /// of its network surface is SocketException handling.</item>
     /// <item>Cli — RemotePeer, the --connect dial.</item>
     /// <item>Web — WebConsoleHost binds Kestrel to IPAddress.Loopback
     /// (ADR-0036).</item>
+    /// <item>SnapshotHelper — its own boundary: a Unix domain socket at a
+    /// filesystem path, or a named pipe, both of this machine, and never an
+    /// IP address (ADR-0072 Amendment 3). The agent's provider beside the
+    /// probe in Filesystem.Local opens nothing; the agent dials for it, so
+    /// the scanner stays off this list.</item>
     /// </list>
     ///
     /// The rule names assemblies rather than files deliberately. The
-    /// outbound-capable types appear in thirteen files across these five, most
+    /// outbound-capable types appear in thirteen files across the first five, most
     /// of them only catching SocketException, and a file list would need
     /// editing every time one of them gained a catch block — which is how a
     /// rule stops being read and starts being suppressed.
@@ -61,6 +68,7 @@ public sealed class TelemetrySilenceTests
         DependencyRuleTests.Agent,
         DependencyRuleTests.Cli,
         DependencyRuleTests.Web,
+        DependencyRuleTests.SnapshotHelper,
     ];
 
     /// <summary>
@@ -128,7 +136,7 @@ public sealed class TelemetrySilenceTests
     /// request from a process to a server the operator never named, and in
     /// .NET that is System.Net.Http.
     ///
-    /// The prohibition is global, including over the five assemblies that are
+    /// The prohibition is global, including over the six assemblies that are
     /// allowed sockets, because none of them needs it and each of them is
     /// where such a call would be most natural to add: the peer protocol is
     /// raw TLS over TCP (ADR-0030), the console is served by Kestrel rather
@@ -214,8 +222,9 @@ public sealed class TelemetrySilenceTests
                     .GetResult(),
                 $"{assembly.GetName().Name} must not reach the network. Outbound capability is " +
                 "confined to Api (the loopback IPC), Protocol (the peer dial), Agent (the peer " +
-                "listener), Cli (--connect) and Web (Kestrel on loopback) — every one of them a " +
-                "connection an operator configured to an endpoint they named. A socket anywhere " +
+                "listener), Cli (--connect), Web (Kestrel on loopback) and SnapshotHelper (its local " +
+                "socket or pipe) — every one of them a connection an operator configured to an " +
+                "endpoint they named, or one of this machine's. A socket anywhere " +
                 "else is how the default build would stop transmitting nothing (NFR-PRIV-001).");
         }
     }

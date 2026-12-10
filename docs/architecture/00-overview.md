@@ -172,6 +172,7 @@ the shape the prior art in §5.6 arrived at, and the boundary is specified in
 | **Web** | Browser UI — a client. Hosted by a service for one machine, or deployed standalone as a console managing several |
 | **CLI** | Automation interface — a client, with an explicit direct mode when no service is running |
 | **Recovery** | Standalone emergency restore tool. Speaks to no service in any topology — see [`08-restore-and-recovery.md` §5](08-restore-and-recovery.md#5-emergency-recovery) |
+| **Snapshot helper** | A small privileged process beside the Agent on the same machine. Given a path, it takes a volume snapshot of the volume holding it, and it releases what it took. It admits only the Agent's account, root and the administrators, over a local socket or pipe, and holds no repository, credential or key. The Agent stays unprivileged ([ADR-0072 Amendment 3](../adr/0072-snapshot-based-capture.md#amendment-3-2026-12--the-helper-and-its-boundary)). Built with no mechanism behind it yet, and nothing installs it |
 | **Relay** | Separately deployable stateless encrypted-transport relay |
 | **Discovery** | Optional separately deployable discovery service |
 | **Repository Server** | Optional gateway exposing repository operations without granting raw store credentials |

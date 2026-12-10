@@ -16,6 +16,12 @@
     <InternalsVisibleTo Include="FallbackPlan.Repository.Tests" />
   </ItemGroup>
 
+  <!-- The snapshot helper's tests ask which listener the agent takes for
+       the helper (ADR-0072 Amendment 3). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FallbackPlan.SnapshotHelper.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>

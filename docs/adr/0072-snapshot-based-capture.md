@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 and 2), FR-SNP-008 (Amendment 2)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 3), FR-SNP-008 (Amendment 2), FR-SNP-017, NFR-SEC-009 and NFR-PRIV-001 (Amendment 3)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -75,6 +75,13 @@ create a snapshot and report a path; and given that path, release it. It opens
 no repository, reads no keystore, holds no key material, and never touches the
 store. The agent runs as it does today, calls the helper across a local
 boundary, scans the returned path, and calls back to release.
+
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).** Built, with no mechanism behind it
+> yet. The surface is given a path rather than a volume: the helper probes the
+> path itself and chooses the mechanism, and answers the volume snapshot's
+> name, its root and what it copies. It releases by name, and reaps by name
+> every volume snapshot of its own prefix that outlives the longest it holds
+> one.
 
 This is the only option that keeps the keystore rule intact. The passphrase
 stays in the service account's keystore because the service account is
@@ -228,6 +235,11 @@ unreachable platform code drags one down. Splitting the untestable shim thinly
 from the testable decision-making is what keeps that honest rather than merely
 passing.
 
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).** `FallbackPlan.SnapshotHelper` has one,
+> from its Linux figure. The boundary the paragraph before this names is
+> built: the operating system names each caller, and the helper admits only
+> the account it was started naming, root and the administrators.
+
 ---
 
 ## Alternatives considered
@@ -339,6 +351,9 @@ each was decided:**
 | The error manifest | Declared paths, the read's words | Its paths are relative. A failure's detail is the platform's words for the read and may name the volume snapshot's path; it is kept as said. |
 | Logs | Declared | Every path the publication logs is relative, and the one new path, a root read live, is the declared one. |
 
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).** Step 3b's, with Btrfs, where a real
+> volume snapshot exists to test it.
+
 **A finding the mechanism steps inherit.** The walk's identities are read from
 the volume snapshot. A Btrfs, ZFS or LVM volume snapshot, and an APFS one once
 mounted, reports a device number of its own, different each run. The
@@ -400,6 +415,11 @@ be its own amendment.
    [ADR-0019](0019-third-party-dependency-policy.md).
 6. **APFS.**
 7. **ZFS and LVM.**
+
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).** Step 3 is three. 3a, the helper, its
+> boundary and the agent's side of it, is built. 3b is Btrfs, tested in CI's
+> root step, and it takes the two findings left to step 3. 3c is the helper's
+> service definitions, in ADR-0033's shape.
 
 > **2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** Step 2 is built. The reason it names
 > is reported by step 4, where a set's setting lands, since until then there is
@@ -570,6 +590,9 @@ host asks the probe for a description yet.
 
 ### A finding step 3 inherits: a nested subvolume in a Btrfs volume snapshot
 
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).** Step 3b's, with Btrfs, where a real
+> nested subvolume exists to test it.
+
 A Btrfs volume snapshot holds a subvolume nested in the one it copies as an
 empty directory. The kernel makes that directory up as it is looked up: inode
 number 2, mode 0755, the snapshot's own device number, and the time it was
@@ -634,6 +657,254 @@ the nested subvolume too.
 
 ---
 
+## Amendment 3 (2026-12) — the helper and its boundary
+
+**Requirements:** FR-SNP-017 (new), FR-SNP-016 (amended), NFR-SEC-009 (amended), NFR-PRIV-001 (amended)
+
+### Context
+
+Step 3 of [Amendment 1's plan](#the-build-plan) was the helper and its first
+mechanism, Btrfs. Those are two pieces of work, tested in two different
+places. The helper, its boundary and the agent's side of it can be tested on
+every platform by an ordinary account, with a mechanism that only pretends.
+Btrfs needs a real Btrfs file system, which only CI's root step can make. So
+step 3 is three steps:
+
+- **3a, this amendment:** the helper and its boundary, and the agent's side
+  of it, with no real mechanism behind it.
+- **3b:** its first mechanism, Btrfs, tested in CI's root step on a Btrfs file
+  system on a loop device. The two findings left to step 3 go with it,
+  because only a real Btrfs can test either: the walk's identities reported
+  by the declared volume's device ([Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot)),
+  and a nested subvolume, which a Btrfs volume snapshot holds as a made-up
+  empty directory ([Amendment 2](#a-finding-step-3-inherits-a-nested-subvolume-in-a-btrfs-volume-snapshot)).
+- **3c:** the helper's service definitions, in ADR-0033's shape: generated
+  and printed, never applied, naming the agent's service account as the one
+  the helper admits, and tested live in CI's root step as the agent's are
+  ([ADR-0033 Amendments 4 and 5](0033-hosting-under-an-os-service-manager.md#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit)).
+
+### Decision
+
+**The helper is a process of its own, `FallbackPlan.SnapshotHelper`, and its
+whole surface is three things:**
+
+- **Take.** Given a path, it takes a volume snapshot of the volume holding
+  it. It answers the volume snapshot's name, the root it can be read from,
+  and the mount point or subvolume root a read path is relative to.
+- **Release.** Given a name it answered, it releases that volume snapshot. A
+  name it did not take is refused, so no caller can release a volume
+  snapshot an administrator made.
+- **Reap by name.** As it starts, it releases every volume snapshot whose name
+  begins `fallbackplan-`, since none can be anyone's then. Every minute after,
+  it releases each of that prefix that has outlived 24 hours, by the time its
+  name carries. It never touches a volume snapshot of another prefix.
+
+It opens no repository, reads no keystore and holds no key material. That is
+now held by a test rather than by this record. `ArchitectureTests/DependencyRuleTests`
+keeps the helper's own code clear of every repository, store, use-case, host,
+contract, console and diagnostics assembly. It also keeps its project to one
+reference, `Filesystem.Local`, and every FallbackPlan assembly the helper loads
+to that one, `Filesystem` and `Domain`.
+
+**The helper probes the path itself.** A caller names a path and nothing
+else. The helper describes the path's volume with the probe step 2 built, and
+chooses the mechanism from the offer that probe finds. A caller that could name
+a device, a dataset, a subvolume or a mechanism could point a privileged
+process at any volume on the machine, by a name the helper has no way to
+check. A path is checked by the same probe that names its volume. A volume that
+offers none is refused with the offer's reason. An offer no mechanism takes is
+refused, saying so.
+
+The per-mechanism work sits behind an interface the helper owns:
+`IVolumeSnapshotMechanism`, which says whether it takes an offer, takes and
+releases a volume snapshot by name, and lists the names it finds. This step
+ships none: only the tests' mechanism, which makes a folder and pretends. So
+every take is refused, with the offer's reason or saying no mechanism takes its
+volume snapshots yet, until step 3b brings Btrfs.
+
+**The limits:**
+
+| Limit | Value | Why |
+|---|---|---|
+| Volume snapshots held at once | 8 | A backup takes one for each volume among its roots, and a machine runs few backups at once. A ninth is refused until one is released. |
+| Longest held | 24 hours | A publication releases its own as its capture walk drains. One held a day belongs to a caller that is gone. |
+| Time to send a request | 10 seconds | A connection that sends nothing is closed. |
+| Connections served at once | 4 | Others wait to be accepted. |
+| A message | 128 KiB | Room for the longest path Windows names, at three bytes a character. A longer frame is refused before any of it is read. |
+
+**The boundary is authenticated by the operating system.**
+
+| Platform | Address | Who may connect | Who is admitted |
+|---|---|---|---|
+| Linux | `/run/fallbackplan-snapshot-helper/helper.sock` | The socket's owner alone: the admitted account where the helper runs as root | The account the helper was started naming, and root, by `SO_PEERCRED` |
+| macOS | `/var/run/fallbackplan-snapshot-helper/helper.sock` | The same | The same, by `getpeereid` |
+| Windows | the pipe `fallbackplan-snapshot-helper` | The pipe's access list: the helper's own account, the admitted account and the administrators, and a denial to the network, in [ADR-0222](0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md)'s manner | The account the helper was started naming, the system and the administrators, by the caller's own token |
+
+- **The helper is started naming the account it admits:** `--admit`, with a
+  user id or a user's name, or a security identifier or an account's name on
+  Windows. Step 3c's definitions name the agent's service account. Until then
+  the command line does. `--address` names another address, which the tests
+  use.
+- **The folder is the helper's own.** It makes it, with mode 0755, under the
+  run-time directory only root may write. A folder that is a link, or that an
+  account other than its owner may write, is refused at start, never repaired.
+  A helper started where another is listening refuses to start, before it
+  reaps anything. On Windows the pipe is made first or not at all, so another
+  account cannot have made it first.
+- **A caller not admitted is refused by the name the system gives it.** It is
+  answered refused, naming that account, and nothing it sends is read. A
+  pipe names its client only once something has been read from it, so on
+  Windows the helper reads the request's bytes first, and decodes none of
+  them before the caller is admitted. The
+  system's answer is `Domain/SocketPeer`, which the service's own local binding
+  now reads through too (`Api/Transport/PeerCredentials`). It takes the
+  socket's handle, so Domain names no network type, and the helper does not
+  reference `Api`. On Windows the helper reads the caller's token as the
+  pipe's client, at identification level, which is all the agent's client
+  grants.
+- **The agent asks only a helper that may be one.** It takes for the helper a
+  listener running as root, the system or the administrators, or as the
+  agent's own account, which can do nothing to it the agent could not. A
+  pipe's name is first come on Windows, and a listener that answered with a
+  root of its own choosing would have the agent read another folder under a
+  root's name. This is [ADR-0222](0222-on-windows-the-local-binding-admits-the-services-account-and-the-administrators.md)
+  §2's rule, narrowed to privilege.
+
+**The protocol is the helper's own: small, versioned, and nothing of the
+client-service contract.** A message is a frame: four bytes giving the length
+of what follows, most significant first, then one JSON object.
+
+| Message | Members |
+|---|---|
+| take | `{"version":1,"take":"<path>"}` |
+| release | `{"version":1,"release":"<name>"}` |
+| taken | `{"version":1,"taken":"<name>","root":"<root>","base":"<base>"}` |
+| released | `{"version":1,"released":"<name>"}` |
+| refused | `{"version":1,"refused":"<why>"}` |
+
+One request is sent on a connection, and one answer is given. A reader takes
+only these shapes. It takes one object, no member twice, no member the message
+does not have, no empty value, and nothing after the object. A message of
+another version is refused, naming version 1. Whatever else arrives is refused,
+and the connection is closed. Nothing a caller sends ends the helper. The
+contract's version is unchanged, since nothing of it changed.
+
+**The agent's side.** `Filesystem.Local/SnapshotHelperCapture` is an
+`IVolumeSnapshotProvider`. It probes each root's volume itself, unprivileged,
+groups the roots by the volume their offer names, and asks the helper once for
+each volume, not once for each root. Two roots on one volume are read beneath
+one volume snapshot. Two roots in two subvolumes of one Btrfs mount are two
+volumes. For each root:
+
+- **The read path** is the answered root joined with the part of the root's
+  path beyond the answered base, matched by whole components. A root declared
+  through a link is joined from where the link leads, as the probe resolves
+  it on Linux. A root the volume snapshot does not hold is read live, saying
+  so.
+- **The method** is 2 for a shadow copy and 3 for anything else.
+- **It is read live, saying why,** where its volume offers none, with the
+  offer's reason. The same holds where no helper is installed ("no snapshot
+  helper is installed; captures will be live"), where the helper refuses,
+  with its reason, and where it does not answer within a minute. It holds
+  where what listens is not the helper, too. None of these fails a backup.
+  Each is the capture there would be without a helper.
+
+The set releases every name it was given, each whatever became of the others.
+A release refused fails the set's release, which the publication logs (event
+2038) and which fails nothing. A take already asked is not cut off, since the
+name it answers is the only way to give back what it took. So a cancelled run
+is seen between volumes, and releases what it took before it ends. A take the
+helper answers after the agent stopped waiting is released by the helper,
+since its name reached nobody.
+
+The client that opens the socket, `Agent/SnapshotHelperClient`, is the
+agent's. The agent is already allowed sockets. The provider beside the probe
+opens nothing, so the scanner stays off NFR-PRIV-001's list of assemblies that
+may reach a network. The helper joins that list, for a socket or pipe of this
+machine and never an address on a network.
+
+**No host passes the provider yet.** Step 4's setting is what turns it on.
+
+### Consequences
+
+- A backup is what it was: every host uses `LiveCapture`, and every snapshot
+  still records 1.
+- The helper builds, runs and refuses every take. Step 3b's mechanism lands
+  behind an interface, a boundary and an agent that are already tested.
+- The helper logs nothing yet. What it refuses, it says to its caller, which
+  logs it as the reason a root was read live (event 2037). Its log, like its
+  service definition, is step 3c's.
+- `FallbackPlan.SnapshotHelper` has a coverage floor of 71%, set
+  from its Linux figure of 73.89%, since only a Linux run has measured
+  it. Its pipe code runs only on Windows, so the merged figure will be higher.
+- The Windows half is compiled everywhere and runs only on CI's Windows
+  runner. That runner is elevated, so it admits the test as an administrator.
+  The live refusal of an account not admitted is seen there only as the
+  access list's and the admission rule's tests. The Linux and macOS runners
+  run the suite unprivileged, and see the refusal live.
+
+**Built:** `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`,
+`SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperProtocol`,
+`Filesystem.Local/SnapshotHelperAddress`, `Filesystem.Local/SnapshotHelperCapture`,
+`Agent/SnapshotHelperClient` and `Domain/SocketPeer`:
+
+- `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`:
+  - A take answers the name, a root and the base, the subvolume's root for
+    Btrfs. A volume that offers none is refused with its reason and reaches no
+    mechanism; an offer no mechanism takes is refused saying so; a path that
+    is not full is refused unprobed.
+  - A mechanism that fails a take is answered refused with what it said, and
+    holds nothing against the limit. A release of a name taken releases it,
+    and a second is refused; one a mechanism fails is refused and stays the
+    helper's to release. A name the helper did not take is refused and
+    releases nothing.
+  - Starting reaps every volume snapshot of its prefix and none of another.
+  - Eight are held at once; a ninth is refused, reaching no mechanism, until
+    one is released.
+  - One older than 24 hours is reaped by name, and a younger one and another
+    prefix are kept.
+- `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`:
+  - An account not admitted is refused by the name the system gives it,
+    unprobed; the admission rule admits the named account and a privileged
+    one and no other; the agent takes for the helper only a privileged
+    listener or itself.
+  - A request that is malformed, too long, cut short, of another version,
+    naming a device beside its path, holding a NUL or half a surrogate pair,
+    or never sent is refused or cut off, the connection closed, and the
+    helper serves the next.
+  - A second helper where one listens refuses to start, and what a killed one
+    left at its socket is replaced. The socket is its
+    owner's alone, in a folder only its owner writes, and a folder others may
+    write, or a link, is refused at start and not repaired. On Windows the
+    pipe admits the helper's account, the named one and the administrators,
+    refuses the network, and names nobody else.
+  - Every message the protocol writes reads back as itself.
+- `SnapshotHelper.Tests/SnapshotHelperCaptureTests`:
+  - Roots on one volume share one volume snapshot; roots on two volumes take
+    one each, and the set releases every name. A root at its mount point is
+    read at the volume snapshot's root.
+  - A root on a volume offering none is read live with its reason and the
+    helper is not asked for it. With no helper installed, the helper refusing,
+    or not answering in time, the roots are read live saying why, and what it
+    took too late is released.
+  - A root the volume snapshot does not hold is read live saying so, and the
+    volume snapshot is released. A release the helper refuses fails the set's
+    release, naming it, after the others are released. A root declared through a link is read where
+    the link leads. A cancelled take is cancelled, and what was taken is
+    released.
+- `SnapshotHelper.Tests/SnapshotReadPathTests`: the read path of roots at,
+  below, above and beside a mount point, on POSIX and on Windows, under a
+  drive, a folder a volume is mounted at, and a volume GUID path.
+- `SnapshotHelper.Tests/SnapshotHelperHostTests`: the helper refuses to start
+  without an account to admit, with one the machine does not know, or with an
+  argument it does not take, and ends saying why where it may not listen;
+  named one by its name, it listens until stopped and exits 0.
+- `ArchitectureTests/DependencyRuleTests`: the helper's closure.
+  `ArchitectureTests/TelemetrySilenceTests`: the helper is the sixth assembly
+  allowed a socket, and Domain and the scanner are not.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -643,3 +914,4 @@ the nested subvolume too.
 | 2026-12 | Proposed (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §5: a claim its attempt never appends is released, so the bound on retries this record's alternatives note is gone; held by `Repository.Tests/EndToEnd/UnwrittenClaimTests` |
 | 2026-12 | Accepted | The maintainer chose to build it. [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot) is step 1 of a seven-step plan: a publication reads each root through the volume snapshot a provider takes, records the declared path and the weakest method any root got, reads every root live when the provider fails, and releases what was taken however it ends. No provider takes one yet, so every backup is still live. The amendment also corrects *Consequences*: CI's root step and its elevated Windows runner can test the helper's privileged calls. `Filesystem/VolumeSnapshots`, `Repository/SnapshotPublication`; `Filesystem.Tests/VolumeSnapshotSetTests`, `Repository.Tests/VolumeSnapshotCaptureTests` |
 | 2026-12 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism) is step 2: the probe describes the volume each root is on and names the volume snapshot it offers (VSS, APFS, Btrfs, ZFS or LVM, with what each will need) or none and why. It fixes the probe's filesystem name, which the snapshot signs, where a mount was matched by string prefix, the mount table's escapes went undecoded, macOS named every volume APFS, a root was declared through a link, and a Windows volume was mounted at a folder. It finds that a Btrfs volume snapshot holds a nested subvolume as an empty directory the walk would record unlike the live one, and moves the reason's report to step 4, where a set's setting lands. `Filesystem/VolumeSnapshots`, `Filesystem.Local/LocalVolumes`; `Filesystem.Tests/VolumeProbeTests` |
+| 2026-12 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary) is step 3a of three: the helper as a process of its own, whose surface is take for a path, release by name and reap by name; it probes the path itself, holds at most eight volume snapshots for at most a day, admits only the account it was started naming and root or the administrators by the name the operating system gives the caller, and speaks a small protocol of its own. The agent's provider asks it once per volume, reads each root beneath the answer, and reads live, saying why, wherever it cannot. No mechanism is built and no host passes the provider. Step 3b is Btrfs and 3c the helper's service definitions. `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Filesystem.Local/SnapshotHelperCapture`, `Agent/SnapshotHelperClient`, `Domain/SocketPeer`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `ArchitectureTests/DependencyRuleTests` |

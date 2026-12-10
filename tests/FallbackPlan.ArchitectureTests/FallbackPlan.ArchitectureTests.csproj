@@ -51,6 +51,8 @@
     <ProjectReference Include="..\..\src\FallbackPlan.Restore\FallbackPlan.Restore.csproj" />
     <ProjectReference Include="..\..\src\FallbackPlan.Api\FallbackPlan.Api.csproj" />
     <ProjectReference Include="..\..\src\FallbackPlan.Application\FallbackPlan.Application.csproj" />
+    <!-- The snapshot helper is an executable too, loaded by name. -->
+    <ProjectReference Include="..\..\src\FallbackPlan.SnapshotHelper\FallbackPlan.SnapshotHelper.csproj" />
     <!-- Diagnostics, Replication and Retention have no AssemblyMarker, so they
          are loaded by name like the executables. They are referenced here so
          they reach the test output directory: without these lines the
