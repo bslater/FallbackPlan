@@ -51,7 +51,10 @@ namespace FallbackPlan.Api.Tests;
 /// (ADR-0200); and 1.110's time a destination may be away before it is
 /// warned of, the wire half of FR-DEST-022's amendment by ADR-0233
 /// Amendment 7; and 1.112's full walk a backup may be asked for, the wire
-/// half of FR-SNP-012's amendment by ADR-0189 Amendment 6.
+/// half of FR-SNP-012's amendment by ADR-0189 Amendment 6; and 1.113's
+/// setting of a set to capture through a volume snapshot, on the set and in
+/// its status, with why its last backup read live, the wire half of
+/// FR-SNP-018's amendment by ADR-0072 Amendment 7.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -1794,6 +1797,40 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         Assert.AreEqual(
             FallbackPlan.Domain.Jobs.JobState.Skipped,
             JsonSerializer.Deserialize<JobDescriptor>(row, FrameCodec.SerializerOptions)!.State);
+    }
+
+    [TestMethod]
+    public void CapturingThroughAVolumeSnapshot_WireNamesAndPre1113Default()
+    {
+        // Contract 1.113 (ADR-0072 Amendment 7): a set may ask that its
+        // backups capture through a volume snapshot, and its status says that
+        // it asks and why its last backup read live.
+        const string Why = "no snapshot helper is installed; captures will be live";
+        var set = JsonSerializer.Serialize(
+            new BackupSetDescriptor("a", "docs", "/data", null, [], [], ["vault"], CaptureThroughVolumeSnapshot: true),
+            FrameCodec.SerializerOptions);
+        var status = JsonSerializer.Serialize(
+            new BackupSetStatusDescriptor(
+                "docs", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null, Destinations: [],
+                CapturesThroughVolumeSnapshot: true, ReadLiveBecause: [Why]),
+            FrameCodec.SerializerOptions);
+
+        const string SetField = ",\"capture_through_volume_snapshot\":true";
+        const string StatusFields = ",\"captures_through_volume_snapshot\":true,\"read_live_because\":[\"" + Why + "\"]";
+        Assert.Contains(SetField, set, StringComparison.Ordinal);
+        Assert.Contains(StatusFields, status, StringComparison.Ordinal);
+
+        // A pre-1.113 frame says nothing of either: on an upsert that keeps
+        // what the set has, and on a status it reads as a set that does not
+        // ask and a backup that said nothing of reading live.
+        var oldSet = set.Replace(SetField, "", StringComparison.Ordinal);
+        var oldStatus = status.Replace(StatusFields, "", StringComparison.Ordinal);
+        Assert.AreNotEqual(set, oldSet, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.AreNotEqual(status, oldStatus, "the strip must have removed the fields, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<BackupSetDescriptor>(oldSet, FrameCodec.SerializerOptions)!.CaptureThroughVolumeSnapshot);
+        var read = JsonSerializer.Deserialize<BackupSetStatusDescriptor>(oldStatus, FrameCodec.SerializerOptions)!;
+        Assert.IsNull(read.CapturesThroughVolumeSnapshot);
+        Assert.IsNull(read.ReadLiveBecause);
     }
 
     [TestMethod]

@@ -211,6 +211,13 @@ public sealed record BackupRootDescriptor(string Path, string? Label = null);
 /// false. On an upsert, null preserves what the set already has — what every
 /// pre-1.89 client sends.
 /// </param>
+/// <param name="CaptureThroughVolumeSnapshot">
+/// Whether the set's backups capture through a volume snapshot, taken by the
+/// snapshot helper (ADR-0072 Amendment 7, contract 1.113): a root none is
+/// taken for is read live, and its backup says why. A listing says true or
+/// false. On an upsert, null preserves what the set already has — what every
+/// pre-1.113 client sends — and a new set that sends none does not ask.
+/// </param>
 public sealed record BackupSetDescriptor(
     string Id,
     string Name,
@@ -230,7 +237,8 @@ public sealed record BackupSetDescriptor(
     byte? KdfParallelism = null,
     string? SealingPublicKey = null,
     string? FullWalk = null,
-    bool? LeaveOnlineOnly = null);
+    bool? LeaveOnlineOnly = null,
+    bool? CaptureThroughVolumeSnapshot = null);
 
 /// <summary>
 /// One declared destination, as the configuration surface sees it
@@ -1733,6 +1741,19 @@ public sealed record DeepSweepDescriptor(
 /// cannot be told, the time the status was taken. Null where
 /// <paramref name="LastFullWalkAt"/> is, and from older services.
 /// </param>
+/// <param name="CapturesThroughVolumeSnapshot">
+/// True where the set asks that its backups capture through a volume snapshot
+/// (contract 1.113, FR-SNP-018, ADR-0072 Amendment 7). Null for a set that
+/// does not ask, and from older services.
+/// </param>
+/// <param name="ReadLiveBecause">
+/// Why the set's last backup read a root live rather than through a volume
+/// snapshot, in words for a person, each reason once, in the order of the
+/// first root read live for it (contract 1.113): the reasons its job's detail
+/// gives after <c>read live:</c>. Null where that backup gave none — every
+/// root read through a volume snapshot, or a set that does not ask — before
+/// the set's first backup, and from older services.
+/// </param>
 public sealed record BackupSetStatusDescriptor(
     string SetName,
     BackupSetStatus Status,
@@ -1743,7 +1764,9 @@ public sealed record BackupSetStatusDescriptor(
     PendingChangesDescriptor? PendingChanges = null,
     NotFetchedDescriptor? NotFetched = null,
     bool? LeavesOnlineOnly = null,
-    ulong? NextFullWalkAt = null);
+    ulong? NextFullWalkAt = null,
+    bool? CapturesThroughVolumeSnapshot = null,
+    IReadOnlyList<string>? ReadLiveBecause = null);
 
 /// <summary>
 /// The changed files a set's next backup will take (contract 1.83,

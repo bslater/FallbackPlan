@@ -274,6 +274,18 @@ public static class BackupRunner
                 Log.NotFetchedNotKept(runtime.LoggerFor<NotFetchedStore>(), new Domain.Diagnostics.LogLabel(set.Name), exception);
             }
 
+            // Why the set's status says this backup read live (ADR-0072
+            // Amendment 7), or that it gave no reason. Not kept, the status
+            // may give an earlier backup's until the next; nothing else reads it.
+            try
+            {
+                new ReadLiveStore(runtime.Options.StateDirectory).Keep(set.Id, published.ReadLiveBecause);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Log.ReadLiveNotKept(runtime.LoggerFor<ReadLiveStore>(), new Domain.Diagnostics.LogLabel(set.Name), exception);
+            }
+
             // The pass's clock, not the wall clock. This transition writes the
             // anchor the scheduler reads back as "last completed", so reading it
             // from UtcNow while due-ness is judged against the caller's `now`

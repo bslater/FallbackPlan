@@ -22,7 +22,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// not read, and named as a draft's defect in the save's words before it is
 /// saved (ADR-0189 Amendment 4). So is a set's choice to leave its online-only files to their
 /// cloud provider (FR-SNP-015): kept where an edit is silent, listed, and
-/// let go of where an edit says false. And a destination's share of a new
+/// let go of where an edit says false. So is a set's setting to capture
+/// through a volume snapshot (FR-SNP-018, ADR-0072 Amendment 7): kept where
+/// an edit is silent, listed, set by true or false, and off for a new set
+/// that says nothing of it. And a destination's share of a new
 /// backup's blobs one pass proves (FR-VER-002): kept where an edit is silent,
 /// listed, removed by zero and refused below it; its rotating sample a
 /// pass (FR-VER-002, ADR-0035 Amendment 4), the same way; and how long it may
@@ -1209,6 +1212,74 @@ public sealed class ConfigurationCommandTests : IDisposable
             _timeout.Token));
         Assert.IsFalse(ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!.LeaveOnlineOnly);
     }
+
+    [TestMethod]
+    public async Task UpsertBackupSet_CapturingThroughAVolumeSnapshot_IsKeptWhereUnspoken_AndTrueOrFalseSetsIt()
+    {
+        // Contract 1.113 (ADR-0072 Amendment 7): a client before it cannot
+        // see the setting, so an edit that says nothing of it changes nothing.
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteConfiguration("every 1h");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        Assert.IsFalse(Assert.ContainsSingle(await ListSetsAsync(handler)).CaptureThroughVolumeSnapshot, "a set does not ask unless it says so");
+
+        await SaveDocsAsync(handler, "every 1h", asks: true);
+        Assert.IsTrue(ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!.CaptureThroughVolumeSnapshot);
+        Assert.IsTrue(Assert.ContainsSingle(await ListSetsAsync(handler)).CaptureThroughVolumeSnapshot);
+
+        await SaveDocsAsync(handler, "every 2h", asks: null);
+        var kept = ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!;
+        Assert.AreEqual("every 2h", kept.Schedule, "the edit landed");
+        Assert.IsTrue(kept.CaptureThroughVolumeSnapshot, "and kept what the set had");
+
+        await SaveDocsAsync(handler, "every 2h", asks: false);
+        Assert.IsFalse(ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!.CaptureThroughVolumeSnapshot);
+        Assert.IsFalse(Assert.ContainsSingle(await ListSetsAsync(handler)).CaptureThroughVolumeSnapshot, "a listing says false, not nothing");
+    }
+
+    [TestMethod]
+    public async Task UpsertBackupSet_ANewSetThatSaysNothingOfAVolumeSnapshot_DoesNotAsk()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteConfiguration("every 1h");
+        var photos = Path.Combine(_harness.WorkPath, "photos-src");
+        Directory.CreateDirectory(photos);
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var photosSetId = new string('c', 32);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(await handler.ExecuteAsync(
+            new UpsertBackupSetCommand(new BackupSetDescriptor(photosSetId, "photos", photos, null, [], [], ["vault"])),
+            _timeout.Token));
+
+        Assert.IsFalse(ClientConfiguration.Load(ConfigurationPath).FindSet("photos")!.CaptureThroughVolumeSnapshot);
+
+        // Its first backup was queued as it was saved; let it settle before
+        // the runtime goes.
+        while (!runtime.Jobs.Jobs.Any(job => job.BackupSetId == photosSetId
+            && job.State is FallbackPlan.Domain.Jobs.JobState.Complete or FallbackPlan.Domain.Jobs.JobState.CompletedWithFailures))
+        {
+            await Task.Delay(50, _timeout.Token);
+        }
+    }
+
+    private async Task<IReadOnlyList<BackupSetDescriptor>> ListSetsAsync(ServiceCommandHandler handler)
+    {
+        Assert.IsInstanceOfType<BackupSetsResult>(
+            await handler.ExecuteAsync(new ListBackupSetsCommand(), _timeout.Token), out var sets);
+        return sets.Sets;
+    }
+
+    private async Task SaveDocsAsync(ServiceCommandHandler handler, string schedule, bool? asks) =>
+        Assert.IsInstanceOfType<AcknowledgedResult>(await handler.ExecuteAsync(
+            new UpsertBackupSetCommand(new BackupSetDescriptor(
+                _harness.DocsSetId, "docs", _harness.SourceRoot, schedule, [], [], ["vault"],
+                CaptureThroughVolumeSnapshot: asks)),
+            _timeout.Token));
 
     [TestMethod]
     public async Task UpsertBackupSet_AFullWalkThatDoesNotRead_IsRefusedNamingTheDefect()

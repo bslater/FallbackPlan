@@ -1,6 +1,6 @@
 # Command contract — the client↔service surface
 
-**Status:** register · **Authority:** the code — see below · **Current version:** 1.96
+**Status:** register · **Authority:** the code — see below · **Current version:** 1.113
 
 ---
 
@@ -85,7 +85,9 @@ refused mid-run and without a local-path destination, and a new local-path
 set defaults to direct-ship; since [ADR-0233](../../docs/adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says), with no wire change, a listing says true of every set and an upsert asking for false is refused); since 1.82 it carries `full_walk`, when the set
 is walked in full whatever the change journal says, in the grammar its
 schedule uses (null keeps it, empty clears it back to daily, one that does
-not read is refused). Since 1.44, `get_service_settings` /
+not read is refused); since 1.113 it carries `capture_through_volume_snapshot`,
+whether the set's backups capture through a volume snapshot (null keeps it,
+true or false sets it, and a new set that sends none does not ask). Since 1.44, `get_service_settings` /
 `update_service_settings` read and set the installation's own settings — the
 background window, the background read limit and `max_concurrent_backups`
 (ADR-0037 Amendment 1, FR-SVC-021) — and the destination descriptor carries
@@ -306,3 +308,4 @@ verification, status) and predate the per-version changelog convention.
 | 1.110 | How long a destination may go unanswered before it is warned of is a setting a client sees and changes ([ADR-0233 Amendment 7](../../docs/adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-7-2026-12--the-time-is-set-through-the-service), FR-DEST-022). The destination descriptor gains `offline_warning_days`, null where the declaration states none and seven days applies. On an upsert, null preserves what the declaration has, zero removes it, and a value below zero is refused naming the field. Additive: a pre-1.110 client's save keeps the time the file states, and a pre-1.110 service's listing reads as none stated. |
 | 1.111 | The staging archive's sweep is withdrawn ([ADR-0233 Amendment 14](../../docs/adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-14-2026-12--the-staging-archives-sweep-is-removed), FR-VER-009 withdrawn). `BackupSetStatusDescriptor` no longer carries `staging_sweep`, and a set's status no longer reads degraded for damage found in a staging archive. A minor with a removal, admitted under the pre-release rule as 1.31 was: no set has stayed staging since 1.110's service, and a client reading a pre-1.111 service skips the member as it skips any it does not know. |
 | 1.112 | A person can ask for a full walk without a full backup ([ADR-0189 Amendment 6](../../docs/adr/0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-6-2026-12--a-full-walk-starts-a-backup-of-its-own-and-can-be-asked-for), FR-SNP-012). `run_backup` gains `walk_in_full`: the backup walks every folder, told nothing of what changed, and still reuses each file unchanged by its metadata, as a set's full walk does. `full` keeps its meaning, every file read again, and walks every folder too. Additive: a pre-1.112 client sends nothing, which reads as false and lets the change journal say, and a pre-1.112 service ignores it and runs an ordinary backup. |
+| 1.113 | A set's setting to capture through a volume snapshot is seen and changed by a client, and its status says why its last backup read live ([ADR-0072 Amendment 7](../../docs/adr/0072-snapshot-based-capture.md#amendment-7-2026-12--the-setting-through-the-contract), FR-SNP-018). `backup_set` gains `capture_through_volume_snapshot`: an upsert that sends none keeps what the set has, and a new set that sends none does not ask; true or false sets it, and a listing says true or false. A set's status gains `captures_through_volume_snapshot`, true where the set asks, and `read_live_because`, the reasons its last backup read a root live, each once, in the words its job's detail gives, null where it gave none. Additive: a pre-1.113 client's save keeps the setting, a pre-1.113 service ignores the field and keeps what its file says, and its status says nothing of either. |
