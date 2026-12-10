@@ -12,7 +12,7 @@ There is no packaged installer yet. `fallbackplan-agent install` prints the serv
 | macOS | a launchd daemon, as root |
 | Windows | a Windows service, as its own virtual account, `NT SERVICE\FallbackPlan` |
 
-`fallbackplan-agent install --snapshot-helper` prints a second, optional service, the **snapshot helper**, which runs as root or LocalSystem and takes volume snapshots for the service; it is for reading a folder through a volume snapshot, so a file that changes during a backup is captured as one moment, and no backup asks it yet.
+`fallbackplan-agent install --snapshot-helper` prints a second, optional service, the **snapshot helper**, which runs as root or LocalSystem and takes volume snapshots for the service; it is for reading a folder through a volume snapshot, so a file that changes during a backup is captured as one moment. A set asks it only where its entry in the configuration file says `"capture_through_volume_snapshot": true`; the console and the command line do not set it yet. Where no volume snapshot can be taken, because the helper is not running or the folder's volume offers none, the backup reads the folder as it is, completes, and says why in its job's detail. A backup run by the command line with no service running never asks the helper, and says so.
 
 **First-run setup** happens once, on the computer itself: in the console's three steps (what FallbackPlan is, your passphrase, your owner account), or with `fallbackplan-agent setup`. You choose the [passphrase](01-the-pieces.md#your-passphrase) and acknowledge that losing it loses the backups, then the owner password.
 

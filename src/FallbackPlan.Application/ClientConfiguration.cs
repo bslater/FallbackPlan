@@ -99,6 +99,18 @@ public sealed record BackupSetConfiguration
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool LeaveOnlineOnly { get; init; }
 
+    /// <summary>
+    /// Whether the service's backups of the set read its roots through volume
+    /// snapshots the snapshot helper takes (ADR-0072 Amendment 6). Where none
+    /// can be taken a root is read live, saying why, and the backup does not
+    /// fail. Off unless set, because a set whose machine runs no helper would
+    /// only say why at every backup; written only where it is chosen, so a file
+    /// that says nothing reads every root live, as every set before it did.
+    /// </summary>
+    [JsonPropertyName("capture_through_volume_snapshot")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CaptureThroughVolumeSnapshot { get; init; }
+
     /// <summary>The set's retention policy; null defers retention entirely (architecture 07 §2).</summary>
     [JsonPropertyName("retention")]
     public RetentionConfiguration? Retention { get; init; }
@@ -273,7 +285,7 @@ public sealed record LoggingConfiguration
 public sealed record ClientConfiguration
 {
     /// <summary>The current schema version; a mismatch is an error, never a guess.</summary>
-    public const int CurrentSchemaVersion = 15;
+    public const int CurrentSchemaVersion = 16;
 
     /// <summary>
     /// The clock skew margin, in hours, a configuration that states none
@@ -577,10 +589,15 @@ public sealed record ClientConfiguration
     /// <b>14 → 15</b> (ADR-0233 §4): the file gains an optional
     /// <c>email</c>. Nothing moves — absent sends no email.
     /// </para>
+    /// <para>
+    /// <b>15 → 16</b> (ADR-0072 Amendment 6): a set gains an optional
+    /// <c>capture_through_volume_snapshot</c>. Nothing moves — absent reads
+    /// every root live.
+    /// </para>
     /// </remarks>
     private static ClientConfiguration Migrate(ClientConfiguration configuration, string path)
     {
-        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or CurrentSchemaVersion))
+        if (configuration.SchemaVersion is not (2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or CurrentSchemaVersion))
         {
             return configuration; // Validate names the version defect
         }

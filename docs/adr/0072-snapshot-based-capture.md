@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5), FR-SNP-018 (Amendment 6), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -310,6 +310,10 @@ and through nothing when none does.**
   - `LiveCapture` takes nothing and reads every root where it is declared. It is
     the provider wherever none is given. No host gives one yet, so no backup
     changes.
+
+    > **2026-12 ([Amendment 6](#amendment-6-2026-12--a-sets-setting)).** The service gives a backup the snapshot
+    > helper's provider where its set asks to capture through a volume
+    > snapshot, and `LiveCapture` wherever it does not.
 - `ScanRoot` names a root twice: `Path`, where it is declared, and `ReadPath`,
   where a walk reads it. `ReadPath` is `Path` unless a volume snapshot was taken.
   `MultiRootScan` walks each root from its read path and names what it emits by
@@ -446,6 +450,12 @@ be its own amendment.
 > **2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** Step 2 is built. The reason it names
 > is reported by step 4, where a set's setting lands, since until then there is
 > no setting to configure.
+
+> **2026-12 ([Amendment 6](#amendment-6-2026-12--a-sets-setting)).** Step 4 is two, as a setting is
+> landed here: first the configuration file and the engine, then the contract
+> and both clients. 4a, the setting in the configuration file and the service's
+> backups honouring it, is built. 4b remains: the contract minor, both clients,
+> and the probe's reason reported where a person sets the setting.
 
 ### Consequences
 
@@ -862,6 +872,9 @@ machine and never an address on a network.
 
 **No host passes the provider yet.** Step 4's setting is what turns it on.
 
+> **2026-12 ([Amendment 6](#amendment-6-2026-12--a-sets-setting)).** It does: the service passes it to a
+> backup of a set that asks.
+
 ### Consequences
 
 - A backup is what it was: every host uses `LiveCapture`, and every snapshot
@@ -1120,6 +1133,9 @@ starts.
 **The host gives the helper Btrfs's mechanism on Linux.** No host passes
 the agent's provider yet; step 4's setting does.
 
+> **2026-12 ([Amendment 6](#amendment-6-2026-12--a-sets-setting)).** The service passes it to a backup of a
+> set that asks.
+
 ### What remains
 
 - **3c**: the helper's service definitions, in ADR-0033's shape and in the
@@ -1128,6 +1144,9 @@ the agent's provider yet; step 4's setting does.
   > **2026-12 ([Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** Built.
 - **4**: a set's setting to capture through a volume snapshot, the probe's
   reason reported, a contract minor, and both clients.
+
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--a-sets-setting)).** 4a, the setting and the service's
+  > backups honouring it, is built; 4b, the rest, remains.
 - **5**, VSS; **6**, APFS; **7**, ZFS and LVM. Each decides where it shows
   what it takes and answers the reach rule's question, and each is checked
   against the device naming: a shadow copy's identities are Amendment 1's
@@ -1394,6 +1413,8 @@ these tests were skipped, saying why; they have run only in CI.
 - The helper can be installed beside the agent on each platform, and nothing
   installs it. As with the agent, a person applies what is printed. No backup
   asks it yet: step 4's setting does.
+
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--a-sets-setting)).** A backup of a set that asks does.
 - [Amendment 4](#amendment-4-2026-12--btrfs)'s namespace question is answered
   by test, live, where systemd runs.
 - The helper's closure of this product's assemblies is unchanged. It gains
@@ -1457,6 +1478,216 @@ these tests were skipped, saying why; they have run only in CI.
 
 ---
 
+## Amendment 6 (2026-12) — a set's setting
+
+**Requirements:** FR-SNP-018 (new), FR-SNP-016
+
+### Context
+
+Step 4 of [Amendment 1's plan](#the-build-plan) is a set's setting to capture
+through a volume snapshot, with the configuration schema, a contract minor and
+both clients; [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)
+added the probe's reason, reported where the setting is configured. Everything a
+backup needs to read through a volume snapshot was built by steps 1 to 3, and no
+host passed the provider, so every backup was still live.
+
+This repository lands a setting in two steps, as [ADR-0196 Amendments 9](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-9-2026-12--the-write-behind-rooms-size-is-a-setting)
+and [10](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-10-2026-12--the-room-is-set-through-the-service)
+landed the write-behind room: first in the configuration file and the engine,
+then through the service's contract and both clients. Step 4 is split the same
+way:
+
+- **4a, this amendment:** the setting in the configuration file, the service's
+  backups honouring it, and what a backup says where it reads live.
+- **4b:** the contract minor, both clients, and the probe's reason reported where
+  a person sets it.
+
+### Decision
+
+**A set's `capture_through_volume_snapshot`, true or false, off unless set.** It
+is written only where it is true, as `leave_online_only` is, so a file that says
+nothing reads every root live, as every set before it did.
+
+- **A choice of the set, not of the installation.** The helper serves the
+  machine, but whether a set's folders need one moment rather than a live read
+  is the set's: a folder a database writes, a mail store, a disk image. And a
+  set's roots may be on volumes that offer nothing, where the setting would only
+  say why at every backup.
+- **Off unless set.** A set that asks, on a machine that runs no helper, reads
+  every root live and says why at every backup. Asked of every set, that is a
+  line in every job and every log for a helper most machines do not run.
+- **True or false, not one of several.** A third value was looked for. One that
+  fails a backup where no volume snapshot is taken is refused by this record's
+  own rule: every platform is offered and none is promised, and reading live is
+  never a failure. One that asks only where a volume offers one is what true
+  already does, since a root whose volume offers none is read live without
+  asking the helper. Nobody needs a third value now, and a later one can read a
+  file's true as one of its values.
+- **Its name is the glossary's.** It captures through a **volume snapshot**,
+  never a bare "snapshot", which is what a backup publishes.
+
+**The configuration moves from schema 15 to 16, with nothing to migrate.** A file
+written before names no setting, and every set reads live. Unknown fields are
+refused, so a schema-16 file handed to an older build is refused by name. A value
+that is not `true` or `false` is refused at load, naming the setting.
+
+**The service's backups honour it.** Where `Agent/BackupRunner` builds a
+backup's job, a set that asks gets `Filesystem.Local/SnapshotHelperCapture`,
+over the probe of the run's own local source and the agent's
+`Agent/SnapshotHelperClient` at the helper's own address on the platform. A set
+that does not ask gets `LiveCapture`, as every backup did. The probe is the
+local source's own rather than the source a run reads through: that one may be
+wrapped, by the background read limit or by a test, and a wrapper that does not
+ask the source it wraps describes no volume. A test names another address
+through `ServiceOptions.SnapshotHelperAddressOverride`; nothing else does.
+
+**A backup that reads a root live says why in three places, and completes.**
+Where no volume snapshot is taken of a root's volume — it offers none, no helper
+is installed or listening, the helper refuses or does not answer, what listens is
+not the helper — the root is read live, as [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)
+decided. Nothing of that is a failure. It is said:
+
+- in the snapshot, which records 1, and which every client has shown since
+  contract 1.18;
+- in the log, where each root read live is named with its reason (event 2037),
+  or every root with the provider's failure (event 2036), as before;
+- and, new, in the job's detail, which ends `read live: <reason>` once for each
+  reason, whether the backup completed, is behind or is partial. The
+  publication's result carries the reasons, each once, in the order of the first
+  root read live for it (`PublishedTreeSnapshot.ReadLiveBecause`). A set that
+  does not ask is given no reason by `LiveCapture`, so its detail is as it was.
+
+Three other places were weighed and left:
+
+- **The log alone**, as Amendments 1 and 3 left it. A person who asked for a
+  volume snapshot and is not getting one would learn it from a method on a
+  snapshot they had already taken, or from a log they had no reason to read:
+  the silence this record's Decision names as the failure mode to avoid.
+- **A notice.** A notice names a condition a person acts on, and is resolved
+  when it clears. A helper not installed is the machine's condition, not a
+  set's, so it would raise one notice for each set that asks, for one cause; a
+  volume that offers none is acted on only by moving the folder. Where a person
+  learns either before a backup is 4b's report, where the setting is set.
+- **A field of the set's status**, saying how its last backup read each root.
+  That is a change of the contract, which is 4b's. The job's detail is already
+  on the wire as text, so 4a changes no contract. 4b should carry the reasons
+  on the set's status beside the report.
+
+**An edit through the service keeps the setting.** The contract carries no field
+for it until 4b, so a set saved through the service keeps what the file says, as
+a client older than a field keeps that field.
+
+**Direct mode does not ask the helper, and says so.** Asking anyway was the
+simpler choice on its face, and correct: a refusal is a reason to read live like
+any other. It was not taken:
+
+- **The client is the agent's.** It sits in `Agent` because it opens a socket,
+  which the scanner may not (NFR-PRIV-001). The command line references neither
+  the agent nor the helper. An assembly both could reach that may open a socket
+  is the client-service contract, the peer protocol or the helper itself, and
+  the agent's end of the helper's boundary belongs in none of them. Asking would
+  mean moving the client there, or copying it, to make every person's command
+  line a caller of a privileged process.
+- **The helper would refuse it.** It admits the service's account, root and the
+  administrators. A person's command line is almost always none of those, so
+  asking would read live, saying the helper does not admit this account, on
+  nearly every run. Only a direct-mode backup run as root, or as the service's
+  own account, loses a volume snapshot it could have had, and the service's
+  backup of the same set has one.
+
+A direct-mode backup of a set that asks reads every root live, records 1, and
+its report says so, on a line of its own:
+
+```text
+consistency    live — direct mode does not ask the snapshot helper; the service's backups of this set do
+```
+
+A set that does not ask is told nothing of it.
+
+**The end-to-end tests run in the helper's own test project.** They take a set
+declared with the setting, its root a Btrfs subvolume, and back it up with the
+service's own runner, as the scheduler starts one, while a helper listens in the
+same process. They sit in `SnapshotHelper.Tests`, beside the Btrfs tests before
+them, and not in `Hosts.Tests`, where the service's other tests are: every helper
+reaps the file system's shared top level as it starts, CI's root step runs the
+solution's test projects side by side, and a helper starting in one project would
+reap a volume snapshot a test in the other holds. `DoNotParallelize` keeps tests
+apart only within their own project.
+
+### What remains
+
+**4b**, as a list for the step that takes it:
+
+- The contract minor: the set's `capture_through_volume_snapshot` on the set's
+  descriptor, saved by an upsert where it is given and kept where it is null, and
+  answered by the listing; the set's status carrying the reasons its last backup
+  read live.
+- The probe's reason for each root, reported where a person sets the setting,
+  saying whether a helper answers.
+- Both clients: the command line's set verbs and its status line, and the
+  console's other settings and the set's card.
+- The diagnostic bundle's copy of the set.
+
+### Consequences
+
+- A set that asks, on Linux, with its roots on Btrfs and the helper running, is
+  read through Btrfs volume snapshots and records 3. Anywhere else it reads live,
+  records 1, and says why. Every other set is as it was.
+- For the first time a host passes the provider, so the helper's privileged work
+  is reached from a line of the configuration file, which an administrator
+  writes. The boundary [T-16](../threat-model.md#t-16-local-privilege-boundaries)
+  describes is unchanged: the service asks only for its sets' roots, which the
+  helper probes itself, and only of a helper running as root, the system, the
+  administrators or the service's own account.
+- A set whose roots offer no volume snapshot and that asks says so at every
+  backup, in the job's detail and the log. That is what asking costs where
+  nothing can be taken, and why a set does not ask unless it is told to.
+
+**Built:** `Application/ClientConfiguration` (schema 16), `Agent/BackupRunner`,
+`Agent/ServiceRuntime` (`ServiceOptions.SnapshotHelperAddressOverride`),
+`Agent/ServiceCommandHandler`, `Repository/SnapshotPublication` and
+`Cli/OperationGateway`:
+
+- `Application.Tests/VolumeSnapshotSettingTests`: a set that says nothing does
+  not ask; the setting round-trips under its name, written only where it is
+  made; a schema-15 file loads with every set reading live; a value that is not
+  true or false is refused at load, naming it; the schema is 16.
+  `Application.Tests/EmailSettingTests`: its pin on schema 15 now holds "at least
+  15".
+- `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, with no helper listening: a
+  set that asks is read live, records 1, completes, and its job's detail and the
+  log say why, naming the root; a partial backup of it says why too; a set that
+  does not ask records 1 and says nothing of it; an edit through the service
+  keeps the setting.
+- `Repository.Tests/VolumeSnapshotCaptureTests`: a publication says why its
+  roots were read live, each reason once, in the order of the first root read
+  live for it; nothing where every root was read through a volume snapshot or
+  live with no reason given; and the provider's failure where it threw.
+- `Cli.Tests/BackupVolumeSnapshotDirectTests`: in direct mode a set that asks
+  records 1, and the backup says the helper was not asked; a set that does not
+  ask is told nothing of it.
+- `SnapshotHelper.Tests/BtrfsSetBackupTests`, as root on a Btrfs file system,
+  the service's runner backing up a set whose root is a subvolume:
+  - asking, with the helper listening, it records 3, captures a file changed
+    after the volume snapshot was taken as it was, leaves out one made since,
+    says nothing of reading live, and releases what it took;
+  - the same set not asking reads the change live and records 1, with the helper
+    listening;
+  - asking, with no helper listening, it records 1, completes, and its job's
+    detail and the log say no snapshot helper is installed.
+
+Twenty mutants were killed: a schema-15 file not migrated, a set that says
+nothing asking, the schema left at 15, the setting written under another
+name, written where it is not chosen, neither written nor read, an edit
+through the service dropping it; every set asking and no set asking, each
+caught both unprivileged and as root; the job given no provider, and the
+helper asked at its own address rather than the one the runtime names; the
+job's detail saying nothing of reading live, complete or partial; each
+reason given as often as a root gives it, and none carried; and direct mode
+saying it of every set, of none, and reading no setting.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -1469,3 +1700,4 @@ these tests were skipped, saying why; they have run only in CI.
 | 2026-12 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary) is step 3a of three: the helper as a process of its own, whose surface is take for a path, release by name and reap by name; it probes the path itself, holds at most eight volume snapshots for at most a day, admits only the account it was started naming and root or the administrators by the name the operating system gives the caller, and speaks a small protocol of its own. The agent's provider asks it once per volume, reads each root beneath the answer, and reads live, saying why, wherever it cannot. No mechanism is built and no host passes the provider. Step 3b is Btrfs and 3c the helper's service definitions. `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Filesystem.Local/SnapshotHelperCapture`, `Agent/SnapshotHelperClient`, `Domain/SocketPeer`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `ArchitectureTests/DependencyRuleTests` |
 | 2026-12 | Accepted (amended) | [Amendment 4](#amendment-4-2026-12--btrfs) is step 3b: Btrfs, the helper's first mechanism. A volume snapshot is kept read-only in a folder of its file system's top level only root may enter, reached through a mount of the top level the helper makes for the moment, never beside the subvolume; it is shown read-only beneath the helper's folder, so the helper and the agent share the machine's mount namespace, and it is taken only of a subvolume whose root every account may reach live. The kernel's ioctls take, delete and name it. A walk through a volume snapshot names every entry by the declared root's device, so a second backup reads nothing left alone, and records a nested subvolume's placeholder as the live folder with its boundary. CI makes a Btrfs file system on a loop device for its root step. `SnapshotHelper/BtrfsMechanism`, `SnapshotHelper/LiveReach`, `Filesystem.Local/LocalFileSystemSource`, `Filesystem/MultiRootScan`; `SnapshotHelper.Tests/BtrfsVolumeSnapshotTests`, `SnapshotHelper.Tests/BtrfsBackupTests`, `SnapshotHelper.Tests/LiveReachTests`, `Filesystem.Tests/VolumeSnapshotWalkTests` |
 | 2026-12 | Accepted (amended) | [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log) is step 3c: the helper's service definitions and its log. The agent's install --snapshot-helper prints a systemd unit, a LaunchDaemon or the `sc.exe` commands that run the helper as root or LocalSystem, admitting the account the agent's own definition runs as, on Windows by its virtual account's identifier; nothing is applied. The systemd unit takes no mount namespace, says so, and is hardened by settings that leave it alone, a capability bounding set of the four the helper fails without among them. Stopping releases what the helper holds and removes its socket; a start that fails says why and exits non-zero; under the SCM it reports as a service does, by the agent's rule for telling the SCM apart, now in Domain. It logs events 4200 to 4299 to its output, which each manager keeps. Live tests run the definitions under systemd, launchd and the SCM in CI. `Agent/ServiceUnit`, `SnapshotHelper/SnapshotHelperProcess`, `SnapshotHelper/SnapshotHelperService`, `SnapshotHelper/HelperLog`, `Domain/ServiceControlManager`; `SnapshotHelper.Tests/SnapshotHelperDefinitionTests`, `SnapshotHelper.Tests/SnapshotHelperSystemdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests` |
+| 2026-12 | Accepted (amended) | [Amendment 6](#amendment-6-2026-12--a-sets-setting) is step 4a of two: a set's `capture_through_volume_snapshot`, true or false and off unless set, in configuration schema 16 with nothing to migrate. The service's backups of a set that asks take their volume snapshots through the helper, over the local probe and the agent's client at the helper's own address; every other set reads live. A root read live says why in the job's detail as well as the log, and the snapshot records 1; reading live never fails a backup. An edit through the service keeps the setting, which the contract does not carry yet. Direct mode does not ask the helper, whose client is the agent's and which admits only the service's account, root and the administrators, and its report says so. The end-to-end tests run beside the helper's other Btrfs tests, since a helper reaps the shared top level as it starts. Step 4b, the contract minor, both clients and the probe's reason reported where a person sets it, remains. `Application/ClientConfiguration`, `Agent/BackupRunner`, `Agent/ServiceCommandHandler`, `Repository/SnapshotPublication`, `Cli/OperationGateway`; `Application.Tests/VolumeSnapshotSettingTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Repository.Tests/VolumeSnapshotCaptureTests`, `Cli.Tests/BackupVolumeSnapshotDirectTests`, `SnapshotHelper.Tests/BtrfsSetBackupTests` |

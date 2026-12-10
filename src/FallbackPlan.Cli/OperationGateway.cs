@@ -1460,6 +1460,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         IReadOnlyList<string> include, exclude;
         byte[] backupSetId;
         var leaveOnlineOnly = false;
+        var asksForVolumeSnapshot = false;
 
         if (request.SetName is { } setName)
         {
@@ -1471,6 +1472,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             exclude = set.ExcludeRules;
             backupSetId = Convert.FromHexString(set.Id);
             leaveOnlineOnly = set.LeaveOnlineOnly;
+            asksForVolumeSnapshot = set.CaptureThroughVolumeSnapshot;
         }
         else
         {
@@ -1565,6 +1567,15 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             report.Add(string.Create(
                 CultureInfo.InvariantCulture,
                 $"left           {published.LeftOnlineOnly} online-only file(s) to their cloud provider, as the set asks"));
+        }
+
+        // Direct mode reads every root live, whatever the set asks (ADR-0072
+        // Amendment 6): the helper admits the service's account, root and the
+        // administrators, and its client is the agent's, which this process
+        // does not load.
+        if (asksForVolumeSnapshot)
+        {
+            report.Add("consistency    live — direct mode does not ask the snapshot helper; the service's backups of this set do");
         }
 
         // A backup whose every failure kept the version backed up before is
