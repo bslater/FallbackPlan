@@ -6532,12 +6532,17 @@ reading ended only to learn which of those were deleted; a later reading
 names nothing, since the next backup asks from a place taken before the
 first reading (`Agent/ChangeHints`) and reads it all. The bound stays four
 readings and a third of a second, and the doubt names what each reading
-left unfound. `Filesystem.Local/WindowsChangeJournal` only reads the
-journal and opens identities for it, so every decision is tested on every
-platform, by `Filesystem.Tests/JournalAnswerTests`;
+left unfound. A folder that will not open, whose name a reading says was
+removed, is passed over as one deleted: ReFS records a folder deleted
+while a handle holds it as the removal of its one name
+(`Filesystem.Local/UsnRecords`), and never its deletion.
+`Filesystem.Local/WindowsChangeJournal` only reads the journal and opens
+identities for it, so every decision is tested on every platform, by
+`Filesystem.Tests/JournalAnswerTests`;
 `Filesystem.Tests/WindowsChangeJournalTests` makes and deletes folders
-elsewhere throughout ten answers, and `Hosts.Tests/ChangeJournalRunTests`
-holds that a backup takes its place before it asks.
+elsewhere throughout forty answers, and lists what the journal holds of a
+folder one leaves unfound, and `Hosts.Tests/ChangeJournalRunTests` holds
+that a backup takes its place before it asks.
 
 **Tested on a real journal.** The Windows CI job makes a change journal on
 the volume its temporary folder is on, the runner's local disk, which

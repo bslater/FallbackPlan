@@ -132,6 +132,10 @@ internal static class JournalAnswer
             }
         }
 
+        // A folder whose name the records say was removed is gone where it
+        // will not open, though no deletion of it may ever be recorded.
+        unfound.PassOver(changes.Unnamed);
+
         // Read on from where the last reading ended, for the deletions alone.
         var end = first.End;
         var left = new List<string>();
@@ -153,10 +157,8 @@ internal static class JournalAnswer
                 return null;
             }
 
-            foreach (var gone in later.Changes.Gone)
-            {
-                unfound.Remove(gone);
-            }
+            unfound.PassOver(later.Changes.Gone);
+            unfound.PassOver(later.Changes.Unnamed);
 
             end = later.End;
         }
@@ -206,6 +208,14 @@ internal static class JournalAnswer
             }
 
             return inside;
+        }
+    }
+
+    private static void PassOver(this SortedDictionary<UInt128, int> unfound, IReadOnlySet<UInt128> gone)
+    {
+        foreach (var folder in gone)
+        {
+            unfound.Remove(folder);
         }
     }
 

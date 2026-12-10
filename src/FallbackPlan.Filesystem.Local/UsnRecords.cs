@@ -14,12 +14,21 @@ internal readonly record struct UsnRecord(long Usn, UInt128 FileId, UInt128 Pare
 {
     private const uint DirectoryAttribute = 0x10;
     private const uint FileDeleteReason = 0x200;
+    private const uint HardLinkChangeReason = 0x1_0000;
 
     /// <summary>Whether the entry is a folder.</summary>
     public bool IsDirectory => (Attributes & DirectoryAttribute) != 0;
 
     /// <summary>Whether the entry was deleted.</summary>
     public bool IsDeleted => (Reason & FileDeleteReason) != 0;
+
+    /// <summary>
+    /// Whether the entry is a folder whose name was removed. A folder has
+    /// only the one, so a change to its links is that: how ReFS records a
+    /// folder deleted while another handle holds it open, with no deletion
+    /// recorded after (ADR-0187 Amendment 4).
+    /// </summary>
+    public bool IsUnnamed => IsDirectory && (Reason & HardLinkChangeReason) != 0;
 }
 
 /// <summary>
@@ -116,6 +125,7 @@ internal sealed class JournalChanges
     private readonly HashSet<UInt128> _folders = [];
     private readonly Dictionary<UInt128, HashSet<UInt128>> _files = [];
     private readonly HashSet<UInt128> _gone = [];
+    private readonly HashSet<UInt128> _unnamed = [];
 
     /// <summary>The folders whose listing or own metadata changed, by identity.</summary>
     public IReadOnlySet<UInt128> Folders => _folders;
@@ -137,6 +147,12 @@ internal sealed class JournalChanges
 
     /// <summary>The entries deleted, folders and files, by identity.</summary>
     public IReadOnlySet<UInt128> Gone => _gone;
+
+    /// <summary>
+    /// The folders whose name was removed, by identity: deleted, where one
+    /// will not open, though no deletion of it may ever be recorded.
+    /// </summary>
+    public IReadOnlySet<UInt128> Unnamed => _unnamed;
 
     /// <summary>Takes in one record.</summary>
     public void Add(UsnRecord record)
@@ -160,6 +176,11 @@ internal sealed class JournalChanges
         if (record.IsDeleted)
         {
             _gone.Add(record.FileId);
+        }
+
+        if (record.IsUnnamed)
+        {
+            _unnamed.Add(record.FileId);
         }
     }
 }

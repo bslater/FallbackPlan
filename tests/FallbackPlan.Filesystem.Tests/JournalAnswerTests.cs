@@ -11,7 +11,10 @@ namespace FallbackPlan.Filesystem.Tests;
 /// found because it is gone or going is not yet doubt: the journal is read
 /// on from where the last reading ended, up to four readings in all with a
 /// pause before each after the first, and a folder whose deletion one of
-/// them holds is passed over. A later reading names nothing: what it alone
+/// them holds is passed over, as is one whose name a reading says was
+/// removed, which is how ReFS records a folder deleted while a handle holds
+/// it; one whose name was removed that still opens is found as any other.
+/// A later reading names nothing: what it alone
 /// holds is the next backup's to hear, which asks from a place taken before
 /// this one's first reading. A folder still unfound after the fourth
 /// reading is doubt, naming what each reading left unfound; so is any other
@@ -44,6 +47,8 @@ public sealed class JournalAnswerTests
     private const uint DataExtend = 0x2;
     private const uint FileCreate = 0x100;
     private const uint FileDelete = 0x200;
+    private const uint HardLinkChange = 0x1_0000;
+    private const uint Close = 0x8000_0000;
 
     [TestMethod]
     public void AFolderTheRecordsName_IsNamedUnderTheRootItIsIn_HoweverItsCaseIsSpelled()
@@ -93,6 +98,64 @@ public sealed class JournalAnswerTests
         Assert.AreEqual(new ChangedFolder(Root, "docs"), Assert.ContainsSingle(named));
         CollectionAssert.AreEqual(new long[] { Since, 500 }, volume.ReadFrom, "read on from where the first reading ended");
         CollectionAssert.AreEqual(new[] { TimeSpan.FromMilliseconds(50) }, volume.Pauses);
+    }
+
+    [TestMethod]
+    public void AFolderGoneAsItIsFound_WhoseNameTheFirstReadingSaysWasRemoved_IsPassedOver_WithoutReadingOn()
+    {
+        // ReFS recorded a folder deleted while another handle held it open as
+        // the removal of its one name, and no deletion of it in the ten
+        // seconds after: CI's churn test showed it twice.
+        var volume = new ScriptedVolume(Reading(
+            500,
+            Written(0x100, Docs),
+            Made(Passing, Elsewhere),
+            Written(0x101, Passing),
+            Deleted(0x101, Passing),
+            Unnamed(Passing, Elsewhere)));
+        volume.Paths[Docs] = @"C:\Data\docs";
+        volume.Paths[Elsewhere] = @"C:\Elsewhere";
+        volume.Errors[Passing] = 87;
+
+        var named = Answer(volume, out var doubt);
+
+        Assert.IsNotNull(named, doubt);
+        Assert.AreEqual(new ChangedFolder(Root, "docs"), Assert.ContainsSingle(named));
+        Assert.ContainsSingle(volume.ReadFrom, "nothing left to wait for");
+        Assert.IsEmpty(volume.Pauses);
+    }
+
+    [TestMethod]
+    public void AFolderGoneAsItIsFound_WhoseNameALaterReadingSaysWasRemoved_IsPassedOver()
+    {
+        var volume = new ScriptedVolume(
+            Reading(500, Written(0x100, Docs), Written(0x101, Passing)),
+            Reading(560, Unnamed(Passing, Elsewhere)));
+        volume.Paths[Docs] = @"C:\Data\docs";
+        volume.Errors[Passing] = 87;
+
+        var named = Answer(volume, out var doubt);
+
+        Assert.IsNotNull(named, doubt);
+        Assert.AreEqual(new ChangedFolder(Root, "docs"), Assert.ContainsSingle(named));
+        CollectionAssert.AreEqual(new long[] { Since, 500 }, volume.ReadFrom);
+    }
+
+    [TestMethod]
+    public void AFolderWhoseNameWasRemoved_ThatStillOpens_IsFoundAsAnyOther()
+    {
+        // The removal of a name is taken for a deletion only of a folder that
+        // will not open: one that does is found, and named where it is.
+        var volume = new ScriptedVolume(Reading(500, Unnamed(Passing, Docs)));
+        volume.Paths[Docs] = @"C:\Data\docs";
+        volume.Paths[Passing] = @"C:\Data\docs\passing";
+
+        var named = Answer(volume, out var doubt);
+
+        Assert.IsNotNull(named, doubt);
+        Assert.HasCount(2, named);
+        Assert.Contains(new ChangedFolder(Root, "docs/passing"), named);
+        Assert.Contains((UInt128)Passing, volume.Looked);
     }
 
     [TestMethod]
@@ -296,6 +359,8 @@ public sealed class JournalAnswerTests
     private static UsnRecord Made(ulong folder, ulong parent) => new(0, folder, parent, FileCreate, DirectoryAttribute, "made");
 
     private static UsnRecord Deleted(ulong entry, ulong parent) => new(0, entry, parent, FileDelete, 0, "gone");
+
+    private static UsnRecord Unnamed(ulong folder, ulong parent) => new(0, folder, parent, Close | HardLinkChange, DirectoryAttribute, "inner");
 
     /// <summary>
     /// A volume that answers as the test says: a folder's path where it is
