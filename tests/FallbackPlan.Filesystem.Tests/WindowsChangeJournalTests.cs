@@ -240,7 +240,7 @@ public partial class WindowsChangeJournalTests : IDisposable
         // the journal is read, as the other suites do on CI: a reading names
         // a folder that is gone by the time it is found, and every reading
         // after it names more. Each answer races them, so one that settles
-        // proves little: the journal is asked ten times.
+        // proves little: the journal is asked forty times.
         Make("docs");
         Make("churn");
         var journal = new WindowsChangeJournal();
@@ -252,7 +252,7 @@ public partial class WindowsChangeJournalTests : IDisposable
         try
         {
             churn.Start();
-            for (var asked = 1; asked <= 10; asked++)
+            for (var asked = 1; asked <= 40; asked++)
             {
                 var changed = WindowsChangeJournal.ChangedSince(since, [docs], out var doubt);
                 if (changed is null)
