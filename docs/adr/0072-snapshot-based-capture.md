@@ -2115,6 +2115,13 @@ belongs to.
   status.
 - **Name a root in the status's reasons,** above.
 - **Give the command line a report,** above.
+- **Tell a busy helper from an absent one.** A helper whose every connection
+  is held cannot take another caller. On Windows no instance of its pipe is
+  free, and the client's connect gives up; on macOS a caller beyond its full
+  queue is refused at once. Either reads as no snapshot helper installed, for
+  a take as for the report. On Linux the caller waits in the queue and is
+  answered as not answering within the bound. Saying the helper is busy is
+  left to follow.
 
 ### Consequences
 
