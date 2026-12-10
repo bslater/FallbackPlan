@@ -40,6 +40,20 @@ public sealed class LocalServiceListener : IAsyncDisposable
     public string Address => _address;
 
     /// <summary>
+    /// Runs on the accept loop each time it has handed a connection on, before
+    /// it listens again, as a loop held up there by a busy machine would be. Set
+    /// it in the flow that starts the listener it is for; null, the production
+    /// value, holds nothing.
+    /// </summary>
+    internal static Action? AfterHandingOn
+    {
+        get => AfterHandingOnInFlow.Value;
+        set => AfterHandingOnInFlow.Value = value;
+    }
+
+    private static readonly AsyncLocal<Action?> AfterHandingOnInFlow = new();
+
+    /// <summary>
     /// Starts listening for the given state directory.
     /// </summary>
     /// <param name="service">The service to dispatch to.</param>
@@ -200,6 +214,7 @@ public sealed class LocalServiceListener : IAsyncDisposable
             }
 
             Track(ServeAsync(pipe, PeerCredentials.Read(pipe)));
+            AfterHandingOn?.Invoke();
         }
     }
 
