@@ -74,6 +74,11 @@ public sealed class BlobWriter : IAsyncDisposable
     // compactor's writer, which seals nothing, makes none.
     private BlobSealingAgreement? _agreement;
 
+    // Format 3's carried record nonces, drawn from the CSPRNG a block at a
+    // time and each given to one record (04 §3). This writer's own, never
+    // another's, and made at the first record that takes one.
+    private RecordNonceBlock? _nonces;
+
     // One key schedule per blob rather than per record. The keys do not
     // change for the writer's life, and AesGcm is not safe for concurrent use —
     // which is fine, because record sealing sits inside the ordered stage
@@ -180,6 +185,12 @@ public sealed class BlobWriter : IAsyncDisposable
     /// once a record (NFR-PERF-001). Set before the first record.
     /// </summary>
     public RecordBuffer RecordBuffer { get; set; } = new();
+
+    /// <summary>How many times this writer has drawn its records' nonces from the CSPRNG.</summary>
+    internal long NonceDraws => _nonces?.Draws ?? 0;
+
+    /// <summary>The block of nonces this writer holds, if it has drawn one: for a test to see it zeroed.</summary>
+    internal byte[]? NoncesHeld() => _nonces?.Held();
 
     /// <summary>The number of records appended so far.</summary>
     public int RecordCount => _entries.Count;
@@ -1156,14 +1167,14 @@ public sealed class BlobWriter : IAsyncDisposable
         }
         else
         {
-            // Format 3. The nonce is drawn per record and carried in the
-            // prefix rather than being the ordinal, and the key is the
-            // object's rather than the blob's — which together are the whole
-            // of what lets these bytes be copied into another blob and still
-            // open there (ADR-0052 Amendment 1, 04 §3). A data record's key
-            // is sealed after the nonce, so the share travels with it too.
+            // Format 3. The nonce is random, one to each record, and carried
+            // in the prefix rather than being the ordinal, and the key is
+            // the object's rather than the blob's — which together are the
+            // whole of what lets these bytes be copied into another blob and
+            // still open there (ADR-0052 Amendment 1, 04 §3). A data record's
+            // key is sealed after the nonce, so the share travels with it too.
             var nonce = record.Span.Slice(RecordHeader.Length + RecordFraming.NonceOffset, RecordNonce.AesGcmLength);
-            RecordNonce.DrawRandom(nonce);
+            (_nonces ??= new RecordNonceBlock()).Take(nonce);
 
             Span<byte> aad = stackalloc byte[RecordAad.RelocatableLength];
             RecordAad.WriteRelocatable(_repositoryId, _envelope.FormatVersion, objectType, objectId, aad);
@@ -1609,6 +1620,7 @@ public sealed class BlobWriter : IAsyncDisposable
     private void DisposeCiphers()
     {
         _agreement?.Dispose();
+        _nonces?.Dispose();
         _cipher?.Dispose();
         if (!ReferenceEquals(_footerCipher, _cipher))
         {

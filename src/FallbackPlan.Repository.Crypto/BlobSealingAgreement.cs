@@ -25,10 +25,15 @@ namespace FallbackPlan.Repository.Crypto;
 /// twice.
 /// </para>
 /// <para>
-/// The ephemeral private key is discarded once the agreement is made. The
-/// secret is held as long as the blob it seals is being written, and never
-/// written anywhere: a writer resumed from its spool makes another. That is
-/// no more than the writer already holds, since the blob's record-key seed,
+/// The ephemeral private key is discarded once the agreement is made, and so
+/// is the agreed secret. What is held in its place is HKDF-SHA256's extract
+/// over it, with both public keys as salt: every record's wrapping key is
+/// that extract expanded with the record's object (05 §2.2), and it takes
+/// nothing of a record, so it is made once. It is a function of the secret
+/// and is held as the secret would be: as long as the blob it seals is being
+/// written, zeroed when the agreement is disposed, and never written
+/// anywhere, so a writer resumed from its spool makes another. That is no
+/// more than the writer already holds, since the blob's record-key seed,
 /// which it keeps as long, derives every key these seals protect.
 /// </para>
 /// </remarks>
@@ -36,19 +41,22 @@ public sealed class BlobSealingAgreement : IDisposable
 {
     private readonly byte[] _recipientPublicKey;
     private readonly byte[] _ephemeralPublicKey;
-    private readonly byte[] _sharedSecret;
+    private readonly byte[] _extract = new byte[ContentSealing.KeyLength];
     private readonly HashSet<ObjectId> _sealed = [];
     private readonly Lock _gate = new();
     private bool _disposed;
 
-    private BlobSealingAgreement(byte[] recipientPublicKey, byte[] ephemeralPublicKey, byte[] sharedSecret)
+    private BlobSealingAgreement(byte[] recipientPublicKey, byte[] ephemeralPublicKey, ReadOnlySpan<byte> sharedSecret)
     {
         _recipientPublicKey = recipientPublicKey;
         _ephemeralPublicKey = ephemeralPublicKey;
-        _sharedSecret = sharedSecret;
+        Extract(sharedSecret);
     }
 
     internal ReadOnlySpan<byte> EphemeralPublicKey => _ephemeralPublicKey;
+
+    /// <summary>How many HKDF extracts this agreement has made: one, however many records it seals.</summary>
+    internal long ExtractsMade { get; private set; }
 
     /// <summary>Makes a fresh ephemeral key and its agreement with <paramref name="recipientPublicKey"/>.</summary>
     /// <param name="recipientPublicKey">The repository's sealing public key.</param>
@@ -61,7 +69,14 @@ public sealed class BlobSealingAgreement : IDisposable
         exchange.GenerateKey();
         var ephemeralPublic = exchange.ExportPublicKey();
         var shared = exchange.DeriveSharedSecret(recipientPublicKey);
-        return new BlobSealingAgreement(recipientPublicKey.ToArray(), ephemeralPublic, shared);
+        try
+        {
+            return new BlobSealingAgreement(recipientPublicKey.ToArray(), ephemeralPublic, shared);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(shared);
+        }
     }
 
     /// <summary>Whether this agreement was made with <paramref name="recipientPublicKey"/>.</summary>
@@ -89,19 +104,27 @@ public sealed class BlobSealingAgreement : IDisposable
                 throw new InvalidOperationException(Strings.BlobSealingAgreement_ObjectAlreadySealed);
             }
 
-            ContentSealing.DeriveRecordWrappingKey(
-                _sharedSecret, _ephemeralPublicKey, _recipientPublicKey, objectId, destination);
+            ContentSealing.ExpandRecordWrappingKey(_extract, objectId, destination);
         }
     }
 
-    /// <summary>Zeroes the agreed secret; the agreement seals nothing after.</summary>
+    /// <summary>The extract this agreement holds, as the array that holds it: for a test to see what is held, and see it zeroed.</summary>
+    internal byte[] HeldExtract() => _extract;
+
+    /// <summary>Zeroes the extract held in place of the agreed secret; the agreement seals nothing after.</summary>
     public void Dispose()
     {
         lock (_gate)
         {
             _disposed = true;
-            CryptographicOperations.ZeroMemory(_sharedSecret);
+            CryptographicOperations.ZeroMemory(_extract);
             _sealed.Clear();
         }
+    }
+
+    private void Extract(ReadOnlySpan<byte> sharedSecret)
+    {
+        ContentSealing.ExtractAgreementKey(sharedSecret, _ephemeralPublicKey, _recipientPublicKey, _extract);
+        ExtractsMade++;
     }
 }

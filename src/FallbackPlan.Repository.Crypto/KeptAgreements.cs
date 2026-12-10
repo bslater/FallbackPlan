@@ -6,8 +6,8 @@ namespace FallbackPlan.Repository.Crypto;
 
 /// <summary>
 /// The X25519 key agreements a reader holding the repository's sealing
-/// private key makes to open sealed shares, keeping the secret of each
-/// format-12 share's ephemeral public key for the other shares that carry it
+/// private key makes to open sealed shares, keeping what each format-12
+/// share's ephemeral public key agrees for the other shares that carry it
 /// ([ADR-0235](../../docs/adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)
 /// Amendment 4). A format-12 writer seals a data blob's records under one
 /// agreement, so their shares carry one ephemeral key and give one secret,
@@ -18,7 +18,15 @@ namespace FallbackPlan.Repository.Crypto;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A kept secret opens nothing its reader cannot: it is a function of the
+/// What is kept is not the secret but HKDF-SHA256's extract over it, with
+/// both public keys as salt (Amendment 6): a record's wrapping key is that
+/// extract expanded with its object, and the extract takes nothing of a
+/// record, so it is made once an agreement and the secret is let go as soon
+/// as it is made. Both derivations a share may be read by expand the same
+/// extract.
+/// </para>
+/// <para>
+/// A kept extract opens nothing its reader cannot: it is a function of the
 /// sealing private key, which the reader holds for its whole life, and of a
 /// public key. What keeping changes is how long a derived secret lives, and
 /// that is bounded. At most a stated number are kept, the least recently
@@ -28,21 +36,20 @@ namespace FallbackPlan.Repository.Crypto;
 /// <para>
 /// A share sealed under an agreement of its own, as formats 3 to 11 seal a
 /// record's key and format 2 a blob's, carries an ephemeral key no other
-/// share does, so its secret is not kept. Nor is the secret of a share that
-/// does not open.
+/// share does, so nothing of its agreement is kept. Nor is anything of a
+/// share that does not open.
 /// </para>
 /// <para>
-/// Shares are opened from many threads at once. The secrets are kept behind
-/// a lock, and one is copied out under it for the derivation, so a secret
+/// Shares are opened from many threads at once. The extracts are kept behind
+/// a lock, and one is copied out under it for the derivation, so an extract
 /// let go meanwhile is never read half zeroed. Two threads that miss one
-/// secret together both make the agreement, and the second keeps nothing
-/// more.
+/// together both make the agreement, and the second keeps nothing more.
 /// </para>
 /// </remarks>
 public sealed class KeptAgreements : IDisposable
 {
     /// <summary>
-    /// How many secrets are kept at once by default. A restore's read ahead
+    /// How many extracts are kept at once by default. A restore's read ahead
     /// holds two batches of at most 32 MiB of records each, so 64 blobs are
     /// every blob those span until the blobs average under a mebibyte of what
     /// is read from them. Past it a reader makes at worst an agreement a
@@ -53,19 +60,18 @@ public sealed class KeptAgreements : IDisposable
     private readonly byte[] _sealingPrivateKey;
     private readonly int _capacity;
 
-    // The secrets kept, by ephemeral key, and in the order of their last
-    // use, least recent first. The sealing public key comes with the first
-    // agreement made, and is the derivations' salt for every one after.
+    // The extracts kept, by ephemeral key, and in the order of their last
+    // use, least recent first.
     private readonly Lock _gate = new();
     private readonly Dictionary<EphemeralKey, LinkedListNode<Kept>> _kept = [];
     private readonly LinkedList<Kept> _byUse = new();
-    private byte[]? _recipientPublicKey;
     private bool _disposed;
     private long _agreementsMade;
+    private long _extractsMade;
 
     /// <summary>Creates the agreements of a reader over a copy of its sealing private key.</summary>
     /// <param name="sealingPrivateKey">The X25519 scalar the grant derives.</param>
-    /// <param name="capacity">How many secrets are kept at once.</param>
+    /// <param name="capacity">How many extracts are kept at once.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="capacity"/> is below one.</exception>
     public KeptAgreements(ReadOnlySpan<byte> sealingPrivateKey, int capacity = DefaultCapacity)
     {
@@ -77,7 +83,14 @@ public sealed class KeptAgreements : IDisposable
     /// <summary>How many X25519 agreements have been made to open shares.</summary>
     public long AgreementsMade => Interlocked.Read(ref _agreementsMade);
 
-    /// <summary>How many secrets are kept now.</summary>
+    /// <summary>
+    /// How many HKDF extracts have been made to open record shares by their
+    /// object: one for each agreement made to open them, none for a share
+    /// opened under an extract kept.
+    /// </summary>
+    public long ExtractsMade => Interlocked.Read(ref _extractsMade);
+
+    /// <summary>How many extracts are kept now.</summary>
     public int Count
     {
         get
@@ -106,8 +119,8 @@ public sealed class KeptAgreements : IDisposable
     /// <summary>
     /// Opens one record's share sealed under its blob's agreement (format
     /// 12), as <see cref="ContentSealing.OpenUnderBlobAgreement"/> does, under
-    /// the secret kept for its ephemeral key or, with none kept, an agreement
-    /// that is kept once the share opens.
+    /// the extract kept for its ephemeral key or, with none kept, an
+    /// agreement whose extract is kept once the share opens.
     /// </summary>
     /// <exception cref="ArgumentException">A length is wrong, or the ephemeral share is a low-order point.</exception>
     /// <exception cref="SealedContentException">The share does not open.</exception>
@@ -117,8 +130,8 @@ public sealed class KeptAgreements : IDisposable
     /// <summary>
     /// Opens one record's share whose construction its caller does not know,
     /// as <see cref="ContentSealing.OpenUnderEitherDerivation"/> does: by
-    /// format 12's derivation and then formats 3 to 11's, from one secret.
-    /// The secret is kept only where format 12's opened it.
+    /// format 12's derivation and then formats 3 to 11's, from one extract.
+    /// The extract is kept only where format 12's opened it.
     /// </summary>
     /// <exception cref="ArgumentException">A length is wrong, or the ephemeral share is a low-order point.</exception>
     /// <exception cref="SealedContentException">The share opens by neither.</exception>
@@ -126,12 +139,12 @@ public sealed class KeptAgreements : IDisposable
         ReadOnlySpan<byte> sealedBytes, ObjectId objectId, ReadOnlySpan<byte> associatedData, out bool underBlobAgreement) =>
         OpenRecordShare(sealedBytes, objectId, associatedData, perRecordToo: true, out underBlobAgreement);
 
-    /// <summary>The secrets kept now, as the arrays that hold them: for a test to see them zeroed when they go.</summary>
+    /// <summary>The extracts kept now, as the arrays that hold them: for a test to see what is kept, and see it zeroed when it goes.</summary>
     internal byte[][] KeptSecrets()
     {
         lock (_gate)
         {
-            return [.. _byUse.Select(kept => kept.Secret)];
+            return [.. _byUse.Select(kept => kept.Extract)];
         }
     }
 
@@ -145,25 +158,44 @@ public sealed class KeptAgreements : IDisposable
         ContentSealing.ThrowIfUnopenable(_sealingPrivateKey, sealedBytes);
         var ephemeralPublic = sealedBytes[..ContentSealing.KeyLength];
         var ephemeralKey = EphemeralKey.Of(ephemeralPublic);
-        Span<byte> shared = stackalloc byte[ContentSealing.KeyLength];
+        Span<byte> extract = stackalloc byte[ContentSealing.KeyLength];
         try
         {
-            var recipientPublic = CopyKept(ephemeralKey, shared);
-            var wasKept = recipientPublic is not null;
-            if (recipientPublic is null)
+            var wasKept = CopyKept(ephemeralKey, extract);
+            if (!wasKept)
             {
                 Interlocked.Increment(ref _agreementsMade);
-                recipientPublic = ContentSealing.Agree(_sealingPrivateKey, ephemeralPublic, shared);
+                AgreeAndExtract(ephemeralPublic, extract);
             }
 
             var contentKey = ContentSealing.OpenRecordShareUnder(
-                shared, recipientPublic, sealedBytes, objectId, associatedData, perRecordToo, out underBlobAgreement);
+                extract, sealedBytes, objectId, associatedData, perRecordToo, out underBlobAgreement);
             if (!wasKept && underBlobAgreement)
             {
-                Keep(ephemeralKey, shared, recipientPublic);
+                Keep(ephemeralKey, extract);
             }
 
             return contentKey;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(extract);
+        }
+    }
+
+    /// <summary>
+    /// The agreement <paramref name="ephemeralPublic"/> makes with the
+    /// sealing private key, and its extract into <paramref name="extract"/>;
+    /// the secret goes as soon as the extract is made.
+    /// </summary>
+    private void AgreeAndExtract(ReadOnlySpan<byte> ephemeralPublic, Span<byte> extract)
+    {
+        Span<byte> shared = stackalloc byte[ContentSealing.KeyLength];
+        try
+        {
+            var recipientPublic = ContentSealing.Agree(_sealingPrivateKey, ephemeralPublic, shared);
+            ContentSealing.ExtractAgreementKey(shared, ephemeralPublic, recipientPublic, extract);
+            Interlocked.Increment(ref _extractsMade);
         }
         finally
         {
@@ -172,27 +204,26 @@ public sealed class KeptAgreements : IDisposable
     }
 
     /// <summary>
-    /// Copies the secret kept for <paramref name="ephemeralKey"/> into
-    /// <paramref name="shared"/> and returns the sealing public key, or
-    /// returns null where none is kept.
+    /// Copies the extract kept for <paramref name="ephemeralKey"/> into
+    /// <paramref name="extract"/>, or says none is kept.
     /// </summary>
-    private byte[]? CopyKept(EphemeralKey ephemeralKey, Span<byte> shared)
+    private bool CopyKept(EphemeralKey ephemeralKey, Span<byte> extract)
     {
         lock (_gate)
         {
             if (!_kept.TryGetValue(ephemeralKey, out var node))
             {
-                return null;
+                return false;
             }
 
             _byUse.Remove(node);
             _byUse.AddLast(node);
-            node.Value.Secret.CopyTo(shared);
-            return _recipientPublicKey;
+            node.Value.Extract.CopyTo(extract);
+            return true;
         }
     }
 
-    private void Keep(EphemeralKey ephemeralKey, ReadOnlySpan<byte> shared, byte[] recipientPublic)
+    private void Keep(EphemeralKey ephemeralKey, ReadOnlySpan<byte> extract)
     {
         lock (_gate)
         {
@@ -201,18 +232,17 @@ public sealed class KeptAgreements : IDisposable
                 return;
             }
 
-            _recipientPublicKey ??= recipientPublic;
-            _kept[ephemeralKey] = _byUse.AddLast(new Kept(ephemeralKey, shared.ToArray()));
+            _kept[ephemeralKey] = _byUse.AddLast(new Kept(ephemeralKey, extract.ToArray()));
             while (_kept.Count > _capacity && _byUse.First is { } leastRecent)
             {
                 _byUse.RemoveFirst();
                 _kept.Remove(leastRecent.Value.EphemeralKey);
-                CryptographicOperations.ZeroMemory(leastRecent.Value.Secret);
+                CryptographicOperations.ZeroMemory(leastRecent.Value.Extract);
             }
         }
     }
 
-    /// <summary>Zeroes the sealing private key and every secret kept; nothing is kept after.</summary>
+    /// <summary>Zeroes the sealing private key and every extract kept; nothing is kept after.</summary>
     public void Dispose()
     {
         lock (_gate)
@@ -221,7 +251,7 @@ public sealed class KeptAgreements : IDisposable
             CryptographicOperations.ZeroMemory(_sealingPrivateKey);
             foreach (var kept in _byUse)
             {
-                CryptographicOperations.ZeroMemory(kept.Secret);
+                CryptographicOperations.ZeroMemory(kept.Extract);
             }
 
             _kept.Clear();
@@ -229,7 +259,7 @@ public sealed class KeptAgreements : IDisposable
         }
     }
 
-    private sealed record Kept(EphemeralKey EphemeralKey, byte[] Secret);
+    private sealed record Kept(EphemeralKey EphemeralKey, byte[] Extract);
 
     /// <summary>A share's 32-byte ephemeral public key, compared by every byte.</summary>
     private readonly record struct EphemeralKey(UInt128 Low, UInt128 High)

@@ -16,6 +16,9 @@ namespace FallbackPlan.Repository.Tests.Crypto;
 /// zero nonce: no two records are sealed under one agreement and one object,
 /// which the agreement itself refuses, so no two share a wrapping key.
 /// FR-WOR-003: whoever holds only the public key seals what it cannot open.
+/// HKDF's extract depends on the agreement alone, so an agreement makes it
+/// once, expands it once a record to the key the whole derivation gives,
+/// holds it in place of the secret and zeroes it when disposed (Amendment 6).
 /// </summary>
 [TestClass]
 public sealed class BlobSealingAgreementTests
@@ -250,6 +253,74 @@ public sealed class BlobSealingAgreementTests
         // Neither refusal spent the object.
         SealUnder(agreement, authority, First);
     }
+
+    [TestMethod]
+    public void AnAgreement_ExtractsOnce_AndEachRecordsKeyIsTheWholeDerivations()
+    {
+        // HKDF's extract takes the agreement's secret and both public keys
+        // and nothing of a record, so one extract serves every record and
+        // each expands it with its own object. What each share is sealed
+        // under is still the whole derivation 05 §2.2 states.
+        using var authority = Authority();
+        using var agreement = BlobSealingAgreement.Make(authority.PublicKey);
+        var objects = Enumerable.Range(0, 8).Select(ObjectOf).ToList();
+
+        var shares = objects.Select(objectId => SealUnder(agreement, authority, objectId)).ToList();
+
+        Assert.AreEqual(1L, agreement.ExtractsMade, "one extract for the agreement, not one for each record");
+        for (var index = 0; index < objects.Count; index++)
+        {
+            var share = shares[index];
+            Assert.IsTrue(OpensUnder(
+                SharedOf(authority, share), SaltOf(authority, share), [.. "fbp/seal-record/v12"u8, .. objects[index].ToArray()],
+                share, AadFor(objects[index])));
+        }
+    }
+
+    [TestMethod]
+    public void AnAgreement_HoldsItsExtract_AndNotItsSecret()
+    {
+        // The extract is a function of the secret, and the secret is not
+        // needed once it is made: the agreement holds the one in place of
+        // the other, so it has nothing to extract from again.
+        using var authority = Authority();
+        using var agreement = BlobSealingAgreement.Make(authority.PublicKey);
+        var share = SealUnder(agreement, authority, First);
+
+        var shared = SharedOf(authority, share);
+        var extract = new byte[32];
+        HKDF.Extract(HashAlgorithmName.SHA256, shared, SaltOf(authority, share), extract);
+
+        SequenceAssert.AreEqual(extract, agreement.HeldExtract());
+        SequenceAssert.AreNotEqual(shared, agreement.HeldExtract());
+    }
+
+    [TestMethod]
+    public void DisposingAnAgreement_ZeroesTheExtractItHeld()
+    {
+        using var authority = Authority();
+        var agreement = BlobSealingAgreement.Make(authority.PublicKey);
+        SealUnder(agreement, authority, First);
+        var held = agreement.HeldExtract();
+        Assert.IsTrue(held.Any(value => value != 0));
+
+        agreement.Dispose();
+
+        Assert.IsTrue(held.All(value => value == 0), "the extract is zeroed with the agreement");
+        Assert.ThrowsExactly<InvalidOperationException>(() => SealUnder(agreement, authority, Second));
+    }
+
+    private static ObjectId ObjectOf(int index) => ObjectId.FromBytes(SHA256.HashData(BitConverter.GetBytes(index)));
+
+    /// <summary>The secret the share's ephemeral key agrees with the sealing key, from the sealing private key's side.</summary>
+    private static byte[] SharedOf(WriteOnlyAuthority authority, byte[] share)
+    {
+        using var recipient = Bodu.Security.Cryptography.X25519.Create();
+        recipient.ImportPrivateKey(authority.PrivateKey);
+        return recipient.DeriveSharedSecret(share.AsSpan(0, 32));
+    }
+
+    private static byte[] SaltOf(WriteOnlyAuthority authority, byte[] share) => [.. share.AsSpan(0, 32), .. authority.PublicKey];
 
     private static bool OpensUnder(byte[] shared, byte[] salt, byte[] info, byte[] share, byte[] aad)
     {

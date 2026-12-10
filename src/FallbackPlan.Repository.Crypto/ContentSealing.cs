@@ -33,6 +33,9 @@ public static class ContentSealing
 
     private static readonly byte[] ZeroNonce = new byte[12];
 
+    /// <summary>The info a content key's seal, and formats 3 to 11's record share, derives its key with (05 §2.1).</summary>
+    private static ReadOnlySpan<byte> PerRecordInfo => "fbp/seal-content/v2"u8;
+
     /// <summary>
     /// The X25519 public key for a 32-byte private scalar. Exposed so hosts
     /// can mint envelope-recipient keypairs and prove granted scalars without
@@ -274,15 +277,17 @@ public static class ContentSealing
         ThrowIfUnopenable(sealingPrivateKey, sealedBytes);
         var ephemeralPublic = sealedBytes[..KeyLength];
         Span<byte> shared = stackalloc byte[KeyLength];
+        Span<byte> extract = stackalloc byte[KeyLength];
         try
         {
             var recipientPublic = Agree(sealingPrivateKey, ephemeralPublic, shared);
-            return OpenRecordShareUnder(
-                shared, recipientPublic, sealedBytes, objectId, associatedData, perRecordToo, out underBlobAgreement);
+            ExtractAgreementKey(shared, ephemeralPublic, recipientPublic, extract);
+            return OpenRecordShareUnder(extract, sealedBytes, objectId, associatedData, perRecordToo, out underBlobAgreement);
         }
         finally
         {
             CryptographicOperations.ZeroMemory(shared);
+            CryptographicOperations.ZeroMemory(extract);
         }
     }
 
@@ -335,27 +340,27 @@ public static class ContentSealing
     }
 
     /// <summary>
-    /// Opens one record's share under the secret its ephemeral key agrees
-    /// with the sealing key, however that secret was come by: format 12's
-    /// derivation with <paramref name="objectId"/>, and, where
-    /// <paramref name="perRecordToo"/>, formats 3 to 11's after it.
+    /// Opens one record's share under the HKDF extract of the agreement its
+    /// ephemeral key makes with the sealing key, however that extract was
+    /// come by: format 12's derivation with <paramref name="objectId"/>, and,
+    /// where <paramref name="perRecordToo"/>, formats 3 to 11's after it.
+    /// Both expand the one extract, since both take the agreement's secret as
+    /// input and both public keys as salt.
     /// </summary>
     /// <exception cref="SealedContentException">The share opens by neither derivation tried.</exception>
     internal static byte[] OpenRecordShareUnder(
-        ReadOnlySpan<byte> shared,
-        ReadOnlySpan<byte> recipientPublic,
+        ReadOnlySpan<byte> extract,
         ReadOnlySpan<byte> sealedBytes,
         ObjectId objectId,
         ReadOnlySpan<byte> associatedData,
         bool perRecordToo,
         out bool underBlobAgreement)
     {
-        var ephemeralPublic = sealedBytes[..KeyLength];
         Span<byte> wrappingKey = stackalloc byte[32];
         var contentKey = new byte[32];
         try
         {
-            DeriveRecordWrappingKey(shared, ephemeralPublic, recipientPublic, objectId, wrappingKey);
+            ExpandRecordWrappingKey(extract, objectId, wrappingKey);
             if (TryOpenContentKey(wrappingKey, sealedBytes, associatedData, contentKey))
             {
                 underBlobAgreement = true;
@@ -364,18 +369,11 @@ public static class ContentSealing
 
             if (perRecordToo)
             {
-                var perRecordKey = DeriveAeadKey(shared, ephemeralPublic, recipientPublic);
-                try
+                HKDF.Expand(HashAlgorithmName.SHA256, extract, wrappingKey, PerRecordInfo);
+                if (TryOpenContentKey(wrappingKey, sealedBytes, associatedData, contentKey))
                 {
-                    if (TryOpenContentKey(perRecordKey, sealedBytes, associatedData, contentKey))
-                    {
-                        underBlobAgreement = false;
-                        return contentKey;
-                    }
-                }
-                finally
-                {
-                    CryptographicOperations.ZeroMemory(perRecordKey);
+                    underBlobAgreement = false;
+                    return contentKey;
                 }
             }
 
@@ -407,29 +405,40 @@ public static class ContentSealing
     }
 
     /// <summary>
-    /// Format 12's wrapping key for one record: HKDF-SHA256 over the agreed
-    /// secret, both public keys as salt, and <c>"fbp/seal-record/v12"</c>
-    /// followed by the object identifier as info (05 §2.2). The object is
-    /// what makes the keys of one agreement's records many keys rather than
-    /// one, and so what the zero nonce rests on.
+    /// HKDF-SHA256's extract over a share's agreement (05 §2.2): the agreed
+    /// secret as input keying material and both public keys as salt, into
+    /// <paramref name="extract"/>. It takes nothing of a record, so one
+    /// agreement's extract serves every record sealed under it, and both
+    /// derivations, format 12's and formats 3 to 11's, expand it.
     /// </summary>
-    internal static void DeriveRecordWrappingKey(
+    internal static void ExtractAgreementKey(
         ReadOnlySpan<byte> shared,
         ReadOnlySpan<byte> ephemeralPublic,
         ReadOnlySpan<byte> recipientPublic,
-        ObjectId objectId,
-        Span<byte> destination)
+        Span<byte> extract)
     {
         Span<byte> salt = stackalloc byte[KeyLength * 2];
         ephemeralPublic.CopyTo(salt);
         recipientPublic.CopyTo(salt[KeyLength..]);
+        HKDF.Extract(HashAlgorithmName.SHA256, shared, salt, extract);
+    }
 
+    /// <summary>
+    /// Format 12's wrapping key for one record, expanded from its agreement's
+    /// extract with <c>"fbp/seal-record/v12"</c> followed by the object
+    /// identifier as info: what HKDF-SHA256 over the agreement gives
+    /// (05 §2.2). The object is what makes the keys of one agreement's
+    /// records many keys rather than one, and so what the zero nonce rests
+    /// on.
+    /// </summary>
+    internal static void ExpandRecordWrappingKey(ReadOnlySpan<byte> extract, ObjectId objectId, Span<byte> destination)
+    {
         var label = "fbp/seal-record/v12"u8;
         Span<byte> info = stackalloc byte[label.Length + ObjectId.Size];
         label.CopyTo(info);
         objectId.CopyTo(info[label.Length..]);
 
-        HKDF.DeriveKey(HashAlgorithmName.SHA256, shared, destination, salt, info);
+        HKDF.Expand(HashAlgorithmName.SHA256, extract, destination, info);
     }
 
     /// <summary>
@@ -623,7 +632,7 @@ public static class ContentSealing
         recipientPublic.CopyTo(salt[KeyLength..]);
 
         var aeadKey = new byte[32];
-        HKDF.DeriveKey(HashAlgorithmName.SHA256, shared, aeadKey, salt, "fbp/seal-content/v2"u8);
+        HKDF.DeriveKey(HashAlgorithmName.SHA256, shared, aeadKey, salt, PerRecordInfo);
         return aeadKey;
     }
 }
