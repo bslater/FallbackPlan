@@ -2083,6 +2083,12 @@ the helper's protocol, `describe`.** Three ways were weighed:
   root reads live, saying so. On Windows a helper with no connection free offers
   no pipe, which the client reads after its two seconds as no helper installed.
 
+> **2026-12 ([Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them)).** No longer so on Windows: the helper
+> offers its next pipe instance before it serves the one connected, so a
+> caller beyond the four takes that instance and waits to be served, and the
+> report reads such a helper as not answering within its five seconds, as on
+> Linux.
+
 **It is asked in `validate_set_draft`'s answer, at contract 1.114, additive.** A
 verb of its own was weighed. The console already asks `validate_set_draft` as a
 draft is typed, with the draft's roots, and paints its answer into whatever
@@ -2175,6 +2181,10 @@ belongs to.
   a take as for the report. On Linux the caller waits in the queue and is
   answered as not answering within the bound. Saying the helper is busy is
   left to follow.
+
+> **2026-12 ([Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them)).** On Windows a caller beyond the helper's
+> connections now waits, as on Linux, and is answered as not answering within
+> the bound; only macOS still reads a busy helper as none installed.
 
 ### Consequences
 
@@ -2825,6 +2835,31 @@ helper makes owned by the administrators and changeable by them and the
 system alone; and a key Users may change refused, beneath the machine's
 software elevated and beneath the user's own hive.
 
+**The helper's pipe is never without an instance while it listens.** A
+push run on Windows found an agent that asked again as soon as it was
+answered told that no snapshot helper was installed. The helper offered its
+next pipe instance only once its accept loop had handed the last one on and
+come back. A pipe exists only while one of its instances does, and the
+agent's client lists the pipe before it opens it, reading one it cannot find
+as no helper installed ([Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time)). A machine busy enough to delay
+the loop left a moment with no instance at all. The service's own listener
+had met the same gap and closed it ([ADR-0028](0028-service-boundary-and-deployment-topologies.md)'s
+local binding), and the helper now takes its shape:
+
+- The next instance is made before the one connected is served, so the pipe
+  is never without one while the helper listens.
+- An instance whose caller took it and left before the loop came back for
+  it, which the loop's wait reports as `ERROR_NO_DATA`, is replaced, and the
+  loop goes on. Before, the helper made an instance only just before waiting
+  on it, so no caller could reach one the loop was not waiting on.
+
+A caller beyond the four connections served at once now takes the instance
+made ahead and waits to be served, where before it found none. So on Windows
+a helper whose every connection is held is answered as not answering within
+the caller's bound, as on Linux: five seconds for the report, a minute for a
+take. Amendment 8 said such a helper read as none installed on Windows; it
+now does only on macOS.
+
 ### What remains
 
 - **5b**, as [Amendment 9](#amendment-9-2026-12--vss) left it: the agent's own
@@ -2845,12 +2880,16 @@ software elevated and beneath the user's own hive.
   does with a key another account may change.
 - The helper's command line gains `--records`; its surface, protocol, limits
   and log are unchanged. No contract changes.
+- On Windows an agent asking the helper again at once, or beyond its four
+  connections, finds the pipe, and waits where the helper is busy rather than
+  reading it as absent.
 - The registry's calls run only on CI's Windows runner, whose coverage the
   merged figure already unions; the judging, the key's form and the
   mechanism's names and releases run everywhere.
 
 **Built:** `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`,
-`SnapshotHelper/Vss` and `SnapshotHelper/SnapshotHelperHost`:
+`SnapshotHelper/Vss`, `SnapshotHelper/SnapshotHelperHost` and
+`SnapshotHelper/SnapshotHelperServer`:
 
 - `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, on every platform: the
   default key is beneath the machine's software; a key beneath the machine's
@@ -2904,6 +2943,15 @@ software elevated and beneath the user's own hive.
 - `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, under the SCM: the
   helper as LocalSystem records each take at the default key and removes the
   record on release.
+- `SnapshotHelper.Tests/HelperPipeInstanceTests`, on Windows: with the
+  accept loop held after it hands a connection on, as a busy machine would
+  hold it, an agent asking again as soon as it is answered is answered; and a
+  caller that takes the instance made ahead and leaves it while the loop is
+  held leaves the helper answering the next.
+- `SnapshotHelper.Tests/VolumeSnapshotReportTests`'s test of a helper every
+  one of whose connections is held, which ran on Linux and macOS, runs on
+  Windows too: the report reads the root live as not answering within five
+  seconds.
 
 Red first: the new tests did not compile without the records' store, the
 key's judging, the mechanism's seams and the not-found rule. The ten new
@@ -2946,6 +2994,19 @@ as a watching store sees it: no test kills a helper between the record and
 `DoSnapshotSet`, which would show the record left and the shadow copy
 perhaps never made.
 
+The pipe's tests went to Windows CI first with only the hook the accept loop
+runs after each hand-on, and the loop as it was. All three failed there as
+the gap predicts. The agent asking again was told no snapshot helper was
+installed, 131 ms in, by the listing it makes before it connects. The caller
+that was to take an instance made ahead found none and timed out connecting.
+The report, with every connection held, read the root live as no helper
+installed rather than as not answering. Every other test of the suite
+passed on that run, the Windows half of this amendment's among them on its
+first run. Of the change's two halves, the instance made after the hand-on
+is that red run itself. The replacement of an instance its caller left
+cannot be mutated off Windows, and is listed for CI: dropping it ends the
+loop at the first such caller, which the second test should kill.
+
 ---
 
 ## Status history
@@ -2964,4 +3025,4 @@ perhaps never made.
 | 2026-12 | Accepted (amended) | [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract) is step 4b: the setting through the contract and both clients, at contract 1.113. A set's descriptor carries `capture_through_volume_snapshot`, true or false in a listing; an upsert that sends none keeps what the set has, so a client before 1.113 changes nothing of it, and a new set that sends none does not ask. A set's status says that it asks and gives the reasons its last backup read live, each once, kept for each set as the files its last backup did not fetch are, and let go of by a backup that gives none. The console's other settings offer it as a tick, off for a new set, with a line saying it needs the snapshot helper; an edit sends what the tick shows, and a set's card gives each reason. The command line edits no set and gains no verb for it: its status line prints `capture:volume-snapshot` and `read-live`, with each reason beneath. The diagnostic bundle's copy of a set carries the setting. The probe's reason reported where a person sets it is step 4c. `Api/Results`, `Api/ContractVersion`, `Agent/ServiceCommandHandler`, `Agent/BackupRunner`, `Agent/ReadLiveStore`, `Agent/DiagnosticBundle`, `Cli/CliApplication`, `Web/wwwroot/app.js`; `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Hosts.Tests/DiagnosticBundleTests`, `Cli.Tests/StatusVolumeSnapshotTokenTests`, `Web.Tests/CommandRelayTests`, `Web.Tests/StatusRelayNamesTests`, `Web.DomTests/VolumeSnapshotDomTests` |
 | 2026-12 | Accepted (amended) | [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time) is step 4c, the last of step 4: the report at configuration time, at contract 1.114. Answering a draft, the service probes each root as its own account and says the volume it is on, what that volume offers or the probe's reason, and, where the draft asks, whether captures will be through a volume snapshot or live and why. It learns what the helper takes by a fourth request of the helper's protocol, `describe`, naming a kind of volume snapshot and answered from the helper's mechanisms, probing and taking nothing and logging nothing; connecting only, which cannot tell a helper's mechanisms, and a test take, which costs a volume snapshot a keystroke, were rejected. The helper is asked only where the draft asks, bounded at five seconds, and an older helper's refusal reads live. The console gives one line per root beside the tick, in the other settings and the wizard's last step; the command line gains no report, and the status's reasons still say this root. `Filesystem/VolumeSnapshots`, `Filesystem.Local/SnapshotHelperProtocol`, `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Agent/VolumeSnapshotReport`, `Agent/ServiceCommandHandler`, `Api/Results`, `Api/ContractVersion`, `Web/wwwroot/app.js`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests`, `SnapshotHelper.Tests/VolumeSnapshotReportTests`, `SnapshotHelper.Tests/BtrfsSetReportTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Web.Tests/CommandRelayTests`, `Web.DomTests/VolumeSnapshotReportDomTests` |
 | 2026-12 | Accepted (amended) | [Amendment 9](#amendment-9-2026-12--vss) is step 5a of two: VSS, the helper's second mechanism, closing this record's open spike with no dependency. The helper creates its backup components through vssapi.dll's exported CreateVssBackupComponentsInternal and calls every method by hand-rolled function pointers through the vtables of IVssBackupComponents and IVssAsync, each slot checked against mingw-w64's headers and Wine's IDL, IVssAsync's also against the Windows SDK's metadata, and every HRESULT named in the failure it raises. A shadow copy is taken in the file-share backup context, non-persistent and with no writers, as a copy backup, in the multithreaded apartment the process keeps, without CoInitializeSecurity, and only by a 64-bit process. It is held by holding the components under the keeper's name and released by deleting it and releasing them; a helper that dies leaves it, which CI showed, and reaping it is a step of its own. A take answers the shadow copy's device as the root and the volume's mount point as the base; a link beneath the helper's folder and ExposeSnapshot were weighed, and whether the agent's own account reads through the device is step 5b's. The host gives the helper the mechanism on Windows, so describe takes vss and a set that asks there reads through a shadow copy; the agent's provider reads one entry of each root the helper answers first, and where its account cannot, releases the volume snapshot at once and reads that volume's roots live, saying why, so the open question cannot fail a backup. CI's Windows runner, elevated in the suite's own step, takes one, reads through it, releases it, backs up through it, and kills a helper holding one. `SnapshotHelper/Vss`, `SnapshotHelper/VssBackupComponents`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`; `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/VssBackupTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests` |
-| 2026-12 | Accepted (amended) | [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them) is the reaping step 5a left, before 5b. The helper records each shadow copy it holds, by the keeper's name and the shadow copy's id, as a value of a registry key beneath HKEY_LOCAL_MACHINE\SOFTWARE by default, written after AddToSnapshotSet gives the id and before DoSnapshotSet makes it, and removed only once the shadow copy is deleted or VSS no longer has it. Before every use the key's owner and access list are read through the handle used, and the key is refused, failing every take and naming the account, unless the system's account or the administrators own it and no account but theirs and the installer's is granted a right that changes it; a key the helper makes is given exactly that. The mechanism names what is recorded as well as what it holds, and releases a name only recorded by deleting its shadow copy by id from components of its own, so the keeper's reap as a helper starts deletes what one that died left; not found counts as gone, and a failed delete keeps the record. A file beneath the machine's program data and asking VSS for every shadow copy of the context were weighed. The host takes the key as --records, and tests record in keys of their own. CI's Windows runner kills a helper holding a shadow copy and sees the next helper reap it as it starts. `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/Vss`, `SnapshotHelper/SnapshotHelperHost`; `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, `SnapshotHelper.Tests/MemoryShadowCopyRecordsTests`, `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests` |
+| 2026-12 | Accepted (amended) | [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them) is the reaping step 5a left, before 5b. The helper records each shadow copy it holds, by the keeper's name and the shadow copy's id, as a value of a registry key beneath HKEY_LOCAL_MACHINE\SOFTWARE by default, written after AddToSnapshotSet gives the id and before DoSnapshotSet makes it, and removed only once the shadow copy is deleted or VSS no longer has it. Before every use the key's owner and access list are read through the handle used, and the key is refused, failing every take and naming the account, unless the system's account or the administrators own it and no account but theirs and the installer's is granted a right that changes it; a key the helper makes is given exactly that. The mechanism names what is recorded as well as what it holds, and releases a name only recorded by deleting its shadow copy by id from components of its own, so the keeper's reap as a helper starts deletes what one that died left; not found counts as gone, and a failed delete keeps the record. A file beneath the machine's program data and asking VSS for every shadow copy of the context were weighed. The host takes the key as --records, and tests record in keys of their own. CI's Windows runner kills a helper holding a shadow copy and sees the next helper reap it as it starts. The helper's pipe also gains the service listener's shape: the next instance is made before the one connected is served, and one its caller left is replaced, so an agent asking again at once, or beyond the four connections, finds the pipe. `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/Vss`, `SnapshotHelper/SnapshotHelperHost`, `SnapshotHelper/SnapshotHelperServer`; `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, `SnapshotHelper.Tests/MemoryShadowCopyRecordsTests`, `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/HelperPipeInstanceTests` |
