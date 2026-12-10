@@ -107,6 +107,20 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
     internal int FreeConnections => _slots.CurrentCount;
 
     /// <summary>
+    /// Runs on the pipe's accept loop each time it has handed a connection on,
+    /// before it listens again, as a loop held up there by a busy machine would
+    /// be. Set it in the flow that starts the helper it is for; null, the
+    /// production value, holds nothing.
+    /// </summary>
+    internal static Action? AfterHandingOn
+    {
+        get => AfterHandingOnInFlow.Value;
+        set => AfterHandingOnInFlow.Value = value;
+    }
+
+    private static readonly AsyncLocal<Action?> AfterHandingOnInFlow = new();
+
+    /// <summary>
     /// Starts listening, then reaps every volume snapshot of its prefix: once
     /// it holds its address no other helper is running to own one.
     /// </summary>
@@ -316,6 +330,7 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
             }
 
             Track(ServeAsync(pipe, () => PeerOf(pipe)));
+            AfterHandingOn?.Invoke();
         }
     }
 
