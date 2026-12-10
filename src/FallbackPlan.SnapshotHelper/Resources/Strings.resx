@@ -109,4 +109,52 @@
   <data name="SnapshotHelperHost_NotStarted" xml:space="preserve">
     <value>the snapshot helper could not start: {0}</value>
   </data>
+  <data name="LiveReach_NotEveryone" xml:space="preserve">
+    <value>not every account may pass '{0}' on the way to '{1}', so a volume snapshot of it would show some accounts what they cannot reach live</value>
+  </data>
+  <data name="LiveReach_Unstated" xml:space="preserve">
+    <value>'{0}', on the way to '{1}', could not be stated</value>
+  </data>
+  <data name="BtrfsMechanism_TopLevel" xml:space="preserve">
+    <value>'{0}' is the top level of its Btrfs file system, which holds the helper's volume snapshots; a folder in a subvolume of its own can be read through one</value>
+  </data>
+  <data name="BtrfsMechanism_NotTheSubvolume" xml:space="preserve">
+    <value>'{0}' is no longer the root of the subvolume the helper found there</value>
+  </data>
+  <data name="BtrfsMechanism_OthersEnter" xml:space="preserve">
+    <value>'{0}' is a link, is not root's, or another account may enter it, so the helper keeps no volume snapshot there</value>
+  </data>
+  <data name="BtrfsMechanism_OthersWrite" xml:space="preserve">
+    <value>'{0}' is a link, is not root's, or another account may write it, so the helper shows no volume snapshot there</value>
+  </data>
+  <data name="BtrfsMechanism_NotAName" xml:space="preserve">
+    <value>'{0}' is not the name of a volume snapshot</value>
+  </data>
+  <data name="BtrfsMechanism_Failed" xml:space="preserve">
+    <value>{0} failed: {1}</value>
+  </data>
+  <data name="BtrfsMechanism_Opening" xml:space="preserve">
+    <value>opening '{0}'</value>
+  </data>
+  <data name="BtrfsMechanism_Naming" xml:space="preserve">
+    <value>naming the subvolume at '{0}'</value>
+  </data>
+  <data name="BtrfsMechanism_MountingTopLevel" xml:space="preserve">
+    <value>mounting the top level of {0}</value>
+  </data>
+  <data name="BtrfsMechanism_Taking" xml:space="preserve">
+    <value>taking volume snapshot {0}</value>
+  </data>
+  <data name="BtrfsMechanism_Showing" xml:space="preserve">
+    <value>showing volume snapshot {0} at '{1}'</value>
+  </data>
+  <data name="BtrfsMechanism_Hiding" xml:space="preserve">
+    <value>unmounting '{0}'</value>
+  </data>
+  <data name="BtrfsMechanism_Deleting" xml:space="preserve">
+    <value>deleting volume snapshot {0}</value>
+  </data>
+  <data name="BtrfsMechanism_NoDevice" xml:space="preserve">
+    <value>the mount table names no device for '{0}'</value>
+  </data>
 </root>

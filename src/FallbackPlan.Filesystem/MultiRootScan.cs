@@ -21,7 +21,8 @@ public static class MultiRootScan
     /// <param name="source">The filesystem to walk.</param>
     /// <param name="roots">
     /// The capture roots; more than one requires labels. Each is walked from
-    /// its <see cref="ScanRoot.ReadPath"/>.
+    /// its <see cref="ScanRoot.ReadPath"/>, told where it is declared where
+    /// that is elsewhere (<see cref="ScanOptions.DeclaredRoot"/>).
     /// </param>
     /// <param name="options">Scanner switches; <see cref="ScanOptions.SubjectPrefix"/> is set per root.</param>
     /// <param name="cancellationToken">Cancels the walk.</param>
@@ -40,7 +41,8 @@ public static class MultiRootScan
         if (roots.Count == 1)
         {
             await foreach (var scanEvent in source.ScanAsync(
-                roots[0].ReadPath, options with { SubjectPrefix = null }, cancellationToken).ConfigureAwait(false))
+                roots[0].ReadPath, options with { SubjectPrefix = null, DeclaredRoot = DeclaredWhereReadElsewhere(roots[0]) }, cancellationToken)
+                .ConfigureAwait(false))
             {
                 yield return scanEvent;
             }
@@ -89,7 +91,8 @@ public static class MultiRootScan
         {
             var label = root.Label!;
             await foreach (var scanEvent in source.ScanAsync(
-                root.ReadPath, options with { SubjectPrefix = label }, cancellationToken).ConfigureAwait(false))
+                root.ReadPath, options with { SubjectPrefix = label, DeclaredRoot = DeclaredWhereReadElsewhere(root) }, cancellationToken)
+                .ConfigureAwait(false))
             {
                 yield return scanEvent switch
                 {
@@ -119,6 +122,9 @@ public static class MultiRootScan
         }
 
         yield return new ScanEvent.LeaveDirectory(synthetic);
+
+        static string? DeclaredWhereReadElsewhere(ScanRoot root) =>
+            string.Equals(root.ReadPath, root.Path, StringComparison.Ordinal) ? null : root.Path;
 
         static ScanEntry Relabel(ScanEntry entry, string label, byte[] labelBytes) => entry with
         {

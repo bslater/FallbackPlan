@@ -51,7 +51,21 @@ public sealed record ScanEntry
     public required long Length { get; init; }
 
     /// <summary>The stable identity, when the platform provides one.</summary>
+    /// <remarks>
+    /// Read through a volume snapshot, its device is the declared root's, not
+    /// the volume snapshot's (<see cref="ReadDevice"/>): a volume snapshot is
+    /// a device of its own, another each run, and the identity is what the
+    /// next run finds the entry by.
+    /// </remarks>
     public ScanIdentity? Identity { get; init; }
+
+    /// <summary>
+    /// The device the entry was read on, where <see cref="Identity"/> names
+    /// another in its place: a volume snapshot's, whose entries a walk names
+    /// by the declared root's device (ADR-0072 Amendment 4). Null where the
+    /// identity names the device read.
+    /// </summary>
+    public ulong? ReadDevice { get; init; }
 
     /// <summary>Everything the metadata matrix captured (specification 06 §4.1).</summary>
     public required EntryMetadata Metadata { get; init; }
@@ -177,6 +191,21 @@ public sealed record ScanOptions
     /// spelling the publisher will.
     /// </summary>
     public string? SubjectPrefix { get; init; }
+
+    /// <summary>
+    /// Where the root is declared, where the walk reads it from elsewhere: the
+    /// folder as a volume snapshot of its volume holds it (ADR-0072
+    /// Amendment 4). Null where the walk reads the root where it is declared.
+    /// </summary>
+    /// <remarks>
+    /// Set, every entry the walk reads on the root's own device is named by
+    /// the declared root's device, so that a run through a volume snapshot
+    /// finds what the run before it captured; and where the volume snapshot
+    /// holds another volume nested in its own as a placeholder, the walk
+    /// records the folder as it is here. <see cref="MultiRootScan"/> sets it
+    /// for each root.
+    /// </remarks>
+    public string? DeclaredRoot { get; init; }
 
     /// <summary>Whether to descend across mount points (default: stop and record, architecture 06 §1).</summary>
     public bool CrossMountBoundaries { get; init; }

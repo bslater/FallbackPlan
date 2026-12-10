@@ -195,4 +195,180 @@ internal static class Strings
     /// </summary>
     internal static string FormatSnapshotHelperHost_NotStarted(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, SnapshotHelperHost_NotStarted, arg0);
+
+    /// <summary>
+    /// not every account may pass '{0}' on the way to '{1}', so a volume snapshot of it would show some accounts what they cannot reach live
+    /// </summary>
+    private static string LiveReach_NotEveryone => Get(nameof(LiveReach_NotEveryone));
+
+    /// <summary>
+    /// not every account may pass '{0}' on the way to '{1}', so a volume snapshot of it would show some accounts what they cannot reach live
+    /// </summary>
+    internal static string FormatLiveReach_NotEveryone(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LiveReach_NotEveryone, arg0, arg1);
+
+    /// <summary>
+    /// '{0}', on the way to '{1}', could not be stated
+    /// </summary>
+    private static string LiveReach_Unstated => Get(nameof(LiveReach_Unstated));
+
+    /// <summary>
+    /// '{0}', on the way to '{1}', could not be stated
+    /// </summary>
+    internal static string FormatLiveReach_Unstated(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LiveReach_Unstated, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is the top level of its Btrfs file system, which holds the helper's volume snapshots; a folder in a subvolume of its own can be read through one
+    /// </summary>
+    private static string BtrfsMechanism_TopLevel => Get(nameof(BtrfsMechanism_TopLevel));
+
+    /// <summary>
+    /// '{0}' is the top level of its Btrfs file system, which holds the helper's volume snapshots; a folder in a subvolume of its own can be read through one
+    /// </summary>
+    internal static string FormatBtrfsMechanism_TopLevel(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_TopLevel, arg0);
+
+    /// <summary>
+    /// '{0}' is no longer the root of the subvolume the helper found there
+    /// </summary>
+    private static string BtrfsMechanism_NotTheSubvolume => Get(nameof(BtrfsMechanism_NotTheSubvolume));
+
+    /// <summary>
+    /// '{0}' is no longer the root of the subvolume the helper found there
+    /// </summary>
+    internal static string FormatBtrfsMechanism_NotTheSubvolume(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_NotTheSubvolume, arg0);
+
+    /// <summary>
+    /// '{0}' is a link, is not root's, or another account may enter it, so the helper keeps no volume snapshot there
+    /// </summary>
+    private static string BtrfsMechanism_OthersEnter => Get(nameof(BtrfsMechanism_OthersEnter));
+
+    /// <summary>
+    /// '{0}' is a link, is not root's, or another account may enter it, so the helper keeps no volume snapshot there
+    /// </summary>
+    internal static string FormatBtrfsMechanism_OthersEnter(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_OthersEnter, arg0);
+
+    /// <summary>
+    /// '{0}' is a link, is not root's, or another account may write it, so the helper shows no volume snapshot there
+    /// </summary>
+    private static string BtrfsMechanism_OthersWrite => Get(nameof(BtrfsMechanism_OthersWrite));
+
+    /// <summary>
+    /// '{0}' is a link, is not root's, or another account may write it, so the helper shows no volume snapshot there
+    /// </summary>
+    internal static string FormatBtrfsMechanism_OthersWrite(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_OthersWrite, arg0);
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
+    private static string BtrfsMechanism_NotAName => Get(nameof(BtrfsMechanism_NotAName));
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
+    internal static string FormatBtrfsMechanism_NotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_NotAName, arg0);
+
+    /// <summary>
+    /// {0} failed: {1}
+    /// </summary>
+    private static string BtrfsMechanism_Failed => Get(nameof(BtrfsMechanism_Failed));
+
+    /// <summary>
+    /// {0} failed: {1}
+    /// </summary>
+    internal static string FormatBtrfsMechanism_Failed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_Failed, arg0, arg1);
+
+    /// <summary>
+    /// opening '{0}'
+    /// </summary>
+    private static string BtrfsMechanism_Opening => Get(nameof(BtrfsMechanism_Opening));
+
+    /// <summary>
+    /// opening '{0}'
+    /// </summary>
+    internal static string FormatBtrfsMechanism_Opening(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_Opening, arg0);
+
+    /// <summary>
+    /// naming the subvolume at '{0}'
+    /// </summary>
+    private static string BtrfsMechanism_Naming => Get(nameof(BtrfsMechanism_Naming));
+
+    /// <summary>
+    /// naming the subvolume at '{0}'
+    /// </summary>
+    internal static string FormatBtrfsMechanism_Naming(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_Naming, arg0);
+
+    /// <summary>
+    /// mounting the top level of {0}
+    /// </summary>
+    private static string BtrfsMechanism_MountingTopLevel => Get(nameof(BtrfsMechanism_MountingTopLevel));
+
+    /// <summary>
+    /// mounting the top level of {0}
+    /// </summary>
+    internal static string FormatBtrfsMechanism_MountingTopLevel(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_MountingTopLevel, arg0);
+
+    /// <summary>
+    /// taking volume snapshot {0}
+    /// </summary>
+    private static string BtrfsMechanism_Taking => Get(nameof(BtrfsMechanism_Taking));
+
+    /// <summary>
+    /// taking volume snapshot {0}
+    /// </summary>
+    internal static string FormatBtrfsMechanism_Taking(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_Taking, arg0);
+
+    /// <summary>
+    /// showing volume snapshot {0} at '{1}'
+    /// </summary>
+    private static string BtrfsMechanism_Showing => Get(nameof(BtrfsMechanism_Showing));
+
+    /// <summary>
+    /// showing volume snapshot {0} at '{1}'
+    /// </summary>
+    internal static string FormatBtrfsMechanism_Showing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_Showing, arg0, arg1);
+
+    /// <summary>
+    /// unmounting '{0}'
+    /// </summary>
+    private static string BtrfsMechanism_Hiding => Get(nameof(BtrfsMechanism_Hiding));
+
+    /// <summary>
+    /// unmounting '{0}'
+    /// </summary>
+    internal static string FormatBtrfsMechanism_Hiding(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_Hiding, arg0);
+
+    /// <summary>
+    /// deleting volume snapshot {0}
+    /// </summary>
+    private static string BtrfsMechanism_Deleting => Get(nameof(BtrfsMechanism_Deleting));
+
+    /// <summary>
+    /// deleting volume snapshot {0}
+    /// </summary>
+    internal static string FormatBtrfsMechanism_Deleting(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_Deleting, arg0);
+
+    /// <summary>
+    /// the mount table names no device for '{0}'
+    /// </summary>
+    private static string BtrfsMechanism_NoDevice => Get(nameof(BtrfsMechanism_NoDevice));
+
+    /// <summary>
+    /// the mount table names no device for '{0}'
+    /// </summary>
+    internal static string FormatBtrfsMechanism_NoDevice(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BtrfsMechanism_NoDevice, arg0);
 }

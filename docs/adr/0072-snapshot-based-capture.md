@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 3), FR-SNP-008 (Amendment 2), FR-SNP-017, NFR-SEC-009 and NFR-PRIV-001 (Amendment 3)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 and 4), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -364,6 +364,13 @@ way. The step that lands the first mechanism makes the walk report the declared
 volume's device, and tests that a second run through a volume snapshot reuses
 what the first captured.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** Done for Btrfs: a walk told where its root is
+> declared names every entry it reads on the volume snapshot's device by the
+> declared root's device, and a second backup through a fresh volume snapshot
+> reads no file left alone and finds one renamed. "Different each run" holds
+> only mostly: the kernel can give a volume snapshot a number the last one
+> freed, which the naming makes irrelevant.
+
 ### A correction to *Consequences*
 
 *Consequences* said none of the privileged work is testable on this project's
@@ -378,11 +385,18 @@ Windows runner is elevated already: the same step's comment says so, and
 [ADR-0033 Amendment 1](0033-hosting-under-an-os-service-manager.md#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so)
 tests a live SCM there.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** The step is now "Test as root". It runs the
+> solution filtered by `TestCategory=ServiceManager|TestCategory=VolumeSnapshot`,
+> after a step that makes a Btrfs file system on a loop device for the second.
+
 So the helper's privileged calls can be tested on CI, in a step of that shape.
 This is the plan, not something done:
 
 - On the Linux runner, a Btrfs file system or a ZFS pool on a loop device, a
   volume snapshot of it taken and released through the helper.
+
+  > **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** Btrfs, done; a ZFS pool is step 7's.
+
 - On the macOS runner, an APFS local snapshot of the runner's own volume, mounted
   and released.
 - On the Windows runner, a shadow copy of its system volume.
@@ -420,6 +434,8 @@ be its own amendment.
 > boundary and the agent's side of it, is built. 3b is Btrfs, tested in CI's
 > root step, and it takes the two findings left to step 3. 3c is the helper's
 > service definitions, in ADR-0033's shape.
+
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** 3b is built.
 
 > **2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** Step 2 is built. The reason it names
 > is reported by step 4, where a set's setting lands, since until then there is
@@ -593,6 +609,14 @@ host asks the probe for a description yet.
 > **2026-12 ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)).** Step 3b's, with Btrfs, where a real
 > nested subvolume exists to test it.
 
+> **Corrected 2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** The placeholder is not on the volume
+> snapshot's device on the 6.18 kernel step 3b was built on, but on the file
+> system's own, so today's walk stops at it as at a boundary, with the
+> placeholder's made-up metadata; its record still differs from the live one
+> and changes with each volume snapshot. A walk through a Btrfs volume
+> snapshot now recognises it by its inode number alone and records the folder
+> as the declared tree holds it, with the boundary.
+
 A Btrfs volume snapshot holds a subvolume nested in the one it copies as an
 empty directory. The kernel makes that directory up as it is looked up: inode
 number 2, mode 0755, the snapshot's own device number, and the time it was
@@ -722,6 +746,9 @@ ships none: only the tests' mechanism, which makes a folder and pretends. So
 every take is refused, with the offer's reason or saying no mechanism takes its
 volume snapshots yet, until step 3b brings Btrfs.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** Btrfs is built, and the host gives it to the helper
+> on Linux.
+
 **The limits:**
 
 | Limit | Value | Why |
@@ -831,12 +858,17 @@ machine and never an address on a network.
   still records 1.
 - The helper builds, runs and refuses every take. Step 3b's mechanism lands
   behind an interface, a boundary and an agent that are already tested.
+
+  > **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** On Linux it now takes a Btrfs volume snapshot.
 - The helper logs nothing yet. What it refuses, it says to its caller, which
   logs it as the reason a root was read live (event 2037). Its log, like its
   service definition, is step 3c's.
 - `FallbackPlan.SnapshotHelper` has a coverage floor of 71%, set
   from its Linux figure of 73.89%, since only a Linux run has measured
   it. Its pipe code runs only on Windows, so the merged figure will be higher.
+
+  > **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** 78%, from the union of the suite's run and the root
+  > step's on Linux, 80.09%.
 - The Windows half is compiled everywhere and runs only on CI's Windows
   runner. That runner is elevated, so it admits the test as an administrator.
   The live refusal of an account not admitted is seen there only as the
@@ -905,6 +937,248 @@ machine and never an address on a network.
 
 ---
 
+## Amendment 4 (2026-12) — Btrfs
+
+**Requirements:** FR-SNP-016 (amended), FR-SNP-017 (amended), NFR-PERF-003, NFR-SEC-009
+
+### Context
+
+Step 3b of [Amendment 3's split](#amendment-3-2026-12--the-helper-and-its-boundary):
+the helper's first mechanism, and the two findings left to it, the walk's
+identities ([Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot))
+and a nested subvolume ([Amendment 2](#a-finding-step-3-inherits-a-nested-subvolume-in-a-btrfs-volume-snapshot)).
+Building it raised one question none of the earlier amendments answered:
+where a volume snapshot lives, which decides who can reach it and whether
+the agent, a service of its own, can see it at all.
+
+Reading a real Btrfs volume snapshot also corrected Amendment 2. On the
+6.18 kernel this step was built on, the placeholder a volume snapshot holds
+for a nested subvolume is not on the volume snapshot's device. It is on the file system's own, the device the mount table names
+for every mount of it. Today's walk therefore stops at it as at a
+boundary, and records it with the boundary's diagnostic and the
+placeholder's made-up metadata. Its record still differs from the live one,
+and still changes with every volume snapshot, so the conclusion stands; only
+the way to recognise the placeholder changes, since its device cannot be
+relied on.
+
+### Decision
+
+**A volume snapshot is kept at its file system's top level.** The helper
+keeps each in `.fallbackplan-snapshots`, a folder of the top level that only
+root may enter. It reaches the top level through a mount of it
+(`subvolid=5`) that it makes for the moment it takes, releases or lists,
+in a folder of its own that only root may enter, `volumes`, beneath its
+address. Two places were weighed:
+
+| | The file system's top level | A hidden folder beside the subvolume |
+|---|---|---|
+| Inside the subvolume it copies | Never; the top level itself is refused, since it would hold its own volume snapshots | Never |
+| In a tree a backup walks, or a folder a person sees | Not in the usual layouts, which mount subvolumes at `/` and `/home`, or a data disk's subvolume at `/data`, and the top level nowhere | Always: the folder holding a subvolume is the subvolume above it, so `/.fallbackplan-snapshots` sits in `/` beside `/home` |
+| Where the folder above the subvolume's mount point is another file system, as `/data` on an ext4 root is | Works | Impossible: a volume snapshot is made in its own file system |
+| Needs a mount the agent must see | Yes | No |
+| Reached only through the folders the live subvolume is | No: the rule below supplies this | Yes |
+
+Beside the subvolume needed no mount and was as reachable as the live tree
+by construction. It is rejected because it puts the folder in a tree the
+subvolume above walks and a person sees, in the commonest layout, and has
+nowhere to go in a layout as common. The top level costs a mount the agent
+must see and a rule about reach; both follow.
+
+**A volume snapshot is shown at `snapshots/<name>` beneath the helper's
+folder**, by a read-only bind mount that runs nothing, takes no device and
+honours no set-user bit. That is the root the helper answers. The mount of
+the top level is gone again by then; the bind outlives it.
+
+**The mount-namespace question.** The agent reads where the helper shows, so
+a mount the helper makes must be in the agent's mount namespace. Both run in
+the machine's own. The agent's service definition
+([ADR-0033](0033-hosting-under-an-os-service-manager.md)) takes no namespace
+of its own, and step 3c's definition for the helper must not either: no
+`PrivateMounts`, `PrivateTmp`, `ProtectSystem`, `ProtectHome` or any other
+setting that gives a unit one. A helper in a namespace of its own would show
+its volume snapshots to nobody. A mount made in the machine's namespace
+beneath `/run`, which systemd mounts shared, still reaches a unit that does
+take a namespace of its own, since that namespace follows the machine's. The
+helper's tests in CI's root step run the helper and the walk in one process,
+so the namespace question is step 3c's to test live, where both run as units.
+
+**No wider than live.** A volume snapshot keeps every mode, owner and access
+list beneath the subvolume root, the root's own included, so beneath the root
+every account reads what it reads live. It does not keep the folders above
+the root, which may stop an account the root admits: a subvolume inside a
+home folder only its owner may enter. Shown beneath the helper's folder,
+which every account may pass, its volume snapshot would be past that folder.
+So the helper takes one only of a subvolume whose root every account may
+reach live: each folder above it must let its owner, its group and everyone
+else search it, and carry no access list, which could refuse an account its
+mode admits. The rule is judged from modes rather than from one account's
+rights. It refuses some subvolumes an account could reach, which are read
+live, saying which folder stopped them; it never admits one an account could
+not. Showing a volume snapshot to the admitted account alone, in a folder of
+that account's, was considered and rejected: a folder the agent may change is
+one it could turn into a link to wherever root then mounts.
+
+**Root mounts only beneath folders no other account can change.** The
+helper's folder and `snapshots` must be root's and written by no other
+account, and `volumes` and the top level's folder root's alone; one that is a
+link, or not so, is refused, never repaired, and a volume snapshot taken for a
+show that is refused is deleted again.
+
+**Before it takes, the helper checks what it was given.** It opens the
+subvolume root by the path its own probe found, not following a link at the
+end, and takes it only if the open folder's path is that path and its inode
+number is 256, a subvolume root's. A folder or a link put in its place since
+the probe is refused. It names the subvolume with `BTRFS_IOC_INO_LOOKUP` and
+refuses the top level, subvolume 5.
+
+**Ioctls, not the command-line tool.** The helper takes with
+`BTRFS_IOC_SNAP_CREATE_V2` and `BTRFS_SUBVOL_RDONLY`, deletes by name with
+`BTRFS_IOC_SNAP_DESTROY`, and mounts with `mount(2)` and `umount2(2)`, each a
+source-generated `[LibraryImport]`, so no machine needs `btrfs-progs`.
+`BTRFS_IOC_SNAP_DESTROY_V2` deletes by id, but needs kernel 5.7, and a name
+in the helper's own folder is all the helper deletes. The ioctl numbers are
+the asm-generic encoding's, which x86-64 and AArch64 share.
+
+**Release and reap.** A release stops showing the volume snapshot, at once
+where nothing reads it and as soon as nothing does where something does,
+deletes it from the top level by name, and removes the folder it was shown
+at. Listing finds, on every Btrfs file system the helper's mount table names,
+each once, what the top level keeps; and what is shown but kept nowhere,
+which a helper that stopped left mounted. The keeper reaps only its own
+prefix among those, as before. A file system whose top level the helper
+cannot mount is passed over, and what it keeps waits for the next sweep.
+
+**The walk names the declared volume's device** (Amendment 1's finding). A
+Btrfs volume snapshot is a device of its own, while inode numbers carry
+over. Where a root is read elsewhere, `MultiRootScan` tells the walk where it
+is declared (`ScanOptions.DeclaredRoot`). The walk states the declared root,
+through a link to where it leads, and names every entry it reads on the
+volume snapshot's device by the declared root's device: in its identity, so
+the unchanged-file short-circuit and rename detection (NFR-PERF-003) and the
+catalogue's identity columns find what the run before captured; and in
+revalidation, whether through the walk's descriptor or by path. It keeps the
+device it read beside the identity (`ScanEntry.ReadDevice`). The walk's
+mount-boundary check compares devices as read, the root's and each folder's,
+both the volume snapshot's. Hardlink grouping keys on the inode number and
+the product's own device id, neither of which a volume snapshot changes, so
+it needed nothing. A declared root that cannot be stated leaves every device
+named as read: such a run reads every file again rather than name an
+identity it cannot vouch for. A volume snapshot's device can also be the
+same on two runs, where the kernel gives the next one a number the last one
+freed; the naming makes that irrelevant.
+
+**A nested subvolume is recorded as a live walk records it** (Amendment 2's
+finding). Reading through a Btrfs volume snapshot, the walk recognises the
+placeholder by its inode number, 2, which no inode of a subvolume's own
+carries, whatever device it reports. It records the folder as the declared
+tree holds it, from its own stat there, its attributes read by its path, and
+the boundary's diagnostic, `mount-boundary: btrfs`, with nothing beneath:
+what a live walk records. Two other ways were weighed. Recording the
+placeholder with fixed metadata would be stable, but unlike the live record.
+Taking a volume snapshot of the nested subvolume too would spend the
+helper's eight on a folder whose contents neither walk records. The cost of
+the live stat is one stat and one read of attributes for each nested
+subvolume, from the live tree, so the folder's own metadata is as it is
+during the walk rather than as it was when the volume snapshot was taken, as
+the live walk's is. Where the live folder is gone, the placeholder is
+recorded at the boundary with its own metadata: the volume snapshot held a
+nested subvolume there, and nothing of it. A walk told to cross boundaries,
+which no host asks for, records the boundary too, since the volume snapshot
+holds nothing of the nested subvolume to cross into.
+
+**CI.** A step before the root step, "Keep a Btrfs file system on a loop
+device (Linux)", installs `btrfs-progs` where the image lacks it, makes a
+Btrfs file system on a loop device, mounts a subvolume of it at
+`/mnt/fallbackplan-btrfs` with the top level mounted nowhere, and names that
+folder in `FALLBACKPLAN_BTRFS_FOLDER`. A runner that cannot make one fails
+there, by name. The root step Amendment 1 names "Test under the service
+manager" is now "Test as root": it passes the folder through `sudo`, runs
+the solution filtered by `TestCategory=ServiceManager|TestCategory=VolumeSnapshot`,
+and collects coverage, which the merged report unions, since the mechanism
+runs nowhere else. The `VolumeSnapshot` tests are skipped elsewhere, saying
+what they lack, and run alone: every helper reaps the shared top level as it
+starts.
+
+**The host gives the helper Btrfs's mechanism on Linux.** No host passes
+the agent's provider yet; step 4's setting does.
+
+### What remains
+
+- **3c**: the helper's service definitions, in ADR-0033's shape and in the
+  machine's mount namespace, tested live in CI's root step; its log.
+- **4**: a set's setting to capture through a volume snapshot, the probe's
+  reason reported, a contract minor, and both clients.
+- **5**, VSS; **6**, APFS; **7**, ZFS and LVM. Each decides where it shows
+  what it takes and answers the reach rule's question, and each is checked
+  against the device naming: a shadow copy's identities are Amendment 1's
+  open question.
+
+### Consequences
+
+- A backup is what it was: no host passes the provider, and every snapshot
+  still records 1. The helper as its host starts it on Linux takes, shows,
+  releases and reaps Btrfs volume snapshots.
+- Threat model T-16 gains what the helper now mounts and shows, and the
+  reach rule that keeps a volume snapshot from showing anyone more than the
+  live tree.
+- `FallbackPlan.SnapshotHelper`'s floor is 78%, from the union of the
+  suite's run and the root step's on Linux, 80.09%, as CI now merges them.
+  The suite's run alone measures 50.82%, so the floor fails a run whose root
+  step took no coverage.
+
+**Built:** `SnapshotHelper/BtrfsMechanism`, `SnapshotHelper/LiveReach`,
+`SnapshotHelper/SnapshotHelperHost`, `Filesystem/ScanModel`,
+`Filesystem/MultiRootScan` and `Filesystem.Local/LocalFileSystemSource`:
+
+- `SnapshotHelper.Tests/BtrfsVolumeSnapshotTests`, as root on a Btrfs file
+  system:
+  - A take keeps a read-only volume snapshot of the subvolume at the top
+    level, in a folder only root may enter, and nothing appears in the
+    subvolume or the folder above it; it is shown read-only, running
+    nothing, taking no device and honouring no set-user bit, holding the
+    files as they were; a release stops showing it and deletes it, and the
+    subvolume is as it was left.
+  - A release deletes the volume snapshot it names and no other.
+  - Starting deletes what a helper before it left, shown or not, and keeps
+    another prefix.
+  - A subvolume beneath a folder not every account may pass is refused,
+    naming the folder; the top level is refused; an offer whose path is a
+    folder, a link, or a path through a link is refused; none takes anything.
+  - A folder it shows volume snapshots in that is a link, or another
+    account's, is refused: nothing is mounted through it, and what was taken
+    is deleted again.
+  - The helper as its host runs it takes and releases one.
+- `SnapshotHelper.Tests/BtrfsBackupTests`, as root, the agent's provider and
+  client asking the real helper:
+  - A backup captures a file as it was when the volume snapshot was taken,
+    though it changed before the walk, leaves out one made since, records
+    3, and releases what it took.
+  - A second backup through a fresh volume snapshot, held on another device
+    than the first, takes every file left alone without reading it, and
+    finds a renamed one by its identity: it archives nothing.
+  - A walk through a volume snapshot names every entry as the live walk
+    does, a nested subvolume included, and keeps the device it read.
+  - A nested subvolume is recorded as a live backup records it, the same on
+    the next run, so no tree above it is written again.
+- `SnapshotHelper.Tests/BtrfsMechanismTests`: the mechanism takes a Btrfs
+  offer and no other, finds each Btrfs file system in the mount table once,
+  by the device it is mounted from, its escapes decoded, and refuses to
+  release a name that is not one path component before asking anything.
+- `SnapshotHelper.Tests/LiveReachTests`: a folder passes everyone only where
+  each class may search it and it carries no access list; every folder
+  above a root is judged from the top down, the first that stops one named,
+  the root's own mode not judged; one that cannot be stated stops the take.
+- `Filesystem.Tests/VolumeSnapshotWalkTests`, with a copy on another device
+  standing in for a volume snapshot: a walk told its declared root names
+  every entry by that root's device and keeps the device read; revalidation
+  answers in the identity's terms through the descriptor and by path; a walk
+  of a root where it is declared, or whose declared root is gone, names the
+  device read.
+- `Filesystem.Tests/VolumeSnapshotSetTests`: a single-root and a multi-root
+  walk are told where each root is declared only where it is read elsewhere.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -915,3 +1189,4 @@ machine and never an address on a network.
 | 2026-12 | Accepted | The maintainer chose to build it. [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot) is step 1 of a seven-step plan: a publication reads each root through the volume snapshot a provider takes, records the declared path and the weakest method any root got, reads every root live when the provider fails, and releases what was taken however it ends. No provider takes one yet, so every backup is still live. The amendment also corrects *Consequences*: CI's root step and its elevated Windows runner can test the helper's privileged calls. `Filesystem/VolumeSnapshots`, `Repository/SnapshotPublication`; `Filesystem.Tests/VolumeSnapshotSetTests`, `Repository.Tests/VolumeSnapshotCaptureTests` |
 | 2026-12 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism) is step 2: the probe describes the volume each root is on and names the volume snapshot it offers (VSS, APFS, Btrfs, ZFS or LVM, with what each will need) or none and why. It fixes the probe's filesystem name, which the snapshot signs, where a mount was matched by string prefix, the mount table's escapes went undecoded, macOS named every volume APFS, a root was declared through a link, and a Windows volume was mounted at a folder. It finds that a Btrfs volume snapshot holds a nested subvolume as an empty directory the walk would record unlike the live one, and moves the reason's report to step 4, where a set's setting lands. `Filesystem/VolumeSnapshots`, `Filesystem.Local/LocalVolumes`; `Filesystem.Tests/VolumeProbeTests` |
 | 2026-12 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary) is step 3a of three: the helper as a process of its own, whose surface is take for a path, release by name and reap by name; it probes the path itself, holds at most eight volume snapshots for at most a day, admits only the account it was started naming and root or the administrators by the name the operating system gives the caller, and speaks a small protocol of its own. The agent's provider asks it once per volume, reads each root beneath the answer, and reads live, saying why, wherever it cannot. No mechanism is built and no host passes the provider. Step 3b is Btrfs and 3c the helper's service definitions. `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Filesystem.Local/SnapshotHelperCapture`, `Agent/SnapshotHelperClient`, `Domain/SocketPeer`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `ArchitectureTests/DependencyRuleTests` |
+| 2026-12 | Accepted (amended) | [Amendment 4](#amendment-4-2026-12--btrfs) is step 3b: Btrfs, the helper's first mechanism. A volume snapshot is kept read-only in a folder of its file system's top level only root may enter, reached through a mount of the top level the helper makes for the moment, never beside the subvolume; it is shown read-only beneath the helper's folder, so the helper and the agent share the machine's mount namespace, and it is taken only of a subvolume whose root every account may reach live. The kernel's ioctls take, delete and name it. A walk through a volume snapshot names every entry by the declared root's device, so a second backup reads nothing left alone, and records a nested subvolume's placeholder as the live folder with its boundary. CI makes a Btrfs file system on a loop device for its root step. `SnapshotHelper/BtrfsMechanism`, `SnapshotHelper/LiveReach`, `Filesystem.Local/LocalFileSystemSource`, `Filesystem/MultiRootScan`; `SnapshotHelper.Tests/BtrfsVolumeSnapshotTests`, `SnapshotHelper.Tests/BtrfsBackupTests`, `SnapshotHelper.Tests/LiveReachTests`, `Filesystem.Tests/VolumeSnapshotWalkTests` |
