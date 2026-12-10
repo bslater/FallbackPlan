@@ -294,6 +294,12 @@ internal static class FuzzCorpus
             // rule that allows its profile.
             new("record-header-padded", BuildPaddedHeader(),
                 bytes => RecordHeader.Parse(bytes, FormatVersions.UnstatedRecordLengths)),
+
+            // Format 12's data container (ADR-0235): its records' headers are
+            // format 9's, parsed under the stamp 12, which a reader takes from
+            // the envelope before it frames a record.
+            new("record-header-v12", BuildPaddedHeader(),
+                bytes => RecordHeader.Parse(bytes, FormatVersions.BlobSealingAgreements)),
         };
 
         return seeds;

@@ -22,8 +22,7 @@ namespace FallbackPlan.Domain.Tests;
 /// key agreement, each record's wrapping key derived with its object, and
 /// stamps its data blobs 12 because which derivation a share takes is the
 /// container's to say; its metadata blobs keep stamp 9, whose records seal
-/// no key. This build reads and writes it and still creates format 11
-/// (ADR-0235). A
+/// no key; it is the format this build creates (ADR-0235). A
 /// version above the newest this build knows is never written (NFR-COMP-003;
 /// specification 11 §5.3): what such a repository's objects must carry is the
 /// newer build's to say.
@@ -293,14 +292,13 @@ public sealed class FormatVersionsTests
     }
 
     [TestMethod]
-    public void ThisBuild_CreatesFormatEleven_WhileItReadsAndWritesTwelve()
+    public void ThisBuild_CreatesFormatTwelve_TheLatestItReads()
     {
-        // Format 12 lands in steps, as formats 9, 10 and 11 did: this build
-        // reads and writes it and still creates at 11, so no repository is
-        // made at a format the build before cannot read (ADR-0235, Building
-        // it).
-        Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatVersions.BlobSealingAgreements, FormatLimits.LatestFormatVersion);
+        // A product that can read a format creates at it, or the format
+        // reaches nobody; format 12 reached its default in its second step
+        // (ADR-0235, Building it).
+        Assert.AreEqual(FormatVersions.BlobSealingAgreements, FormatLimits.FormatVersion);
+        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
     }
 
     [TestMethod]

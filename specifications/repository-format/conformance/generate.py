@@ -1043,6 +1043,133 @@ def records_v10_vectors() -> dict:
     }
 
 
+def records_v12_vectors() -> dict:
+    """Format-12 sealed record keys (specification 05 section 2.2, 03
+    section 5.4; ADR-0235): a data blob stamped 12 makes ONE X25519 agreement
+    for the records it seals into it, and derives each record's wrapping key
+    from that agreement with the record's object identifier in the HKDF info.
+    The agreement, from both sides, each record's content key, wrapping key
+    and associated data, and the record's own associated data under the stamp
+    12 are derived here. The AES-256-GCM seal of each content key is not --
+    this generator cannot compute it -- so each record's share, the ephemeral
+    public key here followed by that seal's ciphertext and tag, is pinned in
+    aes-gcm.json's share_v12 cases. The two records are records-v3.json's
+    object and its other object, under records-v3.json's seed, so the first
+    record's content key is the one records-v3.json derives."""
+    _x25519_self_test()
+    tree = write_only_tree()
+    sealing_scalar = tree["sealing_scalar"]
+    sealing_public = tree["sealing_public_key"]
+    container_version = 12
+
+    ephemeral_scalar = RECORD_V12_EPHEMERAL_SCALAR
+    ephemeral_public = x25519_public(ephemeral_scalar)
+    shared_secret = x25519(ephemeral_scalar, sealing_public)
+    assert x25519(sealing_scalar, ephemeral_public) == shared_secret
+    hkdf_salt = ephemeral_public + sealing_public
+    prk = hkdf_extract(hkdf_salt, shared_secret)
+
+    seed = bytes([0x33] * 32)
+    label = b"fbp/seal-record/v12"
+
+    def object_id(content: bytes) -> bytes:
+        return hmac.new(
+            tree["content_id_key"], bytes([OBJECT_TYPE_SEGMENT]) + hashlib.sha256(content).digest(),
+            hashlib.sha256,
+        ).digest()
+
+    records = []
+    for name, content in RECORD_V12_CONTENTS:
+        oid = object_id(content)
+        wrapping_key = hkdf_expand(prk, label + oid, 32)
+        share_aad = REPOSITORY_ID + oid
+        record_aad = REPOSITORY_ID + u16(container_version) + bytes([OBJECT_TYPE_SEGMENT]) + oid
+        assert len(share_aad) == 48 and len(record_aad) == 51
+        records.append({
+            "name": name,
+            "content": {"utf8": content.decode("ascii")},
+            "object_id": oid.hex(),
+            "content_key": hkdf_expand(seed, b"fbp/record-seed/v3" + oid, 32).hex(),
+            "hkdf_info": (label + oid).hex(),
+            "wrapping_key": wrapping_key.hex(),
+            "share_aad": share_aad.hex(),
+            "record_aad": record_aad.hex(),
+            "share_sealed_in": f"aes-gcm.json case share_v12_{name}",
+        })
+
+    # What formats 3 to 11 derive from the same agreement: one AEAD key for
+    # every record it seals, which is why they make one agreement a record.
+    per_record_aead_key = hkdf_expand(prk, b"fbp/seal-content/v2", 32)
+    keys = {per_record_aead_key.hex()} | {record["wrapping_key"] for record in records}
+    assert len(keys) == len(records) + 1, "the object must separate the wrapping keys"
+
+    return {
+        "description": (
+            "Format-12 sealed record keys: one key agreement for a data blob's records, each "
+            "record's wrapping key derived with its object identifier in the HKDF info "
+            "(specification 05 section 2.2, ADR-0235)."
+        ),
+        "independently_derived": True,
+        "inputs": {
+            "repository_id": REPOSITORY_ID.hex(),
+            "container_version": container_version,
+            "object_type": OBJECT_TYPE_SEGMENT,
+            "sealing_scalar": sealing_scalar.hex(),
+            "sealing_public_key": sealing_public.hex(),
+            "sealing_keys_provenance": "write-only.json derived.sealing_scalar and derived.sealing_public_key",
+            "ephemeral_scalar": ephemeral_scalar.hex(),
+            "ephemeral_scalar_comment": (
+                "A writer draws one for each blob it seals records into, and again when it resumes "
+                "one; a vector needs a fixed one."
+            ),
+            "seed": seed.hex(),
+            "seed_provenance": "records-v3.json seed_derivation.seed",
+        },
+        "agreement": {
+            "ephemeral_public_key": ephemeral_public.hex(),
+            "shared_secret": shared_secret.hex(),
+            "hkdf_salt": hkdf_salt.hex(),
+            "comment": (
+                "shared = X25519(ephemeral_scalar, sealing_public_key) = X25519(sealing_scalar, "
+                "ephemeral_public_key); made once for every record below."
+            ),
+        },
+        "records": records,
+        "construction": {
+            "content_key": "HKDF-Expand(seed, 'fbp/record-seed/v3' || object_id, 32)",
+            "wrapping_key": (
+                "HKDF-SHA256(IKM = shared, salt = ephemeral_public_key || sealing_public_key, "
+                "info = 'fbp/seal-record/v12' || object_id, L = 32)"
+            ),
+            "share": (
+                "ephemeral_public_key[32] || AES-256-GCM(wrapping_key, nonce = 0^96, aad = share_aad, "
+                "plaintext = content_key) as ciphertext[32] || tag[16]"
+            ),
+            "share_aad": "repository_id || object_id",
+            "record_aad": "repository_id || u16(container_version) || u8(object_type) || object_id",
+        },
+        "separation_checks": {
+            "per_record_aead_key": per_record_aead_key.hex(),
+            "comment": (
+                "Formats 3 to 11's AEAD key, HKDF over the same agreement with info "
+                "'fbp/seal-content/v2': it differs from every wrapping key, and a share sealed "
+                "under one opens under none of the others."
+            ),
+        },
+        "refusals": [
+            {"open": "first_record", "object_id_of": "second_record",
+             "why": "another object's derivation and associated data"},
+            {"open": "first_record", "container_version": 9,
+             "why": "a stamp-9 container's derivation, 'fbp/seal-content/v2'"},
+            {"open": "first_record", "repository_id": "1112131415161718191a1b1c1d1e1f20",
+             "why": "another repository's associated data"},
+            {"seal": "first_record", "twice_under_one_agreement": True,
+             "why": "two records of one object under one agreement would seal two plaintexts under one "
+                    "key and the zero nonce; a writer refuses the second before it writes anything"},
+        ],
+    }
+
+
 def merkle_vectors() -> dict:
     """The Merkle commitment over a sealed blob's bytes (specification 05
     section 5; ADR-0052 open question 4). RFC 6962's tree over one-mebibyte
@@ -1444,6 +1571,27 @@ AES_GCM_CASE_3_TAG = "f52db06ac1176245e4fe7a4c77ffc32c"
 # random bytes; a vector needs a fixed one, and this is any twelve.
 RECORD_V3_VECTOR_NONCE = bytes(range(0x30, 0x3C))
 
+# The format-12 vector's one agreement: its ephemeral scalar, and the two
+# records it seals, named as aes-gcm.json's share_v12 cases are.
+RECORD_V12_EPHEMERAL_SCALAR = bytes(range(0x60, 0x80))
+RECORD_V12_CONTENTS = (("first_record", b"hello world"), ("second_record", b"goodbye world"))
+
+# The share_v12 cases: each record's content key sealed under its wrapping
+# key, with the zero nonce and its share's associated data, as
+# records-v12.json derives them (05 section 2.2). Computed ONCE with an
+# independent AES-256-GCM (Node's crypto, OpenSSL underneath) and pinned. A
+# regression vector, not conformance evidence, exactly as cases 2 and 3.
+AES_GCM_SHARE_V12 = {
+    "first_record": (
+        "a2e6589332c3dcd4643da5cf3e948a98c56ebdd260989fa6c0c0f004cd2fec2a",
+        "ccdcc37eb755c44cdd2e2f0737a2ff23",
+    ),
+    "second_record": (
+        "ff0a96254a8887eb8b3959459cce49b1e8e1ec24622d9093890e84986c48a1ae",
+        "f10d972cff4b60f2868a518c2e0594e6",
+    ),
+}
+
 
 def aes_gcm_vectors() -> dict:
     """
@@ -1475,7 +1623,11 @@ def aes_gcm_vectors() -> dict:
     (System.Security.Cryptography.AesGcm) and pinned. It is a regression
     vector, not conformance evidence: it proves a future implementation
     matches the platform's AES-GCM over the format's exact inputs, not that
-    either matches the specification.
+    either matches the specification. Case 3 does the same for the format-3
+    record construction, and the share_v12 cases for format 12's share:
+    each record's content key sealed under the wrapping key records-v12.json
+    derives from one agreement, so that the share they complete is pinned
+    whole beside them.
 
     To expand this set properly: fetch gcmEncryptExtIV256 from the NIST CAVP
     archive, and add cases from it. Do not add remembered values.
@@ -1543,7 +1695,36 @@ def aes_gcm_vectors() -> dict:
                 "ciphertext": AES_GCM_CASE_3_CIPHERTEXT,
                 "tag": AES_GCM_CASE_3_TAG,
             },
+            *(share_v12_case(record) for record in records_v12_vectors()["records"]),
         ],
+    }
+
+
+def share_v12_case(record: dict) -> dict:
+    """One record's share under records-v12.json's agreement: the AES-256-GCM
+    seal of its content key, pinned, and the 80-byte share it completes."""
+    ciphertext, tag = AES_GCM_SHARE_V12[record["name"]]
+    ephemeral_public = records_v12_vectors()["agreement"]["ephemeral_public_key"]
+    return {
+        "name": f"share_v12_{record['name']}",
+        "provenance": (
+            "platform-derived: computed once with an independent AES-256-GCM (Node crypto over "
+            "OpenSSL) and pinned. Regression vector, not conformance evidence. Key is "
+            f"records-v12.json records[{record['name']}].wrapping_key; the nonce is the zero nonce "
+            "every share is sealed under; the plaintext is its content_key and the AAD its share_aad."
+        ),
+        "provenance_reverified": False,
+        "key": record["wrapping_key"],
+        "iv": "000000000000000000000000",
+        "plaintext": record["content_key"],
+        "aad": record["share_aad"],
+        "ciphertext": ciphertext,
+        "tag": tag,
+        "share": ephemeral_public + ciphertext + tag,
+        "share_comment": (
+            "The record's 80-byte share: records-v12.json's agreement.ephemeral_public_key, then "
+            "this case's ciphertext and tag (specification 05 section 2.2)."
+        ),
     }
 
 
@@ -2157,6 +2338,7 @@ GROUPS = {
     "records-v3.json": records_v3_vectors,
     "records-v9.json": records_v9_vectors,
     "records-v10.json": records_v10_vectors,
+    "records-v12.json": records_v12_vectors,
     "merkle.json": merkle_vectors,
     "segmentation.json": segmentation_vectors,
     "compression.json": compression_vectors,

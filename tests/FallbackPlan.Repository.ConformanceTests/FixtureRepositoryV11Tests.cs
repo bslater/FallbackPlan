@@ -27,7 +27,8 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// order. Read as the service's restore reads a folder's names, they
 /// translate the ACL into the numbers those names have on another machine.
 /// Every blob is stamped 9 and every record padded but a full segment, as
-/// format 10's are; the index is format 5's, the failure format 7's, a
+/// format 10's are, and every data record's share carries an ephemeral key of
+/// its own, as formats 3 to 11 seal it; the index is format 5's, the failure format 7's, a
 /// file's runs format 8's, and every file restores byte for byte.
 /// </summary>
 /// <remarks>Does not establish FR-MAN-017: nothing here deletes a delta.</remarks>
@@ -136,10 +137,15 @@ public sealed class FixtureRepositoryV11Tests : IDisposable
             descriptor.RequiredFeatures);
 
         // Every blob is stamped 9 and no record's header states its length;
-        // every record is padded but a full segment, as format 10's are.
+        // every record is padded but a full segment, as format 10's are. Each
+        // data record's share took an agreement of its own: one blob's
+        // agreement is format 12's, and a builder that wrote it here would
+        // regenerate a fixture whose shares this would find sharing a key.
         var padded = 0;
         var paddedData = 0;
         var fullSegments = 0;
+        var dataRecords = 0;
+        var ephemeralKeys = new HashSet<string>(StringComparer.Ordinal);
         using (var authority = FixtureRepositoryV11.DeriveAuthority())
         using (var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, FixtureRepositoryV11.Repo))
         using (var keys = RepositoryKeySet.FromWriteCredential(authority.Credential))
@@ -148,7 +154,8 @@ public sealed class FixtureRepositoryV11Tests : IDisposable
             await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, CancellationToken.None))
             {
                 var bytes = await ReadAllAsync(store, entry.Key, entry.Length);
-                Assert.AreEqual(FormatVersions.UnstatedRecordLengths, BlobEnvelope.Parse(bytes).FormatVersion);
+                var envelope = BlobEnvelope.Parse(bytes);
+                Assert.AreEqual(FormatVersions.UnstatedRecordLengths, envelope.FormatVersion);
 
                 using var reader = await BlobReader.OpenAsync(
                     store, entry.Key, entry.Length, FixtureRepositoryV11.Repo, keys.DeriveClassKey,
@@ -179,10 +186,21 @@ public sealed class FixtureRepositoryV11Tests : IDisposable
                         Assert.AreEqual(64u * 1024, header.StoredLength);
                         fullSegments++;
                     }
+
+                    if (envelope.BlobClass == BlobClass.Data)
+                    {
+                        dataRecords++;
+                        ephemeralKeys.Add(Convert.ToHexString(
+                            bytes,
+                            (int)record.PhysicalOffset + RecordHeader.Length + RecordFraming.SealedKeyOffset,
+                            ContentSealing.KeyLength));
+                    }
                 }
             }
         }
 
+        Assert.AreEqual(4, dataRecords, "fixture.bin's four segments");
+        Assert.HasCount(dataRecords, ephemeralKeys, "every record key sealed under an agreement of its own");
         Assert.AreEqual(3, fullSegments, "fixture.bin's three full 64 KiB segments");
         Assert.AreEqual(1, paddedData, "and its last segment, framed raw and padded");
         Assert.IsGreaterThan(paddedData, padded, "every metadata record is padded too");

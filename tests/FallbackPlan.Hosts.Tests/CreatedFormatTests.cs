@@ -12,14 +12,16 @@ namespace FallbackPlan.Hosts.Tests;
 /// [ADR-0097](../../docs/adr/0097-format-5-a-checkpoint-carries-its-deltas.md),
 /// [ADR-0184](../../docs/adr/0184-format-6-a-manifest-keeps-a-files-flags-and-a-links-form.md),
 /// [ADR-0197](../../docs/adr/0197-format-7-a-failure-says-what-stands-in-its-place.md),
-/// [ADR-0234](../../docs/adr/0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md)).
+/// [ADR-0234](../../docs/adr/0234-format-11-a-folder-names-the-accounts-its-access-lists-name.md),
+/// [ADR-0235](../../docs/adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)).
 /// Format 3 was built over two slices and nothing live wrote it: the only
 /// opt-in was the CLI's <c>--format-version</c>, and the service created at
 /// format 2, so no installation published a Merkle commitment and no peer
 /// could be challenged by chunk. A product that can read a format creates at
-/// it, and that is format 11 now, whose folders name the accounts their
-/// files' access lists name by number, and whose records' stored lengths are
-/// padded to a Padmé length, as format 10's are
+/// it, and that is format 12 now, which seals a data blob's record keys under
+/// one key agreement, and whose folders name the accounts their files' access
+/// lists name by number, as format 11's do, and whose records' stored lengths
+/// are padded to a Padmé length, as format 10's are
 /// ([ADR-0224](../../docs/adr/0224-format-10-a-records-stored-length-is-padded.md)).
 /// </summary>
 /// <remarks>
@@ -46,8 +48,8 @@ public sealed class CreatedFormatTests : IDisposable
             new LocalFileSystemObjectStore(_harness.RepositoryPath), _timeout.Token);
 
         Assert.AreEqual(
-            FormatVersions.AccountNames, descriptor.FormatVersion,
-            "a set created today is a format-11 repository, or a file's access list comes back on no machine but the one that captured it");
+            FormatVersions.BlobSealingAgreements, descriptor.FormatVersion,
+            "a set created today is a format-12 repository, or every small file it archives pays a key agreement of its own");
         Assert.Contains(
             RepositoryDescriptorCodec.FeatureRelocatableRecords,
             descriptor.RequiredFeatures,
@@ -84,24 +86,20 @@ public sealed class CreatedFormatTests : IDisposable
             RepositoryDescriptorCodec.FeatureAccountNames,
             descriptor.RequiredFeatures,
             "and this one makes a reader that would refuse a folder naming accounts as damage refuse by name (ADR-0234)");
-        Assert.DoesNotContain(
+        Assert.Contains(
             RepositoryDescriptorCodec.FeatureBlobSealingAgreements,
             descriptor.RequiredFeatures,
-            "format 12 is read and written by this build and created only on request (ADR-0235, Building it)");
+            "and this one makes a reader that would open a stamp-12 share by the wrong derivation refuse by name (ADR-0235)");
     }
 
     [TestMethod]
-    public void TheCreationDefault_IsFormatEleven_WhileThisBuildReadsAndWritesTwelve()
-    {
+    public void TheCreationDefault_IsTheLatestThisBuildCanRead() =>
         // The two constants say different things: one what a reader accepts,
-        // the other what a writer creates. They diverge here by decision, as
-        // they did for the first steps of formats 9, 10 and 11: this build
-        // reads and writes format 12 and creates 11, so no repository is made
-        // at a format the build before cannot read, and they agree again when
-        // format 12 becomes the default (ADR-0235, Building it, step 2).
-        Assert.AreEqual(FormatVersions.AccountNames, FormatLimits.FormatVersion);
-        Assert.AreEqual(FormatVersions.BlobSealingAgreements, FormatLimits.LatestFormatVersion);
-    }
+        // the other what a writer creates. They agree again since format 12
+        // became the default (ADR-0235, Building it, step 2), and the day they
+        // diverge again is a decision somebody must take deliberately rather
+        // than inherit.
+        Assert.AreEqual(FormatLimits.LatestFormatVersion, FormatLimits.FormatVersion);
 
     public void Dispose()
     {

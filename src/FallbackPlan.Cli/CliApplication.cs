@@ -524,11 +524,11 @@ public static class CliApplication
             var formatVersionOption = new Option<int>("--format-version")
             {
                 Description = "The on-disk format to create, fixed for the repository's life. "
-                    + $"{FormatLimits.FormatVersion} is the default, whose folders name the accounts their files' "
-                    + "access lists name by number, so a restore on another machine can find them there (ADR-0234); "
-                    + $"{FormatVersions.BlobSealingAgreements} also seals a data blob's record keys under one key "
-                    + "agreement, each record's wrapping key derived with its object, and is not yet the default "
-                    + "(ADR-0235); "
+                    + $"{FormatLimits.FormatVersion} is the default, which seals a data blob's record keys under one "
+                    + "key agreement, each record's wrapping key derived with its object (ADR-0235); "
+                    + $"{FormatVersions.AccountNames} makes a key agreement for every record, and its folders name the "
+                    + "accounts their files' access lists name by number, so a restore on another machine can find "
+                    + "them there (ADR-0234); "
                     + $"{FormatVersions.PaddedRecords} names none, and pads every record's stored length to a Padme "
                     + "length (ADR-0224); "
                     + $"{FormatVersions.UnstatedRecordLengths} does not pad, and its records' headers state no plaintext "
