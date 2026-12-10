@@ -11,6 +11,8 @@
 
 - Format 10 as the default (the second step of decision 6): `Domain/FormatLimits` creates at 10, and the service's upgrade verb moves a set to it. The committed `fixture-repository-v10` is format 9's repository written at 10: its metadata records compressed and padded, `fixture.bin`'s last segment framed raw and padded, its three full segments left as they are. `specifications/repository-format/conformance/vectors/records-v10.json` derives Padmé, the padded-length rule, raw frames and padded payloads from the specification alone. Their tests: `Repository.ConformanceTests/FixtureRepositoryV10Tests` (the descriptor names format 10 and its eight features; every blob is stamped 9; every record is padded to a Padmé length but exactly the three full segments; every record reads by its span alone through its padding; every file restores byte for byte), `Repository.ConformanceTests/RecordFramingV10ConformanceTests`, `Hosts.Tests/CreatedFormatTests` (a set the service creates is format 10 listing `0x000A`) and `Domain.Tests/FormatVersionsTests`. `Repository.FuzzTests/ParserFuzzTests` fuzzes a padded payload and a padded header from seeds of each.
 
+- A reader takes a raw frame without the decoder ([Amendment 1](#amendment-1-2026-12--a-reader-takes-a-raw-frame-without-the-decoder)): `Repository.Format/Compression/RecordPadding` copies the content of a frame of exactly the raw shape §2 gives a record stored as it is, and declines every other frame. `Repository.Packing/BlobReader` takes a padded record's frame through it, outside the decoder's lock, hands what it declines to the decoder as before, and counts what it took; `Repository/RepositoryReader` sums the count and `PerformanceTests/RestoreRateBenchmark` prints it. The tests: `Repository.Tests/Format/RawFrameCopyTests`, `Repository.Tests/Packing/RawFrameReadTests`, `Repository.Tests/EndToEnd/RestoreBreadthTests` and `Repository.FuzzTests/RawFrameCopyFuzzTests`; `Repository.FuzzTests/FuzzCorpus` seeds the copy.
+
 Every decision is built.
 
 ---
@@ -41,6 +43,8 @@ The payload is an optional skippable frame (magic `0x184D2A50`, its size, then z
 - **A record that compressed** keeps its frame.
 - **A record stored as it is** is framed raw: one single-segment frame of `Raw_Block`s of at most 128 KiB. That costs a few header bytes and a copy, and it puts the length a read by span needs inside the ciphertext, as format 9 requires.
 - **The padding goes first.** A reader skips one header to reach the frame, and a stock decoder, which skips a skippable frame, reads the payload as it stands.
+
+> **2026-12 ([Amendment 1](#amendment-1-2026-12--a-reader-takes-a-raw-frame-without-the-decoder)).** A reader copies the content of a frame of exactly the raw shape above out of it without a decoder, and decodes every other frame as before.
 
 ### 3. The stored length is a function of the frame's length
 
@@ -102,9 +106,84 @@ The reuse key is a segment's content identifier, logical length and segmentation
 
 It changes no standalone record. It does not pad records written before an upgrade.
 
+## Amendment 1 (2026-12) — a reader takes a raw frame without the decoder
+
+[ADR-0235 Amendment 5](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md#amendment-5-2026-12--what-still-separates-format-12-from-format-2-attributed) found that a restore of small files at format 12 spent 3.2 to 3.9 µs a file more than at format 2 on records whose content did not compress. For each, the reader checked the padding, allocated the plaintext and ran the decoder, under the lock that guards it, only to copy a raw frame's content out of the opened payload. This amendment has the reader copy that content itself. Nothing on the wire changes, and nothing a writer emits.
+
+**The decision.** A reader that has found a padded record's frame (§3) copies its content out directly where the frame is exactly the raw shape §2 gives a record stored as it is:
+
+- the zstd frame magic;
+- the descriptor a writer emits: single-segment, no checksum, no dictionary, and a content-size field of one byte up to 255, two up to 65 791 and four beyond;
+- that field stating the record's length, the footer's where the read holds one and otherwise the frame's own;
+- then `Raw_Block`s of at most 128 KiB whose lengths make that length, the last flagged, and nothing after it.
+
+Such a frame decodes to its blocks' content laid end to end, so the copy is what any conforming decoder gives. Every other frame goes to the decoder as before, and its answer is the read's, a refusal included: a compressed frame, an RLE or reserved block, a checksum, a dictionary, a longer size field than the length needs, a window descriptor, a size the blocks do not make, a block that runs past the frame, a last block not flagged or one flagged early, and bytes after the frame. The padding is held to §3's rule first, and the length to 64 MiB before the plaintext is allocated, both as before.
+
+Where a block ends is not part of the shape. The writer fills every block but the last, and [10 §4.2](../../specifications/repository-format/10-compression.md#42-padded-records-zstd-padme-v1) asks only that none passes 128 KiB. A frame split otherwise decodes to the same bytes, so it is copied too. A block longer than 128 KiB is not copied, although the decoder this build uses reads one: the copy takes nothing 10 §4.2 does not describe, so a decoder that holds RFC 8878's limit would lose nothing to it.
+
+**Outside the decoder's lock.** A blob reader's lock guards its one zstd context, a stateful decoder that concurrent calls corrupt without failing. The copy uses no context. It reads the opened payload and writes the plaintext, both the read's own, so it runs outside the lock, and a record framed raw no longer waits for another record's decode. A frame the copy declines is decoded under the lock as before. The copy may have written part of the plaintext by then; the decoder writes all of it or the read is refused.
+
+**What was built.**
+
+- `Repository.Format/Compression/RecordPadding` copies a raw frame. It compares the frame's header with the one the writer gives the record's length, then checks each block's header against what is left of the frame and of the plaintext before it reads or writes by it, and declines at the first difference. The writer takes its descriptor from the same place, and writes the bytes it wrote before.
+- `Repository.Packing/BlobReader` takes a padded record's frame through it, outside the decoder's lock, and counts the records it took. `Repository/RepositoryReader` sums the counts of the blobs it holds of its own store; a record read around to another copy is not counted. `restore-rate` prints the sum.
+
+**Tests first.** The new tests failed to compile against the missing copy and counts: 17 errors in three files of `Repository.Tests` and one in `Repository.FuzzTests`. With the copy and the counts in place and the copy declining every frame, which is how the reader read before, 18 of the 41 new tests in `Repository.Tests` failed: every row of the writer's frames, the largest frame, a frame split otherwise, the reader's counts by footer, by span, before the envelope and under 64 reads at once, and the restores at formats 12 and 10. The 23 that passed are every frame left to the decoder and the restore at format 9, which hold before and after.
+
+- `Repository.Tests/Format/RawFrameCopyTests`: the writer's frame is copied out byte for byte as the decoder gives it at 0, 1, 255, 256, 8 000, 65 791 and 65 792 bytes, one block less a byte, one block, one block and a byte, two blocks and 300 000 bytes, and at the largest a record holds, 67 107 319 bytes framed in exactly 64 MiB; and so is a frame of three raw blocks split otherwise, one of them empty. Each frame of another shape named above is declined, and the decoder's answer for it is pinned: it reads a compressed frame, an RLE block, a frame with a checksum from a stock encoder, the unused descriptor bit, a four-byte size field for 200 bytes, a window descriptor, a raw block of 128 KiB and a byte, and a skippable frame after the frame; it refuses the rest.
+- `Repository.Tests/Packing/RawFrameReadTests`: a padding writer's records of 1, 3 000 and 131 073 bytes that did not compress are copied, and a record that compressed beside them is not, read by footer, by span and before the envelope, each reader counting three; a padded record that compressed and an unpadded writer's records are not copied; padded frames no writer of the profile makes, one with a checksum, one of an RLE block and one whose last block is not flagged, are read by the decoder, the third refused with the decoder's own words, by footer and by span; a raw frame stating one byte fewer than its footer is refused as the decoder refuses it; and 64 reads at once from one reader each copy their own record.
+- `Repository.Tests/EndToEnd/RestoreBreadthTests` gains a restore of 24 small files that do not compress, through the catalogue and the restore executor: at formats 12 and 10 the reader copies at least every file's data record and at most every record it read, at 9 none, and every file restores byte for byte.
+- `Repository.FuzzTests/FuzzCorpus` seeds the copy with a padded writer's frame and a padded frame of three raw blocks split otherwise. Whatever the mutated bytes, the copy takes the frame or declines it without throwing, and what it takes the decoder reads to the same bytes.
+- `Repository.FuzzTests/RawFrameCopyFuzzTests`, written once the mutants below had shown that the corpus's two seeds, damaged at random among twenty-one others, reach the copy's checks too seldom to catch one: raw frames of 0, 1, 200, 3 000 and 131 073 bytes and one split otherwise, damaged a bit or two at a time, mostly in the frame's header and its blocks' headers, and a quarter of them cut short or run on, 5 000 cases. The copy never throws, and every frame it takes, at the footer's length or at the frame's own, the decoder reads to the same bytes.
+
+No pre-existing test changed but `RestoreBreadthTests`, which gained a test and a clause of its class's comment, and the fuzz corpus, which gained two seeds. The committed fixtures of formats 10, 11 and 12, their conformance vectors and every other test passed unchanged, and the fixtures' records that did not compress now read through the copy: a scratch build whose copy throws once it has copied fails five of their tests, among them every fixture's committed bytes restoring at 10, 11 and 12.
+
+**Mutants.** Eleven were tried, each against `RecordPaddingTests`, `PaddedRecordTests`, `RawFrameCopyTests`, `RawFrameReadTests` and `RestoreBreadthTests`, and each was killed; none survived.
+
+- *The copy never taken,* every padded frame decoded as before: four, the reader's counts by footer, by span and before the envelope and under 64 reads at once, and the restores at formats 12 and 10.
+- *The copy taken for every padded frame,* the decoder never run: seven, three of them predating this amendment, `PaddedRecordTests`' reads of a padded record that compressed, by footer, by span and after a resumed spool.
+- *No check of the frame's header,* its magic, descriptor and size: four, a frame under another magic, a checksum flagged and absent, a descriptor bit the writer leaves clear, and a size in a longer field than it needs.
+- *No check of a block's type:* a reserved block type, taken as raw. An RLE block of 200 bytes is declined all the same, its one byte too few for a raw block of that size.
+- *The last-block flag not read,* the copy ending when the content is whole: three, a last block not flagged, a block flagged last too early, and a padded frame whose last block is not flagged, read through the reader.
+- *The blocks not summed against the stated size,* two ways, no check at the end and no bound on a block by the content left: each failed the stated size the blocks do not make, the second by throwing where it would have written past the plaintext.
+- *A block not bounded,* three ways. By the frame: a frame ending inside its last block, the copy throwing where it would have read past the frame. A block's header by the frame: three, a frame ending inside a block header among them, the same way. By 128 KiB: a raw block of 128 KiB and a byte, which this decoder reads too, so that only the test holding the copy to declining it sees the difference.
+- *The copy off by a byte,* each block taken from a byte early: twenty-seven, every test that reads a raw frame's content, ten of them predating this amendment, seven of `PaddedRecordTests` and three of `RestoreBreadthTests`.
+
+Against `Repository.FuzzTests` alone, the nine mutants of the copy itself all survived the corpus's two seeds under the shared mutation property, which is why `RawFrameCopyFuzzTests` was written. In its final form it kills eight. The ninth, the 128 KiB bound, it cannot see: the decoder reads such a block to the same bytes, and the property holds the copy only to the decoder.
+
+**Measured.** `restore-rate` as ADR-0235 Amendment 5 ran it: 80 000 files of 8 000 bytes published as one snapshot through a catalogue four at a time and restored through the restore executor, the files on memory-backed storage, one process a run. Three arms, the order rotated each round, for ten rounds: format 12 with the copy, format 12 on the build before it, and format 2. The machine was the cloud container Amendment 5 names, four cores of an Intel Xeon at 2.30 GHz and 15 GB, with .NET SDK 10.0.405 and runtime 10.0.16. Nothing else ran on it: over each run it was busy within 0.4 s of the run's own processor time, and the one-minute load at each run's start, the run before still in it, was 1.5 to 2.3. Every restore was complete. At format 12 the reader copied 161 250 records a run, every data record and every metadata record it read, none of which had compressed; at format 2, none.
+
+Medians of the ten runs, with their range:
+
+| | Format 12, the copy | Format 12, before it | Format 2 |
+|---|---:|---:|---:|
+| The restore | 6.95 s (6.09–7.81) | 6.58 s (5.95–7.93) | 6.14 s (5.81–7.14) |
+| Its processor | 11.59 s (9.97–12.96) | 10.96 s (9.72–13.10) | 9.55 s (8.98–10.77) |
+| Allocated a file | 45.3 KiB (45.2–45.4) | 45.3 KiB (45.3–45.4) | 35.7 KiB |
+| The collector's pauses | 0.71 s (0.56–0.81) | 0.70 s (0.51–0.89) | 0.64 s (0.55–0.71) |
+
+Round by round, the copy moved the restore by +0.05 s (−0.99 to +1.05), sooner in three rounds of ten, and its processor by +0.08 s (−1.36 to +1.79). That is within noise, on runs that spread two to five times as wide as Amendment 5's on the same machine. Format 12 restored 0.62 s after format 2 with the copy and 0.59 s after it without.
+
+**Why so little.** A scratch program, not committed, timed the pieces of reading a padded record of 8 000 bytes, alone on one thread with its data in cache, 20 000 records a round, medians of seven rounds, run twice:
+
+| A padded record of 8 000 bytes, alone | |
+|---|---:|
+| Its frame found behind its padding | 7 ns |
+| Its plaintext allocated | 0.90–1.04 µs |
+| The raw frame decoded into it, under a lock | 92–94 ns |
+| The raw frame copied into it | 51–53 ns |
+| 8 000 bytes copied, for comparison | 56–57 ns |
+
+The decoder reads a raw block about as fast as a copy: the copy saves some 40 ns a record. What a padded record costs a reader beyond format 2 is the plaintext it allocates beside the opened payload, which format 2 does not need because its opened payload is the plaintext, and the copy keeps that allocation. The restore allocates 45.3 KiB a file either way. So the 3.2 to 3.9 µs a file Amendment 5 timed in place were that second buffer and the collector's work after it, not the decoder, and the 0.2 s it expected of this change was not there to take. What the copy does take is the lock: four threads reading one reader's padded records at once took 0.69 to 1.03 µs a record through the decoder and 0.45 to 0.65 through the copy. The restore shows no gain from that, so its reads seldom wait there.
+
+**What is left.** The second buffer. A reader that opened a padded record's payload into a buffer it reuses and copied the content out of it, or that handed back the content where it lies in the opened payload, would allocate a file's 8 000 bytes once, as format 2 does. The first keeps opened plaintext in a reused buffer, and the second changes what a read returns to every caller, so either is a decision of its own and neither is made here.
+
+**What a person gets.** A restore, a drill or a verification of a set at format 10 or later, and the recovery tool's reads of it, copy the content of a record that did not compress out of its frame, without the decoder or its lock. A restore of small files is not measurably faster for it. Nothing written changes, and nothing a read says changes: a frame the copy declines is read or refused by the decoder as it was.
+
 ## Status history
 
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | The maintainer chose Q10 (b). The wire is built, tests first: `Domain/FormatVersions`, `Domain/FormatLimits`, `Domain/Profiles/CompressionProfile`, `Repository.Format/Compression/RecordPadding`, `Repository.Format/Records/RecordHeader`, `Repository.Packing/BlobWriter`, `Repository.Packing/BlobReader`, `Repository.Packing/RecordFraming`, `Repository/ArchiveSession`, `Repository/ManifestBuilder`, `Repository.Format/Descriptor/RepositoryDescriptorCodec` and `Repository/RepositoryLifecycle`, held by `Repository.Tests/Format/RecordPaddingTests`, `Repository.Tests/Packing/PaddedRecordTests` and the tests the Built list names. Format 10 is read and written; this build still creates at 9 until the second step. |
 | 2026-12 | Accepted | Format 10 is the format this build creates and upgrades a set to, tests first: `Domain/FormatLimits`, with the committed `fixture-repository-v10`, `records-v10.json` from the specification's generator and fuzz seeds for a padded payload and header. Held by `Repository.ConformanceTests/FixtureRepositoryV10Tests`, `Repository.ConformanceTests/RecordFramingV10ConformanceTests`, `Hosts.Tests/CreatedFormatTests`, `Domain.Tests/FormatVersionsTests` and `Repository.FuzzTests/ParserFuzzTests`. Every decision is built, and Q10 is closed. |
+| 2026-12 | Accepted | [Amendment 1](#amendment-1-2026-12--a-reader-takes-a-raw-frame-without-the-decoder): a reader takes a raw frame without the decoder, the first change ADR-0235 Amendment 5 named, tests first. A frame of exactly the raw shape §2 gives a record stored as it is, stating the record's length, is copied out outside the decoder's lock; every other frame goes to the decoder as before and its answer is the read's. Eleven mutants, all killed. Measured over ten rounds of the restore of 80 000 small files, alternated with the build before it and with format 2, it does not move format 12's restore beyond its noise, +0.05 s (−0.99 to +1.05): the decoder reads a raw frame about as fast as a copy, and the 3.2 to 3.9 µs a file Amendment 5 attributed to unpadding are the plaintext a reader allocates beside the opened payload, which the copy keeps. `Repository.Format/Compression/RecordPadding`, `Repository.Packing/BlobReader`, `Repository/RepositoryReader` and `PerformanceTests/RestoreRateBenchmark`, held by `Repository.Tests/Format/RawFrameCopyTests`, `Repository.Tests/Packing/RawFrameReadTests`, `Repository.Tests/EndToEnd/RestoreBreadthTests`, `Repository.FuzzTests/RawFrameCopyFuzzTests` and `Repository.FuzzTests/FuzzCorpus`. |

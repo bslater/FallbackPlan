@@ -27,7 +27,8 @@ namespace FallbackPlan.Repository.Format.Compression;
 /// other was not written by one. A record whose content did not compress is
 /// framed raw, its blocks copied as they are, because the length a read by
 /// span needs must be inside the ciphertext and a raw frame states it for
-/// the cost of a few header bytes.
+/// the cost of a few header bytes. A reader copies those blocks back out the
+/// same way, and leaves every other frame to the decoder.
 /// </para>
 /// </remarks>
 public static class RecordPadding
@@ -128,17 +129,7 @@ public static class RecordPadding
 
         BinaryPrimitives.WriteUInt32LittleEndian(destination, FrameMagic);
         var sizeField = ContentSizeFieldLength(content.Length);
-
-        // Single_Segment_flag set, so no window descriptor and the window is
-        // the content size; no checksum and no dictionary.
-        var sizeFlag = sizeField switch
-        {
-            1 => 0,
-            2 => 1,
-            4 => 2,
-            _ => 3,
-        };
-        destination[4] = (byte)((sizeFlag << 6) | 0x20);
+        destination[4] = RawFrameDescriptor(sizeField);
 
         var offset = 5;
         switch (sizeField)
@@ -246,10 +237,92 @@ public static class RecordPadding
         return true;
     }
 
+    /// <summary>
+    /// Copies a raw frame's content into <paramref name="destination"/>
+    /// without a decoder, where the frame is exactly the shape
+    /// <see cref="WriteRawFrame"/> gives a record stored as it is
+    /// (specification 10 §4.2): one single-segment frame with no checksum and
+    /// no dictionary, stating <paramref name="destination"/>'s length in the
+    /// smallest field that states it, then raw blocks of at most 128 KiB
+    /// whose lengths make that length, the last flagged, ending where
+    /// <paramref name="frame"/> does. False for any other frame, which a
+    /// decoder reads or refuses as it always has; what
+    /// <paramref name="destination"/> then holds is unspecified.
+    /// </summary>
+    /// <remarks>
+    /// A frame of this shape decodes to its blocks' content laid end to end,
+    /// so the copy is what a conforming decoder gives. Where the blocks may
+    /// end is not part of the shape: the writer fills every block but the
+    /// last, and 10 §4.2 asks only that none passes 128 KiB.
+    /// </remarks>
+    /// <param name="frame">The frame, from its magic to the end of the payload.</param>
+    /// <param name="destination">The record's plaintext, as long as the record's length.</param>
+    public static bool TryCopyRawFrame(ReadOnlySpan<byte> frame, Span<byte> destination)
+    {
+        var sizeField = ContentSizeFieldLength(destination.Length);
+        var offset = 5 + sizeField;
+        if (frame.Length < offset
+            || BinaryPrimitives.ReadUInt32LittleEndian(frame) != FrameMagic
+            || frame[4] != RawFrameDescriptor(sizeField)
+            || ContentSizeOf(frame.Slice(5, sizeField)) != destination.Length)
+        {
+            return false;
+        }
+
+        var copied = 0;
+        bool last;
+        do
+        {
+            if (frame.Length - offset < BlockHeaderLength)
+            {
+                return false;
+            }
+
+            var header = frame[offset] | (frame[offset + 1] << 8) | (frame[offset + 2] << 16);
+            var size = header >> 3;
+            last = (header & 1) != 0;
+            offset += BlockHeaderLength;
+
+            // Block_Type 0, Raw_Block, no longer than a block may be, and
+            // every byte of it inside the frame and inside the destination.
+            if ((header & 0b110) != 0
+                || size > MaximumBlockLength
+                || size > frame.Length - offset
+                || size > destination.Length - copied)
+            {
+                return false;
+            }
+
+            frame.Slice(offset, size).CopyTo(destination[copied..]);
+            offset += size;
+            copied += size;
+        }
+        while (!last);
+
+        return copied == destination.Length && offset == frame.Length;
+    }
+
     private static int ContentSizeFieldLength(int contentLength) => contentLength switch
     {
         <= 255 => 1,
         <= 65_791 => 2,
         _ => 4,
+    };
+
+    // Single_Segment_flag set, so no window descriptor and the window is the
+    // content size; no checksum and no dictionary; Frame_Content_Size_flag
+    // naming the size field's length.
+    private static byte RawFrameDescriptor(int sizeField) => sizeField switch
+    {
+        1 => 0x20,
+        2 => 0x60,
+        _ => 0xA0,
+    };
+
+    private static long ContentSizeOf(ReadOnlySpan<byte> sizeField) => sizeField.Length switch
+    {
+        1 => sizeField[0],
+        2 => BinaryPrimitives.ReadUInt16LittleEndian(sizeField) + 256L,
+        _ => BinaryPrimitives.ReadUInt32LittleEndian(sizeField),
     };
 }

@@ -1727,6 +1727,24 @@ public sealed class RepositoryReader : IDisposable
     public long KeyAgreementsMade => _sealedContentKeyOpener?.AgreementsMade ?? 0;
 
     /// <summary>
+    /// How many padded records the blobs this reader holds of its own store
+    /// took out of their raw frames without the decoder (ADR-0224 Amendment
+    /// 1). A record read around to another copy is not counted.
+    /// </summary>
+    public long RawFramesCopied
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _blobReaders.Sum(reader => reader.RawFramesCopied)
+                    + _framing.Values.Sum(reader => reader.RawFramesCopied)
+                    + _assumed.Values.Sum(reader => reader.RawFramesCopied);
+            }
+        }
+    }
+
+    /// <summary>
     /// Reads records straight from the locations <paramref name="resolver"/>
     /// answers, instead of from a loaded footer — the catalogue's
     /// <c>ResolveLocation</c> at every call site (NFR-PERF-009).

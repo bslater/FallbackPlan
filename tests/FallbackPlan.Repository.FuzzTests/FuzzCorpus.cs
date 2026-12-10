@@ -290,6 +290,14 @@ internal static class FuzzCorpus
             new("zstd-padme-payload", BuildPaddedPayload(),
                 bytes => _ = RecordPadding.TryFindFrame(bytes, out _, out _)),
 
+            // A padded record's raw frame, copied out without the decoder
+            // (ADR-0224 Amendment 1): the writer's frame of one block, and a
+            // frame of three raw blocks split otherwise. Whatever the bytes,
+            // the copy takes the frame or declines it and never throws, and
+            // what it takes the decoder reads to the same bytes.
+            new("zstd-padme-raw-frame", BuildPaddedPayload(), CopiesWhatTheDecoderReads),
+            new("zstd-padme-raw-blocks", BuildPaddedRawBlocks(), CopiesWhatTheDecoderReads),
+
             // A padded record's header, parsed under the format-9 container
             // rule that allows its profile.
             new("record-header-padded", BuildPaddedHeader(),
@@ -328,6 +336,85 @@ internal static class FuzzCorpus
         RecordPadding.WritePadding(payload.AsSpan(0, payload.Length - frame.Length));
         frame.CopyTo(payload.AsSpan(payload.Length - frame.Length));
         return payload;
+    }
+
+    private static byte[] BuildPaddedRawBlocks()
+    {
+        var content = Enumerable.Range(0, 300).Select(value => (byte)(value * 7)).ToArray();
+        byte[] frame =
+        [
+            0x28, 0xB5, 0x2F, 0xFD, 0x60, 300 - 256, 0x00,
+            .. RawBlockHeader(100, last: false), .. content[..100],
+            .. RawBlockHeader(0, last: false),
+            .. RawBlockHeader(200, last: true), .. content[100..],
+        ];
+
+        return Padded(frame);
+
+        static byte[] RawBlockHeader(int size, bool last)
+        {
+            var header = (size << 3) | (last ? 1 : 0);
+            return [(byte)header, (byte)(header >> 8), (byte)(header >> 16)];
+        }
+    }
+
+    private static byte[] Padded(byte[] frame)
+    {
+        if (!RecordPadding.TryPaddedLength(frame.Length, out var stored))
+        {
+            throw new InvalidOperationException("the seed frame cannot be padded");
+        }
+
+        var payload = new byte[stored];
+        if (payload.Length > frame.Length)
+        {
+            RecordPadding.WritePadding(payload.AsSpan(0, payload.Length - frame.Length));
+        }
+
+        frame.CopyTo(payload.AsSpan(payload.Length - frame.Length));
+        return payload;
+    }
+
+    /// <summary>
+    /// Copies a padded payload's frame as a reader does, and holds what it
+    /// copies to what the decoder reads. A decoder refusal is a
+    /// <see cref="FormatException"/>, which the fuzz properties accept, so a
+    /// refusal of a frame the copy took is raised as something they do not.
+    /// </summary>
+    private static void CopiesWhatTheDecoderReads(byte[] payload)
+    {
+        if (!RecordPadding.TryFindFrame(payload, out var frameOffset, out _))
+        {
+            return;
+        }
+
+        var frame = payload.AsSpan(frameOffset);
+        if (ZstdSegmentDecompressor.FrameContentSize(frame) is not { } stated || stated > (ulong)frame.Length)
+        {
+            return;
+        }
+
+        var copied = new byte[stated];
+        if (!RecordPadding.TryCopyRawFrame(frame, copied))
+        {
+            return;
+        }
+
+        var decoded = new byte[stated];
+        using var decompressor = new ZstdSegmentDecompressor();
+        try
+        {
+            decompressor.Decompress(frame, decoded);
+        }
+        catch (CompressionFormatException refusal)
+        {
+            throw new InvalidOperationException("the copy took a frame the decoder refuses", refusal);
+        }
+
+        if (!copied.AsSpan().SequenceEqual(decoded))
+        {
+            throw new InvalidOperationException("the copy and the decoder read the frame to different bytes");
+        }
     }
 
     private static byte[] BuildPaddedHeader()

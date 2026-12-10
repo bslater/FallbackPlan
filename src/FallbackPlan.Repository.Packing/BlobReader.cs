@@ -32,7 +32,8 @@ namespace FallbackPlan.Repository.Packing;
 /// point of caching it: the objects a publication wants cluster into a few
 /// blobs. Everything a record read touches is either immutable or local to
 /// the call, with one exception — the zstd context, which is a stateful
-/// native decoder and is guarded below.
+/// native decoder and is guarded below. The one count a read adds to is
+/// atomic.
 /// </para>
 /// </remarks>
 /// <summary>
@@ -131,6 +132,7 @@ public sealed class BlobReader : IDisposable
     private readonly bool _stampFromHeader;
     private readonly ZstdSegmentDecompressor _decompressor = new();
     private readonly Lock _decompressorGate = new();
+    private long _rawFramesCopied;
 
     private BlobReader(
         IObjectStore store,
@@ -720,6 +722,13 @@ public sealed class BlobReader : IDisposable
             () => ReadFramedAsync(entry, held, cancellationToken), cancellationToken);
 
     /// <summary>
+    /// How many padded records this reader took out of their raw frames
+    /// without the decoder: those whose content did not compress, framed as
+    /// specification 10 §4.2 frames it (ADR-0224 Amendment 1).
+    /// </summary>
+    public long RawFramesCopied => Interlocked.Read(ref _rawFramesCopied);
+
+    /// <summary>
     /// The whole length of <paramref name="entry"/>'s record in this blob:
     /// header, prefix, ciphertext and tag, which is what a read of it
     /// fetches.
@@ -894,22 +903,39 @@ public sealed class BlobReader : IDisposable
             header.CompressionProfile == CompressionProfile.ZstdPadmeV1)
         {
             plaintext = new byte[expected];
-            try
+
+            // A padded record whose content did not compress is one raw frame
+            // of the shape 10 §4.2 gives, and its content is copied out here,
+            // outside the decoder's lock: the copy reads the opened payload
+            // and writes the plaintext, both this read's own. Any other frame
+            // is the decoder's to read or refuse, as it always was.
+            if (header.CompressionProfile == CompressionProfile.ZstdPadmeV1 &&
+                RecordPadding.TryCopyRawFrame(storedPayload.AsSpan(frameOffset), plaintext))
             {
-                // The one piece of shared mutable state in a record read.
-                // Concurrent calls on one native decoder do not fail loudly —
-                // they produce plausible garbage, which then fails step 7
-                // below and reads as corruption in the repository rather than
-                // as a bug here. Held only across the decompress: the range
-                // read above and the hash below stay outside it.
-                lock (_decompressorGate)
-                {
-                    _decompressor.Decompress(storedPayload.AsSpan(frameOffset), plaintext);
-                }
+                Interlocked.Increment(ref _rawFramesCopied);
             }
-            catch (CompressionFormatException exception)
+            else
             {
-                return RecordReadResult.Failure(RecordReadOutcome.FormatViolation, exception.Message);
+                try
+                {
+                    // The one piece of shared mutable state in a record read.
+                    // Concurrent calls on one native decoder do not fail
+                    // loudly — they produce plausible garbage, which then
+                    // fails step 7 below and reads as corruption in the
+                    // repository rather than as a bug here. Held only across
+                    // the decompress: the range read above, the copy of a raw
+                    // frame and the hash below stay outside it. A copy that
+                    // declined may have written part of the plaintext; the
+                    // decoder writes all of it or refuses the record.
+                    lock (_decompressorGate)
+                    {
+                        _decompressor.Decompress(storedPayload.AsSpan(frameOffset), plaintext);
+                    }
+                }
+                catch (CompressionFormatException exception)
+                {
+                    return RecordReadResult.Failure(RecordReadOutcome.FormatViolation, exception.Message);
+                }
             }
         }
         else if (expected != (ulong)storedPayload.Length)
