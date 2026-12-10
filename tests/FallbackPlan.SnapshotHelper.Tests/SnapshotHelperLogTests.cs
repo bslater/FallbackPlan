@@ -58,16 +58,8 @@ public sealed partial class SnapshotHelperLogTests
         var log = new RecordingLogger();
         await using var helper = await RunningHelper.StartAsync(admit: Self.Another, configure: options => options with { Logging = log });
 
-        try
-        {
-            await helper.Client().AskAsync(new HelperMessage.Release("anything"), CancellationToken.None);
-        }
-        catch (SnapshotHelperUnavailableException)
-        {
-            // The helper answers a caller it does not admit and hangs up
-            // without reading what it sent, so the request's own write can
-            // fail first; the refusal is logged either way.
-        }
+        var answer = await helper.Client().AskAsync(new HelperMessage.Release("anything"), CancellationToken.None);
+        Assert.IsInstanceOfType<HelperMessage.Refused>(answer);
 
         await SnapshotHelperSurfaceTests.Eventually(() => log.Records.Any(record => record.EventId == 4202));
         var refused = Single(log, 4202);
