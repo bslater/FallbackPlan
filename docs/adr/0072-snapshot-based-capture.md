@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss), [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss), [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them), [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4 and 9), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5 and 8 to 10), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4, 9 and 11), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5 and 8 to 10), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendments 4 and 11)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -409,6 +409,12 @@ what the first captured.
 > freed, which the naming makes irrelevant.
 
 > **2026-12 ([Amendment 9](#amendment-9-2026-12--vss)).** A shadow copy is step 5b's to check.
+
+> **2026-12 ([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does)).** Checked: a shadow copy
+> keeps its volume's serial number and each file's index, so a walk through one
+> names its entries as the live walk does with nothing to rename, and a second
+> backup through a fresh shadow copy reads no file left alone and finds one
+> renamed.
 
 ### A correction to *Consequences*
 
@@ -2586,6 +2592,10 @@ was, and releases it.
 - **5b**: the agent's own account reading through the name, a walk through a
   shadow copy naming its entries as a live walk does, and an online-only file
   met through one.
+
+  > **2026-12 ([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does)).** The walk's naming:
+  > checked, with nothing to build. The agent's own account and an online-only
+  > file remain.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -2865,6 +2875,10 @@ now does only on macOS.
 - **5b**, as [Amendment 9](#amendment-9-2026-12--vss) left it: the agent's own
   account reading through the name, a walk through a shadow copy naming its
   entries as a live walk does, and an online-only file met through one.
+
+  > **2026-12 ([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does)).** The walk's naming:
+  > checked, with nothing to build. The agent's own account and an online-only
+  > file remain.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -3007,6 +3021,87 @@ is that red run itself. The replacement of an instance its caller left
 cannot be mutated off Windows, and is listed for CI: dropping it ends the
 loop at the first such caller, which the second test should kill.
 
+## Amendment 11 (2026-12) — a walk through a shadow copy names its entries as the live walk does
+
+**Requirements:** FR-SNP-016 (amended), NFR-PERF-003
+
+### Context
+
+[Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot)
+found that a volume snapshot on a device of its own would defeat the
+unchanged-file short-circuit (NFR-PERF-003) and rename detection, which compare
+device and file id: every run through one would read every file again. It said
+a shadow copy was to be checked the same way.
+[Amendment 4](#amendment-4-2026-12--btrfs) built the naming for Btrfs: a walk
+told where its root is declared names every entry it reads on another device
+by the declared root's device. [Amendment 9](#amendment-9-2026-12--vss) left
+the check for VSS to step 5b, which has three parts: this one, the agent's own
+account reading through a shadow copy's name, and an online-only file met
+through one.
+
+On Windows a walk names a file's device by its volume's serial number and its
+id by the file index, both as `GetFileInformationByHandle` gives them. A
+shadow copy holds the volume's blocks as they were, so it could be expected to
+keep both. Nothing had shown it.
+
+### Decision
+
+**Nothing changes: a walk through a shadow copy already names every entry as
+the live walk does.** CI's elevated Windows runner had the helper take a
+shadow copy of a folder on the runner's NTFS volume, and walked the folder
+three ways: live, through the shadow copy told where its root is declared, and
+through the shadow copy told nothing. The second gave every entry the live
+walk's key, device, file id, modification time and diagnostics. The third,
+which no naming touches, printed the same identity for a file of the folder
+as the live walk: volume serial `3CD5FFEB`, file index `18D000000003BF7`. The
+naming Amendment 4 built runs on Windows as it does on Linux; it finds the
+device it read and the declared root's the same, and renames nothing.
+
+A second backup through a fresh shadow copy, read beneath another name than
+the first, takes the two files left alone without reading them and finds the
+renamed one by its identity: three files, two reused, no bytes archived, and
+the renamed file whole at its new name.
+
+Naming a shadow copy's entries by the declared volume whatever the copy
+reports, as Btrfs's are, needs nothing further: the walk already does it
+wherever the two differ. The file index cannot be named that way, since the
+walk has no other index for a file, so a shadow copy that kept the serial and
+not the index would read every file again; CI shows it keeps both.
+
+### What this does not do
+
+- The volume was NTFS. A shadow copy of a ReFS volume is not shown keeping its
+  identities, though the probe offers VSS there.
+- The walks read as the test's own elevated account. The service's virtual
+  account reading through a shadow copy is 5b's next part.
+
+### What remains
+
+- **5b**: the agent's own account reading through the name, and an online-only
+  file met through a shadow copy.
+- **6**, APFS; **7**, ZFS and LVM.
+
+### Consequences
+
+- A set that asks on Windows, where its account reads through the shadow
+  copy, reads through a fresh one each run without reading again what it did
+  not change, and finds a file renamed, as a live backup does.
+- Nothing in the product changed. The tests are a guard: they passed the first
+  time they ran, on CI's Windows runner, the only place they can, and no mutant
+  was run, since the code they hold is Amendment 4's naming, whose mutants that
+  amendment killed, and the short-circuit, held on every platform.
+
+**Built:** nothing new; the tests are in
+`SnapshotHelper.Tests/VssBackupTests`, on Windows, elevated:
+
+- A walk through a shadow copy, told where its root is declared, names every
+  entry with the live walk's key, device, file id, modification time and
+  diagnostics; the walk told nothing prints the identity the shadow copy
+  itself reports.
+- A second backup through a fresh shadow copy, the first still held so the two
+  are read beneath different names, records 2, takes the two files left alone
+  as they were and finds the renamed one by its identity: it archives no byte.
+
 ---
 
 ## Status history
@@ -3026,3 +3121,4 @@ loop at the first such caller, which the second test should kill.
 | 2026-12 | Accepted (amended) | [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time) is step 4c, the last of step 4: the report at configuration time, at contract 1.114. Answering a draft, the service probes each root as its own account and says the volume it is on, what that volume offers or the probe's reason, and, where the draft asks, whether captures will be through a volume snapshot or live and why. It learns what the helper takes by a fourth request of the helper's protocol, `describe`, naming a kind of volume snapshot and answered from the helper's mechanisms, probing and taking nothing and logging nothing; connecting only, which cannot tell a helper's mechanisms, and a test take, which costs a volume snapshot a keystroke, were rejected. The helper is asked only where the draft asks, bounded at five seconds, and an older helper's refusal reads live. The console gives one line per root beside the tick, in the other settings and the wizard's last step; the command line gains no report, and the status's reasons still say this root. `Filesystem/VolumeSnapshots`, `Filesystem.Local/SnapshotHelperProtocol`, `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Agent/VolumeSnapshotReport`, `Agent/ServiceCommandHandler`, `Api/Results`, `Api/ContractVersion`, `Web/wwwroot/app.js`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests`, `SnapshotHelper.Tests/VolumeSnapshotReportTests`, `SnapshotHelper.Tests/BtrfsSetReportTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Web.Tests/CommandRelayTests`, `Web.DomTests/VolumeSnapshotReportDomTests` |
 | 2026-12 | Accepted (amended) | [Amendment 9](#amendment-9-2026-12--vss) is step 5a of two: VSS, the helper's second mechanism, closing this record's open spike with no dependency. The helper creates its backup components through vssapi.dll's exported CreateVssBackupComponentsInternal and calls every method by hand-rolled function pointers through the vtables of IVssBackupComponents and IVssAsync, each slot checked against mingw-w64's headers and Wine's IDL, IVssAsync's also against the Windows SDK's metadata, and every HRESULT named in the failure it raises. A shadow copy is taken in the file-share backup context, non-persistent and with no writers, as a copy backup, in the multithreaded apartment the process keeps, without CoInitializeSecurity, and only by a 64-bit process. It is held by holding the components under the keeper's name and released by deleting it and releasing them; a helper that dies leaves it, which CI showed, and reaping it is a step of its own. A take answers the shadow copy's device as the root and the volume's mount point as the base; a link beneath the helper's folder and ExposeSnapshot were weighed, and whether the agent's own account reads through the device is step 5b's. The host gives the helper the mechanism on Windows, so describe takes vss and a set that asks there reads through a shadow copy; the agent's provider reads one entry of each root the helper answers first, and where its account cannot, releases the volume snapshot at once and reads that volume's roots live, saying why, so the open question cannot fail a backup. CI's Windows runner, elevated in the suite's own step, takes one, reads through it, releases it, backs up through it, and kills a helper holding one. `SnapshotHelper/Vss`, `SnapshotHelper/VssBackupComponents`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`; `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/VssBackupTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests` |
 | 2026-12 | Accepted (amended) | [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them) is the reaping step 5a left, before 5b. The helper records each shadow copy it holds, by the keeper's name and the shadow copy's id, as a value of a registry key beneath HKEY_LOCAL_MACHINE\SOFTWARE by default, written after AddToSnapshotSet gives the id and before DoSnapshotSet makes it, and removed only once the shadow copy is deleted or VSS no longer has it. Before every use the key's owner and access list are read through the handle used, and the key is refused, failing every take and naming the account, unless the system's account or the administrators own it and no account but theirs and the installer's is granted a right that changes it; a key the helper makes is given exactly that. The mechanism names what is recorded as well as what it holds, and releases a name only recorded by deleting its shadow copy by id from components of its own, so the keeper's reap as a helper starts deletes what one that died left; not found counts as gone, and a failed delete keeps the record. A file beneath the machine's program data and asking VSS for every shadow copy of the context were weighed. The host takes the key as --records, and tests record in keys of their own. CI's Windows runner kills a helper holding a shadow copy and sees the next helper reap it as it starts. The helper's pipe also gains the service listener's shape: the next instance is made before the one connected is served, and one its caller left is replaced, so an agent asking again at once, or beyond the four connections, finds the pipe. `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/Vss`, `SnapshotHelper/SnapshotHelperHost`, `SnapshotHelper/SnapshotHelperServer`; `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, `SnapshotHelper.Tests/MemoryShadowCopyRecordsTests`, `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/HelperPipeInstanceTests` |
+| 2026-12 | Accepted (amended) | [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does) is the first part of step 5b: a walk through a shadow copy names its entries as the live walk does, with nothing built. CI's elevated Windows runner showed that a shadow copy keeps its NTFS volume's serial number and each file's index, so a walk through one, told where its root is declared or not, gives every entry the live walk's key, device, file id, modification time and diagnostics, and a second backup through a fresh shadow copy takes every file left alone without reading it and finds a renamed one by its identity, archiving nothing. The tests passed the first time they ran and guard the naming Amendment 4 built, which renames nothing on Windows. A ReFS volume is not shown. The agent's own account and an online-only file remain of 5b. `SnapshotHelper.Tests/VssBackupTests` |
