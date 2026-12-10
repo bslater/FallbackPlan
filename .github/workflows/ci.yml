@@ -404,7 +404,17 @@ jobs:
       - name: Build the suite
         run: dotnet build tests/FallbackPlan.Web.DomTests -c Release --no-restore
       - name: Install Chromium
-        run: pwsh tests/FallbackPlan.Web.DomTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+        run: |
+          # Some runners come up with no Ubuntu archive among apt's sources,
+          # and the browser's font packages are found nowhere else.
+          sudo apt-get update -q
+          if ! apt-cache policy fonts-freefont-ttf | grep -q 'Candidate: [^(]'; then
+            . /etc/os-release
+            printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/ubuntu-archive.sources
+            sudo apt-get update -q
+          fi
+          pwsh tests/FallbackPlan.Web.DomTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Run the suite
         env:
           FALLBACKPLAN_DOM_TESTS: "1"

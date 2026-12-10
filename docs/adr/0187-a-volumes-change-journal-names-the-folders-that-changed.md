@@ -2,17 +2,19 @@
 
 **Status:** Accepted
 **Date:** 2026-11
-**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted); FR-SNP-011 (amended by [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and every journal test holds on a ReFS volume)
+**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted); FR-SNP-011 (amended by [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and every journal test holds on a ReFS volume); FR-SNP-011 (amended by [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's, and a later reading only says which of the folders it could not find were deleted)
 **Related:** [architecture 06 §4](../architecture/06-filesystem-capture.md#4-change-detection) (journals are hints only, and a full walk follows any break in one), [ADR-0186](0186-a-run-reuses-a-folder-it-was-told-did-not-change.md) (a run told which folders changed walks only those)
 
 **Built:**
 - The answer: `Filesystem/ChangeJournal` says what a place in a journal is and what a journal answers, or that it cannot.
 - The records: `Filesystem.Local/UsnRecords` takes apart a read of the journal and says which folders and files its records name.
 - The journal: `Filesystem.Local/WindowsChangeJournal` reads an NTFS volume's journal and finds each folder named, and since Amendment 3 a ReFS volume's.
+- The answer: since Amendment 4, `Filesystem.Local/JournalAnswer` decides from the readings and from what each identity opened to, apart from the platform; the journal reads and opens for it.
 - The tests:
   - `Filesystem.Tests/UsnRecordsTests` — on every platform: a read's next number and records are taken apart; a record of another version, one running past the buffer, or a name running past its record makes the read unreadable; a file's record names its folder and the file, a folder's names itself and its folder, and an entry deleted is known gone; the layout `OpenFileById` reads is the native one. Since Amendment 3: a version 3 record is read with both its 128-bit identities, a file's names are listed by full identity, and an identity is opened by 64 bits where it fits and by 128 where it does not.
   - `Filesystem.Tests/WindowsChangeJournalTests` — on Windows, against the volume's own journal: nothing done names nothing; a file written names its folder and no other; a folder made, moved or deleted names the folders around it; a folder's permissions changed names it; a file changed through one name names every folder holding one; a folder outside the roots is never named; a root spelled in another case is still the root; a place in another journal cannot be answered, and neither can a path that is no folder. On every platform: a place the journal no longer holds, has not reached, or is another journal's is not answered.
   - `Filesystem.Tests/ReFSChangeJournalTests` — since Amendment 3, every one of those asked again of a ReFS volume's journal, which CI builds from a virtual disk, and the folder checked to be on ReFS.
+  - `Filesystem.Tests/JournalAnswerTests` — since Amendment 4, on every platform with the volume scripted: how an answer is made from its readings.
 
 ---
 
@@ -119,10 +121,14 @@ Some failures to open a folder mean it is gone or going:
 
 Where a folder fails that way, the journal is read again from the same place. It is read at most four times, with a short pause between. By then its deletion is among the records, so the folder is passed over as any deleted folder is, and the record of its deletion names the folder that held it. Any other failure is doubt at once, as before. A folder still gone after the fourth reading is doubt.
 
+> **Amended 2026-12 ([Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted)).** Read again from the same place, each reading named folders the one before had not, and every folder was found again; on a busy volume four readings need not settle. The journal is now read on from where the last reading ended, and a later reading only says which of the first reading's folders were deleted. It names no folder, so the record of a deletion names the folder that held it to the next backup rather than to this answer.
+
 ### Consequences
 
 - **A folder deleted as a backup asks costs a few readings, not a full walk.**
 - **A folder deleted inside the set as the journal is read is named by the folder that held it.** The backup does not keep it as the last backup held it.
+
+  > **2026-12 ([Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted)).** Only where the first reading named the folder that held it, or the deletion was among its records. Otherwise this backup may keep the folder as the last backup held it, and the next backup, which reads the deletion, names the folder that held it.
 
 **Built:** `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/WindowsChangeJournalTests` — a folder elsewhere deleted after the records are read and before they are followed is no doubt, the root that changed named still.
 
@@ -172,6 +178,86 @@ The version 3 record test was red first on every platform, Windows CI among them
 
 Which versions are asked for, and which list a file's names come from, are held by no test: a journal on CI's ReFS volume answers a request for version 2 as well as one for 2 to 3, and whether it hands this reader 128-bit identities is not observed.
 
+## Amendment 4 (2026-12) — a later reading only says which folders were deleted
+
+### Context
+
+The Windows job of PR #577 failed once in `ChangedSince_AFolderElsewhereDeletedAsTheJournalIsRead_IsNoDoubt`, the test Amendment 2 added: "the journal could not say: finding folder 273000000003BDF: error 87". The same commit passed on its other run, as had the commits before it. The identity is 64 bits wide, so this was the NTFS volume the runner's temporary folder is on.
+
+Amendment 2 read the journal again, whole, from the place asked, wherever a folder was gone as it was found, and then found every folder the new reading named, all over again. Each reading takes in every record to the journal's end as it is read. On CI the test assemblies run at the same time, all writing under the one temporary folder, and they make and delete folders throughout. So each reading named folders the reading before had not, and every folder named since the place was found again. Any one of them deleted between the moment its reading ended and the moment it was found made another reading, and four readings, each racing the whole volume, need not settle. The doubt named only the last folder that could not be found.
+
+Error 87 is what an identity gives once the volume no longer holds it: that folder's deletion was complete, and its record written, by the time it could not be found. A folder kept from deletion by a handle another program holds, the other explanation, is not gone from the volume in that way until the handle closes. So, as far as the code and the error show, the answer ended on a folder deleted after the fourth reading ended, which the traffic elsewhere on the volume explains and a held folder does not. The doubt now says which folders each reading left unfound, so a failure says which it was.
+
+The first runs of this amendment's answer met a second case, on the ReFS volume only: a folder the first reading named, gone as it was found (error 87), whose deletion no reading held. It came once in four runs while the churn test asked ten times, and in both runs once it asked forty. When an answer doubts, the test now lists every record naming each folder left unfound since the place, waits ten seconds more for a record of its deletion, and opens it again. Both runs said the same of a folder called `inner`: its making; its file made, written and deleted; and last a record of the folder itself with the reasons `CLOSE` and `HARD_LINK_CHANGE` (`0x80010000`), naming the folder that held it and its own name. No deletion of it was recorded in the ten seconds after, and it still would not open. A folder has only the one name, so a change to its links is that name's removal. ReFS records a folder deleted while another handle holds it open as the removal of its name, and the deletion that follows when the handle closes is never recorded. The answer's own handle, opening a folder by its identity just as another program deletes it, is one such handle. Every answer after, from the same place, met that folder again, which is why the later asks failed once one had.
+
+The run after that fix met a third case, on NTFS: at the thirteenth ask, "finding folder C0000000003BF7: error 5", doubt at once. Error 5 is access denied, and the answer took it at its word, as a folder it may not open. But opening an entry whose deletion is pending is refused with the same error, and the churn deletes hundreds of folders in forty asks. Each spends a moment marked for deletion before its last handle closes, and an answer opening one in that moment is refused. Only the status beneath the error, `STATUS_DELETE_PENDING` rather than `STATUS_ACCESS_DENIED`, tells the two apart. `WindowsChangeJournalTests` now holds a folder of its own marked for deletion and asks what opening it gives; pushed alone, it failed with 5 on both volumes in both Windows runs.
+
+The same runs met a fourth case, on ReFS: "finding folder 84B0000000000000000: error 0", doubt at once. Error 0 is a folder that opened by its identity but whose path could not be read, and the reader threw away why. An answer opens a folder and then reads its path. A folder whose name is removed between the two stays open by the answer's handle and has no path. A test now opens a folder as the answer does, deletes it, and reads its path as the answer does; against the reader that answered 0 it failed, and the handle said why: "no path (error 3, status C000003A); names 0, deletion pending True".
+
+### Decision
+
+- **The answer is the first reading's.** The folders it names are found once each, by identity, and named under the roots they are in; a file changed in one of the set's folders names every folder holding one of its names, as before.
+- **A folder gone or going as it is found is set aside,** for the four failures Amendment 2 names. Any other failure is still doubt at once.
+- **A later reading reads on from where the last ended, and takes in only the entries deleted.** A folder set aside whose deletion it holds is passed over, as any deleted folder is. It names no folder: one made, changed or deleted that only a later reading holds is not looked for, and nor is the folder that held one deleted.
+- **A deletion pending is told apart from a refusal.** Where opening an identity is refused as access denied, the status beneath is read, and a pending deletion is taken as one: going, set aside as Amendment 2's four failures are. A refusal is still doubt at once.
+- **A folder that opens and has no path says why.** Where its path cannot be read, the error reading it is the answer's, and a folder whose deletion is pending or that has no names left is going, set aside as the rest are.
+- **A folder whose name the records say was removed is deleted, where it will not open.** A folder's record carrying the link-change reason, in the first reading or a later one, counts as that folder's deletion for a folder set aside. A folder it names that still opens is found as any other. A file whose links change may keep another name, so a file's record says nothing of the kind.
+- **The bound is Amendment 2's:** four readings in all, with pauses of 50, 100 and 150 milliseconds between them, a third of a second at most. A folder still set aside after the fourth reading is doubt, which names the folders each reading left unfound.
+- **The answer is decided apart from the platform.** `Filesystem.Local/JournalAnswer` takes the readings and what each identity opened to, and decides; `Filesystem.Local/WindowsChangeJournal` only reads the journal and opens identities for it.
+
+### Why the next backup hears what this answer leaves
+
+A backup takes the journal's place for each of its set's folders before it asks what changed since its set's last backup (`ChangeHints.Plan`, [ADR-0188](0188-the-service-tells-a-backup-what-changed-since-the-sets-last.md)), and keeps those places for the next backup. The first reading starts at the last backup's place and reads to the journal's end as it is read, which is at or past the place this backup keeps. Every record a later reading holds comes after the first reading's end, and so after the place the next backup asks from, and that backup reads it: a folder made or changed then, and the deletion of a folder this answer passed over, which names the folder that held it. Nothing is lost. What changed after the first reading is heard one backup later, as what changes while a backup walks always is.
+
+### Consequences
+
+- **An answer settles however busy the volume is elsewhere.** What it waits for is fixed by its first reading, and each later reading can only shrink it.
+- **A later reading costs only the records written since the last,** not every record since the place, and no folder is found twice. The worst case, a folder whose deletion never comes, still costs three readings and a third of a second, then a full walk.
+- **A folder deleted on ReFS while a handle holds it is passed over** by the removal of its name, which ReFS records as the deletion happens, so the answer need not wait for a deletion it never records.
+- **A folder whose deletion is pending is waited for, not doubted at once.** Where its deletion is recorded within the readings, it is passed over. Where another program holds it from deletion past the fourth reading, it is doubt, which names it.
+- **A folder in the set deleted after the first reading may be kept one backup longer,** as the last backup held it, where the first reading did not name the folder that held it. The next backup names that folder. This narrows Amendment 2's second consequence.
+
+### Built
+
+`Filesystem.Local/JournalAnswer` (the answer from its readings, and which failures to find a folder mean it is gone or going), `Filesystem.Local/UsnRecords` (a folder's record of a link change taken for the removal of its name) and `Filesystem.Local/WindowsChangeJournal` (each reading from where the last ended, the volume the answer asks, a pending deletion told apart from a refusal, and a folder left without a path taken for going).
+
+The tests:
+
+- `Filesystem.Tests/JournalAnswerTests` — on every platform, with the volume scripted: the first reading's folders named under their roots, in any case, and none outside or merely beginning like a root; a folder gone as it is found passed over once a later reading holds its deletion, that reading taken from where the first ended, or once the first reading or a later one says its name was removed, and one whose name was removed that still opens found as any other; a later reading naming nothing, its folders never looked for; a folder still unfound after the fourth reading doubt, naming what each reading left, after pauses of 50, 100 and 150 milliseconds; any other failure doubt at once; which failures mean gone or going; an entry the first reading deleted never looked for; a file changed in the set naming every folder holding one of its names, one elsewhere never opened, and a folder holding another name waited for as any other; a reading that cannot be read, or names more entries than a walk would cost, doubt.
+- `Filesystem.Tests/UsnRecordsTests` — a folder's record of a link change says its name was removed, and a file's does not.
+- `Filesystem.Tests/WindowsChangeJournalTests` — on Windows, a folder and one inside it made and deleted elsewhere on the volume, again and again, throughout forty answers, each of which names the root alone; on ReFS too, through `Filesystem.Tests/ReFSChangeJournalTests`. Where one doubts, the failure lists the records naming each folder left unfound and says whether its deletion was recorded in the ten seconds after. A folder marked for deletion and still held is going (303), not refused, and gone once it is deleted. A folder deleted elsewhere while another program holds it throughout the answer is no doubt. A folder opened as an answer opens it and then deleted is found elsewhere or going, never doubt for want of a path.
+- `Hosts.Tests/ChangeJournalRunTests` — a backup takes the place it keeps before it asks the journal what changed, and the next backup asks from that place.
+
+`JournalAnswerTests` was red first, as a compile error against the answer not yet written. The Windows test cannot run off Windows; it asks only what the reader before this amendment answered, so it was pushed alone first and CI ran it against that reader: red on both volumes, NTFS at the second of its ten asks ("finding folder 334000000003BB5: error 87") and ReFS at the seventh, the failure the pull request before met by chance. The order the place-taking test pins held already. The folder whose name was removed was red as a compile error in `UsnRecordsTests`, then, with the records read and the answer not yet using them, in the two `JournalAnswerTests` that pass it over. Twenty-five mutants were killed locally, sixteen of the answer and one of the plan first, then eight of the removal of a name:
+
+1. A later reading read from the place asked, not where the last ended.
+2. A later reading's folders found and named.
+3. A later reading's deletions not taken in.
+4. Five readings, not four.
+5. A pause that does not grow.
+6. A folder refused for want of access waited for as one gone.
+7. An identity the volume no longer holds not taken for gone.
+8. A delete pending not taken for going.
+9. A folder the first reading deleted looked for.
+10. A file the first reading deleted opened.
+11. A file changed elsewhere opened.
+12. A reading naming exactly the bound refused.
+13. A folder whose name only begins like a root's named.
+14. A root spelled in another case not taken for the root.
+15. A folder holding a file's other name not named.
+16. The doubt not naming what each reading left unfound.
+17. The journal asked what changed before the place a backup keeps is taken.
+18. The first reading's removed names not taken in.
+19. A later reading's removed names not taken in.
+20. A later reading's deletions not taken in, with removed names still taken in.
+21. A file's link change taken for the removal of its name.
+22. Another reason taken for a link change.
+23. A removed name never kept.
+24. A folder whose name was removed not looked for.
+25. Passing a folder over doing nothing.
+
+Where a reading on Windows ends, and so where the next starts, is exercised only by the Windows tests, as is which status beneath access denied is a pending deletion; the pending-deletion test was pushed alone first and failed with 5 on both volumes, in both runs, against the reader that took the error at its word. The test that deletes a folder elsewhere while another program holds it throughout the answer passed against that reader too, on both volumes: a folder held from before its deletion, then opened by the answer, is no doubt. The test that deletes a folder once it is opened and reads its path was pushed before its fix and failed on ReFS with 0, the held handle reporting error 3, no names and its deletion pending; it passed on NTFS.
+
 ## Status history
 
 | Date | Status | Note |
@@ -182,3 +268,4 @@ Which versions are asked for, and which list a file's names come from, are held 
 | 2026-12 | Accepted | Records only: the gap for macOS and Linux says it was closed in 2026-11, by [ADR-0190](0190-on-linux-the-service-watches-a-sets-folders-itself.md) on Linux and [ADR-0191](0191-on-macos-the-service-asks-the-volumes-event-history.md) on macOS. |
 | 2026-12 | Accepted | [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and CI builds a ReFS volume that every journal test is asked of; that volume's journal was read before this too. `Filesystem.Local/UsnRecords`, `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/UsnRecordsTests`, `Filesystem.Tests/ReFSChangeJournalTests` |
 | 2026-12 | Accepted | Noted by [ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly): the full walk that finds a change made through a name outside the set is weekly by default. |
+| 2026-12 | Accepted | [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's; a later reading reads on from where the last ended and only says which folders were deleted, so an answer settles however busy the volume is elsewhere. `Filesystem.Local/JournalAnswer`, `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/JournalAnswerTests`, `Filesystem.Tests/WindowsChangeJournalTests`, `Hosts.Tests/ChangeJournalRunTests` |

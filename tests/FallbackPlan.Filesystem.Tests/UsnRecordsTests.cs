@@ -15,7 +15,9 @@ namespace FallbackPlan.Filesystem.Tests;
 /// walks in full. Every
 /// record names the folder holding its entry; a folder's own record names
 /// the folder too; an entry deleted is known gone, so that not finding it,
-/// or a record from inside it, is not a doubt; and only a file changed in
+/// or a record from inside it, is not a doubt; a folder whose links changed
+/// had its one name removed (ADR-0187 Amendment 4), and a file whose links
+/// changed may keep another; and only a file changed in
 /// the set's folders is to be opened to find its other names. A file's
 /// names are listed by its folders' 64-bit identities, or by their 128-bit
 /// ones where the file's own is that wide, and an identity is opened by
@@ -33,6 +35,8 @@ public sealed class UsnRecordsTests
     private const uint FileCreate = 0x100;
     private const uint FileDelete = 0x200;
     private const uint SecurityChange = 0x800;
+    private const uint HardLinkChange = 0x1_0000;
+    private const uint Close = 0x8000_0000;
 
     [TestMethod]
     public void Parse_ABuffer_ReadsTheNextNumberAndEveryRecord()
@@ -184,6 +188,21 @@ public sealed class UsnRecordsTests
         // the deleted folder is named.
         CollectionAssert.AreEquivalent(new UInt128[] { 0x12, 0x13 }, changes.Gone.ToArray());
         Assert.Contains((UInt128)0x5, changes.Folders);
+    }
+
+    [TestMethod]
+    public void Changes_AFolderWhoseNameWasRemoved_IsKnownUnnamed_AndAFileWhoseLinksChangedIsNot()
+    {
+        // ReFS records a folder deleted while another handle holds it open as
+        // the removal of its one name, and records no deletion of it after.
+        // A file whose links change may keep another name.
+        var changes = new JournalChanges();
+        changes.Add(new UsnRecord(1, 0x12, 0x5, Close | HardLinkChange, DirectoryAttribute, "inner"));
+        changes.Add(new UsnRecord(2, 0x13, 0x5, Close | HardLinkChange, 0x20, "linked.txt"));
+
+        CollectionAssert.AreEquivalent(new UInt128[] { 0x12 }, changes.Unnamed.ToArray());
+        Assert.IsEmpty(changes.Gone, "neither is known deleted");
+        Assert.Contains((UInt128)0x5, changes.Folders, "the folder that held the name is named");
     }
 
     [TestMethod]
