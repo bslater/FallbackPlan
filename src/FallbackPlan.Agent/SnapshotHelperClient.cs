@@ -34,6 +34,19 @@ public sealed class SnapshotHelperClient(string? address = null) : ISnapshotHelp
     /// </summary>
     public TimeSpan AnswerWithin { get; init; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// Runs once a connection is made and before the request is written, as a
+    /// machine slow to send it would wait there. Set it in the flow whose
+    /// request it is for; null, the production value, waits for nothing.
+    /// </summary>
+    internal static Func<CancellationToken, Task>? BeforeAsking
+    {
+        get => BeforeAskingInFlow.Value;
+        set => BeforeAskingInFlow.Value = value;
+    }
+
+    private static readonly AsyncLocal<Func<CancellationToken, Task>?> BeforeAskingInFlow = new();
+
     /// <inheritdoc />
     public async ValueTask<HelperMessage> AskAsync(HelperMessage request, CancellationToken cancellationToken)
     {
@@ -46,9 +59,33 @@ public sealed class SnapshotHelperClient(string? address = null) : ISnapshotHelp
             var stream = await ConnectAsync(bounded.Token).ConfigureAwait(false);
             await using (stream.ConfigureAwait(false))
             {
-                await SnapshotHelperProtocol.WriteAsync(stream, request, bounded.Token).ConfigureAwait(false);
-                return await SnapshotHelperProtocol.ReadAnswerAsync(stream, bounded.Token).ConfigureAwait(false)
-                    ?? throw SnapshotHelperUnavailableException.ClosedUnanswered();
+                if (BeforeAsking is { } waiting)
+                {
+                    await waiting(bounded.Token).ConfigureAwait(false);
+                }
+
+                // A helper that refuses its caller by who it is answers before it
+                // reads, and may have closed before the request is written. Its
+                // answer is still there to read, and says more than the failed
+                // write does.
+                IOException? unsent = null;
+                try
+                {
+                    await SnapshotHelperProtocol.WriteAsync(stream, request, bounded.Token).ConfigureAwait(false);
+                }
+                catch (IOException failed)
+                {
+                    unsent = failed;
+                }
+
+                if (await SnapshotHelperProtocol.ReadAnswerAsync(stream, bounded.Token).ConfigureAwait(false) is { } answer)
+                {
+                    return answer;
+                }
+
+                throw unsent is null
+                    ? SnapshotHelperUnavailableException.ClosedUnanswered()
+                    : SnapshotHelperUnavailableException.Unreadable(unsent);
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
