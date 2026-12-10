@@ -357,7 +357,8 @@ internal static class DiagnosticBundle
                 [.. set.Destinations.Select(reference => new SetDestinationEntry(
                     Render(new LogLabel(reference.Ref), mode),
                     Retention(reference.Retention),
-                    reference.Priority))]))],
+                    reference.Priority))],
+                set.CaptureThroughVolumeSnapshot))],
             configuration.Logging is { } logging
                 ? new ConfiguredLoggingEntry(logging.Level, logging.Categories, logging.RetainFiles, logging.MaxFileBytes, logging.RingCapacity)
                 : null,
@@ -583,7 +584,8 @@ internal static class DiagnosticBundle
         RetentionEntry? Retention,
         int? Priority,
         bool DirectShip,
-        IReadOnlyList<SetDestinationEntry> Destinations);
+        IReadOnlyList<SetDestinationEntry> Destinations,
+        bool CaptureThroughVolumeSnapshot);
 
     private sealed record RootEntry(string? Path, string? Label);
 

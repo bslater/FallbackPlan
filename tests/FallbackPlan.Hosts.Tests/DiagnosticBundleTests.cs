@@ -23,7 +23,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// of a new backup's blobs a pass, so a bundle explains a slow proof
 /// (FR-VER-002, ADR-0199 Amendment 15), its rotating sample a pass
 /// (ADR-0035 Amendment 4), and how long it may be away before it is warned of
-/// (FR-DEST-022, ADR-0233 Amendment 7). Its status carries what each destination's last
+/// (FR-DEST-022, ADR-0233 Amendment 7), and whether each set asks that its
+/// backups capture through a volume snapshot (FR-SNP-018, ADR-0072
+/// Amendment 7). Its status carries what each destination's last
 /// drill read, which a destination that bills its reads charged for it
 /// (FR-DRL-002, ADR-0054 Amendment 12). An object store's address travels by the class of
 /// each part: its region and addressing as written, its prefix as a path, its
@@ -99,7 +101,7 @@ public sealed class DiagnosticBundleTests : IDisposable
     private async Task<ServiceRuntime> StartAsync(
         int ringCapacity = 1024, bool withLogging = true, bool durable = true, RetentionConfiguration? retention = null,
         int? proofShare = null, int? rotationSample = null, bool stores = false, string? cpuLimit = null,
-        string? writeBehindRoom = null, int? offlineWarningDays = null)
+        string? writeBehindRoom = null, int? offlineWarningDays = null, bool captureThroughVolumeSnapshot = false)
     {
         if (withLogging)
         {
@@ -159,6 +161,7 @@ public sealed class DiagnosticBundleTests : IDisposable
                     ExcludeRules = [$"**/{TellingFolder}/drafts/**"],
                     Schedule = "every 1h",
                     Retention = retention,
+                    CaptureThroughVolumeSnapshot = captureThroughVolumeSnapshot,
                     Destinations = [new SetDestinationReference { Ref = "vault" }],
                 },
             ],
@@ -418,6 +421,26 @@ public sealed class DiagnosticBundleTests : IDisposable
         var retention = configuration.RootElement.GetProperty("backup_sets")[0].GetProperty("retention");
         Assert.AreEqual(7, retention.GetProperty("keep_daily").GetInt32());
         Assert.AreEqual(90, retention.GetProperty("keep_deleted_days").GetInt32());
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ExportDiagnostics_TheConfiguration_CarriesWhetherASetCapturesThroughAVolumeSnapshot(bool asks)
+    {
+        // A backup that read live, or one that did not, is first asked about
+        // by whether its set asked for a volume snapshot (ADR-0072 Amendment
+        // 7); a set that does not ask is said to, false, not left unsaid.
+        await using var runtime = await StartAsync(captureThroughVolumeSnapshot: asks);
+
+        var entries = Open(await ExportAsync(runtime, includePaths: false));
+
+        using var configuration = JsonDocument.Parse(entries["configuration.json"]);
+        var set = configuration.RootElement.GetProperty("backup_sets")[0];
+        Assert.IsTrue(
+            set.TryGetProperty("capture_through_volume_snapshot", out var stated),
+            "the bundle says nothing of the setting");
+        Assert.AreEqual(asks, stated.GetBoolean());
     }
 
     [TestMethod]

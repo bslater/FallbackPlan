@@ -1908,7 +1908,8 @@ public sealed partial class ServiceCommandHandler(
                     facts?.KdfParameters.Parallelism,
                     facts is null ? null : Convert.ToHexStringLower(facts.SealingPublicKey.Span),
                     set.FullWalk,
-                    set.LeaveOnlineOnly);
+                    set.LeaveOnlineOnly,
+                    set.CaptureThroughVolumeSnapshot);
             })]);
 
     private async ValueTask<ServiceResult> UpsertBackupSetAsync(
@@ -1998,9 +1999,8 @@ public sealed partial class ServiceCommandHandler(
                 : existing?.FullWalk,
             // Null preserves (a pre-1.89 client cannot see the choice).
             LeaveOnlineOnly = command.Set.LeaveOnlineOnly ?? existing?.LeaveOnlineOnly ?? false,
-            // The contract carries no field for it (ADR-0072 Amendment 6), so
-            // an edit keeps what the file says.
-            CaptureThroughVolumeSnapshot = existing?.CaptureThroughVolumeSnapshot ?? false,
+            // Null preserves (a pre-1.113 client cannot see the setting).
+            CaptureThroughVolumeSnapshot = command.Set.CaptureThroughVolumeSnapshot ?? existing?.CaptureThroughVolumeSnapshot ?? false,
             IncludeRules = includeRules,
             ExcludeRules = excludeRules,
             Retention = ToRetention(command.Set.Retention, existing?.Retention, existing?.Retention?.KeepDeletedDays),
@@ -3589,7 +3589,9 @@ public sealed partial class ServiceCommandHandler(
                     : null,
                 PendingChanges: runtime.PendingChanges.Describe(set, observed),
                 NotFetched: new NotFetchedStore(runtime.Options.StateDirectory).Read(set.Id),
-                LeavesOnlineOnly: set.LeaveOnlineOnly ? true : null));
+                LeavesOnlineOnly: set.LeaveOnlineOnly ? true : null,
+                CapturesThroughVolumeSnapshot: set.CaptureThroughVolumeSnapshot ? true : null,
+                ReadLiveBecause: new ReadLiveStore(runtime.Options.StateDirectory).Read(set.Id)));
         }
 
         // From the parsed window, never from the presence of the text: a window

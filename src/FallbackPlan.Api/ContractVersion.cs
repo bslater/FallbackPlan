@@ -1061,8 +1061,20 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// and lets the change journal say, and a pre-1.112 service ignores it and
     /// runs an ordinary backup.
     /// </para>
+    /// <para>
+    /// 1.113 lets a client see and change a set's setting to capture through
+    /// a volume snapshot (FR-SNP-018, ADR-0072 Amendment 7). `backup_set`
+    /// gains `capture_through_volume_snapshot`: an upsert that sends none
+    /// keeps what the set has, and a new set that sends none does not ask;
+    /// true or false sets it, and a listing says true or false. A set's status
+    /// gains `captures_through_volume_snapshot`, true where the set asks, and
+    /// `read_live_because`, the reasons its last backup read a root live, each
+    /// once, null where it gave none. Additive: a pre-1.113 client's save keeps
+    /// the setting, a pre-1.113 service ignores the field and keeps what its
+    /// file says, and its status says nothing of either.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 112);
+    public static ContractVersion Current { get; } = new(1, 113);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

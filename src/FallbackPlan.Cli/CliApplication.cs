@@ -3901,7 +3901,7 @@ public static class CliApplication
                     foreach (var set in result.Sets)
                     {
                         output.WriteLine(
-                            $"{set.SetName,-20} {set.Status.State,-14} next: {set.NextRun ?? "manual"}{DescribeVerification(set.Status.Verification)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribeNextFullWalk(set, result.ObservedAt) is { Length: > 0 } nextWalk ? $"  {nextWalk}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}");
+                            $"{set.SetName,-20} {set.Status.State,-14} next: {set.NextRun ?? "manual"}{DescribeVerification(set.Status.Verification)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribeNextFullWalk(set, result.ObservedAt) is { Length: > 0 } nextWalk ? $"  {nextWalk}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}{(DescribeCapturesThroughVolumeSnapshot(set) is { Length: > 0 } asks ? $"  {asks}" : string.Empty)}{(DescribeReadLive(set) is { Length: > 0 } live ? $"  {live}" : string.Empty)}");
 
                         // Under the set's own line, as offline status prints
                         // them: the state says what, the warnings say why
@@ -3909,6 +3909,11 @@ public static class CliApplication
                         foreach (var warning in set.Status.Warnings)
                         {
                             output.WriteLine($"{string.Empty,-20} warning: {warning}");
+                        }
+
+                        foreach (var line in ReadLiveLines(set))
+                        {
+                            output.WriteLine($"{string.Empty,-20} {line}");
                         }
 
                         foreach (var row in set.Destinations)
@@ -4578,6 +4583,29 @@ public static class CliApplication
     /// </summary>
     internal static string DescribeLeavesOnlineOnly(BackupSetStatusDescriptor set) =>
         set.LeavesOnlineOnly == true ? "online-only:left-to-provider" : string.Empty;
+
+    /// <summary>
+    /// The token of a set that asks that its backups capture through a volume
+    /// snapshot (FR-SNP-018, contract 1.113), or nothing for one that does not
+    /// ask and from an older service.
+    /// </summary>
+    internal static string DescribeCapturesThroughVolumeSnapshot(BackupSetStatusDescriptor set) =>
+        set.CapturesThroughVolumeSnapshot == true ? "capture:volume-snapshot" : string.Empty;
+
+    /// <summary>
+    /// The token of a set whose last backup read a root live for a reason
+    /// (FR-SNP-018, contract 1.113), or nothing where it gave none and from an
+    /// older service. The reasons are <see cref="ReadLiveLines"/>.
+    /// </summary>
+    internal static string DescribeReadLive(BackupSetStatusDescriptor set) =>
+        set.ReadLiveBecause is { Count: > 0 } ? "read-live" : string.Empty;
+
+    /// <summary>
+    /// Each reason the set's last backup read a root live, as a line printed
+    /// beneath the set's own, in the service's words and order.
+    /// </summary>
+    internal static IReadOnlyList<string> ReadLiveLines(BackupSetStatusDescriptor set) =>
+        [.. (set.ReadLiveBecause ?? []).Select(reason => $"read live: {reason}")];
 
     private static string SweepToken(DeepSweepDescriptor? sweep) => sweep switch
     {

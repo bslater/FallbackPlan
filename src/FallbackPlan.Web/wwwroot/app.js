@@ -1054,6 +1054,17 @@ function leavesOnlineOnlyLine(set) {
   return `<p class="sub" data-leaves-online-only>Online-only files are left to their cloud provider: one new or changed there is not downloaded, and is kept only by its provider.</p>`;
 }
 
+// Why the set's last backup read live rather than through a volume snapshot
+// (contract 1.113), each reason on a line of its own in the service's words.
+// Nothing where it gave none — every root read through one, or a set that
+// does not ask — and from a service older than 1.113.
+function readLiveLines(set) {
+  return (set.readLiveBecause ?? []).map(reason => {
+    const said = /[.!?]$/.test(reason) ? reason : `${reason}.`;
+    return `<p class="sub" data-read-live>The last backup read live rather than through a volume snapshot: ${esc(said)}</p>`;
+  }).join("");
+}
+
 // The same counts at a glance, on the card itself.
 function notFetchedChip(set) {
   const m = set.notFetched;
@@ -1230,6 +1241,7 @@ function renderSetCard(set) {
          ${verification}</p>
       ${notFetchedLine(set)}
       ${leavesOnlineOnlyLine(set)}
+      ${readLiveLines(set)}
       ${destinations}
       ${set.status.warnings?.length ? `<ul class="warnings">${set.status.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
       ${liveRow}
@@ -4181,6 +4193,7 @@ function newDraft(set) {
     // destinations. An existing set shows the shape the service reports.
     directShip: set ? (set.directShip ?? false) : null,
     leaveOnlineOnly: set?.leaveOnlineOnly ?? false, // false: fetched, as every set before 1.89
+    captureThroughVolumeSnapshot: set?.captureThroughVolumeSnapshot ?? false, // false: read live, as every set before 1.113
     touched: new Set(),       // sections staged by their dialogs, pending the one confirm
     tree: new Map(),          // full path -> {open, listing}; "" is the machine's drive list
     lastPreviewKey: null,     // what the live preview last compared, to skip no-op walks
@@ -4267,7 +4280,8 @@ function renderSetSummary() {
     ["sec-other", "other", "Other settings",
       `${E.priority != null ? `priority ${esc(String(E.priority))}` : "default priority"} · `
         + (directShipOf(E) ? "ships straight to destinations" : "stages locally, then copies out")
-        + (E.leaveOnlineOnly ? " · online-only files left to their cloud provider" : "")],
+        + (E.leaveOnlineOnly ? " · online-only files left to their cloud provider" : "")
+        + (E.captureThroughVolumeSnapshot ? " · captured through a volume snapshot" : "")],
   ];
 
   openDialog(`
@@ -4555,7 +4569,13 @@ function setSectionHtml(key) {
         out of the backup and kept only by its provider; one already backed up keeps that version while it is
         unchanged.</p>
         <label class="mini"><input type="checkbox" id="set-leave-online-only" ${E.leaveOnlineOnly ? "checked" : ""}>
-          leave online-only files to their cloud provider</label>`;
+          leave online-only files to their cloud provider</label>
+        <label class="field">Volume snapshot</label>
+        <p class="subtle" data-volume-snapshot-help>Ticked, backups read this set's folders through a volume snapshot,
+        so a file written during a backup is captured as one moment; this needs the snapshot helper running, and
+        where none can be taken a backup reads the folders live and says why.</p>
+        <label class="mini"><input type="checkbox" id="set-capture-volume-snapshot" ${E.captureThroughVolumeSnapshot ? "checked" : ""}>
+          capture through a volume snapshot</label>`;
   }
 }
 
@@ -4646,6 +4666,8 @@ function payloadFromDraft() {
     // Always explicit from this editor (contract 1.89): null keeps what
     // stands, and the editor says what it shows.
     leaveOnlineOnly: E.leaveOnlineOnly,
+    // Always explicit from this editor too (contract 1.113).
+    captureThroughVolumeSnapshot: E.captureThroughVolumeSnapshot,
   };
 }
 
@@ -4716,6 +4738,7 @@ function stageSection(key, { lenient = false } = {}) {
       }
       E.priority = priority;
       E.leaveOnlineOnly = document.getElementById("set-leave-online-only")?.checked ?? false;
+      E.captureThroughVolumeSnapshot = document.getElementById("set-capture-volume-snapshot")?.checked ?? false;
       // The wizard's last step carries the schedule; the summary's Other
       // settings dialog does not, and leaves it as staged.
       if (document.querySelector("input[name=sched-mode]")) E.schedule = scheduleFromEditor();

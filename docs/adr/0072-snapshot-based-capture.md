@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5), FR-SNP-018 (Amendment 6), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5), FR-SNP-018 (Amendments 6 and 7), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -122,6 +122,10 @@ captures will be live" — rather than discovered later by reading
 
 > **2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** The probe names the reason, in these words for
 > ext4 on a plain partition. Step 4 reports it, with the setting it describes.
+
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)).** Not yet. A person sets the
+> setting in the console now, and a backup that read live says why on the set's
+> status, but the reason before a backup is step 4c's.
 
 **Application-quiesced capture (method 4) is out of scope here.** It needs a hook
 contract, a trust decision about running user-supplied commands as part of a
@@ -456,6 +460,10 @@ be its own amendment.
 > and both clients. 4a, the setting in the configuration file and the service's
 > backups honouring it, is built. 4b remains: the contract minor, both clients,
 > and the probe's reason reported where a person sets the setting.
+
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)).** 4b is built: the contract
+> minor, both clients and the diagnostic bundle. The probe's reason reported
+> where a person sets the setting is a step of its own, 4c.
 
 ### Consequences
 
@@ -1573,9 +1581,18 @@ Three other places were weighed and left:
   on the wire as text, so 4a changes no contract. 4b should carry the reasons
   on the set's status beside the report.
 
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)).** The set's status carries
+> the reasons at contract 1.113, kept for each set as the files its last backup
+> did not fetch are, and both clients show them. The report before a backup is
+> 4c's.
+
 **An edit through the service keeps the setting.** The contract carries no field
 for it until 4b, so a set saved through the service keeps what the file says, as
 a client older than a field keeps that field.
+
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)).** The contract carries it at
+> 1.113. An edit that sends none still keeps what the set has, and true or
+> false sets it.
 
 **Direct mode does not ask the helper, and says so.** Asking anyway was the
 simpler choice on its face, and correct: a refusal is a reason to read live like
@@ -1627,6 +1644,12 @@ apart only within their own project.
 - Both clients: the command line's set verbs and its status line, and the
   console's other settings and the set's card.
 - The diagnostic bundle's copy of the set.
+
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract)).** Done but the second: the
+> contract minor, with the status's reasons; the console's other settings and
+> the set's card; the command line's status line, since it has no set verbs; and
+> the bundle's copy of the set. The probe's reason where a person sets the
+> setting is 4c's.
 
 ### Consequences
 
@@ -1688,6 +1711,202 @@ saying it of every set, of none, and reading no setting.
 
 ---
 
+## Amendment 7 (2026-12) — the setting through the contract
+
+**Requirements:** FR-SNP-018 (amended)
+
+### Context
+
+Step 4b of the [build plan](#the-build-plan). [Amendment 6](#amendment-6-2026-12--a-sets-setting)
+put a set's `capture_through_volume_snapshot` in the configuration file and
+made the service's backups honour it, and listed what 4b takes: the contract
+minor, with the reasons a set's last backup read live on its status; the
+probe's reason for each root, reported where a person sets the setting; both
+clients; and the diagnostic bundle's copy of the set. Until now a person could
+set it only by editing the file, and could learn why a backup read live only
+from its job's detail or the log.
+
+The report is a different piece of work from the rest. It asks the probe and the
+helper about a draft's roots before anything is saved, so it needs a question of
+its own on the wire and an answer the console and the command line can show
+beside the setting. Carrying a boolean and a list of reasons needs neither. So
+the report is a step of its own, **4c**, and this amendment is 4b without it.
+
+### Decision
+
+**Contract 1.113, additive.**
+
+- `backup_set` gains `capture_through_volume_snapshot`, true or false:
+  - a listing says true or false;
+  - an upsert that sends none keeps what the set has, and a new set that sends
+    none does not ask;
+  - true or false sets it.
+- The keeping is the one Amendment 6 gave the service, `existing ?? false`, now
+  behind the field: `command ?? existing ?? false`. A client before 1.113 sends
+  nothing, so its save keeps the setting as it did. A service before 1.113
+  ignores the field and keeps what its file says, as it does for every client.
+- A set's status gains two fields:
+  - `captures_through_volume_snapshot`, true where the set asks, and null
+    otherwise, as `leaves_online_only` is;
+  - `read_live_because`, below.
+
+**The set's status says why its last backup read live.** Amendment 6 put
+`; read live: <reason>` in the job's detail and recommended the status carry the
+reasons too. Two shapes were weighed:
+
+- **The job's detail alone.** A client that wants to show a set's reasons would
+  find the set's last backup among the jobs and take the reasons out of its
+  detail, which the contract describes as what the service wants a person to
+  know, not as fields a client reads. And a client asks for the newest jobs
+  only, since the journal grows for the life of the installation and a reply
+  is capped (contract 1.22), so a set backed up rarely beside one backed up
+  often would find its last backup outside what it asked for.
+- **A list on the set's status.** This is the one taken.
+
+`read_live_because` holds the reasons the set's last backup gave, in the
+service's words, each once, in the order of the first root read live for it: the
+same words its job's detail gives after `read live:`. It is null where that
+backup gave none, before the set's first backup, and from an older service. A
+backup gives none where every root was read through a volume snapshot, and where
+the set does not ask, since `LiveCapture` gives no reason.
+
+The reasons are kept for each set as the files its last backup did not fetch
+are ([ADR-0193](0193-a-sets-status-says-which-online-only-files-its-last-backup-could-not-fetch.md)):
+
+- one file per set, under `read-live/` in the state directory, by the set's id;
+- replaced atomically by each backup the service publishes, and removed by one
+  that gives none;
+- one that does not read says nothing.
+
+A backup whose reasons are not kept logs it (event 3808), and the status may
+give the reasons of the backup before until the next. A backup in direct mode
+keeps nothing there. It says on its own report that it did not ask the helper,
+and the service's status describes the service's backups.
+
+A count of the roots read live was not carried. A reason names what a person can
+act on — a helper to install, a volume that offers none — and two roots read
+live for one reason are one thing to do. The method the snapshot recorded is on
+the snapshot listing already, since contract 1.18.
+
+**The console.** A set's other settings offer a tick, unticked for a new set,
+labelled *capture through a volume snapshot*, with one line above it:
+
+> Ticked, backups read this set's folders through a volume snapshot, so a file
+> written during a backup is captured as one moment; this needs the snapshot
+> helper running, and where none can be taken a backup reads the folders live
+> and says why.
+
+- The set's summary says *captured through a volume snapshot* among its other
+  settings, and nothing for a set that does not ask.
+- An edit sends what the tick shows, true or false, as it does for
+  `leave_online_only` ([ADR-0195 Amendment 1](0195-a-set-may-leave-its-online-only-files-to-their-cloud-provider.md#amendment-1-2026-11--the-console-offers-the-choice-and-says-it)).
+  The silence that keeps whatever stands is for a client that cannot see the
+  setting.
+- The new-set wizard's last step shows the other settings, so it takes the
+  setting too.
+- A set's card gives each reason its last backup read live on a line of its
+  own: *The last backup read live rather than through a volume snapshot:
+  &lt;reason&gt;.* It says nothing where that backup gave none.
+- The card does not say that a set asks. Leaving online-only files to their
+  provider is said there because it costs protection. Asking for a volume
+  snapshot costs nothing a person needs told on the overview, and where it is
+  not granted, the reasons say so.
+
+The console's relay is generic, so the wire's names reach it as
+`captureThroughVolumeSnapshot`, `capturesThroughVolumeSnapshot` and
+`readLiveBecause` with no change there.
+
+**The command line edits no set, and this does not give it a way to.** It has no
+verb that changes a set's settings: a set is changed in the configuration file
+or the console, as [ADR-0189](0189-a-sets-full-walk-is-a-setting-of-the-set.md)
+found for the full walk. A verb for a set's settings would be a family of its
+own, with every other setting a set has, and is not this step's. Where the
+command line describes a set, it says the setting:
+
+- The set's line of `status` prints `capture:volume-snapshot` where the set
+  asks, and `read-live` where its last backup gave a reason.
+- Beneath the line, each reason is printed in the service's words, indented as
+  the set's warnings are:
+
+  ```text
+                       read live: no snapshot helper is installed; captures will be live
+  ```
+
+- `config-export` prints the file, which says
+  `"capture_through_volume_snapshot": true` of a set that asks. That needed no
+  change.
+
+**The diagnostic bundle's copy of a set** carries
+`capture_through_volume_snapshot`, true or false, in every mode: it is a setting,
+not a path or a name. The bundle's status entry does not carry the reasons. The
+jobs the bundle carries give them in each backup's detail, rendered as every
+job's detail is.
+
+### What this does not do
+
+- **Report the probe's reason before a backup.** That is 4c: where a person sets
+  the setting, each root's volume, what it offers or why not, and whether a
+  helper answers.
+- **Change the helper's protocol.** Nothing here asks the helper anything.
+
+### Consequences
+
+- A person sets a set's volume snapshot in the console, and sees there why its
+  last backup read live. The command line shows both on the set's status line.
+- A client before 1.113 changes nothing of the setting, whatever it saves.
+- A set that asks and is always read live, on a machine with no helper or a
+  volume that offers none, says why on its card and its status line after every
+  backup. That is the silence Amendment 6 set out to end, now ended where a
+  person looks first.
+
+**Built:** `Api/Results`, `Api/ContractVersion` (1.113),
+`Agent/ServiceCommandHandler`, `Agent/BackupRunner`, `Agent/ReadLiveStore`,
+`Agent/DiagnosticBundle`, `Cli/CliApplication` and `Web/wwwroot/app.js`:
+
+- `Api.Tests/ContractAdditiveFieldsTests`: the wire names on the set and in its
+  status, and an older service's silence on both. `Api.Tests/ConfigurationContractTests`
+  pins 1.113.
+- `Hosts.Tests/ConfigurationCommandTests`: an edit that says nothing keeps the
+  setting, true and false set it, and the listing says true and false; a new set
+  that says nothing does not ask.
+- `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, with no helper listening: a
+  set that asks says so on its status, and after a backup gives the reason it
+  read live; a set that does not ask says nothing of either; a set that stops
+  asking lets go of the last backup's reasons at its next; the command line's
+  status prints both tokens and the reason beneath the set's line; a kept file
+  that does not read says nothing. Amendment 6's test of an edit through the
+  service moved to `ConfigurationCommandTests`, beside the others.
+- `Hosts.Tests/DiagnosticBundleTests`: the bundle's copy of a set says true or
+  false.
+- `Cli.Tests/StatusVolumeSnapshotTokenTests`: the two tokens, the reasons'
+  lines, and nothing where the status says nothing.
+- `Web.Tests/CommandRelayTests`, `Web.Tests/StatusRelayNamesTests`: the
+  console's names, both ways on the set and in its status.
+- `Web.DomTests/VolumeSnapshotDomTests`: the other settings tick and untick it,
+  and say what it does and that it needs the snapshot helper; the summary says
+  it; an edit sends what it shows; the wizard's last step offers it unticked and
+  sends what it shows; a set's card gives each reason its last backup read live,
+  and nothing where it gave none.
+
+Red first: the new tests did not compile against the descriptors without the
+fields. With the fields in place and nothing else, the pinned version, two of
+the command line's four, six of the eleven host tests and all seven of the
+console's failed; the relay tests passed, the relay being generic.
+
+Twenty-five mutants were killed. In the service: an edit that says nothing
+dropping the setting, an edit ignoring the field as 4a did, a new set that says
+nothing asking, and the listing leaving it out; the status saying every set
+asks and saying none does, carrying no reasons, the runner keeping none, and a
+backup that gave none keeping the last one's. On the wire: the set's name and
+the reasons' name renamed, the first caught by the relay as well. In the
+bundle: every set said not to ask. In the command line: either token never
+printed, the first printed for a set that does not ask, and the status line
+leaving off the token or the reasons. In the console: a new set ticked, a set
+that asks shown unticked, the tick not read, null sent, the summary silent, the
+help not naming the helper, and the card silent.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -1701,3 +1920,4 @@ saying it of every set, of none, and reading no setting.
 | 2026-12 | Accepted (amended) | [Amendment 4](#amendment-4-2026-12--btrfs) is step 3b: Btrfs, the helper's first mechanism. A volume snapshot is kept read-only in a folder of its file system's top level only root may enter, reached through a mount of the top level the helper makes for the moment, never beside the subvolume; it is shown read-only beneath the helper's folder, so the helper and the agent share the machine's mount namespace, and it is taken only of a subvolume whose root every account may reach live. The kernel's ioctls take, delete and name it. A walk through a volume snapshot names every entry by the declared root's device, so a second backup reads nothing left alone, and records a nested subvolume's placeholder as the live folder with its boundary. CI makes a Btrfs file system on a loop device for its root step. `SnapshotHelper/BtrfsMechanism`, `SnapshotHelper/LiveReach`, `Filesystem.Local/LocalFileSystemSource`, `Filesystem/MultiRootScan`; `SnapshotHelper.Tests/BtrfsVolumeSnapshotTests`, `SnapshotHelper.Tests/BtrfsBackupTests`, `SnapshotHelper.Tests/LiveReachTests`, `Filesystem.Tests/VolumeSnapshotWalkTests` |
 | 2026-12 | Accepted (amended) | [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log) is step 3c: the helper's service definitions and its log. The agent's install --snapshot-helper prints a systemd unit, a LaunchDaemon or the `sc.exe` commands that run the helper as root or LocalSystem, admitting the account the agent's own definition runs as, on Windows by its virtual account's identifier; nothing is applied. The systemd unit takes no mount namespace, says so, and is hardened by settings that leave it alone, a capability bounding set of the four the helper fails without among them. Stopping releases what the helper holds and removes its socket; a start that fails says why and exits non-zero; under the SCM it reports as a service does, by the agent's rule for telling the SCM apart, now in Domain. It logs events 4200 to 4299 to its output, which each manager keeps. Live tests run the definitions under systemd, launchd and the SCM in CI. `Agent/ServiceUnit`, `SnapshotHelper/SnapshotHelperProcess`, `SnapshotHelper/SnapshotHelperService`, `SnapshotHelper/HelperLog`, `Domain/ServiceControlManager`; `SnapshotHelper.Tests/SnapshotHelperDefinitionTests`, `SnapshotHelper.Tests/SnapshotHelperSystemdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests` |
 | 2026-12 | Accepted (amended) | [Amendment 6](#amendment-6-2026-12--a-sets-setting) is step 4a of two: a set's `capture_through_volume_snapshot`, true or false and off unless set, in configuration schema 16 with nothing to migrate. The service's backups of a set that asks take their volume snapshots through the helper, over the local probe and the agent's client at the helper's own address; every other set reads live. A root read live says why in the job's detail as well as the log, and the snapshot records 1; reading live never fails a backup. An edit through the service keeps the setting, which the contract does not carry yet. Direct mode does not ask the helper, whose client is the agent's and which admits only the service's account, root and the administrators, and its report says so. The end-to-end tests run beside the helper's other Btrfs tests, since a helper reaps the shared top level as it starts. Step 4b, the contract minor, both clients and the probe's reason reported where a person sets it, remains. `Application/ClientConfiguration`, `Agent/BackupRunner`, `Agent/ServiceCommandHandler`, `Repository/SnapshotPublication`, `Cli/OperationGateway`; `Application.Tests/VolumeSnapshotSettingTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Repository.Tests/VolumeSnapshotCaptureTests`, `Cli.Tests/BackupVolumeSnapshotDirectTests`, `SnapshotHelper.Tests/BtrfsSetBackupTests` |
+| 2026-12 | Accepted (amended) | [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract) is step 4b: the setting through the contract and both clients, at contract 1.113. A set's descriptor carries `capture_through_volume_snapshot`, true or false in a listing; an upsert that sends none keeps what the set has, so a client before 1.113 changes nothing of it, and a new set that sends none does not ask. A set's status says that it asks and gives the reasons its last backup read live, each once, kept for each set as the files its last backup did not fetch are, and let go of by a backup that gives none. The console's other settings offer it as a tick, off for a new set, with a line saying it needs the snapshot helper; an edit sends what the tick shows, and a set's card gives each reason. The command line edits no set and gains no verb for it: its status line prints `capture:volume-snapshot` and `read-live`, with each reason beneath. The diagnostic bundle's copy of a set carries the setting. The probe's reason reported where a person sets it is step 4c. `Api/Results`, `Api/ContractVersion`, `Agent/ServiceCommandHandler`, `Agent/BackupRunner`, `Agent/ReadLiveStore`, `Agent/DiagnosticBundle`, `Cli/CliApplication`, `Web/wwwroot/app.js`; `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Hosts.Tests/DiagnosticBundleTests`, `Cli.Tests/StatusVolumeSnapshotTokenTests`, `Web.Tests/CommandRelayTests`, `Web.Tests/StatusRelayNamesTests`, `Web.DomTests/VolumeSnapshotDomTests` |

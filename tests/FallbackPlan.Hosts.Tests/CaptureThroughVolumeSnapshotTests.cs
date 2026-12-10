@@ -1,5 +1,7 @@
+using System.CommandLine;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
+using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
 using FallbackPlan.Diagnostics;
 using FallbackPlan.Domain.Jobs;
@@ -15,9 +17,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// that asks takes its volume snapshots through the snapshot helper; where it
 /// cannot, it reads the roots live, records 1, completes, and says why in its
 /// job's detail and in the log (event 2037). A set that does not ask reads
-/// live, as every set did before, and says nothing of it. An edit through the
-/// service, which carries no field for the setting yet, keeps what the file
-/// says.
+/// live, as every set did before, and says nothing of it. The set's status
+/// says that it asks and why its last backup read live, each reason once,
+/// and the command line's status line says both (ADR-0072 Amendment 7); a
+/// backup that gives no reason lets go of the last one's. An edit through the
+/// service is <c>ConfigurationCommandTests</c>'.
 /// </summary>
 /// <remarks>
 /// No helper listens where these backups ask, so what a root is read live
@@ -83,6 +87,82 @@ public sealed class CaptureThroughVolumeSnapshotTests : IDisposable
         Assert.AreEqual("2 file(s), 0 unchanged", outcome.Detail);
         Assert.AreEqual((byte)ConsistencyMethod.Live, Assert.ContainsSingle(await ListAsync(runtime)).ConsistencyMethod);
         Assert.DoesNotContain(record => record.EventId == RootReadLive, Records(), "a set that did not ask is not told why");
+        var status = await StatusAsync(runtime);
+        Assert.IsNull(status.CapturesThroughVolumeSnapshot);
+        Assert.IsNull(status.ReadLiveBecause);
+    }
+
+    [TestMethod]
+    public async Task ASetThatAsks_ItsStatusSaysSo_AndWhyItsLastBackupReadLive()
+    {
+        WriteTree(asks: true);
+        await using var runtime = await StartAsync();
+        var why = WhyLive();
+
+        var before = await StatusAsync(runtime);
+        Assert.IsTrue(before.CapturesThroughVolumeSnapshot);
+        Assert.IsNull(before.ReadLiveBecause, "no backup has read anything yet");
+
+        await BackUpAsync(runtime);
+
+        var status = await StatusAsync(runtime);
+        Assert.IsTrue(status.CapturesThroughVolumeSnapshot);
+        Assert.AreEqual(why, Assert.ContainsSingle(status.ReadLiveBecause!));
+    }
+
+    [TestMethod]
+    public async Task ASetThatStopsAsking_ItsNextBackupLetsGoOfWhyTheLastReadLive()
+    {
+        WriteTree(asks: true);
+        await using var runtime = await StartAsync();
+        var start = DateTimeOffset.Now;
+        await BackUpAsync(runtime, start);
+        Assert.IsNotNull((await StatusAsync(runtime)).ReadLiveBecause);
+
+        Ask(false);
+        await BackUpAsync(runtime, start.AddHours(1));
+
+        var status = await StatusAsync(runtime);
+        Assert.IsNull(status.CapturesThroughVolumeSnapshot);
+        Assert.IsNull(status.ReadLiveBecause, "the last backup gave no reason to read live");
+        Assert.IsFalse(File.Exists(Path.Combine(_harness.StateDirectory, "read-live", $"{_harness.DocsSetId}.json")));
+    }
+
+    [TestMethod]
+    public async Task TheCommandLinesStatus_SaysTheSetAsks_AndWhyItsLastBackupReadLive()
+    {
+        WriteTree(asks: true);
+        await using var runtime = await StartAsync();
+        var why = WhyLive();
+        await BackUpAsync(runtime);
+
+        await using var listener = LocalServiceListener.Start(
+            new ServiceCommandHandler(runtime, RemoteBindingState.Off), _harness.StateDirectory);
+        var result = await HostHarness.RunAsync(
+            (a, o, e, c) => Cli.CliApplication.RunAsync(
+                a, new InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
+            "status", "--state", _harness.StateDirectory);
+
+        Assert.AreEqual(0, result.ExitCode, result.All);
+        var line = result.All.Split('\n').Single(text => text.StartsWith("docs ", StringComparison.Ordinal));
+        Assert.Contains("  capture:volume-snapshot", line, StringComparison.Ordinal);
+        Assert.Contains("  read-live", line, StringComparison.Ordinal);
+        Assert.Contains($"{string.Empty,-20} read live: {why}", result.All, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void TheReasonsKept_SayNothingWhereTheirFileDoesNotRead()
+    {
+        var store = new ReadLiveStore(_harness.StateDirectory);
+        var setId = new string('a', 32);
+        store.Keep(setId, ["one reason", "another"]);
+        CollectionAssert.AreEqual(new[] { "one reason", "another" }, store.Read(setId)!.ToArray());
+
+        File.WriteAllText(Path.Combine(_harness.StateDirectory, "read-live", $"{setId}.json"), "{ not json");
+        Assert.IsNull(store.Read(setId));
+
+        store.Keep(setId, []);
+        Assert.IsNull(store.Read(setId));
     }
 
     [TestMethod]
@@ -101,23 +181,6 @@ public sealed class CaptureThroughVolumeSnapshotTests : IDisposable
         Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
     }
 
-    [TestMethod]
-    public async Task AnEditThroughTheService_KeepsTheSetting_WhichItCarriesNoFieldFor()
-    {
-        WriteTree(asks: true);
-        await using var runtime = await StartAsync();
-        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
-
-        Assert.IsInstanceOfType<AcknowledgedResult>(await handler.ExecuteAsync(
-            new UpsertBackupSetCommand(new BackupSetDescriptor(
-                _harness.DocsSetId, "docs", _harness.SourceRoot, "every 2h", [], [], ["vault"])),
-            Timeout));
-
-        var saved = ClientConfiguration.Load(ConfigurationPath).FindSet("docs")!;
-        Assert.AreEqual("every 2h", saved.Schedule, "the edit landed");
-        Assert.IsTrue(saved.CaptureThroughVolumeSnapshot, "and kept what the file said");
-    }
-
     private string ConfigurationPath => Path.Combine(_harness.StateDirectory, "config.json");
 
     /// <summary>Why a root of this machine's temporary volume is read live where no helper listens.</summary>
@@ -131,11 +194,23 @@ public sealed class CaptureThroughVolumeSnapshotTests : IDisposable
         _harness.WriteConfiguration("every 1h");
         _harness.WriteSourceFile("docs/a.txt", "alpha");
         _harness.WriteSourceFile("docs/b.txt", "bravo");
+        Ask(asks);
+    }
+
+    private void Ask(bool asks)
+    {
         var configuration = ClientConfiguration.Load(ConfigurationPath);
         (configuration with
         {
             BackupSets = [configuration.BackupSets.Single() with { CaptureThroughVolumeSnapshot = asks }],
         }).Save(ConfigurationPath);
+    }
+
+    private async Task<BackupSetStatusDescriptor> StatusAsync(ServiceRuntime runtime)
+    {
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<StatusResult>(await handler.ExecuteAsync(new GetStatusCommand(), Timeout), out var status);
+        return status.Sets.Single();
     }
 
     private async Task<ServiceRuntime> StartAsync(Func<IFileSystemSource, IFileSystemSource>? wrap = null)
@@ -154,10 +229,10 @@ public sealed class CaptureThroughVolumeSnapshotTests : IDisposable
             Timeout);
     }
 
-    private async Task<BackupOutcome> BackUpAsync(ServiceRuntime runtime)
+    private async Task<BackupOutcome> BackUpAsync(ServiceRuntime runtime, DateTimeOffset? at = null)
     {
         var set = runtime.Configuration.BackupSets.Single();
-        var now = DateTimeOffset.Now;
+        var now = at ?? DateTimeOffset.Now;
         var job = runtime.Jobs.Begin(set.Id, (ulong)now.ToUnixTimeMilliseconds());
         var outcome = await BackupRunner.RunAsync(runtime, set, job.Id, now, userInitiated: true, cancellationToken: Timeout);
         Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
