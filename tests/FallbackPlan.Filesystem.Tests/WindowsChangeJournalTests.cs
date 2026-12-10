@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Text;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.TestSupport;
 
@@ -253,7 +255,12 @@ public partial class WindowsChangeJournalTests : IDisposable
             for (var asked = 1; asked <= 10; asked++)
             {
                 var changed = WindowsChangeJournal.ChangedSince(since, [docs], out var doubt);
-                Assert.IsNotNull(changed, $"asked {asked} time(s), the journal could not say: {doubt}");
+                if (changed is null)
+                {
+                    churn.Stop();
+                    Assert.Fail($"asked {asked} time(s), the journal could not say: {doubt}{Explain(since, doubt, churn)}");
+                }
+
                 Assert.AreEqual(new ChangedFolder(docs, string.Empty), Assert.ContainsSingle(changed));
             }
         }
@@ -388,6 +395,69 @@ public partial class WindowsChangeJournalTests : IDisposable
     /// in that and a file in it, and deleting the whole of it, again and
     /// again until stopped. It is running once <see cref="Start"/> returns.
     /// </summary>
+    /// <summary>
+    /// What the journal holds of each folder a doubt left unfound: every
+    /// record naming it since <paramref name="since"/>, whether its deletion
+    /// is recorded within ten seconds more, and what opening it gives then,
+    /// so a failure says whether the deletion came late or never came under
+    /// that identity.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private string Explain(JournalPosition since, string? doubt, Churn churn)
+    {
+        var text = new StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"\nthe folders elsewhere were deleted {churn.Deleted} time(s); making them failed: {churn.Failed?.Message ?? "no"}");
+        const string Unfound = "unfound after each of ";
+        var at = doubt?.IndexOf(Unfound, StringComparison.Ordinal) ?? -1;
+        if (doubt is null || at < 0)
+        {
+            return text.ToString();
+        }
+
+        var last = doubt[(doubt.IndexOf(':', at) + 1)..].Split('|')[^1];
+        foreach (var hex in last.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(3))
+        {
+            var id = UInt128.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            var records = WindowsChangeJournal.RecordsNaming(since, id);
+            if (records is null)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"\n{hex}: the journal could not be read again");
+                continue;
+            }
+
+            text.Append(CultureInfo.InvariantCulture, $"\n{hex}: {records.Count} record(s) name it since the place");
+            var shown = records.Count <= 12 ? records : [.. records.Take(6), .. records.TakeLast(6)];
+            foreach (var record in shown)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"\n  usn {record.Usn}: {record.FileId:X} in {record.ParentId:X}, reason {record.Reason:X8}, attributes {record.Attributes:X}, '{record.Name}'");
+            }
+
+            var waited = Stopwatch.StartNew();
+            var deleted = false;
+            while (!deleted && waited.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                deleted = WindowsChangeJournal.RecordsNaming(since, id)?.Any(record => record.FileId == id && record.IsDeleted) == true;
+                if (!deleted)
+                {
+                    Thread.Sleep(100);
+                }
+            }
+
+            if (deleted)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"\n  its deletion is recorded {waited.ElapsedMilliseconds} ms after the doubt");
+            }
+            else
+            {
+                text.Append("\n  no deletion of it is recorded in the 10 s after the doubt");
+            }
+
+            text.Append(CultureInfo.InvariantCulture, $"; opening it then: error {WindowsChangeJournal.ErrorOpening(Root, id)}");
+        }
+
+        return text.ToString();
+    }
+
     private sealed class Churn(string folder)
     {
         private Thread? _thread;

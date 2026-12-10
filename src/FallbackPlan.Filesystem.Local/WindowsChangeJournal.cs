@@ -228,13 +228,66 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     }
 
     /// <summary>
-    /// Every record of the journal <paramref name="journalId"/> from
-    /// <paramref name="from"/> to at least <paramref name="until"/>, and where
-    /// they end, or null where a read fails.
+    /// Every record of the journal since <paramref name="since"/> that names
+    /// <paramref name="id"/>, as the entry or as the folder holding it, or
+    /// null where the journal cannot be read. It explains a doubt; no answer
+    /// is made from it.
     /// </summary>
-    private static unsafe JournalReading? Read(SafeFileHandle device, ulong journalId, long from, long until)
+    internal static IReadOnlyList<UsnRecord>? RecordsNaming(JournalPosition since, UInt128 id)
+    {
+        ArgumentNullException.ThrowIfNull(since);
+        using var device = OpenVolume(since.Volume);
+        if (device.IsInvalid || Query(device) is not { } journal)
+        {
+            return null;
+        }
+
+        var named = new List<UsnRecord>();
+        return Read(device, since.JournalId, since.Usn, journal.Next, record =>
+        {
+            if (record.FileId == id || record.ParentId == id)
+            {
+                named.Add(record);
+            }
+        }) is null ? null : named;
+    }
+
+    /// <summary>
+    /// The platform's error opening the entry <paramref name="id"/> on the
+    /// volume <paramref name="folder"/> is on, 0 where it opens. It explains a
+    /// doubt; no answer is made from it.
+    /// </summary>
+    internal static int ErrorOpening(string folder, UInt128 id)
+    {
+        using var hint = OpenDirectory(folder);
+        if (hint.IsInvalid)
+        {
+            return Marshal.GetLastPInvokeError();
+        }
+
+        PathOfId(hint, id, out var error);
+        return error;
+    }
+
+    /// <summary>
+    /// What the records of the journal <paramref name="journalId"/> from
+    /// <paramref name="from"/> to at least <paramref name="until"/> name, and
+    /// where they end, or null where a read fails.
+    /// </summary>
+    private static JournalReading? Read(SafeFileHandle device, ulong journalId, long from, long until)
     {
         var changes = new JournalChanges();
+        return Read(device, journalId, from, until, changes.Add) is { } end ? new JournalReading(changes, end) : null;
+    }
+
+    /// <summary>
+    /// Gives <paramref name="take"/> every record of the journal
+    /// <paramref name="journalId"/> from <paramref name="from"/> to at least
+    /// <paramref name="until"/>, and answers where they end, or null where a
+    /// read fails.
+    /// </summary>
+    private static unsafe long? Read(SafeFileHandle device, ulong journalId, long from, long until, Action<UsnRecord> take)
+    {
         var buffer = new byte[ReadBufferBytes];
         var request = new byte[48];
         var start = from;
@@ -270,7 +323,7 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
 
             foreach (var record in read.Records)
             {
-                changes.Add(record);
+                take(record);
             }
 
             if (read.NextUsn <= start)
@@ -281,7 +334,7 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
             start = read.NextUsn;
         }
 
-        return new JournalReading(changes, start);
+        return start;
     }
 
     /// <summary>The journal's identity, the oldest record it holds, and its next, or null where the volume keeps none.</summary>
