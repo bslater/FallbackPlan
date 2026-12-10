@@ -227,9 +227,12 @@ public sealed class SnapshotHelperWindowsServiceTests : IDisposable
                 snapshot.ConsistencyMethod,
                 $"read through a shadow copy as the agent's own account, not live: {job.Detail}");
             Assert.AreEqual(1, snapshot.Files);
-            Assert.IsEmpty(
-                TestRecordKeys.Read(ShadowCopyRecordKey.Default),
-                "the shadow copy was released as the backup ended, and its record with it");
+
+            // The job is settled when its snapshot is published, and the
+            // release follows it.
+            await UntilAsync(
+                () => TestRecordKeys.Read(ShadowCopyRecordKey.Default).Count == 0,
+                "the shadow copy was not released once the backup ended, nor its record with it");
         }
         finally
         {

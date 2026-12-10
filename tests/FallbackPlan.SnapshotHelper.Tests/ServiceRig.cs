@@ -137,7 +137,10 @@ internal sealed class ServiceRig : IAsyncDisposable
     /// <returns>A task that completes once the installation is set up.</returns>
     public static async Task InstallAsync(string stateDirectory, string archivesRoot, string folder, bool asks)
     {
+        // Setup makes only a default location; one typed is the person's to
+        // make, and the commands install prints grant it to the service.
         Directory.CreateDirectory(stateDirectory);
+        Directory.CreateDirectory(archivesRoot);
         var passphraseVariable = "FBP_SH_TEST_" + Guid.NewGuid().ToString("N");
         var passwordVariable = "FBP_SH_TEST_PW_" + Guid.NewGuid().ToString("N");
         Environment.SetEnvironmentVariable(passphraseVariable, Passphrase);
