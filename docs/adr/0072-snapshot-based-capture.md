@@ -96,9 +96,9 @@ shadow copy when its `IVssBackupComponents` goes away, and a helper that crashes
 leaves a snapshot the next run reaps by name. The inspect-before-apply argument
 does not apply to a mutation with no lasting effect to inspect.
 
-> **2026-12 ([Amendment 9](#amendment-9-2026-12--vss)).** On Windows a helper that dies leaves no shadow
-> copy for the next run to reap: it goes with the process, as CI shows by
-> killing one.
+> **2026-12 ([Amendment 9](#amendment-9-2026-12--vss)).** On Windows a helper that dies leaves its shadow
+> copy: CI killed one holding a shadow copy and VSS still had it eight
+> minutes later. The next run reaping it by name is not yet built there.
 
 The CI half of the objection stands unchanged and is accepted rather than
 argued with. See *Consequences*.
@@ -2439,22 +2439,27 @@ release runs on a thread-pool thread, and a take already begun runs to its
 end, bounded by its waits.
 
 **Non-persistence, and reaping.** A shadow copy taken in this context goes
-with the components holding it, and with the process holding them. So the
-keeper's rules are kept, and on Windows reaping has nothing to do:
+with the components holding it when they are released. It was expected to go
+with the process holding them too, once COM ran down what a dead client held,
+three missed two-minute pings at most. CI showed otherwise:
 
-- The mechanism names only what it holds. A helper starting holds nothing,
-  finds nothing of its prefix, and reaps nothing; a shadow copy another
-  process took is that process's, and has no name the helper could find.
-- A helper that dies leaves none behind. CI proves it rather than assumes it:
-  a helper's own process, killed holding one, leaves neither its name nor
-  anything `vssadmin` lists, and the test says in its output how long the shadow copy
-  outlived the process. COM releases what a client that is gone held after
-  at most three missed two-minute pings, and the test waits past that.
-- The sweep still releases one held longer than a day, by the time in its
-  name, since the mechanism names what it holds.
-- The answer to ADR-0033 in this record's Decision said a helper that crashes
-  leaves a volume snapshot the next run reaps by name. On Windows it leaves
-  none.
+- A helper's own process, killed holding a shadow copy, takes the shadow
+  copy's name with it at once, but `vssadmin` still listed the shadow copy
+  eight minutes later, when the test stopped waiting. How long VSS keeps a
+  dead requester's shadow copy is not known; it may be until the service
+  stops or the machine restarts.
+- Another process's components delete it by its id. The test now shows that
+  rather than waiting, so the operation a reaper needs is proven.
+- The mechanism still names only what it holds, so a helper starting reaps
+  nothing on Windows, and the sweep releases only what this helper holds
+  longer than a day. Reaping what a dead helper left, as ADR-0033's answer in
+  this record's Decision said the next run would, needs the helper to record
+  each shadow copy it holds, by the keeper's name and the shadow copy's id,
+  where only the system's account and the administrators can write: a
+  record another account could write would have the helper delete any shadow
+  copy it named. That is a step of its own, before 5b. Until it is built, a
+  helper that crashes holding a shadow copy leaves it, using the volume's
+  shadow storage, until VSS lets it go.
 
 **What a take answers: a name of the shadow copy's own.** The helper links
 `\??\FallbackPlan-ShadowCopy-{id}` to the shadow copy's device in the object
@@ -2549,6 +2554,9 @@ was, and releases it.
 
 ### What remains
 
+- **Reaping**: recording each shadow copy the helper holds where only the
+  system's account and the administrators can write, and deleting by id, as
+  a helper starts, what one before it left.
 - **5b**: the agent's own account reading through the name, a walk through a
   shadow copy naming its entries as a live walk does, and an online-only file
   met through one.
@@ -2569,7 +2577,8 @@ was, and releases it.
   VSS takes a shadow copy only for LocalSystem, an administrator or a backup
   operator; it mounts nothing and writes nothing to a disk, and the one thing
   it makes, a name for the shadow copy's device in the object manager, goes
-  with its handle; and what it takes goes with it.
+  with its handle; and what it takes goes with it when it releases it, though
+  not, CI showed, when it dies (above).
 - The helper's surface, protocol, limits and log are unchanged. No contract
   changes.
 - `FallbackPlan.SnapshotHelper`'s VSS code runs only on CI's Windows runner,
@@ -2607,9 +2616,9 @@ was, and releases it.
   persistent, not kept from release; it is held by the keeper's name; a
   release leaves neither the name nor a shadow copy `vssadmin` lists. The same
   through the helper's surface, and as its host runs it; stopping the helper
-  releases every one it holds; a helper process killed holding one leaves its
-  name gone at once and the shadow copy gone later, and says how long that
-  took.
+  releases every one it holds; a helper process killed holding one takes its
+  name with it at once, and another process's components delete the shadow
+  copy it left by its id.
 - `SnapshotHelper.Tests/VssBackupTests`, on Windows, elevated: a backup
   through the agent's provider and the helper reads beneath the name,
   captures a file as it was when the shadow copy was taken, leaves out one
@@ -2681,4 +2690,4 @@ context does not need it.
 | 2026-12 | Accepted (amended) | [Amendment 6](#amendment-6-2026-12--a-sets-setting) is step 4a of two: a set's `capture_through_volume_snapshot`, true or false and off unless set, in configuration schema 16 with nothing to migrate. The service's backups of a set that asks take their volume snapshots through the helper, over the local probe and the agent's client at the helper's own address; every other set reads live. A root read live says why in the job's detail as well as the log, and the snapshot records 1; reading live never fails a backup. An edit through the service keeps the setting, which the contract does not carry yet. Direct mode does not ask the helper, whose client is the agent's and which admits only the service's account, root and the administrators, and its report says so. The end-to-end tests run beside the helper's other Btrfs tests, since a helper reaps the shared top level as it starts. Step 4b, the contract minor, both clients and the probe's reason reported where a person sets it, remains. `Application/ClientConfiguration`, `Agent/BackupRunner`, `Agent/ServiceCommandHandler`, `Repository/SnapshotPublication`, `Cli/OperationGateway`; `Application.Tests/VolumeSnapshotSettingTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Repository.Tests/VolumeSnapshotCaptureTests`, `Cli.Tests/BackupVolumeSnapshotDirectTests`, `SnapshotHelper.Tests/BtrfsSetBackupTests` |
 | 2026-12 | Accepted (amended) | [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract) is step 4b: the setting through the contract and both clients, at contract 1.113. A set's descriptor carries `capture_through_volume_snapshot`, true or false in a listing; an upsert that sends none keeps what the set has, so a client before 1.113 changes nothing of it, and a new set that sends none does not ask. A set's status says that it asks and gives the reasons its last backup read live, each once, kept for each set as the files its last backup did not fetch are, and let go of by a backup that gives none. The console's other settings offer it as a tick, off for a new set, with a line saying it needs the snapshot helper; an edit sends what the tick shows, and a set's card gives each reason. The command line edits no set and gains no verb for it: its status line prints `capture:volume-snapshot` and `read-live`, with each reason beneath. The diagnostic bundle's copy of a set carries the setting. The probe's reason reported where a person sets it is step 4c. `Api/Results`, `Api/ContractVersion`, `Agent/ServiceCommandHandler`, `Agent/BackupRunner`, `Agent/ReadLiveStore`, `Agent/DiagnosticBundle`, `Cli/CliApplication`, `Web/wwwroot/app.js`; `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Hosts.Tests/ConfigurationCommandTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Hosts.Tests/DiagnosticBundleTests`, `Cli.Tests/StatusVolumeSnapshotTokenTests`, `Web.Tests/CommandRelayTests`, `Web.Tests/StatusRelayNamesTests`, `Web.DomTests/VolumeSnapshotDomTests` |
 | 2026-12 | Accepted (amended) | [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time) is step 4c, the last of step 4: the report at configuration time, at contract 1.114. Answering a draft, the service probes each root as its own account and says the volume it is on, what that volume offers or the probe's reason, and, where the draft asks, whether captures will be through a volume snapshot or live and why. It learns what the helper takes by a fourth request of the helper's protocol, `describe`, naming a kind of volume snapshot and answered from the helper's mechanisms, probing and taking nothing and logging nothing; connecting only, which cannot tell a helper's mechanisms, and a test take, which costs a volume snapshot a keystroke, were rejected. The helper is asked only where the draft asks, bounded at five seconds, and an older helper's refusal reads live. The console gives one line per root beside the tick, in the other settings and the wizard's last step; the command line gains no report, and the status's reasons still say this root. `Filesystem/VolumeSnapshots`, `Filesystem.Local/SnapshotHelperProtocol`, `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Agent/VolumeSnapshotReport`, `Agent/ServiceCommandHandler`, `Api/Results`, `Api/ContractVersion`, `Web/wwwroot/app.js`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests`, `SnapshotHelper.Tests/VolumeSnapshotReportTests`, `SnapshotHelper.Tests/BtrfsSetReportTests`, `Hosts.Tests/CaptureThroughVolumeSnapshotTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests`, `Web.Tests/CommandRelayTests`, `Web.DomTests/VolumeSnapshotReportDomTests` |
-| 2026-12 | Accepted (amended) | [Amendment 9](#amendment-9-2026-12--vss) is step 5a of two: VSS, the helper's second mechanism, closing this record's open spike with no dependency. The helper creates its backup components through vssapi.dll's exported CreateVssBackupComponentsInternal and calls every method by hand-rolled function pointers through the vtables of IVssBackupComponents and IVssAsync, each slot checked against mingw-w64's headers and Wine's IDL, IVssAsync's also against the Windows SDK's metadata, and every HRESULT named in the failure it raises. A shadow copy is taken in the file-share backup context, non-persistent and with no writers, as a copy backup, in the multithreaded apartment the process keeps, without CoInitializeSecurity, and only by a 64-bit process. It is held by holding the components under the keeper's name, released by deleting it and releasing them, and goes with the helper's process, so on Windows reaping has nothing to do. A take answers the shadow copy's device as the root and the volume's mount point as the base; a link beneath the helper's folder and ExposeSnapshot were weighed, and whether the agent's own account reads through the device is step 5b's. The host gives the helper the mechanism on Windows, so describe takes vss and a set that asks there reads through a shadow copy; the agent's provider reads one entry of each root the helper answers first, and where its account cannot, releases the volume snapshot at once and reads that volume's roots live, saying why, so the open question cannot fail a backup. CI's Windows runner, elevated in the suite's own step, takes one, reads through it, releases it, backs up through it, and kills a helper holding one. `SnapshotHelper/Vss`, `SnapshotHelper/VssBackupComponents`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`; `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/VssBackupTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests` |
+| 2026-12 | Accepted (amended) | [Amendment 9](#amendment-9-2026-12--vss) is step 5a of two: VSS, the helper's second mechanism, closing this record's open spike with no dependency. The helper creates its backup components through vssapi.dll's exported CreateVssBackupComponentsInternal and calls every method by hand-rolled function pointers through the vtables of IVssBackupComponents and IVssAsync, each slot checked against mingw-w64's headers and Wine's IDL, IVssAsync's also against the Windows SDK's metadata, and every HRESULT named in the failure it raises. A shadow copy is taken in the file-share backup context, non-persistent and with no writers, as a copy backup, in the multithreaded apartment the process keeps, without CoInitializeSecurity, and only by a 64-bit process. It is held by holding the components under the keeper's name and released by deleting it and releasing them; a helper that dies leaves it, which CI showed, and reaping it is a step of its own. A take answers the shadow copy's device as the root and the volume's mount point as the base; a link beneath the helper's folder and ExposeSnapshot were weighed, and whether the agent's own account reads through the device is step 5b's. The host gives the helper the mechanism on Windows, so describe takes vss and a set that asks there reads through a shadow copy; the agent's provider reads one entry of each root the helper answers first, and where its account cannot, releases the volume snapshot at once and reads that volume's roots live, saying why, so the open question cannot fail a backup. CI's Windows runner, elevated in the suite's own step, takes one, reads through it, releases it, backs up through it, and kills a helper holding one. `SnapshotHelper/Vss`, `SnapshotHelper/VssBackupComponents`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`; `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/VssBackupTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests` |

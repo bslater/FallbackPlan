@@ -2059,8 +2059,11 @@ point as the base, making nothing on disk. The name is a link to the shadow
 copy's device in the object manager, `\\?\FallbackPlan-ShadowCopy-{id}\`,
 because a file API will not open the device's own path as a folder: CI's first
 take showed it. The shadow copy is held for as long as the helper holds the
-components that took it, deleted on release, and goes with the helper's
-process if it dies, as its name does, so on Windows there is nothing to reap. The
+components that took it and deleted on release. Its name goes with the
+helper's process if it dies, but CI showed the shadow copy does not: VSS still
+had one eight minutes after its helper was killed. Another process deletes it
+by its id, which the test shows; recording what the helper holds so that the
+next start reaps it is not yet built. The
 helper's host gives it the mechanism on Windows, so the report at configuration
 time says a root on NTFS or ReFS will be read through a volume snapshot where
 the helper runs, and a set that asks is. The step was built in a Linux

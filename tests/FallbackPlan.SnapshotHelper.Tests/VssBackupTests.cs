@@ -46,7 +46,7 @@ public sealed class VssBackupTests
 
             Assert.IsEmpty(published.ReadLiveBecause, string.Join("; ", published.ReadLiveBecause));
             Assert.IsNotNull(root);
-            Assert.StartsWith(@"\\?\GLOBALROOT\Device\", root, StringComparison.Ordinal, "read beneath the shadow copy's device");
+            Assert.StartsWith(@"\\?\FallbackPlan-ShadowCopy-", root, StringComparison.Ordinal, "read beneath the shadow copy's name");
             var snapshot = Assert.ContainsSingle(rig.Catalogue.EnumerateSnapshots());
             Assert.AreEqual((byte)ConsistencyMethod.Vss, snapshot.ConsistencyMethod);
             Assert.AreEqual(3_000UL, rig.Catalogue.LookupPath(id, "notes.txt")?.LogicalLength, "as it was when the shadow copy was taken");

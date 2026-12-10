@@ -26,12 +26,12 @@ namespace FallbackPlan.SnapshotHelper;
 /// <b>Held</b> by holding the components that took it, under the keeper's
 /// name, since VSS names no shadow copy: the name maps to the shadow copy's
 /// id. <b>Released</b> by removing its name, deleting the shadow copy, then
-/// releasing the components, which would release it anyway. A non-persistent
-/// shadow copy goes with its components, and its name with its handle, both
-/// with the process that holds them, so the only shadow copies of the keeper's
-/// prefix this mechanism can ever name are those it holds: a helper starting
-/// finds none to reap, and the sweep releases, by the time in its name, one
-/// held longer than a day.
+/// releasing the components, which would release it anyway. Its name goes
+/// with the process that holds its handle, however that process ends; the
+/// shadow copy need not, since VSS keeps one whose requester died for as long
+/// as it likes. Nothing yet records what this mechanism holds, so it names
+/// only what it holds now: a helper starting reaps nothing it left, and the
+/// sweep releases, by the time in its name, one held longer than a day.
 /// </para>
 /// <para>
 /// The calls block for as long as VSS takes, seconds as a rule, so each take

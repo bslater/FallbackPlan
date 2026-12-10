@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.Versioning;
 using FallbackPlan.Agent;
 using FallbackPlan.Filesystem;
@@ -19,8 +17,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// release deletes it, and neither its name nor <c>vssadmin</c> shows it
 /// again. The same holds through the helper's surface, asked by the agent's
 /// client, and as its host runs it; stopping the helper releases what it
-/// holds; and a helper process that dies holding one leaves neither its name
-/// nor the shadow copy behind, with nothing for the next to reap.
+/// holds; and a helper process that dies holding one takes its name with it,
+/// while the shadow copy, which VSS may keep past its requester's death, is
+/// deleted by its id from another process's components.
 /// </summary>
 /// <remarks>
 /// Only an elevated process takes a shadow copy. CI's Windows runner runs
@@ -35,14 +34,6 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 public sealed class VssVolumeSnapshotTests : IDisposable
 {
     private const string Name = "fallbackplan-20261210T000000Z-0badf00d";
-
-    /// <summary>
-    /// How long a shadow copy may outlive the helper process that died
-    /// holding it: past the longest COM takes to run down what a client that
-    /// is gone held, three missed two-minute pings, however soon VSS learns
-    /// of the death. The test says how long it took.
-    /// </summary>
-    private static readonly TimeSpan GoneWithin = TimeSpan.FromMinutes(8);
 
     private readonly string _folder = VssVolume.NewFolder();
 
@@ -180,7 +171,7 @@ public sealed class VssVolumeSnapshotTests : IDisposable
 
     [TestMethod]
     [VssCondition]
-    public async Task AHelperProcessThatDiesHoldingAShadowCopy_LeavesNoneBehind_AndNothingToReap()
+    public async Task AHelperProcessThatDiesHoldingAShadowCopy_TakesItsNameWithIt_AndAnotherDeletesTheShadowCopyItLeft()
     {
         var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
         using var helper = SnapshotHelperProcessTests.Start("--admit", Self.Account, "--address", address);
@@ -197,7 +188,8 @@ public sealed class VssVolumeSnapshotTests : IDisposable
             Assert.IsTrue(Directory.Exists(taken.Root), $"the shadow copy's root is not there while it is held: {taken.Root}");
             var device = VssVolume.DeviceOf(taken.Root);
             Assert.IsNotNull(device, $"the root {taken.Root} names nothing while it is held");
-            Assert.IsTrue(VssVolume.Listed(device), $"vssadmin does not list {device} while it is held: {VssVolume.Shadows()}");
+            var shadowCopy = VssVolume.ShadowCopyIdOf(device);
+            Assert.IsNotNull(shadowCopy, $"vssadmin does not list {device} while it is held: {VssVolume.Shadows()}");
 
             // Ended as a crash ends it: nothing it holds is released.
             helper.Kill(entireProcessTree: true);
@@ -205,17 +197,26 @@ public sealed class VssVolumeSnapshotTests : IDisposable
 
             // The name goes with the handle that held it, so with the process.
             Assert.IsNull(VssVolume.DeviceOf(taken.Root), $"the name {taken.Root} outlived the helper that made it");
-            var since = Stopwatch.StartNew();
-            while (VssVolume.Listed(device) && since.Elapsed < GoneWithin)
+
+            // The shadow copy need not: VSS was seen to keep one eight minutes
+            // past its requester's death. Another process's components delete
+            // it by its id, as a helper starting after a crash would.
+            var left = VssVolume.Listed(device);
+            if (left)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1));
+                await Task.Run(() =>
+                {
+                    using var components = VssBackupComponents.Create();
+                    components.InitializeForBackup();
+                    components.SetContext(Vss.FileShareBackup);
+                    components.DeleteSnapshot(shadowCopy.Value);
+                });
             }
 
-            Assert.IsFalse(
-                VssVolume.Listed(device),
-                $"the shadow copy at {device} outlived the helper that took it by {since.Elapsed}: {VssVolume.Shadows()}");
-            TestContext.WriteLine(string.Create(
-                CultureInfo.InvariantCulture, $"The shadow copy went {since.Elapsed.TotalSeconds:F1} s after its helper was killed."));
+            Assert.IsFalse(VssVolume.Listed(device), $"the shadow copy at {device} is still there: {VssVolume.Shadows()}");
+            TestContext.WriteLine(left
+                ? $"The shadow copy {shadowCopy:B} outlived its helper, and was deleted by id from another process's components."
+                : $"The shadow copy {shadowCopy:B} had gone with its helper.");
         }
         finally
         {

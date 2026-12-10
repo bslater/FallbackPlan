@@ -116,6 +116,33 @@ internal static partial class VssVolume
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Contains(@"\\?\GLOBALROOT" + device, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The id of the shadow copy <c>vssadmin list shadows</c> lists at a
+    /// device, from the id it lists before the device; null where it lists
+    /// none there.
+    /// </summary>
+    /// <param name="device">The device, as the object manager names it.</param>
+    /// <returns>The shadow copy's id, or null.</returns>
+    public static Guid? ShadowCopyIdOf(string device)
+    {
+        Guid? last = null;
+        foreach (var line in Shadows().Split('\n', StringSplitOptions.TrimEntries))
+        {
+            if (line.StartsWith("Shadow Copy ID:", StringComparison.Ordinal)
+                && Guid.TryParse(line["Shadow Copy ID:".Length..].Trim(), out var id))
+            {
+                last = id;
+            }
+            else if (line.StartsWith("Shadow Copy Volume:", StringComparison.Ordinal)
+                && string.Equals(line["Shadow Copy Volume:".Length..].Trim(), @"\\?\GLOBALROOT" + device, StringComparison.OrdinalIgnoreCase))
+            {
+                return last;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>What <c>vssadmin list shadows</c> says, for a failure's message.</summary>
     /// <returns>Its output.</returns>
     public static string Shadows()
