@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text;
 using FallbackPlan.Domain;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.TestSupport;
@@ -31,13 +32,18 @@ public sealed class SnapshotHelperProcessTests
     {
         var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
         using var helper = Start("--admit", Self.Account, "--address", address);
-        var output = helper.StandardOutput.ReadToEndAsync();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var output = ReadAllSayingWhenStartedAsync(helper.StandardOutput, started);
         var error = helper.StandardError.ReadToEndAsync();
         try
         {
+            // Its socket is bound before it reaps and logs its start, and a
+            // SIGTERM in that gap is a stop during start, which logs nothing:
+            // the start's record, not the socket, says it is running.
             var socket = SnapshotHelperAddress.SocketIn(address);
-            await SnapshotHelperSurfaceTests.Eventually(() => File.Exists(socket) || helper.HasExited);
-            Assert.IsTrue(File.Exists(socket), $"the helper never listened: {await error}");
+            await SnapshotHelperSurfaceTests.Eventually(() => started.Task.IsCompleted || helper.HasExited);
+            Assert.IsTrue(started.Task.IsCompleted, $"the helper never started: {await error}");
+            Assert.IsTrue(File.Exists(socket), "it listens once it has started");
 
             Assert.AreEqual(0, kill(helper.Id, Sigterm), "kill(SIGTERM) failed");
 
@@ -77,6 +83,21 @@ public sealed class SnapshotHelperProcessTests
         // This test's process was started by the test runner, not by the SCM:
         // the rule both hosts ask (ADR-0033 Amendment 2) must say so.
         Assert.IsFalse(ServiceControlManager.StartedThisProcess());
+    }
+
+    private static async Task<string> ReadAllSayingWhenStartedAsync(StreamReader output, TaskCompletionSource started)
+    {
+        var all = new StringBuilder();
+        while (await output.ReadLineAsync().ConfigureAwait(false) is { } line)
+        {
+            all.AppendLine(line);
+            if (line.Contains("  4200 ", StringComparison.Ordinal))
+            {
+                started.TrySetResult();
+            }
+        }
+
+        return all.ToString();
     }
 
     private static Process Start(params string[] arguments)
