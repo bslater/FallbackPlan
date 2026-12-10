@@ -271,6 +271,29 @@ public static class ContentSealing
         bool perRecordToo,
         out bool underBlobAgreement)
     {
+        ThrowIfUnopenable(sealingPrivateKey, sealedBytes);
+        var ephemeralPublic = sealedBytes[..KeyLength];
+        Span<byte> shared = stackalloc byte[KeyLength];
+        try
+        {
+            var recipientPublic = Agree(sealingPrivateKey, ephemeralPublic, shared);
+            return OpenRecordShareUnder(
+                shared, recipientPublic, sealedBytes, objectId, associatedData, perRecordToo, out underBlobAgreement);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(shared);
+        }
+    }
+
+    /// <summary>
+    /// Refuses a share no agreement may be made for: a scalar or a share of
+    /// the wrong length, or a share whose ephemeral key is a low-order point,
+    /// which would make the secret one an attacker knows.
+    /// </summary>
+    /// <exception cref="ArgumentException">A length is wrong, or the ephemeral share is a low-order point.</exception>
+    internal static void ThrowIfUnopenable(ReadOnlySpan<byte> sealingPrivateKey, ReadOnlySpan<byte> sealedBytes)
+    {
         if (sealingPrivateKey.Length != KeyLength)
         {
             throw new ArgumentException(Strings.FormatContentSealing_KeyExactlyBytes(KeyLength), nameof(sealingPrivateKey));
@@ -281,16 +304,53 @@ public static class ContentSealing
             throw new ArgumentException(Strings.FormatContentSealing_SealedExactlyBytes(SealedLength), nameof(sealedBytes));
         }
 
-        var ephemeralPublic = sealedBytes[..KeyLength];
-        if (X25519.IsLowOrderPoint(ephemeralPublic))
+        if (X25519.IsLowOrderPoint(sealedBytes[..KeyLength]))
         {
             throw new ArgumentException(Strings.ContentSealing_LowOrderShare, nameof(sealedBytes));
         }
+    }
 
+    /// <summary>
+    /// The one X25519 agreement a record's share is opened by: the sealing
+    /// private key with the share's ephemeral public key, into
+    /// <paramref name="shared"/>. Returns the sealing public key, which the
+    /// derivations take as salt.
+    /// </summary>
+    internal static byte[] Agree(ReadOnlySpan<byte> sealingPrivateKey, ReadOnlySpan<byte> ephemeralPublic, Span<byte> shared)
+    {
         using var exchange = X25519.Create();
         exchange.ImportPrivateKey(sealingPrivateKey);
         var recipientPublic = exchange.ExportPublicKey();
-        var shared = exchange.DeriveSharedSecret(ephemeralPublic);
+        var secret = exchange.DeriveSharedSecret(ephemeralPublic);
+        try
+        {
+            secret.CopyTo(shared);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(secret);
+        }
+
+        return recipientPublic;
+    }
+
+    /// <summary>
+    /// Opens one record's share under the secret its ephemeral key agrees
+    /// with the sealing key, however that secret was come by: format 12's
+    /// derivation with <paramref name="objectId"/>, and, where
+    /// <paramref name="perRecordToo"/>, formats 3 to 11's after it.
+    /// </summary>
+    /// <exception cref="SealedContentException">The share opens by neither derivation tried.</exception>
+    internal static byte[] OpenRecordShareUnder(
+        ReadOnlySpan<byte> shared,
+        ReadOnlySpan<byte> recipientPublic,
+        ReadOnlySpan<byte> sealedBytes,
+        ObjectId objectId,
+        ReadOnlySpan<byte> associatedData,
+        bool perRecordToo,
+        out bool underBlobAgreement)
+    {
+        var ephemeralPublic = sealedBytes[..KeyLength];
         Span<byte> wrappingKey = stackalloc byte[32];
         var contentKey = new byte[32];
         try
@@ -324,7 +384,6 @@ public static class ContentSealing
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(shared);
             CryptographicOperations.ZeroMemory(wrappingKey);
         }
     }

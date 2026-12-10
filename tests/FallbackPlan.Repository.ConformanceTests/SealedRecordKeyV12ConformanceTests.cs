@@ -18,9 +18,11 @@ namespace FallbackPlan.Repository.ConformanceTests;
 /// key, its object in the derivation, apart from the other's and from formats
 /// 3 to 11's; each share, pinned whole, opened by the real opener to its
 /// content key and refused for another object, another repository and the
-/// other derivation; and the real writer's shares opened by the construction
-/// the vector states, a second record of one object refused under one
-/// agreement.
+/// other derivation; the two pinned shares, which carry one ephemeral key,
+/// opened under the one agreement a restore grant keeps for it and refused
+/// under it as without it (Amendment 4); and the real writer's shares opened
+/// by the construction the vector states, a second record of one object
+/// refused under one agreement.
 /// </summary>
 [TestClass]
 public sealed class SealedRecordKeyV12ConformanceTests
@@ -202,6 +204,50 @@ public sealed class SealedRecordKeyV12ConformanceTests
                 () => SealedRecordKey.Open(authority.SealingPrivateKey, share, repository, objectId, stamp),
                 refusal.GetProperty("why").GetString() ?? string.Empty);
         }
+    }
+
+    [TestMethod]
+    public void ThePinnedShares_OpenUnderOneKeptAgreement_AndAreRefusedUnderItAsWithout()
+    {
+        // Both pinned shares carry the vector's one ephemeral key. A restore
+        // grant keeps the agreement the first gives and opens the second
+        // under it, and what it refuses without a kept agreement it refuses
+        // with one: only the agreement is reused, not a wrapping key.
+        using var authority = Authority();
+        using var kept = new KeptAgreements(authority.SealingPrivateKey);
+        foreach (var record in Records)
+        {
+            var contentKey = SealedRecordKey.Open(kept, ShareOf(record), Repo, ObjectOf(record), Stamp);
+            Assert.AreEqual(record.GetProperty("content_key").GetString(), Convert.ToHexStringLower(contentKey));
+        }
+
+        Assert.AreEqual(1L, kept.AgreementsMade);
+        Assert.AreEqual(1, kept.Count);
+
+        var byName = Records.ToDictionary(record => record.GetProperty("name").GetString()!, StringComparer.Ordinal);
+        var refusals = Vectors.RootElement.GetProperty("refusals").EnumerateArray()
+            .Where(refusal => refusal.TryGetProperty("open", out _))
+            .ToList();
+        var opensOfTheirOwn = 0;
+        foreach (var refusal in refusals)
+        {
+            var record = byName[refusal.GetProperty("open").GetString()!];
+            var objectId = refusal.TryGetProperty("object_id_of", out var other)
+                ? ObjectOf(byName[other.GetString()!])
+                : ObjectOf(record);
+            var repository = refusal.TryGetProperty("repository_id", out _)
+                ? RepositoryId.FromBytes(Hex(refusal, "repository_id"))
+                : Repo;
+            var stamp = refusal.TryGetProperty("container_version", out var container) ? container.GetUInt16() : Stamp;
+            opensOfTheirOwn += FormatVersions.HasBlobSealingAgreements(stamp) ? 0 : 1;
+
+            Assert.ThrowsExactly<SealedContentException>(
+                () => SealedRecordKey.Open(kept, ShareOf(record), repository, objectId, stamp),
+                refusal.GetProperty("why").GetString() ?? string.Empty);
+        }
+
+        Assert.AreEqual(1, opensOfTheirOwn, "the other derivation's refusal is the only one that agrees afresh");
+        Assert.AreEqual(1L + opensOfTheirOwn, kept.AgreementsMade);
     }
 
     [TestMethod]

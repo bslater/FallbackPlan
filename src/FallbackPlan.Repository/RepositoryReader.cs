@@ -1720,6 +1720,13 @@ public sealed class RepositoryReader : IDisposable
     public long RecordKeysAnsweredAhead => _sealedContentKeyOpener?.KeysAnsweredAhead ?? 0;
 
     /// <summary>
+    /// How many X25519 key agreements this reader's grant made to open sealed
+    /// keys: one a share sealed under an agreement of its own, and from
+    /// format 12 one a data blob whose agreement it keeps (ADR-0235 Amendment 4).
+    /// </summary>
+    public long KeyAgreementsMade => _sealedContentKeyOpener?.AgreementsMade ?? 0;
+
+    /// <summary>
     /// Reads records straight from the locations <paramref name="resolver"/>
     /// answers, instead of from a loaded footer — the catalogue's
     /// <c>ResolveLocation</c> at every call site (NFR-PERF-009).

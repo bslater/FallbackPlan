@@ -1371,6 +1371,25 @@ because a rate target is unreachable on any disk if the scan re-reads.
 > it saves takes 1.4 s off the walk where at 3.0 it would take 2.3. A
 > window of 8 did not change that. The restore did not move.
 
+> **2026-12-10: a reader keeps a blob's agreement**
+> ([ADR-0235](adr/0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)
+> Amendment 4). A restore grant keeps the X25519 secret a format-12 blob's
+> first share gives and opens the blob's other records under it.
+> `restore-rate` now prints the agreements the grant made. The same 80 000
+> files, formats 11, 12 and 2 alternated for twelve rounds on the same
+> machine, the restore's medians:
+>
+> | Format | Restore | Its processor | Cores | Agreements |
+> |---:|---:|---:|---:|---:|
+> | 11 | 6.58 s | 16.93 s | 2.57 | 80 000 |
+> | 12 | 6.28 s | 10.32 s | 1.65 | 10 |
+> | 2 | 5.75 s | 8.75 s | 1.51 | 10, one a blob's envelope |
+>
+> Format 12 takes 6.60 s off the restore's processor, 83 µs a record, what
+> an agreement costs alone here, and 0.29 s off its time, in every round.
+> The opens already ran across the cores beside the restore, so the
+> processor they took was not what held its time.
+
 ---
 
 ## 7. Time to the first restored file (NFR-PERF-015)

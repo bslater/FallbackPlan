@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
@@ -18,8 +19,9 @@ namespace FallbackPlan.Repository.Packing;
 /// the caller that opened it.
 /// </summary>
 /// <remarks>
-/// The derived scalar is copied here and zeroed on <see cref="Dispose"/>;
-/// the authority it came from stays the caller's to dispose. A
+/// The derived scalar is copied into the opener's <see cref="KeptAgreements"/>
+/// and zeroed on <see cref="Dispose"/>, with every agreement they keep; the
+/// authority it came from stays the caller's to dispose. A
 /// <see cref="BlobReader"/> keeps the reference and never disposes it — the
 /// component that built the opener outlives its readers and owns the
 /// lifetime.
@@ -33,7 +35,7 @@ public sealed class SealedContentKeyOpener : IDisposable
     /// </summary>
     public const int DefaultKeysAheadCapacity = 8_192;
 
-    private readonly byte[] _sealingPrivateKey;
+    private readonly KeptAgreements _agreements;
     private readonly RepositoryId _repositoryId;
     private readonly int _keysAheadCapacity;
 
@@ -50,15 +52,34 @@ public sealed class SealedContentKeyOpener : IDisposable
     /// <param name="sealingPrivateKey">The X25519 scalar the passphrase derives.</param>
     /// <param name="repositoryId">The repository the shares are pinned to.</param>
     /// <param name="keysAheadCapacity">How many record keys opened ahead are held at once.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="keysAheadCapacity"/> is below one.</exception>
+    /// <param name="agreementsKeptCapacity">How many format-12 agreements are kept at once.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A capacity is below one.</exception>
     public SealedContentKeyOpener(
-        ReadOnlySpan<byte> sealingPrivateKey, RepositoryId repositoryId, int keysAheadCapacity = DefaultKeysAheadCapacity)
+        ReadOnlySpan<byte> sealingPrivateKey,
+        RepositoryId repositoryId,
+        int keysAheadCapacity = DefaultKeysAheadCapacity,
+        int agreementsKeptCapacity = KeptAgreements.DefaultCapacity)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(keysAheadCapacity, 1);
-        _sealingPrivateKey = sealingPrivateKey.ToArray();
+        ArgumentOutOfRangeException.ThrowIfLessThan(agreementsKeptCapacity, 1);
+        _agreements = new KeptAgreements(sealingPrivateKey, agreementsKeptCapacity);
         _repositoryId = repositoryId;
         _keysAheadCapacity = keysAheadCapacity;
     }
+
+    /// <summary>
+    /// How many X25519 key agreements this opener has made: one for every
+    /// share sealed under an agreement of its own, and one for each
+    /// format-12 ephemeral key whose agreement was not kept when a share
+    /// carrying it was opened (ADR-0235 Amendment 4).
+    /// </summary>
+    public long AgreementsMade => _agreements.AgreementsMade;
+
+    /// <summary>How many format-12 ephemeral keys' agreements are kept now.</summary>
+    public int AgreementsKept => _agreements.Count;
+
+    /// <summary>The agreements this opener makes and keeps, for a test to look into.</summary>
+    internal KeptAgreements Agreements => _agreements;
 
     /// <summary>How many record keys have been opened ahead.</summary>
     public long KeysOpenedAhead { get; private set; }
@@ -83,7 +104,7 @@ public sealed class SealedContentKeyOpener : IDisposable
     public byte[] OpenBlobKey(BlobEnvelope envelope)
     {
         ArgumentNullException.ThrowIfNull(envelope);
-        return SealedContentKey.Open(_sealingPrivateKey, envelope.SealedContentKey, _repositoryId, envelope.BlobId);
+        return SealedContentKey.Open(_agreements, envelope.SealedContentKey, _repositoryId, envelope.BlobId);
     }
 
     /// <summary>
@@ -106,7 +127,7 @@ public sealed class SealedContentKeyOpener : IDisposable
             return held.Key;
         }
 
-        return SealedRecordKey.Open(_sealingPrivateKey, share, _repositoryId, objectId, containerVersion);
+        return SealedRecordKey.Open(_agreements, share, _repositoryId, objectId, containerVersion);
     }
 
     /// <summary>
@@ -127,7 +148,7 @@ public sealed class SealedContentKeyOpener : IDisposable
         }
 
         var key = SealedRecordKey.OpenUnderEitherDerivation(
-            _sealingPrivateKey, share, _repositoryId, objectId, out var underBlobAgreement);
+            _agreements, share, _repositoryId, objectId, out var underBlobAgreement);
         containerVersion = StampOpenedBy(underBlobAgreement);
         return key;
     }
@@ -173,7 +194,10 @@ public sealed class SealedContentKeyOpener : IDisposable
     /// is not held, and its read opens it and refuses it as before; a key is
     /// given only to a read of the share it came from. A key already held is
     /// not opened again. Past the opener's capacity the oldest are let go,
-    /// zeroed, and their reads open them.
+    /// zeroed, and their reads open them. Of the shares that carry one
+    /// ephemeral key, as a format-12 blob's do, one is opened before the
+    /// rest, so that the rest find its agreement kept rather than each
+    /// making it at once.
     /// </remarks>
     /// <param name="records">
     /// Each record's 80-byte share and its object identifier, of containers
@@ -217,29 +241,41 @@ public sealed class SealedContentKeyOpener : IDisposable
         }
 
         var opened = new (byte[] Key, bool UnderBlobAgreement)?[wanted.Count];
-        Parallel.For(0, wanted.Count, index =>
+        var first = new List<int>(wanted.Count);
+        var rest = new List<int>();
+        var ephemeralKeys = new HashSet<(UInt128, UInt128)>();
+        for (var index = 0; index < wanted.Count; index++)
         {
-            var (share, objectId, containerVersion) = wanted[index];
-            try
+            (ephemeralKeys.Add(EphemeralKeyOf(wanted[index].Share)) ? first : rest).Add(index);
+        }
+
+        foreach (var indices in new[] { first, rest })
+        {
+            Parallel.For(0, indices.Count, at =>
             {
-                if (containerVersion is { } stamp)
+                var index = indices[at];
+                var (share, objectId, containerVersion) = wanted[index];
+                try
                 {
-                    opened[index] = (
-                        SealedRecordKey.Open(_sealingPrivateKey, share, _repositoryId, objectId, stamp),
-                        FormatVersions.HasBlobSealingAgreements(stamp));
+                    if (containerVersion is { } stamp)
+                    {
+                        opened[index] = (
+                            SealedRecordKey.Open(_agreements, share, _repositoryId, objectId, stamp),
+                            FormatVersions.HasBlobSealingAgreements(stamp));
+                    }
+                    else
+                    {
+                        var key = SealedRecordKey.OpenUnderEitherDerivation(
+                            _agreements, share, _repositoryId, objectId, out var underBlobAgreement);
+                        opened[index] = (key, underBlobAgreement);
+                    }
                 }
-                else
+                catch (Exception refusal) when (refusal is SealedContentException or ArgumentException)
                 {
-                    var key = SealedRecordKey.OpenUnderEitherDerivation(
-                        _sealingPrivateKey, share, _repositoryId, objectId, out var underBlobAgreement);
-                    opened[index] = (key, underBlobAgreement);
+                    // The read opens it and says why.
                 }
-            }
-            catch (Exception refusal) when (refusal is SealedContentException or ArgumentException)
-            {
-                // The read opens it and says why.
-            }
-        });
+            });
+        }
 
         lock (_ahead)
         {
@@ -280,10 +316,14 @@ public sealed class SealedContentKeyOpener : IDisposable
         }
     }
 
+    private static (UInt128, UInt128) EphemeralKeyOf(byte[] share) => (
+        BinaryPrimitives.ReadUInt128LittleEndian(share),
+        BinaryPrimitives.ReadUInt128LittleEndian(share.AsSpan(16)));
+
     /// <inheritdoc />
     public void Dispose()
     {
-        CryptographicOperations.ZeroMemory(_sealingPrivateKey);
+        _agreements.Dispose();
         lock (_ahead)
         {
             foreach (var held in _heldAhead.Values)

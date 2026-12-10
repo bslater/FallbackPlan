@@ -28,7 +28,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// several prefixes in one plan, and
 /// the targeted blob load. A restore asks the catalogue where each record is
 /// once (NFR-PERF-009's located reads, at a catalogue query a record; ADR-0227),
-/// and opens a format-3 data record's key ahead of its read (ADR-0228).
+/// and opens a format-3 data record's key ahead of its read (ADR-0228), with
+/// one key agreement a data blob from format 12 and one a record below it
+/// (ADR-0235 Amendment 4).
 /// </summary>
 /// <remarks>
 /// The budget case began as a characterisation of a shortfall and is now the
@@ -301,6 +303,64 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
         }
 
         Assert.AreEqual(24L, reader.RecordKeysAnsweredAhead, "every file's one data record took a key opened ahead");
+    }
+
+    [TestMethod]
+    [DataRow(FormatVersions.BlobSealingAgreements)]
+    [DataRow(FormatVersions.AccountNames)]
+    public async Task ARestore_MakesOneKeyAgreementADataBlobFromFormatTwelve_AndOneARecordBelow(ushort formatVersion)
+    {
+        // A format-12 blob's records' shares carry its one ephemeral key, and
+        // the grant keeps the agreement it makes for the first of them
+        // (ADR-0235 Amendment 4); below 12 every record makes its own.
+        var source = new FakeFileSystemSource();
+        var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        for (var index = 0; index < 24; index++)
+        {
+            var content = Incompressible(500 + index, 6_000 + index);
+            contents[$"data/file-{index}.bin"] = content;
+            source.AddFile($"data/file-{index}.bin", content, fileId: (ulong)(9_900 + index));
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        using var credential = CreateCredential();
+        using var catalogue = OpenCatalogue($"breadth-agreements-{formatVersion}");
+        await CreateOrchestrator(store, keys, credential, catalogue, $"breadth-agreements-{formatVersion}", formatVersion)
+            .PublishAsync(Job(source, 0xE9), CancellationToken.None);
+
+        var dataBlobs = 0;
+        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, CancellationToken.None))
+        {
+            dataBlobs += BlobStoreKeys.ClassOf(entry.Key) == BlobClass.Data ? 1 : 0;
+        }
+
+        var target = RestoreTargetProfile.ForLocalPlatform();
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xE9, 16).ToArray(), string.Empty, target);
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        var output = Path.Combine(SpoolDirectory, $"agreements-{formatVersion}-out");
+        var receipt = await new RestoreExecutor(reader, target).ExecuteAsync(
+            plan, output,
+            new RestoreExecutionOptions
+            {
+                DestinationMode = RestoreDestinationMode.InPlace,
+                RunId = "agreements",
+                NowUnixMilliseconds = 1_722_700_000_000,
+            },
+            CancellationToken.None);
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        foreach (var (path, content) in contents)
+        {
+            SequenceAssert.AreEqual(content, File.ReadAllBytes(Path.Combine(output, path)));
+        }
+
+        Assert.IsGreaterThan(0, dataBlobs);
+        Assert.AreEqual(
+            FormatVersions.HasBlobSealingAgreements(formatVersion) ? dataBlobs : 24L,
+            reader.KeyAgreementsMade,
+            $"{dataBlobs} data blobs, 24 data records");
     }
 
     [TestMethod]

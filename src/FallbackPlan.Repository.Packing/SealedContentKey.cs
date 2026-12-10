@@ -50,4 +50,15 @@ public static class SealedContentKey
         WriteAad(repositoryId, blobId, aad);
         return ContentSealing.Open(sealingPrivateKey, sealedBytes, aad);
     }
+
+    /// <summary>Opens one blob's sealed content key with a reader's agreements, which keep nothing for it.</summary>
+    /// <exception cref="SealedContentException">The share does not open.</exception>
+    public static byte[] Open(
+        KeptAgreements agreements, ReadOnlySpan<byte> sealedBytes, RepositoryId repositoryId, BlobId blobId)
+    {
+        ArgumentNullException.ThrowIfNull(agreements);
+        Span<byte> aad = stackalloc byte[AadLength];
+        WriteAad(repositoryId, blobId, aad);
+        return agreements.Open(sealedBytes, aad);
+    }
 }
