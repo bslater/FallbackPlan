@@ -53,6 +53,9 @@ public sealed class LocalServiceListener : IAsyncDisposable
 
     private static readonly AsyncLocal<Action?> AfterHandingOnInFlow = new();
 
+    /// <summary>Windows' ERROR_NO_DATA: a pipe instance whose client has closed its end.</summary>
+    private const int ErrorNoData = 232;
+
     /// <summary>
     /// Starts listening for the given state directory.
     /// </summary>
@@ -199,6 +202,24 @@ public sealed class LocalServiceListener : IAsyncDisposable
             {
                 await pipe.DisposeAsync().ConfigureAwait(false);
                 return;
+            }
+            catch (IOException gone) when ((gone.HResult & 0xFFFF) == ErrorNoData)
+            {
+                // A client took this instance while the loop was elsewhere and
+                // has already left it; the wait reports that as the pipe being
+                // closed. It is that client's end, not the listener's, and its
+                // replacement exists before it goes, as at a hand-on.
+                var left = pipe;
+                try
+                {
+                    pipe = CreatePipe();
+                }
+                finally
+                {
+                    await left.DisposeAsync().ConfigureAwait(false);
+                }
+
+                continue;
             }
 
             // The next instance exists before this one is handed on. A pipe
