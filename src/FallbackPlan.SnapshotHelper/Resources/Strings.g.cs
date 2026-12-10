@@ -175,17 +175,6 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, SnapshotHelperHost_UnknownArgument, arg0);
 
     /// <summary>
-    /// the snapshot helper is listening at {0}, admitting {1} and the machine's administrators
-    /// </summary>
-    private static string SnapshotHelperHost_Listening => Get(nameof(SnapshotHelperHost_Listening));
-
-    /// <summary>
-    /// the snapshot helper is listening at {0}, admitting {1} and the machine's administrators
-    /// </summary>
-    internal static string FormatSnapshotHelperHost_Listening(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, SnapshotHelperHost_Listening, arg0, arg1);
-
-    /// <summary>
     /// the snapshot helper could not start: {0}
     /// </summary>
     private static string SnapshotHelperHost_NotStarted => Get(nameof(SnapshotHelperHost_NotStarted));

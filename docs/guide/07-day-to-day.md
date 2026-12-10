@@ -12,6 +12,8 @@ There is no packaged installer yet. `fallbackplan-agent install` prints the serv
 | macOS | a launchd daemon, as root |
 | Windows | a Windows service, as its own virtual account, `NT SERVICE\FallbackPlan` |
 
+`fallbackplan-agent install --snapshot-helper` prints a second, optional service, the **snapshot helper**, which runs as root or LocalSystem and takes volume snapshots for the service; it is for reading a folder through a volume snapshot, so a file that changes during a backup is captured as one moment, and no backup asks it yet.
+
 **First-run setup** happens once, on the computer itself: in the console's three steps (what FallbackPlan is, your passphrase, your owner account), or with `fallbackplan-agent setup`. You choose the [passphrase](01-the-pieces.md#your-passphrase) and acknowledge that losing it loses the backups, then the owner password.
 
 **The console:** run `fallbackplan-web`. It listens only on this computer (127.0.0.1), on a port the system picks unless you give `--port`, and prints the address to open, with a one-time token. Sign in with your owner password.

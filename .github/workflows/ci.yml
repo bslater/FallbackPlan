@@ -162,7 +162,9 @@ jobs:
       # root, and so does taking a Btrfs volume snapshot. The step above runs
       # as the runner's own account, where the classes that do report as
       # skipped. They run again here, alone, as root (ADR-0033 Amendments 4
-      # and 5, ADR-0072 Amendment 4); the Windows runner is elevated already,
+      # and 5, ADR-0072 Amendments 4 and 5): the agent's units and the
+      # snapshot helper's, whose systemd unit takes a volume snapshot on the
+      # Btrfs file system made for these; the Windows runner is elevated already,
       # and runs its own in the step above. sudo resets the environment and
       # refuses -E on these runners, so PATH, the runtime's location and the
       # Btrfs folder are passed through by name. Coverage is collected here

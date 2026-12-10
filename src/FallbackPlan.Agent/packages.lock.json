@@ -231,6 +231,15 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )"
         }
       },
+      "fallbackplan.snapshothelper": {
+        "type": "Project",
+        "dependencies": {
+          "Bodu.Core": "[1.3.0, )",
+          "FallbackPlan.Filesystem.Local": "[1.0.0, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )",
+          "System.ServiceProcess.ServiceController": "[10.0.10, )"
+        }
+      },
       "fallbackplan.storage.abstractions": {
         "type": "Project",
         "dependencies": {

@@ -29,7 +29,10 @@ namespace FallbackPlan.ArchitectureTests;
 [TestClass]
 public sealed class LoggingShapeTests
 {
-    /// <summary>The ranges ADR-0043 §3 allocates, as (first, last, project prefix).</summary>
+    /// <summary>
+    /// The ranges ADR-0043 §3 allocates, as (first, last, project prefix), and
+    /// the snapshot helper's, after the hosts' (ADR-0072 Amendment 5).
+    /// </summary>
     private static readonly (int First, int Last, string Project)[] Ranges =
     [
         (1000, 1099, "FallbackPlan.Domain"),
@@ -54,6 +57,7 @@ public sealed class LoggingShapeTests
         (3700, 3999, "FallbackPlan.Agent"),
         (4000, 4099, "FallbackPlan.Cli"),
         (4100, 4199, "FallbackPlan.Web"),
+        (4200, 4299, "FallbackPlan.SnapshotHelper"),
     ];
 
     [TestMethod]

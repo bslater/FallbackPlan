@@ -38,8 +38,11 @@ public sealed class BtrfsConditionAttribute : ConditionBaseAttribute
     /// <inheritdoc />
     public override string? IgnoreMessage => _skipReason;
 
-    /// <inheritdoc />
-    public override string GroupName => "Platform";
+    /// <summary>
+    /// A group of its own, so that beside a platform condition it narrows the
+    /// test to both rather than running it where either holds.
+    /// </summary>
+    public override string GroupName => "Btrfs";
 }
 
 /// <summary>
@@ -205,7 +208,7 @@ internal sealed class BtrfsHelper : IAsyncDisposable
         return taken;
     }
 
-    /// <summary>Stops the helper as a crash would leave things: what it holds is not released. A second stop does nothing.</summary>
+    /// <summary>Stops the helper, which releases what it holds. A second stop does nothing.</summary>
     public async ValueTask DisposeAsync()
     {
         if (!_stopped)

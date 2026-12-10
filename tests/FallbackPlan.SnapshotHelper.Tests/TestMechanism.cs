@@ -29,6 +29,9 @@ internal sealed class TestMechanism(string scratch) : IVolumeSnapshotMechanism
     /// <summary>Whether a release fails.</summary>
     public bool FailReleases { get; set; }
 
+    /// <summary>The one name whose release fails, where set.</summary>
+    public string? FailReleasesOf { get; set; }
+
     /// <summary>Called with each name once it is taken, before the helper answers.</summary>
     public Action<string>? AfterTake { get; set; }
 
@@ -94,7 +97,7 @@ internal sealed class TestMechanism(string scratch) : IVolumeSnapshotMechanism
 
     public ValueTask ReleaseAsync(string name, CancellationToken cancellationToken)
     {
-        if (FailReleases)
+        if (FailReleases || name == FailReleasesOf)
         {
             throw new IOException("the volume snapshot is busy");
         }

@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 and 4), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendment 4)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -212,6 +212,10 @@ lands visible.
 boundary between it and the agent that has to be authenticated or it becomes a
 way to ask a privileged process to snapshot arbitrary volumes. Installation gains
 a privileged component, which ADR-0033 worked to avoid.
+
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** Installed as ADR-0033 installs the agent: the agent's
+> `install --snapshot-helper` prints its definition for each manager, and a
+> person applies it.
 
 **None of it is testable on this project's CI, and that is stated rather than
 hidden.** No CI job runs elevated; making one would silently disable the ten-odd
@@ -436,6 +440,8 @@ be its own amendment.
 > service definitions, in ADR-0033's shape.
 
 > **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** 3b is built.
+
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** 3c is built.
 
 > **2026-12 ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)).** Step 2 is built. The reason it names
 > is reported by step 4, where a set's setting lands, since until then there is
@@ -772,6 +778,10 @@ volume snapshots yet, until step 3b brings Btrfs.
   Windows. Step 3c's definitions name the agent's service account. Until then
   the command line does. `--address` names another address, which the tests
   use.
+
+  > **2026-12 ([Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** They do: the account the agent's own definition runs
+  > as, by its name, or on Windows its virtual account by its security
+  > identifier.
 - **The folder is the helper's own.** It makes it, with mode 0755, under the
   run-time directory only root may write. A folder that is a link, or that an
   account other than its owner may write, is refused at start, never repaired.
@@ -863,6 +873,9 @@ machine and never an address on a network.
 - The helper logs nothing yet. What it refuses, it says to its caller, which
   logs it as the reason a root was read live (event 2037). Its log, like its
   service definition, is step 3c's.
+
+  > **2026-12 ([Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** It logs, events 4200 to 4299, to its output, which
+  > each service manager keeps.
 - `FallbackPlan.SnapshotHelper` has a coverage floor of 71%, set
   from its Linux figure of 73.89%, since only a Linux run has measured
   it. Its pipe code runs only on Windows, so the merged figure will be higher.
@@ -1002,6 +1015,11 @@ take a namespace of its own, since that namespace follows the machine's. The
 helper's tests in CI's root step run the helper and the walk in one process,
 so the namespace question is step 3c's to test live, where both run as units.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** The helper's unit sets none, says why in a comment, and
+> is tested live: a volume snapshot it shows is read by a process outside the
+> unit, in the machine's namespace, which the unit's own process is in too.
+> Only the helper runs as a unit there; the test reads as the agent reads.
+
 **No wider than live.** A volume snapshot keeps every mode, owner and access
 list beneath the subvolume root, the root's own included, so beneath the root
 every account reads what it reads live. It does not keep the folders above
@@ -1106,6 +1124,8 @@ the agent's provider yet; step 4's setting does.
 
 - **3c**: the helper's service definitions, in ADR-0033's shape and in the
   machine's mount namespace, tested live in CI's root step; its log.
+
+  > **2026-12 ([Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** Built.
 - **4**: a set's setting to capture through a volume snapshot, the probe's
   reason reported, a contract minor, and both clients.
 - **5**, VSS; **6**, APFS; **7**, ZFS and LVM. Each decides where it shows
@@ -1179,6 +1199,264 @@ the agent's provider yet; step 4's setting does.
 
 ---
 
+## Amendment 5 (2026-12) — the helper's service definitions and its log
+
+**Requirements:** FR-SNP-017 (amended)
+
+### Context
+
+Step 3c of [Amendment 3's split](#amendment-3-2026-12--the-helper-and-its-boundary):
+the helper's service definitions, in ADR-0033's shape, and its log. Until now
+a person started the helper by hand, naming on its command line the account it
+admits, and it logged nothing: what it refused it said only to its caller.
+[Amendment 4](#amendment-4-2026-12--btrfs) left these definitions one question
+to answer live: whether what the helper, as a service, mounts is in the
+machine's mount namespace, where the agent reads it.
+
+Writing them, and their tests, found three things a service needs that the
+helper did not do:
+
+- **Stopping it left every volume snapshot it held** shown and kept until its
+  next start reaped them, so a helper stopped for good left them for good.
+- **It had no handshake with the Windows Service Control Manager.** Started as
+  a service, it would never have reported itself running, and the SCM ends a
+  service that does not.
+- **A stop that came while it was starting** — after it took its address,
+  before it had reaped — ended it with an unhandled cancellation, exit code
+  134, where a manager's stop should be a clean exit whenever it comes.
+
+### Decision
+
+**The agent prints the helper's definitions, with `install
+--snapshot-helper`.** The helper's own `install` was the other choice. The
+agent's verb was taken for three reasons:
+
+- **The definition names the account the helper admits, which is the
+  agent's.** The agent's `install` already decides that account, from
+  `--user`, `--name` and `--target`. Printed by the same verb from the same
+  flags, the two definitions name one account, and a person names it once.
+- **A definition's machinery is the agent's.** `Agent/ServiceUnit` quotes for
+  each manager, names the runtime ([ADR-0033 Amendment 5](0033-hosting-under-an-os-service-manager.md#amendment-5-2026-12--the-launchd-lifecycle-is-tested-and-the-definition-names-the-runtime))
+  and runs the binary, not the host that loaded it ([Amendment 6](0033-hosting-under-an-os-service-manager.md#amendment-6-2026-12--a-definition-runs-the-agent-not-the-host-that-loaded-it)).
+  The helper may not reference the agent ([Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary)),
+  so its own verb would have meant moving that machinery or copying it. The
+  helper's definitions are made by the same builders instead.
+- **The helper runs as root.** A verb that prints text is code it does not
+  need to carry.
+
+The person who runs it is the one who runs the agent's `install`: an
+administrator, once, who reads what it prints and applies it. Nothing is
+applied by the verb. The helper is built beside the agent, whose project
+references the helper's for that alone. The definition runs the helper's
+apphost there, or, where the agent was itself loaded by the dotnet host, that
+host running the helper's assembly. With neither, the verb refuses, saying
+where it looked.
+
+| Manager | The helper runs as | It admits, besides root or the administrators | Its log is kept |
+|---|---|---|---|
+| systemd | root, as the unit `fallbackplan-snapshot-helper` | The account the agent's unit runs as: `--user`, or root | In the journal |
+| launchd | root, as the LaunchDaemon `com.fallbackplan.snapshot-helper` | The same | In `/var/log/fallbackplan-snapshot-helper.log`, root's alone |
+| Windows | LocalSystem, as the service `FallbackPlanSnapshotHelper` | `--user`, or the agent's virtual account, `NT SERVICE\<name>` ([ADR-0033 Amendment 3](0033-hosting-under-an-os-service-manager.md#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account)), by its security identifier | In the Application event log |
+
+**An account is named as the agent's definition names it.** On systemd and
+launchd that is by name, as `User=` and `UserName` name the agent's account,
+and the helper resolves it as it starts, as the manager resolves the agent's.
+A number printed instead would stop matching the day the account was made
+again. On Windows the virtual account is named by its identifier,
+`S-1-5-80-` followed by the SHA-1 of the service's name in upper case, read
+as five numbers. Windows derives it whether or not the agent's service exists
+yet, so the two may be registered in either order.
+
+**The systemd unit takes no mount namespace of its own, and says so** in a
+comment, for whoever hardens it further. It is hardened only by settings that
+leave the namespace alone:
+
+| Setting | Why |
+|---|---|
+| `NoNewPrivileges=yes` | It runs no other program. |
+| `CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_FOWNER CAP_CHOWN` | Each is one the helper fails without, found by taking each away from a helper running under the rest: mounting a file system's top level and deleting a volume snapshot; opening the root of a subvolume another account owns; taking a volume snapshot of one; and giving its socket to the account it admits, without which it does not start. |
+| `RestrictAddressFamilies=AF_UNIX` | Its socket is all it opens. |
+| `RestrictNamespaces=yes` | It makes no namespace, so it may be refused one. |
+| `LockPersonality=yes`, `RestrictRealtime=yes`, `RestrictSUIDSGID=yes`, `SystemCallArchitectures=native` | It uses nothing these refuse. |
+
+Left out, every setting that runs a unit in a mount namespace of its own:
+`PrivateMounts`, `PrivateTmp`, `PrivateDevices`, `ProtectSystem`,
+`ProtectHome`, `ProtectKernelTunables`, `ProtectKernelModules`,
+`ProtectKernelLogs`, `ProtectControlGroups`, `ProtectHostname`,
+`ProtectClock`, `ProtectProc`, `ProcSubset`, the path settings from
+`ReadWritePaths` to `BindPaths`, `TemporaryFileSystem`, `MountAPIVFS`,
+`RootDirectory`, `RootImage` and `DynamicUser`. `PrivateNetwork` too, which
+the address families already cover. `DevicePolicy`, since the helper mounts a
+file system by its block device. And `MemoryDenyWriteExecute`, which refuses
+the runtime's compiler the memory it writes code to.
+
+The LaunchDaemon sets the umask of what launchd makes for it, its log among
+them, to 077. The Windows commands grant nothing: LocalSystem needs no grant.
+
+**The helper's process host works under each manager.**
+`SnapshotHelper/SnapshotHelperProcess` is in the shape of the agent's
+`Agent/ServiceProcessHost`. Ctrl+C and the `SIGTERM` that systemd and launchd
+send become one cancellation, and under the SCM
+`SnapshotHelper/SnapshotHelperService` bridges `ServiceBase` by [ADR-0033
+Amendment 1](0033-hosting-under-an-os-service-manager.md#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so)'s
+rules: a helper that ends on its own sets the exit code the SCM records, and
+one refused before its start is reported fails the start. The agent's host is
+not shared. The helper may not reference the agent, and the SCM handshake's
+package may not reach `Domain`, which the standalone recovery tool loads. The
+rule that tells the SCM apart ([ADR-0033 Amendment 2](0033-hosting-under-an-os-service-manager.md#amendment-2-2026-12--the-scm-is-told-apart-by-being-the-parent))
+is shared: it moved from the agent's host to `Domain/ServiceControlManager`,
+where both reach it.
+
+- **Stopping releases what it holds, and removes its socket,** once the
+  connections it is serving have their answers. A caller still reading one
+  loses it either way; left held, it would stay shown and kept until the next
+  start. One that cannot be released is logged, and the next start reaps it by
+  name.
+- **A start that fails says why on standard error, logs why, and exits
+  non-zero:** 2 for an argument it does not take or an account the machine
+  does not know, and 1 for an address it may not listen at. Under the SCM the
+  code is the service's, which `sc query` shows.
+- **A stop that comes while it is starting is a clean exit too,** 0, its
+  address given back.
+
+**The helper logs, and the log is its output.** Its events are 4200 to 4299,
+after the hosts', held unique across the solution and within that range by
+`ArchitectureTests/LoggingShapeTests`, as every project's are ([ADR-0043](0043-structured-logging-and-diagnostics.md)
+§3):
+
+| Id | Level | Event |
+|---|---|---|
+| 4200 | Information | Listening, naming its address and the account it admits |
+| 4201 | Information | Stopped, with how many volume snapshots it released as it stopped |
+| 4202 | Warning | A caller it does not admit, named as the system names it |
+| 4203 | Information | A volume snapshot taken: its name, the path asked for, and where it is shown |
+| 4204 | Information | One released, by name |
+| 4205 | Information | One reaped as it started, which a helper before it left |
+| 4206 | Information | One reaped by the sweep, held longer than a day |
+| 4207 | Warning | A take refused: the path asked for, and the reason answered |
+| 4208 | Warning | A release refused: the name, and the reason answered |
+| 4209 | Warning | A request outside its protocol, and the reason answered |
+| 4210 | Warning | One it could not reap; the next sweep asks again |
+| 4211 | Warning | One it could not release as it stopped; the next start reaps it |
+| 4212 | Error | It did not start, and why |
+
+Every record is an event. The sweep logs only what it reaps, so a quiet helper
+writes nothing. It reads no file's content and holds no secret, so neither
+can reach its log. What the log holds is the paths the agent asks about and
+the names of volume snapshots.
+
+**The sink is the helper's own, `SnapshotHelper/HelperLog`.** The agent, as a
+service, writes its records to a rolling file in its state directory and
+echoes them to its output, which systemd keeps in the journal. The helper
+writes the same line, less the sequence the agent's ring numbers records by,
+to its output, and keeps no file of its own. It has no state directory; a
+file a privileged process writes in a folder the agent's account can change
+is one that account could point elsewhere; and the rolling file is
+`FallbackPlan.Diagnostics`', which the helper may not reference. Each manager
+keeps the output where only root or the administrators can change it: the
+journal, the file the LaunchDaemon names, and, on Windows, where a service's
+output goes nowhere, the Application event log, each record under the
+service's name with its event id.
+
+**Tested live, in ADR-0033 Amendments 4 and 5's shape.** Each class is in
+the `ServiceManager` category, so CI's root step runs it on a live systemd
+and a live launchd, and its elevated Windows runner on the SCM:
+
+- **systemd**, on the root step's Btrfs file system: the unit `install`
+  prints, applied as its guidance says, starts the helper under every setting
+  it carries. Its socket is the admitted account's, and its process is in the
+  test's own mount namespace. A volume snapshot it takes through the agent's
+  client is read by the test, outside the unit, and released. One still held
+  as systemd stops it is released by the stop. The stop is clean, the socket
+  goes, the helper starts again, and its log is the journal's. A helper
+  refused as it starts is a failure systemd records with its exit status, 2,
+  and the journal says why.
+- **launchd:** the job `install` prints listens, its socket the admitted
+  account's. A take and a release round-trip through the agent's client as
+  refusals that say why, since no mechanism takes an APFS volume snapshot yet.
+  launchd's stop signal is a clean exit, after which the keep-alive starts it
+  again; booting the job out removes the socket. Its log is in the file the
+  job names, root's alone.
+- **Windows:** the commands `install` prints, run verbatim, register a
+  service that runs as LocalSystem. Its pipe admits the agent's virtual
+  account by the identifier the commands name, its own account and the
+  administrators, and refuses the network. A take and a release round-trip as
+  refusals, since no mechanism takes a shadow copy yet. The SCM's stop is
+  clean, exit code 0, the pipe goes, a second start listens again, and its
+  start and stop reach the event log. A helper refused as it starts is a
+  stopped service with exit code 2.
+
+The step was built in a container, which runs no service manager. There
+these tests were skipped, saying why; they have run only in CI.
+
+### Consequences
+
+- The helper can be installed beside the agent on each platform, and nothing
+  installs it. As with the agent, a person applies what is printed. No backup
+  asks it yet: step 4's setting does.
+- [Amendment 4](#amendment-4-2026-12--btrfs)'s namespace question is answered
+  by test, live, where systemd runs.
+- The helper's closure of this product's assemblies is unchanged. It gains
+  two packages the agent already ships, the SCM's handshake and the logging
+  abstraction, so the product's set of packages is unchanged too.
+- The agent's project no longer allows unsafe code; `Domain`'s holds the one
+  call that asks Windows for a process's parent.
+- `FallbackPlan.SnapshotHelper` measures 78.32% on Linux, the union of the
+  suite's run, unprivileged, and the root step's, where it measured 80.09%.
+  What it gained most is `SnapshotHelperService`, which runs only in a
+  process the SCM starts, and no collector instruments one. The floor, 78%,
+  stands; CI's merged figure adds the Windows runner's.
+- [Threat model T-16](../threat-model.md#t-16-local-privilege-boundaries)
+  gains the unit's hardening and what the log holds.
+
+**Built:** `Agent/ServiceUnit`, `Agent/AgentHost`, `SnapshotHelper/SnapshotHelperProcess`,
+`SnapshotHelper/SnapshotHelperService`, `SnapshotHelper/HelperLog`,
+`SnapshotHelper/SnapshotHelperServer`, `SnapshotHelper/SnapshotKeeper` and
+`Domain/ServiceControlManager`:
+
+- `SnapshotHelper.Tests/SnapshotHelperDefinitionTests`:
+  - The systemd unit runs the helper as root, admitting the account named,
+    and restarts it on failure. It sets nothing that gives it a mount
+    namespace of its own, and says why; it is hardened by each setting the
+    table names, and not by `MemoryDenyWriteExecute`. A path's `$` and `%`
+    are written as their literals, and the runtime is named.
+  - The LaunchDaemon runs it as root, admitting the account named, its
+    streams kept in its log, root's alone.
+  - The Windows commands run it as LocalSystem, admitting the account named,
+    grant nothing, and start it. A virtual account's identifier is the one
+    Windows gives the service.
+  - The account admitted is the one the agent's definition runs as. The
+    helper's command is its apphost beside the agent, else the agent's host
+    running its assembly, else none.
+  - `install --snapshot-helper` prints the helper's definition alone, with
+    how to apply it, for each manager.
+- `SnapshotHelper.Tests/SnapshotHelperSystemdServiceTests`,
+  `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests` and
+  `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`: the live tests
+  above.
+- `SnapshotHelper.Tests/SnapshotHelperProcessTests`: the helper's
+  executable, sent `SIGTERM`, exits 0, logs its stop and removes its socket;
+  started without an account to admit, it says why on standard error and
+  exits 2. On Windows, a process the SCM did not start is not taken for one.
+- `SnapshotHelper.Tests/SnapshotHelperHostTests`: stopped before it listens,
+  it exits 0 and leaves no socket.
+- `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`: stopping releases every
+  volume snapshot it holds and stops listening.
+- `SnapshotHelper.Tests/SnapshotHelperLogTests`: its start, a take, a release
+  and its stop are logged by event id; a caller not admitted is logged by the
+  name the system gave it; a refused take, release or request is logged with
+  the reason answered; reaping is logged by name, as it starts and as a name
+  outlives a day; one it cannot release as it stops is logged and left; its
+  host writes each record as the agent's line less the sequence, and logs a
+  start that fails.
+- `SnapshotHelper.Tests/BtrfsVolumeSnapshotTests`, as root on Btrfs: stopping
+  leaves nothing shown and nothing kept. What a helper before it left is
+  reaped as it starts, the leftover now made by the mechanism alone, as a
+  helper that crashed leaves it.
+- `ArchitectureTests/LoggingShapeTests`: the helper's range.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -1190,3 +1468,4 @@ the agent's provider yet; step 4's setting does.
 | 2026-12 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism) is step 2: the probe describes the volume each root is on and names the volume snapshot it offers (VSS, APFS, Btrfs, ZFS or LVM, with what each will need) or none and why. It fixes the probe's filesystem name, which the snapshot signs, where a mount was matched by string prefix, the mount table's escapes went undecoded, macOS named every volume APFS, a root was declared through a link, and a Windows volume was mounted at a folder. It finds that a Btrfs volume snapshot holds a nested subvolume as an empty directory the walk would record unlike the live one, and moves the reason's report to step 4, where a set's setting lands. `Filesystem/VolumeSnapshots`, `Filesystem.Local/LocalVolumes`; `Filesystem.Tests/VolumeProbeTests` |
 | 2026-12 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary) is step 3a of three: the helper as a process of its own, whose surface is take for a path, release by name and reap by name; it probes the path itself, holds at most eight volume snapshots for at most a day, admits only the account it was started naming and root or the administrators by the name the operating system gives the caller, and speaks a small protocol of its own. The agent's provider asks it once per volume, reads each root beneath the answer, and reads live, saying why, wherever it cannot. No mechanism is built and no host passes the provider. Step 3b is Btrfs and 3c the helper's service definitions. `SnapshotHelper/SnapshotKeeper`, `SnapshotHelper/SnapshotHelperServer`, `Filesystem.Local/SnapshotHelperCapture`, `Agent/SnapshotHelperClient`, `Domain/SocketPeer`; `SnapshotHelper.Tests/SnapshotHelperSurfaceTests`, `SnapshotHelper.Tests/SnapshotHelperBoundaryTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `ArchitectureTests/DependencyRuleTests` |
 | 2026-12 | Accepted (amended) | [Amendment 4](#amendment-4-2026-12--btrfs) is step 3b: Btrfs, the helper's first mechanism. A volume snapshot is kept read-only in a folder of its file system's top level only root may enter, reached through a mount of the top level the helper makes for the moment, never beside the subvolume; it is shown read-only beneath the helper's folder, so the helper and the agent share the machine's mount namespace, and it is taken only of a subvolume whose root every account may reach live. The kernel's ioctls take, delete and name it. A walk through a volume snapshot names every entry by the declared root's device, so a second backup reads nothing left alone, and records a nested subvolume's placeholder as the live folder with its boundary. CI makes a Btrfs file system on a loop device for its root step. `SnapshotHelper/BtrfsMechanism`, `SnapshotHelper/LiveReach`, `Filesystem.Local/LocalFileSystemSource`, `Filesystem/MultiRootScan`; `SnapshotHelper.Tests/BtrfsVolumeSnapshotTests`, `SnapshotHelper.Tests/BtrfsBackupTests`, `SnapshotHelper.Tests/LiveReachTests`, `Filesystem.Tests/VolumeSnapshotWalkTests` |
+| 2026-12 | Accepted (amended) | [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log) is step 3c: the helper's service definitions and its log. The agent's install --snapshot-helper prints a systemd unit, a LaunchDaemon or the `sc.exe` commands that run the helper as root or LocalSystem, admitting the account the agent's own definition runs as, on Windows by its virtual account's identifier; nothing is applied. The systemd unit takes no mount namespace, says so, and is hardened by settings that leave it alone, a capability bounding set of the four the helper fails without among them. Stopping releases what the helper holds and removes its socket; a start that fails says why and exits non-zero; under the SCM it reports as a service does, by the agent's rule for telling the SCM apart, now in Domain. It logs events 4200 to 4299 to its output, which each manager keeps. Live tests run the definitions under systemd, launchd and the SCM in CI. `Agent/ServiceUnit`, `SnapshotHelper/SnapshotHelperProcess`, `SnapshotHelper/SnapshotHelperService`, `SnapshotHelper/HelperLog`, `Domain/ServiceControlManager`; `SnapshotHelper.Tests/SnapshotHelperDefinitionTests`, `SnapshotHelper.Tests/SnapshotHelperSystemdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests` |

@@ -9,8 +9,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// Amendment 4; FR-SNP-017). It takes a read-only volume snapshot of the
 /// subvolume holding the path it is asked for, keeps it in a folder of the
 /// file system's top level, outside the subvolume it copies, and shows it read-only
-/// beneath its own folder; it deletes it on release, and as it starts it
-/// deletes every one of its prefix a helper before it left, and no other. It
+/// beneath its own folder; it deletes it on release and as it stops, and as it
+/// starts it deletes every one of its prefix a helper before it left, and no
+/// other (ADR-0072 Amendment 5). It
 /// refuses the top level, a subvolume whose root not every account can reach
 /// live, an offer whose path no longer names the subvolume's root, and a
 /// folder to show one in that is a link or another account's. The host the
@@ -126,22 +127,22 @@ public sealed class BtrfsVolumeSnapshotTests
     public async Task Start_DeletesWhatAHelperBeforeItLeft_ShownOrNot_AndKeepsAnotherPrefix()
     {
         const string Theirs = "another-tool-20261201T000000Z-0badf00d";
+        const string Left = "fallbackplan-20261201T000000Z-0badf00d";
         var subvolume = BtrfsVolume.NewSubvolume();
-        var first = await BtrfsHelper.StartAsync();
-        string? kept = null;
+        var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
+        BtrfsHelper? next = null;
         try
         {
-            var left = await first.TakeAsync(subvolume);
-
-            // Stopped as a crash stops it: nothing it held was released.
-            await first.DisposeAsync();
+            // What a helper that crashed leaves: one of its own, taken and
+            // shown by its mechanism, and released by nobody.
+            Directory.CreateDirectory(address);
+            var left = await new BtrfsMechanism(address).TakeAsync(BtrfsVolume.Describe(subvolume), Left, CancellationToken.None);
             using (var top = new BtrfsTopLevel(subvolume))
             {
-                kept = Path.Combine(top.Kept, Theirs);
-                BtrfsVolume.Run("btrfs", "subvolume", "snapshot", "-r", subvolume, kept);
+                BtrfsVolume.Run("btrfs", "subvolume", "snapshot", "-r", subvolume, Path.Combine(top.Kept, Theirs));
             }
 
-            await using var next = await BtrfsHelper.StartAsync(first.Address);
+            next = await BtrfsHelper.StartAsync(address);
 
             Assert.IsNull(BtrfsVolume.MountedAt(left.Root), "what the first showed is no longer shown");
             Assert.IsFalse(Directory.Exists(left.Root));
@@ -150,12 +151,44 @@ public sealed class BtrfsVolumeSnapshotTests
                 Assert.AreEqual(Theirs, Assert.ContainsSingle(top.KeptNames), "its own deleted, another prefix kept");
                 BtrfsVolume.Delete(Path.Combine(top.Kept, Theirs));
             }
-
-            await next.DisposeAndRemoveAsync();
         }
         finally
         {
-            await first.DisposeAndRemoveAsync();
+            if (next is not null)
+            {
+                await next.DisposeAndRemoveAsync();
+            }
+
+            BtrfsVolume.Delete(subvolume);
+        }
+    }
+
+    [TestMethod]
+    [BtrfsCondition]
+    public async Task Stopping_ReleasesWhatItHolds_NothingShownAndNothingKept()
+    {
+        var subvolume = BtrfsVolume.NewSubvolume();
+        var helper = await BtrfsHelper.StartAsync();
+        try
+        {
+            var first = await helper.TakeAsync(subvolume);
+            var second = await helper.TakeAsync(subvolume);
+
+            await helper.DisposeAsync();
+
+            foreach (var taken in new[] { first, second })
+            {
+                Assert.IsNull(BtrfsVolume.MountedAt(taken.Root), $"{taken.Name} is no longer shown");
+                Assert.IsFalse(Directory.Exists(taken.Root));
+            }
+
+            Assert.IsFalse(File.Exists(SnapshotHelperAddress.SocketIn(helper.Address)), "its socket goes with it");
+            using var top = new BtrfsTopLevel(subvolume);
+            Assert.IsEmpty(top.KeptNames, "and none is kept");
+        }
+        finally
+        {
+            await helper.DisposeAndRemoveAsync();
             BtrfsVolume.Delete(subvolume);
         }
     }

@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.SnapshotHelper.Resources;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FallbackPlan.SnapshotHelper;
 
@@ -56,11 +58,15 @@ internal sealed record TakenVolumeSnapshot(string Root, string Base);
 /// finds what a helper that stopped without releasing left behind, and never
 /// touches a volume snapshot of another prefix.
 /// </remarks>
-/// <param name="mechanisms">The mechanisms, asked in order; none yet but a test's.</param>
+/// <param name="mechanisms">The mechanisms, asked in order.</param>
 /// <param name="describe">The probe.</param>
 /// <param name="time">The clock a name's time is read from.</param>
+/// <param name="logger">Where what it takes, releases, reaps and refuses is logged (ADR-0072 Amendment 5).</param>
 internal sealed class SnapshotKeeper(
-    IReadOnlyList<IVolumeSnapshotMechanism> mechanisms, Func<string, VolumeDescription> describe, TimeProvider time) : IDisposable
+    IReadOnlyList<IVolumeSnapshotMechanism> mechanisms,
+    Func<string, VolumeDescription> describe,
+    TimeProvider time,
+    ILogger? logger = null) : IDisposable
 {
     /// <summary>What every volume snapshot the helper takes is named with first, and all it reaps.</summary>
     public const string NamePrefix = "fallbackplan-";
@@ -80,6 +86,7 @@ internal sealed class SnapshotKeeper(
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, IVolumeSnapshotMechanism> _held = new(StringComparer.Ordinal);
+    private readonly ILogger _log = logger ?? NullLogger.Instance;
 
     /// <summary>
     /// The longest the helper holds a volume snapshot before it reaps it. A
@@ -93,6 +100,76 @@ internal sealed class SnapshotKeeper(
     /// <param name="cancellationToken">Cancels the taking.</param>
     /// <returns><see cref="HelperMessage.Taken"/>, or <see cref="HelperMessage.Refused"/> saying why not.</returns>
     public async Task<HelperMessage> TakeAsync(string path, CancellationToken cancellationToken)
+    {
+        var answer = await AnswerTakeAsync(path, cancellationToken).ConfigureAwait(false);
+        if (answer is HelperMessage.Taken taken)
+        {
+            Log.Taken(_log, taken.Name, path, taken.Root);
+        }
+        else if (answer is HelperMessage.Refused refused)
+        {
+            Log.TakeRefused(_log, path, refused.Reason);
+        }
+
+        return answer;
+    }
+
+    /// <summary>Releases a volume snapshot this helper took.</summary>
+    /// <param name="name">Its name.</param>
+    /// <param name="cancellationToken">Cancels the release.</param>
+    /// <returns><see cref="HelperMessage.Released"/>, or <see cref="HelperMessage.Refused"/> saying why not.</returns>
+    public async Task<HelperMessage> ReleaseAsync(string name, CancellationToken cancellationToken)
+    {
+        var answer = await AnswerReleaseAsync(name, cancellationToken).ConfigureAwait(false);
+        if (answer is HelperMessage.Released)
+        {
+            Log.Released(_log, name);
+        }
+        else if (answer is HelperMessage.Refused refused)
+        {
+            Log.ReleaseRefused(_log, name, refused.Reason);
+        }
+
+        return answer;
+    }
+
+    /// <summary>
+    /// Releases every volume snapshot it holds, as the helper stops: a caller
+    /// still reading one is about to lose its helper either way, and one left
+    /// held would be left mounted until the next start reaps it. One that
+    /// cannot be released is logged and left for that start.
+    /// </summary>
+    /// <returns>How many it released.</returns>
+    public async Task<int> ReleaseEveryAsync()
+    {
+        await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            var released = 0;
+            foreach (var (name, mechanism) in _held.ToArray())
+            {
+                try
+                {
+                    await mechanism.ReleaseAsync(name, CancellationToken.None).ConfigureAwait(false);
+                    _held.Remove(name);
+                    released++;
+                    Log.Released(_log, name);
+                }
+                catch (Exception failure) when (failure is not OperationCanceledException)
+                {
+                    Log.NotReleasedAtStop(_log, name, failure);
+                }
+            }
+
+            return released;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<HelperMessage> AnswerTakeAsync(string path, CancellationToken cancellationToken)
     {
         if (!Path.IsPathFullyQualified(path))
         {
@@ -133,11 +210,7 @@ internal sealed class SnapshotKeeper(
         }
     }
 
-    /// <summary>Releases a volume snapshot this helper took.</summary>
-    /// <param name="name">Its name.</param>
-    /// <param name="cancellationToken">Cancels the release.</param>
-    /// <returns><see cref="HelperMessage.Released"/>, or <see cref="HelperMessage.Refused"/> saying why not.</returns>
-    public async Task<HelperMessage> ReleaseAsync(string name, CancellationToken cancellationToken)
+    private async Task<HelperMessage> AnswerReleaseAsync(string name, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -166,7 +239,8 @@ internal sealed class SnapshotKeeper(
     /// <summary>Releases every volume snapshot of the helper's prefix, as it starts: none can be anyone's now.</summary>
     /// <param name="cancellationToken">Cancels the reaping.</param>
     /// <returns>A task completing once each has been asked to go.</returns>
-    public Task ReapAsync(CancellationToken cancellationToken) => ReapAsync(_ => true, cancellationToken);
+    public Task ReapAsync(CancellationToken cancellationToken) =>
+        ReapAsync(_ => true, name => Log.ReapedLeftBehind(_log, name), cancellationToken);
 
     /// <summary>Releases every volume snapshot of the helper's prefix that has outlived <see cref="LongestHeld"/>, by the time in its name.</summary>
     /// <param name="cancellationToken">Cancels the reaping.</param>
@@ -174,7 +248,10 @@ internal sealed class SnapshotKeeper(
     public Task ReapExpiredAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        return ReapAsync(name => TakenAt(name) is not { } taken || now - taken > LongestHeld, cancellationToken);
+        return ReapAsync(
+            name => TakenAt(name) is not { } taken || now - taken > LongestHeld,
+            name => Log.ReapedExpired(_log, name, LongestHeld),
+            cancellationToken);
     }
 
     /// <inheritdoc />
@@ -207,7 +284,7 @@ internal sealed class SnapshotKeeper(
             ? taken
             : null;
 
-    private async Task ReapAsync(Func<string, bool> due, CancellationToken cancellationToken)
+    private async Task ReapAsync(Func<string, bool> due, Action<string> reaped, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -225,10 +302,12 @@ internal sealed class SnapshotKeeper(
                     {
                         await mechanism.ReleaseAsync(name, cancellationToken).ConfigureAwait(false);
                         _held.Remove(name);
+                        reaped(name);
                     }
                     catch (Exception failure) when (failure is not OperationCanceledException)
                     {
                         // Left for the next sweep, which asks by name again.
+                        Log.NotReaped(_log, name, failure);
                     }
                 }
             }
