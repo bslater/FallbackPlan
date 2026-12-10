@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
@@ -227,6 +228,44 @@ public partial class WindowsChangeJournalTests : IDisposable
     [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
     [PlatformTrait(TestPlatforms.Windows)]
     [SupportedOSPlatform("windows")]
+    public void ChangedSince_FoldersMadeAndDeletedElsewhereThroughoutTheRead_IsNoDoubt()
+    {
+        // Folders are made and deleted elsewhere on the volume the whole time
+        // the journal is read, as the other suites do on CI: a reading names
+        // a folder that is gone by the time it is found, and every reading
+        // after it names more. Each answer races them, so one that settles
+        // proves little: the journal is asked ten times.
+        Make("docs");
+        Make("churn");
+        var journal = new WindowsChangeJournal();
+        var since = PositionOf(journal);
+        File.WriteAllText(Path.Combine(_root, "docs", "a.txt"), "inside");
+
+        var docs = Path.Combine(_root, "docs");
+        var churn = new Churn(Path.Combine(_root, "churn"));
+        try
+        {
+            churn.Start();
+            for (var asked = 1; asked <= 10; asked++)
+            {
+                var changed = WindowsChangeJournal.ChangedSince(since, [docs], out var doubt);
+                Assert.IsNotNull(changed, $"asked {asked} time(s), the journal could not say: {doubt}");
+                Assert.AreEqual(new ChangedFolder(docs, string.Empty), Assert.ContainsSingle(changed));
+            }
+        }
+        finally
+        {
+            churn.Stop();
+        }
+
+        Assert.IsNull(churn.Failed, $"making and deleting folders elsewhere failed: {churn.Failed?.Message}");
+        Assert.IsGreaterThan(10, churn.Deleted, "folders were made and deleted throughout");
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
+    [PlatformTrait(TestPlatforms.Windows)]
+    [SupportedOSPlatform("windows")]
     public void ChangedSince_ARootSpelledInAnotherCase_IsStillTheRoot()
     {
         Make("Docs");
@@ -339,6 +378,59 @@ public partial class WindowsChangeJournalTests : IDisposable
     }
 
     private void Make(string path) => Directory.CreateDirectory(Path.Combine(Root, path));
+
+    /// <summary>
+    /// Another program making a folder in <paramref name="folder"/>, a folder
+    /// in that and a file in it, and deleting the whole of it, again and
+    /// again until stopped. It is running once <see cref="Start"/> returns.
+    /// </summary>
+    private sealed class Churn(string folder)
+    {
+        private Thread? _thread;
+        private volatile bool _stop;
+        private volatile Exception? _failed;
+        private int _deleted;
+
+        /// <summary>How many times it has deleted what it made.</summary>
+        public int Deleted => Volatile.Read(ref _deleted);
+
+        /// <summary>Why it stopped before it was told to, if it did.</summary>
+        public Exception? Failed => _failed;
+
+        public void Start()
+        {
+            _thread = new Thread(Run) { IsBackground = true };
+            _thread.Start();
+            Assert.IsTrue(
+                SpinWait.SpinUntil(() => Deleted >= 3 || _failed is not null, TimeSpan.FromSeconds(30)),
+                "the folders elsewhere began to be made and deleted");
+        }
+
+        public void Stop()
+        {
+            _stop = true;
+            _thread?.Join();
+        }
+
+        private void Run()
+        {
+            try
+            {
+                for (var made = 0; !_stop; made++)
+                {
+                    var passing = Path.Combine(folder, made.ToString(CultureInfo.InvariantCulture));
+                    var inner = Directory.CreateDirectory(Path.Combine(passing, "inner"));
+                    File.WriteAllText(Path.Combine(inner.FullName, "a.txt"), "passing");
+                    Directory.Delete(passing, recursive: true);
+                    Interlocked.Increment(ref _deleted);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _failed = exception;
+            }
+        }
+    }
 
     [LibraryImport("kernel32", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
