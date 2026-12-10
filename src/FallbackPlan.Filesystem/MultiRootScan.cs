@@ -19,7 +19,10 @@ public static class MultiRootScan
 {
     /// <summary>Streams the roots' trees as one walk.</summary>
     /// <param name="source">The filesystem to walk.</param>
-    /// <param name="roots">The capture roots; more than one requires labels.</param>
+    /// <param name="roots">
+    /// The capture roots; more than one requires labels. Each is walked from
+    /// its <see cref="ScanRoot.ReadPath"/>.
+    /// </param>
     /// <param name="options">Scanner switches; <see cref="ScanOptions.SubjectPrefix"/> is set per root.</param>
     /// <param name="cancellationToken">Cancels the walk.</param>
     /// <returns>The stitched event stream.</returns>
@@ -37,7 +40,7 @@ public static class MultiRootScan
         if (roots.Count == 1)
         {
             await foreach (var scanEvent in source.ScanAsync(
-                roots[0].Path, options with { SubjectPrefix = null }, cancellationToken).ConfigureAwait(false))
+                roots[0].ReadPath, options with { SubjectPrefix = null }, cancellationToken).ConfigureAwait(false))
             {
                 yield return scanEvent;
             }
@@ -86,7 +89,7 @@ public static class MultiRootScan
         {
             var label = root.Label!;
             await foreach (var scanEvent in source.ScanAsync(
-                root.Path, options with { SubjectPrefix = label }, cancellationToken).ConfigureAwait(false))
+                root.ReadPath, options with { SubjectPrefix = label }, cancellationToken).ConfigureAwait(false))
             {
                 yield return scanEvent switch
                 {
@@ -181,5 +184,31 @@ public static class SourceFilesystemIntersection
     {
         var known = values.Where(value => value is not null).Select(value => value!.Value).ToList();
         return known.Count == 0 ? null : known.Min();
+    }
+}
+
+/// <summary>
+/// The one consistency method a snapshot may record for several roots
+/// (ADR-0072 Amendment 1): <c>consistency_method</c> is singular and signed,
+/// as <c>source_filesystem</c> is, so a publication whose roots were read
+/// differently records the weakest method any of them got.
+/// </summary>
+public static class ConsistencyFloor
+{
+    /// <summary>The weakest of the roots' methods.</summary>
+    /// <param name="methods">One method per root; at least one.</param>
+    /// <returns>The method the snapshot records.</returns>
+    public static ConsistencyMethod Of(IReadOnlyList<ConsistencyMethod> methods)
+    {
+        ThrowHelper.ThrowIfNull(methods);
+        ThrowHelper.ThrowIfZeroOrNegative(methods.Count);
+
+        // Live is the weakest promise and the least value, so one root read
+        // live makes the whole snapshot live. A shadow copy and a filesystem
+        // snapshot are not ordered against each other, and need not be: a
+        // shadow copy is Windows's only mechanism and a filesystem snapshot
+        // is every other platform's, so one machine's roots never get both,
+        // and the least is the floor wherever the question can arise.
+        return methods.Min();
     }
 }
