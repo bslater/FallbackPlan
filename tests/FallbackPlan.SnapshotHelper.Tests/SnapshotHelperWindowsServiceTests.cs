@@ -6,6 +6,10 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.ServiceProcess;
 using FallbackPlan.Agent;
+using FallbackPlan.Api;
+using FallbackPlan.Api.Transport;
+using FallbackPlan.Application;
+using FallbackPlan.Filesystem;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.TestSupport;
 
@@ -27,7 +31,11 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// SCM's stop is a clean shutdown, exit code 0,
 /// and the pipe goes; a second start listens again; and its log reaches the
 /// Application event log under the service's name. A helper refused as it
-/// starts is a stopped service with its own exit code.
+/// starts is a stopped service with its own exit code. And the agent, as its
+/// own service and its own virtual account, backs a set that asks up through
+/// a shadow copy the helper takes for it, reading beneath the name the helper
+/// answers as that account and no administrator (ADR-0072 Amendment 12;
+/// FR-SNP-016).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -142,6 +150,96 @@ public sealed class SnapshotHelperWindowsServiceTests : IDisposable
 
     [TestMethod]
     [PrivilegedPlatformCondition(TestPlatforms.Windows, Elevated)]
+    [VssCondition]
+    public async Task TheAgentAsItsOwnVirtualAccount_BacksUpASetThatAsks_ThroughAShadowCopyTheHelperTakes()
+    {
+        Assert.IsFalse(
+            ServiceController.GetServices().Any(service => service.ServiceName == ServiceUnit.SnapshotHelperServiceName),
+            $"a snapshot helper is registered on this machine already, as {ServiceUnit.SnapshotHelperServiceName}; this test would replace it");
+        var agentName = "FallbackPlanTest" + Guid.NewGuid().ToString("N")[..12];
+        var folder = VssVolume.NewFolder();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "notes.txt"), "a file the agent's account may read");
+            var state = Path.Combine(_scratch, "state");
+            var archives = Path.Combine(_scratch, "archives");
+            await ServiceRig.InstallAsync(state, archives, folder, asks: true);
+
+            // The agent as install prints it: its own virtual account, granted
+            // the state directory and the archives root.
+            _registered.Add(agentName);
+            var apphost = Path.Combine(AppContext.BaseDirectory, "FallbackPlan.Agent.exe");
+            foreach (var line in ServiceUnit.Windows(new ServiceUnitOptions(
+                apphost, archives, state, Account: null, agentName,
+                LaunchdLabel: "org.fallbackplan.test", RemoteInterface: null, RemotePort: null)).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                RunInShell(line);
+            }
+
+            Assert.AreEqual($"NT SERVICE\\{agentName}", StartName(agentName), "the agent runs as its own account");
+
+            // What a person backing a folder up grants the service's account,
+            // which exists once the service does.
+            RunInShell($"icacls \"{folder}\" /grant \"NT SERVICE\\{agentName}:(OI)(CI)RX\"");
+
+            // The helper as install prints it for that agent, admitting its account.
+            _registered.Add(ServiceUnit.SnapshotHelperServiceName);
+            foreach (var line in Install(agentName).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                RunInShell(line);
+            }
+
+            using (var helper = new ServiceController(ServiceUnit.SnapshotHelperServiceName))
+            {
+                helper.WaitForStatus(ServiceControllerStatus.Running, Wait);
+            }
+
+            await UntilAsync(() => PipeExists(SnapshotHelperAddress.Default), "the helper never listened");
+            using (var agent = new ServiceController(agentName))
+            {
+                agent.WaitForStatus(ServiceControllerStatus.Running, Wait);
+            }
+
+            await UntilAsync(() => LocalEndpoint.Exists(state), "the agent never listened");
+
+            // An administrator asks the agent for a backup, as the console would.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+            await using var client = await LocalServiceClient.ConnectAsync(state, "virtual-account-test", timeout.Token);
+            Assert.IsInstanceOfType<SessionResult>(
+                await client.ExecuteAsync(new LoginCommand(ServiceRig.Owner, ServiceRig.Password), timeout.Token), out _);
+            Assert.IsInstanceOfType<JobAcceptedResult>(
+                await client.ExecuteAsync(new RunBackupCommand("docs", Full: false), timeout.Token), out var accepted);
+            JobDescriptor? job = null;
+            while (job is null || !JobStateStore.HasSettled(job.State))
+            {
+                await Task.Delay(200, timeout.Token);
+                Assert.IsInstanceOfType<JobsResult>(
+                    await client.ExecuteAsync(new ListJobsCommand(ActiveOnly: false), timeout.Token), out var jobs);
+                job = jobs.Jobs.SingleOrDefault(row => row.Id == accepted.JobId);
+            }
+
+            Assert.AreEqual(Domain.Jobs.JobState.Complete, job.State, job.Detail);
+            Assert.IsInstanceOfType<SnapshotsResult>(
+                await client.ExecuteAsync(new ListSnapshotsCommand(), timeout.Token), out var listed);
+            var snapshot = Assert.ContainsSingle(listed.Snapshots);
+            Assert.AreEqual(
+                (byte)ConsistencyMethod.Vss,
+                snapshot.ConsistencyMethod,
+                $"read through a shadow copy as the agent's own account, not live: {job.Detail}");
+            Assert.AreEqual(1, snapshot.Files);
+            Assert.IsEmpty(
+                TestRecordKeys.Read(ShadowCopyRecordKey.Default),
+                "the shadow copy was released as the backup ended, and its record with it");
+        }
+        finally
+        {
+            StopAll();
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [PrivilegedPlatformCondition(TestPlatforms.Windows, Elevated)]
     public void AHelperRefusedAsItStarts_IsAFailureTheScmRecords_WithItsExitCode()
     {
         // Its own service name: it never listens, so it takes nothing of the machine's.
@@ -166,6 +264,26 @@ public sealed class SnapshotHelperWindowsServiceTests : IDisposable
 
     public void Dispose()
     {
+        StopAll();
+        foreach (var name in _registered)
+        {
+            _ = Run("sc.exe", "delete", name);
+        }
+
+        // A service marked for deletion is listed until the SCM lets go of
+        // it, and the next test asks that the helper's name is not.
+        var deadline = DateTime.UtcNow + Wait;
+        while (ServiceController.GetServices().Any(service => _registered.Contains(service.ServiceName)) && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(200);
+        }
+
+        Directory.Delete(_scratch, recursive: true);
+    }
+
+    /// <summary>Stops every service the test registered, so that what they hold of the scratch folder is let go.</summary>
+    private void StopAll()
+    {
         foreach (var name in _registered)
         {
             try
@@ -181,21 +299,22 @@ public sealed class SnapshotHelperWindowsServiceTests : IDisposable
             {
                 // Never registered, or already gone: nothing to stop.
             }
-
-            _ = Run("sc.exe", "delete", name);
         }
-
-        Directory.Delete(_scratch, recursive: true);
     }
 
     /// <summary>The commands the agent's install prints for the helper, for this machine.</summary>
-    private string Install()
+    /// <param name="agentName">The agent's service name, where it is not the default.</param>
+    private string Install(string? agentName = null)
     {
         var apphost = Path.Combine(AppContext.BaseDirectory, "FallbackPlan.Agent.exe");
         Assert.IsTrue(File.Exists(apphost), $"the agent apphost is not in the test output directory: {apphost}");
+        string[] name = agentName is null ? [] : ["--name", agentName];
         var (exitCode, output) = Run(
-            apphost, "install", "--snapshot-helper", "--target", "windows",
-            "--archives", Path.Combine(_scratch, "archives"), "--state", Path.Combine(_scratch, "state"));
+            apphost,
+            [
+                "install", "--snapshot-helper", "--target", "windows",
+                "--archives", Path.Combine(_scratch, "archives"), "--state", Path.Combine(_scratch, "state"), .. name,
+            ]);
         Assert.AreEqual(0, exitCode, $"install failed: {output}");
         return string.Join('\n', output.Split('\n').Where(line => line.StartsWith("sc.exe", StringComparison.Ordinal)));
     }
