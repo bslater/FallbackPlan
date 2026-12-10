@@ -41,6 +41,16 @@ public sealed record SnapshotJob
     /// </summary>
     public required IReadOnlyList<ScanRoot> Roots { get; init; }
 
+    /// <summary>
+    /// What takes the volume snapshots the walks read the roots through, and
+    /// releases them after (ADR-0072 Amendment 1). Both walks read each root
+    /// from where its capture says; everything that names a root names it
+    /// where it is declared; and the snapshot records the weakest consistency
+    /// method any root got. The default, <see cref="LiveCapture"/>, takes
+    /// nothing: every root is read where it is declared and records 1.
+    /// </summary>
+    public IVolumeSnapshotProvider VolumeSnapshots { get; init; } = LiveCapture.Instance;
+
     /// <summary>Scanner switches; <see cref="ScanOptions.Rules"/> is ignored — rules come from the strings below.</summary>
     public ScanOptions ScanOptions { get; init; } = new();
 
@@ -424,6 +434,16 @@ public sealed partial class PublicationOrchestrator
         var reporter = new PublicationProgress(_progress, job.SnapshotId);
         reporter.Enter(JobState.Scanning);
 
+        // Both walks read each root through the volume snapshot taken of it
+        // here, so the count and the capture read the same one (ADR-0072
+        // Amendment 1). The probe above, the recorded shape, folder reuse and
+        // every relative path keep the root where it is declared. What was
+        // taken is released once the capture walk ends, and at the latest as
+        // the publication does, however it ends.
+        var volumeSnapshots = await TakeVolumeSnapshotsAsync(job, snapshotForLog, cancellationToken).ConfigureAwait(false);
+        var heldSnapshots = new HeldVolumeSnapshots(volumeSnapshots, _logger, snapshotForLog);
+        await using var releasedAtTheEnd = heldSnapshots.ConfigureAwait(false);
+
         // The plan, before any byte moves (FR-SVC-006): one counting walk
         // under the same compiled rules the capture judges by, so the total
         // and the capture cannot disagree about what is in scope. The walk
@@ -447,7 +467,7 @@ public sealed partial class PublicationOrchestrator
             CaptureSecurityDescriptors = false,
         };
         await foreach (var counted in MultiRootScan
-            .ScanAsync(job.Source, job.Roots, countingOptions, cancellationToken).ConfigureAwait(false))
+            .ScanAsync(job.Source, volumeSnapshots.ScanRoots, countingOptions, cancellationToken).ConfigureAwait(false))
         {
             if (job.PauseGate is { } countingGate)
             {
@@ -569,7 +589,7 @@ public sealed partial class PublicationOrchestrator
             try
             {
                 await foreach (var scanEvent in MultiRootScan
-                    .ScanAsync(job.Source, job.Roots, options, cancellationToken).ConfigureAwait(false))
+                    .ScanAsync(job.Source, volumeSnapshots.ScanRoots, options, cancellationToken).ConfigureAwait(false))
                 {
                     // The suspension point (ADR-0047 Amendment 1): between events, never
                     // inside one, so a paused run parks at a file boundary with
@@ -599,6 +619,10 @@ public sealed partial class PublicationOrchestrator
                 await walker.SettleAsync().ConfigureAwait(false);
                 throw;
             }
+
+            // Nothing after the walk reads a root, so the volume snapshots
+            // are not kept through the upload and the index.
+            await heldSnapshots.DisposeAsync().ConfigureAwait(false);
 
             var rootTreeId = walker.RootTreeId
                 ?? throw new InvalidOperationException(Strings.PublicationOrchestrator_ScanProducedNoRootDirectory);
@@ -663,7 +687,7 @@ public sealed partial class PublicationOrchestrator
                 ParentSnapshots = job.ParentSnapshots,
                 PolicyManifest = policyId,
                 ErrorManifest = errorId,
-                ConsistencyMethod = 1,
+                ConsistencyMethod = (byte)volumeSnapshots.ConsistencyMethod,
                 CaptureStatus = (byte)(errorId is null ? 1 : 2),
                 SourceFilesystem = new SourceFilesystem(
                     filesystem.CaseSensitive,
@@ -783,6 +807,74 @@ public sealed partial class PublicationOrchestrator
                 NotFetched = walker.NotFetched,
                 LeftOnlineOnly = walker.LeftOnlineOnly,
             };
+        }
+    }
+
+    /// <summary>
+    /// The volume snapshots the job's provider takes for its roots, or every
+    /// root read live where the provider failed to answer for them: snapshot
+    /// capture degrades as sparse detection does, to exactly the capture there
+    /// would be without it (ADR-0072). A cancelled run is cancelled, not
+    /// taken live.
+    /// </summary>
+    private async ValueTask<VolumeSnapshotSet> TakeVolumeSnapshotsAsync(
+        SnapshotJob job, LogId snapshot, CancellationToken cancellationToken)
+    {
+        VolumeSnapshotSet taken;
+        try
+        {
+            taken = await job.VolumeSnapshots.TakeAsync(job.Roots, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            Log.VolumeSnapshotsNotTaken(_logger, snapshot, failure.Message, failure);
+            return VolumeSnapshotSet.Live(job.Roots, failure.Message);
+        }
+
+        // A set answering for other roots than the job's would read one
+        // folder under another's name: it is released and nothing of it used.
+        if (!AnswersFor(taken, job.Roots))
+        {
+            const string OtherRoots = "the provider answered for other roots than the backup's";
+            await new HeldVolumeSnapshots(taken, _logger, snapshot).DisposeAsync().ConfigureAwait(false);
+            Log.VolumeSnapshotsNotTaken(_logger, snapshot, OtherRoots, exception: null);
+            return VolumeSnapshotSet.Live(job.Roots, OtherRoots);
+        }
+
+        foreach (var capture in taken.Roots)
+        {
+            if (capture.LiveBecause is { } why)
+            {
+                Log.RootReadLive(_logger, snapshot, new LogPath(capture.Root.Path), why);
+            }
+        }
+
+        return taken;
+
+        static bool AnswersFor(VolumeSnapshotSet set, IReadOnlyList<ScanRoot> roots) =>
+            set.Roots.Count == roots.Count
+            && set.Roots.Zip(roots).All(pair =>
+                string.Equals(pair.First.Root.Path, pair.Second.Path, StringComparison.Ordinal)
+                && string.Equals(pair.First.Root.Label, pair.Second.Label, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A publication's hold on its volume snapshots, released once whichever
+    /// way it ends. A release that fails is logged and fails nothing: what was
+    /// read from a volume snapshot is already captured.
+    /// </summary>
+    private sealed class HeldVolumeSnapshots(VolumeSnapshotSet set, ILogger logger, LogId snapshot) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await set.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception failure)
+            {
+                Log.VolumeSnapshotsNotReleased(logger, snapshot, failure);
+            }
         }
     }
 

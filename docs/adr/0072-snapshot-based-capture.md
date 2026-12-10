@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Proposed
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendment 1)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -138,6 +138,11 @@ If none survives, the honest outcome is that macOS and Linux ship and Windows
 does not — which would be an unwelcome inversion, since Windows is the platform
 with the most to gain.
 
+> **2026-12 ([Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot)).** Still open, and step 5 of
+> the amendment's build plan. Hand-rolled function-pointer calls through
+> `IVssBackupComponents`'s vtable will be tried first: they add no dependency,
+> so they raise no licence question under ADR-0019.
+
 ---
 
 ## Structural work this implies
@@ -168,6 +173,14 @@ Two pieces of groundwork already exist and should be reused rather than rebuilt:
 the longest mount-point prefix — then discards the mount point and returns only
 the filesystem type.
 
+> **Built 2026-12 ([Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot)).** All three seams
+> exist, with no mechanism behind them yet. A `VolumeSnapshotSet` is taken before
+> the walk and released when it is disposed; `ScanRoot` carries `ReadPath`, the
+> path a walk reads, beside `Path`, the path a person declared; and
+> `ConsistencyFloor` records the weakest method any root got, beside
+> `SourceFilesystemIntersection`. The groundwork in the paragraph above is still
+> unused: step 2 of the amendment's plan reuses it.
+
 ---
 
 ## Consequences
@@ -195,6 +208,12 @@ Following ADR-0033's own precedent: the pure parts — probing, choosing, the
 conservative floor, path translation, the fallback to live — are unit-tested on
 every platform, and the privileged call itself is a thin shim verified manually.
 **A green CI run will not claim to have taken a shadow copy.**
+
+> **Corrected 2026-12 ([Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot)).** No longer
+> true. Since [ADR-0033 Amendments 4 and 5](0033-hosting-under-an-os-service-manager.md#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit),
+> CI runs a step as root on its Linux and macOS runners, and its Windows runner
+> is elevated already, so the helper's privileged calls can be tested on CI. The
+> amendment sets out that plan and what stays out of reach.
 
 **A new assembly needs a coverage floor** before it can land, and largely
 unreachable platform code drags one down. Splitting the untestable shim thinly
@@ -230,6 +249,191 @@ identifiers, so retries are bounded by more than patience.
 
 ---
 
+## Amendment 1 (2026-12) — accepted, and the engine reads a root through a volume snapshot
+
+**Requirements:** FR-SNP-016 (new)
+
+### Context
+
+The maintainer chose to build this record. Building it is several pieces of
+work across three platforms, and the engine had nowhere to put any of them: the
+three seams *Structural work this implies* names did not exist. This amendment
+accepts the decision, builds those seams with no privileged code behind them,
+corrects what *Consequences* said about CI, and sets out the order the rest is
+planned in.
+
+One name first. The product already calls a published backup a snapshot:
+`SnapshotManifest`, `SnapshotJob`, `snapshot_id`. The operating system's
+point-in-time image of a volume is a **volume snapshot** from here on, in code
+and in documents ([glossary](../architecture/01-domain-model.md#1-glossary)).
+This record's earlier sections say "snapshot" for both, and are read with that in
+mind.
+
+### Decision
+
+**The engine reads a root through a volume snapshot when a provider takes one,
+and through nothing when none does.**
+
+- A publication asks a provider for the volume snapshots of its roots before
+  either walk, and releases them after. The seam is `Filesystem/VolumeSnapshots`:
+  - `IVolumeSnapshotProvider` is given the publication's roots as declared. It
+    answers with a `VolumeSnapshotSet` that says, for each root, where a walk
+    reads it and the consistency method that gives: 1 live, 2 VSS, 3 a
+    filesystem's own snapshot, never 4. For a root read live it says why, where
+    the provider knows.
+  - Disposing the set releases what was taken, once, however often it is
+    disposed.
+  - `LiveCapture` takes nothing and reads every root where it is declared. It is
+    the provider wherever none is given. No host gives one yet, so no backup
+    changes.
+- `ScanRoot` names a root twice: `Path`, where it is declared, and `ReadPath`,
+  where a walk reads it. `ReadPath` is `Path` unless a volume snapshot was taken.
+  `MultiRootScan` walks each root from its read path and names what it emits by
+  the root's label, as before.
+- **The set is taken after the probe and the rules, and before the counting
+  walk,** so the count and the capture read the same volume snapshot. It is
+  released as soon as the capture walk has drained, because nothing after the
+  walk reads a root, and a volume snapshot kept through the upload and the index
+  holds its volume's changed blocks for no reader. At the latest it is released
+  as the publication ends, whether it published, threw or was cancelled. A
+  release that fails is logged (event 2038) and fails nothing.
+- **A provider that throws while taking takes the backup live.** Every root is
+  read where it is declared, the snapshot records 1, and the reason is logged
+  (event 2036), as `SparseProbe` degrades. A cancelled run is cancelled, not
+  taken live. A set that answers for other roots than the backup's is released
+  and treated the same way, since it would read one folder under another's name.
+  A set refuses, as it is made, a root that claims a volume snapshot and is read
+  where it is declared, and a method no volume snapshot gives: either would
+  record a stronger method than the read.
+- **The snapshot records the floor.** `consistency_method` is one signed value,
+  as `source_filesystem` is, so `ConsistencyFloor`, beside
+  `SourceFilesystemIntersection`, records the weakest method any root got: 1 if
+  any root was read live, and the least value otherwise. The least is safe
+  because 2 and 3 never meet on one machine: a shadow copy is Windows's only
+  mechanism, and a filesystem snapshot every other platform's. A root read live
+  with a reason logs the reason (event 2037), naming the root where it is
+  declared.
+
+**Every use of a root's path on the publication's path is declared or read, and
+each was decided:**
+
+| Use | Path | Why |
+|---|---|---|
+| The probe: `source_filesystem` and the rules' case sensitivity | Declared | It runs before the set is taken. A volume snapshot is its volume's filesystem — a Btrfs snapshot is Btrfs, a shadow copy the NTFS volume it copies — so the statement is the same, and the Windows probe's volume-root lookup would not resolve a shadow copy's device path. Step 2 extends this probe. |
+| The counting walk and the capture walk | Read | What the seam is for. |
+| Labels, relative paths, rule subjects | Declared | A path relative to the root is the same wherever the root is read, and the label is the declared root's. |
+| The policy manifest's roots (key 10) | Declared | They let an archive re-declare its set ([ADR-0061](0061-adopt-a-destinations-archives.md)), and a volume snapshot's path does not outlive its run. |
+| Folder reuse's comparison with the prior snapshot | Declared | It compares the recorded roots. A read path differs every run, so comparing those would reuse nothing. |
+| Change hints (`ChangedFolders`) | Declared | They come from the declared volume's journal or watch, as paths in the snapshot. The journal's place is read before the set is taken, so a change made between the two is in the volume snapshot and is also named to the next run, which takes it again. |
+| `ScanEntry.FullPath`: opening content and alternate streams, revalidating, detaching | Read | Each names the object the walk read. Revalidation re-stats the volume snapshot, which does not change, so a torn read cannot happen there. |
+| `FreeAgain` | Read | An online-only file is freed where it was fetched. Whether one is read through a volume snapshot at all is for the mechanism that meets one first (step 5). |
+| `DeviceOf` | Declared | Not on the publication's path. Hosts ask it of declared roots, for the failure-domain comparison (FR-SNP-007). |
+| The error manifest | Declared paths, the read's words | Its paths are relative. A failure's detail is the platform's words for the read and may name the volume snapshot's path; it is kept as said. |
+| Logs | Declared | Every path the publication logs is relative, and the one new path, a root read live, is the declared one. |
+
+**A finding the mechanism steps inherit.** The walk's identities are read from
+the volume snapshot. A Btrfs, ZFS or LVM volume snapshot, and an APFS one once
+mounted, reports a device number of its own, different each run. The
+unchanged-file short-circuit (NFR-PERF-003) and rename detection compare device
+and file id, so they would match no file, and every run through a volume
+snapshot would read every file again. A shadow copy is to be checked the same
+way. The step that lands the first mechanism makes the walk report the declared
+volume's device, and tests that a second run through a volume snapshot reuses
+what the first captured.
+
+### A correction to *Consequences*
+
+*Consequences* said none of the privileged work is testable on this project's
+CI, because no CI job runs elevated. That stopped being true with
+[ADR-0033 Amendments 4](0033-hosting-under-an-os-service-manager.md#amendment-4-2026-12--systemds-lifecycle-is-tested-and-a-paths--and--survive-the-unit)
+and [5](0033-hosting-under-an-os-service-manager.md#amendment-5-2026-12--the-launchd-lifecycle-is-tested-and-the-definition-names-the-runtime).
+On the Linux and macOS runners, CI runs the `ServiceManager` category again as
+root, in a step of its own ("Test under the service manager",
+`.github/workflows/ci.yml`, filtered by `TestCategory=ServiceManager`), so the
+rest of the suite still runs unprivileged and still sees permission denied. The
+Windows runner is elevated already: the same step's comment says so, and
+[ADR-0033 Amendment 1](0033-hosting-under-an-os-service-manager.md#amendment-1-2026-12--the-scm-lifecycle-is-tested-and-a-failure-says-so)
+tests a live SCM there.
+
+So the helper's privileged calls can be tested on CI, in a step of that shape.
+This is the plan, not something done:
+
+- On the Linux runner, a Btrfs file system or a ZFS pool on a loop device, a
+  volume snapshot of it taken and released through the helper.
+- On the macOS runner, an APFS local snapshot of the runner's own volume, mounted
+  and released.
+- On the Windows runner, a shadow copy of its system volume.
+
+What stays out of reach is narrower than *Consequences* said. A macOS runner
+still cannot be granted Full Disk Access, which matters only for the folders the
+system protects; a volume snapshot of an ordinary folder needs none. A test whose
+platform cannot take one is skipped and says why, and a skipped test proves
+nothing about its platform.
+
+### The build plan
+
+The steps below are the planned order. The order may change, and each step will
+be its own amendment.
+
+1. **This seam,** built here.
+2. **The probe names the mechanism.** The probe keeps the mount point it already
+   finds and names the mechanism a root's volume offers, or why none. The reason
+   is reported when a set is configured — "this root is on ext4 with no volume
+   manager; captures will be live" — not found later in a snapshot's method.
+3. **The helper:** its own process and service definition, in ADR-0033's shape;
+   a local boundary the operating system authenticates; a surface of take,
+   release, and reap by name. Its first mechanism is Btrfs, tested in CI's root
+   step. This step also makes the walk's identities the declared volume's.
+4. **A set's setting** to capture through a volume snapshot: the configuration
+   schema, a contract minor, and both clients.
+5. **Windows VSS,** whose interop is this record's open spike. Hand-rolled
+   function-pointer calls through `IVssBackupComponents`'s vtable will be tried
+   first: they add no dependency, so they raise no licence question under
+   [ADR-0019](0019-third-party-dependency-policy.md).
+6. **APFS.**
+7. **ZFS and LVM.**
+
+### Consequences
+
+- A backup is what it was: every host uses `LiveCapture`, and every snapshot
+  still records 1.
+- A mechanism lands into a publication that reads its volume snapshot, records
+  the declared shape and the method every root earned, survives the provider
+  failing, and gives back what was taken. The format, the catalogue, the contract
+  and both clients already carry the method.
+- NFR-OPS-007 holds. A backup taken live after a failed take says so in the
+  method its snapshot records, which every client shows; the log says why.
+
+**Built:** `Filesystem/VolumeSnapshots`, `Filesystem/ScanRoot`,
+`Filesystem/MultiRootScan` and `Repository/SnapshotPublication`:
+
+- `Filesystem.Tests/VolumeSnapshotSetTests`:
+  - The floor of roots one of which was read live is live, and of roots all read
+    through volume snapshots alike is their method.
+  - A live set reads every root where it is declared; the live provider takes
+    nothing.
+  - A set releases what it took once, however often it is disposed.
+  - A set refuses a root that claims a volume snapshot and is read where it is
+    declared, and a method no volume snapshot gives.
+  - A single-root and a multi-root walk read each root from its read path, under
+    its own label.
+- `Repository.Tests/VolumeSnapshotCaptureTests`:
+  - A root read through a volume snapshot captures what it holds — a file as it
+    was, one since deleted, none made since — at the root's own paths. Both walks
+    read the volume snapshot, and neither reads the declared folder.
+  - The policy manifest records the declared path.
+  - The manifest, the catalogue, and a catalogue rebuilt from the store alone
+    record 2 or 3.
+  - Of several roots, one read live records 1 and logs why; all read through
+    volume snapshots record their method.
+  - A provider that throws, or answers for other roots, takes the backup live and
+    records 1. A cancelled take cancels the backup.
+  - The set is released once: as the capture walk ends, when the publication
+    throws before or after that, and when it is cancelled. A release that throws
+    leaves the backup published.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -237,3 +441,4 @@ identifiers, so retries are bounded by more than patience.
 | 2026-08 | Proposed | Written after adverse-I/O coverage showed live capture's two hard limits — a continuously-written file captured torn and reported clean, and a Windows locked file not captured at all. Decision fixed on a privileged helper rather than an elevated agent, because the per-account keystore makes elevation cost unattended unlock. All three platforms offered, none promised, degrading to live capture exactly as sparse detection degrades. The VSS interop path is explicitly unresolved and gates the Windows half |
 | 2026-09 | Proposed | Renumbered from ADR-0048 in the merge that brought this line together with the branch, which had already assigned 0048 to a different decision. The decision itself is unchanged and arrives whole: nothing on the branch overlaps it. |
 | 2026-12 | Proposed (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §5: a claim its attempt never appends is released, so the bound on retries this record's alternatives note is gone; held by `Repository.Tests/EndToEnd/UnwrittenClaimTests` |
+| 2026-12 | Accepted | The maintainer chose to build it. [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot) is step 1 of a seven-step plan: a publication reads each root through the volume snapshot a provider takes, records the declared path and the weakest method any root got, reads every root live when the provider fails, and releases what was taken however it ends. No provider takes one yet, so every backup is still live. The amendment also corrects *Consequences*: CI's root step and its elevated Windows runner can test the helper's privileged calls. `Filesystem/VolumeSnapshots`, `Repository/SnapshotPublication`; `Filesystem.Tests/VolumeSnapshotSetTests`, `Repository.Tests/VolumeSnapshotCaptureTests` |

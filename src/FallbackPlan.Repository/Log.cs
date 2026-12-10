@@ -121,6 +121,26 @@ internal static partial class Log
             + "it was not fetched, and is not in this snapshot")]
     internal static partial void OnlineOnlyLeft(ILogger logger, LogPath path);
 
+    // ------------------------------------------------------ volume snapshots
+
+    [LoggerMessage(
+        EventId = 2036, Level = LogLevel.Warning,
+        Message = "No volume snapshot was taken for snapshot {SnapshotId}: {Reason} — every root is read live where "
+            + "it is declared, and the snapshot records consistency method 1")]
+    internal static partial void VolumeSnapshotsNotTaken(
+        ILogger logger, LogId snapshotId, string reason, Exception? exception);
+
+    [LoggerMessage(
+        EventId = 2037, Level = LogLevel.Information,
+        Message = "{Path} is read live for snapshot {SnapshotId}: {Reason}")]
+    internal static partial void RootReadLive(ILogger logger, LogId snapshotId, LogPath path, string reason);
+
+    [LoggerMessage(
+        EventId = 2038, Level = LogLevel.Warning,
+        Message = "Releasing the volume snapshots taken for snapshot {SnapshotId} failed — what was read from them "
+            + "is captured all the same")]
+    internal static partial void VolumeSnapshotsNotReleased(ILogger logger, LogId snapshotId, Exception exception);
+
     // ---------------------------------------------------------------- blobs
 
     [LoggerMessage(

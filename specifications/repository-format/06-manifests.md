@@ -290,6 +290,8 @@ Object type `0x04`. Unlike other manifests, a snapshot is stored **both** as a m
 
 `consistency_method` is recorded and surfaced because "best-effort live capture" and "application-consistent" are materially different promises, and a user restoring a database needs to know which one they have.
 
+> **2026-12 ([ADR-0072 Amendment 1](../../docs/adr/0072-snapshot-based-capture.md#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot)).** A writer that reads a snapshot's source folders by different methods — some through a volume snapshot, some live — records one value in key 10, as it records one `source_filesystem` (§5). It MUST NOT record a method stronger than any folder was read by: one folder read live makes the snapshot 1. Values 2 and 3 are not ranked against each other. This implementation records the least value its folders got, which is that floor because 2 and 3 never meet on one machine: a shadow copy is Windows's only mechanism, and a filesystem snapshot every other platform's. The policy manifest's roots (§7 key 10) name each folder where it is declared, never the path a volume snapshot made it readable at. Nothing in the format changes.
+
 > **Erratum (phase 4).** Key 14's sign and its reference were unstated.
 > Pending a normative edit, [ADR-0077](../../docs/adr/0077-observed-clock-skew.md)
 > pins them. `observed_clock_skew_ms` is the reference clock minus the
