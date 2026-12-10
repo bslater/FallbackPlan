@@ -318,6 +318,36 @@ public sealed class CommandRelayTests
     }
 
     [TestMethod]
+    public async Task ADraftsVolumeReport_CrossesTheRelay_InTheConsolesNames()
+    {
+        // Contract 1.114 (FR-SNP-018, ADR-0072 Amendment 8): the console asks
+        // with captureThroughVolumeSnapshot, and reads each root's volume as
+        // rootVolumes.
+        const string Why = "no snapshot helper is installed; captures will be live";
+        await using var harness = await ConsoleHarness.StartAsync();
+        harness.Clients.Client.Respond = _ => new SetDraftValidationResult(
+            [], [], RootVolumes: [new RootVolumeDescriptor("/data", "/", "btrfs", "btrfs", ThroughVolumeSnapshot: false, LiveBecause: Why)]);
+
+        using var request = harness.Command("""
+            {"command":"validate_set_draft","schedule":null,"includeRules":[],"excludeRules":[],"roots":["/data"],
+             "captureThroughVolumeSnapshot":true}
+            """);
+        using var response = await harness.Http.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.IsInstanceOfType<ValidateSetDraftCommand>(Assert.ContainsSingle(harness.Clients.Client.Received), out var draft);
+        Assert.IsTrue(draft.CaptureThroughVolumeSnapshot);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = body.RootElement.GetProperty("rootVolumes")[0];
+        Assert.AreEqual("/data", root.GetProperty("root").GetString());
+        Assert.AreEqual("/", root.GetProperty("mountPoint").GetString());
+        Assert.AreEqual("btrfs", root.GetProperty("fileSystem").GetString());
+        Assert.AreEqual("btrfs", root.GetProperty("offers").GetString());
+        Assert.IsFalse(root.GetProperty("throughVolumeSnapshot").GetBoolean());
+        Assert.AreEqual(Why, root.GetProperty("liveBecause").GetString());
+    }
+
+    [TestMethod]
     public async Task JobDetailVerbs_RelayLikeEveryOther_NoConsoleChangeNeeded()
     {
         // Contract 1.22's drill-down pair rides the same generic relay.

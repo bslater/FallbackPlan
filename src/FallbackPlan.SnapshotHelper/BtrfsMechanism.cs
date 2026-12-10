@@ -78,6 +78,9 @@ internal sealed partial class BtrfsMechanism(string folder) : IVolumeSnapshotMec
     private string TopLevels => Path.Combine(folder, "volumes");
 
     /// <inheritdoc />
+    public string Kind => "btrfs";
+
+    /// <inheritdoc />
     public bool Takes(VolumeSnapshotOffer offer) => offer is VolumeSnapshotOffer.Btrfs;
 
     /// <inheritdoc />

@@ -54,7 +54,10 @@ namespace FallbackPlan.Api.Tests;
 /// half of FR-SNP-012's amendment by ADR-0189 Amendment 6; and 1.113's
 /// setting of a set to capture through a volume snapshot, on the set and in
 /// its status, with why its last backup read live, the wire half of
-/// FR-SNP-018's amendment by ADR-0072 Amendment 7.
+/// FR-SNP-018's amendment by ADR-0072 Amendment 7; and 1.114's report of a
+/// draft's roots, each root's volume, what it offers and what the setting
+/// would give it, the wire half of FR-SNP-018's amendment by ADR-0072
+/// Amendment 8.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -1831,6 +1834,55 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         var read = JsonSerializer.Deserialize<BackupSetStatusDescriptor>(oldStatus, FrameCodec.SerializerOptions)!;
         Assert.IsNull(read.CapturesThroughVolumeSnapshot);
         Assert.IsNull(read.ReadLiveBecause);
+    }
+
+    [TestMethod]
+    public void ADraftsVolumeReport_WireNamesAndPre1114Default()
+    {
+        // Contract 1.114 (ADR-0072 Amendment 8): a draft says whether it asks
+        // to capture through a volume snapshot, and the answer reports, for
+        // each root, its volume, what that volume offers, and what the
+        // setting would give it.
+        const string Why = "no snapshot helper is installed; captures will be live";
+        var draft = JsonSerializer.Serialize<ServiceCommand>(
+            new ValidateSetDraftCommand(null, [], [], ["/data"], CaptureThroughVolumeSnapshot: true),
+            FrameCodec.SerializerOptions);
+        var answer = JsonSerializer.Serialize<ServiceResult>(
+            new SetDraftValidationResult(
+                [], [], RootVolumes:
+                [
+                    new RootVolumeDescriptor("/data", "/", "btrfs", "btrfs", ThroughVolumeSnapshot: false, LiveBecause: Why),
+                    new RootVolumeDescriptor("/srv", "/srv", "btrfs", "btrfs", ThroughVolumeSnapshot: true, LiveBecause: null),
+                ]),
+            FrameCodec.SerializerOptions);
+
+        const string DraftField = ",\"capture_through_volume_snapshot\":true";
+        const string ReportField = ",\"root_volumes\":[{\"root\":\"/data\",\"mount_point\":\"/\",\"file_system\":\"btrfs\","
+            + "\"offers\":\"btrfs\",\"through_volume_snapshot\":false,\"live_because\":\"" + Why + "\"},"
+            + "{\"root\":\"/srv\",\"mount_point\":\"/srv\",\"file_system\":\"btrfs\",\"offers\":\"btrfs\","
+            + "\"through_volume_snapshot\":true,\"live_because\":null}]";
+        Assert.Contains(DraftField, draft, StringComparison.Ordinal);
+        Assert.Contains(ReportField, answer, StringComparison.Ordinal);
+        Assert.IsInstanceOfType<ValidateSetDraftCommand>(
+            JsonSerializer.Deserialize<ServiceCommand>(draft, FrameCodec.SerializerOptions), out var asked);
+        Assert.IsTrue(asked.CaptureThroughVolumeSnapshot);
+        Assert.IsInstanceOfType<SetDraftValidationResult>(
+            JsonSerializer.Deserialize<ServiceResult>(answer, FrameCodec.SerializerOptions), out var reported);
+        Assert.AreEqual(
+            new RootVolumeDescriptor("/data", "/", "btrfs", "btrfs", false, Why), reported.RootVolumes![0]);
+
+        // A pre-1.114 client's draft says nothing, which asks the helper
+        // nothing; a pre-1.114 service's answer reports nothing.
+        var oldDraft = draft.Replace(DraftField, "", StringComparison.Ordinal);
+        var oldAnswer = answer.Replace(ReportField, "", StringComparison.Ordinal);
+        Assert.AreNotEqual(draft, oldDraft, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.AreNotEqual(answer, oldAnswer, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsInstanceOfType<ValidateSetDraftCommand>(
+            JsonSerializer.Deserialize<ServiceCommand>(oldDraft, FrameCodec.SerializerOptions), out var older);
+        Assert.IsNull(older.CaptureThroughVolumeSnapshot);
+        Assert.IsInstanceOfType<SetDraftValidationResult>(
+            JsonSerializer.Deserialize<ServiceResult>(oldAnswer, FrameCodec.SerializerOptions), out var silent);
+        Assert.IsNull(silent.RootVolumes);
     }
 
     [TestMethod]

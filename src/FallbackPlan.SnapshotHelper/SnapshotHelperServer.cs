@@ -422,6 +422,7 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
                 {
                     HelperMessage.Take take => await _keeper.TakeAsync(take.Path, _stopping.Token).ConfigureAwait(false),
                     HelperMessage.Release release => await _keeper.ReleaseAsync(release.Name, _stopping.Token).ConfigureAwait(false),
+                    HelperMessage.Describe describe => _keeper.Describe(describe.Kind),
                     _ => null,
                 };
 

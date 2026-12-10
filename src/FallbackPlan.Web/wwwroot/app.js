@@ -4575,7 +4575,8 @@ function setSectionHtml(key) {
         so a file written during a backup is captured as one moment; this needs the snapshot helper running, and
         where none can be taken a backup reads the folders live and says why.</p>
         <label class="mini"><input type="checkbox" id="set-capture-volume-snapshot" ${E.captureThroughVolumeSnapshot ? "checked" : ""}>
-          capture through a volume snapshot</label>`;
+          capture through a volume snapshot</label>
+        <div id="volume-report" class="volume-report"></div>`;
   }
 }
 
@@ -4638,7 +4639,7 @@ function openSetSection(key) {
 
   if (key === "locations") { renderTree(); renderSelectionSummary(); validateDraftSoon(); expandToMarks(); }
   if (key === "exclusions") { renderRuleChips(); validateDraftSoon(); }
-  if (key === "schedule" || key === "destinations") validateDraftSoon();
+  if (key === "schedule" || key === "destinations" || key === "other") validateDraftSoon();
   if (key === "name") document.getElementById("set-name")?.focus();
 }
 
@@ -5211,6 +5212,10 @@ async function validateDraftNow() {
     // What the save would send of the full walk, so a full walk that does
     // not read is named here rather than by the save (ADR-0189).
     fullWalk: fullWalkFromEditor(),
+
+    // What the tick shows, so the answer says what it would give each root
+    // (ADR-0072 Amendment 8); unticked, the snapshot helper is not asked.
+    captureThroughVolumeSnapshot: volumeSnapshotFromEditor(),
   });
   if (result?.result !== "set_draft_validation" || !E) return null;
   if (asked !== draftQuestion) return result;
@@ -5226,6 +5231,7 @@ async function validateDraftNow() {
           + `</ul>`
       : "";
   }
+  paintVolumeReport(result.rootVolumes);
   if (preview?.isConnected) {
     preview.textContent = !schedule
       ? "Runs only when you press “Back up now”."
@@ -5249,6 +5255,47 @@ function scheduleFromEditor() {
   }
   if (mode === "daily") return `daily at ${document.getElementById("sched-time").value || "00:00"}`;
   return E?.schedule ?? null; // custom: whatever the set already had
+}
+
+function volumeSnapshotFromEditor() {
+  // As the schedule's: outside the dialog that shows the tick, the staged
+  // draft is the answer.
+  const tick = document.getElementById("set-capture-volume-snapshot");
+  return tick ? tick.checked : (E?.captureThroughVolumeSnapshot ?? false);
+}
+
+// Each kind of volume snapshot a volume can offer, as a person reads it.
+const VOLUME_SNAPSHOT_KINDS = {
+  vss: "a VSS volume snapshot", apfs: "an APFS volume snapshot", btrfs: "a Btrfs volume snapshot",
+  zfs: "a ZFS volume snapshot", lvm: "an LVM volume snapshot",
+};
+
+// One root as the service reports it beside the tick (contract 1.114): the
+// root, its volume's filesystem and mount point, what that volume offers,
+// and what the setting would give it — through a volume snapshot, or live
+// in the service's words, which say why. Unticked, a volume that offers one
+// is said to and no more; one that offers none says why, ticked or not.
+function rootVolumeLine(volume) {
+  const outcome = volume.throughVolumeSnapshot === true
+    ? "captures will be through a volume snapshot"
+    : volume.liveBecause;
+  if (!volume.mountPoint) return `${volume.root} — ${outcome ?? "its volume could not be identified"}.`;
+  const offers = volume.offers
+    ? `offers ${VOLUME_SNAPSHOT_KINDS[volume.offers] ?? `a ${volume.offers} volume snapshot`}`
+    : "offers no volume snapshot";
+  return `${volume.root} — ${volume.fileSystem} at ${volume.mountPoint}, which ${offers}${outcome ? `: ${outcome}` : ""}.`;
+}
+
+// The report beside the tick, one line per root, where the open dialog has
+// the tick. A root a ticked draft would read live is marked so. A service
+// older than 1.114 reports nothing, and nothing is shown.
+function paintVolumeReport(rootVolumes) {
+  const host = document.getElementById("volume-report");
+  if (!host?.isConnected) return;
+  host.innerHTML = (rootVolumes ?? []).map(volume => {
+    const live = volume.throughVolumeSnapshot === false;
+    return `<p class="subtle" data-root-volume${live ? " data-live" : ""}>${esc(rootVolumeLine(volume))}</p>`;
+  }).join("");
 }
 
 function fullWalkFromEditor() {
@@ -7565,6 +7612,9 @@ function boot() {
     }
     if (event.target.matches("[name=sched-mode], #sched-n, #sched-unit, #sched-time, [name=fw-mode], #fw-n, #fw-unit, #fw-time")) {
       validateDraftSoon();
+    }
+    if (event.target.matches("#set-capture-volume-snapshot")) {
+      validateDraftSoon(); // what the setting would give each root
     }
     if (event.target.matches("[data-dest-check]")) {
       const name = event.target.dataset.destCheck;

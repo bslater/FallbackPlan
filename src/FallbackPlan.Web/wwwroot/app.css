@@ -802,6 +802,7 @@ button.rst-step:hover { border-color: var(--accent); }
 /* A warning is not a defect: it does not refuse the save, and the colour
    says so before the wording does (FR-SNP-007). */
 .warnings li.advisory { color: var(--warn); }
+.volume-report [data-live] { color: var(--warn); }
 
 /* ---------- diagnostics (ADR-0043 §6) ---------- */
 

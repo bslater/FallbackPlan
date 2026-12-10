@@ -290,6 +290,13 @@ public sealed record BrowseFoldersCommand(string? Path, bool IncludeFiles = fals
 /// in the words its save would refuse it with; omitted or empty, as a
 /// pre-1.100 client omits it, nothing is asked of it.
 /// </param>
+/// <param name="CaptureThroughVolumeSnapshot">
+/// Whether the draft asks that its backups capture through a volume snapshot
+/// (contract 1.114, ADR-0072 Amendment 8). True, the snapshot helper is asked
+/// whether it takes what each root's volume offers, so the answer can say
+/// what the setting would give each root; false or omitted, as a pre-1.114
+/// client omits it, the helper is asked nothing.
+/// </param>
 public sealed record ValidateSetDraftCommand(
     string? Schedule,
     IReadOnlyList<string> IncludeRules,
@@ -297,7 +304,8 @@ public sealed record ValidateSetDraftCommand(
     IReadOnlyList<string>? Roots = null,
     IReadOnlyList<string>? Destinations = null,
     string? SetId = null,
-    string? FullWalk = null) : ServiceCommand;
+    string? FullWalk = null,
+    bool? CaptureThroughVolumeSnapshot = null) : ServiceCommand;
 
 /// <summary>
 /// Walks a set's source now — under its saved root and rules, or a draft's —

@@ -16,6 +16,13 @@ namespace FallbackPlan.SnapshotHelper;
 /// </summary>
 internal interface IVolumeSnapshotMechanism
 {
+    /// <summary>
+    /// The kind of volume snapshot it takes, as an offer names it: what the
+    /// helper answers when it is asked to describe itself (ADR-0072
+    /// Amendment 8). <see cref="Takes"/> still judges each offer of it.
+    /// </summary>
+    string Kind { get; }
+
     /// <summary>Whether this mechanism takes the volume snapshot an offer names.</summary>
     /// <param name="offer">The offer the helper's probe found; never <see cref="VolumeSnapshotOffer.None"/>.</param>
     /// <returns>Whether to ask it.</returns>
@@ -84,6 +91,16 @@ internal sealed class SnapshotKeeper(
     /// <summary>How many characters <see cref="Stamp"/> writes.</summary>
     private const int StampLength = 16;
 
+    /// <summary>Each kind of volume snapshot by the name a person knows its mechanism by.</summary>
+    private static readonly Dictionary<string, string> KindNames = new(StringComparer.Ordinal)
+    {
+        ["vss"] = "VSS",
+        ["apfs"] = "APFS",
+        ["btrfs"] = "Btrfs",
+        ["zfs"] = "ZFS",
+        ["lvm"] = "LVM",
+    };
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, IVolumeSnapshotMechanism> _held = new(StringComparer.Ordinal);
     private readonly ILogger _log = logger ?? NullLogger.Instance;
@@ -113,6 +130,19 @@ internal sealed class SnapshotKeeper(
 
         return answer;
     }
+
+    /// <summary>
+    /// Says whether a mechanism of this helper takes volume snapshots of a
+    /// kind (ADR-0072 Amendment 8). It probes nothing and takes nothing, so
+    /// it waits for no take being made, and it logs nothing: it is asked as
+    /// a person types a draft.
+    /// </summary>
+    /// <param name="kind">The kind, as an offer names it.</param>
+    /// <returns><see cref="HelperMessage.Takes"/>, or <see cref="HelperMessage.Refused"/> saying that none does.</returns>
+    public HelperMessage Describe(string kind) =>
+        mechanisms.Any(mechanism => string.Equals(mechanism.Kind, kind, StringComparison.Ordinal))
+            ? new HelperMessage.Takes(kind)
+            : new HelperMessage.Refused(Strings.FormatSnapshotKeeper_TakesNone(KindNames.GetValueOrDefault(kind, kind)));
 
     /// <summary>Releases a volume snapshot this helper took.</summary>
     /// <param name="name">Its name.</param>

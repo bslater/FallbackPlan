@@ -40,6 +40,19 @@ public sealed class SnapshotHelperBoundaryTests
     }
 
     [TestMethod]
+    [UnprivilegedPlatformCondition(
+        TestPlatforms.Any, "root and an administrator are admitted by design, so a refusal is seen only from an account that is neither")]
+    public async Task AnAccountNotAdmitted_IsNotToldWhatTheHelperTakes()
+    {
+        await using var helper = await RunningHelper.StartAsync(admit: Self.Another);
+
+        var answer = await helper.Client().AskAsync(new HelperMessage.Describe("btrfs"), CancellationToken.None);
+
+        Assert.IsInstanceOfType<HelperMessage.Refused>(answer, out var refused);
+        Assert.Contains("does not admit", refused.Reason, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void Admission_TheNamedAccountAndAPrivilegedOneAreAdmitted_AndNoOther()
     {
         Assert.IsTrue(Admission.Admits("1000", new PeerAccount("1000", Privileged: false)), "the account named");
@@ -88,6 +101,9 @@ public sealed class SnapshotHelperBoundaryTests
     [DataRow("{\"version\":1,\"take\":\"/x\\u0000\"}", DisplayName = "a path holding a NUL")]
     [DataRow("{\"version\":1,\"take\":true}", DisplayName = "a value neither a string nor a number")]
     [DataRow("{\"version\":1,\"taken\":\"n\",\"root\":\"/r\",\"base\":\"/b\"}", DisplayName = "an answer sent as a request")]
+    [DataRow("{\"version\":1,\"describe\":\"ntfs\"}", DisplayName = "a description of a kind no volume offers")]
+    [DataRow("{\"version\":1,\"describe\":\"btrfs\",\"take\":\"/x\"}", DisplayName = "a description beside a take")]
+    [DataRow("{\"version\":1,\"takes\":\"btrfs\"}", DisplayName = "a description's answer sent as a request")]
     public async Task ARequestOutsideTheProtocol_IsRefused_AndTheConnectionClosed(string request)
     {
         await using var helper = await RunningHelper.StartAsync();
@@ -263,6 +279,8 @@ public sealed class SnapshotHelperBoundaryTests
             new HelperMessage.Taken("n", @"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\", @"C:\"),
             new HelperMessage.Released("n"),
             new HelperMessage.Refused("this root is on ext4 with no volume manager; captures will be live"),
+            new HelperMessage.Describe("vss"),
+            new HelperMessage.Takes("btrfs"),
         ];
 
         foreach (var message in messages)
@@ -270,13 +288,32 @@ public sealed class SnapshotHelperBoundaryTests
             using var stream = new MemoryStream();
             await SnapshotHelperProtocol.WriteAsync(stream, message, CancellationToken.None);
             stream.Position = 0;
-            var read = message is HelperMessage.Take or HelperMessage.Release
+            var read = message is HelperMessage.Take or HelperMessage.Release or HelperMessage.Describe
                 ? await SnapshotHelperProtocol.ReadRequestAsync(stream, CancellationToken.None)
                 : await SnapshotHelperProtocol.ReadAnswerAsync(stream, CancellationToken.None);
 
             Assert.AreEqual(message, read);
             Assert.IsNull(await SnapshotHelperProtocol.ReadAnswerAsync(stream, CancellationToken.None), "and nothing after it");
         }
+    }
+
+    [TestMethod]
+    [DataRow("{\"version\":1,\"describe\":\"ntfs\"}", true, DisplayName = "a description of a filesystem")]
+    [DataRow("{\"version\":1,\"describe\":\"BTRFS\"}", true, DisplayName = "a description of a kind in another case")]
+    [DataRow("{\"version\":1,\"takes\":\"ext4\"}", false, DisplayName = "an answer of a kind no offer names")]
+    public async Task AKindNoOfferNames_IsOutsideTheProtocol_AskedOrAnswered(string json, bool request)
+    {
+        var body = Encoding.UTF8.GetBytes(json);
+        if (request)
+        {
+            var refused = Assert.ThrowsExactly<HelperProtocolException>(() => SnapshotHelperProtocol.DecodeRequest(body));
+            Assert.Contains("names no kind of volume snapshot", refused.Message, StringComparison.Ordinal);
+            return;
+        }
+
+        using var stream = new MemoryStream(Frame(json));
+        await Assert.ThrowsExactlyAsync<HelperProtocolException>(
+            async () => await SnapshotHelperProtocol.ReadAnswerAsync(stream, CancellationToken.None));
     }
 
     [SupportedOSPlatform("windows")]

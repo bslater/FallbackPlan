@@ -188,6 +188,27 @@ public abstract record VolumeSnapshotOffer
     {
     }
 
+    /// <summary>
+    /// Every kind an offer names, as the snapshot helper's protocol and the
+    /// client-service contract name them (ADR-0072 Amendment 8).
+    /// </summary>
+    public static IReadOnlyList<string> Kinds { get; } = ["vss", "apfs", "btrfs", "zfs", "lvm"];
+
+    /// <summary>
+    /// The kind of volume snapshot offered, one of <see cref="Kinds"/>: what
+    /// the snapshot helper is asked whether it takes, and what a draft's
+    /// report says a volume offers. Null for <see cref="None"/>.
+    /// </summary>
+    public string? Kind => this switch
+    {
+        Vss => "vss",
+        Apfs => "apfs",
+        Btrfs => "btrfs",
+        Zfs => "zfs",
+        Lvm => "lvm",
+        _ => null,
+    };
+
     /// <summary>A Windows shadow copy of the volume.</summary>
     /// <param name="VolumeGuidPath">The volume's GUID path, <c>\\?\Volume{…}\</c>, which names it to VSS.</param>
     public sealed record Vss(string VolumeGuidPath) : VolumeSnapshotOffer;

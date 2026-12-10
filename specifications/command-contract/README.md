@@ -1,6 +1,6 @@
 # Command contract — the client↔service surface
 
-**Status:** register · **Authority:** the code — see below · **Current version:** 1.113
+**Status:** register · **Authority:** the code — see below · **Current version:** 1.114
 
 ---
 
@@ -99,7 +99,11 @@ and with it names each placement refusal the save would give (ADR-0037
 Amendment 2, ADR-0051, FR-DEST-017). A draft that names no set is not judged
 for placement. Since 1.100 it takes `full_walk` too, and names one that does
 not read in the words the save refuses it with (ADR-0189 Amendment 4,
-FR-SNP-012); a draft that names none asks nothing of it. Since 1.60 the destination descriptor addresses an `s3`
+FR-SNP-012); a draft that names none asks nothing of it. Since 1.114 it takes
+`capture_through_volume_snapshot`, and its answer reports `root_volumes`, one for
+each root it names: the root's volume, what that volume offers, and what the
+setting would give it, asking the snapshot helper only where the draft asks
+(ADR-0072 Amendment 8, FR-SNP-018). Since 1.60 the destination descriptor addresses an `s3`
 destination — `bucket`, `region`, `prefix`, `addressing`, with `endpoint` the
 store's base URL — and says whether the service holds its access key
 (`access_key_stored`); `set_destination_credentials` hands the service that
@@ -309,3 +313,4 @@ verification, status) and predate the per-version changelog convention.
 | 1.111 | The staging archive's sweep is withdrawn ([ADR-0233 Amendment 14](../../docs/adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-14-2026-12--the-staging-archives-sweep-is-removed), FR-VER-009 withdrawn). `BackupSetStatusDescriptor` no longer carries `staging_sweep`, and a set's status no longer reads degraded for damage found in a staging archive. A minor with a removal, admitted under the pre-release rule as 1.31 was: no set has stayed staging since 1.110's service, and a client reading a pre-1.111 service skips the member as it skips any it does not know. |
 | 1.112 | A person can ask for a full walk without a full backup ([ADR-0189 Amendment 6](../../docs/adr/0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-6-2026-12--a-full-walk-starts-a-backup-of-its-own-and-can-be-asked-for), FR-SNP-012). `run_backup` gains `walk_in_full`: the backup walks every folder, told nothing of what changed, and still reuses each file unchanged by its metadata, as a set's full walk does. `full` keeps its meaning, every file read again, and walks every folder too. Additive: a pre-1.112 client sends nothing, which reads as false and lets the change journal say, and a pre-1.112 service ignores it and runs an ordinary backup. |
 | 1.113 | A set's setting to capture through a volume snapshot is seen and changed by a client, and its status says why its last backup read live ([ADR-0072 Amendment 7](../../docs/adr/0072-snapshot-based-capture.md#amendment-7-2026-12--the-setting-through-the-contract), FR-SNP-018). `backup_set` gains `capture_through_volume_snapshot`: an upsert that sends none keeps what the set has, and a new set that sends none does not ask; true or false sets it, and a listing says true or false. A set's status gains `captures_through_volume_snapshot`, true where the set asks, and `read_live_because`, the reasons its last backup read a root live, each once, in the words its job's detail gives, null where it gave none. Additive: a pre-1.113 client's save keeps the setting, a pre-1.113 service ignores the field and keeps what its file says, and its status says nothing of either. |
+| 1.114 | What each of a draft's roots would be read through is reported before the set is saved ([ADR-0072 Amendment 8](../../docs/adr/0072-snapshot-based-capture.md#amendment-8-2026-12--the-report-at-configuration-time), FR-SNP-018). `validate_set_draft` gains `capture_through_volume_snapshot`: true asks the snapshot helper whether it takes what each root's volume offers, false or none asks it nothing. Its answer gains `root_volumes`, one for each root the draft names, in its order, whether or not the draft asks: the `root` as declared, its volume's `mount_point` and `file_system`, the kind of volume snapshot it `offers` (vss, apfs, btrfs, zfs or lvm, null for none), `through_volume_snapshot`, true or false where the draft asks and null where it does not, and `live_because`, why it would be read live, in the words a backup gives. Additive: a pre-1.114 client asks nothing of the helper and skips the report, and a pre-1.114 service ignores the question and reports nothing. |

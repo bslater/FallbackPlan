@@ -1,3 +1,4 @@
+using FallbackPlan.Filesystem;
 using FallbackPlan.Filesystem.Local;
 
 namespace FallbackPlan.SnapshotHelper.Tests;
@@ -8,7 +9,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// holding a path, which the helper probes itself; release one it took, by
 /// name; and reap, by name, every volume snapshot of its own prefix as it
 /// starts and each that outlives the longest it holds one. It holds at most
-/// eight at once.
+/// eight at once. Asked to describe itself, it says whether it takes a kind
+/// of volume snapshot at all, probing nothing, taking nothing, and without
+/// waiting for a take being made (ADR-0072 Amendment 8).
 /// </summary>
 [TestClass]
 public sealed class SnapshotHelperSurfaceTests
@@ -225,6 +228,65 @@ public sealed class SnapshotHelperSurfaceTests
         Assert.IsInstanceOfType<HelperMessage.Refused>(
             await client.AskAsync(new HelperMessage.Release(older.Name), CancellationToken.None),
             "one reaped is no longer the helper's to release");
+    }
+
+    [TestMethod]
+    public async Task Describe_AKindAMechanismTakes_AnswersThatItTakesIt_ProbingNothing_AndTakingNothing()
+    {
+        await using var helper = await RunningHelper.StartAsync();
+
+        var answer = await helper.Client().AskAsync(new HelperMessage.Describe("btrfs"), CancellationToken.None);
+
+        Assert.AreEqual(new HelperMessage.Takes("btrfs"), answer);
+        Assert.AreEqual(0, helper.Volumes.Described, "a description names no path, so nothing is probed");
+        Assert.IsEmpty(helper.Mechanism.Taken);
+    }
+
+    [TestMethod]
+    [DataRow("vss", "VSS")]
+    [DataRow("apfs", "APFS")]
+    [DataRow("zfs", "ZFS")]
+    [DataRow("lvm", "LVM")]
+    public async Task Describe_AKindNoMechanismTakes_IsRefusedNamingIt_InTheWordsOfAReasonToReadLive(string kind, string named)
+    {
+        await using var helper = await RunningHelper.StartAsync();
+
+        var answer = await helper.Client().AskAsync(new HelperMessage.Describe(kind), CancellationToken.None);
+
+        Assert.AreEqual(
+            new HelperMessage.Refused($"this snapshot helper has no mechanism that takes {named} volume snapshots yet; captures will be live"),
+            answer);
+    }
+
+    [TestMethod]
+    public async Task Describe_WithNoMechanismAtAll_RefusesEveryKind()
+    {
+        // What a Windows or macOS helper is today.
+        await using var helper = await RunningHelper.StartAsync(configure: options => options with { Mechanisms = [] });
+        var client = helper.Client();
+
+        foreach (var kind in VolumeSnapshotOffer.Kinds)
+        {
+            Assert.IsInstanceOfType<HelperMessage.Refused>(
+                await client.AskAsync(new HelperMessage.Describe(kind), CancellationToken.None), kind);
+        }
+    }
+
+    [TestMethod]
+    public async Task Describe_IsAnswered_WhileATakeIsStillBeingMade()
+    {
+        await using var helper = await RunningHelper.StartAsync(before: mechanism => mechanism.Holding = new TaskCompletionSource());
+        var volume = helper.Volumes.Btrfs(Path.Combine(helper.Directory, "vol"));
+        var client = helper.Client();
+        var take = client.AskAsync(new HelperMessage.Take(volume), CancellationToken.None).AsTask();
+
+        var answer = await client.AskAsync(new HelperMessage.Describe("btrfs"), CancellationToken.None)
+            .AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.AreEqual(new HelperMessage.Takes("btrfs"), answer);
+        Assert.IsFalse(take.IsCompleted, "the take is still held");
+        helper.Mechanism.Holding!.SetResult();
+        Assert.IsInstanceOfType<HelperMessage.Taken>(await take);
     }
 
     internal static async Task Eventually(Func<bool> condition)
