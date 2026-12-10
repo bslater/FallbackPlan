@@ -121,6 +121,20 @@ public sealed class PauseGate : IPauseGate
         }
     }
 
+    /// <summary>
+    /// Awaited each time a job checks in at a boundary, before the gate says
+    /// whether it parks, as a job slow to reach its next boundary would be.
+    /// Set it in the flow that starts the runtime it is for; null, the
+    /// production value, holds nothing.
+    /// </summary>
+    internal static Func<PauseGate, CancellationToken, Task>? AtBoundary
+    {
+        get => AtBoundaryInFlow.Value;
+        set => AtBoundaryInFlow.Value = value;
+    }
+
+    private static readonly AsyncLocal<Func<PauseGate, CancellationToken, Task>?> AtBoundaryInFlow = new();
+
     /// <summary>Wakes a parked job and re-arms <see cref="Parked"/>. Idempotent.</summary>
     public void Resume()
     {
@@ -142,6 +156,10 @@ public sealed class PauseGate : IPauseGate
     public async ValueTask WaitWhilePausedAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (AtBoundary is { } held)
+        {
+            await held(this, cancellationToken).ConfigureAwait(false);
+        }
 
         // A loop, not an if: a job can be paused again in the instant after
         // it resumed, and each cycle announces its own park.

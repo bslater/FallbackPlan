@@ -57,6 +57,9 @@ internal static class Vss
     /// <summary><c>VSS_S_ASYNC_FINISHED</c>: an asynchronous call that succeeded.</summary>
     public const int AsyncFinished = 0x0004230A;
 
+    /// <summary><c>VSS_E_OBJECT_NOT_FOUND</c>: no such object, as a shadow copy already deleted is.</summary>
+    public const int ObjectNotFound = unchecked((int)0x80042308);
+
     /// <summary>The HRESULTs a requester meets, by the names the public headers give them.</summary>
     private static readonly Dictionary<int, string> Names = new()
     {
@@ -83,7 +86,7 @@ internal static class Vss
         [unchecked((int)0x80042304)] = "VSS_E_PROVIDER_NOT_REGISTERED",
         [unchecked((int)0x80042306)] = "VSS_E_PROVIDER_VETO",
         [unchecked((int)0x80042307)] = "VSS_E_PROVIDER_IN_USE",
-        [unchecked((int)0x80042308)] = "VSS_E_OBJECT_NOT_FOUND",
+        [ObjectNotFound] = "VSS_E_OBJECT_NOT_FOUND",
         [AsyncPending] = "VSS_S_ASYNC_PENDING",
         [AsyncFinished] = "VSS_S_ASYNC_FINISHED",
         [0x0004230B] = "VSS_S_ASYNC_CANCELLED",
@@ -140,6 +143,18 @@ internal static class Vss
     /// <param name="hresult">What it answered.</param>
     /// <returns>The exception to throw.</returns>
     public static IOException Failed(string call, int hresult) => new(Strings.FormatVss_Failed(call, Named(hresult)), hresult);
+
+    /// <summary>
+    /// Whether a failure is VSS saying it has no such object, which for a
+    /// delete by id is a shadow copy already gone (ADR-0072 Amendment 10).
+    /// </summary>
+    /// <param name="failure">The failure, as <see cref="Failed"/> raised it.</param>
+    /// <returns>Whether its HRESULT is <c>VSS_E_OBJECT_NOT_FOUND</c>.</returns>
+    public static bool IsNotFound(IOException failure)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        return failure.HResult == ObjectNotFound;
+    }
 
     /// <summary>A volume as <c>AddToSnapshotSet</c> takes it, which must end in a separator.</summary>
     /// <param name="volumeGuidPath">The volume GUID path the probe's offer carries.</param>

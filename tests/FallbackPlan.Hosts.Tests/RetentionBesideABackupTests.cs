@@ -1,6 +1,5 @@
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
-using FallbackPlan.Domain.Jobs;
 
 namespace FallbackPlan.Hosts.Tests;
 
@@ -29,9 +28,7 @@ public sealed class RetentionBesideABackupTests : IDisposable
     [TestMethod]
     public async Task RetentionApply_WhileTheSetsBackupIsParked_HoldsItsBlobsAndSaysSo()
     {
-        // Enough files that the capture is still scanning when the apply
-        // arrives: the pause gate is checked between scan events.
-        for (var i = 0; i < 1500; i++)
+        for (var i = 0; i < 20; i++)
         {
             _harness.WriteSourceFile($"many/file-{i:d5}.txt", $"contents of file {i}");
         }
@@ -40,6 +37,9 @@ public sealed class RetentionBesideABackupTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
         await _harness.CreateRepositoryAsync();
         await _harness.SetupAsync();
+        var held = new HeldAtABoundary();
+        held.Arm();
+        PauseGate.AtBoundary = held.HoldAsync;
 
         // One writer worker, so the apply runs only once the backup parks.
         await using var runtime = await ServiceRuntime.StartAsync(
@@ -58,12 +58,7 @@ public sealed class RetentionBesideABackupTests : IDisposable
         // it declared and the day's margin: the journal no longer shows it in
         // flight, and only the service knows the run is there.
         var backup = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now.AddDays(-3), userInitiated: false);
-        while (!runtime.Jobs.Jobs.Any(job =>
-            job.BackupSetId == set.Id && job.State is JobState.Scanning or JobState.Publishing))
-        {
-            Assert.IsFalse(backup.IsCompleted, "the backup finished before the apply could arrive beside it");
-            await Task.Delay(10, Timeout);
-        }
+        await held.Reached.WaitAsync(Timeout);
 
         // A person's apply outranks a scheduled backup, so the backup parks
         // and the apply runs in its place (ADR-0047).
@@ -93,7 +88,7 @@ public sealed class RetentionBesideABackupTests : IDisposable
         // A person's deletion runs two passes back to back, with an audit
         // record between them to run out the grace, so it would reach a
         // backup's reused blob sooner than any scheduled pass.
-        for (var i = 0; i < 1500; i++)
+        for (var i = 0; i < 20; i++)
         {
             _harness.WriteSourceFile($"many/file-{i:d5}.txt", $"contents of file {i}");
         }
@@ -102,6 +97,8 @@ public sealed class RetentionBesideABackupTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
         await _harness.CreateRepositoryAsync();
         await _harness.SetupAsync();
+        var held = new HeldAtABoundary();
+        PauseGate.AtBoundary = held.HoldAsync;
 
         await using var runtime = await ServiceRuntime.StartAsync(
             new ServiceOptions
@@ -122,21 +119,10 @@ public sealed class RetentionBesideABackupTests : IDisposable
             await handler.ExecuteAsync(new ListSnapshotsCommand(), Timeout), out var listed);
         var oldest = listed.Snapshots.OrderBy(snapshot => snapshot.CapturedAt).First().SnapshotId;
 
-        // Every file changed, so the third backup reads each one again and
-        // scans as long as the first did: with one changed, its scan can end
-        // before the deletion arrives, and nothing is parked for it to hold.
-        for (var i = 0; i < 1500; i++)
-        {
-            _harness.WriteSourceFile($"many/file-{i:d5}.txt", $"contents of file {i}, changed before the third backup");
-        }
-
+        _harness.WriteSourceFile("many/file-00001.txt", "changed before the third backup");
+        held.Arm();
         var backup = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now.AddDays(-3), userInitiated: false);
-        while (!runtime.Jobs.Jobs.Any(job =>
-            job.BackupSetId == set.Id && job.State is JobState.Scanning or JobState.Publishing))
-        {
-            Assert.IsFalse(backup.IsCompleted, "the backup finished before the deletion could arrive beside it");
-            await Task.Delay(10, Timeout);
-        }
+        await held.Reached.WaitAsync(Timeout);
 
         Assert.IsInstanceOfType<DeleteSnapshotsResult>(
             await handler.ExecuteAsync(new DeleteSnapshotsCommand(set.Id, [oldest], Apply: true, ReclaimGrant: grant), Timeout),
@@ -148,5 +134,37 @@ public sealed class RetentionBesideABackupTests : IDisposable
 
         var outcome = await backup.WaitAsync(Timeout);
         Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+    }
+
+    /// <summary>
+    /// Holds the first job to reach a boundary once armed until the scheduler
+    /// asks it to park. Its scan cannot end before the person's command
+    /// arrives beside it, however fast the machine: a scan of fifteen hundred
+    /// files once ended first on CI, and nothing was parked to hold.
+    /// </summary>
+    private sealed class HeldAtABoundary
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _armed;
+
+        /// <summary>Completes once the armed job has reached its boundary and is held there.</summary>
+        public Task Reached => _reached.Task;
+
+        public void Arm() => Volatile.Write(ref _armed, 1);
+
+        public async Task HoldAsync(PauseGate gate, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Exchange(ref _armed, 0) == 0)
+            {
+                return;
+            }
+
+            _reached.TrySetResult();
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (!gate.IsPaused && waited.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                await Task.Delay(10, cancellationToken);
+            }
+        }
     }
 }

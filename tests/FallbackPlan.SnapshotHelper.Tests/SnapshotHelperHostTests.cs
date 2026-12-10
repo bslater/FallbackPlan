@@ -12,7 +12,10 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// account the machine knows, and runs until it is stopped, cleanly even
 /// where the stop comes before it listens (ADR-0072 Amendment 5). It gives
 /// the helper Btrfs's mechanism on Linux and VSS's on Windows, and none yet
-/// on macOS (ADR-0072 Amendments 4 and 9).
+/// on macOS (ADR-0072 Amendments 4 and 9). It takes the registry key VSS's
+/// records are kept in, one beneath the machine's root or the user's, and
+/// refuses any other, naming the key it takes by default (ADR-0072
+/// Amendment 10).
 /// </summary>
 [TestClass]
 public sealed class SnapshotHelperHostTests
@@ -24,6 +27,7 @@ public sealed class SnapshotHelperHostTests
 
         Assert.AreEqual(2, code);
         Assert.Contains("--admit", error, StringComparison.Ordinal);
+        Assert.Contains("--records", error, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -42,6 +46,24 @@ public sealed class SnapshotHelperHostTests
 
         Assert.AreEqual(2, code);
         Assert.Contains("--mechanism", error, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow(@"HKEY_USERS\.DEFAULT\Software\FallbackPlan")]
+    [DataRow(@"SOFTWARE\FallbackPlan\SnapshotHelper\ShadowCopies")]
+    [DataRow(@"HKEY_LOCAL_MACHINE")]
+    public async Task ARecordsKeyItDoesNotRecordIn_RefusesToStart_NamingIt_AndTheKeyItTakesByDefault(string key)
+    {
+        // At an address of its own and bounded, so a helper that did start
+        // ends the test rather than running for ever.
+        var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
+        using var bound = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+        var (code, _, error) = await RunAsync(["--admit", Self.Account, "--address", address, "--records", key], bound.Token);
+
+        Assert.AreEqual(2, code);
+        Assert.Contains(key, error, StringComparison.Ordinal);
+        Assert.Contains(ShadowCopyRecordKey.Default, error, StringComparison.Ordinal);
     }
 
     [TestMethod]

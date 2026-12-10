@@ -21,7 +21,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// administrators, and refuses the network. A take and a release round-trip
 /// through the agent's client: the helper, as LocalSystem, takes a shadow
 /// copy of the volume holding a folder, which the test reads through as it
-/// was, and releases it; a release of a name it never took is refused. The
+/// was, recording it in the key it takes by default (ADR-0072 Amendment 10),
+/// and releases it and its record; a release of a name it never took is
+/// refused. The
 /// SCM's stop is a clean shutdown, exit code 0,
 /// and the pipe goes; a second start listens again; and its log reaches the
 /// Application event log under the service's name. A helper refused as it
@@ -116,11 +118,15 @@ public sealed class SnapshotHelperWindowsServiceTests : IDisposable
             Assert.IsInstanceOfType<HelperMessage.Taken>(take, out var taken, $"start {start}: {take}");
             File.WriteAllText(file, "as it is now");
             Assert.AreEqual("as it was", VssVolume.ReadThrough(file, taken.Root, taken.Base), $"start {start}");
+            Assert.IsTrue(
+                TestRecordKeys.Read(ShadowCopyRecordKey.Default).ContainsKey(taken.Name),
+                $"start {start}: recorded in the key the helper takes by default, which LocalSystem made the administrators'");
             Assert.AreEqual(
                 new HelperMessage.Released(taken.Name),
                 await client.AskAsync(new HelperMessage.Release(taken.Name), CancellationToken.None),
                 $"start {start}");
             Assert.IsFalse(Directory.Exists(taken.Root), $"start {start}: the shadow copy's root is still there once released");
+            Assert.IsFalse(TestRecordKeys.Read(ShadowCopyRecordKey.Default).ContainsKey(taken.Name), $"start {start}: its record went with it");
             Assert.IsInstanceOfType<HelperMessage.Refused>(
                 await client.AskAsync(new HelperMessage.Release("fallbackplan-never-taken"), CancellationToken.None));
 

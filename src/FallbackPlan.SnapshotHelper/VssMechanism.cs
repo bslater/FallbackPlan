@@ -7,7 +7,8 @@ namespace FallbackPlan.SnapshotHelper;
 /// <summary>
 /// VSS's volume snapshot, behind the helper (ADR-0072 Amendment 9): a shadow
 /// copy of the volume the probe's offer names, non-persistent and with no
-/// writers, read where VSS makes it, through its own device.
+/// writers, read where VSS makes it, through its own device, and recorded
+/// until it is deleted (Amendment 10).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,15 +24,25 @@ namespace FallbackPlan.SnapshotHelper;
 /// nothing is written to a disk.
 /// </para>
 /// <para>
+/// <b>Recorded</b> under the keeper's name (<see cref="IShadowCopyRecords"/>)
+/// once the set gives the shadow copy its id and before VSS is asked to make
+/// it, so a helper that dies while VSS makes it leaves the record; a take
+/// whose record cannot be written fails and gives back what it began. A take
+/// that fails afterwards leaves its record too: the next to reap it finds the
+/// shadow copy gone where the take gave it back.
+/// </para>
+/// <para>
 /// <b>Held</b> by holding the components that took it, under the keeper's
-/// name, since VSS names no shadow copy: the name maps to the shadow copy's
-/// id. <b>Released</b> by removing its name, deleting the shadow copy, then
-/// releasing the components, which would release it anyway. Its name goes
-/// with the process that holds its handle, however that process ends; the
-/// shadow copy need not, since VSS keeps one whose requester died for as long
-/// as it likes. Nothing yet records what this mechanism holds, so it names
-/// only what it holds now: a helper starting reaps nothing it left, and the
-/// sweep releases, by the time in its name, one held longer than a day.
+/// name, since VSS names no shadow copy. <b>Released</b> by removing its name,
+/// deleting the shadow copy, then releasing the components, which would
+/// release it anyway; and then its record is removed. Its name goes with the
+/// process that holds its handle, however that process ends; the shadow copy
+/// need not, since VSS keeps one whose requester died for as long as it
+/// likes. So the mechanism names what it holds and what is recorded, and a
+/// name only recorded, as one a helper that died left, is released by
+/// deleting its shadow copy by id from components of its own. A shadow copy
+/// VSS no longer has is gone, and its record is removed as for one deleted; a
+/// delete that fails leaves the record for the next start or sweep.
 /// </para>
 /// <para>
 /// The calls block for as long as VSS takes, seconds as a rule, so each take
@@ -40,14 +51,42 @@ namespace FallbackPlan.SnapshotHelper;
 /// to its end, each wait bounded by <see cref="WaitWithin"/>.
 /// </para>
 /// </remarks>
-[SupportedOSPlatform("windows")]
 internal sealed class VssMechanism : IVolumeSnapshotMechanism
 {
     /// <summary>The longest one asynchronous call of a take is waited for before it is cancelled.</summary>
     private static readonly TimeSpan WaitWithin = TimeSpan.FromMinutes(2);
 
     private readonly Lock _gate = new();
-    private readonly Dictionary<string, Held> _held = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HeldShadowCopy> _held = new(StringComparer.Ordinal);
+    private readonly IShadowCopyRecords _records;
+    private readonly Func<string, Action<Guid>, HeldShadowCopy> _take;
+    private readonly Action<Guid> _delete;
+
+    /// <summary>The mechanism, taking through VSS and recording in a store.</summary>
+    /// <param name="records">Where what it holds is recorded.</param>
+    [SupportedOSPlatform("windows")]
+    public VssMechanism(IShadowCopyRecords records)
+        : this(records, Take, DeleteById)
+    {
+    }
+
+    /// <summary>The mechanism, with what it asks VSS to do given.</summary>
+    /// <param name="records">Where what it holds is recorded.</param>
+    /// <param name="take">
+    /// Takes a shadow copy of a volume, named as <c>AddToSnapshotSet</c> takes
+    /// it, calling the action given with the shadow copy's id before it is
+    /// made, and giving back what it began where it fails.
+    /// </param>
+    /// <param name="delete">Deletes a shadow copy by its id, from components of its own.</param>
+    internal VssMechanism(IShadowCopyRecords records, Func<string, Action<Guid>, HeldShadowCopy> take, Action<Guid> delete)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentNullException.ThrowIfNull(take);
+        ArgumentNullException.ThrowIfNull(delete);
+        _records = records;
+        _take = take;
+        _delete = delete;
+    }
 
     /// <inheritdoc />
     public string Kind => "vss";
@@ -64,20 +103,22 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
         Vss.Require64Bit(Environment.Is64BitProcess);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var held = await Task.Run(() => Take(Vss.VolumeNameOf(offer.VolumeGuidPath)), CancellationToken.None).ConfigureAwait(false);
+        var held = await Task.Run(
+            () => _take(Vss.VolumeNameOf(offer.VolumeGuidPath), snapshot => _records.Write(name, snapshot)),
+            CancellationToken.None).ConfigureAwait(false);
         lock (_gate)
         {
             _held[name] = held;
         }
 
-        return new TakenVolumeSnapshot(held.Name.Root, mountPoint);
+        return new TakenVolumeSnapshot(held.Root, mountPoint);
     }
 
     /// <inheritdoc />
-    /// <remarks>A name it does not hold has nothing left to release: its shadow copy went with the components or the process that held it.</remarks>
+    /// <remarks>A name neither held nor recorded has nothing left to release.</remarks>
     public async ValueTask ReleaseAsync(string name, CancellationToken cancellationToken)
     {
-        Held? held;
+        HeldShadowCopy? held;
         lock (_gate)
         {
             _held.Remove(name, out held);
@@ -85,17 +126,42 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
 
         if (held is not null)
         {
-            await Task.Run(() => Release(held), CancellationToken.None).ConfigureAwait(false);
+            await Task.Run(() => Gone(held.Release), CancellationToken.None).ConfigureAwait(false);
         }
+        else if (_records.Read().TryGetValue(name, out var left))
+        {
+            await Task.Run(() => Gone(() => _delete(left)), CancellationToken.None).ConfigureAwait(false);
+        }
+        else
+        {
+            return;
+        }
+
+        _records.Remove(name);
     }
 
     /// <inheritdoc />
-    /// <remarks>Those it holds: a shadow copy another process took is that process's, and goes with it.</remarks>
+    /// <remarks>
+    /// Those it holds, and those recorded, which a helper that died left.
+    /// Records it cannot read are passed over, as Btrfs's mechanism passes
+    /// over a file system it cannot reach, and what they name waits for a
+    /// start or a sweep that can; a take, which must record, fails saying why.
+    /// </remarks>
     public ValueTask<IReadOnlyList<string>> NamesAsync(CancellationToken cancellationToken)
     {
+        IEnumerable<string> recorded;
+        try
+        {
+            recorded = _records.Read().Keys;
+        }
+        catch (IOException)
+        {
+            recorded = [];
+        }
+
         lock (_gate)
         {
-            return ValueTask.FromResult<IReadOnlyList<string>>([.. _held.Keys]);
+            return ValueTask.FromResult<IReadOnlyList<string>>([.. _held.Keys.Union(recorded, StringComparer.Ordinal)]);
         }
     }
 
@@ -110,7 +176,21 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
         }
     }
 
-    private static Held Take(string volumeName)
+    /// <summary>Deletes a shadow copy, taking one VSS no longer has for one deleted.</summary>
+    private static void Gone(Action delete)
+    {
+        try
+        {
+            delete();
+        }
+        catch (IOException failure) when (Vss.IsNotFound(failure))
+        {
+            // Deleted already: by VSS, or by the give-back of a take that failed.
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static HeldShadowCopy Take(string volumeName, Action<Guid> record)
     {
         var components = VssBackupComponents.Create();
         var begun = false;
@@ -125,15 +205,23 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
             begun = true;
             snapshot = components.AddToSnapshotSet(volumeName);
 
+            // Before VSS makes it, so that a helper dying while it does
+            // leaves the record of what it may leave.
+            record(snapshot);
+
             // No PrepareForBackup: it prepares the writers' components, and a
             // set taken with no writers has none, so VSS refuses it as out of
             // sequence (VSS_E_BAD_STATE).
             components.DoSnapshotSet(WaitWithin);
             made = true;
             var properties = components.GetSnapshotProperties(snapshot);
-            return properties.DeviceObject is null
-                ? throw new IOException(Strings.FormatVssMechanism_NoDeviceObject(snapshot))
-                : new Held(components, snapshot, properties, ShadowCopyName.Create(snapshot, properties.DeviceObject));
+            if (properties.DeviceObject is null)
+            {
+                throw new IOException(Strings.FormatVssMechanism_NoDeviceObject(snapshot));
+            }
+
+            var name = ShadowCopyName.Create(snapshot, properties.DeviceObject);
+            return new HeldShadowCopy(properties, name.Root, () => Release(components, snapshot, name));
         }
         catch (Exception failure)
         {
@@ -151,25 +239,39 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
         }
     }
 
-    private static void Release(Held held)
+    [SupportedOSPlatform("windows")]
+    private static void Release(VssBackupComponents components, Guid snapshot, ShadowCopyName name)
     {
         // The name first, so that nothing reads through it while the shadow
         // copy it names is being deleted.
-        held.Name.Dispose();
+        name.Dispose();
         try
         {
-            held.Components.DeleteSnapshot(held.SnapshotId);
+            components.DeleteSnapshot(snapshot);
         }
         finally
         {
-            held.Components.Dispose();
+            components.Dispose();
         }
     }
 
-    /// <summary>
-    /// A shadow copy held: the components that took it, the id they gave it,
-    /// its properties, its device among them, and the name its root is read
-    /// through.
-    /// </summary>
-    private sealed record Held(VssBackupComponents Components, Guid SnapshotId, ShadowCopyProperties Properties, ShadowCopyName Name);
+    /// <summary>Deletes a shadow copy another helper's components took, by its id, from components of its own.</summary>
+    [SupportedOSPlatform("windows")]
+    private static void DeleteById(Guid snapshot)
+    {
+        using var components = VssBackupComponents.Create();
+        components.InitializeForBackup();
+        components.SetContext(Vss.FileShareBackup);
+        components.DeleteSnapshot(snapshot);
+    }
 }
+
+/// <summary>
+/// A shadow copy held: its properties as VSS described them, its id and its
+/// device among them; the root its name gives it; and what releases it, its
+/// name, the shadow copy and the components that took it.
+/// </summary>
+/// <param name="Properties">Its properties.</param>
+/// <param name="Root">Its root, through its name.</param>
+/// <param name="Release">Releases it. A shadow copy VSS no longer has fails as not found.</param>
+internal sealed record HeldShadowCopy(ShadowCopyProperties Properties, string Root, Action Release);

@@ -58,6 +58,7 @@ internal static class JournalAnswer
     public const int Readings = 4;
 
     private const int ErrorFileNotFound = 2;
+    private const int ErrorAccessDenied = 5;
     private const int ErrorPathNotFound = 3;
     private const int ErrorInvalidParameter = 87;
     private const int ErrorDeletePending = 303;
@@ -87,8 +88,8 @@ internal static class JournalAnswer
         var named = new HashSet<ChangedFolder>();
         var inTheSet = new HashSet<UInt128>();
 
-        // A folder gone or going as it is found, with the error it gave: its
-        // deletion may be past the records read.
+        // A folder gone, going or refused as it is found, with the error it
+        // gave: its deletion may be past the records read.
         var unfound = new SortedDictionary<UInt128, int>();
         string? failure = null;
 
@@ -176,7 +177,12 @@ internal static class JournalAnswer
                 return true;
             }
 
-            if (GoneOrGoing(error))
+            // Opening an entry being deleted is refused as opening one the
+            // account may not open is, and the status beneath that tells them
+            // apart is not always there to read. A refused folder is held for
+            // the readings after, as one gone or going is, and is doubt only
+            // where none of them holds its deletion.
+            if (GoneOrGoing(error) || error == ErrorAccessDenied)
             {
                 unfound.TryAdd(folder, error);
                 return true;

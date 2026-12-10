@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-11
-**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted); FR-SNP-011 (amended by [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and every journal test holds on a ReFS volume); FR-SNP-011 (amended by [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's, and a later reading only says which of the folders it could not find were deleted)
+**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted); FR-SNP-011 (amended by [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and every journal test holds on a ReFS volume); FR-SNP-011 (amended by [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's, and a later reading only says which of the folders it could not find were deleted); FR-SNP-011 (amended by [Amendment 5](#amendment-5-2026-12--a-folder-refused-as-it-is-found-is-waited-for): a folder refused as it is found is waited for as one going)
 **Related:** [architecture 06 §4](../architecture/06-filesystem-capture.md#4-change-detection) (journals are hints only, and a full walk follows any break in one), [ADR-0186](0186-a-run-reuses-a-folder-it-was-told-did-not-change.md) (a run told which folders changed walks only those)
 
 **Built:**
@@ -258,6 +258,33 @@ The tests:
 
 Where a reading on Windows ends, and so where the next starts, is exercised only by the Windows tests, as is which status beneath access denied is a pending deletion; the pending-deletion test was pushed alone first and failed with 5 on both volumes, in both runs, against the reader that took the error at its word. The test that deletes a folder elsewhere while another program holds it throughout the answer passed against that reader too, on both volumes: a folder held from before its deletion, then opened by the answer, is no doubt. The test that deletes a folder once it is opened and reads its path was pushed before its fix and failed on ReFS with 0, the held handle reporting error 3, no names and its deletion pending; it passed on NTFS.
 
+## Amendment 5 (2026-12) — a folder refused as it is found is waited for
+
+### Context
+
+The Windows job of PR #580, which does not touch the journal, failed in the churn test Amendment 4 added: "asked 1 time(s), the journal could not say: finding folder 5000000003C21: error 5", doubt at once on NTFS. Amendment 4 took access denied for a pending deletion only where the status beneath it was `STATUS_DELETE_PENDING`. Here it was not, and the folder was one the churn had made and was deleting, which the test's own account may open.
+
+Access denied stands for more than a refusal. A folder whose deletion is pending gives it, as Amendment 4 found, and so, on the same mapping of statuses to errors, does a folder already deleted that another handle still holds, `STATUS_FILE_DELETED`. The status is read from the thread after the call returns, and is the last one any call on that thread set. Telling every such case apart by its status leans on a value the answer does not control.
+
+### Decision
+
+- **A folder refused as it is found is set aside, as one gone or going is.** The readings after read on for its deletion as for theirs, and pass it over once one holds it. Where none to the fourth does, it is doubt, naming the refusal, as before, three readings and a third of a second later.
+- **The status still tells a pending deletion apart where it can,** so such a folder is set aside as going, not refused. That changes nothing in the answer now, which sets both aside, but it is what the doubt names.
+- **Any other failure to find a folder is still doubt at once.**
+
+### Consequences
+
+- **An answer that meets a folder being deleted settles whatever the status beneath its refusal says.**
+- **A folder the service truly may not open costs a third of a second more** before its doubt, and the walk that follows, than it did. A service that opens identities with no access asked for is rarely refused one, so that is rare.
+
+### Built
+
+`Filesystem.Local/JournalAnswer` sets a refused folder aside.
+
+- `Filesystem.Tests/JournalAnswerTests` — a folder refused as it is found is passed over once a later reading holds its deletion, and is doubt naming the refusal, after the fourth reading, where none does; a failure that is neither gone, going nor refused is doubt at once, as before.
+
+Red first: the two new tests failed against the answer that doubted a refusal at once, one with "finding folder 21: error 5" where it should have passed over. Four mutants were killed: the refusal not set aside; another error set aside in its place; every failure set aside; and another code taken for a refusal.
+
 ## Status history
 
 | Date | Status | Note |
@@ -269,3 +296,4 @@ Where a reading on Windows ends, and so where the next starts, is exercised only
 | 2026-12 | Accepted | [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and CI builds a ReFS volume that every journal test is asked of; that volume's journal was read before this too. `Filesystem.Local/UsnRecords`, `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/UsnRecordsTests`, `Filesystem.Tests/ReFSChangeJournalTests` |
 | 2026-12 | Accepted | Noted by [ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly): the full walk that finds a change made through a name outside the set is weekly by default. |
 | 2026-12 | Accepted | [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's; a later reading reads on from where the last ended and only says which folders were deleted, so an answer settles however busy the volume is elsewhere. `Filesystem.Local/JournalAnswer`, `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/JournalAnswerTests`, `Filesystem.Tests/WindowsChangeJournalTests`, `Hosts.Tests/ChangeJournalRunTests` |
+| 2026-12 | Accepted | [Amendment 5](#amendment-5-2026-12--a-folder-refused-as-it-is-found-is-waited-for): a folder refused as it is found is set aside and waited for as one gone or going, since Windows refuses opening a folder being deleted with the same error as one the account may not open, and the status beneath does not always tell them apart; it is doubt only where no reading to the fourth holds its deletion. `Filesystem.Local/JournalAnswer`; `Filesystem.Tests/JournalAnswerTests` |

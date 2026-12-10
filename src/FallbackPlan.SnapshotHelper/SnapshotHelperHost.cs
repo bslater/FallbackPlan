@@ -11,8 +11,9 @@ namespace FallbackPlan.SnapshotHelper;
 
 /// <summary>
 /// The snapshot helper as a process (ADR-0072 Amendment 3): started naming the
-/// account it admits, and optionally an address other than its own, it
-/// listens until it is stopped.
+/// account it admits, and optionally an address other than its own and a key
+/// other than its own to record VSS's shadow copies in, it listens until it is
+/// stopped.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,6 +21,14 @@ namespace FallbackPlan.SnapshotHelper;
 /// security identifier or an account's name on Windows. The account is the
 /// agent's, which the service definitions the agent's <c>install
 /// --snapshot-helper</c> prints name (ADR-0072 Amendment 5).
+/// </para>
+/// <para>
+/// <c>--records</c> takes a registry key beneath <c>HKEY_LOCAL_MACHINE</c>
+/// or <c>HKEY_CURRENT_USER</c>, <see cref="ShadowCopyRecordKey.Default"/>
+/// unless given, and is refused otherwise wherever the helper runs; only
+/// VSS's mechanism records there (ADR-0072 Amendment 10). The service
+/// definitions name none, so a helper a service manager runs records in the
+/// default key, and two helpers given one key would reap each other's.
 /// </para>
 /// <para>
 /// Its log is its output, one line a record (<see cref="HelperLog"/>). A start
@@ -65,6 +74,7 @@ internal static class SnapshotHelperHost
 
         string? admit = null;
         string? address = null;
+        var records = ShadowCopyRecordKey.Default;
         for (var index = 0; index < args.Length; index++)
         {
             switch (args[index])
@@ -74,6 +84,9 @@ internal static class SnapshotHelperHost
                     break;
                 case "--address" when index + 1 < args.Length:
                     address = args[++index];
+                    break;
+                case "--records" when index + 1 < args.Length:
+                    records = args[++index];
                     break;
                 default:
                     var unknown = Strings.FormatSnapshotHelperHost_UnknownArgument(args[index]);
@@ -92,6 +105,12 @@ internal static class SnapshotHelperHost
             return await RefusedAsync(2, unknown, unknown).ConfigureAwait(false);
         }
 
+        if (ShadowCopyRecordKey.Split(records) is null)
+        {
+            var notAKey = Strings.FormatShadowCopyRecords_NotAKey(records, ShadowCopyRecordKey.Default);
+            return await RefusedAsync(2, notAKey, notAKey).ConfigureAwait(false);
+        }
+
         address ??= SnapshotHelperAddress.Default;
         SnapshotHelperServer server;
         try
@@ -100,7 +119,7 @@ internal static class SnapshotHelperHost
                 new SnapshotHelperOptions(address, admitted)
                 {
                     Mechanisms = OperatingSystem.IsLinux() ? [new BtrfsMechanism(address)]
-                        : OperatingSystem.IsWindows() ? [new VssMechanism()]
+                        : OperatingSystem.IsWindows() ? [new VssMechanism(new RegistryShadowCopyRecords(records))]
                         : [],
                     Logging = logging,
                 },

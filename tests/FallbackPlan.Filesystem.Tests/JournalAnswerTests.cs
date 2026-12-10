@@ -8,7 +8,9 @@ namespace FallbackPlan.Filesystem.Tests;
 /// names are found by their identities and named under the roots they are
 /// in; a file changed in one of them names every folder holding one of its
 /// names, and a file elsewhere is never opened. A folder that cannot be
-/// found because it is gone or going is not yet doubt: the journal is read
+/// found because it is gone or going, or because opening it was refused,
+/// which is how Windows answers opening one being deleted, is not yet doubt:
+/// the journal is read
 /// on from where the last reading ended, up to four readings in all with a
 /// pause before each after the first, and a folder whose deletion one of
 /// them holds is passed over, as is one whose name a reading says was
@@ -219,14 +221,52 @@ public sealed class JournalAnswerTests
     {
         var volume = new ScriptedVolume(Reading(500, Written(0x100, Docs), Written(0x101, Passing)));
         volume.Paths[Docs] = @"C:\Data\docs";
+        volume.Errors[Passing] = 21;
+
+        var named = Answer(volume, out var doubt);
+
+        Assert.IsNull(named);
+        Assert.AreEqual("finding folder 21: error 21", doubt);
+        Assert.ContainsSingle(volume.ReadFrom, "not read again");
+        Assert.IsEmpty(volume.Pauses);
+    }
+
+    [TestMethod]
+    public void AFolderRefusedAsItIsFound_WhoseDeletionALaterReadingHolds_IsPassedOver()
+    {
+        // Opening a folder being deleted is refused as opening one the account
+        // may not open is, and the status that tells them apart is not always
+        // there to read: CI's churn test met one.
+        var volume = new ScriptedVolume(
+            Reading(500, Written(0x100, Docs), Written(0x101, Passing)),
+            Reading(560, Deleted(0x101, Passing), Deleted(Passing, Elsewhere)));
+        volume.Paths[Docs] = @"C:\Data\docs";
+        volume.Errors[Passing] = 5;
+
+        var named = Answer(volume, out var doubt);
+
+        Assert.IsNotNull(named, doubt);
+        Assert.AreEqual(new ChangedFolder(Root, "docs"), Assert.ContainsSingle(named));
+        CollectionAssert.AreEqual(new long[] { Since, 500 }, volume.ReadFrom, "read on from where the first reading ended");
+    }
+
+    [TestMethod]
+    public void AFolderRefusedAsItIsFound_ThatNoReadingSaysWasDeleted_IsDoubt_NamingTheRefusal()
+    {
+        var volume = new ScriptedVolume(
+            Reading(500, Written(0x100, Docs), Written(0x101, Passing)),
+            Reading(560),
+            Reading(610),
+            Reading(700));
+        volume.Paths[Docs] = @"C:\Data\docs";
         volume.Errors[Passing] = 5;
 
         var named = Answer(volume, out var doubt);
 
         Assert.IsNull(named);
-        Assert.AreEqual("finding folder 21: error 5", doubt);
-        Assert.ContainsSingle(volume.ReadFrom, "not read again");
-        Assert.IsEmpty(volume.Pauses);
+        Assert.AreEqual(
+            "finding folder 21: error 5, and no reading held its deletion; unfound after each of 4 readings: 21 | 21 | 21 | 21",
+            doubt);
     }
 
     [TestMethod]

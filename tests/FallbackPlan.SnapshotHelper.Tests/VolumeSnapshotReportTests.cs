@@ -170,8 +170,6 @@ public sealed class VolumeSnapshotReportTests
     }
 
     [TestMethod]
-    [PlatformCondition(
-        TestPlatforms.Posix, "a helper with no free connection leaves a caller waiting on a socket; on Windows no pipe is offered, which reads as no helper")]
     public async Task AHelperThatDoesNotAnswer_IsReportedLive_WithinTheReportsBound()
     {
         // Every one of the helper's connections is held by a caller that

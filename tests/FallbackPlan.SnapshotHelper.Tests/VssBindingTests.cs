@@ -14,7 +14,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// properties read as the header lays them out, each string freed once; the
 /// root answered, a name of the shadow copy's own that the object manager
 /// links to its device, and on Windows a root every file API keeps, as the
-/// device as a folder is not; and a process that is not 64-bit refused. Pure,
+/// device as a folder is not; a failure saying VSS has no such object, and
+/// no other, taken for a shadow copy already gone; and a process that is not
+/// 64-bit refused. Pure,
 /// but for the one that asks Windows's own path rules, so they run on every
 /// platform. What VSS does with them is <see cref="VssVolumeSnapshotTests"/>',
 /// on Windows, and what the object manager does with a name is
@@ -97,6 +99,17 @@ public sealed class VssBindingTests
             "IVssBackupComponents::DoSnapshotSet failed with VSS_E_MAXIMUM_NUMBER_OF_SNAPSHOTS_REACHED (0x80042317)",
             failure.Message);
         Assert.AreEqual(unchecked((int)0x80042317), failure.HResult);
+    }
+
+    [TestMethod]
+    public void AFailureSayingVssHasNoSuchObject_IsAShadowCopyAlreadyGone_AndNoOtherFailureIs()
+    {
+        // ADR-0072 Amendment 10: a release or a reap that finds the shadow
+        // copy gone has nothing left to delete.
+        Assert.IsTrue(Vss.IsNotFound(Vss.Failed("IVssBackupComponents::DeleteSnapshots", unchecked((int)0x80042308))));
+        Assert.IsFalse(Vss.IsNotFound(Vss.Failed("IVssBackupComponents::DeleteSnapshots", unchecked((int)0x80070005))));
+        Assert.IsFalse(Vss.IsNotFound(Vss.Failed("IVssBackupComponents::DeleteSnapshots", unchecked((int)0x80042301))));
+        Assert.IsFalse(Vss.IsNotFound(new IOException("IVssBackupComponents::DeleteSnapshots reported deleting nothing")));
     }
 
     [TestMethod]

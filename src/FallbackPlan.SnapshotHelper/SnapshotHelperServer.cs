@@ -76,6 +76,9 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
     /// <summary>The most connections served at once; a caller beyond them waits to be accepted.</summary>
     private const int MostConnections = 4;
 
+    /// <summary>Windows' ERROR_NO_DATA: a pipe instance whose caller has closed its end.</summary>
+    private const int ErrorNoData = 232;
+
     private readonly SnapshotHelperOptions _options;
     private readonly SnapshotKeeper _keeper;
     private readonly CancellationTokenSource _stopping = new();
@@ -105,6 +108,20 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
     /// beyond them waits in the queue, or, where the queue is full, is refused.
     /// </summary>
     internal int FreeConnections => _slots.CurrentCount;
+
+    /// <summary>
+    /// Runs on the pipe's accept loop each time it has handed a connection on,
+    /// before it listens again, as a loop held up there by a busy machine would
+    /// be. Set it in the flow that starts the helper it is for; null, the
+    /// production value, holds nothing.
+    /// </summary>
+    internal static Action? AfterHandingOn
+    {
+        get => AfterHandingOnInFlow.Value;
+        set => AfterHandingOnInFlow.Value = value;
+    }
+
+    private static readonly AsyncLocal<Action?> AfterHandingOnInFlow = new();
 
     /// <summary>
     /// Starts listening, then reaps every volume snapshot of its prefix: once
@@ -300,22 +317,69 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
     [SupportedOSPlatform("windows")]
     private async Task AcceptPipesAsync()
     {
-        while (!_stopping.IsCancellationRequested)
+        NamedPipeServerStream? pipe = Interlocked.Exchange(ref _firstPipe, null)!;
+        try
         {
-            await _slots.WaitAsync(_stopping.Token).ConfigureAwait(false);
-            var pipe = Interlocked.Exchange(ref _firstPipe, null) ?? CreatePipe(first: false);
-            try
+            while (!_stopping.IsCancellationRequested)
             {
-                await pipe.WaitForConnectionAsync(_stopping.Token).ConfigureAwait(false);
-            }
-            catch
-            {
-                _slots.Release();
-                await pipe.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
+                await _slots.WaitAsync(_stopping.Token).ConfigureAwait(false);
+                try
+                {
+                    await pipe.WaitForConnectionAsync(_stopping.Token).ConfigureAwait(false);
+                }
+                catch (IOException gone) when ((gone.HResult & 0xFFFF) == ErrorNoData)
+                {
+                    // A caller took this instance while the loop was elsewhere
+                    // and has already left it. Its replacement exists before
+                    // it goes, as at a hand-on.
+                    _slots.Release();
+                    var left = pipe;
+                    pipe = null;
+                    try
+                    {
+                        pipe = CreatePipe(first: false);
+                    }
+                    finally
+                    {
+                        await left.DisposeAsync().ConfigureAwait(false);
+                    }
 
-            Track(ServeAsync(pipe, () => PeerOf(pipe)));
+                    continue;
+                }
+                catch
+                {
+                    _slots.Release();
+                    throw;
+                }
+
+                // The next instance exists before this one is served. A pipe
+                // exists only while one of its instances does, and the client
+                // reads a pipe it cannot find as no helper installed, so a
+                // caller asking again as soon as it is answered, or beyond
+                // the connections served at once, must find one.
+                var accepted = pipe;
+                pipe = null;
+                try
+                {
+                    pipe = CreatePipe(first: false);
+                }
+                catch
+                {
+                    await accepted.DisposeAsync().ConfigureAwait(false);
+                    _slots.Release();
+                    throw;
+                }
+
+                Track(ServeAsync(accepted, () => PeerOf(accepted)));
+                AfterHandingOn?.Invoke();
+            }
+        }
+        finally
+        {
+            if (pipe is not null)
+            {
+                await pipe.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 
