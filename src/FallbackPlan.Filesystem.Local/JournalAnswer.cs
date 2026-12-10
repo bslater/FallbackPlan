@@ -17,8 +17,8 @@ internal interface IJournalVolume
 {
     /// <summary>
     /// The path of the folder whose identity is <paramref name="id"/>, as the
-    /// volume spells it, or null with the platform's error, which is 0 where
-    /// the folder opened and its path could not be read.
+    /// volume spells it, or null with the platform's error: why it would not
+    /// open, or why its path could not be read once it had.
     /// </summary>
     string? FolderPath(UInt128 id, out int error);
 

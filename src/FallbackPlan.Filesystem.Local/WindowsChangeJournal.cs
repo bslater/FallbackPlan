@@ -76,6 +76,13 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     private const int StatusDeletePending = unchecked((int)0xC000_0056);
     private const int ErrorAccessDenied = 5;
     private const int ErrorDeletePending = 303;
+
+    // FILE_STANDARD_INFO: two 64-bit sizes, the number of links, then
+    // whether a delete is pending; 24 bytes as aligned.
+    private const int FileStandardInfo = 1;
+    private const int StandardInfoLength = 24;
+    private const int NumberOfLinksAt = 16;
+    private const int DeletePendingAt = 20;
     private const int StatusBufferTooSmall = unchecked((int)0xC000_0023);
 
     /// <inheritdoc />
@@ -442,14 +449,35 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
 
     /// <summary>
     /// The path of the folder <paramref name="handle"/> holds, as the volume
-    /// spells it, or null with why: the platform's error, 0 where the path
-    /// could not be read.
+    /// spells it, or null with why: the platform's error reading it, or a
+    /// pending deletion where the folder is leaving.
     /// </summary>
     internal static string? PathOf(SafeFileHandle handle, out int error)
     {
         ArgumentNullException.ThrowIfNull(handle);
-        error = 0;
-        return FinalPathOf(handle);
+        if (FinalPathOf(handle) is { } path)
+        {
+            error = 0;
+            return path;
+        }
+
+        // A folder whose name is removed once it is open stays open with no
+        // path to read: its deletion is pending, or it has no names left.
+        error = Marshal.GetLastPInvokeError();
+        if (Leaving(handle))
+        {
+            error = ErrorDeletePending;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether the entry a handle holds is being deleted or has no names left, as <c>FILE_STANDARD_INFO</c> says.</summary>
+    private static unsafe bool Leaving(SafeFileHandle handle)
+    {
+        var standard = stackalloc byte[StandardInfoLength];
+        return GetFileInformationByHandleEx(handle, FileStandardInfo, standard, StandardInfoLength)
+            && (standard[DeletePendingAt] != 0 || BinaryPrimitives.ReadUInt32LittleEndian(new ReadOnlySpan<byte>(standard + NumberOfLinksAt, sizeof(uint))) == 0);
     }
 
     /// <summary>
@@ -575,6 +603,10 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     [LibraryImport("kernel32", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetFileInformationByHandle(SafeFileHandle handle, out ByHandleFileInformation information);
+
+    [LibraryImport("kernel32", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool GetFileInformationByHandleEx(SafeFileHandle file, int informationClass, byte* information, uint length);
 
     [LibraryImport("ntdll")]
     private static partial int RtlGetLastNtStatus();
