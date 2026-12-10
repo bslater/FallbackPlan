@@ -42,7 +42,7 @@ FallbackPlan.slnx
 │   ├── FallbackPlan.Desktop/
 │   ├── FallbackPlan.Cli/                     ✓
 │   ├── FallbackPlan.Recovery/                ✓ standalone emergency restore
-│   ├── FallbackPlan.SnapshotHelper/          ✓ the privileged snapshot helper and its boundary (ADR-0072)
+│   ├── FallbackPlan.SnapshotHelper/          ✓ the privileged snapshot helper, its boundary, its process host and its log (ADR-0072)
 │   ├── FallbackPlan.Relay/
 │   ├── FallbackPlan.Discovery.Server/
 │   └── FallbackPlan.Repository.Server/
@@ -102,6 +102,8 @@ That policy needs the map to say which half is which, and for a while it did not
 - **`Cli` is a client too**, with one exception: its direct mode ([ADR-0028](../adr/0028-service-boundary-and-deployment-topologies.md) §3) takes the writer role when no service is running, so it alone among the front ends may reference `Application`. That exception is why the CLI is the one place the rule must be checked rather than assumed.
 - **`Recovery` references neither `Api` nor `Application`.** It speaks to no service in any topology (NFR-OPS-005).
 - **`SnapshotHelper` reaches the probe and its own boundary, and nothing else** ([ADR-0072 Amendment 3](../adr/0072-snapshot-based-capture.md#amendment-3-2026-12--the-helper-and-its-boundary)). It runs privileged, so what it can reach is the whole of its safety. It references `Filesystem.Local` alone, for the probe it asks and the protocol it speaks, and loads nothing beyond that, `Filesystem` and `Domain`: no repository, store, use-case layer, host, contract or console. The agent's side is split by the same care. The provider sits beside the probe in `Filesystem.Local` and opens nothing; the client that opens the socket is the `Agent`'s. So the scanner stays off the list of assemblies that may reach a network, and the helper joins it, for a socket or pipe of this machine.
+
+  > **2026-12 ([ADR-0072 Amendment 5](../adr/0072-snapshot-based-capture.md#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** Deployed beside the `Agent`, whose project references the helper's so that the two are built together, and installed by the definition the `Agent`'s `install --snapshot-helper` prints, made by `Agent/ServiceUnit`'s builders. The reference runs one way: nothing of the helper's names the `Agent`. Its process host and its log's sink are its own, since `Agent/ServiceProcessHost` is the agent's and the rolling file is `Diagnostics`'. The one rule both hosts share, which tells the Windows SCM apart, is `Domain/ServiceControlManager`.
 - **What a restore writes back of a file's metadata is one writer, in `Domain`** ([ADR-0149](../adr/0149-the-single-file-restore-writes-back-a-files-metadata-by-the-executors-rule.md)). The writer, the rules it writes by and the captured map live beside the platform calls they order, so a tool that may not reference the executor can still reach them. The executor, the command line and the recovery tool write through it ([ADR-0150](../adr/0150-the-recovery-tool-writes-back-metadata-by-the-executors-rule.md)), and a canary fails if any of them writes through a copy.
 
   > **2026-10 ([ADR-0174 Amendment 2](../adr/0174-a-restore-writes-a-files-alternate-streams-back-where-the-target-keeps-them.md#amendment-2-2026-10--the-single-file-restore-writes-a-files-streams-back-by-the-same-rule)).** A file's alternate streams are written by one helper beside it, `Domain/AlternateStreams`, which the command line and the recovery tool call. The executor writes them itself, by the same name rule, since it also leaves a stream a resume finds standing.
@@ -135,6 +137,9 @@ process (`ServiceProcessHost`, `WindowsServiceHost`, `ServiceUnit`;
 [ADR-0033](../adr/0033-hosting-under-an-os-service-manager.md)). It is a process
 concern that is nonetheless worth a test, so it follows the same
 callable-type-with-a-thin-entry-point rule as the hosts above it.
+The snapshot helper's `Main` is one line too, calling `SnapshotHelperProcess`,
+which hands off to `SnapshotHelperService` under the SCM
+([ADR-0072 Amendment 5](../adr/0072-snapshot-based-capture.md#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).
 
 Coverage from a single OS is a partial answer by construction: the scanner's
 Linux, Darwin and Windows interop can only run on its own platform, so a

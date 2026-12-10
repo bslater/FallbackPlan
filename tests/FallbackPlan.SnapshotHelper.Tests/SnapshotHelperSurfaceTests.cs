@@ -137,6 +137,32 @@ public sealed class SnapshotHelperSurfaceTests
     }
 
     [TestMethod]
+    public async Task Stop_ReleasesEveryVolumeSnapshotItHolds_AndStopsListening()
+    {
+        var helper = await RunningHelper.StartAsync();
+        var volume = helper.Volumes.Btrfs(Path.Combine(helper.Directory, "vol"));
+        var client = helper.Client(TimeSpan.FromSeconds(5));
+        var first = (HelperMessage.Taken)await client.AskAsync(new HelperMessage.Take(volume), CancellationToken.None);
+        var second = (HelperMessage.Taken)await client.AskAsync(new HelperMessage.Take(volume), CancellationToken.None);
+        var given = (HelperMessage.Taken)await client.AskAsync(new HelperMessage.Take(volume), CancellationToken.None);
+        await client.AskAsync(new HelperMessage.Release(given.Name), CancellationToken.None);
+
+        await helper.Server.DisposeAsync();
+
+        CollectionAssert.AreEquivalent(new[] { given.Name, first.Name, second.Name }, helper.Mechanism.Released.ToArray());
+        Assert.IsFalse(Directory.Exists(first.Root));
+        Assert.IsFalse(Directory.Exists(second.Root));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.IsFalse(File.Exists(SnapshotHelperAddress.SocketIn(helper.Address)), "its socket goes with it");
+        }
+
+        await Assert.ThrowsExactlyAsync<SnapshotHelperUnavailableException>(
+            async () => await client.AskAsync(new HelperMessage.Release(first.Name), CancellationToken.None));
+        await helper.DisposeAsync();
+    }
+
+    [TestMethod]
     public async Task Start_ReapsEveryVolumeSnapshotOfItsOwnPrefix_AndNoOther()
     {
         string[] ours = ["fallbackplan-20261201T000000Z-0badf00d", "fallbackplan-garbled"];

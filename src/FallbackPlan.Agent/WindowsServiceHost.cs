@@ -1,8 +1,7 @@
 using System.ComponentModel;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.ServiceProcess;
+using FallbackPlan.Domain;
 
 namespace FallbackPlan.Agent;
 
@@ -28,7 +27,7 @@ namespace FallbackPlan.Agent;
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("windows")]
-internal sealed partial class WindowsServiceHost : ServiceBase
+internal sealed class WindowsServiceHost : ServiceBase
 {
     /// <summary>The exit code for an agent that threw rather than return one.</summary>
     private const int Threw = 1;
@@ -76,34 +75,8 @@ internal sealed partial class WindowsServiceHost : ServiceBase
         return host._run?.GetAwaiter().GetResult() ?? 0;
     }
 
-    /// <summary>Whether the SCM, rather than anything else, started this process.</summary>
-    /// <remarks>
-    /// The SCM starts a service's process itself, in session 0 (ADR-0033
-    /// Amendment 2). A window station that is not interactive says much less:
-    /// a scheduled task's, a remote shell's and any other headless launch's is
-    /// not either, and an agent that took one of those for the SCM handed
-    /// itself to a dispatcher that could not reach it, and did nothing.
-    /// </remarks>
-    public static bool LaunchedByServiceControlManager()
-    {
-        if (ParentProcessId() is not { } parentId)
-        {
-            return false;
-        }
-
-        try
-        {
-            using var parent = Process.GetProcessById(parentId);
-            return parent.SessionId == 0
-                && string.Equals(parent.ProcessName, "services", StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or Win32Exception)
-        {
-            // The parent has exited, or cannot be asked: not the SCM, which
-            // outlives every service it starts.
-            return false;
-        }
-    }
+    /// <summary>Whether the SCM, rather than anything else, started this process (ADR-0033 Amendment 2).</summary>
+    public static bool LaunchedByServiceControlManager() => ServiceControlManager.StartedThisProcess();
 
     /// <inheritdoc/>
     protected override void OnStart(string[] args)
@@ -190,26 +163,6 @@ internal sealed partial class WindowsServiceHost : ServiceBase
             // The SCM cannot be asked, or never reported the start: stop all the same.
         }
     }
-
-    /// <summary>The process that started this one, as Windows recorded it, or null where it cannot say.</summary>
-    private static unsafe int? ParentProcessId()
-    {
-        // PROCESS_BASIC_INFORMATION is six pointer-sized fields, the parent's
-        // identifier last.
-        const int ProcessBasicInformation = 0;
-        const int Fields = 6;
-        var information = stackalloc nint[Fields];
-        var status = NtQueryInformationProcess(
-            GetCurrentProcess(), ProcessBasicInformation, information, Fields * sizeof(nint), out _);
-        return status == 0 ? (int)information[Fields - 1] : null;
-    }
-
-    [LibraryImport("ntdll.dll")]
-    private static unsafe partial int NtQueryInformationProcess(
-        nint process, int informationClass, nint* information, int length, out int returned);
-
-    [LibraryImport("kernel32.dll")]
-    private static partial nint GetCurrentProcess();
 
     private void StopAndWait()
     {

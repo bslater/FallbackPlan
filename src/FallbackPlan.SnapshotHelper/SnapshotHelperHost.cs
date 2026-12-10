@@ -5,6 +5,7 @@ using System.Security.Principal;
 using FallbackPlan.Domain;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.SnapshotHelper.Resources;
+using Microsoft.Extensions.Logging;
 
 namespace FallbackPlan.SnapshotHelper;
 
@@ -14,24 +15,53 @@ namespace FallbackPlan.SnapshotHelper;
 /// listens until it is stopped.
 /// </summary>
 /// <remarks>
+/// <para>
 /// <c>--admit</c> takes a user id or a user's name on Linux and macOS, a
 /// security identifier or an account's name on Windows. The account is the
-/// agent's: the service definition that names it is a later step's, and the
-/// command line names it until then.
+/// agent's, which the service definitions the agent's <c>install
+/// --snapshot-helper</c> prints name (ADR-0072 Amendment 5).
+/// </para>
+/// <para>
+/// Its log is its output, one line a record (<see cref="HelperLog"/>). A start
+/// that fails is said on its error stream and logged, and exits non-zero.
+/// </para>
 /// </remarks>
 internal static class SnapshotHelperHost
 {
     /// <summary>Runs the helper.</summary>
     /// <param name="args">The command line.</param>
-    /// <param name="output">Where it says where it listens.</param>
+    /// <param name="output">Where its log goes.</param>
     /// <param name="error">Where it says why it did not start.</param>
     /// <param name="cancellationToken">Stops it.</param>
     /// <returns>0 once stopped, 1 where it could not listen, 2 where the command line is wrong.</returns>
-    public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
+        RunAsync(args, output, error, events: null, cancellationToken);
+
+    /// <summary>Runs the helper, handing each record of its log to another sink as well.</summary>
+    /// <param name="args">The command line.</param>
+    /// <param name="output">Where its log goes.</param>
+    /// <param name="error">Where it says why it did not start.</param>
+    /// <param name="events">Where each record is also handed, by level, event id and line, or null.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    /// <returns>0 once stopped, 1 where it could not listen, 2 where the command line is wrong.</returns>
+    public static async Task<int> RunAsync(
+        string[] args, TextWriter output, TextWriter error, Action<LogLevel, int, string>? events, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+
+        using var logging = new HelperLog(output, TimeProvider.System, events);
+        var log = logging.CreateLogger(typeof(SnapshotHelperHost).FullName!);
+
+        // Said where a person starting it by hand reads it, and logged where a
+        // service manager keeps what it writes.
+        async Task<int> RefusedAsync(int code, string why, string said)
+        {
+            await error.WriteLineAsync(said).ConfigureAwait(false);
+            Log.NotStarted(log, why);
+            return code;
+        }
 
         string? admit = null;
         string? address = null;
@@ -46,22 +76,20 @@ internal static class SnapshotHelperHost
                     address = args[++index];
                     break;
                 default:
-                    await error.WriteLineAsync(Strings.FormatSnapshotHelperHost_UnknownArgument(args[index])).ConfigureAwait(false);
-                    await error.WriteLineAsync(Strings.SnapshotHelperHost_Usage).ConfigureAwait(false);
-                    return 2;
+                    var unknown = Strings.FormatSnapshotHelperHost_UnknownArgument(args[index]);
+                    return await RefusedAsync(2, unknown, $"{unknown}{Environment.NewLine}{Strings.SnapshotHelperHost_Usage}").ConfigureAwait(false);
             }
         }
 
         if (admit is null)
         {
-            await error.WriteLineAsync(Strings.SnapshotHelperHost_Usage).ConfigureAwait(false);
-            return 2;
+            return await RefusedAsync(2, Strings.SnapshotHelperHost_Usage, Strings.SnapshotHelperHost_Usage).ConfigureAwait(false);
         }
 
         if (AccountOf(admit) is not { } admitted)
         {
-            await error.WriteLineAsync(Strings.FormatSnapshotHelperHost_NoAccount(admit)).ConfigureAwait(false);
-            return 2;
+            var unknown = Strings.FormatSnapshotHelperHost_NoAccount(admit);
+            return await RefusedAsync(2, unknown, unknown).ConfigureAwait(false);
         }
 
         address ??= SnapshotHelperAddress.Default;
@@ -72,18 +100,23 @@ internal static class SnapshotHelperHost
                 new SnapshotHelperOptions(address, admitted)
                 {
                     Mechanisms = OperatingSystem.IsLinux() ? [new BtrfsMechanism(address)] : [],
+                    Logging = logging,
                 },
                 cancellationToken).ConfigureAwait(false);
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException or SocketException)
         {
-            await error.WriteLineAsync(Strings.FormatSnapshotHelperHost_NotStarted(refused.Message)).ConfigureAwait(false);
-            return 1;
+            return await RefusedAsync(1, refused.Message, Strings.FormatSnapshotHelperHost_NotStarted(refused.Message)).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Stopped while it was starting, as a service manager may stop it:
+            // it served nothing, and gave its address back.
+            return 0;
         }
 
         await using (server.ConfigureAwait(false))
         {
-            await output.WriteLineAsync(Strings.FormatSnapshotHelperHost_Listening(server.Address, admit)).ConfigureAwait(false);
             try
             {
                 await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);

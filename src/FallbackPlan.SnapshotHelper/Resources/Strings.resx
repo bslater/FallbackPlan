@@ -103,9 +103,6 @@
   <data name="SnapshotHelperHost_UnknownArgument" xml:space="preserve">
     <value>'{0}' is not an argument the snapshot helper takes</value>
   </data>
-  <data name="SnapshotHelperHost_Listening" xml:space="preserve">
-    <value>the snapshot helper is listening at {0}, admitting {1} and the machine's administrators</value>
-  </data>
   <data name="SnapshotHelperHost_NotStarted" xml:space="preserve">
     <value>the snapshot helper could not start: {0}</value>
   </data>

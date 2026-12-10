@@ -8,6 +8,8 @@ using FallbackPlan.Domain;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.SnapshotHelper.Resources;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FallbackPlan.SnapshotHelper;
 
@@ -36,6 +38,9 @@ internal sealed record SnapshotHelperOptions(string Address, string Admitted)
 
     /// <summary>How often it looks for volume snapshots that have outlived the longest it holds one.</summary>
     public TimeSpan SweepEvery { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>Where it logs (ADR-0072 Amendment 5); nowhere unless given, and the host gives its own sink.</summary>
+    public ILoggerFactory Logging { get; init; } = NullLoggerFactory.Instance;
 }
 
 /// <summary>
@@ -52,6 +57,10 @@ internal sealed record SnapshotHelperOptions(string Address, string Admitted)
 /// decoded. A request outside the protocol is refused and the connection
 /// closed; nothing a caller sends ends the helper. At most
 /// <see cref="MostConnections"/> are served at once.
+/// </para>
+/// <para>
+/// Stopping it releases every volume snapshot it holds and removes its
+/// socket, once the connections being served have been answered.
 /// </para>
 /// <para>
 /// On Linux and macOS the socket is in a folder the helper refuses unless only
@@ -73,15 +82,19 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
     private readonly SemaphoreSlim _slots = new(MostConnections, MostConnections);
     private readonly Lock _gate = new();
     private readonly List<Task> _connections = [];
+    private readonly ILogger _log;
     private Socket? _socket;
     private NamedPipeServerStream? _firstPipe;
     private Task _accepting = Task.CompletedTask;
     private Task _sweeping = Task.CompletedTask;
+    private bool _listening;
+    private int _stopped;
 
     private SnapshotHelperServer(SnapshotHelperOptions options)
     {
         _options = options;
-        _keeper = new SnapshotKeeper(options.Mechanisms, options.Describe, options.Time);
+        _log = options.Logging.CreateLogger<SnapshotHelperServer>();
+        _keeper = new SnapshotKeeper(options.Mechanisms, options.Describe, options.Time, options.Logging.CreateLogger<SnapshotKeeper>());
     }
 
     /// <summary>The address it listens at.</summary>
@@ -120,13 +133,24 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
 
         server._accepting = OperatingSystem.IsWindows() ? server.AcceptPipesAsync() : server.AcceptSocketsAsync();
         server._sweeping = server.SweepAsync();
+        server._listening = true;
+        Log.Started(server._log, options.Address, options.Admitted);
         return server;
     }
 
-    /// <summary>Stops listening, and waits for the connections being served.</summary>
+    /// <summary>
+    /// Stops listening, waits for the connections being served, then releases
+    /// every volume snapshot it holds and removes its socket. A second stop
+    /// does nothing.
+    /// </summary>
     /// <returns>A task completing once it has stopped.</returns>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _stopped, 1) != 0)
+        {
+            return;
+        }
+
         await _stopping.CancelAsync().ConfigureAwait(false);
         _socket?.Dispose();
         if (_firstPipe is { } pipe)
@@ -148,6 +172,8 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
             await Quietly(connection).ConfigureAwait(false);
         }
 
+        var released = await _keeper.ReleaseEveryAsync().ConfigureAwait(false);
+
         if (_socket is not null)
         {
             File.Delete(SnapshotHelperAddress.SocketIn(Address));
@@ -156,6 +182,11 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
         _stopping.Dispose();
         _slots.Dispose();
         _keeper.Dispose();
+
+        if (_listening)
+        {
+            Log.Stopped(_log, released);
+        }
 
         static async Task Quietly(Task task)
         {
@@ -371,6 +402,7 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
                         var who = peer is null ? Strings.SnapshotHelperServer_Unnamed
                             : OperatingSystem.IsWindows() ? peer.Account
                             : string.Create(CultureInfo.InvariantCulture, $"uid {peer.Account}");
+                        Log.NotAdmitted(_log, who);
                         await AnswerAsync(stream, new HelperMessage.Refused(Strings.FormatSnapshotHelperServer_NotAdmitted(who)))
                             .ConfigureAwait(false);
                         return;
@@ -381,6 +413,7 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
                 }
                 catch (HelperProtocolException outside)
                 {
+                    Log.RequestRefused(_log, outside.Message);
                     await AnswerAsync(stream, new HelperMessage.Refused(outside.Message)).ConfigureAwait(false);
                     return;
                 }

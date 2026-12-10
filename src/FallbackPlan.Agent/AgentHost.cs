@@ -70,6 +70,8 @@ public static class AgentHost
                   fallbackplan-agent install --archives <root> --state <dir> [--user <account>]
                                             [--name <svc>] [--target systemd|launchd|windows]
                                             [--remote-interface <ip> --remote-port <n>]
+                  fallbackplan-agent install --snapshot-helper [--user <account>] [--name <svc>]
+                                            [--target systemd|launchd|windows]
                   fallbackplan-agent sync   --archives <root> --state <dir>
                                             [--set <name>] [--destination <name>]
                   fallbackplan-agent verify-destination --archives <root> --state <dir>
@@ -136,7 +138,11 @@ public static class AgentHost
                 or the Windows `sc.exe` commands (default: this platform). It only
                 prints it; nothing is changed. Run `setup` first, as the account
                 the service will run as, so the credential it leaves behind is
-                readable at boot (ADR-0033).
+                readable at boot (ADR-0033). With --snapshot-helper it prints the
+                snapshot helper's instead: a second service, beside this one,
+                running as root or LocalSystem and admitting the account this
+                service runs as by the same --user, --name and --target. It is
+                optional, and no backup asks it yet (ADR-0072).
 
                 `sync` converges declared destinations now, outside the schedule
                 (ADR-0034 §3): one pass per matching (set, destination) pair,
@@ -419,9 +425,11 @@ public static class AgentHost
         // register this agent as a service (ADR-0033).
         if (args[0] == "install")
         {
-            return Install(
-                archivesRoot!, stateDirectory, Get("--user"), Get("--name"), Get("--target"),
-                Get("--remote-interface"), Get("--remote-port"), output, error);
+            return args.Contains("--snapshot-helper")
+                ? InstallSnapshotHelper(Get("--user"), Get("--name"), Get("--target"), output, error)
+                : Install(
+                    archivesRoot!, stateDirectory, Get("--user"), Get("--name"), Get("--target"),
+                    Get("--remote-interface"), Get("--remote-port"), output, error);
         }
 
         string? FromEnvironment()
@@ -1967,6 +1975,70 @@ public static class AgentHost
             + $"setup --archives \"{options.ArchivesRoot}\" "
             + $"--state \"{options.StateDirectory}\" --passphrase-env <VAR> --acknowledge-loss "
             + "--user <name> --password-env <VAR>");
+        return 0;
+    }
+
+    /// <summary>
+    /// Prints the definition that would register the snapshot helper deployed
+    /// beside this agent (ADR-0072 Amendment 5): a systemd unit, a launchd job,
+    /// or the Windows <c>sc.exe</c> commands, running it as root or LocalSystem
+    /// and admitting the account the agent's own definition runs as for the
+    /// same <c>--user</c>, <c>--name</c> and <c>--target</c>. Like the agent's,
+    /// it goes to standard output and its guidance to standard error, and
+    /// nothing on the system is changed.
+    /// </summary>
+    private static int InstallSnapshotHelper(string? account, string? name, string? target, TextWriter output, TextWriter error)
+    {
+        var resolved = target ?? DefaultTarget();
+        if (resolved is not ("systemd" or "launchd" or "windows"))
+        {
+            error.WriteLine($"error: unknown --target '{target}'; use systemd, launchd, or windows.");
+            return 1;
+        }
+
+        var launch = ServiceUnit.HelperCommand(
+            AppContext.BaseDirectory, Environment.ProcessPath, OperatingSystem.IsWindows(), File.Exists);
+        if (launch is null)
+        {
+            error.WriteLine(
+                $"error: no snapshot helper is deployed beside this agent, in {AppContext.BaseDirectory}; "
+                + "it is built with the agent, as FallbackPlan.SnapshotHelper.");
+            return 1;
+        }
+
+        var serviceName = name ?? "FallbackPlan";
+        var admitted = ServiceUnit.AdmittedAccount(resolved, account, serviceName);
+        var options = new SnapshotHelperUnitOptions(
+            launch.Executable,
+            admitted,
+            resolved == DefaultTarget() ? ServiceUnit.SharedRuntimeRoot() : null,
+            launch.Assembly);
+
+        var (artifact, apply) = resolved switch
+        {
+            "systemd" => (ServiceUnit.SnapshotHelperSystemd(options),
+                $"write it to /etc/systemd/system/{ServiceUnit.SnapshotHelperName}.service, then "
+                + $"`sudo systemctl daemon-reload && sudo systemctl enable --now {ServiceUnit.SnapshotHelperName}`."),
+            "launchd" => (ServiceUnit.SnapshotHelperLaunchd(options),
+                $"write it to /Library/LaunchDaemons/{ServiceUnit.SnapshotHelperLabel}.plist (owned by root), then "
+                + $"`sudo launchctl load /Library/LaunchDaemons/{ServiceUnit.SnapshotHelperLabel}.plist`."),
+            _ => (ServiceUnit.SnapshotHelperWindows(options),
+                "run the commands above from an elevated prompt."),
+        };
+
+        error.WriteLine(
+            $"# The {resolved} definition to register the FallbackPlan snapshot helper as a service. This only "
+            + "prints it; nothing on this machine is changed. Review it, then apply it.");
+        output.Write(artifact);
+        error.WriteLine($"# To apply: {apply}");
+        var who = resolved == "windows" && account is null
+            ? $"NT SERVICE\\{serviceName}, the agent's account, by its security identifier, {admitted}"
+            : $"{admitted}, the account the agent's service runs as";
+        error.WriteLine(resolved == "windows"
+            ? $"# It runs as LocalSystem and admits the administrators and {who}."
+            : $"# It runs as root and admits root and {who}.");
+        error.WriteLine(
+            "# It is optional, and no backup asks it yet: it is for reading a folder through a volume snapshot (ADR-0072).");
         return 0;
     }
 

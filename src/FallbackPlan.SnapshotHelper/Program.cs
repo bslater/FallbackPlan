@@ -1,16 +1,6 @@
-using System.Runtime.InteropServices;
 using FallbackPlan.SnapshotHelper;
 
-using var stopping = new CancellationTokenSource();
-Console.CancelKeyPress += (_, pressed) =>
-{
-    pressed.Cancel = true;
-    stopping.Cancel();
-};
-using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, signal =>
-{
-    signal.Cancel = true;
-    stopping.Cancel();
-});
-
-return await SnapshotHelperHost.RunAsync(args, Console.Out, Console.Error, stopping.Token).ConfigureAwait(false);
+// The process entry point, and nothing else: how the operating system starts
+// and stops the helper — a console, systemd, launchd, or the Windows SCM — is
+// SnapshotHelperProcess's concern (ADR-0072 Amendment 5).
+return await SnapshotHelperProcess.RunAsync(args, Console.Out, Console.Error).ConfigureAwait(false);

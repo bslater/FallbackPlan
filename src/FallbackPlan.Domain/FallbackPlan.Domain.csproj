@@ -5,8 +5,9 @@
     <Nullable>enable</Nullable>
     <!-- Required by the source-generated LibraryImport marshalling behind
          SparseFile, whose one platform call marks an NTFS file sparse before
-         a restore leaves holes in it (FSCTL_SET_SPARSE). The unsafe surface
-         is that ioctl. -->
+         a restore leaves holes in it (FSCTL_SET_SPARSE), and by
+         ServiceControlManager, which asks Windows for this process's parent
+         (ADR-0033 Amendment 2). The unsafe surface is those two calls. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

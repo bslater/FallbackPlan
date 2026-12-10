@@ -209,6 +209,7 @@
           "FallbackPlan.Repository.Index": "[1.0.0, )",
           "FallbackPlan.Restore": "[1.0.0, )",
           "FallbackPlan.Retention": "[1.0.0, )",
+          "FallbackPlan.SnapshotHelper": "[1.0.0, )",
           "FallbackPlan.Storage.AzureBlob": "[1.0.0, )",
           "FallbackPlan.Storage.Local": "[1.0.0, )",
           "FallbackPlan.Storage.S3": "[1.0.0, )",
@@ -418,6 +419,15 @@
           "FallbackPlan.Repository": "[1.0.0, )",
           "FallbackPlan.Storage.Abstractions": "[1.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )"
+        }
+      },
+      "fallbackplan.snapshothelper": {
+        "type": "Project",
+        "dependencies": {
+          "Bodu.Core": "[1.3.0, )",
+          "FallbackPlan.Filesystem.Local": "[1.0.0, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )",
+          "System.ServiceProcess.ServiceController": "[10.0.10, )"
         }
       },
       "fallbackplan.storage.abstractions": {

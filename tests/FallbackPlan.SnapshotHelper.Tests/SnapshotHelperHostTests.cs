@@ -9,7 +9,8 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// How the snapshot helper is started (ADR-0072 Amendment 3; FR-SNP-017):
 /// naming the one account it admits besides root or the administrators, and
 /// optionally an address other than its own. It refuses to start without an
-/// account the machine knows, and runs until it is stopped.
+/// account the machine knows, and runs until it is stopped, cleanly even
+/// where the stop comes before it listens (ADR-0072 Amendment 5).
 /// </summary>
 [TestClass]
 public sealed class SnapshotHelperHostTests
@@ -74,6 +75,25 @@ public sealed class SnapshotHelperHostTests
         Assert.Contains(address, output.ToString(), StringComparison.Ordinal);
         if (!OperatingSystem.IsWindows())
         {
+            Directory.Delete(address, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task StoppedBeforeItListens_ItExitsCleanly_AndLeavesNoSocket()
+    {
+        // A service manager's stop can arrive while the helper is still
+        // starting: after it took its address, before it has reaped.
+        var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
+        var error = new StringWriter();
+
+        var code = await SnapshotHelperHost.RunAsync(
+            ["--admit", Self.Account, "--address", address], TextWriter.Null, error, new CancellationToken(canceled: true));
+
+        Assert.AreEqual(0, code, error.ToString());
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.IsFalse(File.Exists(SnapshotHelperAddress.SocketIn(address)), "no socket is left");
             Directory.Delete(address, recursive: true);
         }
     }

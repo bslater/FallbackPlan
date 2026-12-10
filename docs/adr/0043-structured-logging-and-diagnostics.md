@@ -123,6 +123,8 @@ template in any case. Exception messages keep using resx exactly as before.
 | 3700–3999 | `Agent` |
 | 4000–4199 | `Cli`, `Web` |
 
+> **2026-12 ([ADR-0072 Amendment 5](0072-snapshot-based-capture.md#amendment-5-2026-12--the-helpers-service-definitions-and-its-log)).** 4200–4299 is the snapshot helper's, after the hosts', held unique and in range by `ArchitectureTests/LoggingShapeTests` as every other's is. The helper references nothing of `FallbackPlan.Diagnostics`, so its sink is its own: one line a record, the service's own line less the sequence, written to its output for the service manager to keep.
+
 ### 4 Redaction by declared type, applied where the record crosses a boundary
 
 > **Amended (2026-10) by [ADR-0081](0081-diagnostic-bundle.md):** the redacted
@@ -542,3 +544,4 @@ and a retention drill over an applied pass.
 | 2026-09 | Accepted | Built: a trace tier at the two seams a conversation crosses, restored after the merge at 9fb5ab6 lost it — the merge dropped the service's, whose ids collided, and 38c4df3 removed the console's once its call sites were gone. Every verb crossing the service's command seam leaves one line naming the command, the result and the time (3784), and the provisioning verb says how it classified the ceremony (3785); the merged line's ids for these, 3758 and 3760, were already this branch's. The console keeps the merged line's ids: the request line (4110), the setup outcome (4111), the command relay (4113) and the static asset (4114). 4112 was the recovery-kit rebuild's outcome and stays unused ([ADR-0060](0060-the-passphrase-is-the-recovery-credential.md)). Both tiers are asserted arriving through real dispatch, as the amendment above requires: `Hosts.Tests/CommandTraceLoggingTests`, `Web.Tests/SetupCeremonyLoggingTests` |
 | 2026-10 | Amended | One `src` assembly may reference an HTTP client, `Storage.S3`, by an allowlist of one ([ADR-0091](0091-an-s3-compatible-destination.md)); `Diagnostics` still may not |
 | 2026-10 | Amended | A second `src` assembly may reference an HTTP client, `Storage.AzureBlob` ([ADR-0093](0093-an-azure-blob-destination.md)), and logs in 2750–2799, the half of the 2700–2799 block `Storage.S3` never used; `Diagnostics` still may not |
+| 2026-12 | Amended | [ADR-0072 Amendment 5](0072-snapshot-based-capture.md#amendment-5-2026-12--the-helpers-service-definitions-and-its-log): the snapshot helper logs, in 4200–4299, through a sink of its own in its host, `SnapshotHelper/HelperLog`, since it may not reference `FallbackPlan.Diagnostics`; each service manager keeps its output (`ArchitectureTests/LoggingShapeTests`, `SnapshotHelper.Tests/SnapshotHelperLogTests`) |

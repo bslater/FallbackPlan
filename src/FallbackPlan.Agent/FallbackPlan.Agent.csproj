@@ -27,8 +27,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- WindowsServiceHost asks Windows which process started it (ADR-0033 Amendment 2). -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -50,6 +48,11 @@
          nowhere else (DependencyRuleTests). -->
     <ProjectReference Include="..\FallbackPlan.Storage.S3\FallbackPlan.Storage.S3.csproj" />
     <ProjectReference Include="..\FallbackPlan.Storage.AzureBlob\FallbackPlan.Storage.AzureBlob.csproj" />
+    <!-- The snapshot helper, built beside the agent so that the install
+         verb finds the executable the helper's definition runs (ADR-0072
+         Amendment 5). The agent uses nothing of it; the helper references
+         nothing of the agent (DependencyRuleTests). -->
+    <ProjectReference Include="..\FallbackPlan.SnapshotHelper\FallbackPlan.SnapshotHelper.csproj" />
   </ItemGroup>
 
   <ItemGroup>
