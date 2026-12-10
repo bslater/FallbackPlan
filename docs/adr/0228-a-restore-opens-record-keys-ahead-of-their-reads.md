@@ -9,6 +9,7 @@
 - The opener: `Repository.Packing/SealedContentKeyOpener` opens a batch of record shares together, across the processor, and holds each key, with the share it came from, for the read that asks with that share. It holds at most a stated number, the oldest let go and zeroed first, and zeroes what it holds when disposed.
 - The reader: `Repository/RepositoryReader` hands the opener the shares of the format-3 data records its read ahead fetched, and says how many reads took a key opened ahead.
 - The tests: `Repository.Tests/RecordKeysOpenedAheadTests` (keys opened ahead answer the reads that ask and are taken by them; another share for the object is opened at its read; a share that does not open ahead is not held and is refused at its read as before; the bound and its order; a key already held is not opened again) and `Repository.Tests/RestoreBreadthTests` (a restore of 24 small files at the format this build creates restores every file byte for byte, and every data record took a key opened ahead).
+- A read ahead asks for a held key by object before finding its share ([Amendment 1](#amendment-1-2026-12--a-read-ahead-asks-for-a-held-key-by-object-before-finding-its-share)): `Repository.Packing/SealedContentKeyOpener` says by object whether it holds a key, taking none, and `Repository/RepositoryReader` asks it before locating a record and counts the shares it found and the keys it found held, which `PerformanceTests/RestoreRateBenchmark` prints. The tests: `Repository.Tests/RecordKeysOpenedAheadTests` and `Repository.Tests/RestoreBreadthTests`.
 
 ---
 
@@ -35,6 +36,8 @@ A record is taken to carry a share where its blob's envelope says format 3 or la
 - A share that does not open ahead is not held. Its read opens it and refuses it with the reason it always gave.
 - A key is taken by its read and not kept for another, so a second copy of a record, sealed separately, is opened at its own read.
 - A key already held is not opened again when a later read ahead covers its record.
+
+  > **2026-12 ([Amendment 1](#amendment-1-2026-12--a-read-ahead-asks-for-a-held-key-by-object-before-finding-its-share)).** The read ahead asks by object whether a key is held before it locates the record or finds its share, so a record whose key is held is not looked for at all. Which keys are opened ahead, and which read is given one, is unchanged.
 
 ### 3. What is held is bounded, and is no more than the grant
 
@@ -70,6 +73,68 @@ The opens run on the processor's cores while the read ahead waits for them. A re
   > stop records a whole prefix, and anything resumed is restored alone.
 - **Import the grant's scalar once instead of at each open.** It saves a fifth of an open, and leaves the rest on the serial path.
 
+## Amendment 1 (2026-12) — a read ahead asks for a held key by object before finding its share
+
+[ADR-0235 Amendment 5](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md#amendment-5-2026-12--what-still-separates-format-12-from-format-2-attributed) found a restore's loop finding again, for each small file, a key its read ahead had already opened. Before reading a file's records the engine prefetches them, and the reader went on to locate each record, slice its share out of the bytes held and hand it to the opener, which found the key held and opened nothing. Amendment 5 named asking first, by object, as its second follow-up and expected most of 1.8 µs a file, about 0.13 s of a restore of 80 000 small files. [ADR-0224 Amendment 1](0224-format-10-a-records-stored-length-is-padded.md#amendment-1-2026-12--a-reader-takes-a-raw-frame-without-the-decoder) had just found that the first follow-up's estimate did not hold, so this one was measured in place before anything was built.
+
+**Measured first.** Two scratch builds, not committed, ran `restore-rate` as ADR-0235 Amendment 5 ran it: 80 000 files of 8 000 bytes published as one snapshot through a catalogue four at a time and restored through the restore executor, the files on memory-backed storage, one process a run, on the cloud container it names, four cores of an Intel Xeon at 2.30 GHz with .NET SDK 10.0.405. The first timed a file's own prefetch and its step that finds keys to open, at formats 12 and 2, each as built and asking by object first, the four arms rotated for eight rounds. The second took three treatments by turns, file by file inside each process: as built, asking by object first, and as built with its pieces timed apart. It ran at formats 12 and 2 for eight rounds, so that the first two treatments met the same machine in every run. In every run at format 12 every key a file's own prefetch asked about was held, and it opened none: the read ahead beside the loop had opened each before the loop reached its file.
+
+| A file's own prefetch at format 12, in place | As built | Asked by object first |
+|---|---:|---:|
+| Its step that finds keys to open | 2.06–2.09 µs | 1.21–1.29 µs |
+| — the record located: its blob, class and stamp | 0.38 µs | |
+| — its share sliced out of the bytes held | 0.31 µs | |
+| — the opener asked with the share, the key held | 1.08 µs | |
+| The prefetch, whole | 3.43–3.56 µs | 2.60–2.64 µs |
+
+The ranges are the two builds' medians, and the pieces the second build's. Within each run of the second build, asking first took 0.79 µs a file off the step (−1.20 to +1.23, less in six runs of eight) and 0.92 µs off the whole prefetch (−2.09 to +1.23, less in seven). Across the runs of the first, round by round, it took 0.82 µs (−1.10 to +0.25, less in seven) and 1.01 µs (−1.41 to +0.25, less in seven). That is 0.06 to 0.07 s of the restore, and it is on the restore's critical path: the executor assembles one file after another, each file's prefetch inside its assembly, while the read ahead fills the next batch beside it. At format 2, whose records carry no share, asking first moved the step by +0.06 µs (−1.48 to +0.18). Round by round, format 12's step cost 1.04 to 1.35 µs more than format 2's.
+
+Alone, on one thread with its data in cache, asking the opener with a sliced share about a key it holds took 0.53 to 0.56 µs and asking by object 0.09, medians of seven rounds, run twice. In place, asking first kept 1.2 to 1.3 µs of the step's 2.1, where the locating and the slicing it skips were 0.7: in place the lookup cost most of what asking with the share had. Both take the opener's lock, which the read ahead also takes beside the loop to hold the keys it opened; what the lookup costs in place beyond its cost alone is not attributed further here. So asking first takes out the locating and the slicing, about 0.8 µs a file, not the 1.8 Amendment 5 expected. It was built because that is on the restore's serial loop and over 0.05 s of the restore; under that, this would have been a note and not a change.
+
+**The decision.** A read ahead asks the opener, record by record, whether it holds a key for the record's object before it locates the record or slices its share. Where one is held it goes on to the next record. Where none is, it locates and slices as before, and the opener opens what it is handed.
+
+**What a key is given to does not change.** A read ahead never gives a key: it decides only whether to open one. The opener already declined to open a share whose object had a key held, by object and whatever share that key came from (§2). Asking first decides the same thing before the work rather than after it, so what is opened ahead is unchanged. What a key is given to is decided at its read, and that check is untouched: a key held ahead is given only to a read of the very share it came from, in a container whose stamp names the derivation that opened it, and is taken by that read. A read of another share for the object, another copy of the record sealed apart, opens its own key at its read and lets the held one go, zeroed. Asking takes nothing and gives nothing.
+
+One order of events differs. A read that takes a key between a read ahead's question and the opener's own check used to be followed by the read ahead opening that key again, held for a read that might come. Now the record's next read opens it. Either way the key is one the grant opens, for a read of its own share.
+
+**What was built.**
+
+- `Repository.Packing/SealedContentKeyOpener` answers whether a key opened ahead is held for an object, under the lock that guards what is held, and takes nothing.
+- `Repository/RepositoryReader` asks it before locating each record whose key it would open ahead, and makes its list of shares only once it finds one. It counts the shares it found and the records whose keys it found held, and `restore-rate` prints both.
+
+**Tests first.** The new tests failed to compile against the missing lookup and counts: 15 errors in two files of `Repository.Tests`. With the lookup and the counts in place and the reader not asking, which is how it found shares before, three of the six new cases failed: the restore of 24 small files at formats 12 and 11 found 48 shares where 24 were wanted, and a read ahead asked again about a held key found its share again, 7 where 6. The two tests of the lookup itself passed once it existed, and so did the restore at format 2, whose records carry no share.
+
+- `Repository.Tests/Packing/RecordKeysOpenedAheadTests`: a key opened ahead is found by its object, asked twice, and an object with none is not; asking takes nothing, the keys held and answered staying as they were, and once a read takes a key its object has none. A key found by its object is still given to no read of another share of it: that read opens its own, and the held key is let go.
+- `Repository.Tests/EndToEnd/RestoreBreadthTests`: a restore of 24 small files through the catalogue and the restore executor at formats 12 and 11 finds each data record's share once, each file's own prefetch finding its key held by object, and restores every file byte for byte; at format 2 it finds no share and no key held. A read ahead as a restore's goes, the manifests and then their six segments at format 12, finds six shares; a file's own prefetch then finds its key held and slices nothing; once the file's read has taken the key, its next prefetch finds the share again and opens it ahead for the next read.
+
+No pre-existing test changed but those two classes, which each gained tests and a clause of their class's comment. Everything else passed unchanged, among it §2's own tests of a key already held and of another share for the object, and ADR-0235 Amendment 4's counts of the agreements a restore makes.
+
+**Mutants.** Seven were tried, each against `RecordKeysOpenedAheadTests`, `RestoreBreadthTests`, `OneAgreementABlobTests`, `AgreementSealedRecordTests`, `AgreementSealedArchiveTests`, `SeveralReadsAtOnceTests`, `ReadAheadBesideTheRestoreTests` and `RawFrameReadTests`, 72 cases, and each was killed; none survived.
+
+- *The lookup never asked,* every share found again as before: three, the restores at formats 12 and 11 and the read ahead asked again about a held key.
+- *The share check at the read removed,* a held key given to a read of any share of its object: two, the new test of a key found by its object and §2's own test of another share for the object, which predates this amendment.
+- *Either count not kept,* one mutant each: the same three each.
+- *A key found held still having its share found,* the read ahead asking and going on regardless: the same three.
+- *The lookup taking the key it finds:* six, among them two that predate this amendment, the restore whose every data record took a key opened ahead and the restore at format 11's count of agreements, each now opening at its read a key the question took.
+- *The lookup answering held for every object,* so that nothing is opened ahead: eight, the restore at format 2 among them, which then found keys held where none are, and two that predate this amendment, the restore whose every data record took a key opened ahead and several files restored at once, each record's key to its own read.
+
+**Measured end to end.** `restore-rate` as above, three arms, the order rotated each round, for ten rounds: format 12 with the change, format 12 on the build before it, built from an export of the commit before, and format 2 with the change. Nothing else ran on the machine: over each run it was busy within 0.5 s of the run's own processor time, and the one-minute load at each run's start, the run before still in it, was 1.3 to 3.0, and 3.8 at the first. Every restore was complete. With the change, at format 12 the reader found 80 000 shares, one a data record, and 80 000 keys held by object, one a file; at format 2, none of either.
+
+Medians of the ten runs, with their range:
+
+| | Format 12, asking first | Format 12, before it | Format 2 |
+|---|---:|---:|---:|
+| The restore | 6.63 s (6.18–8.22) | 6.46 s (5.94–7.98) | 5.95 s (5.49–6.70) |
+| Its processor | 11.14 s (10.21–13.72) | 11.05 s (9.69–12.84) | 9.12 s (8.41–10.07) |
+| Allocated a file | 44.85 KiB (44.80–44.90) | 45.30 KiB (45.20–45.30) | 35.6 KiB |
+| The collector's pauses | 0.64 s (0.56–0.80) | 0.65 s (0.59–0.85) | 0.57 s (0.49–0.75) |
+
+Round by round, asking first moved the restore by −0.08 s (−1.80 to +1.46), sooner in six rounds of ten, and its processor by −0.22 s (−2.63 to +2.22). That is within noise: each arm's restore spread about two seconds across its rounds, and the 0.06 to 0.07 s timed in place is far inside that. What every run does show is the allocation, 0.45 KiB a file less: the lists a file's own prefetch no longer makes to hand the opener a share it would not open. Format 12 restored 0.48 s after format 2 with the change and 0.71 s after it without.
+
+**What is left.** Of the 2.1 µs the step took a file at format 12, 1.2 to 1.3 µs stay: the lookup under the opener's lock, which in place cost most of what asking with the share had, and `Distinct` over the file's one object, which the prefetch runs once to fetch and once to find keys, 0.36 to 0.42 µs alone each time. Neither is taken here.
+
+**What a person gets.** Nothing a read says changes, and nothing written. A restore's loop no longer finds again the share of a key its read ahead opened, about 0.06 to 0.07 s of a restore of 80 000 small files at format 12 in place; within noise end to end over ten rounds.
+
 ## Status history
 
 | Date | Status | Note |
@@ -77,3 +142,4 @@ The opens run on the processor's cores while the read ahead waits for them. A re
 | 2026-12 | Accepted | A restore grant opens the keys of the format-3 data records a read ahead fetched, together across the processor, and holds each, bounded, for the read that asks with the same share; a share that does not open, or another share for the object, is opened at its read as before. `Repository.Packing/SealedContentKeyOpener`; `Repository/RepositoryReader` |
 | 2026-12 | Accepted (related) | [ADR-0230](0230-small-files-are-restored-several-at-a-time.md) revisits the alternative of restoring several files at once, for small files only. Their content is written several at a time, at most the processor count of them and no more than eight, and every item is recorded in plan order. Specified only |
 | 2026-12 | Accepted (related) | [ADR-0235 Amendment 4](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md#amendment-4-2026-12--a-reader-keeps-a-blobs-agreement): the grant keeps the agreement a format-12 share's ephemeral key gives, at most 64, and opens the blob's other records under it, so a format-12 blob's keys open with one agreement, ahead of their reads or at them; a batch opened ahead opens one share of each ephemeral key before the rest. `Repository.Crypto/KeptAgreements`; `Repository.Packing/SealedContentKeyOpener` |
+| 2026-12 | Accepted | [Amendment 1](#amendment-1-2026-12--a-read-ahead-asks-for-a-held-key-by-object-before-finding-its-share): a read ahead asks the opener by object whether a key is held before it locates a record or finds its share, the second change ADR-0235 Amendment 5 named, measured in place before it was built. Every key a file's own prefetch asked about at format 12 was held, and asking first took 0.79 to 0.82 µs a file off the 2.1 its step took, 0.06 to 0.07 s of the restore on its serial loop, where 1.8 µs were expected: the locating and the slicing go, and the lookup under the opener's lock costs in place most of what asking with the share did. What a key is given to is decided at its read and is unchanged. Tests first; seven mutants, all killed. Ten rounds of the restore of 80 000 small files, alternated with the build before it and with format 2, moved format 12's restore by −0.08 s (−1.80 to +1.46), within noise, and it allocates 0.45 KiB a file less. `Repository.Packing/SealedContentKeyOpener`; `Repository/RepositoryReader`; `PerformanceTests/RestoreRateBenchmark`; `Repository.Tests/RecordKeysOpenedAheadTests`; `Repository.Tests/RestoreBreadthTests` |

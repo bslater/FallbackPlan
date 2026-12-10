@@ -99,6 +99,21 @@ public sealed class SealedContentKeyOpener : IDisposable
         }
     }
 
+    /// <summary>
+    /// Whether a key opened ahead is held for <paramref name="objectId"/>,
+    /// whatever share it came from. A read ahead asks before it finds the
+    /// record's share, since a key held for the object is not opened again
+    /// (ADR-0228 §2). Asking gives and takes no key: the one held is still
+    /// given only to a read of the share it came from.
+    /// </summary>
+    public bool HoldsKeyAhead(ObjectId objectId)
+    {
+        lock (_ahead)
+        {
+            return _heldAhead.ContainsKey(objectId);
+        }
+    }
+
     /// <summary>Opens a format-2 data blob's per-blob content key from its envelope.</summary>
     /// <exception cref="SealedContentException">The share does not open.</exception>
     public byte[] OpenBlobKey(BlobEnvelope envelope)

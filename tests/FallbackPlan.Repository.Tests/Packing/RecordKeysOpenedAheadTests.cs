@@ -21,7 +21,10 @@ namespace FallbackPlan.Repository.Tests.Packing;
 /// derivation its container's stamp names, format 12's with the object in it
 /// (ADR-0235); a key opened ahead of a stamp not yet known opens by either
 /// from one agreement, and answers only a read whose stamp names the
-/// derivation that opened it.
+/// derivation that opened it. A read ahead asks whether a key is held for an
+/// object before it looks for the object's share (ADR-0228 Amendment 1); the
+/// asking takes nothing, and the key found is still given only to a read of
+/// the share it came from.
 /// </summary>
 [TestClass]
 public sealed class RecordKeysOpenedAheadTests
@@ -109,6 +112,53 @@ public sealed class RecordKeysOpenedAheadTests
 
         Assert.AreEqual(1, opener.KeysOpenedAhead);
         Assert.AreEqual(1, opener.KeysHeldAhead);
+    }
+
+    [TestMethod]
+    public void AKeyHeldAhead_IsFoundByItsObject_AndTheAskingTakesNothing()
+    {
+        using var authority = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x77, 32).ToArray());
+        using var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, Repo);
+        var records = Enumerable.Range(0, 3).Select(ordinal => Sealed(authority, ordinal)).ToList();
+        var neverOpened = Sealed(authority, 9);
+
+        opener.OpenRecordKeysAhead(records.Select(record => (record.Share, record.ObjectId)).ToList());
+
+        foreach (var record in records)
+        {
+            Assert.IsTrue(opener.HoldsKeyAhead(record.ObjectId));
+            Assert.IsTrue(opener.HoldsKeyAhead(record.ObjectId), "asked twice, still held");
+        }
+
+        Assert.IsFalse(opener.HoldsKeyAhead(neverOpened.ObjectId));
+        Assert.AreEqual(3, opener.KeysHeldAhead);
+        Assert.AreEqual(0, opener.KeysAnsweredAhead);
+
+        SequenceAssert.AreEqual(records[0].Key, opener.OpenRecordKey(records[0].Share.Span, records[0].ObjectId, StampNine));
+        Assert.IsFalse(opener.HoldsKeyAhead(records[0].ObjectId), "its read took it");
+        Assert.IsTrue(opener.HoldsKeyAhead(records[1].ObjectId));
+        Assert.AreEqual(1, opener.KeysAnsweredAhead);
+    }
+
+    [TestMethod]
+    public void AKeyFoundByItsObject_IsStillGivenToNoReadOfAnotherShare()
+    {
+        // Two copies of a record, sealed apart: the opener answers by object
+        // whether it holds a key, and the key it holds still goes only to a
+        // read of the share it was opened from.
+        using var authority = WriteOnlyDerivation.FromRoot(Enumerable.Repeat((byte)0x77, 32).ToArray());
+        using var opener = new SealedContentKeyOpener(authority.SealingPrivateKey, Repo);
+        var first = Sealed(authority, 1);
+        var second = Sealed(authority, 1, keySeed: 0x55);
+
+        opener.OpenRecordKeysAhead([(first.Share, first.ObjectId)]);
+        Assert.IsTrue(opener.HoldsKeyAhead(second.ObjectId), "one object");
+
+        SequenceAssert.AreEqual(second.Key, opener.OpenRecordKey(second.Share.Span, second.ObjectId, StampNine));
+        Assert.AreEqual(0, opener.KeysAnsweredAhead);
+        Assert.IsFalse(opener.HoldsKeyAhead(first.ObjectId), "the key a read of another share would not take is let go");
+        SequenceAssert.AreEqual(first.Key, opener.OpenRecordKey(first.Share.Span, first.ObjectId, StampNine));
+        Assert.AreEqual(0, opener.KeysAnsweredAhead);
     }
 
     [TestMethod]
