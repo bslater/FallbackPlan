@@ -40,6 +40,20 @@ public sealed class LocalServiceListener : IAsyncDisposable
     public string Address => _address;
 
     /// <summary>
+    /// Runs on the accept loop each time it has handed a connection on, before
+    /// it listens again, as a loop held up there by a busy machine would be. Set
+    /// it in the flow that starts the listener it is for; null, the production
+    /// value, holds nothing.
+    /// </summary>
+    internal static Action? AfterHandingOn
+    {
+        get => AfterHandingOnInFlow.Value;
+        set => AfterHandingOnInFlow.Value = value;
+    }
+
+    private static readonly AsyncLocal<Action?> AfterHandingOnInFlow = new();
+
+    /// <summary>
     /// Starts listening for the given state directory.
     /// </summary>
     /// <param name="service">The service to dispatch to.</param>
@@ -174,21 +188,9 @@ public sealed class LocalServiceListener : IAsyncDisposable
     [SupportedOSPlatform("windows")]
     private async Task AcceptPipesAsync()
     {
+        var pipe = CreatePipe();
         while (!_stopping.IsCancellationRequested)
         {
-            // The service's account and the administrators, and nobody over
-            // the network (ADR-0222). The same-user flag this replaces left a
-            // service that runs as its own account unreachable to any person.
-            var pipe = NamedPipeServerStreamAcl.Create(
-                _address,
-                PipeDirection.InOut,
-                NamedPipeServerStream.MaxAllowedServerInstances,
-                PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous,
-                inBufferSize: 0,
-                outBufferSize: 0,
-                PipeSecurity());
-
             try
             {
                 await pipe.WaitForConnectionAsync(_stopping.Token).ConfigureAwait(false);
@@ -199,9 +201,42 @@ public sealed class LocalServiceListener : IAsyncDisposable
                 return;
             }
 
-            Track(ServeAsync(pipe, PeerCredentials.Read(pipe)));
+            // The next instance exists before this one is handed on. A pipe
+            // exists only while one of its instances does, and a client that
+            // finds none is told no service is listening (NFR-OPS-009), so an
+            // accept loop held up here must not leave the name without one.
+            var accepted = pipe;
+            try
+            {
+                pipe = CreatePipe();
+            }
+            catch
+            {
+                await accepted.DisposeAsync().ConfigureAwait(false);
+                throw;
+            }
+
+            Track(ServeAsync(accepted, PeerCredentials.Read(accepted)));
+            AfterHandingOn?.Invoke();
         }
+
+        await pipe.DisposeAsync().ConfigureAwait(false);
     }
+
+    // The service's account and the administrators, and nobody over the
+    // network (ADR-0222). The same-user flag this replaces left a service that
+    // runs as its own account unreachable to any person.
+    [SupportedOSPlatform("windows")]
+    private NamedPipeServerStream CreatePipe() =>
+        NamedPipeServerStreamAcl.Create(
+            _address,
+            PipeDirection.InOut,
+            NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous,
+            inBufferSize: 0,
+            outBufferSize: 0,
+            PipeSecurity());
 
     [SupportedOSPlatform("windows")]
     private static PipeSecurity PipeSecurity()

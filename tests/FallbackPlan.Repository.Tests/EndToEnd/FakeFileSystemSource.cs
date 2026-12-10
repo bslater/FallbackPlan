@@ -103,6 +103,11 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
     }
 
     private readonly Dictionary<string, Node> _nodes = [];
+
+    // A walk reads small files several at a time (ADR-0229), so opens,
+    // revalidations and frees reach this fake from several threads at once,
+    // and an unguarded Add or ++ loses one of two that coincide.
+    private readonly Lock _bookkeeping = new();
     private ulong _nextFileId = 100;
 
     public SourceFilesystemInfo Info { get; init; } = new(
@@ -230,7 +235,11 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
 
     public string? FreeAgain(ScanEntry entry)
     {
-        FreedPaths.Add(entry.FullPath);
+        lock (_bookkeeping)
+        {
+            FreedPaths.Add(entry.FullPath);
+        }
+
         return _nodes.TryGetValue(entry.FullPath, out var node) ? node.FreeRefusal : null;
     }
 
@@ -254,12 +263,15 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
             return null;
         }
 
-        if (node.RevalidationChangesRemaining > 0)
+        lock (_bookkeeping)
         {
-            node.RevalidationChangesRemaining--;
-            return new RevalidationProbe(
-                node.Content.Length, (node.Metadata.ModifiedAt ?? 0) + 999,
-                node.SubstitutedIdentity ?? node.Identity);
+            if (node.RevalidationChangesRemaining > 0)
+            {
+                node.RevalidationChangesRemaining--;
+                return new RevalidationProbe(
+                    node.Content.Length, (node.Metadata.ModifiedAt ?? 0) + 999,
+                    node.SubstitutedIdentity ?? node.Identity);
+            }
         }
 
         return new RevalidationProbe(
@@ -430,19 +442,22 @@ internal sealed class FakeFileSystemSource : IFileSystemSource
             throw new FileNotFoundException("The node is no longer present.", entry.FullPath);
         }
 
-        node.OpenAttempts++;
-        if (node.OpenFailure is not null)
+        lock (_bookkeeping)
         {
-            throw node.OpenFailure;
-        }
+            node.OpenAttempts++;
+            if (node.OpenFailure is not null)
+            {
+                throw node.OpenFailure;
+            }
 
-        OpenCount++;
-        if (RecordsOpenedPaths)
-        {
-            OpenedPaths.Add(entry.FullPath);
-        }
+            OpenCount++;
+            if (RecordsOpenedPaths)
+            {
+                OpenedPaths.Add(entry.FullPath);
+            }
 
-        node.Opens++;
+            node.Opens++;
+        }
 
         // A plain buffer for an unarmed node, deliberately: most of this
         // suite reads through here, and giving all of it a new stream type to
