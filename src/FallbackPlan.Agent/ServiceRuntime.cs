@@ -144,6 +144,15 @@ public sealed record ServiceOptions
     internal Func<string, CancellationToken, ValueTask>? EnteredScanning { get; init; }
 
     /// <summary>
+    /// Awaited by every backup run as it begins to close its books, before
+    /// its ship sink records what the run delivered, with the run's job id:
+    /// a test harness's way to hold open the moment after the run's job has
+    /// settled and before the ledger says where the run went. Null, the
+    /// production value, holds nothing.
+    /// </summary>
+    internal Func<string, ValueTask>? ClosingRun { get; init; }
+
+    /// <summary>
     /// Asked with a restore run's name once the run is under way and before
     /// it writes: a test harness's view of what the service says of a run
     /// while it runs, which no answer and no probe reaches, the room being
@@ -292,6 +301,9 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// <summary>The configuration <see cref="LoadConfiguration"/> last read, against which a changed reading is judged.</summary>
     private ClientConfiguration? _configurationRead;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _setGates =
+        new(StringComparer.Ordinal);
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _runBooks =
         new(StringComparer.Ordinal);
 
     private ServiceRuntime(
@@ -808,6 +820,23 @@ public sealed class ServiceRuntime : IAsyncDisposable
     {
         ThrowHelper.ThrowIfNullOrWhiteSpace(setId);
         return _setGates.GetOrAdd(setId, _ => new SemaphoreSlim(1, 1));
+    }
+
+    /// <summary>
+    /// The per-set exclusion between one backup run's books and the next's
+    /// (ADR-0027 §1, ADR-0233 §3). A run holds it from before its ship sink
+    /// opens until the sink has recorded where the run went. The run's job
+    /// settles before that, and a settled job lets the set's next run begin,
+    /// so without it the next run could read a ledger that does not yet hold
+    /// this run's deliveries and skip a destination as having missed a run
+    /// it took. The sink is the set's archive's, one for every run of the
+    /// set, so its books are one run's at a time as well.
+    /// </summary>
+    /// <param name="setId">The set's 32-hex identity.</param>
+    public SemaphoreSlim RunBooks(string setId)
+    {
+        ThrowHelper.ThrowIfNullOrWhiteSpace(setId);
+        return _runBooks.GetOrAdd(setId, _ => new SemaphoreSlim(1, 1));
     }
 
     /// <summary>The directory holding one set's staging archive.</summary>

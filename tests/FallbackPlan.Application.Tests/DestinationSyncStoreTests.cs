@@ -141,6 +141,21 @@ public sealed class DestinationSyncStoreTests
     }
 
     [TestMethod]
+    public void RecordSuccess_StampedBeforeTheLastSuccess_KeepsTheLaterOne()
+    {
+        // A sync carries the clock of the run that queued it and may finish
+        // after a later run recorded its own. The destination still holds
+        // the later run; the earlier stamp would have the set's next run
+        // read it as having missed one.
+        var store = DestinationSyncStore.Open(_state);
+        store.RecordSuccess(SetId, "vault", objects: 7, nowUnixMilliseconds: 2_000, syncedSequence: 42);
+
+        store.RecordSuccess(SetId, "vault", objects: 7, nowUnixMilliseconds: 1_000, syncedSequence: 42);
+
+        Assert.AreEqual(2_000UL, store.Find(SetId, "vault")!.LastSuccessAt);
+    }
+
+    [TestMethod]
     public void RecordFailure_KeepsTheStampsAndTheLastSuccess()
     {
         // A failed attempt does not un-prove bytes that were proven, nor
