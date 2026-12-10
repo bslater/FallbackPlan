@@ -253,9 +253,10 @@ public sealed partial class WindowsChangeJournal : IChangeJournal
     }
 
     /// <summary>
-    /// The platform's error opening the entry <paramref name="id"/> on the
-    /// volume <paramref name="folder"/> is on, 0 where it opens. It explains a
-    /// doubt; no answer is made from it.
+    /// The error opening the entry <paramref name="id"/> on the volume
+    /// <paramref name="folder"/> is on gives, as an answer reads it, 0 where it
+    /// opens. It explains a doubt, and holds what an answer reads; no answer is
+    /// made from it.
     /// </summary>
     internal static int ErrorOpening(string folder, UInt128 id)
     {

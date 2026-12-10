@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -7,6 +8,7 @@ using System.Security.Principal;
 using System.Text;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.TestSupport;
+using Microsoft.Win32.SafeHandles;
 
 namespace FallbackPlan.Filesystem.Tests;
 
@@ -21,7 +23,9 @@ namespace FallbackPlan.Filesystem.Tests;
 /// cannot be answered, and neither can a place on a path that keeps none. A
 /// folder elsewhere deleted as the records are followed is no doubt
 /// (Amendment 2), and nor are folders made and deleted elsewhere on the
-/// volume throughout the read (Amendment 4).
+/// volume throughout the read (Amendment 4), nor one elsewhere deleted while
+/// another program holds it open; a folder whose deletion is pending is
+/// going, not refused, and gone once it is deleted.
 /// </summary>
 /// <remarks>
 /// These read the real journal of the volume the temporary folder is on, so
@@ -277,6 +281,64 @@ public partial class WindowsChangeJournalTests : IDisposable
     [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
     [PlatformTrait(TestPlatforms.Windows)]
     [SupportedOSPlatform("windows")]
+    public void ChangedSince_AFolderElsewhereDeletedWhileAnotherProgramHoldsIt_IsNoDoubt()
+    {
+        // Another program holds a folder elsewhere open while it is deleted,
+        // and goes on holding it throughout the answer. The churn test met
+        // one on ReFS that opened by its identity and had no path to read
+        // (ADR-0187 Amendment 4).
+        Make("docs");
+        Make("elsewhere");
+        var journal = new WindowsChangeJournal();
+        var since = PositionOf(journal);
+        File.WriteAllText(Path.Combine(_root, "docs", "a.txt"), "inside");
+        var held = Path.Combine(_root, "elsewhere", "held");
+        Directory.CreateDirectory(held);
+        using var holder = CreateFile(held, ReadAttributes, ShareAll, 0, OpenExisting, BackupSemantics, 0);
+        Assert.IsFalse(holder.IsInvalid, $"opening the folder failed with error {Marshal.GetLastPInvokeError()}");
+        Directory.Delete(held);
+
+        var docs = Path.Combine(_root, "docs");
+        var changed = WindowsChangeJournal.ChangedSince(since, [docs], out var doubt);
+
+        Assert.IsNotNull(changed, $"the journal could not say: {doubt}; the folder held: {Describe(holder)}");
+        Assert.AreEqual(new ChangedFolder(docs, string.Empty), Assert.ContainsSingle(changed));
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
+    [PlatformTrait(TestPlatforms.Windows)]
+    [SupportedOSPlatform("windows")]
+    public void AFolderWhoseDeletionIsPending_IsGoing_NotRefused_AndGoneOnceItIsDeleted()
+    {
+        // Windows refuses to open a folder whose deletion is pending as it
+        // refuses one it may not open, with access denied; taken at its word
+        // that is doubt at once. The churn test met it on NTFS (ADR-0187
+        // Amendment 4).
+        var folder = Path.Combine(Root, "going");
+        Directory.CreateDirectory(folder);
+        UInt128 id;
+        using (var held = CreateFile(folder, Delete | ReadAttributes, ShareAll, 0, OpenExisting, BackupSemantics, 0))
+        {
+            Assert.IsFalse(held.IsInvalid, $"opening the folder failed with error {Marshal.GetLastPInvokeError()}");
+            id = IdOf(held);
+            var delete = (byte)1;
+            Assert.IsTrue(
+                SetFileInformationByHandle(held, FileDispositionInfo, ref delete, sizeof(byte)),
+                $"marking the folder for deletion failed with error {Marshal.GetLastPInvokeError()}");
+
+            Assert.AreEqual(303, WindowsChangeJournal.ErrorOpening(Root, id), "a deletion pending is going, not refused");
+        }
+
+        var gone = WindowsChangeJournal.ErrorOpening(Root, id);
+        Assert.IsTrue(JournalAnswer.GoneOrGoing(gone), $"deleted, it is gone: error {gone}");
+        Assert.IsFalse(Directory.Exists(folder));
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Windows, "the change journal is NTFS's")]
+    [PlatformTrait(TestPlatforms.Windows)]
+    [SupportedOSPlatform("windows")]
     public void ChangedSince_ARootSpelledInAnotherCase_IsStillTheRoot()
     {
         Make("Docs");
@@ -391,11 +453,6 @@ public partial class WindowsChangeJournalTests : IDisposable
     private void Make(string path) => Directory.CreateDirectory(Path.Combine(Root, path));
 
     /// <summary>
-    /// Another program making a folder in <paramref name="folder"/>, a folder
-    /// in that and a file in it, and deleting the whole of it, again and
-    /// again until stopped. It is running once <see cref="Start"/> returns.
-    /// </summary>
-    /// <summary>
     /// What the journal holds of each folder a doubt left unfound: every
     /// record naming it since <paramref name="since"/>, whether its deletion
     /// is recorded within ten seconds more, and what opening it gives then,
@@ -458,6 +515,11 @@ public partial class WindowsChangeJournalTests : IDisposable
         return text.ToString();
     }
 
+    /// <summary>
+    /// Another program making a folder in <paramref name="folder"/>, a folder
+    /// in that and a file in it, and deleting the whole of it, again and
+    /// again until stopped. It is running once <see cref="Start"/> returns.
+    /// </summary>
     private sealed class Churn(string folder)
     {
         private Thread? _thread;
@@ -505,6 +567,73 @@ public partial class WindowsChangeJournalTests : IDisposable
             }
         }
     }
+
+    private const uint Delete = 0x0001_0000;
+    private const uint ReadAttributes = 0x80;
+    private const uint ShareAll = 0x7;
+    private const uint OpenExisting = 3;
+    private const uint BackupSemantics = 0x0200_0000;
+    private const int FileStandardInfo = 1;
+    private const int FileDispositionInfo = 4;
+    private const int FileIdInfo = 18;
+
+    /// <summary>An entry's identity as <c>FILE_ID_INFO</c> gives it, all 128 bits of it on NTFS and ReFS alike.</summary>
+    [SupportedOSPlatform("windows")]
+    private static unsafe UInt128 IdOf(SafeFileHandle handle)
+    {
+        var information = stackalloc byte[24];
+        Assert.IsTrue(
+            GetFileInformationByHandleEx(handle, FileIdInfo, information, 24),
+            $"reading the folder's identity failed with error {Marshal.GetLastPInvokeError()}");
+        return BinaryPrimitives.ReadUInt128LittleEndian(new ReadOnlySpan<byte>(information + 8, 16));
+    }
+
+    /// <summary>
+    /// What a handle to a deleted folder says of it: its path or why there is
+    /// none, whether its deletion is pending, and how many names it has.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private static unsafe string Describe(SafeFileHandle handle)
+    {
+        var path = new char[1024];
+        uint length;
+        fixed (char* buffer = path)
+        {
+            length = GetFinalPathNameByHandle(handle, buffer, (uint)path.Length, 0);
+        }
+
+        var named = length == 0
+            ? string.Create(CultureInfo.InvariantCulture, $"no path (error {Marshal.GetLastPInvokeError()}, status {RtlGetLastNtStatus():X8})")
+            : $"path {new string(path, 0, (int)Math.Min(length, (uint)path.Length))}";
+        var standard = stackalloc byte[24];
+        var described = GetFileInformationByHandleEx(handle, FileStandardInfo, standard, 24)
+            ? string.Create(CultureInfo.InvariantCulture, $"names {BinaryPrimitives.ReadUInt32LittleEndian(new ReadOnlySpan<byte>(standard + 16, 4))}, deletion pending {standard[20] != 0}")
+            : string.Create(CultureInfo.InvariantCulture, $"its standard information unread (error {Marshal.GetLastPInvokeError()})");
+        return $"{named}; {described}";
+    }
+
+    [LibraryImport("kernel32", EntryPoint = "GetFinalPathNameByHandleW", SetLastError = true)]
+    [SupportedOSPlatform("windows")]
+    private static unsafe partial uint GetFinalPathNameByHandle(SafeFileHandle file, char* path, uint length, uint flags);
+
+    [LibraryImport("ntdll")]
+    [SupportedOSPlatform("windows")]
+    private static partial int RtlGetLastNtStatus();
+
+    [LibraryImport("kernel32", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [SupportedOSPlatform("windows")]
+    private static partial SafeFileHandle CreateFile(
+        string fileName, uint desiredAccess, uint shareMode, nint securityAttributes, uint creationDisposition, uint flagsAndAttributes, nint templateFile);
+
+    [LibraryImport("kernel32", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    [SupportedOSPlatform("windows")]
+    private static partial bool SetFileInformationByHandle(SafeFileHandle file, int informationClass, ref byte information, uint length);
+
+    [LibraryImport("kernel32", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    [SupportedOSPlatform("windows")]
+    private static unsafe partial bool GetFileInformationByHandleEx(SafeFileHandle file, int informationClass, byte* information, uint length);
 
     [LibraryImport("kernel32", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
