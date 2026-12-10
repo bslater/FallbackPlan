@@ -111,10 +111,6 @@ internal sealed unsafe partial class VssBackupComponents : IDisposable
         return snapshot;
     }
 
-    /// <summary>Prepares the set, and waits for it.</summary>
-    /// <param name="within">The longest it waits before it cancels.</param>
-    public void PrepareForBackup(TimeSpan within) => Asynchronously("PrepareForBackup", Vss.BackupComponentsSlot.PrepareForBackup, within);
-
     /// <summary>Takes the set's shadow copies, and waits for them.</summary>
     /// <param name="within">The longest it waits before it cancels.</param>
     public void DoSnapshotSet(TimeSpan within) => Asynchronously("DoSnapshotSet", Vss.BackupComponentsSlot.DoSnapshotSet, within);

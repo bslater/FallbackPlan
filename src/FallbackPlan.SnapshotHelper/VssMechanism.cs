@@ -122,7 +122,10 @@ internal sealed class VssMechanism : IVolumeSnapshotMechanism
             _ = components.StartSnapshotSet();
             begun = true;
             snapshot = components.AddToSnapshotSet(volumeName);
-            components.PrepareForBackup(WaitWithin);
+
+            // No PrepareForBackup: it prepares the writers' components, and a
+            // set taken with no writers has none, so VSS refuses it as out of
+            // sequence (VSS_E_BAD_STATE).
             components.DoSnapshotSet(WaitWithin);
             made = true;
             var properties = components.GetSnapshotProperties(snapshot);

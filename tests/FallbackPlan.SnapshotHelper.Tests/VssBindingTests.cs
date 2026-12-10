@@ -30,7 +30,6 @@ public sealed class VssBindingTests
         // IVssBackupComponents, in vsbackup.h's order.
         Assert.AreEqual(5, Vss.BackupComponentsSlot.InitializeForBackup);
         Assert.AreEqual(6, Vss.BackupComponentsSlot.SetBackupState);
-        Assert.AreEqual(14, Vss.BackupComponentsSlot.PrepareForBackup);
         Assert.AreEqual(15, Vss.BackupComponentsSlot.AbortBackup);
         Assert.AreEqual(35, Vss.BackupComponentsSlot.SetContext);
         Assert.AreEqual(36, Vss.BackupComponentsSlot.StartSnapshotSet);

@@ -223,9 +223,6 @@ internal static class Vss
         /// <summary><c>HRESULT SetBackupState(bool, bool, VSS_BACKUP_TYPE, bool)</c>.</summary>
         public const int SetBackupState = 6;
 
-        /// <summary><c>HRESULT PrepareForBackup(IVssAsync **ppAsync)</c>.</summary>
-        public const int PrepareForBackup = 14;
-
         /// <summary><c>HRESULT AbortBackup()</c>.</summary>
         public const int AbortBackup = 15;
 

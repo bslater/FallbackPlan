@@ -2334,7 +2334,6 @@ copied:
 | `IUnknown` | `Release` | 2 | Every COM vtable |
 | `IVssBackupComponents` | `InitializeForBackup` | 5 | mingw-w64 `vsbackup.h`; Wine `vsbackup.idl` |
 | | `SetBackupState` | 6 | The same |
-| | `PrepareForBackup` | 14 | The same |
 | | `AbortBackup` | 15 | The same |
 | | `SetContext` | 35 | The same |
 | | `StartSnapshotSet` | 36 | The same |
@@ -2373,12 +2372,13 @@ Three were weighed:
 - **`VSS_CTX_FILE_SHARE_BACKUP`.** Taken.
 
 `SetBackupState` is called, with no components selected, no bootable system
-state, no partial files, and `VSS_BT_COPY`. The documented order of a backup
-sets the backup state before `PrepareForBackup`; with no writer involved it
-tells nobody anything, and a copy backup is the type that changes no
-application's backup history were a writer ever involved. Whether this
-context needs it at all is not known; calling it where it is not needed costs
-nothing, and leaving it out where it is needed would fail every take. CI
+state, no partial files, and `VSS_BT_COPY`. Microsoft's sample requester,
+vshadow, sets the backup state after `InitializeForBackup` and `SetContext`
+whatever the context; with no writer involved it tells nobody anything, and a
+copy backup is the type that changes no application's backup history were a
+writer ever involved. Whether this context needs it at all is not known;
+calling it where it is not needed costs nothing, and leaving it out where it
+is needed would fail every take. CI
 checks the context took: VSS describes the shadow copy with the no-writers
 attribute, and with neither the persistent nor the no-auto-release one.
 
@@ -2407,10 +2407,18 @@ separator `AddToSnapshotSet` requires:
 4. `SetBackupState`, as above;
 5. `StartSnapshotSet`;
 6. `AddToSnapshotSet`, for the system's default provider;
-7. `PrepareForBackup`, waited for;
-8. `DoSnapshotSet`, waited for;
-9. `GetSnapshotProperties`, for the shadow copy's device,
+7. `DoSnapshotSet`, waited for;
+8. `GetSnapshotProperties`, for the shadow copy's device,
    `\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopyN`.
+
+There is no `PrepareForBackup`, nor the `GatherWriterMetadata` the documented
+order puts before it. Both are the writers' part of a backup, and a set taken
+with no writers has none to prepare; vshadow calls neither, nor selects
+components, when its context carries the no-writers attribute, and goes from
+`AddToSnapshotSet` straight to `DoSnapshotSet`. The first take on CI's
+Windows runner called `PrepareForBackup` between the two, and VSS refused it
+as out of sequence (`VSS_E_BAD_STATE`, 0x80042301), after every call before
+it had succeeded.
 
 Each asynchronous call is waited for at most two minutes. It succeeded only
 where the wait and the status query did and the status says it finished; one
