@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss), [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them), [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does), [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss), [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them), [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does), [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy), [Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared), [Amendment 14](#amendment-14-2026-12--apfs), [Amendment 15](#amendment-15-2026-12--zfs), [Amendment 16](#amendment-16-2026-12--a-volume-mounted-beneath-a-root), [Amendment 17](#amendment-17-2026-12--lvm))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4, 9, 11 and 12), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5 and 8 to 10), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendments 4 and 11)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4, 9 and 11 to 17), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5, 8 to 10, 14, 15 and 17), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendments 4 and 11)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -129,6 +129,11 @@ exactly what it is today.
 > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** On Linux ZFS is built beside Btrfs: the helper takes a
 > snapshot of the dataset through `zfs`, marks it as its own, and mounts it
 > read-only, as root. LVM thin is step 7b's.
+
+> **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** And LVM thin, step 7b: the helper takes a thin
+> snapshot of the logical volume through `lvm`, read-only and tagged as its
+> own, and mounts it read-only, as root. A logical volume that is not thin
+> offers none, and is read live, saying why.
 
 **The Linux caveat is stated in the product, not just here.** A user who enables
 snapshot capture on an ordinary ext4 partition gets live capture, and the failure
@@ -461,6 +466,9 @@ This is the plan, not something done:
   > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** The ZFS pool, done: on a file, with a dataset of its
   > own for each test.
 
+  > **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** And an LVM thin pool on a loop device, with a
+  > thin volume of its own for each test.
+
 - On the macOS runner, an APFS local snapshot of the runner's own volume, mounted
   and released.
 
@@ -555,6 +563,10 @@ be its own amendment.
 > through `zfs`, marked as the helper's, and mounted read-only beneath a
 > folder of ZFS's own in the helper's folder. 7b, LVM, remains.
 
+> **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** 7b is built: thin snapshots taken through `lvm`,
+> read-only and tagged as the helper's, and mounted read-only beneath a folder
+> of LVM's own in the helper's folder. Every step of this plan is built.
+
 ### Consequences
 
 - A backup is what it was: every host uses `LiveCapture`, and every snapshot
@@ -648,6 +660,11 @@ mechanism will need, or is none and carries why:
 | LVM | Any other filesystem on an LVM logical volume | The volume group and the logical volume |
 | None | Everything else, and a volume that could not be identified | Why, in words a person can act on |
 
+> **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** LVM is offered for a thin logical volume only. One
+> that is not offers none, its reason naming it: "this root is on ext4 on LVM
+> logical volume vg/home, which is not thin-provisioned; captures will be
+> live".
+
 A reason reads as this record's own example: "this root is on ext4 with no
 volume manager; captures will be live". The others name a network file system,
 one held in memory, an overlay, a file system in user space, a filesystem with
@@ -683,6 +700,11 @@ needs no privilege, and changes nothing.
     either name doubled). Btrfs and ZFS are judged first, so Btrfs or ZFS on LVM
     offers its own mechanism. Any other device-mapper device, an encrypted one
     for instance, offers none and is named.
+
+    > **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** And only a thin logical volume offers LVM:
+    > one whose device sysfs names as kept on its pool's, whose uuid LVM ends
+    > `-tpool`. Any other offers none, and its reason says it is not
+    > thin-provisioned.
   - A network, memory, overlay or user-space filesystem, or one on an anonymous
     device, offers none, and so does a filesystem on a plain block device: "with
     no volume manager".
@@ -1280,6 +1302,8 @@ the agent's provider yet; step 4's setting does.
   > a folder of its own in the helper's folder, and judges the reach rule of
   > the dataset's mount point. The device naming holds: a second backup
   > through a fresh snapshot read no file left alone. LVM remains.
+
+  > **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** LVM: built, of a thin logical volume.
 
 ### Consequences
 
@@ -2668,6 +2692,8 @@ was, and releases it.
 
   > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
 
+  > **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** LVM: built, of a thin logical volume.
+
 ### Consequences
 
 - On Windows a set that asks, with the helper running, is read through a
@@ -2961,6 +2987,8 @@ now does only on macOS.
 
   > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
 
+  > **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** LVM: built, of a thin logical volume.
+
 ### Consequences
 
 - On Windows a helper that dies holding shadow copies leaves their records,
@@ -3171,6 +3199,8 @@ not the index would read every file again; CI shows it keeps both.
 
   > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
 
+  > **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** LVM: built, of a thin logical volume.
+
 ### Consequences
 
 - A set that asks on Windows, where its account reads through the shadow
@@ -3262,6 +3292,8 @@ where it cannot.
   > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
 
   > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
+
+  > **2026-12 ([Amendment 17](#amendment-17-2026-12--lvm)).** LVM: built, of a thin logical volume.
 
 ### Consequences
 
@@ -3976,6 +4008,159 @@ helper's eight.
   written again, and neither the covered file nor the mounted dataset's is
   recorded.
 
+## Amendment 17 (2026-12) — LVM
+
+### Context
+
+Step 7b, and with it the last of this record's steps. The platform table
+promises LVM thin snapshots on Linux. [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)'s probe
+offered LVM for any filesystem on an LVM logical volume, thin or not. A
+snapshot of a logical volume that is not thin needs space set aside for it in
+the volume group, and one that fills while it is held is dropped by the
+kernel, its reads failing mid-backup. A thin snapshot shares its pool and
+needs none. The helper is the fifth mechanism's home, as it was the fourth's:
+LVM's metadata is its own format, and LVM's own tool is how it is changed.
+
+### Decision
+
+**The probe offers LVM only for a thin logical volume.** A thin volume's
+device is kept on its pool's, whose uuid LVM ends `-tpool`; sysfs names the
+devices beneath a device in its `slaves` folder, which any account may read.
+A logical volume on anything else, a disk or the origin of a snapshot that is
+not thin, offers none: "this root is on ext4 on LVM logical volume vg/home,
+which is not thin-provisioned; captures will be live". Taking a snapshot with
+space set aside was weighed: how much of the volume group's free space a
+backup may take is the person's choice, not the helper's, and a snapshot that
+fills fails the backup reading through it.
+
+**The helper runs LVM's own `lvm`, at `/usr/sbin/lvm`, by its full path, the
+command its first argument.** Before it takes anything it asks LVM what the
+logical volume is and which pool it is in, and refuses, in LVM's terms, one
+that is not thin in a pool: a cached volume, whose pool is a cache, among
+them. Then it asks how full the pool is, of data and of metadata, and refuses
+at four fifths of either, the share at which LVM's own monitoring first warns:
+a snapshot holds the blocks the volume rewrites while it is held, and a thin
+pool that fills fails the volume's own writes. A share LVM gives with a
+locale's decimal comma is read as one with a point.
+
+**A take is one `lvcreate`.** `lvcreate --snapshot --name <name> --addtag
+fallbackplan-helper --setactivationskip n --permission r vg/lv`: a thin
+snapshot under the keeper's name, in the volume's own pool, read-only, active
+at once, and tagged as the helper's in the same command. LVM suspends the
+volume as it takes it, which freezes its file system, so the snapshot holds a
+clean one. It is mounted read-only, running nothing, taking no device and
+honouring no set-user bit, at `lvm/<name>` beneath the helper's folder, in a
+folder of LVM's own, as ZFS's are, and only where every account may reach the
+volume's mount point live (Amendment 4's rule). XFS refuses a second mount of
+a file system with one's uuid, which the snapshot carries, so XFS's is
+mounted with `nouuid`. It is mounted with `norecovery` too: the freeze LVM
+takes the snapshot under leaves XFS's log covered but not marked clean, and
+XFS will not replay a log on a read-only device, refusing the mount. The
+freeze has already written in place everything the log holds, so the
+snapshot read without replaying it is whole.
+
+**A release and a reap remove only what carries the tag.** A release
+unmounts, detaching where something still reads it, and runs `lvremove --yes`
+on the snapshot only where LVM lists it with the tag; a remove that fails
+counts as done only where LVM lists no such tagged volume. The mechanism
+names every logical volume LVM lists with the tag, by names LVM reads as one
+volume group's and one logical volume's, the first group's kept where a name
+is listed in two, and every folder shown but held nowhere. So a logical
+volume a person made under a name of the helper's prefix is never removed.
+
+**The host gives the helper LVM on Linux, beside Btrfs and ZFS.** A set that
+asks, on a thin logical volume, reads through an LVM snapshot.
+
+**CI.** A step before the root step, "Keep an LVM thin pool on a loop device
+(Linux)", installs LVM's tools, its thin-provisioning tools and XFS's where
+the image lacks them, makes a volume group on a one-gigabyte file, a thin pool
+of three quarters of it, and a thin volume mounted at
+`/mnt/fallbackplan-lvm`, which it names in `FALLBACKPLAN_LVM_FOLDER`. The root
+step passes it through `sudo`. Each test makes a thin volume of its own, and
+one a volume that is not thin, in the room left beside the pool.
+
+CI's first run showed the XFS mount refused: `mount` could not mount the
+snapshot read-only, the kernel saying recovery was required on a read-only
+device. The same refusal, and the same file system read whole with
+`norecovery`, came of a frozen XFS image copied to a loop device attached
+read-only. Every other test against the real pool, and the take under the
+helper's systemd unit, passed on that run.
+
+### What this does not do
+
+- **A logical volume that is not thin** is read live, saying why.
+- **A pool four fifths full** is read live, saying why. The helper changes
+  nothing of LVM's own settings, its pool's growth among them.
+- **Only `lvm` at `/usr/sbin`.** A distribution that installs it elsewhere
+  without that path takes none, failing in the runner's words.
+- **LVM's own records.** Each `lvcreate` and `lvremove` writes LVM's archive
+  and backup of the volume group's metadata, as any does.
+- **Btrfs or ZFS on LVM** still offers its own mechanism, and an encrypted
+  volume on LVM still offers none, as Amendment 2 decided.
+
+### Consequences
+
+- A set that asks, on a thin logical volume on Linux, reads it through an LVM
+  snapshot, records 3, and releases it however the backup ends; on a logical
+  volume that is not thin, or one whose pool is four fifths full, it reads
+  live and says why.
+- Every step of this record is built: each platform's promised volume
+  snapshot is taken by the helper, and a set that asks reads through it.
+- Threat model T-16 gains the program the helper now runs as root, the tag it
+  trusts, and the pool it fills.
+- `FallbackPlan.SnapshotHelper` keeps its floor; the LVM mechanism runs in the
+  scripted suite on every POSIX runner and against a real thin pool in the
+  root step, which the merged report unions.
+
+**Built:** `SnapshotHelper/LvmMechanism`, `SnapshotHelper/SnapshotHelperHost`,
+`Filesystem.Local/LocalVolumes`:
+
+- `Filesystem.Tests/VolumeProbeTests`, from a sysfs tree: a thin logical
+  volume, kept on its pool's device, offers LVM; one kept on a disk, on the
+  origin of a snapshot that is not thin, on a device whose uuid ends `-pool`,
+  on another manager's device whose uuid ends `-tpool`, or on nothing sysfs
+  names, offers none, saying it is not thin-provisioned.
+- `SnapshotHelper.Tests/LvmMechanismTests`, against scripted programs: the
+  mechanism takes an LVM offer and no other; a take judges the reach rule of
+  the volume's mount point, and refuses an offer naming no logical volume LVM
+  reads as one, or no mount point, before it runs anything; it refuses, in
+  LVM's terms, a volume that is not thin in a pool, a cached one among them,
+  and one whose pool is four fifths full of data or of metadata, a locale's
+  decimal comma read as a point, and takes one just short of it; a take
+  snapshots the volume read-only, active and tagged, and mounts it with
+  `ro,nosuid,nodev,noexec`, `nouuid` and `norecovery` too for XFS, beneath
+  `lvm`, answering the mount and the volume's mount point; a take LVM refuses
+  fails in its words, leaving nothing; one whose mount fails, or whose folder
+  to show in is a link, another account's or one others may write, removes
+  the snapshot; a release unmounts, detaching where the mount is busy, and
+  removes, and one whose unmount fails altogether removes nothing; a folder with nothing
+  mounted is removed without an unmount; a remove that fails stands where LVM
+  still lists the snapshot or cannot list, and is done where it lists none; a
+  logical volume of the name carrying no tag is never removed; another
+  mechanism finds what the first held by its tag, each name once, by names LVM
+  reads as one group's and one volume's; a machine where LVM is missing or
+  cannot list names none.
+- `SnapshotHelper.Tests/LvmVolumeSnapshotTests`, as root on a thin pool: a
+  take snapshots the volume read-only and tagged and shows it read-only,
+  running nothing, taking no device and honouring no set-user bit, as a device
+  of its own, holding the files as they were, with nothing appearing in the
+  volume; an XFS volume's snapshot is shown as it was when taken, though it
+  carries the volume's uuid and a log a read-only device cannot replay; a
+  volume that is not thin is refused in the probe's words; a release removes
+  the snapshot it names and no other, a person's own kept; starting removes
+  what a helper before it left, shown or not, and keeps another prefix and its
+  own prefix untagged; stopping releases what it holds; the helper as
+  its host runs it takes one.
+- `SnapshotHelper.Tests/LvmBackupTests`, as root, the agent's provider and
+  client asking the real helper: a backup captures a file as it was when the
+  snapshot was taken, leaves out one made since, records 3 and releases what
+  it took; a second backup through a fresh snapshot, held on another device
+  than the first, reads no file left alone and finds a renamed one by its
+  identity.
+- `SnapshotHelper.Tests/SnapshotHelperSystemdServiceTests`: under every
+  hardening setting the helper's unit carries, it takes and releases an LVM
+  snapshot, read outside the unit.
+
 ---
 
 ## Status history
@@ -4001,3 +4186,4 @@ helper's eight.
 | 2026-12 | Accepted (amended) | [Amendment 14](#amendment-14-2026-12--apfs) is step 6: APFS, the helper's third mechanism. It takes a local snapshot through macOS's own `tmutil`, which carries the entitlement the kernel's call needs, finds it among the volume's by the date `tmutil` answers, records it before mounting it in a folder only root may enter, and mounts it read-only beneath the helper's folder. It takes none of a volume whose mount point not every account may reach live, Amendment 4's rule reading macOS's extended access lists. A release unmounts it and deletes only a date the helper recorded, and the reap unmounts and deletes what a helper that died left. A root is read where the Data volume holds it: its links resolved, as realpath resolves them, and its path taken beneath the Data volume's mount point, so a root beneath a firmlink or beneath `/tmp`, `/var` or `/etc` is read through the local snapshot. CI's hosted runner showed `tmutil` refused, error 73, where launchd had no job serving the daemon it asks, so a step loads it; that it runs as root with Full Disk Access granted to its shell; and backups through the helper recording 3, a second reading nothing left alone. `SnapshotHelper/ApfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/LiveReach`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/ApfsMechanismTests`, `SnapshotHelper.Tests/ApfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ApfsBackupTests`, `SnapshotHelper.Tests/ApfsVolume`, `SnapshotHelper.Tests/LiveReachTests`, `SnapshotHelper.Tests/SnapshotReadPathTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests` |
 | 2026-12 | Accepted (amended) | [Amendment 15](#amendment-15-2026-12--zfs) is step 7a, ZFS, the helper's fourth mechanism; step 7 is split, 7b being LVM. ZFS's kernel interface takes argument lists in a format of its own, so the helper runs ZFS's own zfs by its full path, as it runs tmutil on macOS. It refuses a dataset or a name zfs could read as more than one snapshot or as an option, judges the reach rule of the dataset's mount point, takes the snapshot with a user property of its own set in the same transaction, and mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of ZFS's own in the helper's folder, so Btrfs's mechanism never lists a ZFS mount as its own. A release and a reap destroy only a snapshot that carries the mark, so a snapshot a person took is never destroyed whatever its name; a record in the helper's folder and the name's prefix alone were weighed. A destroy that fails counts as done only where ZFS lists no such snapshot, and a machine without ZFS lists none. A program the helper cannot start is now an I/O failure naming it. The host gives the helper the mechanism on Linux beside Btrfs's, and CI makes a pool on a file for the root step. A dataset mounted beneath a root is still read as the folder the snapshot holds there, not the boundary the live walk records, as for every mechanism. `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/SnapshotHelperHost`; `SnapshotHelper.Tests/ZfsMechanismTests`, `SnapshotHelper.Tests/ProcessCommandsTests`, `SnapshotHelper.Tests/ZfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ZfsBackupTests`, `SnapshotHelper.Tests/ZfsVolume` |
 | 2026-12 | Accepted (amended) | [Amendment 16](#amendment-16-2026-12--a-volume-mounted-beneath-a-root) settles the finding Amendment 15 recorded for every mechanism on Linux and macOS: a volume snapshot holds, where another volume is mounted beneath a root, the folder the mount covers. A walk through a volume snapshot that names the device it reads now states each folder where it is declared, by its path, and records one on another device than the declared root's as the live walk does, from its own stat there, with the boundary naming the mounted volume's file system and nothing beneath, even where told to cross boundaries; only a folder both hold is a boundary, and Amendment 4's placeholder rule stays for a nested subvolume whose live folder is gone. A walk through a shadow copy states nothing more. Reading the mount table at the take and taking a volume snapshot of each mounted volume were weighed. `Filesystem.Local/LocalFileSystemSource`; `Filesystem.Tests/VolumeSnapshotWalkTests`, `SnapshotHelper.Tests/ZfsBackupTests` |
+| 2026-12 | Accepted (amended) | [Amendment 17](#amendment-17-2026-12--lvm) is step 7b, LVM, the helper's fifth mechanism, and the last of the record's steps. The probe offers LVM only for a thin logical volume, kept on its pool's device as sysfs names it; one that is not offers none, saying so, since a snapshot of it would need space set aside that is the person's to give. The helper runs LVM's own lvm by its full path, refuses in LVM's terms a volume that is not thin in a pool and one whose pool is four fifths full of data or metadata, the share at which LVM's monitoring first warns, and takes a thin snapshot read-only, active at once and tagged as its own in one command. It mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of LVM's own, XFS's without its uuid checked or its log replayed, which the freeze has already written in place, of a volume whose mount point every account may reach live. A release and a reap remove only a volume that carries the tag; a remove that fails counts as done only where LVM lists no such volume. The host gives the helper the mechanism on Linux beside Btrfs's and ZFS's, and CI makes a thin pool on a loop device for the root step. `SnapshotHelper/LvmMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/LvmMechanismTests`, `SnapshotHelper.Tests/LvmVolumeSnapshotTests`, `SnapshotHelper.Tests/LvmBackupTests`, `SnapshotHelper.Tests/LvmVolume`, `Filesystem.Tests/VolumeProbeTests` |

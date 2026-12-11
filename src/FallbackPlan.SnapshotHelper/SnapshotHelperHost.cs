@@ -118,7 +118,8 @@ internal static class SnapshotHelperHost
             server = await SnapshotHelperServer.StartAsync(
                 new SnapshotHelperOptions(address, admitted)
                 {
-                    Mechanisms = OperatingSystem.IsLinux() ? [new BtrfsMechanism(address), new ZfsMechanism(address, new ProcessCommands())]
+                    Mechanisms = OperatingSystem.IsLinux()
+                        ? [new BtrfsMechanism(address), new ZfsMechanism(address, new ProcessCommands()), new LvmMechanism(address, new ProcessCommands())]
                         : OperatingSystem.IsWindows() ? [new VssMechanism(new RegistryShadowCopyRecords(records))]
                         : OperatingSystem.IsMacOS() ? [new ApfsMechanism(address, new ProcessCommands())]
                         : [],

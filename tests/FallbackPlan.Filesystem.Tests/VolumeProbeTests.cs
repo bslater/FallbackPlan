@@ -265,15 +265,42 @@ public sealed partial class VolumeProbeTests : IDisposable
 
     [TestMethod]
     [PlatformCondition(TestPlatforms.Posix, "a sysfs tree names a device major:minor, which Windows does not allow in a folder's name")]
-    public void ARootOnAnLvmLogicalVolume_OffersItsVolumeGroupAndLogicalVolume()
+    public void ARootOnAThinLvmLogicalVolume_OffersItsVolumeGroupAndLogicalVolume()
     {
-        // A dash in either name is doubled in the device-mapper name.
+        // A dash in either name is doubled in the device-mapper name. A thin
+        // logical volume is kept on its pool's device, whose uuid ends -tpool.
         var sys = SysFs(("253:1", "LVM-Ks0vYVwL1kXcm8jPd4bIu0Tjhs2RKJqP3Xb9kX0cS1lUyy7j1aQ7oFq9zVbwRtXe", "my--vg-root--lv"));
+        Slave(sys, "253:1", "dm-0", "LVM-Ks0vYVwL1kXcm8jPd4bIu0Tjhs2RKJqPv7Hn3Qx2Lk9cW1pZr5Tb8YeJd4Ga6NmF-tpool");
 
         var description = LinuxVolumes.Describe(
             Table("22 1 253:1 / / rw - ext4 /dev/mapper/my--vg-root--lv rw"), "/home/someone", sys, NoStat);
 
         Assert.AreEqual(new VolumeSnapshotOffer.Lvm("my-vg", "root-lv"), description.Offer);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a sysfs tree names a device major:minor, which Windows does not allow in a folder's name")]
+    [DataRow("sda2", null, DisplayName = "kept on a disk")]
+    [DataRow("dm-3", "LVM-Ks0vYVwL1kXcm8jPd4bIu0Tjhs2RKJqP3Xb9kX0cS1lUyy7j1aQ7oFq9zVbwRtXe-real", DisplayName = "the origin of a snapshot that is not thin")]
+    [DataRow("dm-4", "LVM-Ks0vYVwL1kXcm8jPd4bIu0Tjhs2RKJqPv7Hn3Qx2Lk9cW1pZr5Tb8YeJd4Ga6NmF-pool", DisplayName = "on a device whose uuid ends -pool, not -tpool")]
+    [DataRow("dm-5", "CRYPT-LUKS2-0f4c1a2b3c4d5e6f708192a3b4c5d6e7-tpool", DisplayName = "on another manager's device whose uuid ends -tpool")]
+    [DataRow(null, null, DisplayName = "kept on nothing sysfs names")]
+    public void ARootOnAnLvmLogicalVolumeThatIsNotThin_OffersNone_NamingIt(string? slave, string? slaveUuid)
+    {
+        // A snapshot of a logical volume that is not thin needs space set aside
+        // for it, which the helper does not choose (ADR-0072 Amendment 17).
+        var sys = SysFs(("253:1", "LVM-Ks0vYVwL1kXcm8jPd4bIu0Tjhs2RKJqP3Xb9kX0cS1lUyy7j1aQ7oFq9zVbwRtXe", "my--vg-root--lv"));
+        if (slave is not null)
+        {
+            Slave(sys, "253:1", slave, slaveUuid);
+        }
+
+        var description = LinuxVolumes.Describe(
+            Table("22 1 253:1 / / rw - ext4 /dev/mapper/my--vg-root--lv rw"), "/home/someone", sys, NoStat);
+
+        Assert.AreEqual(
+            "this root is on ext4 on LVM logical volume my-vg/root-lv, which is not thin-provisioned; captures will be live",
+            None(description).Reason);
     }
 
     [TestMethod]
@@ -612,6 +639,22 @@ public sealed partial class VolumeProbeTests : IDisposable
         }
 
         return sys;
+    }
+
+    /// <summary>
+    /// Gives a device in a sysfs tree a device beneath it, as sysfs's
+    /// <c>slaves</c> folder names one: a device-mapper device where it has a
+    /// uuid, a plain one where it has none.
+    /// </summary>
+    private static void Slave(string sys, string number, string slave, string? uuid)
+    {
+        var beneath = Path.Combine(sys, "dev", "block", number, "slaves", slave);
+        Directory.CreateDirectory(beneath);
+        if (uuid is not null)
+        {
+            Directory.CreateDirectory(Path.Combine(beneath, "dm"));
+            File.WriteAllText(Path.Combine(beneath, "dm", "uuid"), uuid + "\n");
+        }
     }
 
     private static bool OnExt4(string path)

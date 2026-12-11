@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-11
-**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted); FR-SNP-011 (amended by [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and every journal test holds on a ReFS volume); FR-SNP-011 (amended by [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's, and a later reading only says which of the folders it could not find were deleted); FR-SNP-011 (amended by [Amendment 5](#amendment-5-2026-12--a-folder-refused-as-it-is-found-is-waited-for): a folder refused as it is found is waited for as one going)
+**Requirements:** FR-SNP-011 (new: on Windows, the folders of a set that changed on an NTFS volume since a place in its change journal are named from the journal, every name of a changed file counted, and a place the journal cannot answer for certain is no answer); FR-SNP-011 (amended by [Amendment 1](#amendment-1-2026-11--only-a-file-in-the-sets-folders-is-opened): only a file changed in the set's folders is opened to find its other names); FR-SNP-011 (amended by [Amendment 2](#amendment-2-2026-11--a-folder-gone-as-it-is-followed-is-read-again): a folder gone as the records are followed is read again rather than doubted); FR-SNP-011 (amended by [Amendment 3](#amendment-3-2026-12--a-refs-volumes-journal-is-read): version 3 records are read with their 128-bit identities, and every journal test holds on a ReFS volume); FR-SNP-011 (amended by [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's, and a later reading only says which of the folders it could not find were deleted); FR-SNP-011 (amended by [Amendment 5](#amendment-5-2026-12--a-folder-refused-as-it-is-found-is-waited-for): a folder refused as it is found is waited for as one going); FR-SNP-011 (amended by [Amendment 6](#amendment-6-2026-12--nine-readings-under-two-seconds): nine readings, under two seconds)
 **Related:** [architecture 06 §4](../architecture/06-filesystem-capture.md#4-change-detection) (journals are hints only, and a full walk follows any break in one), [ADR-0186](0186-a-run-reuses-a-folder-it-was-told-did-not-change.md) (a run told which folders changed walks only those)
 
 **Built:**
@@ -203,6 +203,8 @@ The same runs met a fourth case, on ReFS: "finding folder 84B0000000000000000: e
 - **A folder that opens and has no path says why.** Where its path cannot be read, the error reading it is the answer's, and a folder whose deletion is pending or that has no names left is going, set aside as the rest are.
 - **A folder whose name the records say was removed is deleted, where it will not open.** A folder's record carrying the link-change reason, in the first reading or a later one, counts as that folder's deletion for a folder set aside. A folder it names that still opens is found as any other. A file whose links change may keep another name, so a file's record says nothing of the kind.
 - **The bound is Amendment 2's:** four readings in all, with pauses of 50, 100 and 150 milliseconds between them, a third of a second at most. A folder still set aside after the fourth reading is doubt, which names the folders each reading left unfound.
+
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--nine-readings-under-two-seconds)).** Nine readings, the pauses growing by 50 milliseconds to 400, 1.8 seconds at most. A deletion held pending past a third of a second met the old bound on CI.
 - **The answer is decided apart from the platform.** `Filesystem.Local/JournalAnswer` takes the readings and what each identity opened to, and decides; `Filesystem.Local/WindowsChangeJournal` only reads the journal and opens identities for it.
 
 ### Why the next backup hears what this answer leaves
@@ -269,6 +271,8 @@ Access denied stands for more than a refusal. A folder whose deletion is pending
 ### Decision
 
 - **A folder refused as it is found is set aside, as one gone or going is.** The readings after read on for its deletion as for theirs, and pass it over once one holds it. Where none to the fourth does, it is doubt, naming the refusal, as before, three readings and a third of a second later.
+
+  > **2026-12 ([Amendment 6](#amendment-6-2026-12--nine-readings-under-two-seconds)).** To the ninth, and 1.8 seconds later.
 - **The status still tells a pending deletion apart where it can,** so such a folder is set aside as going, not refused. That changes nothing in the answer now, which sets both aside, but it is what the doubt names.
 - **Any other failure to find a folder is still doubt at once.**
 
@@ -285,6 +289,36 @@ Access denied stands for more than a refusal. A folder whose deletion is pending
 
 Red first: the two new tests failed against the answer that doubted a refusal at once, one with "finding folder 21: error 5" where it should have passed over. Four mutants were killed: the refusal not set aside; another error set aside in its place; every failure set aside; and another code taken for a refusal.
 
+## Amendment 6 (2026-12) — nine readings, under two seconds
+
+### Context
+
+The Windows job of PR #588, on a commit that did not touch the journal, failed in the churn test: "asked 38 time(s), the journal could not say: finding folder 18D80000000000000000: error 303, and no reading held its deletion; unfound after each of 4 readings". The folder was one the churn had made and was deleting. The test's own account of it shows its deletion recorded 13 milliseconds after the answer gave up.
+
+A folder's deletion is recorded only when the last handle on it closes. Until then opening it gives error 303, a pending deletion, which Amendment 4 sets aside as going. The bound was Amendment 2's: four readings, a third of a second at most. On a loaded machine, a program holding a folder just made, as a scanner may, holds its deletion pending longer than that. Doubt then costs a full walk, where waiting a little longer costs nothing more.
+
+### Decision
+
+- **Nine readings in all.** The pauses still grow by 50 milliseconds, from 50 to 400, so an answer waits 1.8 seconds at most for a deletion to be recorded. A folder still set aside after the ninth reading is doubt, naming what each reading left unfound, as before.
+- **Nothing else changes.** What is set aside, what passes a folder over and what is doubt at once are Amendments 4 and 5's.
+
+### Consequences
+
+- **A deletion held pending for up to 1.8 seconds is waited for,** not doubted. The churn test's was held about a third of a second.
+- **A folder whose deletion never comes costs eight readings and 1.8 seconds,** then the full walk it cost before. A folder the service truly may not open costs as much, which Amendment 5 already called rare.
+
+### What this does not do
+
+- **A deletion held past 1.8 seconds is still doubt,** and a full walk follows. Waiting longer, or for as long as the program holds the folder, was weighed: an answer that waits on another program's handle has no bound.
+
+### Built
+
+`Filesystem.Local/JournalAnswer` reads the journal up to nine times.
+
+- `Filesystem.Tests/JournalAnswerTests` — a folder whose deletion is recorded only at the sixth reading, its deletion pending until then, is passed over; a folder still unfound after the ninth reading is doubt, naming what each reading left, after pauses growing by 50 milliseconds to 400, under two seconds all told; a refused folder no reading says was deleted is doubt after the ninth.
+
+Red first: the new test failed against the old bound in CI's words, "error 303, and no reading held its deletion; unfound after each of 4 readings", and the bound's two tests failed on their counts. Three mutants were killed: five readings, by the folder recorded at the sixth; eight, by the counts the doubt names; and pauses growing by 100 milliseconds, by the pauses.
+
 ## Status history
 
 | Date | Status | Note |
@@ -297,3 +331,4 @@ Red first: the two new tests failed against the answer that doubted a refusal at
 | 2026-12 | Accepted | Noted by [ADR-0189 Amendment 5](0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-5-2026-12--a-set-naming-no-full-walk-is-walked-in-full-weekly): the full walk that finds a change made through a name outside the set is weekly by default. |
 | 2026-12 | Accepted | [Amendment 4](#amendment-4-2026-12--a-later-reading-only-says-which-folders-were-deleted): an answer is its first reading's; a later reading reads on from where the last ended and only says which folders were deleted, so an answer settles however busy the volume is elsewhere. `Filesystem.Local/JournalAnswer`, `Filesystem.Local/WindowsChangeJournal`; `Filesystem.Tests/JournalAnswerTests`, `Filesystem.Tests/WindowsChangeJournalTests`, `Hosts.Tests/ChangeJournalRunTests` |
 | 2026-12 | Accepted | [Amendment 5](#amendment-5-2026-12--a-folder-refused-as-it-is-found-is-waited-for): a folder refused as it is found is set aside and waited for as one gone or going, since Windows refuses opening a folder being deleted with the same error as one the account may not open, and the status beneath does not always tell them apart; it is doubt only where no reading to the fourth holds its deletion. `Filesystem.Local/JournalAnswer`; `Filesystem.Tests/JournalAnswerTests` |
+| 2026-12 | Accepted | [Amendment 6](#amendment-6-2026-12--nine-readings-under-two-seconds): an answer reads the journal up to nine times, the pauses growing by 50 milliseconds to 400, 1.8 seconds at most, where it read four times and a third of a second; CI met a folder's deletion held pending past the old bound and recorded 13 ms after the answer gave up. `Filesystem.Local/JournalAnswer`; `Filesystem.Tests/JournalAnswerTests` |

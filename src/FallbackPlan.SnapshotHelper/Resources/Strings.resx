@@ -226,6 +226,39 @@
   <data name="ApfsMechanism_NoMountPoint" xml:space="preserve">
     <value>the probe names no mount point for {0}</value>
   </data>
+  <data name="LvmMechanism_NotAName" xml:space="preserve">
+    <value>'{0}' is not the name of a volume snapshot</value>
+  </data>
+  <data name="LvmMechanism_NotAVolume" xml:space="preserve">
+    <value>'{0}' names no LVM logical volume a snapshot can be taken of</value>
+  </data>
+  <data name="LvmMechanism_NotMounted" xml:space="preserve">
+    <value>LVM logical volume {0} is mounted nowhere the probe found, so no snapshot of it is shown</value>
+  </data>
+  <data name="LvmMechanism_Asking" xml:space="preserve">
+    <value>LVM did not say what {0} is: {1}</value>
+  </data>
+  <data name="LvmMechanism_NotThin" xml:space="preserve">
+    <value>LVM logical volume {0} is {1}, not thin in a pool, so a snapshot of it would need space set aside for it</value>
+  </data>
+  <data name="LvmMechanism_PoolFull" xml:space="preserve">
+    <value>thin pool {0} is {1}% full of data and {2}% of metadata, and no snapshot of a volume in it is taken at {3}% or more of either: a snapshot holds what the volume rewrites, and a pool that fills fails the volume's own writes</value>
+  </data>
+  <data name="LvmMechanism_NotItsOwn" xml:space="preserve">
+    <value>'{0}' is a link, is another account's, or another account may change it, so the helper shows no LVM snapshot there</value>
+  </data>
+  <data name="LvmMechanism_Taking" xml:space="preserve">
+    <value>LVM took no snapshot {0}: {1}</value>
+  </data>
+  <data name="LvmMechanism_Mounting" xml:space="preserve">
+    <value>mounting snapshot {0} at '{1}' failed: {2}</value>
+  </data>
+  <data name="LvmMechanism_Unmounting" xml:space="preserve">
+    <value>unmounting '{0}' failed: {1}</value>
+  </data>
+  <data name="LvmMechanism_Removing" xml:space="preserve">
+    <value>removing snapshot {0} failed: {1}</value>
+  </data>
   <data name="ZfsMechanism_NotAName" xml:space="preserve">
     <value>'{0}' is not the name of a volume snapshot</value>
   </data>
