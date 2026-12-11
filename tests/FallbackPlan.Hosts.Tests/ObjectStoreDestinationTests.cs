@@ -48,8 +48,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// FR-VER-001, ADR-0104). A drill proves such files as far as their content,
 /// under a stated limit, and one missing an object still fails, naming no
 /// file (FR-DRL-002, ADR-0105). Its status row says what the store was
-/// asked, request for request as the store received them, and a restart
-/// neither loses the count nor counts it twice (FR-DEST-019, ADR-0111). A
+/// asked, request for request as the store received them where the store is
+/// the set's only destination, and beside a local path at least those and at
+/// most the one put the run's end cut short, and a restart neither loses the
+/// count nor counts it twice (FR-DEST-019, ADR-0111). A
 /// store that holds the replica's metadata only in an archival tier is said
 /// to restore nothing until that object is rehydrated, whichever reader met
 /// it — the sync's look at the replica's format, its read-back, the sweep —
@@ -176,8 +178,47 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     {
         // FR-DEST-019, ADR-0111: a store bills by the request, so its row
         // says how many it was sent and of what, as the store received them,
-        // with the bytes they carried; a local path, which bills nothing by
-        // the request, says nothing of it.
+        // with the bytes they carried. The store is the set's only
+        // destination, so the run ships straight to it and cuts no request
+        // short: every one it counts, the store received.
+        WriteConfiguration(directShip: true, storeOnly: true);
+        WriteFiles();
+
+        await using var runtime = await StartAsync();
+        await StoreCredentialAsync(runtime);
+        await BackUpAsync(runtime);
+
+        var requests = (await SettledRowAsync(runtime, "cloud")).Requests;
+        Assert.IsNotNull(requests);
+        Assert.AreEqual(30, requests.Days);
+        Assert.AreEqual(Store.Requests.Count(request => request.Method == "PUT"), requests.Puts);
+        var received = Store.Requests;
+        Assert.AreEqual(
+            received.Count,
+            requests.Puts + requests.Gets + requests.Heads + requests.Lists + requests.Deletes,
+            $"every request the store received is counted, and nothing it did not: the store received {Received(received)}; "
+            + $"the row counts {requests.Puts} put, {requests.Gets} get, {requests.Heads} head, {requests.Lists} list, {requests.Deletes} delete; "
+            + $"in order: {string.Join("; ", received.Select(request => $"{request.Method} {request.Target} {request.Status}"))}");
+        Assert.IsGreaterThan(0L, requests.BytesSent);
+
+        // And the command line says it, under the store's row.
+        var status = await StatusAsync(runtime);
+        Assert.HasCount(1, status.Split('\n').Where(line => line.Contains("requests (30 days", StringComparison.Ordinal)));
+        Assert.Contains($"{requests.Puts} put, {requests.Gets} get", status, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task Status_SaysNothingOfRequests_ForALocalPathBesideTheStore()
+    {
+        // A local path bills nothing by the request, so its row says nothing
+        // of it, and the command line says requests under the store's row
+        // alone. Beside a local path the store is fed by the run's
+        // write-behind, whose upload in flight the run's end cuts short
+        // (ADR-0196 Amendment 6); one cut once its body was read whole is
+        // counted, as the store may have taken it, so the row counts at least
+        // what the store received and may count one it never did. The
+        // write-behind sends one upload at a time and one run ends, so the
+        // row counts at most one put more (ADR-0111 Amendment 2).
         WriteConfiguration(directShip: true, withVault: true);
         WriteFiles();
 
@@ -187,25 +228,13 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
 
         var requests = (await RowAsync(runtime, "cloud")).Requests;
         Assert.IsNotNull(requests);
-        Assert.AreEqual(30, requests.Days);
-        Assert.AreEqual(Store.Requests.Count(request => request.Method == "PUT"), requests.Puts);
-        Assert.AreEqual(
-            Store.Requests.Count,
-            requests.Puts + requests.Gets + requests.Heads + requests.Lists + requests.Deletes,
-            "every request the store received is counted, and nothing it did not");
-        Assert.IsGreaterThan(0L, requests.BytesSent);
+        var storePuts = Store.Requests.Count(request => request.Method == "PUT");
+        Assert.IsGreaterThanOrEqualTo(storePuts, requests.Puts, "no put the store received goes uncounted");
+        Assert.IsLessThanOrEqualTo(storePuts + 1, requests.Puts, "only the one upload the run's end cut short may be counted unreceived");
         Assert.IsNull((await RowAsync(runtime, "vault")).Requests);
 
-        // And the command line says it, under the store's row and no other.
-        await using var listener = LocalServiceListener.Start(
-            new ServiceCommandHandler(runtime, RemoteBindingState.Off), Harness.StateDirectory);
-        var status = await HostHarness.RunAsync(
-            (a, o, e, c) => Cli.CliApplication.RunAsync(
-                a, new System.CommandLine.InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
-            "status", "--state", Harness.StateDirectory);
-        Assert.AreEqual(0, status.ExitCode, status.All);
-        Assert.HasCount(1, status.All.Split('\n').Where(line => line.Contains("requests (30 days", StringComparison.Ordinal)));
-        Assert.Contains($"{requests.Puts} put, {requests.Gets} get", status.All, StringComparison.Ordinal);
+        var status = await StatusAsync(runtime);
+        Assert.HasCount(1, status.Split('\n').Where(line => line.Contains("requests (30 days", StringComparison.Ordinal)));
     }
 
     [TestMethod]
@@ -219,7 +248,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         {
             await StoreCredentialAsync(runtime);
             await BackUpAsync(runtime);
-            before = (await RowAsync(runtime, "cloud")).Requests;
+            before = (await SettledRowAsync(runtime, "cloud")).Requests;
         }
 
         await using var restarted = await StartAsync();
@@ -2234,6 +2263,47 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         Assert.IsInstanceOfType<ServiceDescriptionResult>(
             await handler.ExecuteAsync(new DescribeServiceCommand(), CancellationToken.None), out var description);
         return Convert.FromHexString(description.RestoreGrantRecipient!);
+    }
+
+    /// <summary>What a store received, by method and answer, in the order it first received each.</summary>
+    /// <param name="received">The store's requests.</param>
+    private static string Received(IReadOnlyCollection<ObjectStoreTestServer.RecordedRequest> received) =>
+        string.Join(", ", received
+            .GroupBy(request => $"{request.Method}{(request.Target.Contains("comp=list", StringComparison.Ordinal) || request.Target.Contains("list-type=", StringComparison.Ordinal) ? " (list)" : string.Empty)} {request.Status}")
+            .Select(group => $"{group.Count()} {group.Key}"));
+
+    /// <summary>What the command line's status prints, the service listening for it.</summary>
+    /// <param name="runtime">The service.</param>
+    private async Task<string> StatusAsync(ServiceRuntime runtime)
+    {
+        await using var listener = LocalServiceListener.Start(
+            new ServiceCommandHandler(runtime, RemoteBindingState.Off), Harness.StateDirectory);
+        var status = await HostHarness.RunAsync(
+            (a, o, e, c) => Cli.CliApplication.RunAsync(
+                a, new System.CommandLine.InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
+            "status", "--state", Harness.StateDirectory);
+        Assert.AreEqual(0, status.ExitCode, status.All);
+        return status.All;
+    }
+
+    /// <summary>
+    /// The set's status row for the named destination once the count of
+    /// changes not yet backed up that reading it asks for has been done. That
+    /// count reads the newest backup's failures from the store (ADR-0088
+    /// Amendment 2), so a row read while it runs counts fewer requests than
+    /// the store has received by the time the test looks.
+    /// </summary>
+    /// <param name="runtime">The service.</param>
+    /// <param name="name">The destination.</param>
+    private async Task<DestinationStatusDescriptor> SettledRowAsync(ServiceRuntime runtime, string name)
+    {
+        _ = await RowAsync(runtime, name);
+        if (runtime.PendingChanges.Counting(Assert.ContainsSingle(runtime.Configuration.BackupSets).Id) is { } counting)
+        {
+            await counting.WaitAsync(Timeout);
+        }
+
+        return await RowAsync(runtime, name);
     }
 
     /// <summary>The set's status row for the named destination.</summary>
