@@ -3809,6 +3809,11 @@ test makes a dataset of its own beneath it.
   loads the module, and the step makes the pool and mounts the dataset in
   about seven seconds.
 
+> **2026-12 ([Amendment 16](#amendment-16-2026-12--a-volume-mounted-beneath-a-root)).** The rest, from the run that merged this step: in the root step every
+> real-pool test passed on its first run, each in under a fifth of a second
+> but the take under the helper's own systemd unit, at 3.2 seconds, and the
+> owner check on a folder of another account passed on Linux and macOS.
+
 ### What this does not do
 
 - **A dataset mounted beneath the root.** A snapshot of a dataset holds,
@@ -3821,6 +3826,10 @@ test makes a dataset of its own beneath it.
   file system mounted beneath a root read through a Btrfs, ZFS or APFS
   volume snapshot. Recording it as the live walk does needs the walk to know
   where the live tree is mounted over, and is a step of its own.
+
+  > **2026-12 ([Amendment 16](#amendment-16-2026-12--a-volume-mounted-beneath-a-root)).** Done: a walk through a volume snapshot states each folder where it is
+  > declared, and records one on another device than the declared root's
+  > as the live walk does, with the boundary and nothing beneath.
 - **Only `zfs` at `/usr/sbin`.** A distribution that installs it elsewhere
   without that path takes none, failing in the runner's words.
 - **No hold.** A snapshot the helper took can be destroyed by root while it
@@ -3876,6 +3885,97 @@ test makes a dataset of its own beneath it.
   device than the first, reads no file left alone and finds a renamed one by
   its identity.
 
+## Amendment 16 (2026-12) — a volume mounted beneath a root
+
+### Context
+
+[Amendment 15](#amendment-15-2026-12--zfs) recorded a finding every
+mechanism on Linux and macOS shares. Where another volume is mounted beneath
+a root, a volume snapshot of the root's volume holds, there, the folder the
+mount covers: usually empty, with that folder's own mode, owner and times,
+and whatever was put in it before the mount. The live walk stops at the
+mount and records the mounted volume's root with the boundary's diagnostic.
+The walk through the volume snapshot recorded the covered folder without
+one, and anything beneath it. So a backup through a volume snapshot recorded
+that folder unlike a live backup, and backed up files no live backup can
+see. LVM, step 7b, would inherit it, so it is settled before LVM is built.
+
+Amendment 4 had settled one case of it: a Btrfs nested subvolume, which a
+Btrfs volume snapshot holds as a placeholder with inode number 2.
+
+### Decision
+
+**A folder the declared tree holds on another volume is recorded as the
+live walk records it.** A walk reading its root through a volume snapshot,
+and naming the device it reads by the declared root's (Amendment 4), states
+each folder it meets where it is declared, by its path, following no link
+at its end. Where that is a folder on another device than the declared
+root's, the walk records it as Amendment 4 records a nested subvolume: from
+its own stat there, its attributes read by its path, with the boundary's
+diagnostic naming the mounted volume's file system, and nothing beneath.
+Amendment 4's placeholder rule stays for a placeholder whose live folder is
+gone. A walk told to cross boundaries, which no host asks for, stops there
+too, as at a nested subvolume, since the volume snapshot holds nothing of
+the mounted volume to cross into.
+
+Only a folder both hold is a boundary. Where the volume snapshot holds a
+file, or the declared tree holds anything but a folder there, the volume
+snapshot's entry is read as before: a mount made after the volume snapshot
+was taken does not hide what it holds.
+
+A walk that names no device it reads states nothing more: one through a
+shadow copy, which keeps its volume's serial number
+([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does)),
+and one whose declared root cannot be stated.
+
+The cost is one stat by path for each folder of a walk through a volume
+snapshot, of the live tree. Two other ways were weighed. Reading the mount
+table as the volume snapshot is taken, and handing the walk the mount points
+beneath each root, costs one read rather than a stat for each folder, but is
+a second answer that can disagree with the device comparison the live walk
+itself makes, and misses a mount made or gone during the walk. Taking a
+volume snapshot of each volume mounted beneath a root as well would record
+files the live walk does not, since it stops at the mount, and spend the
+helper's eight.
+
+### What this does not do
+
+- **A folder above is stated by its path.** The declared path is stated as
+  Amendment 4's rule states it, following a link above its last part. A
+  folder above it replaced by a link since the volume snapshot was taken
+  leads the stat wherever the link does, and a folder there on another
+  device is then recorded at the boundary with that folder's metadata.
+- **No test on macOS.** No test mounts a volume beneath a root on macOS;
+  the rule is the same code there, held by Linux's tests.
+- **What a shadow copy holds** where a volume is mounted in a folder is not
+  examined here.
+
+### Consequences
+
+- A backup through a volume snapshot records a folder with a volume mounted
+  over it as a live backup does, the same object run after run, and no
+  longer backs up the files the mount covers.
+- FR-SNP-016 is amended.
+
+**Built:** `Filesystem.Local/LocalFileSystemSource`:
+
+- `Filesystem.Tests/VolumeSnapshotWalkTests`, as root, a copy of the
+  declared folder on memory standing in for a volume snapshot: a folder
+  over which another volume is mounted where it is declared, which the copy
+  holds with a file in it, is recorded with the live walk's identity, mode,
+  modification time and diagnostics, the boundary naming the mounted
+  volume's file system rather than the copy's, and nothing beneath, covered
+  or mounted; a folder the copy holds where the declared tree has a file of
+  another volume mounted, and a file the copy holds where it has a folder of
+  another volume mounted, are read through the copy; a copy on the declared
+  root's own device, as a shadow copy is, is read through every folder.
+- `SnapshotHelper.Tests/ZfsBackupTests`, as root on a ZFS pool, the agent's
+  provider and client asking the real helper: a dataset mounted beneath the
+  root, over a folder holding a file, is recorded through a snapshot as a
+  live backup records it, the same on the next run, with no tree above it
+  written again, and neither the covered file nor the mounted dataset's is
+  recorded.
+
 ---
 
 ## Status history
@@ -3900,3 +4000,4 @@ test makes a dataset of its own beneath it.
 | 2026-12 | Accepted (amended) | [Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared) is step 5b's last part, and with it step 5: an online-only file met through a shadow copy is read where it is declared. A real cloud files sync root on CI's Windows runner showed a shadow copy's read of its placeholder refused as on a read-only volume, 0x8007017D, with the provider asked for nothing, so a backup through the helper recorded the file not fetched. A walk reading its root elsewhere now gives an online-only file the declared root's path: it is opened, revalidated and freed there, and revalidation holds what is read to the volume snapshot's size and time for it. Hydrating every online-only file before taking the shadow copy was rejected. `Filesystem.Local/LocalFileSystemSource`; `SnapshotHelper.Tests/VssOnlineOnlyTests`, `SnapshotHelper.Tests/CloudSyncRoot` |
 | 2026-12 | Accepted (amended) | [Amendment 14](#amendment-14-2026-12--apfs) is step 6: APFS, the helper's third mechanism. It takes a local snapshot through macOS's own `tmutil`, which carries the entitlement the kernel's call needs, finds it among the volume's by the date `tmutil` answers, records it before mounting it in a folder only root may enter, and mounts it read-only beneath the helper's folder. It takes none of a volume whose mount point not every account may reach live, Amendment 4's rule reading macOS's extended access lists. A release unmounts it and deletes only a date the helper recorded, and the reap unmounts and deletes what a helper that died left. A root is read where the Data volume holds it: its links resolved, as realpath resolves them, and its path taken beneath the Data volume's mount point, so a root beneath a firmlink or beneath `/tmp`, `/var` or `/etc` is read through the local snapshot. CI's hosted runner showed `tmutil` refused, error 73, where launchd had no job serving the daemon it asks, so a step loads it; that it runs as root with Full Disk Access granted to its shell; and backups through the helper recording 3, a second reading nothing left alone. `SnapshotHelper/ApfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/LiveReach`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/ApfsMechanismTests`, `SnapshotHelper.Tests/ApfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ApfsBackupTests`, `SnapshotHelper.Tests/ApfsVolume`, `SnapshotHelper.Tests/LiveReachTests`, `SnapshotHelper.Tests/SnapshotReadPathTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests` |
 | 2026-12 | Accepted (amended) | [Amendment 15](#amendment-15-2026-12--zfs) is step 7a, ZFS, the helper's fourth mechanism; step 7 is split, 7b being LVM. ZFS's kernel interface takes argument lists in a format of its own, so the helper runs ZFS's own zfs by its full path, as it runs tmutil on macOS. It refuses a dataset or a name zfs could read as more than one snapshot or as an option, judges the reach rule of the dataset's mount point, takes the snapshot with a user property of its own set in the same transaction, and mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of ZFS's own in the helper's folder, so Btrfs's mechanism never lists a ZFS mount as its own. A release and a reap destroy only a snapshot that carries the mark, so a snapshot a person took is never destroyed whatever its name; a record in the helper's folder and the name's prefix alone were weighed. A destroy that fails counts as done only where ZFS lists no such snapshot, and a machine without ZFS lists none. A program the helper cannot start is now an I/O failure naming it. The host gives the helper the mechanism on Linux beside Btrfs's, and CI makes a pool on a file for the root step. A dataset mounted beneath a root is still read as the folder the snapshot holds there, not the boundary the live walk records, as for every mechanism. `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/SnapshotHelperHost`; `SnapshotHelper.Tests/ZfsMechanismTests`, `SnapshotHelper.Tests/ProcessCommandsTests`, `SnapshotHelper.Tests/ZfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ZfsBackupTests`, `SnapshotHelper.Tests/ZfsVolume` |
+| 2026-12 | Accepted (amended) | [Amendment 16](#amendment-16-2026-12--a-volume-mounted-beneath-a-root) settles the finding Amendment 15 recorded for every mechanism on Linux and macOS: a volume snapshot holds, where another volume is mounted beneath a root, the folder the mount covers. A walk through a volume snapshot that names the device it reads now states each folder where it is declared, by its path, and records one on another device than the declared root's as the live walk does, from its own stat there, with the boundary naming the mounted volume's file system and nothing beneath, even where told to cross boundaries; only a folder both hold is a boundary, and Amendment 4's placeholder rule stays for a nested subvolume whose live folder is gone. A walk through a shadow copy states nothing more. Reading the mount table at the take and taking a volume snapshot of each mounted volume were weighed. `Filesystem.Local/LocalFileSystemSource`; `Filesystem.Tests/VolumeSnapshotWalkTests`, `SnapshotHelper.Tests/ZfsBackupTests` |
