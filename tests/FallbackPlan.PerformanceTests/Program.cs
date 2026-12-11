@@ -83,7 +83,10 @@ if (args.Length > 0 && string.Equals(args[0], "restore-rate", StringComparison.O
         ? int.Parse(args[3], CultureInfo.InvariantCulture)
         : FallbackPlan.Domain.Configuration.CapturePolicy.DefaultConcurrency;
     var parts = !args.Skip(4).Any(arg => string.Equals(arg, "no-parts", StringComparison.OrdinalIgnoreCase));
-    return await RestoreRateBenchmark.RunAsync(files, format, concurrency, parts);
+    int? window = args.Skip(4).FirstOrDefault(arg => arg.StartsWith("window=", StringComparison.OrdinalIgnoreCase)) is { } given
+        ? int.Parse(given["window=".Length..], CultureInfo.InvariantCulture)
+        : null;
+    return await RestoreRateBenchmark.RunAsync(files, format, concurrency, parts, window);
 }
 
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))

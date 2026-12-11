@@ -1764,6 +1764,19 @@ Neither cost is taken off yet. In order of size:
 >
 > Reproduce the window of one: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 12`.
 
+> **2026-12-11, later: small files restored several at a time, built** ([ADR-0230 Amendment 5](adr/0230-small-files-are-restored-several-at-a-time.md#amendment-5-2026-12-the-window-built)). A restore now writes up to the processor count of small files' content at once, never more than eight, and records every item in plan order. Alternated after a warm-up run, against the same build asked for a window of one:
+>
+> | 80 000 files of 8 000 bytes | Restore | Processor |
+> |---|---|---|
+> | Format 12, window of one | 6.17, 5.91, 6.02, 5.92, 5.93 s | 10.18, 9.67, 9.61, 9.82, 9.64 s |
+> | Format 12, window of four | 4.83, 4.73, 4.61, 4.64, 4.48 s | 12.84, 12.89, 12.59, 12.53, 11.98 s |
+> | Format 2, window of one | 5.50, 5.44, 5.51 s | 8.34, 8.30, 8.42 s |
+> | Format 2, window of four | 4.09, 4.28, 4.12 s | 11.22, 11.44, 11.35 s |
+>
+> That is 22 % off at format 12 and 25 % at format 2, for about 3 s, 30 %, more processor time. Measured before the build named each file's spool once, it took 6.64 to 6.09 s at format 12: the check against files in flight then hashed each name a second time and folded four copies of its paths on the executor's own task.
+>
+> Reproduce: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 12 4 parts window=1` for a window of one, and the same without `window=` for the executor's own.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements

@@ -640,6 +640,13 @@ public sealed record RestoreExecutionOptions
     /// </remarks>
     public string? PartsDirectory { get; init; }
 
+    /// <summary>
+    /// How many small files' content is written at once (ADR-0230 §2): the
+    /// processor count when null, never more than eight, and one restores a
+    /// file at a time.
+    /// </summary>
+    public int? SmallFilesAtOnce { get; init; }
+
     /// <summary>The wall clock for receipt timestamps.</summary>
     public required ulong NowUnixMilliseconds { get; init; }
 }
@@ -1311,9 +1318,8 @@ public sealed class RestoreExecutor(
         // with what landed there named (ADR-0170 Amendment 3).
         var landedNames = new NamesLanded();
         var noted = 0;
-        for (var index = 0; index < plan.Items.Count; index++)
+        void NoteLanded()
         {
-            var item = plan.Items[index];
             for (; noted < items.Count; noted++)
             {
                 if (items[noted] is { Outcome: "restored" or "degraded", WrittenAs: null } landed)
@@ -1321,6 +1327,81 @@ public sealed class RestoreExecutor(
                     landedNames.Add(landed.Path);
                 }
             }
+        }
+
+        // Small files whose content is being written, oldest first. Each is
+        // recorded once every item before it in the plan has been, whichever
+        // finishes first, so the receipt and everything that depends on
+        // order are what one file at a time gives (ADR-0230 §3). A fault the
+        // run does not contain leaves none of them writing, and none of
+        // their spools behind.
+        var window = Math.Clamp(options.SmallFilesAtOnce ?? Environment.ProcessorCount, 1, MostSmallFilesAtOnce);
+        var inFlight = new FilesInFlight();
+        await using var abandonsWhatIsInFlight = inFlight.ConfigureAwait(false);
+
+        // Records the files in flight, oldest first, until no more than keep
+        // remain. A file the run was stopped in is not recorded, nor is any
+        // after it, and their spools go, so a stopped run's receipt is a
+        // whole prefix of the plan (ADR-0230 §5). Each is let finish or fail
+        // first: its spool is made before its content is read, and goes on
+        // being written until it is. Answers whether the run was stopped.
+        async ValueTask<bool> RecordInFlightAsync(int keep)
+        {
+            var stopped = false;
+            while (inFlight.Count > keep && inFlight.TryTake(out var next))
+            {
+                if (stopped)
+                {
+                    await ((Task)next.Content).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    _ = LeftBehind(next.Spool);
+                    continue;
+                }
+
+                if (await next.Content.ConfigureAwait(false) is not { } written)
+                {
+                    stopped = true;
+                    keep = 0;
+                    continue;
+                }
+
+                await RecordFileAsync(
+                        next.Item, next.Manifest, next.Destination, next.Spool, written, group: null, notLinked: null,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            NoteLanded();
+            return stopped;
+        }
+
+        // An item refused before any content of its own is written is
+        // recorded in its turn, after the files in flight before it. Answers
+        // whether the run was stopped in one of those, in which case the
+        // refusal is not recorded either.
+        async ValueTask<bool> RefusedAsync(ReceiptItem refused)
+        {
+            if (await RecordInFlightAsync(keep: 0).ConfigureAwait(false))
+            {
+                return true;
+            }
+
+            items.Add(refused);
+            return false;
+        }
+
+        for (var index = 0; index < plan.Items.Count; index++)
+        {
+            var item = plan.Items[index];
+
+            // Only a file the plan says is small may be in flight; anything
+            // else is restored alone, once those before it are recorded.
+            var mayFly = window > 1 && item.Kind == EntryKind.File && item.Length <= SmallFileBound;
+            if (!mayFly && inFlight.Count > 0 && await RecordInFlightAsync(keep: 0).ConfigureAwait(false))
+            {
+                break;
+            }
+
+            NoteLanded();
 
             // Cooperative stop, not an exception: break so the receipt is still
             // produced and Aggregate can see fewer items than planned and
@@ -1340,21 +1421,38 @@ public sealed class RestoreExecutor(
             // (ADR-0152 Amendment 4).
             if (RestorePlanner.SpooledThere(item.Path, spools) is { } spooled)
             {
-                items.Add(new ReceiptItem
+                if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0,
                     Detail = $"refused: the restore writes {spooled} under this name first",
-                });
+                }).ConfigureAwait(false))
+                {
+                    break;
+                }
+
                 continue;
             }
 
             if (!TryResolve(root, item.Path, out var destination, out var refusal))
             {
-                items.Add(new ReceiptItem
+                if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0, Detail = refusal,
-                });
+                }).ConfigureAwait(false))
+                {
+                    break;
+                }
+
                 continue;
+            }
+
+            // No two files in flight write one name or one spool, under any
+            // folding a target may apply (ADR-0230 §1): the later waits for
+            // the earlier to be recorded, and then meets it as landed.
+            var spool = RestorePaths.SpoolBeside(destination, "restore");
+            if (inFlight.Writes(destination, spool) && await RecordInFlightAsync(keep: 0).ConfigureAwait(false))
+            {
+                break;
             }
 
             if (item.Kind == EntryKind.DirectoryPlaceholder)
@@ -1411,10 +1509,14 @@ public sealed class RestoreExecutor(
                 // 08 §3): the receipt accounts for it as failed and the run
                 // continues, exactly as an unreadable record does. Letting it
                 // propagate aborted the whole run with no receipt at all.
-                items.Add(new ReceiptItem
+                if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0, Detail = exception.Message,
-                });
+                }).ConfigureAwait(false))
+                {
+                    break;
+                }
+
                 continue;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -1429,18 +1531,26 @@ public sealed class RestoreExecutor(
 
             if (read.Outcome != RecordReadOutcome.Ok)
             {
-                items.Add(new ReceiptItem
+                if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0,
                     Detail = $"manifest read {read.Outcome}",
-                });
+                }).ConfigureAwait(false))
+                {
+                    break;
+                }
+
                 continue;
             }
 
             var manifest = FileVersionManifestCodec.Decode(read.Plaintext!);
             if (Refusal(() => Directory.CreateDirectory(Path.GetDirectoryName(destination)!)) is { } parentRefused)
             {
-                items.Add(new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = parentRefused });
+                if (await RefusedAsync(new ReceiptItem { Path = item.Path, Outcome = "failed", Bytes = 0, Detail = parentRefused }).ConfigureAwait(false))
+                {
+                    break;
+                }
+
                 continue;
             }
 
@@ -1456,12 +1566,21 @@ public sealed class RestoreExecutor(
                 && (manifest.EntryKind is EntryKind.File or EntryKind.Symlink || fifo)
                 && landedNames.TakenForOneAt(item.Path, destination) is { } takenFor)
             {
-                items.Add(new ReceiptItem
+                if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0,
                     Detail = $"not restored: the target takes this name and {takenFor} for one, and this run restored {takenFor} there, which keeps what it landed",
-                });
+                }).ConfigureAwait(false))
+                {
+                    break;
+                }
+
                 continue;
+            }
+
+            if (manifest.EntryKind != EntryKind.File && await RecordInFlightAsync(keep: 0).ConfigureAwait(false))
+            {
+                break;
             }
 
             switch (manifest.EntryKind)
@@ -1471,8 +1590,13 @@ public sealed class RestoreExecutor(
                     // A later name of a group the run has landed is a link to
                     // that file, where it agrees with it and the target makes
                     // one; otherwise it is restored as a file of its own, and
-                    // says why.
+                    // says why. Its first name is recorded before either.
                     var group = HardLinkGroups.GroupOf(manifest);
+                    if (group is not null && await RecordInFlightAsync(keep: 0).ConfigureAwait(false))
+                    {
+                        break;
+                    }
+
                     string? notLinked = null;
                     if (group is not null && groups.TryGetValue(group, out var first))
                     {
@@ -1512,6 +1636,11 @@ public sealed class RestoreExecutor(
 
                     if (inPlace is { } standing)
                     {
+                        if (await RecordInFlightAsync(keep: 0).ConfigureAwait(false))
+                        {
+                            break;
+                        }
+
                         var keptStreams = await WriteStreamsAsync(standing, manifest, cancellationToken).ConfigureAwait(false);
                         var keptNames = await NamesForAsync(item, manifest.Metadata, cancellationToken).ConfigureAwait(false);
                         var (kept, keptNotApplied, keptDegraded) = Settle(
@@ -1528,7 +1657,27 @@ public sealed class RestoreExecutor(
                         break;
                     }
 
-                    var spool = RestorePaths.SpoolBeside(destination, "restore");
+                    if (mayFly && group is null && IsOneSegment(manifest) && manifest.LogicalLength <= SmallFileBound
+                        && !TakesUpAPart(manifest))
+                    {
+                        // Its content is written beside the files around
+                        // it; it is recorded in its turn (ADR-0230 §1, §3).
+                        if (await RecordInFlightAsync(keep: window - 1).ConfigureAwait(false))
+                        {
+                            break;
+                        }
+
+                        inFlight.Add(new InFlight(
+                            item, manifest, destination, spool,
+                            Task.Run(() => AssembleAsync(manifest, spool, cancellationToken).AsTask(), CancellationToken.None)));
+                        break;
+                    }
+
+                    if (await RecordInFlightAsync(keep: 0).ConfigureAwait(false))
+                    {
+                        break;
+                    }
+
                     if (await AssembleAsync(manifest, spool, cancellationToken).ConfigureAwait(false) is not { } assembled)
                     {
                         // Stopped in the file: the spool never becomes the
@@ -1683,6 +1832,8 @@ public sealed class RestoreExecutor(
                     break;
             }
         }
+
+        _ = await RecordInFlightAsync(keep: 0).ConfigureAwait(false);
 
         // A stopped run sets no flag: a resume writes into the folders it
         // made and onto the files it landed, which an immutable flag refuses.
@@ -2609,6 +2760,12 @@ public sealed class RestoreExecutor(
         });
     }
 
+    // A file may be in flight beside others only while what it holds is
+    // bounded by a stated number (ADR-0230 §1, §6): one segment of at most
+    // this, and no more than eight files at once (§2).
+    private const ulong SmallFileBound = 1 << 20;
+    private const int MostSmallFilesAtOnce = 8;
+
     /// <summary>What a FIFO's item says of the flags its capture names.</summary>
     private const string FifoFlagsNotGiven = "its file flags are not given: a FIFO is set no flags, which Linux sets through an open descriptor";
 
@@ -2809,6 +2966,75 @@ public sealed class RestoreExecutor(
 
     /// <summary>What writing a file's content came to: the engine's result, or the fault that stopped it.</summary>
     private readonly record struct Assembled(RestoreResult? Result, string? Fault);
+
+    /// <summary>A small file whose content is being written while the run goes on (ADR-0230 §1).</summary>
+    /// <param name="Item">Its plan item.</param>
+    /// <param name="Manifest">Its manifest.</param>
+    /// <param name="Destination">Where it lands.</param>
+    /// <param name="Spool">Where its content is written first.</param>
+    /// <param name="Content">The writing, which answers what it came to, or null where the run was stopped in it.</param>
+    private sealed record InFlight(
+        RestorePlanItem Item, FileVersionManifest Manifest, string Destination, string Spool, Task<Assembled?> Content);
+
+    /// <summary>
+    /// The small files in flight, oldest first. Disposed with files still in
+    /// it, which only a fault the run does not contain leaves, it waits for
+    /// each to stop writing and removes its spool.
+    /// </summary>
+    private sealed class FilesInFlight : IAsyncDisposable
+    {
+        private readonly Queue<InFlight> _files = new();
+
+        public int Count => _files.Count;
+
+        public void Add(InFlight file) => _files.Enqueue(file);
+
+        public bool TryTake([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out InFlight? file) =>
+            _files.TryDequeue(out file);
+
+        /// <summary>
+        /// Whether a file in flight writes <paramref name="destination"/> or
+        /// <paramref name="spool"/>, or lands where either is, under any
+        /// folding of case or normalisation a target may apply.
+        /// </summary>
+        public bool Writes(string destination, string spool)
+        {
+            if (_files.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (var flying in _files)
+            {
+                if (OneName(flying.Destination, destination) || OneName(flying.Spool, spool)
+                    || OneName(flying.Spool, destination) || OneName(flying.Destination, spool))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            while (_files.TryDequeue(out var abandoned))
+            {
+                await ((Task)abandoned.Content).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                _ = LeftBehind(abandoned.Spool);
+            }
+        }
+
+        // Asked of every file the run starts, on the run's own task, so a
+        // name of plain ASCII is compared as it stands.
+        private static bool OneName(string first, string second) =>
+            string.Equals(first, second, StringComparison.OrdinalIgnoreCase)
+            || ((!System.Text.Ascii.IsValid(first) || !System.Text.Ascii.IsValid(second))
+                && string.Equals(
+                    first.Normalize(System.Text.NormalizationForm.FormC),
+                    second.Normalize(System.Text.NormalizationForm.FormC),
+                    StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>A file or link the run landed with flags, which <see cref="SetFlags"/> gives them.</summary>
     /// <param name="Receipt">Its item's place in the receipt.</param>

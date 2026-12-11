@@ -50,9 +50,10 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// <remarks>
 /// Not a BenchmarkDotNet case: the setup is a published repository and the
 /// figure wanted is one end-to-end pass. Run with <c>dotnet run -c Release
-/// -- restore-rate [files] [format] [concurrency] [parts|no-parts]</c>; the
-/// format defaults to the one this build creates, and the concurrency to the
-/// policy's default. A restore assembles each file in a part kept in a folder
+/// -- restore-rate [files] [format] [concurrency] [parts|no-parts]
+/// [window=N]</c>; the format defaults to the one this build creates, the
+/// concurrency to the policy's default, and the window, how many small files
+/// the restore writes at once (ADR-0230 §2), to the executor's own. A restore assembles each file in a part kept in a folder
 /// of the run's, as the service and direct mode do (ADR-0129, ADR-0135);
 /// <c>no-parts</c> restores as no product does, assembling each file in the
 /// engine's own spool instead, which is what this measured before.
@@ -79,7 +80,8 @@ public static class RestoreRateBenchmark
     /// Publishes <paramref name="files"/> small files at <paramref name="formatVersion"/>
     /// and <paramref name="concurrency"/>, and times their restore.
     /// </summary>
-    public static async Task<int> RunAsync(int files, ushort formatVersion, int concurrency, bool parts = true)
+    public static async Task<int> RunAsync(
+        int files, ushort formatVersion, int concurrency, bool parts = true, int? window = null)
     {
         var root = Path.Combine(Path.GetTempPath(), "fbp-bench-restore", Guid.NewGuid().ToString("n"));
         var source = Path.Combine(root, "source");
@@ -208,6 +210,7 @@ public static class RestoreRateBenchmark
                     RunId = "restore-rate",
                     NowUnixMilliseconds = 1_722_700_000_000,
                     PartsDirectory = parts ? partsDirectory : null,
+                    SmallFilesAtOnce = window,
                 },
                 CancellationToken.None);
             restore.Stop();
@@ -239,6 +242,9 @@ public static class RestoreRateBenchmark
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"  assembled          {(parts ? "in a part of the run's, as the service and direct mode do" : "in the engine's own spool, as no product does")}"));
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  in flight          {(window is { } given ? $"at most {given} small files at once, as given" : "as many small files at once as the executor takes")}"));
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture, $"  outcome            {receipt.Outcome}, {restored:N0} items restored, the files and their folders"));
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  elapsed            {restore.Elapsed.TotalSeconds:F2} s"));
