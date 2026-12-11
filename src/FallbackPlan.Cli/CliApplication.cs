@@ -4244,7 +4244,6 @@ public static class CliApplication
         _ => string.Create(CultureInfo.InvariantCulture, $"unknown({method})"),
     };
 
-    /// <summary>One line of <c>snapshots</c>, as a service reports the snapshot.</summary>
     /// <summary>
     /// The flags a manifest's metadata key 11 keeps, a file's or a folder's,
     /// on a line of their own (ADR-0180 Amendment 3). One that names them in
@@ -4258,6 +4257,7 @@ public static class CliApplication
         }
     }
 
+    /// <summary>One line of <c>snapshots</c>, as a service reports the snapshot.</summary>
     internal static string DescribeSnapshot(SnapshotDescriptor snapshot)
     {
         ThrowHelper.ThrowIfNull(snapshot);

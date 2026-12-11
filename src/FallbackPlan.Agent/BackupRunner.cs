@@ -585,12 +585,6 @@ public static class BackupRunner
             : LiveCapture.Instance;
 
     /// <summary>
-    /// The terminal numbers for the journal row (ADR-0050): the run's last
-    /// progress report, which the hub is about to forget. Recorded at every
-    /// terminal transition — for a failed or cancelled run no snapshot
-    /// exists, so this is the only record of how far it got.
-    /// </summary>
-    /// <summary>
     /// The source a backup reads through: the device's, as a test harness
     /// wraps it where it does (ADR-0193). The count of what the next backup
     /// will take reads through it too (ADR-0192 Amendment 2).
@@ -602,6 +596,12 @@ public static class BackupRunner
     private static string Behind(Repository.PublishedTreeSnapshot published) =>
         "behind: " + published.NotFetched!.KeptInWords;
 
+    /// <summary>
+    /// The terminal numbers for the journal row (ADR-0050): the run's last
+    /// progress report, which the hub is about to forget. Recorded at every
+    /// terminal transition — for a failed or cancelled run no snapshot
+    /// exists, so this is the only record of how far it got.
+    /// </summary>
     private static JobRunStats StatsOf(JobProgress latest) => new()
     {
         FilesSeen = latest.FilesSeen,

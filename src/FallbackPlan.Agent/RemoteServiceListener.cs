@@ -89,7 +89,6 @@ public sealed class RemoteServiceListener : IAsyncDisposable
         }
     }
 
-    /// <summary>The endpoint this listener is bound to, interface and port.</summary>
     /// <summary>
     /// Whether this binding told its peers it verifies a retention signature
     /// over the session identifier (02 §3.5) — and therefore whether it
@@ -105,6 +104,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
         (_offeredFeatures ?? PeerSessionNegotiation.SupportedFeatures)
             .Contains(PeerSessionNegotiation.SessionBoundRetentionFeature, StringComparer.Ordinal);
 
+    /// <summary>The endpoint this listener is bound to, interface and port.</summary>
     public IPEndPoint Endpoint => (IPEndPoint)_socket.LocalEndPoint!;
 
     /// <summary>

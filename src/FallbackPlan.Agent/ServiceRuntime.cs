@@ -1289,24 +1289,6 @@ public sealed class ServiceRuntime : IAsyncDisposable
     }
 
     /// <summary>
-    /// Opens — or creates — a set's archive from the installation
-    /// credential first-run setup provisioned (ADR-0044 §2), or returns null
-    /// when this installation has none or this set is not its business.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Returning null rather than throwing is what keeps the ladder in
-    /// <see cref="ArchiveForAsync(string, bool, CancellationToken)"/> a ladder: two of the three ways out of
-    /// here are "not mine", and the arm below still has a passphrase to try.
-    /// </para>
-    /// <para>
-    /// A format 1 archive is one of those ways out. An installation set up
-    /// after such a set already existed keeps opening it with the passphrase;
-    /// nothing is migrated, because write-only is chosen at creation
-    /// (ADR-0042).
-    /// </para>
-    /// </remarks>
-    /// <summary>
     /// The write credential a set opens with, for a caller that needs the
     /// credential itself rather than an open archive: the set's own where it
     /// was provisioned per set (ADR-0042 §5), otherwise the installation's
@@ -1326,6 +1308,24 @@ public sealed class ServiceRuntime : IAsyncDisposable
         return provisioning is null ? null : RepositoryWriteCredential.FromBytes(provisioning.Credential.ToBytes());
     }
 
+    /// <summary>
+    /// Opens — or creates — a set's archive from the installation
+    /// credential first-run setup provisioned (ADR-0044 §2), or returns null
+    /// when this installation has none or this set is not its business.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Returning null rather than throwing is what keeps the ladder in
+    /// <see cref="ArchiveForAsync(string, bool, CancellationToken)"/> a ladder: two of the three ways out of
+    /// here are "not mine", and the arm below still has a passphrase to try.
+    /// </para>
+    /// <para>
+    /// A format 1 archive is one of those ways out. An installation set up
+    /// after such a set already existed keeps opening it with the passphrase;
+    /// nothing is migrated, because write-only is chosen at creation
+    /// (ADR-0042).
+    /// </para>
+    /// </remarks>
     private async ValueTask<OpenedRepository?> OpenFromInstallationAsync(
         string setId, LocalFileSystemObjectStore store, bool descriptorExists, bool createIfMissing,
         CancellationToken cancellationToken)

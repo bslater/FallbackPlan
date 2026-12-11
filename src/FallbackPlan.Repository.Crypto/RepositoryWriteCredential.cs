@@ -250,7 +250,6 @@ public sealed class RepositoryWriteCredential : IDisposable
             length >= SerializedLength ? bytes[200..232].ToArray() : null);
     }
 
-    /// <summary>Deliberately redacted.</summary>
     /// <summary>
     /// An independent copy — the caller keeps responsibility for its own.
     /// A serialise-and-parse round trip rather than a field copy, so the
@@ -269,6 +268,7 @@ public sealed class RepositoryWriteCredential : IDisposable
         }
     }
 
+    /// <summary>Deliberately redacted.</summary>
     public override string ToString() => "write-credential(redacted)";
 
     /// <summary>Zeroes every held member.</summary>

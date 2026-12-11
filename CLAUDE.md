@@ -100,3 +100,7 @@ dotnet test  FallbackPlan.slnx -c Release
 - Code comments state constraints the code can't; they never narrate the
   diff. Third-party backup products are never named anywhere in the
   repository ([docs/naming-and-attribution.md](docs/naming-and-attribution.md)).
+- A documentation comment carries one `<summary>`, on the member it
+  describes. A new member goes above or below another's comment, never
+  between the comment and its member;
+  `ArchitectureTests/DocumentationCommentTests` fails on a second summary.

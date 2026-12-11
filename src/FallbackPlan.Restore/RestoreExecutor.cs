@@ -2690,7 +2690,6 @@ public sealed class RestoreExecutor(
         && new FileInfo(entry.Landing) is var info
         && (entry.Kind == EntryKind.Symlink ? info.LinkTarget is not null : info is { Exists: true, LinkTarget: null });
 
-    /// <summary>The parts of an item's detail there are, joined, or null when there are none.</summary>
     /// <summary>
     /// Whether <paramref name="target"/> makes the link
     /// <paramref name="manifest"/> describes as a junction, which it does
@@ -2797,6 +2796,7 @@ public sealed class RestoreExecutor(
     private static string NothingWritten(string refusal) =>
         $"nothing was written, since the run's folder could not be made: {refusal}";
 
+    /// <summary>The parts of an item's detail there are, joined, or null when there are none.</summary>
     private static string? Joined(params string?[] parts) =>
         parts.Where(part => part is not null).ToList() is { Count: > 0 } present ? string.Join("; ", present) : null;
 

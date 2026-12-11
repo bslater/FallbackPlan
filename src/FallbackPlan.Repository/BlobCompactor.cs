@@ -295,7 +295,6 @@ public sealed class BlobCompactor : IDisposable
         logger: _logger,
         formatVersion: containerVersion);
 
-    /// <summary>Releases the content-identifier deriver this compactor owns.</summary>
     /// <summary>
     /// The class key for one generation, derived once and held for the
     /// compactor's life so a pass over many blobs does not re-derive it per
@@ -314,7 +313,7 @@ public sealed class BlobCompactor : IDisposable
         return derived;
     }
 
-    /// <inheritdoc />
+    /// <summary>Releases the content-identifier deriver this compactor owns.</summary>
     public void Dispose()
     {
         foreach (var key in _structureKeys.Values)

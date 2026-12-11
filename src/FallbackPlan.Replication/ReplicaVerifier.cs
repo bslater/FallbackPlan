@@ -153,14 +153,6 @@ public static class RangeReader
 }
 
 /// <summary>
-/// The local twin of the peer challenge (specification peer-protocol 04):
-/// where a peer proves possession over the wire, a destination this side can
-/// read is verified by reading the sampled ranges straight back off it and
-/// comparing them to the source's own bytes. Both kinds earn the verified word
-/// from bytes on the destination's disk, never from a copy having reported
-/// success (FR-VER-001).
-/// </summary>
-/// <summary>
 /// One party's answer to a Merkle chunk challenge (peer-protocol 07 §3.6).
 /// </summary>
 /// <param name="Held">Whether the leaf could be produced.</param>
@@ -182,6 +174,14 @@ public readonly record struct ChunkAnswer(
 public delegate ValueTask<ChunkAnswer?> SealedChunkProver(
     string storeKey, uint leafIndex, CancellationToken cancellationToken);
 
+/// <summary>
+/// The local twin of the peer challenge (specification peer-protocol 04):
+/// where a peer proves possession over the wire, a destination this side can
+/// read is verified by reading the sampled ranges straight back off it and
+/// comparing them to the source's own bytes. Both kinds earn the verified word
+/// from bytes on the destination's disk, never from a copy having reported
+/// success (FR-VER-001).
+/// </summary>
 public static class ReplicaVerifier
 {
     /// <summary>

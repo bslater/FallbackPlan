@@ -635,11 +635,6 @@ internal static class ReplicaSweepJob
     }
 
     /// <summary>
-    /// Says a stall once it has happened <see cref="StallsBeforeNotice"/>
-    /// times in a row: a condition, not a finding, since nothing has been
-    /// shown altered — so it is withdrawn by the next segment that finishes.
-    /// </summary>
-    /// <summary>
     /// A replica nothing could be read from: a stall with no blob to name,
     /// waited out under the back-off as any other is.
     /// </summary>
@@ -653,6 +648,11 @@ internal static class ReplicaSweepJob
         return Nothing with { Stall = reason };
     }
 
+    /// <summary>
+    /// Says a stall once it has happened <see cref="StallsBeforeNotice"/>
+    /// times in a row: a condition, not a finding, since nothing has been
+    /// shown altered — so it is withdrawn by the next segment that finishes.
+    /// </summary>
     private static void Stalled(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, DestinationSyncRecord row,
         string reason, ulong nowMs)

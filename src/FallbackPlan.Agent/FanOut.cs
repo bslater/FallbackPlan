@@ -978,15 +978,6 @@ public static class FanOut
     }
 
     /// <summary>
-    /// The archive's highest snapshot publication sequence — the
-    /// replication gate's currency (FR-GC-009) — and the store key of the
-    /// snapshot carrying it, which every verification sample includes so the
-    /// newest recovery point is the best-verified one (FR-VER-002). Read
-    /// from the standalone snapshot records' cleartext counters: the one
-    /// per-publication monotonic a single-writer archive has, needing no
-    /// keys and no catalogue.
-    /// </summary>
-    /// <summary>
     /// The keep-set rendering of a destination whose policy keeps everything.
     /// </summary>
     /// <remarks>
@@ -1000,13 +991,6 @@ public static class FanOut
     /// <summary>What a pass held beside a restore folds into its keep fingerprint (ADR-0172 Amendment 4).</summary>
     private const string HeldBesideARestore = "held-beside-a-restore";
 
-    /// <summary>
-    /// Whether a person's deletion is pending in the set's archive
-    /// (FR-GC-013), and if so the archive's journal head now: the point a
-    /// converge that starts after this began at, which the ledger records so
-    /// the replication gate can tell a copy brought in line since the request
-    /// from one that was not. Null when nothing is requested.
-    /// </summary>
     /// <summary>
     /// A peer's keep-set under <paramref name="policy"/>. A set's archive
     /// lists no blob outside a run, so its walk reads where the catalogue
@@ -1067,6 +1051,13 @@ public static class FanOut
         return keys;
     }
 
+    /// <summary>
+    /// Whether a person's deletion is pending in the set's archive
+    /// (FR-GC-013), and if so the archive's journal head now: the point a
+    /// converge that starts after this began at, which the ledger records so
+    /// the replication gate can tell a copy brought in line since the request
+    /// from one that was not. Null when nothing is requested.
+    /// </summary>
     private static async ValueTask<ulong?> PendingDeletionAsync(ArchiveHandle archive, CancellationToken cancellationToken)
     {
         var requests = await Retention.SnapshotDeletion.ReadRequestsAsync(archive.Store, archive.Repository, cancellationToken)
@@ -1085,6 +1076,15 @@ public static class FanOut
     internal static bool StagingRemains(ServiceRuntime runtime, BackupSetConfiguration set) =>
         File.Exists(Path.Combine(runtime.ArchivePath(set.Id), Repository.RepositoryLifecycle.DescriptorKey.Value));
 
+    /// <summary>
+    /// The archive's highest snapshot publication sequence — the
+    /// replication gate's currency (FR-GC-009) — and the store key of the
+    /// snapshot carrying it, which every verification sample includes so the
+    /// newest recovery point is the best-verified one (FR-VER-002). Read
+    /// from the standalone snapshot records' cleartext counters: the one
+    /// per-publication monotonic a single-writer archive has, needing no
+    /// keys and no catalogue.
+    /// </summary>
     private static async ValueTask<(ulong Sequence, string? NewestSnapshotKey)> ArchivePublicationSequenceAsync(
         ArchiveHandle archive, CancellationToken cancellationToken)
     {
@@ -2397,13 +2397,6 @@ public static class FanOut
     }
 
     /// <summary>
-    /// Says that a destination attests writer history this machine's state
-    /// has never heard of (ADR-0062): the state directory was restored from
-    /// an older copy or rolled back wholesale. Never auto-resolved, on the
-    /// shortfall notice's posture — the next pass is quiet because the
-    /// writer moved, not because the rollback did not happen.
-    /// </summary>
-    /// <summary>
     /// Heals a direct-ship set from a peer's replica over the retrieval
     /// session (ADR-0062 Amendment 1): one dial, the copy-back and the
     /// catalogue rebuild the local-path heal performs, and the session
@@ -2662,6 +2655,13 @@ public static class FanOut
         runtime.PeerDeclarations.Record(set.Id, destination.Name, blobs);
     }
 
+    /// <summary>
+    /// Says that a destination attests writer history this machine's state
+    /// has never heard of (ADR-0062): the state directory was restored from
+    /// an older copy or rolled back wholesale. Never auto-resolved, on the
+    /// shortfall notice's posture — the next pass is quiet because the
+    /// writer moved, not because the rollback did not happen.
+    /// </summary>
     private static void ReportDestinationAhead(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName,
         SequenceAdoption.Adopted ahead, ServiceRuntime.HealOutcome? heal, ulong nowMs, bool peer)
@@ -2694,29 +2694,6 @@ public static class FanOut
             nowMs);
     }
 
-    /// <summary>
-    /// Says whether this destination's convergence filter could be computed,
-    /// and withdraws the notice once it can be again.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// A destination whose filter cannot be built receives the whole archive
-    /// instead of its keep-set. That is the safe answer — a keep decision
-    /// resting on a graph nobody can walk would drop objects it merely could
-    /// not see — but it is not the *intended* one, and it silently undoes the
-    /// destination's retention policy: history it was configured to shed keeps
-    /// arriving, and keeps being kept, for as long as the archive stays damaged.
-    /// Nothing said so, because the code path is shared with the perfectly
-    /// ordinary "this destination has no retention rules".
-    /// </para>
-    /// <para>
-    /// This is a notice rather than a status warning because it outlives the
-    /// pass that saw it: the next sync may find the graph walking again and
-    /// converge normally, leaving no trace that a whole copy was ever taken.
-    /// It resolves itself the moment a filter computes, so it names a
-    /// condition that is true now, not one that once was (Z0c's rule).
-    /// </para>
-    /// </remarks>
     /// <summary>
     /// Converges a write-only set's peer destinations under the reclaim grant
     /// of a collection run (ADR-0055 §6): each peer under retention rules is
@@ -2875,6 +2852,29 @@ public static class FanOut
             : $"peer '{destination.Name}' did not converge: {row?.LastError ?? row?.State.ToString() ?? "no ledger row"}";
     }
 
+    /// <summary>
+    /// Says whether this destination's convergence filter could be computed,
+    /// and withdraws the notice once it can be again.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A destination whose filter cannot be built receives the whole archive
+    /// instead of its keep-set. That is the safe answer — a keep decision
+    /// resting on a graph nobody can walk would drop objects it merely could
+    /// not see — but it is not the *intended* one, and it silently undoes the
+    /// destination's retention policy: history it was configured to shed keeps
+    /// arriving, and keeps being kept, for as long as the archive stays damaged.
+    /// Nothing said so, because the code path is shared with the perfectly
+    /// ordinary "this destination has no retention rules".
+    /// </para>
+    /// <para>
+    /// This is a notice rather than a status warning because it outlives the
+    /// pass that saw it: the next sync may find the graph walking again and
+    /// converge normally, leaving no trace that a whole copy was ever taken.
+    /// It resolves itself the moment a filter computes, so it names a
+    /// condition that is true now, not one that once was (Z0c's rule).
+    /// </para>
+    /// </remarks>
     private static void ReportConvergence(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, ushort formatVersion,
         Retention.ConvergenceRefusal? refusal, ulong nowMs)
