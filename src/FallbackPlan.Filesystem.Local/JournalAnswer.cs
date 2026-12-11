@@ -55,7 +55,14 @@ internal static class JournalAnswer
     public const int MostEntriesNamed = 200_000;
 
     /// <summary>How many times the journal is read for one answer, while a folder it named is unfound.</summary>
-    public const int Readings = 4;
+    /// <remarks>
+    /// A folder's deletion is recorded only once the last handle on it
+    /// closes, and on a loaded machine a program holding one, as a scanner of
+    /// a folder just made may, outlasts a third of a second. The pauses grow
+    /// by fifty milliseconds, so nine readings wait 1.8 seconds at most:
+    /// still a small part of the walk that doubt costs.
+    /// </remarks>
+    public const int Readings = 9;
 
     private const int ErrorFileNotFound = 2;
     private const int ErrorAccessDenied = 5;

@@ -11,14 +11,15 @@ namespace FallbackPlan.Filesystem.Tests;
 /// found because it is gone or going, or because opening it was refused,
 /// which is how Windows answers opening one being deleted, is not yet doubt:
 /// the journal is read
-/// on from where the last reading ended, up to four readings in all with a
-/// pause before each after the first, and a folder whose deletion one of
+/// on from where the last reading ended, up to nine readings in all with a
+/// pause before each after the first, growing by fifty milliseconds and
+/// under two seconds all told, and a folder whose deletion one of
 /// them holds is passed over, as is one whose name a reading says was
 /// removed, which is how ReFS records a folder deleted while a handle holds
 /// it; one whose name was removed that still opens is found as any other.
 /// A later reading names nothing: what it alone
 /// holds is the next backup's to hear, which asks from a place taken before
-/// this one's first reading. A folder still unfound after the fourth
+/// this one's first reading. A folder still unfound after the ninth
 /// reading is doubt, naming what each reading left unfound; so is any other
 /// failure to find one, at once, a later reading that cannot be read, and a
 /// reading naming more entries than a walk would cost.
@@ -191,7 +192,30 @@ public sealed class JournalAnswerTests
     }
 
     [TestMethod]
-    public void AFolderStillUnfoundAfterTheFourthReading_IsDoubt_NamingWhatEachReadingLeftUnfound()
+    public void AFolderWhoseDeletionIsRecordedOnlyAfterTheFourthReading_IsPassedOver()
+    {
+        // Another program holds the folder from its deletion for longer than
+        // a third of a second, as CI's churn test met: its deletion is only
+        // recorded once the last handle closes.
+        var volume = new ScriptedVolume(
+            Reading(500, Written(0x100, Docs), Written(0x101, Passing)),
+            Reading(560),
+            Reading(610),
+            Reading(700),
+            Reading(760),
+            Reading(820, Deleted(0x101, Passing), Deleted(Passing, Elsewhere)));
+        volume.Paths[Docs] = @"C:\Data\docs";
+        volume.Errors[Passing] = 303;
+
+        var named = Answer(volume, out var doubt);
+
+        Assert.IsNotNull(named, doubt);
+        Assert.AreEqual(new ChangedFolder(Root, "docs"), Assert.ContainsSingle(named));
+        CollectionAssert.AreEqual(new long[] { Since, 500, 560, 610, 700, 760 }, volume.ReadFrom, "read on until a reading holds its deletion");
+    }
+
+    [TestMethod]
+    public void AFolderStillUnfoundAfterTheNinthReading_IsDoubt_NamingWhatEachReadingLeftUnfound()
     {
         var volume = new ScriptedVolume(
             Reading(500, Written(0x100, Docs), Written(0x101, Passing), Made(AlsoPassing, Elsewhere)),
@@ -207,13 +231,14 @@ public sealed class JournalAnswerTests
 
         Assert.IsNull(named);
         Assert.AreEqual(
-            "finding folder 21: error 87, and no reading held its deletion; unfound after each of 4 readings: 21 22 | 21 | 21 | 21",
+            "finding folder 21: error 87, and no reading held its deletion; unfound after each of 9 readings: 21 22 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21",
             doubt);
-        CollectionAssert.AreEqual(new long[] { Since, 500, 560, 610 }, volume.ReadFrom, "each reading from where the one before it ended");
+        CollectionAssert.AreEqual(new long[] { Since, 500, 560, 610, 700, 700, 700, 700, 700 }, volume.ReadFrom, "each reading from where the one before it ended");
         CollectionAssert.AreEqual(
-            new[] { TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(150) },
+            Enumerable.Range(1, 8).Select(step => TimeSpan.FromMilliseconds(50 * step)).ToArray(),
             volume.Pauses,
-            "a third of a second at most, all told");
+            "growing by fifty milliseconds, under two seconds all told");
+        Assert.IsLessThan(TimeSpan.FromSeconds(2), volume.Pauses.Aggregate(TimeSpan.Zero, (all, pause) => all + pause));
     }
 
     [TestMethod]
@@ -265,7 +290,7 @@ public sealed class JournalAnswerTests
 
         Assert.IsNull(named);
         Assert.AreEqual(
-            "finding folder 21: error 5, and no reading held its deletion; unfound after each of 4 readings: 21 | 21 | 21 | 21",
+            "finding folder 21: error 5, and no reading held its deletion; unfound after each of 9 readings: 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21",
             doubt);
     }
 
