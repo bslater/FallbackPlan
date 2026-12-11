@@ -88,7 +88,7 @@ internal sealed class SystemPrograms(
 
             if (part is "..")
             {
-                resolved = Path.GetDirectoryName(resolved) ?? "/";
+                resolved = ParentOf(resolved);
                 continue;
             }
 
@@ -128,6 +128,13 @@ internal sealed class SystemPrograms(
 
         program = resolved;
         return null;
+    }
+
+    /// <summary>The folder holding a POSIX path, by its slashes whatever platform reads it; <c>/</c> for <c>/</c>.</summary>
+    internal static string ParentOf(string path)
+    {
+        var last = path.LastIndexOf('/');
+        return last <= 0 ? "/" : path[..last];
     }
 
     private string? Held(string path, bool folder, StatResult? known = null)

@@ -186,6 +186,16 @@ public sealed class SystemProgramsTests
     }
 
     [TestMethod]
+    public void AFoldersParent_IsReadByItsSlashes_OnEveryPlatform()
+    {
+        // The tree is POSIX's whichever platform runs the test, and the
+        // platform's own path methods would read its slashes as its own.
+        Assert.AreEqual("/usr", SystemPrograms.ParentOf("/usr/sbin"));
+        Assert.AreEqual("/", SystemPrograms.ParentOf("/usr"));
+        Assert.AreEqual("/", SystemPrograms.ParentOf("/"));
+    }
+
+    [TestMethod]
     public void ANameWithAPath_IsRefused()
     {
         // Only a bare name is looked for: a path would reach outside the
@@ -282,7 +292,7 @@ public sealed class SystemProgramsTests
 
         private void Parents(string path)
         {
-            for (var parent = Path.GetDirectoryName(path); parent is { Length: > 1 }; parent = Path.GetDirectoryName(parent))
+            for (var parent = SystemPrograms.ParentOf(path); parent.Length > 1; parent = SystemPrograms.ParentOf(parent))
             {
                 _entries.TryAdd(parent, (Entry(Folder, Root, "755"), null));
             }
