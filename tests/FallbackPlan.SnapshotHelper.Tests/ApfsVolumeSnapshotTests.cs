@@ -61,7 +61,17 @@ public sealed class ApfsVolumeSnapshotTests : IDisposable
         TakenVolumeSnapshot? taken = null;
         try
         {
-            taken = await mechanism.TakeAsync(volume, Name, CancellationToken.None);
+            try
+            {
+                taken = await mechanism.TakeAsync(volume, Name, CancellationToken.None);
+            }
+            catch (IOException refused)
+            {
+                Console.WriteLine($"refused: {refused.Message}");
+                Console.WriteLine(await ApfsVolume.DiagnoseAsync(volume.MountPoint!));
+                throw;
+            }
+
             File.WriteAllText(file, "as it is now");
 
             var made = (await ApfsVolume.LocalSnapshotsAsync(volume.MountPoint!)).Except(before).ToList();

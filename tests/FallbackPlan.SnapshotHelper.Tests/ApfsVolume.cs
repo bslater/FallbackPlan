@@ -88,6 +88,59 @@ internal static class ApfsVolume
             .Where(line => line.StartsWith("com.apple.TimeMachine.", StringComparison.Ordinal))];
     }
 
+    /// <summary>
+    /// What macOS says of a refused local snapshot, for the record of the
+    /// failure: its version and protections, whether this process may read
+    /// what only Full Disk Access reads, what <c>tmutil</c> answers asked of
+    /// the volume and of the root, and what the log says of the refusal.
+    /// </summary>
+    /// <param name="mountPoint">The volume's mount point.</param>
+    /// <returns>Each command and what it answered.</returns>
+    public static async Task<string> DiagnoseAsync(string mountPoint)
+    {
+        var commands = new ProcessCommands();
+        var report = new System.Text.StringBuilder();
+        string[][] asked =
+        [
+            ["/usr/bin/sw_vers"],
+            ["/usr/bin/csrutil", "status"],
+            ["/usr/sbin/sysctl", "kern.hv_vmm_present"],
+            ["/usr/bin/id"],
+            ["/usr/bin/tmutil", "destinationinfo"],
+            ["/usr/bin/tmutil", "listlocalsnapshots", mountPoint],
+            ["/usr/bin/tmutil", "localsnapshot", mountPoint],
+            ["/usr/bin/tmutil", "localsnapshot", "/"],
+            ["/bin/ls", "-l", "/Library/Application Support/com.apple.TCC/TCC.db"],
+            ["/usr/bin/head", "-c", "16", "/Library/Application Support/com.apple.TCC/TCC.db"],
+            ["/usr/bin/sqlite3", "/Library/Application Support/com.apple.TCC/TCC.db",
+                "select client, client_type, auth_value from access where service = 'kTCCServiceSystemPolicyAllFiles'"],
+            ["/usr/bin/log", "show", "--last", "3m", "--style", "compact", "--predicate",
+                "process == \"tmutil\" OR process == \"backupd\" OR process == \"backupd-helper\" OR process == \"tccd\" OR eventMessage CONTAINS[c] \"snapshot\""],
+        ];
+        foreach (var command in asked)
+        {
+            CommandOutcome answered;
+            try
+            {
+                answered = await commands.RunAsync(command[0], command[1..], CancellationToken.None);
+            }
+            catch (System.ComponentModel.Win32Exception missing)
+            {
+                report.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"$ {string.Join(' ', command)}: {missing.Message}");
+                continue;
+            }
+
+            var lines = (answered.Output + answered.Error).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            report.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"$ {string.Join(' ', command)} (exit {answered.ExitCode})");
+            foreach (var line in lines.TakeLast(80))
+            {
+                report.AppendLine("  " + line);
+            }
+        }
+
+        return report.ToString();
+    }
+
     /// <summary>What <c>mount</c> lists mounted at a folder, or null where nothing is.</summary>
     /// <param name="folder">The folder.</param>
     /// <returns>Its line, naming what is mounted and how.</returns>
