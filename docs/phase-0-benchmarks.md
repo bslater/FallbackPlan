@@ -1749,6 +1749,21 @@ Neither cost is taken off yet. In order of size:
 >
 > The spool's stream now holds no buffer, and each segment is written in the call ([ADR-0230 Amendment 3](adr/0230-small-files-are-restored-several-at-a-time.md#amendment-3-2026-12-the-last-two-trims)). A small file assembled where it lands allocates 21 040 bytes for the median, against 86 760. Three alternated runs of 80 000 files took 16.88, 18.30 and 17.76 s of processor time before and 17.57, 18.14 and 16.85 s after, at 10 743–11 360 files a second before and 10 759–11 916 after. Written through the thread pool instead, the same restore took 20.5–22.8 s of processor time.
 
+> **2026-12-11: the window measured at format 12** ([ADR-0230 Amendment 4](adr/0230-small-files-are-restored-several-at-a-time.md#amendment-4-2026-12-the-window-measured-at-format-12-where-files-in-flight-overlap)). With format 12 the default and a blob's key agreement kept, the restore keeps about 1.6 of four cores busy. A scratch window, not committed, wrote small files' content on the thread pool and recorded them in plan order. Windows of one and four were alternated, and two and eight run beside them:
+>
+> | 80 000 files of 8 000 bytes | Restore | Processor |
+> |---|---|---|
+> | Format 12, window of one | 7.77, 6.69, 6.52, 6.45, 6.26, 6.56 s | 12.16, 10.87, 10.71, 10.42, 10.24, 10.66 s |
+> | Format 12, window of two | 5.78, 5.63, 5.76 s | 14.58, 14.43, 13.96 s |
+> | Format 12, window of four | 5.41, 5.70, 6.23, 5.23, 5.64, 4.90 s | 13.94, 14.46, 15.52, 14.09, 14.12, 12.90 s |
+> | Format 12, window of eight | 5.01, 5.42, 5.42 s | 13.08, 13.85, 13.62 s |
+> | Format 2, window of one | 6.52, 6.17, 6.58 s | 10.08, 9.18, 9.80 s |
+> | Format 2, window of four | 6.22, 5.30, 5.61 s | 15.17, 14.24, 14.18 s |
+>
+> Files in flight now overlap: about 15 % off at format 12 and 12 % at format 2, for about a third more processor time, as much at a window of two as of eight. With the thread pool's spinning turned off, a window of four was slower than one: 7.30 and 7.13 s against 6.67 and 7.26 s.
+>
+> Reproduce the window of one: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 12`.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements

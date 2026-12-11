@@ -9,7 +9,7 @@
 - §4, the reader serving several reads at once, in `Repository/RepositoryReader`, held by `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests`.
 - §3's split, a file's content written apart from what the executor records of it, in `Restore/RestoreExecutor`. Nothing a restore records changes, and the suites that hold the executor are the guard.
 
-Files are still restored one at a time. The window was built and measured, and is held back: it bought 7 to 14 % for 30 to 60 % more processor time once a file of one segment was written once ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)). Measured again once the read ahead's next batch was filled beside the restore, it is slower than one file at a time ([Amendment 2](#amendment-2-2026-12-the-window-measured-again-after-the-read-ahead-was-moved-beside-the-restore)).
+Files are still restored one at a time. The window was built and measured, and is held back: it bought 7 to 14 % for 30 to 60 % more processor time once a file of one segment was written once ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)). Measured again once the read ahead's next batch was filled beside the restore, it is slower than one file at a time ([Amendment 2](#amendment-2-2026-12-the-window-measured-again-after-the-read-ahead-was-moved-beside-the-restore)). Measured at format 12, files in flight overlap: a window takes about 15 % off for about a third more processor time, and it is the next build ([Amendment 4](#amendment-4-2026-12-the-window-measured-at-format-12-where-files-in-flight-overlap)).
 
 ---
 
@@ -240,6 +240,8 @@ The window is now slower than one file at a time, at both formats, for 23 to 53 
 
 > **2026-12 ([Amendment 3](#amendment-3-2026-12-the-last-two-trims)).** All four trims are now built.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12-the-window-measured-at-format-12-where-files-in-flight-overlap)).** Measured at format 12, files in flight overlap, so the condition above is met, and the window is the next build.
+
 ## Amendment 3 (2026-12): the last two trims
 
 The first two trims were built and recorded in this record's status history. The other two are built now.
@@ -256,6 +258,45 @@ A mutant that gave the stream its 64 KiB buffer back failed the allocation test.
 
 None of §1, §2 or §5 changes: the window stays held back, on Amendment 2's condition.
 
+## Amendment 4 (2026-12): the window measured at format 12, where files in flight overlap
+
+Since Amendment 2, format 12 is the format this build creates ([ADR-0235](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md) Amendment 3), and a reader keeps a format-12 blob's key agreement (ADR-0235 Amendment 4). The restore this record measures keeps about 1.6 of four cores busy: `restore-rate`'s 80 000 files of 8 000 bytes took 6.77 and 6.83 s for 10.8 s of processor time.
+
+**What was measured.** A scratch window on the executor as built, not committed:
+- a file of one segment of at most 1 MiB, in no hard-link group and taking up no part, has its content written on the thread pool;
+- files are recorded in plan order through §3's record step as the window fills;
+- every other item drains the window first.
+
+It has none of Amendment 1's tests, and none of §1's checks for a destination or spool shared with a file in flight, which the benchmark never meets. Every run restored all 81 250 items.
+
+At format 12, windows of one and four alternated six times, and windows of two and eight three times:
+
+| 80 000 files of 8 000 bytes | Restore | Processor |
+|---|---|---|
+| Window of one | 7.77, 6.69, 6.52, 6.45, 6.26, 6.56 s | 12.16, 10.87, 10.71, 10.42, 10.24, 10.66 s |
+| Window of two | 5.78, 5.63, 5.76 s | 14.58, 14.43, 13.96 s |
+| Window of four | 5.41, 5.70, 6.23, 5.23, 5.64, 4.90 s | 13.94, 14.46, 15.52, 14.09, 14.12, 12.90 s |
+| Window of eight | 5.01, 5.42, 5.42 s | 13.08, 13.85, 13.62 s |
+
+At format 2, alternated three times:
+
+| 80 000 files of 8 000 bytes | Window of one | Window of four |
+|---|---|---|
+| Restore | 6.52, 6.17, 6.58 s | 6.22, 5.30, 5.61 s |
+| Processor | 10.08, 9.18, 9.80 s | 15.17, 14.24, 14.18 s |
+
+**What it shows.**
+- Files in flight now overlap. At format 12 a window of four took the restore from a median of 6.54 s to 5.53 s, about 15 % off, and at format 2 about 12 %. Amendment 2 found a window of four slower than one at both formats.
+- A window of two takes most of it, and eight measured as four did on four cores. What is left, 4.90 to 5.64 s, is about 65 µs a file of the executor's own work, which no window overlaps.
+- The processor time rises by about 3.4 s, a third, and as much at a window of two as at eight. It is the cost of handing each file to the thread pool, about 43 µs a file, not of how many are in flight.
+- With the thread pool's spinning turned off (`DOTNET_ThreadPool_UnfairSemaphoreSpinLimit=0`), a window of four took 7.30 and 7.13 s for 16.53 and 16.19 s of processor time, against 6.67 and 7.26 s for 11.10 and 11.77 s at a window of one. The spinning is not where the extra time goes: without it each handoff waits for a thread to be woken, and the window is slower than none.
+- Why files in flight overlap now and did not then is attributed no further than what was built in between: the four trims of Amendment 3, format 12, and the kept key agreement.
+
+**So:**
+- Amendment 2's condition, a measurement that shows files in flight overlapping, is met. §1, §2 and §5 are taken up again, and the window is the next build, with Amendment 1's tests.
+- Its width stays §2's: the processor count, and no more than eight.
+- What handing a file to the thread pool costs is recorded here; a window that hands files over in batches is not specified.
+
 ## Status history
 
 | Date | Status | Note |
@@ -269,3 +310,4 @@ None of §1, §2 or §5 changes: the window stays held back, on Amendment 2's co
 | 2026-12 | Accepted (partly built) | Amendment 2: the window measured again after ADR-0231, which moved the read ahead's next batch beside the restore. It is now slower than one file at a time, at both formats, for 23 to 92 % more processor time, so it stays held back. A file's work after ADR-0231 is attributed: no single step is more than a fifth of its 96 µs at format 10; 43.6 calls into the operating system a file, half of them checking paths; 110 KB allocated a file, 64 KiB of it the spool's buffer. |
 | 2026-12 | Accepted (partly built) | Two of Amendment 2's trims are built: the fence asks a folder one question and the check for a name the target takes for one asks the disk only where a landed name folds onto the path. A restored file's path lookups fell from 22.4 to 13.3 under `strace`, all its calls from 43.6 to 39.6. |
 | 2026-12 | Accepted (partly built) | Amendment 3: the last two trims are built. The metadata's calls were taken by ADR-0084 Amendment 1 and ADR-0085 Amendment 2, from 39.6 calls a file to 35.5. The spool's stream holds no buffer and its writers write each segment in the call (`Domain/SparseFile`, `Repository/RestoreEngine`, `Recovery/RecoverySession`): a small file assembled where it lands allocates 21 040 bytes against 86 760 (`Repository.Tests/RestoreAllocationTests`), and `restore-rate`'s 80 000 files take the same processor time and the same elapsed time. |
+| 2026-12 | Accepted (partly built) | Amendment 4: the window measured at format 12, from a scratch build. Files in flight now overlap: a window of four took the restore of 80 000 small files from a median of 6.54 to 5.53 s at format 12, and about 12 % off at format 2, for about a third more processor time, the cost of handing each file to the thread pool. With the pool's spinning off, the window was slower than none. Amendment 2's condition is met, and the window is the next build. |
