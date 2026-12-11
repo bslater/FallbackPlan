@@ -104,11 +104,11 @@ public sealed class SnapshotHelperHostTests
     }
 
     [TestMethod]
-    public async Task AsItsHostRunsIt_TheHelperTakesBtrfsAndZfsOnLinux_VssOnWindows_AndApfsOnMacOs()
+    public async Task AsItsHostRunsIt_TheHelperTakesBtrfsZfsAndLvmOnLinux_VssOnWindows_AndApfsOnMacOs()
     {
         // Asked by description, which probes nothing and takes nothing, so
         // an ordinary account learns what the host gave the helper.
-        string[] expected = OperatingSystem.IsLinux() ? ["btrfs", "zfs"] : OperatingSystem.IsWindows() ? ["vss"] : ["apfs"];
+        string[] expected = OperatingSystem.IsLinux() ? ["btrfs", "zfs", "lvm"] : OperatingSystem.IsWindows() ? ["vss"] : ["apfs"];
         var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
         using var stop = new CancellationTokenSource();
         var output = new StringWriter();

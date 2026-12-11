@@ -622,6 +622,127 @@ internal static class Strings
     /// <summary>
     /// '{0}' is not the name of a volume snapshot
     /// </summary>
+    private static string LvmMechanism_NotAName => Get(nameof(LvmMechanism_NotAName));
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
+    internal static string FormatLvmMechanism_NotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_NotAName, arg0);
+
+    /// <summary>
+    /// '{0}' names no LVM logical volume a snapshot can be taken of
+    /// </summary>
+    private static string LvmMechanism_NotAVolume => Get(nameof(LvmMechanism_NotAVolume));
+
+    /// <summary>
+    /// '{0}' names no LVM logical volume a snapshot can be taken of
+    /// </summary>
+    internal static string FormatLvmMechanism_NotAVolume(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_NotAVolume, arg0);
+
+    /// <summary>
+    /// LVM logical volume {0} is mounted nowhere the probe found, so no snapshot of it is shown
+    /// </summary>
+    private static string LvmMechanism_NotMounted => Get(nameof(LvmMechanism_NotMounted));
+
+    /// <summary>
+    /// LVM logical volume {0} is mounted nowhere the probe found, so no snapshot of it is shown
+    /// </summary>
+    internal static string FormatLvmMechanism_NotMounted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_NotMounted, arg0);
+
+    /// <summary>
+    /// LVM did not say what {0} is: {1}
+    /// </summary>
+    private static string LvmMechanism_Asking => Get(nameof(LvmMechanism_Asking));
+
+    /// <summary>
+    /// LVM did not say what {0} is: {1}
+    /// </summary>
+    internal static string FormatLvmMechanism_Asking(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_Asking, arg0, arg1);
+
+    /// <summary>
+    /// LVM logical volume {0} is {1}, not thin in a pool, so a snapshot of it would need space set aside for it
+    /// </summary>
+    private static string LvmMechanism_NotThin => Get(nameof(LvmMechanism_NotThin));
+
+    /// <summary>
+    /// LVM logical volume {0} is {1}, not thin in a pool, so a snapshot of it would need space set aside for it
+    /// </summary>
+    internal static string FormatLvmMechanism_NotThin(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_NotThin, arg0, arg1);
+
+    /// <summary>
+    /// thin pool {0} is {1}% full of data and {2}% of metadata, and no snapshot of a volume in it is taken at {3}% or more of either: a snapshot holds what the volume rewrites, and a pool that fills fails the volume's own writes
+    /// </summary>
+    private static string LvmMechanism_PoolFull => Get(nameof(LvmMechanism_PoolFull));
+
+    /// <summary>
+    /// thin pool {0} is {1}% full of data and {2}% of metadata, and no snapshot of a volume in it is taken at {3}% or more of either: a snapshot holds what the volume rewrites, and a pool that fills fails the volume's own writes
+    /// </summary>
+    internal static string FormatLvmMechanism_PoolFull(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_PoolFull, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// '{0}' is a link, is another account's, or another account may change it, so the helper shows no LVM snapshot there
+    /// </summary>
+    private static string LvmMechanism_NotItsOwn => Get(nameof(LvmMechanism_NotItsOwn));
+
+    /// <summary>
+    /// '{0}' is a link, is another account's, or another account may change it, so the helper shows no LVM snapshot there
+    /// </summary>
+    internal static string FormatLvmMechanism_NotItsOwn(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_NotItsOwn, arg0);
+
+    /// <summary>
+    /// LVM took no snapshot {0}: {1}
+    /// </summary>
+    private static string LvmMechanism_Taking => Get(nameof(LvmMechanism_Taking));
+
+    /// <summary>
+    /// LVM took no snapshot {0}: {1}
+    /// </summary>
+    internal static string FormatLvmMechanism_Taking(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_Taking, arg0, arg1);
+
+    /// <summary>
+    /// mounting snapshot {0} at '{1}' failed: {2}
+    /// </summary>
+    private static string LvmMechanism_Mounting => Get(nameof(LvmMechanism_Mounting));
+
+    /// <summary>
+    /// mounting snapshot {0} at '{1}' failed: {2}
+    /// </summary>
+    internal static string FormatLvmMechanism_Mounting(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_Mounting, arg0, arg1, arg2);
+
+    /// <summary>
+    /// unmounting '{0}' failed: {1}
+    /// </summary>
+    private static string LvmMechanism_Unmounting => Get(nameof(LvmMechanism_Unmounting));
+
+    /// <summary>
+    /// unmounting '{0}' failed: {1}
+    /// </summary>
+    internal static string FormatLvmMechanism_Unmounting(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_Unmounting, arg0, arg1);
+
+    /// <summary>
+    /// removing snapshot {0} failed: {1}
+    /// </summary>
+    private static string LvmMechanism_Removing => Get(nameof(LvmMechanism_Removing));
+
+    /// <summary>
+    /// removing snapshot {0} failed: {1}
+    /// </summary>
+    internal static string FormatLvmMechanism_Removing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LvmMechanism_Removing, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
     private static string ZfsMechanism_NotAName => Get(nameof(ZfsMechanism_NotAName));
 
     /// <summary>

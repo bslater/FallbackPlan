@@ -61,6 +61,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, LinuxVolumes_NotLogicalVolume, arg0, arg1);
 
     /// <summary>
+    /// this root is on {0} on LVM logical volume {1}, which is not thin-provisioned; captures will be live
+    /// </summary>
+    private static string LinuxVolumes_NotThin => Get(nameof(LinuxVolumes_NotThin));
+
+    /// <summary>
+    /// this root is on {0} on LVM logical volume {1}, which is not thin-provisioned; captures will be live
+    /// </summary>
+    internal static string FormatLinuxVolumes_NotThin(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, LinuxVolumes_NotThin, arg0, arg1);
+
+    /// <summary>
     /// this root is on btrfs mounted from {0}, a folder inside a subvolume rather than the subvolume itself, so the subvolume cannot be reached from here; captures will be live
     /// </summary>
     private static string LinuxVolumes_SubvolumeOutOfReach => Get(nameof(LinuxVolumes_SubvolumeOutOfReach));
