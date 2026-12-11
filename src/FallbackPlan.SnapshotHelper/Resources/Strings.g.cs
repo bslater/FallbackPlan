@@ -618,4 +618,92 @@ internal static class Strings
     /// </summary>
     internal static string FormatApfsMechanism_NoMountPoint(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, ApfsMechanism_NoMountPoint, arg0);
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
+    private static string ZfsMechanism_NotAName => Get(nameof(ZfsMechanism_NotAName));
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
+    internal static string FormatZfsMechanism_NotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ZfsMechanism_NotAName, arg0);
+
+    /// <summary>
+    /// '{0}' names no ZFS dataset a snapshot can be taken of
+    /// </summary>
+    private static string ZfsMechanism_NotADataset => Get(nameof(ZfsMechanism_NotADataset));
+
+    /// <summary>
+    /// '{0}' names no ZFS dataset a snapshot can be taken of
+    /// </summary>
+    internal static string FormatZfsMechanism_NotADataset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ZfsMechanism_NotADataset, arg0);
+
+    /// <summary>
+    /// '{0}' is a link, is another account's, or another account may change it, so the helper shows no ZFS snapshot there
+    /// </summary>
+    private static string ZfsMechanism_NotItsOwn => Get(nameof(ZfsMechanism_NotItsOwn));
+
+    /// <summary>
+    /// '{0}' is a link, is another account's, or another account may change it, so the helper shows no ZFS snapshot there
+    /// </summary>
+    internal static string FormatZfsMechanism_NotItsOwn(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ZfsMechanism_NotItsOwn, arg0);
+
+    /// <summary>
+    /// ZFS took no snapshot {0}: {1}
+    /// </summary>
+    private static string ZfsMechanism_Taking => Get(nameof(ZfsMechanism_Taking));
+
+    /// <summary>
+    /// ZFS took no snapshot {0}: {1}
+    /// </summary>
+    internal static string FormatZfsMechanism_Taking(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ZfsMechanism_Taking, arg0, arg1);
+
+    /// <summary>
+    /// mounting snapshot {0} at '{1}' failed: {2}
+    /// </summary>
+    private static string ZfsMechanism_Mounting => Get(nameof(ZfsMechanism_Mounting));
+
+    /// <summary>
+    /// mounting snapshot {0} at '{1}' failed: {2}
+    /// </summary>
+    internal static string FormatZfsMechanism_Mounting(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ZfsMechanism_Mounting, arg0, arg1, arg2);
+
+    /// <summary>
+    /// unmounting '{0}' failed: {1}
+    /// </summary>
+    private static string ZfsMechanism_Unmounting => Get(nameof(ZfsMechanism_Unmounting));
+
+    /// <summary>
+    /// unmounting '{0}' failed: {1}
+    /// </summary>
+    internal static string FormatZfsMechanism_Unmounting(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ZfsMechanism_Unmounting, arg0, arg1);
+
+    /// <summary>
+    /// destroying snapshot {0} failed: {1}
+    /// </summary>
+    private static string ZfsMechanism_Destroying => Get(nameof(ZfsMechanism_Destroying));
+
+    /// <summary>
+    /// destroying snapshot {0} failed: {1}
+    /// </summary>
+    internal static string FormatZfsMechanism_Destroying(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ZfsMechanism_Destroying, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' could not be started: {1}
+    /// </summary>
+    private static string HelperCommands_NotStarted => Get(nameof(HelperCommands_NotStarted));
+
+    /// <summary>
+    /// '{0}' could not be started: {1}
+    /// </summary>
+    internal static string FormatHelperCommands_NotStarted(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, HelperCommands_NotStarted, arg0, arg1);
 }
