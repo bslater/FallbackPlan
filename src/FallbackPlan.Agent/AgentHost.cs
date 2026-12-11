@@ -142,7 +142,8 @@ public static class AgentHost
                 snapshot helper's instead: a second service, beside this one,
                 running as root or LocalSystem and admitting the account this
                 service runs as by the same --user, --name and --target. It is
-                optional, and no backup asks it yet (ADR-0072).
+                optional: only a set that asks reads through a volume snapshot,
+                and it reads live where the helper cannot give it one (ADR-0072).
 
                 `sync` converges declared destinations now, outside the schedule
                 (ADR-0034 §3): one pass per matching (set, destination) pair,
@@ -2038,7 +2039,8 @@ public static class AgentHost
             ? $"# It runs as LocalSystem and admits the administrators and {who}."
             : $"# It runs as root and admits root and {who}.");
         error.WriteLine(
-            "# It is optional, and no backup asks it yet: it is for reading a folder through a volume snapshot (ADR-0072).");
+            "# It is optional: a set that asks to capture through a volume snapshot reads through one it takes, "
+            + "and reads live where it cannot (ADR-0072).");
         return 0;
     }
 
