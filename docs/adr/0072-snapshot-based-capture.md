@@ -391,6 +391,13 @@ each was decided:**
 > **2026-12 ([Amendment 9](#amendment-9-2026-12--vss)).** `FreeAgain` through a shadow copy, an
 > online-only file met through one, is step 5b's.
 
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** An online-only file is the exception to
+> the `ScanEntry.FullPath` and `FreeAgain` rows: its content is on no volume
+> here, so a volume snapshot holds none of it, and a shadow copy's read of it is
+> refused. The walk gives it the path the declared root gives it, so it is
+> opened, revalidated and freed where it is declared, and revalidation compares
+> what is read there with what the volume snapshot says of the file.
+
 **A finding the mechanism steps inherit.** The walk's identities are read from
 the volume snapshot. A Btrfs, ZFS or LVM volume snapshot, and an APFS one once
 mounted, reports a device number of its own, different each run. The
@@ -517,6 +524,9 @@ be its own amendment.
 > **2026-12 ([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does) and [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** Of 5b, the walk's
 > naming is checked and the agent's own account is shown reading through a
 > shadow copy; an online-only file met through one remains.
+
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** 5b is built, and with it step 5: an
+> online-only file met through a shadow copy is read where it is declared.
 
 ### Consequences
 
@@ -2607,6 +2617,9 @@ was, and releases it.
 
   > **2026-12 ([Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** The agent's own account:
   > shown reading through, with nothing to build. An online-only file remains.
+
+  > **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** An online-only file: read where it
+  > is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -2893,6 +2906,9 @@ now does only on macOS.
 
   > **2026-12 ([Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** The agent's own account:
   > shown reading through, with nothing to build. An online-only file remains.
+
+  > **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** An online-only file: read where it
+  > is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -3096,6 +3112,9 @@ not the index would read every file again; CI shows it keeps both.
 
   > **2026-12 ([Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** The agent's own account:
   > shown reading through. An online-only file remains.
+
+  > **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** An online-only file: read where it
+  > is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -3182,6 +3201,8 @@ where it cannot.
 ### What remains
 
 - **5b**: an online-only file met through a shadow copy.
+
+  > **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** Read where it is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -3209,6 +3230,123 @@ elevated:
 `SnapshotHelper.Tests/ServiceRig` sets an installation up without starting a
 runtime over it, for the service the test registers.
 
+## Amendment 13 (2026-12) — an online-only file met through a shadow copy is read where it is declared
+
+**Requirements:** FR-SNP-016 (amended), FR-SNP-009
+
+### Context
+
+This is step 5b's last part. An online-only file is a placeholder that its
+cloud provider keeps
+([ADR-0185](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md)).
+The volume holds the file's name, size and times, but none of its content.
+Reading the file asks the provider, through the cloud files filter, to fetch
+that content onto the volume. A shadow copy holds the placeholder as the
+volume had it. Amendment 1's table gave `ScanEntry.FullPath` and `FreeAgain`
+to the path the walk reads. It left open whether an online-only file is read
+through a volume snapshot at all, for the first mechanism that met one to
+answer.
+
+`SnapshotHelper.Tests/CloudSyncRoot` builds a real one on CI's elevated
+Windows runner, through the cloud files API:
+- it registers a folder as a sync root;
+- it connects to the root with a callback that serves the test's bytes and
+  counts what it served;
+- it creates a file as a placeholder, in sync and online-only.
+
+The stand-in that Hosts.Tests uses marks a file online-only by its attributes
+alone. A shadow copy holds such a file as an ordinary one, so the stand-in
+cannot show what happens here.
+
+Read through a shadow copy, the real placeholder is refused. The read fails
+with `ERROR_CLOUD_FILE_READ_ONLY_VOLUME`, 0x8007017D, "The cloud operation is
+not supported on a read-only volume", and the provider is asked for nothing.
+So a backup through the helper recorded the file as not fetched, in those
+words, while its provider stood ready, and never reached the step that frees
+it. Every backup of a set that asks would have fetched none of the
+online-only files under its roots. Each such file would have kept the
+version backed up before it, and a file new to the set would have been
+missing.
+
+### Decision
+
+**An online-only file met through a volume snapshot is opened, revalidated
+and freed where it is declared.** A walk that reads its root elsewhere gives
+such a file the declared root's path joined to its relative path. It also
+records that the file is read on the device its identity names. Nothing else
+about the entry changes: its name, size, times, attributes and identity are
+still the volume snapshot's.
+
+This keeps what a volume snapshot is for. The content was never on the
+volume, so the shadow copy held none of it to keep still. The provider holds
+it, and reading it where it is declared asks the provider, exactly as a live
+read does.
+
+What the volume snapshot does fix is what the file was at that instant: its
+size and modification time. Revalidation compares what the file says where
+it is declared, after the read, with those two:
+- A file left alone since reads clean and is freed again.
+- A file changed since is read again. If it still differs, it is kept as its
+  last complete read with `captured-inconsistent: <attempts>`, as a file that
+  changed during a live read is, and is not freed.
+- A file replaced since is recorded with `captured-identity-changed`.
+- A file gone since fails as not found.
+
+The run's other rules for online-only files are unchanged. Once a provider
+fails, the run asks it for nothing more
+([ADR-0185 Amendment 7](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md#amendment-7-2026-11--the-first-provider-failure-stops-the-run-listing-and-fetching)).
+A file the run does not fetch keeps the version backed up before it
+([ADR-0185 Amendment 3](0185-a-run-stops-fetching-online-only-files-after-the-first-that-does-not-come.md#amendment-3-2026-11--a-file-not-fetched-keeps-its-version-before)).
+
+The walk makes the decision, not the mechanism. No kind of volume snapshot
+holds an online-only file's content. A dataless file met through an APFS
+volume snapshot will therefore also be read where it is declared, once step
+6 takes one.
+
+Two alternatives were rejected:
+- **Recording such a file as not fetched**, which is what happened before
+  this amendment. A set that asks could then never back up a folder that a
+  provider keeps.
+- **Hydrating every online-only file before the shadow copy is taken.** That
+  fetches every file under the root, changed or not, against ADR-0185's rule
+  that one is read only when it is new or changed.
+
+### What this does not do
+
+- The test's provider serves a whole file in one transfer. A provider that
+  serves ranges, or that is slow, is not shown.
+- Only VSS on NTFS is shown.
+
+### Consequences
+
+- A set that asks reads its online-only files from their provider, as a live
+  backup does, and frees each one again. Its snapshot still records 2, and no
+  root reads live.
+- Step 5 is complete. Steps 6 (APFS) and 7 (ZFS and LVM) remain.
+- Three mutants were weighed, each against Windows CI, because no
+  cross-platform test reaches this code:
+  - **Removing the change** gives the failure CI showed first.
+  - **Dropping its online-only test** would read every file met through a
+    volume snapshot where it is declared. `VssBackupTests`' file "as it was
+    when the shadow copy was taken" would then fail.
+  - **Leaving `ReadDevice` as the volume snapshot's** makes no difference
+    today. Revalidation names a device by that field only where it is the
+    device read, and the declared device never is. The field is cleared so
+    that what it says stays true.
+
+**Built:** `Filesystem.Local/LocalFileSystemSource`. The test runs under CI's
+elevated Windows runner:
+
+- `SnapshotHelper.Tests/VssOnlineOnlyTests`, with
+  `SnapshotHelper.Tests/CloudSyncRoot` as its provider. The live walk names
+  the placeholder online-only. A direct read through a shadow copy is refused
+  as on a read-only volume. A backup through the helper of a folder holding
+  the placeholder and an ordinary file then:
+  - records 2 and reads no root live;
+  - fails nothing and records the file's full length;
+  - has its provider serve all of it;
+  - leaves the file unpinned, freed where it was fetched.
+
 ---
 
 ## Status history
@@ -3230,3 +3368,4 @@ runtime over it, for the service the test registers.
 | 2026-12 | Accepted (amended) | [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them) is the reaping step 5a left, before 5b. The helper records each shadow copy it holds, by the keeper's name and the shadow copy's id, as a value of a registry key beneath HKEY_LOCAL_MACHINE\SOFTWARE by default, written after AddToSnapshotSet gives the id and before DoSnapshotSet makes it, and removed only once the shadow copy is deleted or VSS no longer has it. Before every use the key's owner and access list are read through the handle used, and the key is refused, failing every take and naming the account, unless the system's account or the administrators own it and no account but theirs and the installer's is granted a right that changes it; a key the helper makes is given exactly that. The mechanism names what is recorded as well as what it holds, and releases a name only recorded by deleting its shadow copy by id from components of its own, so the keeper's reap as a helper starts deletes what one that died left; not found counts as gone, and a failed delete keeps the record. A file beneath the machine's program data and asking VSS for every shadow copy of the context were weighed. The host takes the key as --records, and tests record in keys of their own. CI's Windows runner kills a helper holding a shadow copy and sees the next helper reap it as it starts. The helper's pipe also gains the service listener's shape: the next instance is made before the one connected is served, and one its caller left is replaced, so an agent asking again at once, or beyond the four connections, finds the pipe. `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/Vss`, `SnapshotHelper/SnapshotHelperHost`, `SnapshotHelper/SnapshotHelperServer`; `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, `SnapshotHelper.Tests/MemoryShadowCopyRecordsTests`, `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/HelperPipeInstanceTests` |
 | 2026-12 | Accepted (amended) | [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does) is the first part of step 5b: a walk through a shadow copy names its entries as the live walk does, with nothing built. CI's elevated Windows runner showed that a shadow copy keeps its NTFS volume's serial number and each file's index, so a walk through one, told where its root is declared or not, gives every entry the live walk's key, device, file id, modification time and diagnostics, and a second backup through a fresh shadow copy takes every file left alone without reading it and finds a renamed one by its identity, archiving nothing. The tests passed the first time they ran and guard the naming Amendment 4 built, which renames nothing on Windows. A ReFS volume is not shown. The agent's own account and an online-only file remain of 5b. `SnapshotHelper.Tests/VssBackupTests` |
 | 2026-12 | Accepted (amended) | [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy) is the second part of step 5b: the agent's own account reads through a shadow copy, with nothing built. Under the SCM on CI's Windows runner, the agent as its own virtual account, no administrator, and the helper as LocalSystem admitting it, each registered as install prints them, backed a set that asks up through a shadow copy: the snapshot recorded 2, on two runners, and the shadow copy and its record were gone once the backup ended. The read-live answer of Amendment 9 stays for an account that cannot. `install --snapshot-helper`'s help no longer says no backup asks the helper. An online-only file met through a shadow copy remains of 5b. `Agent/AgentHost`; `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/ServiceRig` |
+| 2026-12 | Accepted (amended) | [Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared) is step 5b's last part, and with it step 5: an online-only file met through a shadow copy is read where it is declared. A real cloud files sync root on CI's Windows runner showed a shadow copy's read of its placeholder refused as on a read-only volume, 0x8007017D, with the provider asked for nothing, so a backup through the helper recorded the file not fetched. A walk reading its root elsewhere now gives an online-only file the declared root's path: it is opened, revalidated and freed there, and revalidation holds what is read to the volume snapshot's size and time for it. Hydrating every online-only file before taking the shadow copy was rejected. `Filesystem.Local/LocalFileSystemSource`; `SnapshotHelper.Tests/VssOnlineOnlyTests`, `SnapshotHelper.Tests/CloudSyncRoot` |

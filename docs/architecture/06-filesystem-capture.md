@@ -277,6 +277,8 @@ The **Built** column was added after a review found this table read as though VS
 
 **A person is told what each root will get, before saving** ([ADR-0072 Amendment 8](../adr/0072-snapshot-based-capture.md#amendment-8-2026-12--the-report-at-configuration-time)). Answering a draft, the service probes each root as its own account and reports its volume, what that volume offers or the probe's reason, and, where the draft asks, whether captures will be through a volume snapshot or live and why. It asks the snapshot helper whether it takes that kind of volume snapshot, a question the helper answers from its mechanisms without probing or taking anything, so a volume that offers VSS or APFS reads live while the helper has no mechanism for it. The console shows one line per root beside the setting.
 
+**An online-only file is read where it is declared** ([ADR-0072 Amendment 13](../adr/0072-snapshot-based-capture.md#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)). Its content is on no volume here, so no volume snapshot holds it, and a shadow copy's read of it is refused as on a read-only volume. A walk reading its root elsewhere gives such a file the path its declared root gives it, so the read asks its provider as a live read does, and the file is freed there. Revalidation compares what is read with the size and time the volume snapshot gives the file: a file changed since is captured-inconsistent and not freed, and one replaced is a substitution.
+
 ## 6. Backup set selection
 
 Include and exclude rules operate on the canonical path form, are evaluated deterministically, and are recorded in the policy manifest so a snapshot always states exactly what it was asked to capture.

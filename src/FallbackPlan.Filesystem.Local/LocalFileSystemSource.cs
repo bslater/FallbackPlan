@@ -433,6 +433,21 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             try
             {
                 entry = BuildEntry(fullPath, relativePath, nameBytes, stat, options, scope, nameBytes, content, elsewhere?.Naming);
+
+                // An online-only file's content is on no volume here, so no
+                // volume snapshot holds it, and a shadow copy's read of one is
+                // refused as a read-only volume's. It is opened, revalidated
+                // and freed where it is declared; revalidation holds what is
+                // read there to what the volume snapshot says of the file
+                // (ADR-0072 Amendment 13).
+                if (elsewhere is { } readElsewhere && entry.OnlineOnly)
+                {
+                    entry = entry with
+                    {
+                        FullPath = Path.GetFullPath(Path.Join(readElsewhere.Declared, relativePath)),
+                        ReadDevice = null,
+                    };
+                }
             }
             catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
             {

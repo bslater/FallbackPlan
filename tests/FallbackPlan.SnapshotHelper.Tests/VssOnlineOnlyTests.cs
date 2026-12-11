@@ -6,11 +6,13 @@ using FallbackPlan.Filesystem.Local;
 namespace FallbackPlan.SnapshotHelper.Tests;
 
 /// <summary>
-/// An online-only file met through a shadow copy (ADR-0072 step 5b;
-/// FR-SNP-016, FR-SNP-014). The file is a placeholder of a sync root the
+/// An online-only file met through a shadow copy (ADR-0072 Amendment 13;
+/// FR-SNP-016, FR-SNP-009). The file is a placeholder of a sync root the
 /// test provides, so it holds none of its bytes: a backup that records it
 /// whole read it from its provider, and one that records it whole while its
-/// provider served nothing read something other than the file.
+/// provider served nothing read something other than the file. Read through
+/// the shadow copy, the cloud files filter refuses it as on a read-only
+/// volume, which the test prints, so the walk opens it where it is declared.
 /// </summary>
 /// <remarks>
 /// Run as <see cref="VssBackupTests"/> are, and alone for their reason and
@@ -44,8 +46,8 @@ public sealed class VssOnlineOnlyTests
                 Console.WriteLine($"live: {File.GetAttributes(far)}; the walk says online-only {live.OnlineOnly}");
                 Assert.IsTrue(live.OnlineOnly, "the live walk meets a placeholder its provider holds");
 
-                // What a read through a shadow copy meets, for the record of
-                // what the backup had to do.
+                // What a read through a shadow copy meets: refused, as on a
+                // read-only volume, which is why the walk reads it live.
                 var taken = await helper.TakeAsync(folder);
                 var through = SnapshotHelperCapture.ReadPath(folder, taken.Root, taken.Base, windows: true);
                 Assert.IsNotNull(through, $"{folder} is not beneath {taken.Base}");
