@@ -26,7 +26,7 @@ namespace FallbackPlan.Api.Tests;
 /// 1.59's withheld names on a notice and the look that names them, the wire
 /// half of FR-WOR-007's notices, 1.62's deleted-file duration on a
 /// retention policy, the wire half of FR-GC-014, 1.63's staging sweep on
-/// each set's status, the wire half of FR-VER-009's report of its circuit,
+/// each set's status, which 1.111 withdrew with the sweep itself,
 /// 1.64's bytes a restore plan says its run reads, the wire half of
 /// FR-RST-003's physical transfer size, and 1.65's paths a plan names as
 /// held only in an archival tier, the wire half of FR-RST-003's report of
