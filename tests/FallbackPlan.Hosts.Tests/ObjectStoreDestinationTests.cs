@@ -192,10 +192,13 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         Assert.IsNotNull(requests);
         Assert.AreEqual(30, requests.Days);
         Assert.AreEqual(Store.Requests.Count(request => request.Method == "PUT"), requests.Puts);
+        var received = Store.Requests;
         Assert.AreEqual(
-            Store.Requests.Count,
+            received.Count,
             requests.Puts + requests.Gets + requests.Heads + requests.Lists + requests.Deletes,
-            "every request the store received is counted, and nothing it did not");
+            $"every request the store received is counted, and nothing it did not: the store received {Received(received)}; "
+            + $"the row counts {requests.Puts} put, {requests.Gets} get, {requests.Heads} head, {requests.Lists} list, {requests.Deletes} delete; "
+            + $"in order: {string.Join("; ", received.Select(request => $"{request.Method} {request.Target} {request.Status}"))}");
         Assert.IsGreaterThan(0L, requests.BytesSent);
 
         // And the command line says it, under the store's row.
@@ -2261,6 +2264,13 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
             await handler.ExecuteAsync(new DescribeServiceCommand(), CancellationToken.None), out var description);
         return Convert.FromHexString(description.RestoreGrantRecipient!);
     }
+
+    /// <summary>What a store received, by method and answer, in the order it first received each.</summary>
+    /// <param name="received">The store's requests.</param>
+    private static string Received(IReadOnlyCollection<ObjectStoreTestServer.RecordedRequest> received) =>
+        string.Join(", ", received
+            .GroupBy(request => $"{request.Method}{(request.Target.Contains("comp=list", StringComparison.Ordinal) || request.Target.Contains("list-type=", StringComparison.Ordinal) ? " (list)" : string.Empty)} {request.Status}")
+            .Select(group => $"{group.Count()} {group.Key}"));
 
     /// <summary>What the command line's status prints, the service listening for it.</summary>
     /// <param name="runtime">The service.</param>
