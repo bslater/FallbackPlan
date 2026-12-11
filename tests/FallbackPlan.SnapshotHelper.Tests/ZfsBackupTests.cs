@@ -12,7 +12,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// records method 3, and releases what it took. A walk through a ZFS snapshot
 /// names each entry as the live walk does, so a second backup through a fresh
 /// one, mounted as another device, reads no file left alone and finds one
-/// renamed by its identity (NFR-PERF-003).
+/// renamed by its identity (NFR-PERF-003). A dataset mounted beneath the
+/// root is recorded as a live backup records it, the same on the next run,
+/// and nothing of the folder its mount covers (ADR-0072 Amendment 16).
 /// </summary>
 /// <remarks>
 /// It reads as the test's own account, root in CI's root step. Run as
@@ -102,6 +104,48 @@ public sealed class ZfsBackupTests
 
             Assert.HasCount(2, roots);
             Assert.AreNotEqual(roots[0], roots[1], "two snapshots, each read beneath its own mount");
+        }
+        finally
+        {
+            await helper.DisposeAndRemoveAsync();
+            ZfsVolume.Destroy(dataset);
+        }
+    }
+
+    [TestMethod]
+    [ZfsCondition]
+    public async Task ADatasetMountedBeneathTheRoot_IsRecordedAsALiveBackupRecordsIt_RunAfterRun()
+    {
+        var dataset = ZfsVolume.NewDataset();
+        var name = $"t-{Guid.NewGuid().ToString("N")[..12]}";
+
+        // A file in the folder before a dataset is mounted over it: the
+        // snapshot of the outer dataset holds it, and no live walk sees it.
+        Directory.CreateDirectory(Path.Combine(dataset, name));
+        File.WriteAllText(Path.Combine(dataset, name, "covered.txt"), "beneath the mount");
+        ZfsVolume.Run(ZfsMechanism.Zfs, "create", $"{ZfsVolume.DatasetOf(dataset)}/{name}");
+        var inner = Path.Combine(dataset, name);
+        await using var helper = await ZfsHelper.StartAsync();
+        using var rig = new BackupRig();
+        try
+        {
+            File.WriteAllText(Path.Combine(dataset, "notes.txt"), "a file");
+            File.WriteAllText(Path.Combine(inner, "inside.txt"), "beyond the boundary");
+
+            var (_, live) = await rig.BackUpAsync(dataset, LiveCapture.Instance);
+            var (first, firstId) = await rig.BackUpAsync(dataset, helper.Provider());
+            var (second, secondId) = await rig.BackUpAsync(dataset, helper.Provider());
+
+            var asLive = rig.Catalogue.LookupPath(live, name);
+            Assert.IsNotNull(asLive);
+            Assert.AreEqual(asLive.ObjectId, rig.Catalogue.LookupPath(firstId, name)?.ObjectId, "recorded as the live backup records it");
+            Assert.AreEqual(asLive.ObjectId, rig.Catalogue.LookupPath(secondId, name)?.ObjectId, "and the same the next time");
+            Assert.AreEqual(first.RootTreeObjectId, second.RootTreeObjectId, "so no tree above it is written again");
+            foreach (var id in new[] { live, firstId, secondId })
+            {
+                Assert.IsNull(rig.Catalogue.LookupPath(id, $"{name}/inside.txt"), "nothing beyond the boundary, either way");
+                Assert.IsNull(rig.Catalogue.LookupPath(id, $"{name}/covered.txt"), "nor what the mount covers");
+            }
         }
         finally
         {

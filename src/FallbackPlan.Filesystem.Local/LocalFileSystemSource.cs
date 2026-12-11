@@ -256,13 +256,13 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                 stat = stat with { Dataless = true };
             }
 
-            if (stat.IsDirectory && elsewhere is { Placeholders: true } && stat.FileId == NestedSubvolumePlaceholder)
+            if (stat.IsDirectory && elsewhere is not null && DeclaredBeyond(elsewhere, relativePath, stat, out var declaredStat))
             {
                 ScanEntry? nested = null;
                 ScanFailure? nestedFailure = null;
                 try
                 {
-                    nested = NestedSubvolume(elsewhere, fullPath, relativePath, nameBytes, stat, options);
+                    nested = BeyondTheRoot(elsewhere, fullPath, relativePath, nameBytes, stat, declaredStat, options);
                 }
                 catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
                 {
@@ -462,24 +462,64 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
     }
 
     /// <summary>
-    /// What a walk through a Btrfs volume snapshot records of the placeholder
-    /// the volume snapshot holds where a subvolume was nested in the one it
-    /// copies (ADR-0072 Amendment 4): the folder as the declared tree holds
-    /// it, from its own stat there, with the boundary and nothing beneath,
-    /// which is what a live walk records. The placeholder's own metadata is
-    /// made up as it is looked up, another time for each volume snapshot.
+    /// Whether a folder a walk reads through a volume snapshot is one the
+    /// declared tree holds beyond the root's volume, which a live walk stops at:
+    /// another volume mounted over it where it is declared (ADR-0072
+    /// Amendment 16), or the placeholder a Btrfs volume snapshot holds where a
+    /// subvolume was nested in the one it copies (Amendment 4). Its stat where
+    /// it is declared comes out as <c>declared</c>, a folder's, or default
+    /// where the declared tree holds no folder there.
+    /// </summary>
+    /// <remarks>
+    /// A volume snapshot copies one volume, so what it holds there is the
+    /// folder the mount covers, which no live walk sees. Only a walk that
+    /// names the device it reads can tell; its names are what the declared
+    /// root's device is compared with. It stops there even where
+    /// <see cref="ScanOptions.CrossMountBoundaries"/> would carry a live walk
+    /// on, since the volume snapshot holds nothing of the volume mounted there.
+    /// </remarks>
+    private static bool DeclaredBeyond(ReadElsewhere elsewhere, string relativePath, in StatResult stat, out StatResult declared)
+    {
+        declared = default;
+        var placeholder = elsewhere.Placeholders && stat.FileId == NestedSubvolumePlaceholder;
+        if (!placeholder && elsewhere.Naming is null)
+        {
+            return false;
+        }
+
+        var lives = TryStat(Path.Join(elsewhere.Declared, relativePath), out var live) && live.IsDirectory;
+        if (lives)
+        {
+            declared = live;
+        }
+
+        return placeholder || lives && live.Device != elsewhere.Naming!.Value.Declared;
+    }
+
+    /// <summary>
+    /// What a walk through a volume snapshot records of a folder the declared
+    /// tree holds beyond the root's volume: the folder as the declared tree
+    /// holds it, from its own stat there, with the boundary and nothing
+    /// beneath, which is what a live walk records (ADR-0072 Amendments 4
+    /// and 16). A Btrfs placeholder's own metadata is made up as it is looked
+    /// up, another time for each volume snapshot.
     /// </summary>
     /// <remarks>
     /// Where the declared tree no longer holds a folder there, the placeholder
     /// itself is recorded at the boundary: the volume snapshot held a nested
     /// subvolume there, and nothing of it.
     /// </remarks>
-    private ScanEntry NestedSubvolume(
-        ReadElsewhere elsewhere, string fullPath, string relativePath, byte[] nameBytes, StatResult placeholder, ScanOptions options)
+    private ScanEntry BeyondTheRoot(
+        ReadElsewhere elsewhere,
+        string fullPath,
+        string relativePath,
+        byte[] nameBytes,
+        StatResult placeholder,
+        StatResult declared,
+        ScanOptions options)
     {
-        var declared = Path.Join(elsewhere.Declared, relativePath);
-        var entry = TryStat(declared, out var live) && live.IsDirectory
-            ? BuildEntry(declared, relativePath, nameBytes, live, options)
+        var entry = declared.IsDirectory
+            ? BuildEntry(Path.Join(elsewhere.Declared, relativePath), relativePath, nameBytes, declared, options)
             : BuildEntry(fullPath, relativePath, nameBytes, placeholder, options, naming: elsewhere.Naming);
         return entry with { Diagnostics = [.. entry.Diagnostics, "mount-boundary: " + Probe(entry.FullPath).Name] };
     }
