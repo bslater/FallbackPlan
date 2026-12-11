@@ -433,8 +433,8 @@ public sealed class DestinationShipSink : IObjectStore
                 .Concat(skipped.Select(skip => $"'{skip.Item1}': {skip.Item3}"))
                 .ToList();
             throw new NoDestinationReachableException(
-                $"Backup set '{set.Name}' has no reachable destination to write to — with no staging archive "
-                + "(ADR-0046), a capture with nowhere to ship has nothing it can promise. "
+                $"Backup set '{set.Name}' has no reachable destination to write to — a set keeps no copy of its "
+                + "backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. "
                 + "Reconnect a destination and run again."
                 + (tried.Count > 0 ? " " + string.Join("; ", tried) + "." : string.Empty),
                 tried);

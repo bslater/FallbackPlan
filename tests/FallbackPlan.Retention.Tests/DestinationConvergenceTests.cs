@@ -530,6 +530,13 @@ public sealed class DestinationConvergenceTests : IDisposable
         Assert.Contains(
             "not being applied", string.Join(" ", raised.Select(notice => notice.Message)), StringComparison.Ordinal);
 
+        // The damage is in the set's archive, which no set stages (ADR-0233).
+        Assert.Contains(
+            "the set's archive holds snapshots it cannot decode",
+            string.Join(" ", raised.Select(notice => notice.Message)), StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "staging", string.Join(" ", raised.Select(notice => notice.Message)), StringComparison.OrdinalIgnoreCase);
+
         // Repaired: the next pass converges normally and withdraws the notice
         // rather than leaving a warning about a problem that has gone.
         await File.WriteAllBytesAsync(snapshot, original);
