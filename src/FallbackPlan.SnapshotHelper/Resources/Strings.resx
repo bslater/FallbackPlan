@@ -283,4 +283,28 @@
   <data name="HelperCommands_NotStarted" xml:space="preserve">
     <value>'{0}' could not be started: {1}</value>
   </data>
+  <data name="SystemPrograms_NotAName" xml:space="preserve">
+    <value>'{0}' is not a program's name.</value>
+  </data>
+  <data name="SystemPrograms_NoneFound" xml:space="preserve">
+    <value>No '{0}' the helper may run: {1}.</value>
+  </data>
+  <data name="SystemPrograms_Absent" xml:space="preserve">
+    <value>{0} is not there</value>
+  </data>
+  <data name="SystemPrograms_NotRoots" xml:space="preserve">
+    <value>{0} is not root's</value>
+  </data>
+  <data name="SystemPrograms_OthersWrite" xml:space="preserve">
+    <value>{0} may be written by others than root</value>
+  </data>
+  <data name="SystemPrograms_NotAFile" xml:space="preserve">
+    <value>{0} is not a file</value>
+  </data>
+  <data name="SystemPrograms_NotAFolder" xml:space="preserve">
+    <value>{0} is not a folder</value>
+  </data>
+  <data name="SystemPrograms_Links" xml:space="preserve">
+    <value>{0} leads through more than {1} links</value>
+  </data>
 </root>

@@ -35,8 +35,9 @@ namespace FallbackPlan.SnapshotHelper;
 /// (<see cref="LiveReach"/>).
 /// </para>
 /// <para>
-/// The programs are run by their full paths, no shell between, so nothing in
-/// the environment chooses them. A machine without ZFS's tools, or whose
+/// The programs are named by their names and found where the system keeps
+/// them (Amendment 18), and run by the paths found, no shell between, so
+/// nothing in the environment chooses them. A machine without ZFS's tools, or whose
 /// kernel has no ZFS, holds none of its snapshots, and lists none.
 /// </para>
 /// </remarks>
@@ -45,14 +46,14 @@ namespace FallbackPlan.SnapshotHelper;
 [UnsupportedOSPlatform("windows")]
 internal sealed class ZfsMechanism(string folder, IHelperCommands commands) : IVolumeSnapshotMechanism
 {
-    /// <summary>ZFS's program that takes, lists and destroys snapshots.</summary>
-    internal const string Zfs = "/usr/sbin/zfs";
+    /// <summary>ZFS's program that takes, lists and destroys snapshots, found where the system keeps it (Amendment 18).</summary>
+    internal const string Zfs = "zfs";
 
-    /// <summary>The program that mounts.</summary>
-    internal const string Mount = "/usr/bin/mount";
+    /// <summary>The program that mounts, found as <see cref="Zfs"/> is.</summary>
+    internal const string Mount = "mount";
 
-    /// <summary>The program that unmounts.</summary>
-    internal const string Umount = "/usr/bin/umount";
+    /// <summary>The program that unmounts, found as <see cref="Zfs"/> is.</summary>
+    internal const string Umount = "umount";
 
     /// <summary>The user property that marks a snapshot as the helper's.</summary>
     internal const string Mark = "fallbackplan:helper";
