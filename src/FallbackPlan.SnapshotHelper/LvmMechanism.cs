@@ -47,8 +47,9 @@ namespace FallbackPlan.SnapshotHelper;
 /// everything the log holds, so what is shown is whole.
 /// </para>
 /// <para>
-/// The programs are run by their full paths, no shell between, so nothing in
-/// the environment chooses them. A machine without LVM's tools, or whose
+/// The programs are named by their names and found where the system keeps
+/// them (Amendment 18), and run by the paths they were found at, no shell between, so
+/// nothing in the environment chooses them. A machine without LVM's tools, or whose
 /// kernel has no device mapper, holds none of its snapshots, and lists none.
 /// </para>
 /// </remarks>
@@ -57,8 +58,8 @@ namespace FallbackPlan.SnapshotHelper;
 [UnsupportedOSPlatform("windows")]
 internal sealed class LvmMechanism(string folder, IHelperCommands commands) : IVolumeSnapshotMechanism
 {
-    /// <summary>LVM's program, whose first argument names the command it runs.</summary>
-    internal const string Lvm = "/usr/sbin/lvm";
+    /// <summary>LVM's program, whose first argument names the command it runs, found where the system keeps it (Amendment 18).</summary>
+    internal const string Lvm = "lvm";
 
     /// <summary>The program that mounts.</summary>
     internal const string Mount = ZfsMechanism.Mount;

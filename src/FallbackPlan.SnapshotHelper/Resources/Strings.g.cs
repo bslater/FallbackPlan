@@ -827,4 +827,92 @@ internal static class Strings
     /// </summary>
     internal static string FormatHelperCommands_NotStarted(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, HelperCommands_NotStarted, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not a program's name.
+    /// </summary>
+    private static string SystemPrograms_NotAName => Get(nameof(SystemPrograms_NotAName));
+
+    /// <summary>
+    /// '{0}' is not a program's name.
+    /// </summary>
+    internal static string FormatSystemPrograms_NotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_NotAName, arg0);
+
+    /// <summary>
+    /// No '{0}' the helper may run: {1}.
+    /// </summary>
+    private static string SystemPrograms_NoneFound => Get(nameof(SystemPrograms_NoneFound));
+
+    /// <summary>
+    /// No '{0}' the helper may run: {1}.
+    /// </summary>
+    internal static string FormatSystemPrograms_NoneFound(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_NoneFound, arg0, arg1);
+
+    /// <summary>
+    /// {0} is not there
+    /// </summary>
+    private static string SystemPrograms_Absent => Get(nameof(SystemPrograms_Absent));
+
+    /// <summary>
+    /// {0} is not there
+    /// </summary>
+    internal static string FormatSystemPrograms_Absent(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_Absent, arg0);
+
+    /// <summary>
+    /// {0} is not root's
+    /// </summary>
+    private static string SystemPrograms_NotRoots => Get(nameof(SystemPrograms_NotRoots));
+
+    /// <summary>
+    /// {0} is not root's
+    /// </summary>
+    internal static string FormatSystemPrograms_NotRoots(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_NotRoots, arg0);
+
+    /// <summary>
+    /// {0} may be written by others than root
+    /// </summary>
+    private static string SystemPrograms_OthersWrite => Get(nameof(SystemPrograms_OthersWrite));
+
+    /// <summary>
+    /// {0} may be written by others than root
+    /// </summary>
+    internal static string FormatSystemPrograms_OthersWrite(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_OthersWrite, arg0);
+
+    /// <summary>
+    /// {0} is not a file
+    /// </summary>
+    private static string SystemPrograms_NotAFile => Get(nameof(SystemPrograms_NotAFile));
+
+    /// <summary>
+    /// {0} is not a file
+    /// </summary>
+    internal static string FormatSystemPrograms_NotAFile(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_NotAFile, arg0);
+
+    /// <summary>
+    /// {0} is not a folder
+    /// </summary>
+    private static string SystemPrograms_NotAFolder => Get(nameof(SystemPrograms_NotAFolder));
+
+    /// <summary>
+    /// {0} is not a folder
+    /// </summary>
+    internal static string FormatSystemPrograms_NotAFolder(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_NotAFolder, arg0);
+
+    /// <summary>
+    /// {0} leads through more than {1} links
+    /// </summary>
+    private static string SystemPrograms_Links => Get(nameof(SystemPrograms_Links));
+
+    /// <summary>
+    /// {0} leads through more than {1} links
+    /// </summary>
+    internal static string FormatSystemPrograms_Links(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SystemPrograms_Links, arg0, arg1);
 }
