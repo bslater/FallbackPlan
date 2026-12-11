@@ -286,14 +286,9 @@ internal static class Strings
     internal static string CapturedFolderLog_EntriesReadTwice => Get(nameof(CapturedFolderLog_EntriesReadTwice));
 
     /// <summary>
-    /// The captured files' facts have been read back for the catalogue, so the snapshot has published and no file can be added to it.
+    /// The file versions this publish created have all been handed to the catalogue's writer, which is finishing, so no version can be added to them.
     /// </summary>
-    internal static string CapturedFileLog_AppendedAfterRead => Get(nameof(CapturedFileLog_AppendedAfterRead));
-
-    /// <summary>
-    /// A captured file's contents are read from the session's spool once, as they are enumerated; read them into a list to enumerate them again.
-    /// </summary>
-    internal static string CapturedFileLog_ContentsReadTwice => Get(nameof(CapturedFileLog_ContentsReadTwice));
+    internal static string VersionWriter_HandedAfterFinish => Get(nameof(VersionWriter_HandedAfterFinish));
 
     /// <summary>
     /// The trees this snapshot's walk wrote were kept in the spool of the session that wrote them, and that session has ended, which deletes them. Read the snapshot's trees from its root instead: they name the same trees.

@@ -266,7 +266,13 @@ The write intent is retired and an audit record written. The blobs it covered ar
 
 ## 9 · Mark the job complete
 
-The catalogue is projected — blobs, the applied delta, the snapshot row, every tree path, and each new file version with the identity and metadata digest the *next* incremental's stage 2 compares against. A cache write, never a correctness step: a lost catalogue rebuilds from the repository. The journal row settles with its **run record** ([ADR-0050](../adr/0050-completed-run-record-and-drill-down.md)) — files seen, done, reused and failed, bytes read and stored, the counted plan — and the error manifest's failures stay readable on demand (`job_failures`), so a completed job can always say what it did.
+The catalogue is projected — blobs, the applied delta, the snapshot row, every tree path, and each new file version with the identity and metadata digest the *next* incremental's stage 2 compares against. A cache write, never a correctness step: a lost catalogue rebuilds from the repository.
+
+> **2026-12 ([ADR-0236](../adr/0236-a-publish-records-its-file-versions-beside-the-walk.md)).** Each new file version is
+> recorded earlier now, as the walk publishes it, by a writer beside the walk
+> with a connection of its own. What this step projects is the rest: the
+> blobs, the delta's locations, the snapshot's rows and its folders, once that
+> writer has finished. The journal row settles with its **run record** ([ADR-0050](../adr/0050-completed-run-record-and-drill-down.md)) — files seen, done, reused and failed, bytes read and stored, the counted plan — and the error manifest's failures stay readable on demand (`job_failures`), so a completed job can always say what it did.
 
 ## 10 · Delivery — where the bytes end up
 

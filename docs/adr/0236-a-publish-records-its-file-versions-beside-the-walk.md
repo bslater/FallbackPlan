@@ -1,11 +1,11 @@
 # ADR-0236 — A publish records its file versions beside the walk
 
-**Status:** Accepted
+**Status:** Accepted (built)
 **Date:** 2026-12
 **Requirements:** NFR-PERF-002 (what the ordered stage needs no record for is done beside it), NFR-PERF-001 (what waits to be recorded is bounded by stated numbers), NFR-PERF-003 (the short-circuit's comparison key is these rows, unchanged), FR-MAN-002 (the catalogue a cache, disposable and rebuildable, unchanged)
 **Related:** [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) (Amendment 2, which found the projection serial and fixed after the walk), [ADR-0201](0201-a-snapshots-bookkeeping-waits-in-its-spool.md) (Amendment 4, each captured file's catalogue facts waiting in the spool), [ADR-0010 Amendment 5](0010-local-store-separation.md#amendment-5-2026-10--a-sets-backup-has-the-catalogues-connection-to-itself) (each of a set's jobs on a connection of its own), [ADR-0151](0151-the-catalogue-keeps-a-folders-entries-once-under-its-tree.md) (a folder recorded after the row that reaches it), [ADR-0205](0205-a-versions-contents-are-kept-under-the-version.md) and [ADR-0206](0206-a-versions-contents-are-kept-in-blocks.md) (a version's contents), [ADR-0216](0216-a-forensic-rebuild-writes-its-locations-in-key-order.md) (locations in key order), [ADR-0200](0200-the-background-cpu-limit.md) (the processor limit), [phase-0 §8](../phase-0-benchmarks.md#8-a-whole-snapshot-restore-of-many-small-files)
 
-**Built:** nothing yet. The order of the slices that build it is under [Building it](#building-it).
+**Built:** every decision ([Amendment 1](#amendment-1-2026-12-11-the-writer-built-and-it-gathers-before-it-writes)). Each new file version is handed to `Repository/VersionWriter` as the walk publishes it, and the projection after the walk waits for it. The writer gathers what it is handed before it opens a transaction, which §3 as first written did not ask for.
 
 ---
 
@@ -59,6 +59,8 @@ At most 4 096 versions wait, and at most 65 536 objects of their contents. The w
 
 The writer records whatever is waiting in one transaction, and commits when nothing more is waiting, or at 4 096 versions. It opens the next transaction only when more arrives. A sync, retention or deletion beside the backup therefore waits for one of the writer's transactions at most, never for the walk.
 
+> **Amended 2026-12-11 ([Amendment 1](#amendment-1-2026-12-11-the-writer-built-and-it-gathers-before-it-writes)).** "Only when more arrives" opened a transaction for every 2.8 versions, the writer keeping up with the walk. Once woken, the writer now gathers until 1 024 versions wait or 50 ms have passed, still holding no transaction, and writes them in one. A walk held at either bound of §2, and the projection's wait for the writer, end the gathering at once.
+
 ### 4. Everything else is recorded after the walk, once the writer has finished
 
 The projection after the walk records the run's blobs, the locations of its index deltas, the snapshot's own rows, its folders and their access times, as it does now. It first waits for the writer to finish, since only one connection writes at a time.
@@ -105,8 +107,64 @@ A version that holds no block yet is given its contents without first reading wh
    - the projection's own writes begin only once the writer has finished.
 2. **Measured.** `restore-rate` at formats 12 and 2, against the build before. This record is then amended with what it bought.
 
+> **2026-12-11:** both done, in one change ([Amendment 1](#amendment-1-2026-12-11-the-writer-built-and-it-gathers-before-it-writes)).
+
+## Amendment 1 (2026-12-11): the writer built, and it gathers before it writes
+
+Every decision is built, and the publish measured against the build before. The writer as §3 first described it opened a transaction for every 2.8 versions it was handed. It now gathers first, and §3 says so.
+
+**What is built.**
+- `Repository/VersionWriter` takes each new version the walk hands it, with its contents, and records it through a connection of its own to the catalogue's file, opened by `Repository.Catalogue/Catalogue`'s `Beside`. It also records the version a rewritten one shares its contents with. At most 4 096 versions and 65 536 objects of their contents wait, and the walk waits at either bound. A version whose contents alone pass the second bound goes alone once nothing else waits (§1, §2).
+- Once woken, it gathers until 1 024 versions wait or 50 ms have passed, holding no transaction, and then writes what waits in one. It commits when nothing more waits, or at 4 096 versions. A walk held at either bound, and the wait below, end the gathering at once (§3).
+- `Repository/SnapshotPublication` hands the writer each version the walk creates, at the point the captured-file log was written before. Step 9 waits for the writer, then projects the rest as before. A writer that failed fails that wait, after the snapshot is durable (§4, §5).
+- A version that holds no block of contents yet is given its contents without reading back what it holds (§6).
+- The captured-file log of [ADR-0201 Amendment 4](0201-a-snapshots-bookkeeping-waits-in-its-spool.md) is gone. `Repository/RecordTableSpill` still sweeps one an older build left.
+- `Repository/PublicationOrchestrator` has a hook a test sets to hold the writer before each transaction it opens.
+
+**What holds it.** Red first as compile errors: no `VersionWriter`, and no hook on the orchestrator.
+- `Repository.Tests/VersionWriterTests`: versions recorded in the order handed, a finish waiting for them; no transaction held while nothing waits; the walk waiting at each bound; a version past the contents bound going alone; what is handed gathered before a transaction opens, and written once the window closes; a walk held at a bound ending the gathering; a failed writer failing its finish and holding the walk no longer; a disposed writer recording nothing more.
+- `Repository.Tests/VersionsBesideTheWalkTests`: a publish's versions recorded as before; seen through another connection while the walk is held; another connection writing meanwhile without waiting for the walk; a run cut short leaving versions no snapshot reaches, and the next run's lookups and restores as before; a publish returning only once the writer has finished.
+- `Repository.Tests/SpilledRecordTableTests` now holds the sweep of what a crashed session left beside its spill, the old log included, which the log's own tests held before.
+
+**§3 as first built.** It wrote what waited and committed whenever nothing more did. The writer kept up with the walk, so it was woken, wrote two or three versions and committed, over and over: 28 557 transactions for 80 000 versions. Alternated five times with the build before, at format 12:
+
+| Format 12, medians of five | Before | Versions beside the walk, ungathered |
+|---|---:|---:|
+| Publish | 11.71 s | 11.51 s |
+| Projection | 2.32 s | 1.05 s |
+| Walk | 8.28 s | 9.18 s |
+| Processor | 25.23 s | 27.65 s |
+
+The projection halved, and the walk took most of it back. Gathering took the transactions to 124 at format 12 and 110 at format 2.
+
+**Measured, gathering.** `restore-rate` publishes 80 000 files of 8 000 bytes at concurrency 4 on memory-backed storage. Alternated with the build before:
+
+| Medians | Before | Versions beside the walk |
+|---|---:|---:|
+| Format 12, five runs each: publish | 10.83 s (10.63–12.06) | 9.55 s (9.49–10.36) |
+| projection | 2.21 s | 1.06 s |
+| walk | 7.72 s | 7.55 s |
+| processor | 23.19 s | 22.92 s |
+| Format 2, ten runs each: publish | 9.97 s (9.34–11.75) | 9.65 s (8.23–10.58) |
+| projection | 2.15 s | 1.07 s |
+| walk | 6.77 s | 7.68 s |
+| processor | 20.99 s | 22.53 s |
+
+- **At format 12**, the format this build creates, the publish is 12 % shorter. The projection halved, and the walk and the processor time stayed where they were. The scratch build's 8 % is bettered.
+- **At format 2**, the publish moved within its spread. The walk took back most of what the projection gave up, and the processor time rose by a median of 1.5 s. Neither is attributed: the writer's work is the same at both formats, and five runs at format 2 spread over 2 s.
+
+**Mutants.** Sixteen were run against the tests above, and the incremental, folder-reuse and damage-reach suites where the publish reaches them. Fifteen fail them:
+- each bound, and a version past the contents bound never going alone;
+- one transaction held until the writer finishes;
+- a finish that throws nothing, a failed writer that keeps taking, a stopped writer that still queues, and a disposed writer that records what waits;
+- the writer sharing the backup's connection, the walk handing nothing, and the projection not waiting for the writer;
+- no gathering, a window that never closes, a gathered number never reached, and a walk held at a bound waking no one.
+
+One does not: a new version's contents read back before they are written (§6). Reading back a version with no block yet returns nothing, so the rows are the same and only the time differs.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | A publish hands each new file version to a writer beside the walk, which records its row and contents through a connection of its own. At most 4 096 versions and 65 536 objects of their contents wait. The writer holds no transaction while it waits. The projection after the walk waits for it, then records the locations, the snapshot's rows and its folders as before. A run that does not publish leaves versions reached by nothing, as a forgotten snapshot does. Measured in a scratch build: the projection of 80 000 small files from a median of 2.29 to 1.08 s, the publish from 11.92 to 11.01 s, for about 1.1 s more processor time. Specified only; [Building it](#building-it) orders the slices. |
+| 2026-12-11 | Built | [Amendment 1](#amendment-1-2026-12-11-the-writer-built-and-it-gathers-before-it-writes): every decision built. `Repository/VersionWriter` records each new file version beside the walk through a connection of its own, gathering until 1 024 versions wait or 50 ms pass before each transaction (§3 amended: as first built it opened 28 557 transactions for 80 000 versions); `Repository/SnapshotPublication` waits for it before the projection; the captured-file log is gone. `restore-rate`, 80 000 small files: at format 12 the publish from a median of 10.83 to 9.55 s, the projection from 2.21 to 1.06 s, processor time unchanged; at format 2 within the runs' spread, 9.97 to 9.65 s. Held by `Repository.Tests/VersionWriterTests` and `Repository.Tests/VersionsBesideTheWalkTests`; 15 of 16 mutants killed, the survivor cost-only. |

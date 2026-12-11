@@ -1796,6 +1796,17 @@ Neither cost is taken off yet. In order of size:
 > The median publish fell from 11.92 to 11.01 s for a median of 1.1 s more processor time. ADR-0236 records how a build does that safely.
 >
 > Reproduce the projection's total: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 12 4 parts`, its "of which" line.
+>
+> **2026-12-11: versions recorded beside the walk, built** ([ADR-0236 Amendment 1](adr/0236-a-publish-records-its-file-versions-beside-the-walk.md#amendment-1-2026-12-11-the-writer-built-and-it-gathers-before-it-writes)). As first built, the writer committed whenever nothing more waited. Keeping up with the walk, it opened 28 557 transactions for 80 000 versions, and the walk took back most of what the projection gave up. Gathering until 1 024 versions wait or 50 ms pass, it opened 124. Alternated with the build before, the same command, medians:
+>
+> | | Publish | Projection | Walk | Processor |
+> |---|---:|---:|---:|---:|
+> | Format 12, before (5 runs) | 10.83 s | 2.21 s | 7.72 s | 23.19 s |
+> | Format 12, beside the walk (5 runs) | 9.55 s | 1.06 s | 7.55 s | 22.92 s |
+> | Format 2, before (10 runs) | 9.97 s | 2.15 s | 6.77 s | 20.99 s |
+> | Format 2, beside the walk (10 runs) | 9.65 s | 1.07 s | 7.68 s | 22.53 s |
+>
+> At format 12 the publish is 12 % shorter for no more processor time. At format 2 it moved within its spread, 8.23 to 10.58 s against 9.34 to 11.75 s, the walk taking back most of the projection's saving; that is not attributed.
 
 ---
 

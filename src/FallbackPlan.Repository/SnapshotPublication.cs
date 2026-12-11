@@ -577,11 +577,15 @@ public sealed partial class PublicationOrchestrator
                 ? identityCatalogue.LookupSnapshotCaptureTime(priorForIdentity.Span)
                 : null;
 
+            // Each version the walk creates is recorded beside it, through a
+            // connection of its own that holds no transaction while it waits
+            // for the walk (ADR-0236).
+            await using var versions = _catalogue is null ? null : VersionWriter.Beside(_catalogue, BeforeVersionsWritten);
             using var walker = new TreeWalkPublisher(
                 job, options, session, builder, grouper, gated, sourceKeys,
                 hintBound is { } bound ? new HintSource(_store, _repositoryId, _keys, job.DeviceId, bound) : null,
                 reader, _repositoryFormatVersion, _logger, reuse, providers,
-                _catalogue is null ? null : session.CapturedFiles,
+                versions,
                 _catalogue is null ? null : session.CapturedFolders,
                 _catalogue is null ? null : session.NewAccessTimes());
 
@@ -774,7 +778,10 @@ public sealed partial class PublicationOrchestrator
             // (architecture 02 §7). A cache write, never a correctness step.
             if (_catalogue is not null)
             {
+                // One connection writes at a time, so the rest waits for the
+                // versions to be recorded (ADR-0236 §4).
                 var projectionStarted = Stopwatch.GetTimestamp();
+                await versions!.FinishAsync().ConfigureAwait(false);
                 ProjectIntoCatalogue(
                     job, snapshot, walker, session, builder, snapshotObjectId, rootTreeId, policyId, deltas, errorId);
                 EngineDiagnostics.CatalogueProjectionDuration.Record(
@@ -954,30 +961,6 @@ public sealed partial class PublicationOrchestrator
         _catalogue.RecordFolders(session.CapturedFolders.ReadAll());
         _catalogue.RecordDirectoryAccessTimes(walker.DirectoryAccessTimes);
 
-        // Each version the snapshot created, read back from the session's
-        // spool, where the walk wrote it as it published it (ADR-0201
-        // Amendment 4). One taken unchanged was created by an earlier snapshot
-        // and already has its rows.
-        using (_catalogue.Batch())
-        {
-            session.CapturedFiles.ReadEach((file, contents) =>
-            {
-                _catalogue.RecordFileVersion(
-                    file.ObjectId,
-                    file.LogicalLength,
-                    file.ModifiedAt,
-                    file.IdentityDevice,
-                    file.IdentityFileId,
-                    file.HasAlternateStreams,
-                    file.MetadataDigest);
-                _catalogue.RecordVersionContents(file.ObjectId, contents);
-                if (file.ContentsOf is { } rewrittenFrom)
-                {
-                    _catalogue.RecordVersionContentsOf(file.ObjectId, rewrittenFrom);
-                }
-            });
-        }
-
         _catalogue.SetSource("live");
     }
 
@@ -1002,7 +985,7 @@ public sealed partial class PublicationOrchestrator
         ILogger logger,
         FolderReuse? reuse = null,
         ProviderFailures? providers = null,
-        CapturedFileLog? captured = null,
+        VersionWriter? versions = null,
         CapturedFolderLog? folders = null,
         SpooledList<(ObjectId TreeId, ulong AccessedAt)>? accessTimes = null) : IDisposable
     {
@@ -1215,7 +1198,7 @@ public sealed partial class PublicationOrchestrator
             // the next incremental unable to short-circuit a file that has not
             // changed since before it moved.
             var inherited = file.Inherited;
-            captured?.Append(
+            versions?.Hand(
                 new CapturedFileFacts(
                     file.ObjectId,
                     (ulong)(file.Archive?.LogicalLength ?? (long?)inherited?.LogicalLength ?? 0),
@@ -1234,11 +1217,11 @@ public sealed partial class PublicationOrchestrator
                 // What the version needs, for damage to be traced back to it:
                 // the segments it archived or inherited, the runs it was
                 // written in, and its streams' content.
-                inherited is not null
+                [.. inherited is not null
                     ? inherited.ContentObjects()
                     : (file.Archive?.SegmentReferences.Select(reference => reference.ObjectId) ?? [])
                         .Concat(file.Runs ?? [])
-                        .Concat(file.Streams ?? []));
+                        .Concat(file.Streams ?? [])]);
         }
 
         public async ValueTask ConsumeAsync(ScanEvent scanEvent, CancellationToken cancellationToken)

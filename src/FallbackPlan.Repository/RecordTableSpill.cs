@@ -54,6 +54,9 @@ internal sealed class RecordTableSpill : IDisposable
 
     private const string WrittenSetExtension = ".written";
 
+    // What a session kept its captured files' facts in until a publish handed
+    // them to a writer beside its walk (ADR-0236); one an older build left
+    // beside a spill that is gone is swept with the rest.
     private const string CapturedFilesExtension = ".files";
 
     private const string CapturedFoldersExtension = ".folders";
@@ -68,7 +71,6 @@ internal sealed class RecordTableSpill : IDisposable
     {
         _handle = handle;
         WrittenSetPath = Path.ChangeExtension(path, WrittenSetExtension);
-        CapturedFilesPath = Path.ChangeExtension(path, CapturedFilesExtension);
         CapturedFoldersPath = Path.ChangeExtension(path, CapturedFoldersExtension);
         HintsPath = Path.ChangeExtension(path, HintsExtension);
     }
@@ -79,13 +81,6 @@ internal sealed class RecordTableSpill : IDisposable
     /// either belongs to a live session.
     /// </summary>
     public string WrittenSetPath { get; }
-
-    /// <summary>
-    /// Where the same session keeps its captured files' catalogue facts
-    /// (ADR-0201 Amendment 4), beside the spill and named for it as the
-    /// written set is.
-    /// </summary>
-    public string CapturedFilesPath { get; }
 
     /// <summary>
     /// Where the same session keeps its folders' entries for the catalogue

@@ -9,7 +9,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// from (specification 07 §10), reads back exactly as the blob's own footer
 /// declares it, whether the session keeps it in memory or in its spool
 /// (ADR-0201); and a session's spool holds nothing of it once the session
-/// has ended. FR-MAN-008's deltas are cut from these tables.
+/// has ended, nor of what a crashed session kept beside it once the next
+/// session spills. FR-MAN-008's deltas are cut from these tables.
 /// </summary>
 [TestClass]
 public sealed class SpilledRecordTableTests : ArchiveTestHarness
@@ -106,6 +107,43 @@ public sealed class SpilledRecordTableTests : ArchiveTestHarness
             Assert.IsFalse(File.Exists(left), "the next session that spilled should have removed the crashed one's tables");
             Assert.IsFalse(File.Exists(leftWritten), "and the written set beside them");
             Assert.IsFalse(File.Exists(orphanWritten), "and a written set with no tables beside it");
+        }
+    }
+
+    [TestMethod]
+    public async Task WhatACrashedSessionKeptBesideItsSpill_IsRemovedByTheNextSessionThatSpills()
+    {
+        // The folders' log and the hints a session kept beside its spill
+        // (ADR-0201 Amendment 5), and the captured files' log an older build
+        // kept there too (Amendment 4, gone since ADR-0236); with each of
+        // them left by another session whose spill the system deleted.
+        Directory.CreateDirectory(SpoolDirectory);
+        var left = Path.Combine(SpoolDirectory, $"record-tables-{Guid.NewGuid():N}.spill");
+        await File.WriteAllBytesAsync(left, new byte[4096]);
+        string[] extensions = [".files", ".folders", ".hints"];
+        var beside = extensions.Select(extension => Path.ChangeExtension(left, extension)).ToList();
+        var orphans = extensions
+            .Select(extension => Path.Combine(SpoolDirectory, $"record-tables-{Guid.NewGuid():N}{extension}"))
+            .ToList();
+        foreach (var path in beside.Concat(orphans))
+        {
+            await File.WriteAllBytesAsync(path, new byte[4096]);
+        }
+
+        var store = CreateStore();
+        using var keys = CreateKeys();
+        var session = CreateArchiver(store, keys).OpenSession();
+        await using (session)
+        {
+            using var source = new MemoryStream(BuildTestFile());
+            _ = await session.ArchiveFileAsync(source, priorVersion: null, CancellationToken.None);
+            await session.FlushAsync(CancellationToken.None);
+
+            Assert.IsFalse(File.Exists(left), "the next session that spilled should have removed the crashed one's spill");
+            foreach (var path in beside.Concat(orphans))
+            {
+                Assert.IsFalse(File.Exists(path), $"and {Path.GetFileName(path)}");
+            }
         }
     }
 

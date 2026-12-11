@@ -140,6 +140,13 @@ public sealed partial class PublicationOrchestrator
     private readonly ILogger _logger;
 
     /// <summary>
+    /// Called on the version writer before each transaction it opens
+    /// (ADR-0236 §1). A test sets it before the publication it holds; it
+    /// runs off the walk, so holding it holds only the writer.
+    /// </summary>
+    internal Action? BeforeVersionsWritten { get; set; }
+
+    /// <summary>
     /// Creates an orchestrator for one writer. When
     /// <paramref name="catalogue"/> is supplied, each completed publication
     /// is projected into it live (architecture 02 §7) — and its location

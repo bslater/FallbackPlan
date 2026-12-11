@@ -1185,10 +1185,13 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     private void AppendVersionContents(SqliteTransaction transaction, ObjectId versionId, IEnumerable<ObjectId> contents)
     {
-        var held = new HashSet<ObjectId>(ReadVersionContents(transaction, versionId));
         var last = Held("SELECT COALESCE(MAX(block) + 1, 0) FROM version_contents WHERE version_id = $version;", transaction, "$version");
         last.Parameters["$version"].Value = versionId.ToArray();
         var next = (long)last.ExecuteScalar()!;
+
+        // A version that holds no block yet, which is every version a publish
+        // creates, has nothing to read back (ADR-0236 §6).
+        var held = next == 0 ? [] : new HashSet<ObjectId>(ReadVersionContents(transaction, versionId));
 
         var insert = Held(
             "INSERT INTO version_contents (version_id, block, contents) VALUES ($version, $block, $contents);",
@@ -3200,6 +3203,14 @@ public sealed class Catalogue : IDisposable
 
     /// <summary>The file this catalogue is kept in.</summary>
     internal string FilePath => _connection.DataSource;
+
+    /// <summary>
+    /// Another connection to the same file, which writes beside this one:
+    /// SQLite lets one of them write at a time and shows each the other's
+    /// commits (ADR-0010 Amendment 5). It neither checks nor recreates the
+    /// file, which this connection has already done.
+    /// </summary>
+    public Catalogue Beside() => new(Connect(FilePath), _log);
 
     /// <summary>
     /// The token of the forensic scan this catalogue names, if a forensic
