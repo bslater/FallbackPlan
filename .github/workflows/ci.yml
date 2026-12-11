@@ -158,6 +158,38 @@ jobs:
           sudo mount -o subvol=tests "$device" /mnt/fallbackplan-btrfs
           findmnt /mnt/fallbackplan-btrfs
           echo "FALLBACKPLAN_BTRFS_FOLDER=/mnt/fallbackplan-btrfs" >> "$GITHUB_ENV"
+      # The snapshot helper's APFS mechanism asks tmutil for a local snapshot,
+      # and tmutil asks the system daemon that serves com.apple.backupd.xpc.
+      # On this runner's image no job serves it: tmutil's lookup of the
+      # service finds no such process, and it answers POSIX error 73
+      # (ADR-0072 Amendment 14). This loads the job that names the service,
+      # as a Mac that has never been set to back up has it, and fails by
+      # name where it cannot, rather than leave the root step to skip or
+      # fail without saying why.
+      - name: Load the daemon tmutil takes local snapshots through (macOS)
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: |
+          set -euo pipefail
+          plist=""
+          for candidate in /System/Library/LaunchDaemons/*.plist; do
+            if plutil -p "$candidate" 2>/dev/null | grep -q '"com.apple.backupd.xpc"'; then
+              plist="$candidate"
+              break
+            fi
+          done
+          if [ -z "$plist" ]; then
+            echo "::error::no LaunchDaemon names com.apple.backupd.xpc"
+            ls /System/Library/LaunchDaemons | grep -i backup || true
+            exit 1
+          fi
+          label=$(plutil -extract Label raw "$plist")
+          echo "$plist names com.apple.backupd.xpc as $label"
+          sudo launchctl print-disabled system | grep -i backup || true
+          if ! sudo launchctl print "system/$label" >/dev/null 2>&1; then
+            sudo launchctl enable "system/$label"
+            sudo launchctl bootstrap system "$plist"
+          fi
+          sudo launchctl print "system/$label" | head -n 20
       # Registering a unit with systemd, or loading a LaunchDaemon, needs
       # root, and so does taking a Btrfs volume snapshot. The step above runs
       # as the runner's own account, where the classes that do report as
