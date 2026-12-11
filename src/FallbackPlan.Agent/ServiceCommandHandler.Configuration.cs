@@ -621,13 +621,6 @@ public sealed partial class ServiceCommandHandler
     private static string? NullIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;
 
     /// <summary>
-    /// Retires a migrated direct-ship set's staging archive (ADR-0046,
-    /// FR-DEST-002's spirit): the one deliberately destructive act of the
-    /// migration, refused while it would lose anything. Every object staging
-    /// holds (lifecycle objects aside — they never leave staging) must be
-    /// present in the union of the set's destination replicas.
-    /// </summary>
-    /// <summary>
     /// Moves one set's repository to the latest format this build writes
     /// (ADR-0066, contract 1.36) by appending a signed record. The descriptor
     /// is not touched: a destination seeds one only if absent and a peer
@@ -702,6 +695,12 @@ public sealed partial class ServiceCommandHandler
         ]);
     }
 
+    /// <summary>
+    /// Retires a set's leftover staging archive at a person's asking
+    /// (FR-DEST-016, ADR-0233 §2): the one deliberately destructive act of a
+    /// set's conversion, refused while staging alone holds a blob a listed
+    /// snapshot reaches or metadata the conversion needed.
+    /// </summary>
     private async ValueTask<ServiceResult> RetireStagingAsync(
         RetireStagingCommand command, CancellationToken cancellationToken)
     {
@@ -1175,17 +1174,17 @@ public sealed partial class ServiceCommandHandler
     }
 
     /// <summary>
-    /// What is wrong with a schedule expression, or null when nothing is —
-    /// including the interval overflow <see cref="Schedule.TryParse"/> lets
-    /// escape as an exception.
-    /// </summary>
-    /// <summary>
     /// What is wrong with a full walk, in the words both a draft and a save
     /// speak, so the editor shows what the save would refuse (ADR-0189).
     /// </summary>
     private static string? FullWalkDefect(string? fullWalk) =>
         ScheduleDefect(fullWalk) is { } defect ? $"The full walk {defect}" : null;
 
+    /// <summary>
+    /// What is wrong with a schedule expression, or null when nothing is —
+    /// including the interval overflow <see cref="Schedule.TryParse"/> lets
+    /// escape as an exception.
+    /// </summary>
     private static string? ScheduleDefect(string? schedule)
     {
         if (string.IsNullOrWhiteSpace(schedule))

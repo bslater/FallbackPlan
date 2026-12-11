@@ -273,7 +273,6 @@ public sealed class CdcSegmentReaderTests
         return state;
     }
 
-    /// <summary>A stream that returns at most <c>chunkSize</c> bytes per read.</summary>
     /// <summary>A stream that answers every read in full and notes the most it was asked for at once.</summary>
     private sealed class AskingStream(byte[] data) : Stream
     {
@@ -320,6 +319,7 @@ public sealed class CdcSegmentReaderTests
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
+    /// <summary>A stream that returns at most <c>chunkSize</c> bytes per read.</summary>
     private sealed class TrickleStream(byte[] data, int chunkSize) : Stream
     {
         private int _position;

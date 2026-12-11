@@ -1196,7 +1196,6 @@ public static class RestoreMetadata
         }
     }
 
-    /// <summary>The last component of an item's path: the name it is made under.</summary>
     /// <summary>The limits <paramref name="target"/> states for an attribute, as the plan's line says them.</summary>
     private static IEnumerable<string> AttributeLimitsOf(RestoreTargetProfile target)
     {
@@ -1211,6 +1210,7 @@ public static class RestoreMetadata
         }
     }
 
+    /// <summary>The last component of an item's path: the name it is made under.</summary>
     private static string NameOf(RestorePlanItem item) => item.Path[(item.Path.LastIndexOf('/') + 1)..];
 
     /// <summary>

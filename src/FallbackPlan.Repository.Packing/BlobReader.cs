@@ -15,28 +15,6 @@ using FallbackPlan.Repository.Packing.Resources;
 namespace FallbackPlan.Repository.Packing;
 
 /// <summary>
-/// Reads a sealed blob through its recovery footer alone (specification
-/// 05 §4, 04 §6; FR-ARCH-006, FR-MAN-007): the locator and footer are
-/// reached in exactly two range reads, one further small read fetches the
-/// envelope's key-derivation selectors, and from there every record is
-/// locatable and verifiable with no index and no catalogue.
-/// </summary>
-/// <remarks>
-/// Every record read ends with 04 §6 step 7: the decrypted, decompressed
-/// plaintext is re-hashed and its implied object identifier compared — a
-/// reader that skips that step restores corrupt data and reports success.
-/// Corruption is local: each record resolves to its own
-/// <see cref="RecordReadResult"/>.
-/// <para>
-/// One reader may be read from several threads at once, which is the whole
-/// point of caching it: the objects a publication wants cluster into a few
-/// blobs. Everything a record read touches is either immutable or local to
-/// the call, with one exception — the zstd context, which is a stateful
-/// native decoder and is guarded below. The one count a read adds to is
-/// atomic.
-/// </para>
-/// </remarks>
-/// <summary>
 /// Where a record sits and how long it is — the part of a
 /// <see cref="RecordTableEntry"/> a location cache can answer, without the
 /// ordinal, the logical length or the object type that only the
@@ -104,6 +82,28 @@ public readonly record struct BlobRun(long Offset, ReadOnlyMemory<byte> Bytes)
     }
 }
 
+/// <summary>
+/// Reads a sealed blob through its recovery footer alone (specification
+/// 05 §4, 04 §6; FR-ARCH-006, FR-MAN-007): the locator and footer are
+/// reached in exactly two range reads, one further small read fetches the
+/// envelope's key-derivation selectors, and from there every record is
+/// locatable and verifiable with no index and no catalogue.
+/// </summary>
+/// <remarks>
+/// Every record read ends with 04 §6 step 7: the decrypted, decompressed
+/// plaintext is re-hashed and its implied object identifier compared — a
+/// reader that skips that step restores corrupt data and reports success.
+/// Corruption is local: each record resolves to its own
+/// <see cref="RecordReadResult"/>.
+/// <para>
+/// One reader may be read from several threads at once, which is the whole
+/// point of caching it: the objects a publication wants cluster into a few
+/// blobs. Everything a record read touches is either immutable or local to
+/// the call, with one exception — the zstd context, which is a stateful
+/// native decoder and is guarded below. The one count a read adds to is
+/// atomic.
+/// </para>
+/// </remarks>
 public sealed class BlobReader : IDisposable
 {
     private readonly IObjectStore _store;

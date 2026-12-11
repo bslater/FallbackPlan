@@ -800,12 +800,6 @@ public sealed class RepositoryReader : IDisposable
         return new CopyRefusal(name, held.Value, CopyFault.Damaged, read.Detail ?? read.Outcome.ToString());
     }
 
-    /// <summary>
-    /// Reads one record at one other copy: at its location, then — as at the
-    /// own store — through the blob's footer when the location read fails,
-    /// so a location that was wrong is never taken for damage there.
-    /// </summary>
-    /// <returns>The copy's answer, or why it gave none.</returns>
     /// <summary>Opens another copy's store behind a meter of what it gives the run.</summary>
     private async Task<IObjectStore?> OpenMeteredAsync(int index, CancellationToken cancellationToken)
     {
@@ -839,6 +833,12 @@ public sealed class RepositoryReader : IDisposable
         return answer;
     }
 
+    /// <summary>
+    /// Reads one record at one other copy: at its location, then — as at the
+    /// own store — through the blob's footer when the location read fails,
+    /// so a location that was wrong is never taken for damage there.
+    /// </summary>
+    /// <returns>The copy's answer, or why it gave none.</returns>
     private async ValueTask<(RecordReadResult? Answer, CopyRefusal? Refusal)> ReadCopyAsync(
         int index, ObjectId objectId, RecordWhere where, CancellationToken cancellationToken)
     {

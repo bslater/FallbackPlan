@@ -12,13 +12,6 @@ using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Retention;
 
-/// <summary>
-/// Computes what a destination under a retention policy is entitled to hold
-/// (FR-GC-010, ADR-0009 Amendment 4): the hub selects that destination's
-/// keep-set, marks its closure against the set's archive — only the hub
-/// can read manifests — and answers per store key. The destination never
-/// decides; it receives the difference.
-/// </summary>
 /// <summary>Why a destination is not converging under its policy.</summary>
 /// <remarks>
 /// The conservative whole copy is the right answer to all of these, and it is

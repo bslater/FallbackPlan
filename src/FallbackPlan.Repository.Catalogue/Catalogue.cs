@@ -1863,11 +1863,6 @@ public sealed class Catalogue : IDisposable
     }
 
     /// <summary>
-    /// Resolves one path within a snapshot — the NFR-PERF-004 lookup.
-    /// Case-insensitive resolution folds through the ADR-0026 §Decision 8
-    /// key; an exact match always wins over a folded one.
-    /// </summary>
-    /// <summary>
     /// Finds a snapshot's version of a file by the source's **stable
     /// identity** rather than by its path.
     /// </summary>
@@ -1923,6 +1918,11 @@ public sealed class Catalogue : IDisposable
         return entry;
     }
 
+    /// <summary>
+    /// Resolves one path within a snapshot — the NFR-PERF-004 lookup.
+    /// Case-insensitive resolution folds through the ADR-0026 §Decision 8
+    /// key; an exact match always wins over a folded one.
+    /// </summary>
     public CatalogueTreeEntry? LookupPath(ReadOnlySpan<byte> snapshotId, string path, bool caseInsensitive = false)
     {
         ThrowHelper.ThrowIfNullOrEmpty(path);

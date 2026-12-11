@@ -46,7 +46,6 @@ public sealed class RestoreReceiptsVerbTests : IDisposable
 
     public void Dispose() => _cli.Dispose();
 
-    /// <summary>Keeps a receipt of one run's items under the state directory, as a run keeps its own.</summary>
     /// <summary>Keeps a receipt of a run that ended at <paramref name="completedAt"/>.</summary>
     private void KeptEnded(string run, ulong completedAt) =>
         new RestoreReceipt
@@ -61,6 +60,7 @@ public sealed class RestoreReceiptsVerbTests : IDisposable
             Outcome = RestoreOutcome.Complete,
         }.Keep(Receipts, run);
 
+    /// <summary>Keeps a receipt of one run's items under the state directory, as a run keeps its own.</summary>
     private void Kept(string run, params ReceiptItem[] items) =>
         new RestoreReceipt
         {

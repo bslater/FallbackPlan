@@ -5,12 +5,6 @@ using Microsoft.Win32.SafeHandles;
 
 namespace FallbackPlan.Filesystem.Local;
 
-/// <summary>
-/// <c>BY_HANDLE_FILE_INFORMATION</c> as <c>GetFileInformationByHandle</c>
-/// writes it (fileapi.h): 52 bytes, nothing in it wider than four. It sits
-/// outside <see cref="WindowsInterop"/> because a layout is not a platform
-/// call, so the test that pins it to the native one runs on every platform.
-/// </summary>
 /// <summary><c>FILE_ATTRIBUTE_TAG_INFO</c>: an entry's attribute bits and its reparse tag.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct AttributeTagInformation
@@ -19,6 +13,12 @@ internal struct AttributeTagInformation
     public uint ReparseTag;
 }
 
+/// <summary>
+/// <c>BY_HANDLE_FILE_INFORMATION</c> as <c>GetFileInformationByHandle</c>
+/// writes it (fileapi.h): 52 bytes, nothing in it wider than four. It sits
+/// outside <see cref="WindowsInterop"/> because a layout is not a platform
+/// call, so the test that pins it to the native one runs on every platform.
+/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct ByHandleFileInformation
 {

@@ -726,11 +726,6 @@ public static class RestorePlanner
     }
 
     /// <summary>
-    /// Sorted, deduplicated prefixes with descendants of another prefix
-    /// removed; a whole-snapshot request (an empty entry) collapses the list
-    /// to "everything".
-    /// </summary>
-    /// <summary>
     /// The paths the executor first writes <paramref name="items"/>' files
     /// under, each beside its file, mapped to the file's own path. Held
     /// without regard to case, since a target that folds case takes every
@@ -765,6 +760,11 @@ public static class RestorePlanner
         return null;
     }
 
+    /// <summary>
+    /// Sorted, deduplicated prefixes with descendants of another prefix
+    /// removed; a whole-snapshot request (an empty entry) collapses the list
+    /// to "everything".
+    /// </summary>
     private static List<string> Normalise(IReadOnlyList<string> pathPrefixes)
     {
         if (pathPrefixes.Any(prefix => prefix.Length == 0))

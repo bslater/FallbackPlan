@@ -311,13 +311,6 @@ public sealed partial class ServiceCommandHandler
     }
 
     /// <summary>
-    /// Opens a local-path destination's replica of one set as a source: the
-    /// replica directory is a complete repository (the owner's own bytes),
-    /// opened with the runtime's passphrase and given a throwaway catalogue
-    /// rebuilt from its own index plane — checkpoint plus deltas, metadata
-    /// reads only.
-    /// </summary>
-    /// <summary>
     /// Whether the restore sources this handler opens read through their
     /// destination's transfer limit (NFR-PERF-013, ADR-0074). Set only on the
     /// handler a background drill restores through; every handler that serves
@@ -338,6 +331,13 @@ public sealed partial class ServiceCommandHandler
     private Application.BackgroundPace? SourcePacing(Application.DestinationConfiguration destination) =>
         PacesRestoreSources ? runtime.Pacing.PaceFor(runtime.Configuration, destination) : null;
 
+    /// <summary>
+    /// Opens a local-path destination's replica of one set as a source: the
+    /// replica directory is a complete repository (the owner's own bytes),
+    /// opened with the runtime's passphrase and given a throwaway catalogue
+    /// rebuilt from its own index plane — checkpoint plus deltas, metadata
+    /// reads only.
+    /// </summary>
     private async ValueTask<(OpenRestoreSourceHandle? Handle, ServiceError? Refusal)> OpenReplicaSourceAsync(
         string sourceId,
         Application.BackupSetConfiguration set,

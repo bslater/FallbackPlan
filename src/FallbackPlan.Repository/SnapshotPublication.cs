@@ -1526,14 +1526,6 @@ public sealed partial class PublicationOrchestrator
                 && written <= FormatLimits.MaxAccountNameBytes;
         }
 
-        /// <summary>
-        /// The entry as this repository's format writes it: from format 6
-        /// with the flags its diagnostics name kept in its metadata, a
-        /// folder's as well as a file's, and named no more (ADR-0180
-        /// Amendment 3), and without the bits a cloud provider keeps on it
-        /// (ADR-0185 Amendment 1). Every manifest, tree and digest below is
-        /// made from what this returns.
-        /// </summary>
         /// <summary>How many folders the run took as the prior snapshot held them, without walking them.</summary>
         public int FoldersReused => (reuse ?? _treesBefore)?.Reused ?? 0;
 
@@ -1598,6 +1590,14 @@ public sealed partial class PublicationOrchestrator
             return _treesBefore;
         }
 
+        /// <summary>
+        /// The entry as this repository's format writes it: from format 6
+        /// with the flags its diagnostics name kept in its metadata, a
+        /// folder's as well as a file's, and named no more (ADR-0180
+        /// Amendment 3), and without the bits a cloud provider keeps on it
+        /// (ADR-0185 Amendment 1). Every manifest, tree and digest below is
+        /// made from what this returns.
+        /// </summary>
         private ScanEntry Kept(ScanEntry entry)
         {
             var (metadata, diagnostics) = MetadataRules.KeepFileFlags(

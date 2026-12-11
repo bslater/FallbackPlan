@@ -2121,7 +2121,6 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         _ => throw new CliFailureException(Strings.FormatDirectGateway_NotAnExistingFilePolicy(existing)),
     };
 
-    /// <summary>How this machine says how much room a directory's volume has.</summary>
     /// <summary>
     /// Holds a marker for <paramref name="run"/> in every state directory a
     /// service would look in (ADR-0172 Amendment 6). One that cannot be held
@@ -2149,6 +2148,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         return held;
     }
 
+    /// <summary>How this machine says how much room a directory's volume has.</summary>
     private RestoreSpaceProbe SpaceProbe() => new()
     {
         AvailableBytes = AvailableBytesInFlow ?? RestoreSpaceProbe.PlatformAvailableBytes,
