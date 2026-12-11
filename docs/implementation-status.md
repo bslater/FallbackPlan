@@ -4166,7 +4166,11 @@ console's destination card.
 
 What remains is recorded rather than done. The requests are not priced, a
 request another client sent the same account is not seen, and a service that
-dies unstopped loses at most the last thirty seconds' count.
+dies unstopped loses at most the last thirty seconds' count. A put cut short
+once its body was read whole is counted, though its last bytes may never have
+left the machine. So beside a local path, where a run's end cuts the
+write-behind's upload short, the row may count one put more than the store
+received for each run (ADR-0111 Amendment 2).
 
 ### 0112 — a replica's metadata held archived
 

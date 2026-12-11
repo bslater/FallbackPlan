@@ -13,7 +13,7 @@
 - The tests:
   - `Storage.ContractTests/StoreRequestObserverTests` — per store API: every operation is told with its bytes; a retried put once an attempt; a listing once a page; a put cut short once its body went whole, and not one cut short before (Amendment 1); a store nobody counts for sends as before
   - `Application.Tests/StoreRequestLedgerTests` — the window's thirty UTC days; each destination apart; an operation no store bills by counts nothing; the count outlives the ledger and no older day is kept; the file is written at most once an interval and closing writes the rest; when counting began; a damaged or newer file is set aside
-  - `Hosts.Tests/ObjectStoreDestinationTests`, run by `Hosts.Tests/S3DestinationTests` and `Hosts.Tests/AzureBlobDestinationTests` — the row's counts are every request the store received, and its puts the store's; a local path's row has none; a restart neither loses the count nor counts it twice
+  - `Hosts.Tests/ObjectStoreDestinationTests`, run by `Hosts.Tests/S3DestinationTests` and `Hosts.Tests/AzureBlobDestinationTests` — the row's counts are every request the store received, and its puts the store's, where the store is the set's only destination; beside a local path its puts are at least the store's and at most one more (Amendment 2); a local path's row has none; a restart neither loses the count nor counts it twice
   - `Api.Tests/ContractAdditiveFieldsTests`, `Api.Tests/ConfigurationContractTests` — the wire names and the pre-1.69 default
   - `Cli.Tests/StatusRequestsLineTests` — the line, when counting began, and no line where nothing is counted
   - `Web.DomTests/DestinationRequestsDomTests`, `Web.Tests/ConsoleDestinationCardTests`, `Web.Tests/StatusRelayNamesTests` — the card's row, and none for a local path, and the names the console reads
@@ -90,6 +90,8 @@ The service keeps a ledger in `store-requests.json`, beside the destination ledg
 
 The store has taken such a put once its body has gone whole. It bills it as it bills one whose answer never came back. The destination's row counted one put fewer than the store received, which a run under load showed (FR-DEST-019's "its puts the store's puts").
 
+> **Corrected ([Amendment 2](#amendment-2-2026-12--a-put-read-whole-may-not-have-reached-the-store), 2026-12).** A body the request read whole may not have left the machine: its last bytes can still be in the connection when the cut comes. The store then holds no such put, and the row counts one it never received.
+
 ### Decision
 
 **A put its caller cut short once its body had gone whole is told, with its body's length and nothing received.** A store client knows its body went whole when the request read it to its end. A put cut short before that is not told. Its body never went whole, so the store holds no request to bill.
@@ -101,9 +103,35 @@ A request with no body that its caller cut short is still not told. The client c
 - The write-behind's last upload is on the row as the store received it, whether or not the run's end cut it short.
 - A store that still answered the cut-short put after its caller had gone billed it and is counted. One that never got the whole body is not. The count follows what the store holds, as §1 meant it to.
 
+> **Corrected ([Amendment 2](#amendment-2-2026-12--a-put-read-whole-may-not-have-reached-the-store), 2026-12).** The count follows what the client read, not what the store holds. A cut-short put read whole is counted whether or not the store got it, so the row may count one put more than the store received for each upload a run's end cut short. It never counts fewer.
+
+## Amendment 2 (2026-12) — a put read whole may not have reached the store
+
+### Context
+
+Amendment 1 took a put whose body the request had read to its end as one the store had taken. The two are not the same. The client reads the body from its source and hands the bytes to the connection. The last of them can still be on this machine when the caller cuts the request short, and then the store holds no put to bill.
+
+A run under load showed it on a set with a local path beside its store. The run's end cut the write-behind's last upload short after its body was read whole and before its last bytes left. The sync sent that blob again, and the row counted nine puts where the store had received eight.
+
+The client cannot learn more. Once the body has left the request, its bytes may still sit in the connection. They may have reached the store with its answer lost, or been billed with no answer sent. Nothing at the client tells these apart.
+
+### Decision
+
+**Amendment 1's rule stands, and the row states its bound.** A put its caller cut short once its body was read whole is counted, whether or not its bytes left the machine. The row therefore never counts fewer puts than the store received, and may count more: one for each such put whose bytes never reached the store.
+
+The write-behind sends one upload at a time, so a run's end cuts at most one short. A set whose only destination is the store has no write-behind; its run ends with nothing in flight, and only a stopped job cuts a request short.
+
+Counting none of these puts was the other choice. A put the store took, whose answer the cut lost, would then go uncounted, and the row would say less than the bill. A count that can run over by a known bound, and never under, is the one a bill can be checked against.
+
+### Consequences
+
+- Where the store is the set's only destination, the row is request for request what the store received.
+- Beside a local path, the row's puts are at least the store's and at most one more for each run (`Hosts.Tests/ObjectStoreDestinationTests`). The test before this held the exact count beside a local path. That held only while the last upload's bytes left before the cut, and CI met the run where they did not.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-10 | Accepted | Built in one slice, tests first. Each network store tells an observer of every request it sends, once an attempt, with its bytes. The service keeps the count by destination and by UTC day, and a cloud destination's status row says what its store was asked over the thirty days ending today, and when counting began where that falls inside them (contract 1.69). The command line and the console say it on the destination's row. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-put-cut-short-once-its-body-went-whole-is-counted): a put its caller cut short once its body had gone whole is told to the observer. `Storage.S3/S3ObjectStore` and `Storage.AzureBlob/AzureBlobObjectStore` tell it when the request read its body to the end, and not when it did not. Held by `Storage.ContractTests/StoreRequestObserverTests`. |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-put-read-whole-may-not-have-reached-the-store): a put cut short once its body was read whole may not have left the machine, so the row's puts are never fewer than the store received and, beside a local path, at most one more for each run. `Hosts.Tests/ObjectStoreDestinationTests` holds the exact count where the store is the set's only destination, and the bound beside a local path. |
