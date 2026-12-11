@@ -61,6 +61,9 @@ public sealed class RunBooksTests : IDisposable
 
         var after = await SettledAsync(runtime, third);
         Assert.AreEqual(JobState.Complete, after.State, after.Detail);
+
+        // Its job settles before its books close, as the first run's did.
+        await WaitForAsync(() => LastSuccessAt(runtime) >= after.UpdatedAt);
         Assert.AreEqual(after.UpdatedAt, LastSuccessAt(runtime));
     }
 
