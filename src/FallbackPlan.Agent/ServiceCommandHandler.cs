@@ -274,7 +274,7 @@ public sealed partial class ServiceCommandHandler(
 
     /// <summary>
     /// One retention pass per configured set with an archive on disk —
-    /// staging, or a direct-ship metadata store (architecture 07, ADR-0046): report always, tombstone and sweep only on apply.
+    /// its metadata store (architecture 07, ADR-0046): report always, tombstone and sweep only on apply.
     /// A gate hold past its deferral bound raises the FR-GC-009 warning as a
     /// durable notice, and a snapshot kept because its capture time is
     /// implausible raises FR-GC-012's.
@@ -351,8 +351,7 @@ public sealed partial class ServiceCommandHandler(
             using var catalogue = archive.OpenWritableCatalogue();
 
             // The set gate (ADR-0029 Amendment 2): the destructive half must
-            // not run while a sync for this set is mid-flight — the two can
-            // otherwise conspire to delete a trimmed blob's last copy. A sync
+            // not run while a sync for this set is mid-flight. A sync
             // can run for hours, and the writer lane must never stall behind
             // one, so retention TRIES: unavailable means this set reports
             // only, and the deferral is named.
@@ -1393,8 +1392,8 @@ public sealed partial class ServiceCommandHandler(
 
                 // What a person needs to hear of: a file that came from another
                 // copy because a copy passed over was damaged or would not read.
-                // One that came from a destination only because staging no longer
-                // holds it came from where its bytes were meant to come from.
+                // One that came from a destination only because the copy first read
+                // does not hold it came from where its bytes were meant to come from.
                 var readAround = receipt.Items.Where(item => item.ReadAround is not null).ToList();
 
                 // Files, not entries. The receipt records a created directory as
@@ -2679,7 +2678,7 @@ public sealed partial class ServiceCommandHandler(
     /// Converges destinations on demand (FR-DEST-002, ADR-0034 §3): one
     /// transfer-lane sync per matching pair, awaited here so the answer
     /// reflects the refreshed ledger. Deliberately NOT on the writer lane —
-    /// fan-out reads the set's archive (staging, or a direct-ship set's
+    /// fan-out reads the set's archive (its
     /// replicas through the sink, ADR-0046) and runs on the transfer lane;
     /// a pair whose sync is already queued or running is reported, not
     /// doubled.

@@ -43,7 +43,7 @@ public static class StagingMark
     /// each marked with a person's request that it be deleted, where one
     /// stands and verifies (FR-GC-013).
     /// </summary>
-    /// <param name="store">The staging archive's object store.</param>
+    /// <param name="store">The set's archive's object store.</param>
     /// <param name="repository">The opened archive, for keys and identity.</param>
     /// <param name="cancellationToken">Cancels the survey.</param>
     /// <returns>The survey, newest first.</returns>

@@ -10,7 +10,7 @@ namespace FallbackPlan.Agent;
 
 /// <summary>
 /// Converges one backup set's declared destinations from its archive
-/// (ADR-0034 §3) — the staging archive, or, for a direct-ship set, the
+/// (ADR-0034 §3) — the
 /// catch-up pass behind bytes the ship sink already sent (ADR-0046): the
 /// copy runs on the transfer lane, at most one queued or
 /// running sync per <c>(set, destination)</c>, and every outcome — success,
@@ -445,7 +445,7 @@ public static class FanOut
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // The staging archive itself refused to open — damage, or a
+            // The archive itself refused to open — damage, or a
             // passphrase that no longer matches. The pair's row carries the
             // reason; a sync failure must never take the pass down with it.
             ledger.RecordFailure(set.Id, destinationName, DestinationSyncState.Failed, exception.Message, nowMs);
@@ -459,9 +459,7 @@ public static class FanOut
         }
 
         // The set gate (ADR-0029 Amendment 2): a retention apply may be
-        // mutating this set's staging, and a convergence computed against a
-        // moving staging archive can conspire with the trim to delete a
-        // blob's last copy. The sync waits — retention passes are minutes.
+        // mutating this set's archive. The sync waits — retention passes are minutes.
         var gate = runtime.SetGate(set.Id);
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -588,10 +586,10 @@ public static class FanOut
             //
             // Three different situations end in a whole push, and they used to
             // be spelled identically: no policy is configured, the spoke does
-            // not offer the retention feature, and the staging graph would not
+            // not offer the retention feature, and the archive's graph would not
             // walk. Only the third is a fault, and it is the one that leaves
             // the spoke holding history it was told to drop until somebody
-            // repairs staging — so it is named.
+            // repairs the archive — so it is named.
             var effective = set.Destinations
                 .FirstOrDefault(reference => string.Equals(reference.Ref, destination.Name, StringComparison.Ordinal))
                 ?.Retention ?? set.Retention;
@@ -917,10 +915,9 @@ public static class FanOut
                     runtime, set, destination.Name, archive, newestSnapshot, previous, newBackup, plan, verification.Proved, nowMs);
 
                 // A pass that proved nothing — every sample skipped because
-                // staging could not read its own ground truth — is not a
+                // the source could not read its own ground truth — is not a
                 // destination fault, so the sync stands; but it is not proof
-                // either, so it carries no stamp and the trim gate stays shut
-                // until one does.
+                // either, so it carries no stamp.
                 ledger.RecordSuccess(
                     set.Id, destination.Name, outcome.Committed, nowMs, syncedSequence,
                     verified: ProofOf(verification, plan.Population, syncedSequence, plan.NextCursor),
@@ -986,8 +983,8 @@ public static class FanOut
     /// snapshot carrying it, which every verification sample includes so the
     /// newest recovery point is the best-verified one (FR-VER-002). Read
     /// from the standalone snapshot records' cleartext counters: the one
-    /// per-publication monotonic a single-writer archive has — staging or
-    /// direct-ship — needing no keys and no catalogue.
+    /// per-publication monotonic a single-writer archive has, needing no
+    /// keys and no catalogue.
     /// </summary>
     /// <summary>
     /// The keep-set rendering of a destination whose policy keeps everything.
@@ -1154,7 +1151,7 @@ public static class FanOut
     /// carried as failed, its watermark where the last whole pass left it
     /// (ADR-0198 Amendment 2). A copy carries only what its source lists, so
     /// a source short of a blob leaves the destination short of it, and the
-    /// watermark would otherwise let staging drop a backup the destination
+    /// watermark would otherwise let retention drop a backup the destination
     /// cannot restore (FR-GC-009).
     /// </summary>
     /// <returns>Whether the pass was recorded failed for it.</returns>
@@ -1519,7 +1516,7 @@ public static class FanOut
         // keep-set's closure, converged in one operation with the copy so
         // fan-out and retention cannot disagree (FR-GC-010). One without a
         // policy gets the conservative whole copy — and so does a pass
-        // whose staging graph will not walk, but that second case is a
+        // whose archive's graph will not walk, but that second case is a
         // fault rather than a choice and now says so.
         var effective = set.Destinations
             .FirstOrDefault(reference => string.Equals(reference.Ref, destination.Name, StringComparison.Ordinal))
@@ -1539,7 +1536,7 @@ public static class FanOut
 
         // A person's deletion converges a destination with no rules too
         // (FR-GC-013): its whole copy would otherwise keep the snapshot,
-        // and staging holds the snapshot until every copy has let it go.
+        // and the set's archive holds the snapshot until every copy has let it go.
         // With no rule the keep-set is everything but what was requested.
         // The journal head is read before the keep-set, so the converge
         // recorded below began after every request it was computed from.
@@ -1660,7 +1657,7 @@ public static class FanOut
 
         // A restore of the set under way reads the blobs of the snapshot it
         // restores, and may read around to this copy's: no blob is dropped
-        // here while one is, as none is collected from staging, whether the
+        // here while one is, as none is collected from the set's archive, whether the
         // service runs it or the command line does (ADR-0172 Amendments 3, 4
         // and 6). Folded into the fingerprint the gate compares,
         // or the first pass after the restore would find the pair level and
@@ -2708,7 +2705,7 @@ public static class FanOut
     /// resting on a graph nobody can walk would drop objects it merely could
     /// not see — but it is not the *intended* one, and it silently undoes the
     /// destination's retention policy: history it was configured to shed keeps
-    /// arriving, and keeps being kept, for as long as staging stays damaged.
+    /// arriving, and keeps being kept, for as long as the archive stays damaged.
     /// Nothing said so, because the code path is shared with the perfectly
     /// ordinary "this destination has no retention rules".
     /// </para>
@@ -2942,7 +2939,7 @@ public static class FanOut
     /// <summary>
     /// A failed proof is a durable finding, never a silent retry (FR-VER-005):
     /// the pair's row goes <see cref="DestinationSyncState.Failed"/> — so the
-    /// destination stops counting toward protection and the trim gate — and a
+    /// destination stops counting toward protection — and a
     /// notice names the destination and the first unproven key until a human
     /// acknowledges it.
     /// </summary>

@@ -26,7 +26,7 @@ internal static class SetChangeScan
 
     /// <summary>
     /// Compares a set's source, under the given root and rules, with its
-    /// latest snapshot. The set's staging archive is read-opened for the
+    /// latest snapshot. The set's archive is read-opened for the
     /// baseline; a set that has never backed up compares against nothing and
     /// everything reads as new.
     /// </summary>

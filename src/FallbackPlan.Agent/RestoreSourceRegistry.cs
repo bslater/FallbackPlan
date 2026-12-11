@@ -10,7 +10,7 @@ namespace FallbackPlan.Agent;
 
 /// <summary>
 /// One open restore source (ADR-0041): a per-set repository the guided
-/// restore reads from — the set's own staging archive (borrowing the
+/// restore reads from — the set's own archive (borrowing the
 /// runtime's open handle), a local-path destination's replica, or a paired
 /// peer's replica over the retrieval session — with the catalogue that
 /// answers listings and plans for it.
@@ -26,12 +26,12 @@ internal sealed class OpenRestoreSourceHandle : IAsyncDisposable
     /// <summary>The set's name, for results.</summary>
     public required string SetName { get; init; }
 
-    /// <summary><c>staging</c>, or the destination's declared name.</summary>
+    /// <summary><c>metadata store</c>, or the destination's declared name.</summary>
     public required string Location { get; init; }
 
     /// <summary>
-    /// Whether this source is the set's own archive — its staging archive, or
-    /// a direct-ship set's metadata store and the destinations it reads
+    /// Whether this source is the set's own archive — its metadata store
+    /// and the destinations it reads
     /// through — rather than one destination's replica opened as a stranger
     /// would. Only the set's own archive reads around damage (FR-RST-007).
     /// </summary>
@@ -62,7 +62,7 @@ internal sealed class OpenRestoreSourceHandle : IAsyncDisposable
     /// <summary>
     /// This source's throwaway cache directory under
     /// <c>&lt;state&gt;/restore-cache/</c> — deleted on dispose. Null for a
-    /// staging source, whose catalogue is the archive's own.
+    /// set's own archive, whose catalogue is the archive's own.
     /// </summary>
     public string? CacheDirectory { get; init; }
 

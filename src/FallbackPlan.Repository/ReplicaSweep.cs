@@ -93,7 +93,7 @@ public sealed record ReplicaSweepResult(
 /// passes completely. Nothing internal to it is wrong; it is simply not the
 /// object its key names, and its envelope says so. Each blob is therefore
 /// bound to its key as well, which needs nothing beside the store being read
-/// — the staging archive is swept with no source at all (ADR-0095), and
+/// (ADR-0095), and
 /// <c>ReplicaSweepTests</c> pins exactly that: the digest passes the swap and
 /// the key does not.
 /// </para>
@@ -106,7 +106,7 @@ public sealed record ReplicaSweepResult(
 /// anyone's finding — a source copy that will not be read has not been shown
 /// to be altered, and one that proves sound is a second blob written under
 /// the same identity, which replacing either would lose. A key the source no
-/// longer lists is skipped too — that is a trimmed object whose only
+/// longer lists is skipped too — that is an object whose only
 /// remaining home may be this replica (ADR-0034 §6).
 /// </para>
 /// <para>
@@ -147,7 +147,7 @@ public static class ReplicaSweep
     /// <param name="repositoryId">The replica's repository identity — the same as the source's.</param>
     /// <param name="keys">The source's key set; a replica is a byte copy, so the same keys open it.</param>
     /// <param name="replica">The destination's store.</param>
-    /// <param name="source">The staging archive's store, for the length comparison; null when there is none, or it is the store being swept.</param>
+    /// <param name="source">The set's archive's store, for the length comparison; null when there is none, or it is the store being swept.</param>
     /// <param name="cursor">Where to resume, or null to start at the beginning.</param>
     /// <param name="budget">The most blobs to examine; must be positive.</param>
     /// <param name="cancellationToken">Cancels the segment; the cursor is not advanced.</param>
@@ -177,7 +177,7 @@ public static class ReplicaSweep
     /// <param name="repositoryId">The replica's repository identity — the same as the source's.</param>
     /// <param name="keys">The source's key set; a replica is a byte copy, so the same keys open it.</param>
     /// <param name="replica">The destination's store.</param>
-    /// <param name="source">The staging archive's store, for the length comparison; null when there is none, or it is the store being swept.</param>
+    /// <param name="source">The set's archive's store, for the length comparison; null when there is none, or it is the store being swept.</param>
     /// <param name="cursor">Where to resume, or null to start at the beginning.</param>
     /// <param name="budget">The most blobs to examine; must be positive.</param>
     /// <param name="byteBudget">The most bytes to read before stopping at a blob boundary; must be positive.</param>

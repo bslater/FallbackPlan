@@ -9,7 +9,7 @@ namespace FallbackPlan.Agent;
 
 /// <summary>
 /// The restore-source surface (ADR-0041): opening a per-set repository —
-/// staging archive, local-path replica, or a peer's replica — as a handle
+/// the set's own archive, local-path replica, or a peer's replica — as a handle
 /// the source-aware restore verbs read through, and closing it again. A
 /// person opens one only under a restore grant derived from the set's
 /// passphrase (ADR-0042 §5), and a source so opened is the proof every verb
@@ -83,14 +83,14 @@ public sealed partial class ServiceCommandHandler
     }
     /// <summary>
     /// What a restore verb reads through: either an open source handle or
-    /// the legacy staging lookup, reduced to one shape so the plan probe and
+    /// the lookup through the sets' own archives, reduced to one shape so the plan probe and
     /// the run body exist once.
     /// </summary>
     /// <param name="Store">The store the restore reads first.</param>
     /// <param name="RepositoryId">The repository's identity.</param>
     /// <param name="Keys">The repository's keys.</param>
     /// <param name="OpenCatalogue">Opens a read connection on the catalogue that answers for the store.</param>
-    /// <param name="Source">The open source handle, or null for the legacy staging lookup.</param>
+    /// <param name="Source">The open source handle, or null for the lookup through the sets' own archives.</param>
     /// <param name="Set">
     /// The set whose own archive this is, when it is one — with
     /// <paramref name="Archive"/>, what lets the restore read around damage
@@ -121,7 +121,7 @@ public sealed partial class ServiceCommandHandler
     /// <summary>
     /// Resolves the context a restore verb runs against. With a source id,
     /// the handle answers (touched, so the idle sweep sees a live wizard);
-    /// without one, the staging archives are searched for the snapshot —
+    /// without one, the sets' own archives are searched for the snapshot —
     /// today's path, byte for byte.
     /// </summary>
     private async ValueTask<(RestoreContext? Context, ServiceError? Error)> ResolveRestoreContextAsync(
@@ -353,8 +353,8 @@ public sealed partial class ServiceCommandHandler
         }
 
         // The replica lives under the destination at the REPOSITORY id
-        // (ADR-0034; FanOut composes the same path). The staging archive
-        // names it directly; with staging lost — the very scenario replica
+        // (ADR-0034; FanOut composes the same path). The set's archive
+        // names it directly; with that archive lost — the very scenario replica
         // restore exists for — each candidate directory is tried until one
         // both unlocks and holds this set's snapshots.
         var candidates = new List<string>();
@@ -410,8 +410,8 @@ public sealed partial class ServiceCommandHandler
 
     /// <summary>
     /// Opens a peer destination's replica of one set over the retrieval
-    /// session (peer-protocol 07). The repository id comes from the staging
-    /// archive when one is alive; with staging lost, the destination's owner
+    /// session (peer-protocol 07). The repository id comes from the set's
+    /// archive when one is alive; with that archive lost, the destination's owner
     /// inventory names what this hub owns there and each candidate is tried
     /// until one holds the set's snapshots.
     /// </summary>
@@ -498,7 +498,7 @@ public sealed partial class ServiceCommandHandler
     /// <summary>
     /// Opens an object-store destination's replica of one set as a source
     /// (ADR-0091, ADR-0093): the replica under the destination's prefix at the
-    /// repository id the staging archive names, or — with staging lost — each
+    /// repository id the set's archive names, or — with that archive lost — each
     /// folder the prefix holds, tried until one both unlocks and holds this
     /// set's snapshots. The local path's search, over a listing.
     /// </summary>
@@ -697,7 +697,7 @@ public sealed partial class ServiceCommandHandler
     }
 
     /// <summary>
-    /// The shared tail of every non-staging open: a throwaway catalogue —
+    /// The shared tail of every replica open: a throwaway catalogue —
     /// index-plane rebuild for locations, manifest projection for snapshots
     /// and paths (FR-MAN-002), metadata-class footers only — then the
     /// membership check that this repository really is the named set's.

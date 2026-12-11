@@ -178,7 +178,7 @@ public static class StoreToStoreCopier
     private const string SnapshotsPhase = "snapshots/";
 
     /// <summary>
-    /// Prefixes that never leave the staging archive: lifecycle objects
+    /// Prefixes that never leave the set's archive: lifecycle objects
     /// belong to the collector that runs there, and destinations are
     /// converged, never collected (ADR-0009 Amendment 4) — a tombstone or a
     /// lease at a replica would be an instruction nobody there may act on.
@@ -199,7 +199,7 @@ public static class StoreToStoreCopier
     }
 
     /// <summary>Converges the destination to hold every object the source holds.</summary>
-    /// <param name="source">The archive to read — a set's staging archive, ordinarily.</param>
+    /// <param name="source">The archive to read — a set's archive, ordinarily.</param>
     /// <param name="destination">The store to fill.</param>
     /// <param name="cancellationToken">Stops the copy; a re-run resumes from the destination's inventory.</param>
     /// <param name="destinationName">The destination's configured name, for the log alone.</param>
@@ -330,7 +330,7 @@ public static class StoreToStoreCopier
     /// has already gone. The destination's own reachability is never
     /// consulted; the keep decision is entirely the caller's plan.
     /// </summary>
-    /// <param name="source">The set's staging archive.</param>
+    /// <param name="source">The set's archive.</param>
     /// <param name="destination">The replica store to converge.</param>
     /// <param name="keeps">Whether this destination's policy keeps a key. Identity and infrastructure keys must answer true.</param>
     /// <param name="cancellationToken">Stops the pass; a re-run converges from the destination's inventory.</param>
@@ -455,9 +455,9 @@ public static class StoreToStoreCopier
         //
         // Each phase re-reads both sides under its own prefix. The source's
         // listing bounds what may be condemned: a key the destination holds
-        // that staging no longer lists — a trimmed data blob — may be the only
-        // copy left, and a filter computed from staging cannot vouch for it
-        // either way. Unknown is kept (ADR-0034 §6's trim rests on this). Read
+        // that the source does not list may be the only
+        // copy left, and a filter computed from the source cannot vouch for it
+        // either way. Unknown is kept (ADR-0034 §6). Read
         // HERE, after the push half: an hours-long copy must not condemn on
         // the strength of a stale opening inventory (ADR-0029 Amendment 2).
         var deleted = 0L;
@@ -500,7 +500,7 @@ public static class StoreToStoreCopier
                 // Identity never goes, whatever the filter says — a replica
                 // without its descriptor is not a repository at all. And
                 // nothing goes that the source does not list: a key only the
-                // destination holds may be a trimmed object's last copy.
+                // destination holds may be an object's last copy.
                 if (!InPhase(key, phase) || keeps(key) || !sourceKeys.Contains(key)
                     || key is "repository-format")
                 {

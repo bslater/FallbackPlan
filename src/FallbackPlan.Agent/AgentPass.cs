@@ -14,7 +14,7 @@ namespace FallbackPlan.Agent;
 public static class AgentPass
 {
     /// <summary>Runs one pass over the configuration in <paramref name="stateDirectory"/>.</summary>
-    /// <param name="archivesRoot">The root holding one staging archive per set (ADR-0034).</param>
+    /// <param name="archivesRoot">The root an older build kept one staging archive per set under (ADR-0034).</param>
     /// <param name="stateDirectory">The state directory whose writer role the pass takes.</param>
     /// <param name="now">The clock, passed in so schedule arithmetic stays pure.</param>
     /// <param name="cancellationToken">Cancels the pass.</param>

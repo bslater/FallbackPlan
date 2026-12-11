@@ -7,11 +7,10 @@ namespace FallbackPlan.Agent;
 
 /// <summary>
 /// Repairs one local-path replica's damaged blobs from the other copies its
-/// set has (FR-VER-007, ADR-0035 Amendment 1): the staging archive, the
-/// set's other local-path destinations, then its paired peers over the
+/// set has (FR-VER-007, ADR-0035 Amendment 1): the set's other local-path
+/// destinations, its object stores, then its paired peers over the
 /// retrieval session — nearest and cheapest first, as <see cref="SetCopies"/>
-/// lists them for a restore too. In reverse, it repairs the staging archive
-/// itself from the set's destinations (FR-VER-009, ADR-0095).
+/// lists them for a restore too.
 /// </summary>
 /// <remarks>
 /// <para>

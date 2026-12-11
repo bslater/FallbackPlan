@@ -15,7 +15,7 @@ internal static class StagingRetirement
     /// <summary>
     /// Retires the set's staging archive, or says why not. Refused while any
     /// blob a listed snapshot reaches is held by no destination, or any
-    /// metadata the flip's migration needed is held by staging alone.
+    /// metadata the migration needed is held by staging alone.
     /// </summary>
     /// <param name="runtime">The service.</param>
     /// <param name="configuration">The configuration the set was read from.</param>
@@ -116,7 +116,7 @@ internal static class StagingRetirement
 
         // What retirement could actually cost is narrower than what staging
         // happens to hold, and the difference is the whole of this gate. The
-        // flip copied every non-blob object into the metadata store
+        // migration copied every non-blob object into the metadata store
         // (ADR-0046), so only blob content can be lost here — and only blob
         // content that a snapshot the repository still lists can reach. An
         // object outside that closure is not history anybody is owed, and no
@@ -156,7 +156,7 @@ internal static class StagingRetirement
             .ToHashSet(StringComparer.Ordinal);
 
         // The metadata plane's own safety check. Migration is idempotent and
-        // runs at the first open after the flip, so this should hold of every
+        // runs at the set's first open, so this should hold of every
         // set that got here — but it is the one way a non-blob object could
         // exist in staging alone, and deleting the only copy of an index
         // delta is not something to discover afterwards.

@@ -4,8 +4,8 @@ using FallbackPlan.Storage.Abstractions;
 namespace FallbackPlan.Repository;
 
 /// <summary>
-/// Somewhere a copy of a repository's blobs might be read from: the staging
-/// archive, one of the set's destinations, or a peer's replica over the
+/// Somewhere a copy of a repository's blobs might be read from: one of the
+/// set's destinations, or a peer's replica over the
 /// retrieval session. A repair reads a sound copy of a damaged replica object
 /// from one (FR-VER-007); a restore reads a record its own store would not
 /// serve (FR-RST-007).
@@ -16,7 +16,7 @@ namespace FallbackPlan.Repository;
 /// same blob wherever that blob is held. That is what lets a record's one
 /// location be read at any copy.
 /// </remarks>
-/// <param name="Name">How the copy is named to a person: "the staging archive", "destination 'spare'".</param>
+/// <param name="Name">How the copy is named to a person: "destination 'spare'".</param>
 /// <param name="OpenAsync">
 /// Opens the copy's store, or answers null when it cannot be reached. Called
 /// only once every earlier copy has failed to serve, because opening a peer's
@@ -48,8 +48,8 @@ public enum CopyFault
     Unreadable = 1,
 
     /// <summary>
-    /// The copy does not hold the record: its blob is not there — trimmed
-    /// from a staging archive, or not yet delivered — or the blob's own
+    /// The copy does not hold the record: its blob is not there — not yet
+    /// delivered — or the blob's own
     /// footer does not list the record, which makes the location wrong
     /// rather than the copy.
     /// </summary>

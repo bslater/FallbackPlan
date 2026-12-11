@@ -1326,8 +1326,8 @@ public sealed partial class ServiceCommandHandler
     }
 
     /// <summary>
-    /// The descriptor a configured set's local store holds — the metadata
-    /// store of a direct-ship set, the staging archive otherwise — read from
+    /// The descriptor a configured set's local store holds — its metadata
+    /// store, or the staging archive an older build left — read from
     /// the file and never by opening the archive; null when the set has no
     /// archive yet or the file does not parse.
     /// </summary>

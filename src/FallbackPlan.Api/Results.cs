@@ -1074,7 +1074,7 @@ public sealed record RestoreSpaceDescriptor(
 /// Files restored from another copy than the one first read, because that
 /// copy held them damaged or would not read them (FR-RST-007, contract
 /// 1.45). Each was verified as any other. Files read from a destination only
-/// because the staging archive no longer holds them are not counted: that is
+/// because the copy first read does not hold them are not counted: that is
 /// where their bytes were meant to come from.
 /// </param>
 /// <param name="ReadAroundSample">
@@ -1288,7 +1288,7 @@ public sealed record RestoreReceiptsResult(IReadOnlyList<RestoreReceiptDescripto
 /// </summary>
 /// <param name="SourceId">The handle; expires after idle disuse, closed by <c>close_restore_source</c>.</param>
 /// <param name="SetName">The set whose repository this is.</param>
-/// <param name="Location"><c>staging</c>, or the destination's declared name.</param>
+/// <param name="Location"><c>metadata store</c> (<c>staging</c> from an older service), or the destination's declared name.</param>
 /// <param name="Snapshots">
 /// The snapshots this source holds, oldest first: the guided flow reads them
 /// as a timeline, taking the last at or before a date. The reverse of
@@ -1984,7 +1984,7 @@ public sealed record ConfigurationResult(string Json) : ServiceResult;
 /// <param name="RemoteBindingEnabled">Whether the remote binding is on.</param>
 /// <param name="ActiveJobs">How many jobs are running now.</param>
 /// <param name="ArchivesRoot">
-/// The root holding the per-set staging archives (ADR-0034), on the
+/// The root an older build kept the per-set staging archives under (ADR-0034), on the
 /// service's machine. A path, not a secret — a console on the same machine
 /// uses it to verify a restore passphrase locally, without the passphrase
 /// ever crossing this contract (ADR-0041, NFR-SEC-009).

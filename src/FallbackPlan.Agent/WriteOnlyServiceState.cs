@@ -339,7 +339,7 @@ public sealed class InstallationProvisioning : IDisposable
 
 /// <summary>
 /// The one credential first-run setup provisions, from which every set's
-/// staging archive is created (ADR-0044 §2).
+/// metadata store is created (ADR-0044 §2).
 /// </summary>
 /// <remarks>
 /// <para>

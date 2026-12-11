@@ -346,7 +346,7 @@ public static class Scheduler
     /// reaches its destinations promptly; and every pass, so a destination
     /// that was offline catches up under back-off with no operator action
     /// (FR-DEST-003) — the pass is the retry pump, there is no other timer.
-    /// Then phase 3, the deep sweeps (FR-VER-002, FR-VER-009), strictly after
+    /// Then phase 3, the deep sweeps (FR-VER-002), strictly after
     /// the fan-out completes: a sweep that read a replica while convergence
     /// was putting and deleting in it would manufacture failures about damage
     /// that never existed. Never throws — one faulted destination must never
@@ -681,7 +681,7 @@ public static class Scheduler
 
     /// <summary>
     /// Whether a (set, destination) pair warrants an attempt this pass: yes
-    /// when never tried, when the staging archive moved past the last success,
+    /// when never tried, when the set's last backup is newer than the last success,
     /// and when a previous failure's back-off has elapsed. An in-sync pair
     /// with nothing new costs nothing; a stated incapacity is refreshed only
     /// once per new snapshot rather than retried.

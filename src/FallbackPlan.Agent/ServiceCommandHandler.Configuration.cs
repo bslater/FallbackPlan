@@ -645,8 +645,7 @@ public sealed partial class ServiceCommandHandler
         }
 
         // The eviction below swaps the archive handle out beneath whoever
-        // holds it, which is the storage-shape flip's rule applied to the one
-        // other edit with the same blast radius.
+        // holds it, and a live run holds it.
         var lastJob = runtime.Jobs.Jobs.LastOrDefault(job => job.BackupSetId == set.Id);
         if (lastJob is not null && !JobStateStore.HasSettled(lastJob.State) && runtime.Queue.IsActive(lastJob.Id))
         {

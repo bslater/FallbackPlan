@@ -52,7 +52,7 @@ internal static class RetrievalResponder
 
             // An all-zero id opens the OWNER INVENTORY (07 §3.5): listings
             // answer the repository ids this peer owns here — how a hub that
-            // lost its staging learns what to ask for. Nothing about other
+            // lost its archive learns what to ask for. Nothing about other
             // peers' replicas is reachable this way.
             if (!open.RepositoryId.Span.ContainsAnyExcept((byte)0))
             {

@@ -176,7 +176,7 @@ public sealed record UpsertBackupSetCommand(BackupSetDescriptor Set) : ServiceCo
 
 /// <summary>
 /// Removes one backup set from the configuration (ADR-0037 §4). Nothing else
-/// is touched: the set's staging archive stays on disk and every destination
+/// is touched: the set's local metadata store stays on disk and every destination
 /// keeps what it holds — the result says so, because a removal that looked
 /// like an erasure would be the more dangerous misreading.
 /// </summary>
@@ -564,14 +564,14 @@ public sealed record ListSnapshotsCommand : ServiceCommand;
 /// <summary>Lists one directory inside a snapshot.</summary>
 /// <param name="SnapshotId">The snapshot, hex-encoded.</param>
 /// <param name="Path">The directory within the snapshot; null lists the root.</param>
-/// <param name="Source">An open restore source to read from (ADR-0041); null reads the staging archives.</param>
+/// <param name="Source">An open restore source to read from (ADR-0041); null reads the sets' own archives.</param>
 public sealed record ListDirectoryCommand(
     string SnapshotId, string? Path, string? Source = null) : ServiceCommand;
 
 /// <summary>Plans a restore without performing it.</summary>
 /// <param name="SnapshotId">The snapshot, hex-encoded.</param>
 /// <param name="Path">The subtree to restore; null plans the whole snapshot.</param>
-/// <param name="Source">An open restore source to read from (ADR-0041); null reads the staging archives.</param>
+/// <param name="Source">An open restore source to read from (ADR-0041); null reads the sets' own archives.</param>
 /// <param name="Paths">
 /// Several subtrees in one plan — one run, one receipt (ADR-0041). Wins over
 /// <paramref name="Path"/> when present, exactly as the set descriptor's
@@ -613,7 +613,7 @@ public sealed record PlanRestoreCommand(
 /// <param name="SnapshotId">The snapshot, hex-encoded.</param>
 /// <param name="Path">The subtree to restore; null restores the whole snapshot.</param>
 /// <param name="OutputDirectory">Where to write, on the service's machine.</param>
-/// <param name="Source">An open restore source to read from (ADR-0041); null reads the staging archives.</param>
+/// <param name="Source">An open restore source to read from (ADR-0041); null reads the sets' own archives.</param>
 /// <param name="Paths">Several subtrees in one run; wins over <paramref name="Path"/> when present.</param>
 /// <param name="Target">
 /// <c>folder</c> (default) writes under <paramref name="OutputDirectory"/>;
@@ -717,7 +717,7 @@ public sealed record GetRestoreReceiptCommand(string Run, string? Source = null,
 /// resume (ADR-0109), and answers as <see cref="RunRestoreCommand"/> does.
 /// </summary>
 /// <param name="Run">The run, as <see cref="ListRestoreRunsCommand"/> or the run's own result names it.</param>
-/// <param name="Source">An open restore source of the run's snapshot to read from; null reads the staging archives.</param>
+/// <param name="Source">An open restore source of the run's snapshot to read from; null reads the sets' own archives.</param>
 /// <param name="IgnoreFreeSpace">Whether to run although the volume looks too small, as <see cref="RunRestoreCommand"/> takes it.</param>
 /// <param name="AcknowledgeWiderAccess">
 /// Whether to run although a folder would open a file wider than it was, as
@@ -735,7 +735,7 @@ public sealed record ResumeRestoreCommand(
 /// unfinished.
 /// </summary>
 /// <param name="Run">The run, as <see cref="ListRestoreRunsCommand"/> names it.</param>
-/// <param name="Source">An open restore source of the run's snapshot to read from; null reads the staging archives.</param>
+/// <param name="Source">An open restore source of the run's snapshot to read from; null reads the sets' own archives.</param>
 public sealed record PlanResumeRestoreCommand(string Run, string? Source = null) : ServiceCommand;
 
 /// <summary>
@@ -756,14 +756,14 @@ public sealed record ForgetRestoreReceiptCommand(string Run) : ServiceCommand;
 
 /// <summary>
 /// Opens a restore source (ADR-0041): the place a guided restore reads from —
-/// the set's own staging archive, a local-path destination's replica, or a
+/// the set's own archive, a local-path destination's replica, or a
 /// paired peer's replica over the retrieval session. The service opens the
 /// repository, prepares a catalogue for it, and answers a handle plus the
 /// snapshots it holds; the handle feeds the source-aware verbs until closed
 /// or idle-expired.
 /// </summary>
 /// <param name="SetName">The backup set whose repository to open — sources are per-set, one repository each (ADR-0034).</param>
-/// <param name="DestinationName">The destination whose replica to read; null opens the set's staging archive.</param>
+/// <param name="DestinationName">The destination whose replica to read; null opens the set's own archive.</param>
 /// <param name="Envelope">
 /// A restore grant for a write-only set (ADR-0042 §5): the derived sealing
 /// scalar, sealed end-to-end to this service's published recipient key and
@@ -779,7 +779,7 @@ public sealed record OpenRestoreSourceCommand(
 /// both ceremonies in one verb. The admin client derives the write bundle
 /// from the passphrase, seals it to this service's published recipient key,
 /// and sends the envelope; the service opens it and either <b>creates</b> the
-/// v2 repository (no descriptor at the staging path yet) or <b>adopts</b> an
+/// v2 repository (no descriptor in the set's metadata store yet) or <b>adopts</b> an
 /// existing one (descriptor present — a moved archive or a lost state
 /// directory — after proving the derived sealing public key matches the
 /// descriptor's; a mismatch is a wrong passphrase and is refused). The
@@ -807,7 +807,7 @@ public sealed record ProvisionWriteOnlySetCommand(string SetName, string Envelop
 /// recipient key, and sends hex; the passphrase never crosses this contract.
 /// </para>
 /// <para>
-/// Every set's staging archive is then created from the stored credential on
+/// Every set's archive is then created from the stored credential on
 /// that set's first backup. There is no second setup: a v2 passphrase can
 /// never change (ADR-0042 §11), so a repeat is refused rather than obeyed —
 /// obeying it would mint a second, unrelated root and strand every archive
@@ -1075,12 +1075,12 @@ public sealed record RetentionCommand(
     IReadOnlyDictionary<string, string>? ReclaimGrants = null) : ServiceCommand;
 
 /// <summary>
-/// Deletes snapshots a person names, from the set's staging archive and from
+/// Deletes snapshots a person names, from the set's archive and from
 /// every copy of it (FR-GC-013, contract 1.51,
 /// [ADR-0080](../../docs/adr/0080-a-person-deletes-a-snapshot.md)). A dry run
 /// says what would go and where it is held, and writes nothing. An apply
 /// records the request, brings every copy that can be reached in line, and
-/// takes the snapshots, and what only they held, out of staging. A copy that
+/// takes the snapshots, and what only they held, out of the set's archive. A copy that
 /// cannot be reached holds the deletion until it can, and asking again
 /// finishes it.
 /// </summary>
@@ -1124,8 +1124,8 @@ public sealed record SyncCommand(string? BackupSetName, string? DestinationName)
 /// One verb with a depth, rather than several that drift apart: probe asks
 /// whether the destination could take a backup at all, the default reads one
 /// bounded segment of its stored bytes, and full reads every one of them.
-/// Aimed at a <i>destination</i>, where <see cref="VerifyCommand"/> sweeps the
-/// hub's own staging archives at a chosen level.
+/// Aimed at a <i>destination</i>, where <see cref="VerifyCommand"/> sweeps
+/// every set's stored blobs at a chosen level.
 /// </remarks>
 /// <param name="BackupSetName">The set to verify; null takes every configured set.</param>
 /// <param name="DestinationName">The destination to verify; null takes each set's every destination.</param>
@@ -1162,7 +1162,7 @@ public sealed record RunDrillCommand(string? BackupSetName, string? DestinationN
 /// <summary>
 /// Retires a direct-ship set's staging archive (ADR-0046, contract 1.18):
 /// deletes the local copy a migrated set no longer publishes into. Refused
-/// by name while the set is not direct-ship, or while staging holds any
+/// while staging holds any
 /// object that has not reached a destination — retirement must never be the
 /// act that loses the last copy of anything.
 /// </summary>

@@ -48,7 +48,7 @@ internal sealed class PeerRetrievalClient : IAsyncDisposable
     /// Dials the destination, opens the named replica, and returns the live
     /// client. An all-zero repository id opens the owner inventory instead
     /// (07 §3.5): listings then answer the repository ids this peer owns
-    /// there, which is how a hub that lost its staging learns what to ask
+    /// there, which is how a hub that lost its archive learns what to ask
     /// for.
     /// </summary>
     /// <exception cref="PeerProtocolException">The peer refused — not paired, feature absent, or not this owner's replica.</exception>

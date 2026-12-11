@@ -126,8 +126,8 @@ public sealed record ReceiptItem
     /// <summary>
     /// The copies this item was read around because they held it damaged or
     /// would not read it, each with what was wrong. Null when every copy
-    /// passed over simply did not hold it — a staging archive's trimmed
-    /// history, a destination not yet caught up — which is nothing to warn
+    /// passed over simply did not hold it — a destination not yet caught
+    /// up — which is nothing to warn
     /// about.
     /// </summary>
     [JsonPropertyName("read_around")]
@@ -2045,7 +2045,7 @@ public sealed class RestoreExecutor(
         }
 
         // Damage and unreadable copies are what a person needs to hear of. A
-        // copy that simply did not hold the blob — staging's trimmed history,
+        // copy that simply did not hold the blob —
         // a destination not yet caught up — is where the bytes were never
         // going to come from.
         List<string> faults =

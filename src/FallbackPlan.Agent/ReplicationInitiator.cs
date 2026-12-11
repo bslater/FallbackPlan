@@ -178,7 +178,7 @@ internal static class ReplicationInitiator
     /// the spoke itself declared, and it is ordered snapshots-first so an
     /// interruption leaves the replica lagging-but-valid.
     /// </summary>
-    /// <param name="source">The staging archive's store.</param>
+    /// <param name="source">The store the push reads (ADR-0198).</param>
     /// <param name="repositoryId">The repository the objects belong to (16 bytes).</param>
     /// <param name="stream">The open session stream.</param>
     /// <param name="keeps">The destination's keep filter, or null to push whole and instruct nothing.</param>
@@ -461,16 +461,16 @@ internal static class ReplicationInitiator
             }
 
             // The drop half (06 §2): inventory minus keep-closure, snapshots
-            // before anything they reference — and only keys STAGING STILL
-            // LISTS. A key the spoke holds that staging no longer does is a
-            // trimmed object whose only remaining home may be that spoke;
-            // a filter computed from staging cannot vouch for it, and the
-            // unknown is kept (ADR-0034 §6). Staging is listed afresh HERE,
+            // before anything they reference — and only keys THE SOURCE STILL
+            // LISTS. A key the spoke holds that the source does not is an
+            // object whose only remaining home may be that spoke;
+            // a filter computed from the source cannot vouch for it, and the
+            // unknown is kept (ADR-0034 §6). The source is listed afresh HERE,
             // after the push: an hours-long exchange must not condemn on the
             // strength of a stale opening walk (ADR-0029 Amendment 2). A
-            // retired delta is the one key named that staging does not list:
-            // it was judged from the spoke's own copies, not from staging's. A
-            // blob the caller vouches for is named as though staging listed
+            // retired delta is the one key named that the source does not list:
+            // it was judged from the spoke's own copies, not from the source's. A
+            // blob the caller vouches for is named as though the source listed
             // it: a direct-ship set lists no blob its peer alone holds, and
             // its catalogue says which of those it placed what in (ADR-0232
             // Amendment 6).
@@ -733,7 +733,7 @@ internal static class ReplicationInitiator
     /// missing proof is a FINDING for the caller to record, never a protocol
     /// error — the session continues to the next sample.
     /// </summary>
-    /// <param name="source">The staging archive's store — the ground truth.</param>
+    /// <param name="source">The store the push read — the ground truth.</param>
     /// <param name="repositoryId">The repository the keys belong to (16 bytes).</param>
     /// <param name="stream">The open session stream, post-acknowledgement.</param>
     /// <param name="samples">What to challenge.</param>
@@ -757,7 +757,7 @@ internal static class ReplicationInitiator
                     .ConfigureAwait(false);
                 if (expected is null)
                 {
-                    // Staging itself could not read the range — there is no
+                    // The source itself could not read the range — there is no
                     // ground truth to compare against, so the sample proves
                     // nothing either way.
                     continue;

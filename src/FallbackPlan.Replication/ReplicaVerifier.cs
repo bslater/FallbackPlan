@@ -204,7 +204,7 @@ public static class ReplicaVerifier
     /// <summary>
     /// Compares each sampled range at the replica against the source.
     /// </summary>
-    /// <param name="source">The staging archive's store — the ground truth.</param>
+    /// <param name="source">The store the sync read from — the ground truth.</param>
     /// <param name="replica">The destination's store.</param>
     /// <param name="samples">The keys and ranges to check.</param>
     /// <param name="cancellationToken">Cancels the run.</param>

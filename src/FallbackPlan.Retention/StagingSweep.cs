@@ -100,14 +100,14 @@ public static class StagingSweep
     /// fake. Idempotent — a tombstone already present is a resume, not a
     /// conflict.
     /// </summary>
-    /// <param name="store">The staging archive's store.</param>
+    /// <param name="store">The set's archive's store.</param>
     /// <param name="repository">The opened archive.</param>
     /// <param name="writerId">This device's writer identity.</param>
     /// <param name="plan">The pass's plan — must carry no veto.</param>
     /// <param name="survey">The survey the plan was built from, for snapshot identities.</param>
     /// <param name="currentPublicationSequence">
     /// The writer's highest journal sequence in the store now. A per-set
-    /// staging archive is single-writer (ADR-0034), so this is the one
+    /// archive is single-writer (ADR-0034), so this is the one
     /// per-publication monotonic every participant sees — the grace counts
     /// in it: the delete becomes eligible only after the writer has
     /// visibly published past the decision (spec 11 §3.1's posture,
@@ -203,7 +203,7 @@ public static class StagingSweep
     /// listed, so it must still restore until its own delete succeeds; the
     /// blobs it alone reached go on the pass after it does.
     /// </remarks>
-    /// <param name="store">The staging archive's store.</param>
+    /// <param name="store">The set's archive's store.</param>
     /// <param name="repository">The opened archive.</param>
     /// <param name="freshPlan">A plan recomputed now — the revalidation world.</param>
     /// <param name="freshSurvey">The survey that fresh plan was built from.</param>
