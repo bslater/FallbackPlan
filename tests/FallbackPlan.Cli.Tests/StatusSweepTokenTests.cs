@@ -7,9 +7,7 @@ namespace FallbackPlan.Cli.Tests;
 /// <summary>
 /// The deep sweep's token on a destination's row of <c>status</c>
 /// (FR-VER-003, contract 1.46): the day every stored object there was last
-/// read back and matched its seal, or why there is no such day. A staging
-/// set's line carries its own staging archive's sweep the same way
-/// (FR-VER-009, contract 1.63).
+/// read back and matched its seal, or why there is no such day.
 /// </summary>
 /// <remarks>
 /// Kept apart as the drill's states are. "never" is printed rather than

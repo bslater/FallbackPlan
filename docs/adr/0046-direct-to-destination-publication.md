@@ -86,6 +86,8 @@ blob key), the rename-manifest optimisation, and collision read-backs.
    > reach no destination will be skipped rather than failed, and a
    > destination offline longer than its stated time warned of on the
    > console and by email. A person's run is still refused.
+   >
+   > **2026-12 ([ADR-0233 Amendments 2, 6 and 9](0233-every-set-ships-straight-to-its-destinations.md#amendment-2-2026-12--3-is-built)).** Built: a scheduled run that can reach no destination is skipped, and a destination offline past its stated time is warned of on the console and by email.
 
    > **2026-11 ([ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md)).** The refusal now names each
    > destination the run tried and why it could not be written. A set whose
@@ -147,6 +149,8 @@ blob key), the rename-manifest optimisation, and collision read-backs.
    >
    > **2026-12 ([ADR-0233 Amendment 1](0233-every-set-ships-straight-to-its-destinations.md#amendment-1-2026-12--1-is-built)).** The new set's shape and the
    > refusal are built; the conversion and the retirement are not yet.
+   >
+   > **2026-12 ([ADR-0233 Amendments 3 to 5, 12 and 17](0233-every-set-ships-straight-to-its-destinations.md#amendment-3-2026-12--2s-conversion-is-built)).** They are built. Every runtime converts a staging set an older build left, as the service starts and at each pass, and drains its archive once a destination holds the history it carries. Every archive ships straight, and the staging branches are removed.
 
 ## Consequences
 
@@ -323,3 +327,4 @@ A direct-ship set whose only destination was a FAT32 drive met this ([ADR-0012 A
 | 2026-12 | Amended (related) | [ADR-0233 Amendment 4](0233-every-set-ships-straight-to-its-destinations.md#amendment-4-2026-12--2s-drain-is-built): a converting service's pass makes Amendment 2's retirement check itself and retires a drained staging archive, through `Agent/StagingRetirement`, which the command now shares |
 | 2026-12 | Amended (related) | [ADR-0233 Amendment 5](0233-every-set-ships-straight-to-its-destinations.md#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain): Amendment 2's retirement check counts what an object store lists and, at a pass, what a peer declared at the end of the pass's own push to it; the command, which makes no push, refuses a set naming a peer (`Agent/StagingRetirement`) |
 | 2026-12 | Amended (related) | [ADR-0233 Amendment 16](0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says): the storage shape on the descriptor no longer decides anything. `Agent/ServiceRuntime` opens every set as direct-ship, and `Agent/ServiceCommandHandler` refuses `direct_ship` false on any save, lists every set as true, and writes every set it saves as direct-ship. The 2026-08 flip (refused mid-run, the cached handle evicted, the seeding catch-up queued at once) is gone, since no save changes a set's shape. |
+| 2026-12 | Built | With [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md) built, no set stages: a staging set an older build left is converted and drained, and the staging path no set reaches is removed. What kept this record partly built, a peer-only set defaulting to staging by [ADR-0058](0058-peer-write-adapter.md) §9, is gone. `Agent/StagingConversion`, `Agent/StagingRetirement` |
