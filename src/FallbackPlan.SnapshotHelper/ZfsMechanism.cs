@@ -36,7 +36,7 @@ namespace FallbackPlan.SnapshotHelper;
 /// </para>
 /// <para>
 /// The programs are named by their names and found where the system keeps
-/// them (Amendment 18), and run by the paths found, no shell between, so
+/// them (Amendment 18), and run by the paths they were found at, no shell between, so
 /// nothing in the environment chooses them. A machine without ZFS's tools, or whose
 /// kernel has no ZFS, holds none of its snapshots, and lists none.
 /// </para>

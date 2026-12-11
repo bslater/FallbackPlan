@@ -52,17 +52,37 @@ public sealed class SystemProgramsTests
     }
 
     [TestMethod]
-    public void AProgramReachedThroughLinks_IsRunWhereTheyEnd()
+    public void AProgramReachedThroughLinks_IsRunByThePathItWasFoundAt()
     {
         // A merged system links /sbin to usr/sbin, and an alternatives
-        // system links a program to its chosen version.
+        // system links a program to its chosen version. Every link is
+        // judged, and the program is run by its own name, not its target's.
         var tree = new Tree()
             .Link("/sbin", "usr/sbin")
             .Link("/usr/sbin/zfs", "/etc/alternatives/zfs")
             .Link("/etc/alternatives/zfs", "../../usr/lib/zfs/zfs")
             .File("/usr/lib/zfs/zfs");
 
-        Assert.AreEqual("/usr/lib/zfs/zfs", tree.Programs.Find("zfs"));
+        Assert.AreEqual("/usr/sbin/zfs", tree.Programs.Find("zfs"));
+    }
+
+    [TestMethod]
+    public void AProgramThatIsALinkToAnotherName_KeepsItsOwnName()
+    {
+        // A program that serves several names reads which it is from the
+        // name it is run by: mkfs.ext4 is mke2fs, which run as mke2fs makes
+        // ext2, and a busybox system's mount is busybox.
+        var tree = new Tree().Link("/usr/sbin/mkfs.ext4", "mke2fs").File("/usr/sbin/mke2fs");
+
+        Assert.AreEqual("/usr/sbin/mkfs.ext4", tree.Programs.Find("mkfs.ext4"));
+    }
+
+    [TestMethod]
+    public void AProgramFoundThroughALinkedFolder_IsRunThroughIt()
+    {
+        var tree = new Tree().Dir("/usr/sbin").Link("/sbin", "usr/lib/sbin").File("/usr/lib/sbin/lvm");
+
+        Assert.AreEqual("/sbin/lvm", tree.Programs.Find("lvm"));
     }
 
     [TestMethod]
@@ -215,6 +235,17 @@ public sealed class SystemProgramsTests
         Assert.IsTrue(stat.IsRegularFile, mount);
         Assert.AreEqual(Root, stat.Uid, mount);
         Assert.AreEqual(0u, stat.PermissionBits & Octal("022"), mount);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Linux, "The helper looks for its programs on Linux")]
+    public void OnThisMachine_AProgramThatIsALink_IsFoundByItsOwnName()
+    {
+        // sh is a link to the system's shell on every runner this suite
+        // knows; found, it keeps its name.
+        var sh = SystemPrograms.Standard.Find("sh");
+
+        Assert.AreEqual("sh", Path.GetFileName(sh), sh);
     }
 
     [TestMethod]

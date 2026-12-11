@@ -13,6 +13,14 @@ namespace FallbackPlan.SnapshotHelper;
 /// whoever may write that folder may point the link at another of root's
 /// programs.
 /// </summary>
+/// <remarks>
+/// The program is run by the path it was found at, not where its links end:
+/// a program that serves several names reads which it is from the name it is
+/// run by. <c>mkfs.ext4</c> is <c>mke2fs</c>, which run as itself makes ext2,
+/// and a busybox system's <c>mount</c> is busybox. No account but root may
+/// change a link the walk judged, so none can point it elsewhere before the
+/// run.
+/// </remarks>
 /// <param name="places">The folders looked in, in order.</param>
 /// <param name="stat">What a path is, its links not followed; null where nothing is there.</param>
 /// <param name="linkOf">Where a link points, as it is written.</param>
@@ -43,7 +51,7 @@ internal sealed class SystemPrograms(
 
     /// <summary>The program of this name the helper may run.</summary>
     /// <param name="name">A bare name, no folder in it.</param>
-    /// <returns>Its full path, every link in it followed.</returns>
+    /// <returns>The path it was found at: a place and the name.</returns>
     /// <exception cref="ArgumentException"><paramref name="name"/> is not a bare name.</exception>
     /// <exception cref="IOException">None of the places holds one the helper may run; the message says why of each.</exception>
     public string Find(string name)
@@ -56,7 +64,8 @@ internal sealed class SystemPrograms(
         var passedOver = new List<string>(places.Count);
         foreach (var place in places)
         {
-            if (Refusal($"{place.TrimEnd('/')}/{name}", out var program) is not { } refusal)
+            var program = $"{place.TrimEnd('/')}/{name}";
+            if (Refusal(program) is not { } refusal)
             {
                 return program;
             }
@@ -68,9 +77,8 @@ internal sealed class SystemPrograms(
     }
 
     /// <summary>Why <paramref name="path"/> is not a program the helper may run; null where it is.</summary>
-    private string? Refusal(string path, out string program)
+    private string? Refusal(string path)
     {
-        program = string.Empty;
         if (Held("/", folder: true) is { } top)
         {
             return top;
@@ -126,7 +134,6 @@ internal sealed class SystemPrograms(
             resolved = next;
         }
 
-        program = resolved;
         return null;
     }
 

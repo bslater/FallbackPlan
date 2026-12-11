@@ -4199,8 +4199,13 @@ where:
   another of root's programs. A path that passes through more than 40 links
   is passed over.
 
-The program is run by the path found, every link in it followed, with no
-shell between. A name found nowhere the helper may run it fails as a program
+The program is run by the path it was found at, a place and its name, with
+no shell between, not by where its links end. A program that serves several
+names reads which it is from the name it is run by: `mkfs.ext4` is
+`mke2fs`, which run as itself makes ext2, and on a system built on busybox
+`mount` is busybox. Every link on the way has been judged, and no account
+but root may change one, so none can be pointed elsewhere before the run. A
+name found nowhere the helper may run it fails as a program
 that cannot be started already did: an I/O failure, which now names each
 place and why it was passed over. A mechanism answers that as before, with no
 snapshot of its kind on this machine. The search path is never read.
@@ -4228,8 +4233,9 @@ them is sealed, and they are where the platform puts them.
   memory: the folders looked in are the system's own, in order; a program at
   `/usr/sbin` is found there, and one only at `/sbin` or `/bin` is found
   there; a program reached through links, a merged system's and an
-  alternatives system's, is run where they end; each of these is passed over
-  for the next:
+  alternatives system's, or found through a linked folder, is run by the
+  path it was found at, and one that is a link to another name keeps its
+  own; each of these is passed over for the next:
   - a program root does not own;
   - one others may write, whether its group may or not;
   - one in a folder others may write, or beneath one root does not own;
@@ -4241,8 +4247,9 @@ them is sealed, and they are where the platform puts them.
   Under a root folder others may write, nothing is run. A program found
   nowhere is an I/O failure naming each place and why, and a name with a
   path in it is refused. On the machine running the tests, `mount` is found,
-  root's and written by root alone, and a program in a folder others may
-  write is not run.
+  root's and written by root alone, `sh`, a link to the system's shell, is
+  found by its own name, and a program in a folder others may write is not
+  run.
 - `SnapshotHelper.Tests/ProcessCommandsTests`: a bare name is run where the
   system keeps it, and one found nowhere the helper may run it is an I/O
   failure, never a search of the path.
@@ -4276,4 +4283,4 @@ them is sealed, and they are where the platform puts them.
 | 2026-12 | Accepted (amended) | [Amendment 15](#amendment-15-2026-12--zfs) is step 7a, ZFS, the helper's fourth mechanism; step 7 is split, 7b being LVM. ZFS's kernel interface takes argument lists in a format of its own, so the helper runs ZFS's own zfs by its full path, as it runs tmutil on macOS. It refuses a dataset or a name zfs could read as more than one snapshot or as an option, judges the reach rule of the dataset's mount point, takes the snapshot with a user property of its own set in the same transaction, and mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of ZFS's own in the helper's folder, so Btrfs's mechanism never lists a ZFS mount as its own. A release and a reap destroy only a snapshot that carries the mark, so a snapshot a person took is never destroyed whatever its name; a record in the helper's folder and the name's prefix alone were weighed. A destroy that fails counts as done only where ZFS lists no such snapshot, and a machine without ZFS lists none. A program the helper cannot start is now an I/O failure naming it. The host gives the helper the mechanism on Linux beside Btrfs's, and CI makes a pool on a file for the root step. A dataset mounted beneath a root is still read as the folder the snapshot holds there, not the boundary the live walk records, as for every mechanism. `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/SnapshotHelperHost`; `SnapshotHelper.Tests/ZfsMechanismTests`, `SnapshotHelper.Tests/ProcessCommandsTests`, `SnapshotHelper.Tests/ZfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ZfsBackupTests`, `SnapshotHelper.Tests/ZfsVolume` |
 | 2026-12 | Accepted (amended) | [Amendment 16](#amendment-16-2026-12--a-volume-mounted-beneath-a-root) settles the finding Amendment 15 recorded for every mechanism on Linux and macOS: a volume snapshot holds, where another volume is mounted beneath a root, the folder the mount covers. A walk through a volume snapshot that names the device it reads now states each folder where it is declared, by its path, and records one on another device than the declared root's as the live walk does, from its own stat there, with the boundary naming the mounted volume's file system and nothing beneath, even where told to cross boundaries; only a folder both hold is a boundary, and Amendment 4's placeholder rule stays for a nested subvolume whose live folder is gone. A walk through a shadow copy states nothing more. Reading the mount table at the take and taking a volume snapshot of each mounted volume were weighed. `Filesystem.Local/LocalFileSystemSource`; `Filesystem.Tests/VolumeSnapshotWalkTests`, `SnapshotHelper.Tests/ZfsBackupTests` |
 | 2026-12 | Accepted (amended) | [Amendment 17](#amendment-17-2026-12--lvm) is step 7b, LVM, the helper's fifth mechanism, and the last of the record's steps. The probe offers LVM only for a thin logical volume, kept on its pool's device as sysfs names it; one that is not offers none, saying so, since a snapshot of it would need space set aside that is the person's to give. The helper runs LVM's own lvm by its full path, refuses in LVM's terms a volume that is not thin in a pool and one whose pool is four fifths full of data or metadata, the share at which LVM's monitoring first warns, and takes a thin snapshot read-only, active at once and tagged as its own in one command. It mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of LVM's own, XFS's without its uuid checked or its log replayed, which the freeze has already written in place, of a volume whose mount point every account may reach live. A release and a reap remove only a volume that carries the tag; a remove that fails counts as done only where LVM lists no such volume. The host gives the helper the mechanism on Linux beside Btrfs's and ZFS's, and CI makes a thin pool on a loop device for the root step. `SnapshotHelper/LvmMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/LvmMechanismTests`, `SnapshotHelper.Tests/LvmVolumeSnapshotTests`, `SnapshotHelper.Tests/LvmBackupTests`, `SnapshotHelper.Tests/LvmVolume`, `Filesystem.Tests/VolumeProbeTests` |
-| 2026-12 | Accepted (amended) | [Amendment 18](#amendment-18-2026-12--the-helpers-programs-where-the-system-keeps-them): the helper's programs on Linux, zfs, lvm, mount and umount, are named by their names and found in the system's own folders, /usr/sbin, /sbin, /usr/bin and /bin, in that order: the first that is a regular file root owns and only root may write, reached from the root through folders and links each of which root owns and only root may write. One found nowhere is an I/O failure naming each place and why; the search path is never read. `SnapshotHelper/SystemPrograms`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/LvmMechanism`; `SnapshotHelper.Tests/SystemProgramsTests`, `SnapshotHelper.Tests/ProcessCommandsTests` |
+| 2026-12 | Accepted (amended) | [Amendment 18](#amendment-18-2026-12--the-helpers-programs-where-the-system-keeps-them): the helper's programs on Linux, zfs, lvm, mount and umount, are named by their names and found in the system's own folders, /usr/sbin, /sbin, /usr/bin and /bin, in that order: the first that is a regular file root owns and only root may write, reached from the root through folders and links each of which root owns and only root may write, and run by the path it was found at, its name kept. One found nowhere is an I/O failure naming each place and why; the search path is never read. `SnapshotHelper/SystemPrograms`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/LvmMechanism`; `SnapshotHelper.Tests/SystemProgramsTests`, `SnapshotHelper.Tests/ProcessCommandsTests` |
