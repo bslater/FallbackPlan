@@ -158,6 +158,29 @@ jobs:
           sudo mount -o subvol=tests "$device" /mnt/fallbackplan-btrfs
           findmnt /mnt/fallbackplan-btrfs
           echo "FALLBACKPLAN_BTRFS_FOLDER=/mnt/fallbackplan-btrfs" >> "$GITHUB_ENV"
+      # The snapshot helper's ZFS mechanism takes, shows and destroys real ZFS
+      # snapshots, and this runner has no pool. A pool on a file gives the
+      # root step below one: a dataset of it is mounted at the folder the
+      # tests are told of, and each test makes a dataset of its own beneath it
+      # (ADR-0072 Amendment 15). The runner's kernel carries the module; the
+      # tools are installed where the image lacks them. A runner that cannot
+      # make one fails here, by name, rather than skip them.
+      - name: Keep a ZFS pool on a file (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          set -euo pipefail
+          if ! command -v zpool >/dev/null; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q zfsutils-linux
+          fi
+          sudo modprobe zfs
+          image="$RUNNER_TEMP/zfs.img"
+          truncate -s 1G "$image"
+          sudo zpool create -f -O mountpoint=none fallbackplan-tests "$image"
+          sudo zfs create -o mountpoint=/mnt/fallbackplan-zfs fallbackplan-tests/tests
+          zfs version
+          findmnt /mnt/fallbackplan-zfs
+          echo "FALLBACKPLAN_ZFS_FOLDER=/mnt/fallbackplan-zfs" >> "$GITHUB_ENV"
       # The snapshot helper's APFS mechanism asks tmutil for a local snapshot,
       # and tmutil asks the system daemon that serves com.apple.backupd.xpc.
       # On this runner's image no job serves it: tmutil's lookup of the
@@ -191,7 +214,7 @@ jobs:
           fi
           sudo launchctl print "system/$label" | head -n 20
       # Registering a unit with systemd, or loading a LaunchDaemon, needs
-      # root, and so does taking a Btrfs volume snapshot. The step above runs
+      # root, and so does taking a Btrfs or ZFS volume snapshot. The step above runs
       # as the runner's own account, where the classes that do report as
       # skipped. They run again here, alone, as root (ADR-0033 Amendments 4
       # and 5, ADR-0072 Amendments 4 and 5): the agent's units and the
@@ -200,14 +223,14 @@ jobs:
       # elevated already, and runs its own in the step above, the helper's
       # VSS shadow copies among them (ADR-0072 Amendment 9). sudo resets the
       # environment and refuses -E on these runners, so PATH, the runtime's
-      # location and the Btrfs folder are passed through by name. Coverage is collected here
-      # too, since the Btrfs mechanism runs nowhere else, and the merge below
+      # location and the Btrfs and ZFS folders are passed through by name. Coverage is collected here
+      # too, since those mechanisms run nowhere else, and the merge below
       # unions it with the rest. It runs though the suite's step failed: its
       # tests are not the suite's, and a failure there would otherwise hide
       # whether a service manager still starts the agent.
       - name: Test as root (Linux, macOS)
         if: ${{ !cancelled() && runner.os != 'Windows' }}
-        run: sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "FALLBACKPLAN_BTRFS_FOLDER=${FALLBACKPLAN_BTRFS_FOLDER:-}" dotnet test FallbackPlan.slnx -c Release --no-build --filter "TestCategory=ServiceManager|TestCategory=VolumeSnapshot" --collect:"XPlat Code Coverage" --logger trx --results-directory coverage/root
+        run: sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "FALLBACKPLAN_BTRFS_FOLDER=${FALLBACKPLAN_BTRFS_FOLDER:-}" "FALLBACKPLAN_ZFS_FOLDER=${FALLBACKPLAN_ZFS_FOLDER:-}" dotnet test FallbackPlan.slnx -c Release --no-build --filter "TestCategory=ServiceManager|TestCategory=VolumeSnapshot" --collect:"XPlat Code Coverage" --logger trx --results-directory coverage/root
       - name: Upload coverage
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
