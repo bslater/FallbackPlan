@@ -12,7 +12,8 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// shows the snapshot read-only, running nothing, taking no device and
 /// honouring no set-user bit, beneath its own folder, holding the files as
 /// they were; nothing appears in the volume's tree. An XFS volume's snapshot
-/// is shown too, though it carries the volume's uuid. A volume that is not
+/// is shown too, as it was when taken, though it carries the volume's uuid and
+/// a log it cannot replay. A volume that is not
 /// thin is read live, in the probe's words. It removes the snapshot on release
 /// and as it stops, and as it starts it removes every one of its prefix and
 /// its tag a helper before it left, shown or not, and no other: neither
@@ -84,7 +85,7 @@ public sealed class LvmVolumeSnapshotTests
 
     [TestMethod]
     [LvmCondition]
-    public async Task AnXfsVolume_IsShown_ThoughItsSnapshotCarriesTheVolumesUuid()
+    public async Task AnXfsVolume_IsShown_AsItWasWhenTaken_ThoughItCarriesTheVolumesUuid_AndALogItCannotReplay()
     {
         var volume = LvmVolume.NewVolume("xfs");
         await using var helper = await LvmHelper.StartAsync();
@@ -93,6 +94,7 @@ public sealed class LvmVolumeSnapshotTests
             File.WriteAllText(Path.Combine(volume, "notes.txt"), "on xfs");
 
             var taken = await helper.TakeAsync(volume);
+            File.WriteAllText(Path.Combine(volume, "notes.txt"), "after the take");
 
             Assert.AreEqual("on xfs", File.ReadAllText(Path.Combine(taken.Root, "notes.txt")));
             Assert.Contains("ro", LvmVolume.MountedAt(taken.Root)!.Split(','));

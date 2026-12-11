@@ -18,7 +18,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// honouring no set-user bit, at that name beneath the helper's folder,
 /// answering that folder as the root and the logical volume's mount point as
 /// the base; XFS's is mounted without its uuid checked, since the snapshot
-/// carries the original's. An offer naming no logical volume a snapshot can be
+/// carries the original's, and without its log replayed, which a read-only
+/// snapshot cannot do and need not, the freeze it was taken under having
+/// written in place everything the log held. An offer naming no logical volume a snapshot can be
 /// taken of, or a name LVM would not read as one logical volume's, is refused
 /// before anything runs. A take LVM refuses fails in its words and leaves
 /// nothing; one whose mount fails removes the snapshot and its folder. A
@@ -121,13 +123,13 @@ public sealed class LvmMechanismTests : IDisposable
 
     [TestMethod]
     [PlatformCondition(TestPlatforms.Posix, OnPosix)]
-    public async Task AnXfsVolume_IsMounted_WithoutItsUuidChecked_SinceTheSnapshotCarriesTheOriginals()
+    public async Task AnXfsVolume_IsMounted_NeitherCheckingItsUuid_NorReplayingItsLog()
     {
         var mechanism = Mechanism();
 
         await mechanism.TakeAsync(Of(Group, Volume, "xfs"), Name, CancellationToken.None);
 
-        Assert.AreEqual($"{LvmMechanism.Mount} -t xfs -o ro,nosuid,nodev,noexec,nouuid /dev/{Snapshot} {Shown}", _tools.Asked[^1]);
+        Assert.AreEqual($"{LvmMechanism.Mount} -t xfs -o ro,nosuid,nodev,noexec,nouuid,norecovery /dev/{Snapshot} {Shown}", _tools.Asked[^1]);
     }
 
     [TestMethod]

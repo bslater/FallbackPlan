@@ -41,7 +41,10 @@ namespace FallbackPlan.SnapshotHelper;
 /// every account may reach live, as Btrfs's does of a subvolume
 /// (<see cref="LiveReach"/>). XFS refuses a second mount of a file system with
 /// one's uuid, which the snapshot carries, so XFS's is mounted without the
-/// check.
+/// check. Its log is not replayed either: the freeze the snapshot is taken
+/// under leaves the log covered but not marked clean, and XFS refuses to
+/// replay a log on a read-only device; the freeze has already written in place
+/// everything the log holds, so what is shown is whole.
 /// </para>
 /// <para>
 /// The programs are run by their full paths, no shell between, so nothing in
@@ -153,7 +156,7 @@ internal sealed class LvmMechanism(string folder, IHelperCommands commands) : IV
             Owned(folder, EveryonePasses);
             Owned(Shown, EveryonePasses);
             Directory.CreateDirectory(shown, Alone);
-            var options = volume.FileSystem == "xfs" ? MountOptions + ",nouuid" : MountOptions;
+            var options = volume.FileSystem == "xfs" ? MountOptions + ",nouuid,norecovery" : MountOptions;
             var mounted = await commands.RunAsync(
                 Mount, ["-t", volume.FileSystem, "-o", options, $"/dev/{snapshot}", shown], cancellationToken).ConfigureAwait(false);
             if (!mounted.Succeeded)

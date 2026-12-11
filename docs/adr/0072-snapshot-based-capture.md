@@ -4053,7 +4053,11 @@ honouring no set-user bit, at `lvm/<name>` beneath the helper's folder, in a
 folder of LVM's own, as ZFS's are, and only where every account may reach the
 volume's mount point live (Amendment 4's rule). XFS refuses a second mount of
 a file system with one's uuid, which the snapshot carries, so XFS's is
-mounted with `nouuid`.
+mounted with `nouuid`. It is mounted with `norecovery` too: the freeze LVM
+takes the snapshot under leaves XFS's log covered but not marked clean, and
+XFS will not replay a log on a read-only device, refusing the mount. The
+freeze has already written in place everything the log holds, so the
+snapshot read without replaying it is whole.
 
 **A release and a reap remove only what carries the tag.** A release
 unmounts, detaching where something still reads it, and runs `lvremove --yes`
@@ -4074,6 +4078,13 @@ of three quarters of it, and a thin volume mounted at
 `/mnt/fallbackplan-lvm`, which it names in `FALLBACKPLAN_LVM_FOLDER`. The root
 step passes it through `sudo`. Each test makes a thin volume of its own, and
 one a volume that is not thin, in the room left beside the pool.
+
+CI's first run showed the XFS mount refused: `mount` could not mount the
+snapshot read-only, the kernel saying recovery was required on a read-only
+device. The same refusal, and the same file system read whole with
+`norecovery`, came of a frozen XFS image copied to a loop device attached
+read-only. Every other test against the real pool, and the take under the
+helper's systemd unit, passed on that run.
 
 ### What this does not do
 
@@ -4117,12 +4128,12 @@ one a volume that is not thin, in the room left beside the pool.
   and one whose pool is four fifths full of data or of metadata, a locale's
   decimal comma read as a point, and takes one just short of it; a take
   snapshots the volume read-only, active and tagged, and mounts it with
-  `ro,nosuid,nodev,noexec`, `nouuid` too for XFS, beneath `lvm`, answering
-  the mount and the volume's mount point; a take LVM refuses fails in its
-  words, leaving nothing; one whose mount fails, or whose folder to show in is
-  a link, another account's or one others may write, removes the snapshot; a
-  release unmounts, detaching where the mount is busy, and removes, and one
-  whose unmount fails altogether removes nothing; a folder with nothing
+  `ro,nosuid,nodev,noexec`, `nouuid` and `norecovery` too for XFS, beneath
+  `lvm`, answering the mount and the volume's mount point; a take LVM refuses
+  fails in its words, leaving nothing; one whose mount fails, or whose folder
+  to show in is a link, another account's or one others may write, removes
+  the snapshot; a release unmounts, detaching where the mount is busy, and
+  removes, and one whose unmount fails altogether removes nothing; a folder with nothing
   mounted is removed without an unmount; a remove that fails stands where LVM
   still lists the snapshot or cannot list, and is done where it lists none; a
   logical volume of the name carrying no tag is never removed; another
@@ -4133,11 +4144,12 @@ one a volume that is not thin, in the room left beside the pool.
   take snapshots the volume read-only and tagged and shows it read-only,
   running nothing, taking no device and honouring no set-user bit, as a device
   of its own, holding the files as they were, with nothing appearing in the
-  volume; an XFS volume's snapshot is shown though it carries the volume's
-  uuid; a volume that is not thin is refused in the probe's words; a release
-  removes the snapshot it names and no other, a person's own kept; starting
-  removes what a helper before it left, shown or not, and keeps another prefix
-  and its own prefix untagged; stopping releases what it holds; the helper as
+  volume; an XFS volume's snapshot is shown as it was when taken, though it
+  carries the volume's uuid and a log a read-only device cannot replay; a
+  volume that is not thin is refused in the probe's words; a release removes
+  the snapshot it names and no other, a person's own kept; starting removes
+  what a helper before it left, shown or not, and keeps another prefix and its
+  own prefix untagged; stopping releases what it holds; the helper as
   its host runs it takes one.
 - `SnapshotHelper.Tests/LvmBackupTests`, as root, the agent's provider and
   client asking the real helper: a backup captures a file as it was when the
@@ -4174,4 +4186,4 @@ one a volume that is not thin, in the room left beside the pool.
 | 2026-12 | Accepted (amended) | [Amendment 14](#amendment-14-2026-12--apfs) is step 6: APFS, the helper's third mechanism. It takes a local snapshot through macOS's own `tmutil`, which carries the entitlement the kernel's call needs, finds it among the volume's by the date `tmutil` answers, records it before mounting it in a folder only root may enter, and mounts it read-only beneath the helper's folder. It takes none of a volume whose mount point not every account may reach live, Amendment 4's rule reading macOS's extended access lists. A release unmounts it and deletes only a date the helper recorded, and the reap unmounts and deletes what a helper that died left. A root is read where the Data volume holds it: its links resolved, as realpath resolves them, and its path taken beneath the Data volume's mount point, so a root beneath a firmlink or beneath `/tmp`, `/var` or `/etc` is read through the local snapshot. CI's hosted runner showed `tmutil` refused, error 73, where launchd had no job serving the daemon it asks, so a step loads it; that it runs as root with Full Disk Access granted to its shell; and backups through the helper recording 3, a second reading nothing left alone. `SnapshotHelper/ApfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/LiveReach`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/ApfsMechanismTests`, `SnapshotHelper.Tests/ApfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ApfsBackupTests`, `SnapshotHelper.Tests/ApfsVolume`, `SnapshotHelper.Tests/LiveReachTests`, `SnapshotHelper.Tests/SnapshotReadPathTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests` |
 | 2026-12 | Accepted (amended) | [Amendment 15](#amendment-15-2026-12--zfs) is step 7a, ZFS, the helper's fourth mechanism; step 7 is split, 7b being LVM. ZFS's kernel interface takes argument lists in a format of its own, so the helper runs ZFS's own zfs by its full path, as it runs tmutil on macOS. It refuses a dataset or a name zfs could read as more than one snapshot or as an option, judges the reach rule of the dataset's mount point, takes the snapshot with a user property of its own set in the same transaction, and mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of ZFS's own in the helper's folder, so Btrfs's mechanism never lists a ZFS mount as its own. A release and a reap destroy only a snapshot that carries the mark, so a snapshot a person took is never destroyed whatever its name; a record in the helper's folder and the name's prefix alone were weighed. A destroy that fails counts as done only where ZFS lists no such snapshot, and a machine without ZFS lists none. A program the helper cannot start is now an I/O failure naming it. The host gives the helper the mechanism on Linux beside Btrfs's, and CI makes a pool on a file for the root step. A dataset mounted beneath a root is still read as the folder the snapshot holds there, not the boundary the live walk records, as for every mechanism. `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/SnapshotHelperHost`; `SnapshotHelper.Tests/ZfsMechanismTests`, `SnapshotHelper.Tests/ProcessCommandsTests`, `SnapshotHelper.Tests/ZfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ZfsBackupTests`, `SnapshotHelper.Tests/ZfsVolume` |
 | 2026-12 | Accepted (amended) | [Amendment 16](#amendment-16-2026-12--a-volume-mounted-beneath-a-root) settles the finding Amendment 15 recorded for every mechanism on Linux and macOS: a volume snapshot holds, where another volume is mounted beneath a root, the folder the mount covers. A walk through a volume snapshot that names the device it reads now states each folder where it is declared, by its path, and records one on another device than the declared root's as the live walk does, from its own stat there, with the boundary naming the mounted volume's file system and nothing beneath, even where told to cross boundaries; only a folder both hold is a boundary, and Amendment 4's placeholder rule stays for a nested subvolume whose live folder is gone. A walk through a shadow copy states nothing more. Reading the mount table at the take and taking a volume snapshot of each mounted volume were weighed. `Filesystem.Local/LocalFileSystemSource`; `Filesystem.Tests/VolumeSnapshotWalkTests`, `SnapshotHelper.Tests/ZfsBackupTests` |
-| 2026-12 | Accepted (amended) | [Amendment 17](#amendment-17-2026-12--lvm) is step 7b, LVM, the helper's fifth mechanism, and the last of the record's steps. The probe offers LVM only for a thin logical volume, kept on its pool's device as sysfs names it; one that is not offers none, saying so, since a snapshot of it would need space set aside that is the person's to give. The helper runs LVM's own lvm by its full path, refuses in LVM's terms a volume that is not thin in a pool and one whose pool is four fifths full of data or metadata, the share at which LVM's monitoring first warns, and takes a thin snapshot read-only, active at once and tagged as its own in one command. It mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of LVM's own, XFS's without its uuid checked, of a volume whose mount point every account may reach live. A release and a reap remove only a volume that carries the tag; a remove that fails counts as done only where LVM lists no such volume. The host gives the helper the mechanism on Linux beside Btrfs's and ZFS's, and CI makes a thin pool on a loop device for the root step. `SnapshotHelper/LvmMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/LvmMechanismTests`, `SnapshotHelper.Tests/LvmVolumeSnapshotTests`, `SnapshotHelper.Tests/LvmBackupTests`, `SnapshotHelper.Tests/LvmVolume`, `Filesystem.Tests/VolumeProbeTests` |
+| 2026-12 | Accepted (amended) | [Amendment 17](#amendment-17-2026-12--lvm) is step 7b, LVM, the helper's fifth mechanism, and the last of the record's steps. The probe offers LVM only for a thin logical volume, kept on its pool's device as sysfs names it; one that is not offers none, saying so, since a snapshot of it would need space set aside that is the person's to give. The helper runs LVM's own lvm by its full path, refuses in LVM's terms a volume that is not thin in a pool and one whose pool is four fifths full of data or metadata, the share at which LVM's monitoring first warns, and takes a thin snapshot read-only, active at once and tagged as its own in one command. It mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of LVM's own, XFS's without its uuid checked or its log replayed, which the freeze has already written in place, of a volume whose mount point every account may reach live. A release and a reap remove only a volume that carries the tag; a remove that fails counts as done only where LVM lists no such volume. The host gives the helper the mechanism on Linux beside Btrfs's and ZFS's, and CI makes a thin pool on a loop device for the root step. `SnapshotHelper/LvmMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/LvmMechanismTests`, `SnapshotHelper.Tests/LvmVolumeSnapshotTests`, `SnapshotHelper.Tests/LvmBackupTests`, `SnapshotHelper.Tests/LvmVolume`, `Filesystem.Tests/VolumeProbeTests` |
