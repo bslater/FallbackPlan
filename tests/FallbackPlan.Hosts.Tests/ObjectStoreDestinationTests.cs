@@ -188,7 +188,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         await StoreCredentialAsync(runtime);
         await BackUpAsync(runtime);
 
-        var requests = (await RowAsync(runtime, "cloud")).Requests;
+        var requests = (await SettledRowAsync(runtime, "cloud")).Requests;
         Assert.IsNotNull(requests);
         Assert.AreEqual(30, requests.Days);
         Assert.AreEqual(Store.Requests.Count(request => request.Method == "PUT"), requests.Puts);
@@ -248,7 +248,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         {
             await StoreCredentialAsync(runtime);
             await BackUpAsync(runtime);
-            before = (await RowAsync(runtime, "cloud")).Requests;
+            before = (await SettledRowAsync(runtime, "cloud")).Requests;
         }
 
         await using var restarted = await StartAsync();
@@ -2284,6 +2284,26 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
             "status", "--state", Harness.StateDirectory);
         Assert.AreEqual(0, status.ExitCode, status.All);
         return status.All;
+    }
+
+    /// <summary>
+    /// The set's status row for the named destination once the count of
+    /// changes not yet backed up that reading it asks for has been done. That
+    /// count reads the newest backup's failures from the store (ADR-0088
+    /// Amendment 2), so a row read while it runs counts fewer requests than
+    /// the store has received by the time the test looks.
+    /// </summary>
+    /// <param name="runtime">The service.</param>
+    /// <param name="name">The destination.</param>
+    private async Task<DestinationStatusDescriptor> SettledRowAsync(ServiceRuntime runtime, string name)
+    {
+        _ = await RowAsync(runtime, name);
+        if (runtime.PendingChanges.Counting(Assert.ContainsSingle(runtime.Configuration.BackupSets).Id) is { } counting)
+        {
+            await counting.WaitAsync(Timeout);
+        }
+
+        return await RowAsync(runtime, name);
     }
 
     /// <summary>The set's status row for the named destination.</summary>
