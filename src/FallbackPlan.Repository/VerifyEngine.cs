@@ -92,7 +92,7 @@ public sealed class VerifyEngine : IDisposable
     /// sound blob stored under another blob's key passes them all. Binding the
     /// key catches it from the envelope the first read opens anyway, with no
     /// second store to compare lengths against, which is the check a store
-    /// with nothing beside it — the staging archive — has.
+    /// with nothing beside it has.
     /// </remarks>
     /// <param name="storeKey">The blob's store key.</param>
     /// <param name="blobLength">The blob's length in bytes.</param>

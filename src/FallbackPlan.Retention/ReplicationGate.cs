@@ -4,7 +4,7 @@ using FallbackPlan.Application;
 namespace FallbackPlan.Retention;
 
 /// <summary>A snapshot the gate is holding, and why.</summary>
-/// <param name="Snapshot">The policy-expired snapshot staging must keep for now.</param>
+/// <param name="Snapshot">The policy-expired snapshot the set's archive must keep for now.</param>
 /// <param name="AwaitingDestinations">The declared destinations that have not received it.</param>
 /// <param name="DeferralExceeded">
 /// Whether a laggard has been behind longer than the configured bound — the
@@ -24,13 +24,13 @@ public sealed record HeldSnapshot(
 }
 
 /// <summary>The gate's verdict over a policy's expire-set.</summary>
-/// <param name="Expirable">Snapshots every configured destination holds — safe to expire from staging.</param>
+/// <param name="Expirable">Snapshots every configured destination holds — safe to expire from the set's archive.</param>
 /// <param name="Held">Snapshots some destination still lacks — kept, each with its laggards named.</param>
 public sealed record GateResult(IReadOnlyList<SnapshotFact> Expirable, IReadOnlyList<HeldSnapshot> Held);
 
 /// <summary>
 /// Retention must not outrun replication (FR-GC-009, ADR-0011 Amendment 2):
-/// a snapshot leaves staging only when every configured destination of its
+/// a snapshot leaves the set's archive only when every configured destination of its
 /// set holds it. The comparison is publication sequence against synced sequence —
 /// a destination whose last successful sync began at or after a snapshot's
 /// publication holds it by construction, and no clock is consulted
@@ -61,8 +61,8 @@ public static class ReplicationGate
     /// <summary>
     /// Applies the gate with per-destination keep-awareness (FR-GC-010): a
     /// destination whose own policy drops a snapshot will never hold it, so
-    /// it must never hold up that snapshot's expiry from staging either —
-    /// otherwise one narrow destination pins staging forever.
+    /// it must never hold up that snapshot's expiry from the set's archive either —
+    /// otherwise one narrow destination pins the archive forever.
     /// </summary>
     /// <remarks>
     /// A snapshot a person asked to delete (FR-GC-013) is held on a different
@@ -72,7 +72,7 @@ public static class ReplicationGate
     /// short, and so may one the ledger has no row for: a renamed destination
     /// starts a new row, and a ledger that could not be read starts empty,
     /// while the copy itself is untouched. Only a converge that runs while
-    /// staging still lists those keys removes them (ADR-0034 §6), so staging
+    /// the set's archive still lists those keys removes them (ADR-0034 §6), so the archive
     /// keeps the snapshot until each has run one. A destination's own policy
     /// does not excuse it, and there is no deferral bound: a copy left behind
     /// would be kept for ever.

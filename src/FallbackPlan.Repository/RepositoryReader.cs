@@ -1177,8 +1177,7 @@ public sealed class RepositoryReader : IDisposable
     /// <remarks>
     /// What a reader learns about a blob it keeps for the run, and a blob can
     /// go during one: the collector sweeping what an expired snapshot alone
-    /// reached, or the staging trim removing what every destination holds,
-    /// neither of which waits for a restore (ADR-0172). A read of a blob that
+    /// reached (ADR-0172). A read of a blob that
     /// has gone fails as one that will not frame, which is how damage fails,
     /// so only the store can say which it was. With its location forgotten,
     /// the blob is one the store does not hold: the next record it held asks

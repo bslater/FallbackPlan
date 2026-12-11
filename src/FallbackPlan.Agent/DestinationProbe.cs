@@ -25,7 +25,7 @@ namespace FallbackPlan.Agent;
 /// </para>
 /// <para>
 /// A probe never writes a success to the ledger. Reaching a destination is not
-/// syncing to it, and a row saying otherwise would move the trim gate and the
+/// syncing to it, and a row saying otherwise would move the replication gate and the
 /// scheduler's due-ness on the strength of a handshake. Failures <i>are</i>
 /// recorded, because they are the same failures a sync would have found and
 /// the operator should see them in status without running one.

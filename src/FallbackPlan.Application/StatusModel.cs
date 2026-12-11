@@ -147,7 +147,7 @@ public static class DestinationStatus
 
         if (sync == DestinationSyncState.InSync && (record!.LastSuccessAt ?? 0) < lastCompletedAt)
         {
-            // In sync as of an older snapshot: the staging archive moved on.
+            // In sync as of an older snapshot: the set's archive moved on.
             // The one origin of `behind` that used to carry no reason at all
             // — LastError is nulled by every success — so minutes after a
             // successful backup the console read "behind." full stop, for a
@@ -304,8 +304,8 @@ public sealed record DestinationStatusInput
     /// Only <see cref="FailureDomain.SameVolume"/> dies with the source's
     /// own drive, so it alone caps what the destination can earn at
     /// <see cref="ProtectionState.Captured"/> (ADR-0051's boundary; PT-8's
-    /// same-disk false confidence stays impossible) — and the staging
-    /// archive never appears here at all: it is a cache, not a destination
+    /// same-disk false confidence stays impossible) — and the set's own
+    /// metadata store never appears here at all: it is not a destination
     /// (ADR-0018 Amendment 1).
     /// </summary>
     public required FailureDomain Domain { get; init; }
@@ -456,7 +456,7 @@ public sealed record StatusInputs
     /// <summary>The set's destinations, in declaration order (FR-DEST-004: never summarised into one flag).</summary>
     public required IReadOnlyList<DestinationStatusInput> Destinations { get; init; }
 
-    /// <summary>Open damage findings against the set's staging archive.</summary>
+    /// <summary>Open damage findings against the set's archive.</summary>
     public required int DamageFindings { get; init; }
 
     /// <summary>Whether a damage report names required objects with no readable copy.</summary>
@@ -539,10 +539,8 @@ public static class StatusDeriver
             // Checked for every destination, not only the ones the protection
             // question reaches. A local-path replica sits inside the source's
             // failure domain and so can never earn Protected — but its proof
-            // is exactly what licenses the staging trim to reclaim space
-            // (FR-GC-009, ADR-0009 Amendment 4), so an overdue proof there
-            // quietly stops space coming back. Skipping it because the row is
-            // below same-site would hide the one consequence it has.
+            // is owed all the same (FR-VER-002), and skipping it because the
+            // row is below same-site would hide that.
             if (destination.AddressDefect is { } defect)
             {
                 // Named before anything has counted on it, rather than at the
@@ -696,7 +694,7 @@ public static class StatusDeriver
 
         // What remains: in sync only within the source's failure domain, or
         // nothing but stated incapacities. Captured is the honest word —
-        // commit to staging succeeded, and nothing off-domain holds a copy.
+        // the capture committed, and nothing off-domain holds a copy.
         if (!capturedOnlyByAny)
         {
             warnings.Add("No destination holds this set's data yet.");

@@ -11,7 +11,7 @@ namespace FallbackPlan.Replication;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The sample is drawn from the staging listing taken <b>before</b> the copy
+/// The sample is drawn from the source listing taken <b>before</b> the copy
 /// begins, filtered by the destination's keep filter and by what the pass
 /// carries. All three matter: a key published mid-sync may not have crossed
 /// yet, a key the destination's own retention policy drops is legitimately
@@ -87,7 +87,7 @@ public static class VerificationSampler
     /// Draws up to <paramref name="budget"/> samples from the source listing,
     /// resuming the rotation after <paramref name="cursor"/>.
     /// </summary>
-    /// <param name="source">The staging archive's store.</param>
+    /// <param name="source">The store the sync reads.</param>
     /// <param name="keeps">
     /// The destination's keep filter, when it converges under a retention
     /// policy; null means the destination holds the whole archive.

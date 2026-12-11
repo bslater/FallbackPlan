@@ -144,7 +144,7 @@ public interface IOperationGateway : IAsyncDisposable
     /// sync ledger and the writer role — so direct mode refuses with
     /// directions.
     /// </summary>
-    /// <param name="apply">False reports only; true tombstones, sweeps and trims (FR-GC-005).</param>
+    /// <param name="apply">False reports only; true tombstones and sweeps (FR-GC-005).</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>The report, per set in configuration order.</returns>
     ValueTask<OperationReport> RetentionAsync(bool apply, CancellationToken cancellationToken);

@@ -9,7 +9,7 @@ namespace FallbackPlan.Agent;
 /// First-run setup (ADR-0044): the verb that gives an installation the
 /// passphrase everything derives from. The client derived the write bundle
 /// and sealed it to this service's recipient key; here the envelope is
-/// opened and the credential stored, and every set's staging archive is
+/// opened and the credential stored, and every set's archive is
 /// created from it afterwards. The passphrase itself never reached this
 /// process.
 /// </summary>

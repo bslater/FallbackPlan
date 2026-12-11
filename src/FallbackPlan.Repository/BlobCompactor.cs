@@ -87,7 +87,7 @@ public sealed class BlobCompactor : IDisposable
     /// <param name="generation">The key generation to write under.</param>
     /// <param name="keys">The repository's key set; only the structure plane is touched.</param>
     /// <param name="policy">Sizing and profile for the blobs produced.</param>
-    /// <param name="source">Where the candidates are read from — a staging archive, or a destination through the sink.</param>
+    /// <param name="source">Where the candidates are read from — a destination through the sink.</param>
     /// <param name="counters">The blob-counter allocator; the caller marks each counter accounted once its blob is durable.</param>
     /// <param name="spoolDirectory">Where produced blobs spool before they are sealed.</param>
     /// <param name="repositoryFormatVersion">The repository's effective format version (ADR-0066).</param>

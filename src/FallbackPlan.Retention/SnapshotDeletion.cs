@@ -16,7 +16,7 @@ namespace FallbackPlan.Retention;
 /// <summary>What one request wrote.</summary>
 /// <param name="Generation">
 /// The sequence the request counts from: its tombstones' eligible generation,
-/// which every copy has to have converged at or past before staging lets the
+/// which every copy has to have converged at or past before the set's archive lets the
 /// snapshots go. For a request that named nothing new, the latest of the
 /// standing requests it named.
 /// </param>
@@ -96,7 +96,7 @@ public static class SnapshotDeletion
     /// service's writer lane), or a backup publishing between the journal read
     /// and the tombstones would end the grace before the request existed.
     /// </remarks>
-    /// <param name="store">The staging archive's store.</param>
+    /// <param name="store">The set's archive's store.</param>
     /// <param name="repository">The opened archive.</param>
     /// <param name="writerId">This device's writer identity.</param>
     /// <param name="sequence">The writer's sequence, which the audit record draws its number from.</param>
@@ -228,7 +228,7 @@ public static class SnapshotDeletion
     /// request's grace and generation count in, and what a converge records as
     /// the point it began at.
     /// </summary>
-    /// <param name="store">The staging archive's store.</param>
+    /// <param name="store">The set's archive's store.</param>
     /// <param name="repository">The opened archive.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     public static async ValueTask<ulong> PublicationSequenceAsync(

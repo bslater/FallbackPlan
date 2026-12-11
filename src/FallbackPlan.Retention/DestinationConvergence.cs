@@ -15,7 +15,7 @@ namespace FallbackPlan.Retention;
 /// <summary>
 /// Computes what a destination under a retention policy is entitled to hold
 /// (FR-GC-010, ADR-0009 Amendment 4): the hub selects that destination's
-/// keep-set, marks its closure against the staging archive — only the hub
+/// keep-set, marks its closure against the set's archive — only the hub
 /// can read manifests — and answers per store key. The destination never
 /// decides; it receives the difference.
 /// </summary>
@@ -24,7 +24,7 @@ namespace FallbackPlan.Retention;
 /// The conservative whole copy is the right answer to all of these, and it is
 /// the reason they were once indistinguishable: the behaviour is identical, so
 /// the distinction looked academic. It is not. "This destination has no
-/// retention rules" is a configuration choice; "the staging graph would not
+/// retention rules" is a configuration choice; "the archive's graph would not
 /// walk" is damage that will keep the destination holding history it was told
 /// to drop until someone repairs it. Reporting them the same way means the
 /// second never gets repaired.
@@ -96,7 +96,7 @@ public sealed record ConvergencePlan(
 /// <summary>
 /// Computes what a destination under a retention policy is entitled to hold
 /// (FR-GC-010, ADR-0009 Amendment 4): the hub selects that destination's
-/// keep-set, marks its closure against the staging archive — only the hub
+/// keep-set, marks its closure against the set's archive — only the hub
 /// can read manifests — and answers per store key. The destination never
 /// decides; it receives the difference.
 /// </summary>
@@ -108,8 +108,8 @@ public static class DestinationConvergence
     /// whole, because a keep decision built on a damaged graph would drop
     /// objects it merely could not see.
     /// </summary>
-    /// <param name="store">The staging archive's store.</param>
-    /// <param name="repository">The opened staging archive.</param>
+    /// <param name="store">The set's archive's store.</param>
+    /// <param name="repository">The opened archive.</param>
     /// <param name="policy">The destination's effective policy (override, else the set's).</param>
     /// <param name="now">The clock the policy windows evaluate against.</param>
     /// <param name="cancellationToken">Cancels the walk.</param>
@@ -201,7 +201,7 @@ public static class DestinationConvergence
             .ToHashSet(StringComparer.Ordinal);
 
         // A blob travels if anything the destination keeps lives in it; a
-        // blob the staging reader had to skip travels too, because a keep
+        // blob the reader had to skip travels too, because a keep
         // decision cannot be made about records nobody can read.
         var keptBlobKeys = reader.Blobs
             .Where(blob => blob.Records.Any(record => reachable.Contains(record.ObjectId)))

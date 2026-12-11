@@ -8,10 +8,10 @@ namespace FallbackPlan.Application;
 /// <summary>Where one destination stands for one backup set.</summary>
 public enum DestinationSyncState
 {
-    /// <summary>Held everything the staging archive held, as of the last attempt.</summary>
+    /// <summary>Held everything the set's archive held, as of the last attempt.</summary>
     InSync = 0,
 
-    /// <summary>The staging archive has moved on since the last success.</summary>
+    /// <summary>The set's archive has moved on since the last success.</summary>
     Behind = 1,
 
     /// <summary>The destination could not be reached — a gap that closes itself when it returns (FR-DEST-003).</summary>
@@ -60,7 +60,7 @@ public sealed record DestinationSyncRecord
     public string? LastError { get; init; }
 
     /// <summary>
-    /// The staging archive's highest publication sequence when the last
+    /// The archive's highest publication sequence when the last
     /// successful sync <b>began</b> — everything published at or before it
     /// is at the destination. The replication gate compares snapshot
     /// publication sequences to this, never a clock (FR-GC-009, ADR-0009
@@ -70,7 +70,7 @@ public sealed record DestinationSyncRecord
     public ulong SyncedSequence { get; init; }
 
     /// <summary>
-    /// The staging archive's journal head when the last sync that converged
+    /// The archive's journal head when the last sync that converged
     /// this pair while a deletion was pending <b>began</b> (FR-GC-013): every
     /// request made before it reached the destination. The replication gate
     /// holds a requested snapshot while this is below the request's
@@ -620,7 +620,7 @@ public sealed record VerificationStamp(
 /// The version exists so a downgrade can recognise a file it does not fully
 /// understand and set it aside instead of silently reading it as defaults. That
 /// matters more as the row grows: losing <c>synced_sequence</c> fails safe (the
-/// trim gate simply refuses), but losing a field that records how far a
+/// replication gate simply holds), but losing a field that records how far a
 /// long-running sweep has got would fail <i>silently</i> — the sweep would
 /// restart from the beginning and nothing would say so.
 /// </remarks>
@@ -830,7 +830,7 @@ public sealed class DestinationSyncStore
     /// <param name="objects">Objects copied by this sync.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
     /// <param name="syncedSequence">
-    /// The staging archive's highest publication sequence when the sync began
+    /// The archive's highest publication sequence when the sync began
     /// — the replication gate's input (FR-GC-009). A snapshot published after
     /// the sync started may or may not have crossed, so the claim stops here.
     /// </param>
@@ -858,7 +858,7 @@ public sealed class DestinationSyncStore
     /// merely durable (FR-SNP-003).
     /// </param>
     /// <param name="convergedSequence">
-    /// The staging journal head when this pass began, for a pass that
+    /// The archive's journal head when this pass began, for a pass that
     /// converged the pair while a deletion was pending (FR-GC-013); null for
     /// any other pass, which leaves the last one's standing.
     /// </param>
@@ -1550,7 +1550,7 @@ public sealed class DestinationSyncStore
     /// fields they read, and the loser's changes vanish. That was survivable
     /// only while every writer ran on the transfer lane's single worker
     /// (ADR-0029 §4). A verification pass on any other lane makes it real, and
-    /// the field most likely to be lost is <c>SyncedSequence</c> — the trim
+    /// the field most likely to be lost is <c>SyncedSequence</c> — the replication
     /// gate's currency (FR-GC-009).
     /// </remarks>
     private DestinationSyncRecord Mutate(

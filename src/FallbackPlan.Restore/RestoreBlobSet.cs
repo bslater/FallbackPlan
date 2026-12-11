@@ -200,8 +200,7 @@ public sealed record RestoreHeld
 /// of the store says "nothing missing" about the very objects the store has
 /// lost — so each located blob is probed against the store, one memoized
 /// metadata call per distinct blob. The manifest blob alone is not enough:
-/// an item's <b>segments</b> live in other blobs — after a staging trim,
-/// precisely the ones no longer here ([ADR-0034](../../docs/adr/0034-hub-and-spoke-destinations.md) §6)
+/// an item's <b>segments</b> live in other blobs
 /// — so each manifest is read (metadata never trims) and its referenced
 /// blobs are probed too.
 /// </para>

@@ -819,7 +819,7 @@ public static class AgentHost
 
         // `retention [--apply]` runs one pass per configured set
         // (architecture 07): the mandatory dry-run report either way,
-        // tombstones, sweep and trim only with --apply — through the same
+        // tombstones and sweep only with --apply — through the same
         // service surface a console uses, so the writer lane serialises it
         // against anything else that writes (FR-GC-005/008).
         if (args[0] == "retention")
@@ -892,7 +892,7 @@ public static class AgentHost
         // what a destination can still be trusted for (FR-DEST-001,
         // FR-VER-002, FR-VER-004): whether it could take a backup at all, or
         // whether the bytes it already holds still match what was sealed.
-        // `verify` sweeps this hub's own staging archives instead.
+        // `verify` sweeps every set's stored blobs instead.
         if (args[0] == "verify-destination")
         {
             return await ServiceVerbAsync(

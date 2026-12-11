@@ -57,8 +57,8 @@ public sealed record RetentionReport(
 /// </summary>
 public static class RetentionRunner
 {
-    /// <summary>Runs one pass against one staging archive.</summary>
-    /// <param name="store">The staging archive's store.</param>
+    /// <summary>Runs one pass against one set's archive.</summary>
+    /// <param name="store">The set's archive's store.</param>
     /// <param name="repository">The opened archive.</param>
     /// <param name="policy">The set's retention policy — absent means nothing expires.</param>
     /// <param name="destinations">The set's declared destination references, overrides included (FR-GC-010).</param>
@@ -221,7 +221,7 @@ public static class RetentionRunner
 
         // Per-destination keep-awareness (FR-GC-010): a destination whose own
         // policy drops a snapshot never holds it, so it never holds up its
-        // expiry from staging either. Each override's keep-set is computed
+        // expiry from the set's archive either. Each override's keep-set is computed
         // over the same facts the set-level selection used — through the
         // shared helper, so the gate and the converge spare cannot disagree.
         var facts = survey.Snapshots.Select(snapshot => snapshot.Fact).ToList();

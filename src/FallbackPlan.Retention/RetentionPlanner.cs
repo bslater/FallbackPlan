@@ -10,7 +10,7 @@ namespace FallbackPlan.Retention;
 /// <param name="PublicationSequence">
 /// The writer's journal sequence it published under — the standalone
 /// record's counter, the one per-publication monotonic a single-writer
-/// staging archive has. The replication gate compares it to each
+/// archive has. The replication gate compares it to each
 /// destination's synced sequence, never a clock (FR-GC-009).
 /// </param>
 /// <param name="CaptureStatus">
@@ -95,7 +95,7 @@ public sealed record ImplausibleCapture(SnapshotFact Snapshot, ImplausibleCaptur
 /// Retention's whole authority: evaluate policy, mark what remains protected,
 /// delete nothing (architecture 07 §1, FR-GC-001). Pure — snapshots and a
 /// clock in, a selection out — so the same derivation serves the dry-run
-/// report, the staging collector, and later each destination's keep-set
+/// report, the archive's collector, and later each destination's keep-set
 /// (FR-GC-010).
 /// </summary>
 public static class RetentionPlanner

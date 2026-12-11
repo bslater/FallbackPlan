@@ -91,7 +91,7 @@ internal sealed class SetCopies : IAsyncDisposable
     /// <summary>How a destination is named among the copies.</summary>
     public static string NameOf(DestinationConfiguration destination) => $"destination '{destination.Name}'";
 
-    /// <summary>The destination a copy of that name is, or null for the staging archive or a name not listed.</summary>
+    /// <summary>The destination a copy of that name is, or null for a name not listed.</summary>
     public DestinationConfiguration? DestinationNamed(string sourceName) =>
         _destinations.GetValueOrDefault(sourceName);
 

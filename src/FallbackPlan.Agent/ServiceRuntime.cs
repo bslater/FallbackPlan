@@ -249,8 +249,8 @@ public sealed record ServiceOptions
 
 /// <summary>
 /// The long-lived service (ADR-0028 §2): sole holder of the state directory
-/// and, per backup set, of that set's archive — its staging archive, or a
-/// direct-ship set's local metadata store (ADR-0046) — with its writer
+/// and, per backup set, of that set's archive — its local metadata store
+/// (ADR-0046) — with its writer
 /// sequence, its catalogue, its spool (ADR-0034, ADR-0028 amendment).
 /// </summary>
 /// <remarks>
@@ -528,8 +528,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
     public ReplicaOwnerStore ReplicaOwners { get; }
 
     /// <summary>
-    /// What first-run setup provisioned, from which every set's archive —
-    /// staging, or a direct-ship set's metadata store — is created
+    /// What first-run setup provisioned, from which every set's metadata
+    /// store is created
     /// (ADR-0044 §2).
     /// </summary>
     internal InstallationCredentialStore InstallationCredential { get; }
@@ -817,10 +817,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// <summary>
     /// The per-set exclusion between a destructive retention apply and a
     /// running sync (ADR-0029 Amendment 2). The transfer lane was justified
-    /// by "fan-out reads sealed, immutable objects"; the staging trim made
-    /// staging mutable, so the two operations that can now disagree about
-    /// one set's objects — a trim that verified a replica holds a blob, and
-    /// a convergence that is about to drop that blob there — serialise on
+    /// by "fan-out reads sealed, immutable objects"; a retention apply
+    /// deletes from the set's archive, so the two serialise on
     /// this gate. Fan-out waits (a retention pass is minutes); a retention
     /// apply tries and defers, because a first sync can run for hours and
     /// the writer lane must never stall behind it.
@@ -849,7 +847,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
         return _runBooks.GetOrAdd(setId, _ => new SemaphoreSlim(1, 1));
     }
 
-    /// <summary>The directory holding one set's staging archive.</summary>
+    /// <summary>The directory holding the staging archive an older build left for one set.</summary>
     /// <param name="setId">The set's 32-hex identity.</param>
     public string ArchivePath(string setId) => Path.Combine(Options.ArchivesRoot, setId);
 
@@ -872,7 +870,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
 
     /// <summary>
     /// Takes the writer role. No archive opens here: each set's archive —
-    /// its staging archive, or a direct-ship set's metadata store — opens,
+    /// its metadata store — opens,
     /// or is created, on first use, so start-up cost does
     /// not scale with sets configured. Failure to take the role is refused
     /// with the holder named — never worked around (FR-SVC-002).
@@ -1000,9 +998,9 @@ public sealed class ServiceRuntime : IAsyncDisposable
     }
 
     /// <summary>
-    /// The set's archive, opened on first use — its staging archive, or a
-    /// direct-ship set's metadata store fronted by the ship sink (ADR-0046)
-    /// — and created on first backup, because neither is something anybody
+    /// The set's archive, opened on first use — its metadata store fronted
+    /// by the ship sink (ADR-0046)
+    /// — and created on first backup, because it is not something anybody
     /// runs `init` for (ADR-0034 §1).
     /// </summary>
     /// <param name="set">The set whose archive to resolve.</param>
@@ -1017,7 +1015,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
     }
 
     /// <summary>
-    /// A set's archive — staging or direct-ship metadata store — when it
+    /// A set's archive when it
     /// already exists on disk; null when the set has never been backed up. Read paths use this so that listing
     /// snapshots never mints an empty archive as a side effect.
     /// </summary>
@@ -1068,8 +1066,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
     }
 
     /// <summary>
-    /// Every configured set whose archive exists on disk — staging or
-    /// direct-ship — with the archive open — the enumeration behind snapshots, status, verify and check.
+    /// Every configured set whose archive exists on disk, with the archive
+    /// open — the enumeration behind snapshots, status, verify and check.
     /// </summary>
     /// <param name="cancellationToken">Cancels the opens.</param>
     /// <returns>Pairs of set and open archive, in configuration order.</returns>
@@ -1091,8 +1089,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// <summary>
     /// Copies a staging archive's metadata — everything except blob content
     /// and the lifecycle objects that never leave staging — into a
-    /// direct-ship set's metadata store, once, at the first open after the
-    /// flip (ADR-0046). Idempotent: every put is if-absent.
+    /// direct-ship set's metadata store, once, at the set's first open
+    /// (ADR-0046). Idempotent: every put is if-absent.
     /// </summary>
     /// <remarks>
     /// A set that names no local path keeps its folder trees here too
@@ -1650,7 +1648,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// the snapshots and their paths (FR-MAN-002).
     /// </summary>
     /// <remarks>
-    /// Read through the set's own store, which for a direct-ship set answers
+    /// Read through the set's own store, which answers
     /// its metadata blobs from whichever destination holds them. A rebuild
     /// that could not read the repository, or could not see every record it
     /// needed, leaves the catalogue marked and the set open: a backup into a

@@ -422,7 +422,7 @@ internal static class ReplicaSweepJob
         await using (session)
         {
             // The set gate, for the same reason fan-out takes it: a retention
-            // apply mutates staging, and the length comparison reads staging.
+            // apply mutates the set's archive, and the length comparison reads it.
             var gate = runtime.SetGate(set.Id);
             await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
@@ -757,7 +757,7 @@ internal static class ReplicaSweepJob
 
     /// <summary>
     /// Proves each damaged object at the copies this installation reads
-    /// without dialling a peer — the staging archive, the set's local paths —
+    /// without dialling a peer — the set's local paths and object stores —
     /// and says which hold it sound (FR-VER-005): what a person needs to know
     /// of damage nothing here can replace is whether they still have it.
     /// </summary>

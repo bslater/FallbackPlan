@@ -63,7 +63,7 @@ public sealed record CollectionPlan(
 public static class CollectionPlanner
 {
     /// <summary>Builds the plan.</summary>
-    /// <param name="survey">The store's snapshots (staging is the only place this runs — ADR-0009 Amendment 4).</param>
+    /// <param name="survey">The store's snapshots (the set's archive is the only place this runs — ADR-0009 Amendment 4).</param>
     /// <param name="selection">The policy's verdict over those snapshots.</param>
     /// <param name="gate">The replication gate's verdict over the expire-set (FR-GC-009).</param>
     /// <param name="reader">The footer-truth reader, blobs loaded.</param>
