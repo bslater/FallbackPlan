@@ -2886,37 +2886,45 @@ public static class FanOut
             return;
         }
 
+        runtime.Notices.Raise(key, ConvergenceNotice(set.Name, destinationName, formatVersion, reason), nowMs);
+    }
+
+    /// <summary>
+    /// What a destination that received a whole copy instead of its keep-set
+    /// is told, by why (FR-GC-010).
+    /// </summary>
+    /// <param name="setName">The set's name.</param>
+    /// <param name="destinationName">The destination's name.</param>
+    /// <param name="formatVersion">The format the set's archive is at.</param>
+    /// <param name="reason">Why no keep-set was drawn.</param>
+    /// <returns>The notice's words.</returns>
+    internal static string ConvergenceNotice(
+        string setName, string destinationName, ushort formatVersion, Retention.ConvergenceRefusal reason)
+    {
         if (reason == Retention.ConvergenceRefusal.NewerFormat)
         {
-            runtime.Notices.Raise(
-                key,
-                $"destination '{destinationName}' of set '{set.Name}' received a whole copy instead of its "
+            return $"destination '{destinationName}' of set '{setName}' received a whole copy instead of its "
                 + $"retention keep-set: the set is at format {formatVersion}, newer than format "
                 + $"{Domain.FormatLimits.LatestFormatVersion}, the newest this build writes, so which of its objects are live "
                 + "is not this build's to judge. It keeps history it was configured to drop until a build that "
-                + $"writes format {formatVersion} converges it (ADR-0066 Amendment 1).",
-                nowMs);
-            return;
+                + $"writes format {formatVersion} converges it (ADR-0066 Amendment 1).";
         }
 
         var cause = reason switch
         {
             Retention.ConvergenceRefusal.UndecodableSnapshots =>
-                "the staging archive holds snapshots it cannot decode",
+                "the set's archive holds snapshots it cannot decode",
             Retention.ConvergenceRefusal.LaggingListing =>
                 "the archive's store cannot promise that a listing shows everything it holds, so a keep-set "
                 + "built from one could trim away a snapshot this machine simply has not seen yet",
             Retention.ConvergenceRefusal.UnlocatedObjects =>
                 "the keep-set reaches an object the set's catalogue places in no blob, so which of the "
                 + "destination's blobs holds it cannot be said",
-            _ => "the keep-set's closure would not walk cleanly in the staging archive",
+            _ => "the keep-set's closure would not walk cleanly in the set's archive",
         };
-        runtime.Notices.Raise(
-            key,
-            $"destination '{destinationName}' of set '{set.Name}' received a whole copy instead of its "
+        return $"destination '{destinationName}' of set '{setName}' received a whole copy instead of its "
             + $"retention keep-set: {cause}. Its policy is not being applied and it will keep history it was "
-            + "configured to drop until staging is repaired — run `check` to find the damage.",
-            nowMs);
+            + "configured to drop until the set's archive is repaired — run `check` to find the damage.";
     }
 
     /// <summary>

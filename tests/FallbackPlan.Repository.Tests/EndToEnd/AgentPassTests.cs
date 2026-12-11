@@ -11,7 +11,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// <summary>
 /// The Agent pass end to end (ADR-0027; P2-H acceptance): a due set runs
 /// exactly once through the real engine, a not-due set is skipped, missed
-/// runs coalesce, and failures land in the journal with the right class.
+/// runs coalesce, and failures land in the journal with the right class. A
+/// run whose only destination is away is refused saying that a set keeps no
+/// copy of its backups on this machine (FR-DEST-015).
 /// </summary>
 [TestClass]
 public sealed class AgentPassTests : IDisposable
@@ -312,6 +314,12 @@ public sealed class AgentPassTests : IDisposable
         var failed = Assert.ContainsSingle(first.Sets);
         Assert.AreEqual("failed", failed.Outcome);
         Assert.Contains("no reachable destination", failed.Detail!, StringComparison.Ordinal);
+
+        // No set keeps a staging archive (ADR-0233), so the refusal names no
+        // such thing: what it says is that nothing of the set's backups stays
+        // here for a capture with nowhere to ship to promise.
+        Assert.Contains("a set keeps no copy of its backups on this machine", failed.Detail!, StringComparison.Ordinal);
+        Assert.DoesNotContain("staging", failed.Detail!, StringComparison.OrdinalIgnoreCase);
 
         var offline = DestinationSyncStore.Open(StateDirectory).Find(new string('a', 32), "vault");
         Assert.IsNotNull(offline);

@@ -237,6 +237,16 @@ trim re-verifies each replica-probed copy at the moment of deletion, and both
 convergence drop paths list staging immediately before condemning rather than
 trusting an opening inventory an hours-long push has made stale.
 
+> **Note (2026-12):** the staging trim this amendment was written against is
+> removed, and no set stages
+> ([ADR-0233 Amendment 13](0233-every-set-ships-straight-to-its-destinations.md#amendment-13-2026-12--the-staging-trim-is-removed)).
+> The first guard went with it. The gate stays: a retention apply still
+> deletes from the set's archive, the snapshots its policy drops and what
+> only they reach at each destination, and a sync draws its keep-set and
+> its read-back sample from that archive. The second guard stands, read
+> against the set's archive: a converge lists its source after the push
+> and before it drops anything.
+
 > **Amended (2026-10):** the gate keeps a sync from a retention apply, and
 > keeps neither from the set's backup, which may be running beside both. A
 > sync, retention, a snapshot deletion and a heal all used the backup's own
@@ -886,3 +896,4 @@ cost is no longer a question worth asking.
 | 2026-12 | Accepted (amended) | Amendment 12: a file of at most one segment is not staged; its segment is prepared and appended on the task archiving it, through the same stages in the same order, and a file of two segments or more is staged as before; held by `Repository.Tests/EndToEnd/OneSegmentFileTests` |
 | 2026-12 | Accepted (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) revisits the rejected alternative of per-file parallelism for small files only. At most the concurrency setting of them are in flight, recorded in walk order, with one appender per blob writer under a lock. Specified only |
 | 2026-12 | Accepted (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §4 is built: each blob writer takes one append at a time under a lock, across files as within one; held by `Repository.Tests/EndToEnd/FilesAtOnceTests` |
+| 2026-12 | Accepted (noted) | Amendment 2's set gate outlives the staging trim it was written against ([ADR-0233 Amendment 13](0233-every-set-ships-straight-to-its-destinations.md#amendment-13-2026-12--the-staging-trim-is-removed)): a retention apply still deletes from the set's archive, and a sync reads it. `Agent/ServiceRuntime` holds the gate; `Replication/StoreToStoreCopier` lists its source before it drops |
