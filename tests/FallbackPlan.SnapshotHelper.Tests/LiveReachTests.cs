@@ -8,7 +8,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// shows one where every account may reach it, so it takes one only of a
 /// volume whose root every account may reach live. Each folder above the root
 /// must let its owner, its group and everyone else search it, and carry no
-/// access list, which could refuse an account its mode admits.
+/// access list, which could refuse an account its mode admits: a POSIX one on
+/// Linux, an extended one on macOS, where the APFS mechanism asks it of a
+/// volume's mount point (ADR-0072 Amendment 14).
 /// </summary>
 [TestClass]
 public sealed class LiveReachTests
@@ -81,6 +83,38 @@ public sealed class LiveReachTests
     public void TheTopOfTheTree_HasNothingAboveIt_AndIsReached()
     {
         Assert.IsNull(LiveReach.WhyNot("/", _ => throw new AssertFailedException("nothing is above the top")));
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.MacOs, "macOS keeps the access list chmod +a gives a folder, which the rule reads there")]
+    [System.Runtime.Versioning.SupportedOSPlatform("macos")]
+    public async Task OnMacOs_AFolderAboveTheRoot_ThatCarriesAnAccessList_OrStopsAClass_StopsTheTake_AndAnOpenOneDoesNot()
+    {
+        var folder = System.IO.Directory.CreateDirectory(Path.Combine("/private/tmp", "fbp-reach-" + Guid.NewGuid().ToString("n")[..12])).FullName;
+        var root = System.IO.Directory.CreateDirectory(Path.Combine(folder, "volume")).FullName;
+        try
+        {
+            File.SetUnixFileMode(folder, (UnixFileMode)0x1ED);
+            Assert.IsNull(LiveReach.WhyNot(root), "every folder above it is 0755 and carries no access list");
+
+            var listed = await new ProcessCommands().RunAsync("/bin/chmod", ["+a", "everyone deny search", folder], CancellationToken.None);
+            Assert.IsTrue(listed.Succeeded, listed.Said);
+            var why = LiveReach.WhyNot(root);
+            Assert.IsNotNull(why, "an access list may stop an account its mode admits");
+            Assert.Contains($"'{folder}'", why, StringComparison.Ordinal);
+
+            var cleared = await new ProcessCommands().RunAsync("/bin/chmod", ["-N", folder], CancellationToken.None);
+            Assert.IsTrue(cleared.Succeeded, cleared.Said);
+            File.SetUnixFileMode(folder, (UnixFileMode)0x1C0);
+            why = LiveReach.WhyNot(root);
+            Assert.IsNotNull(why, "0700 stops everyone but its owner");
+            Assert.Contains($"'{folder}'", why, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, (UnixFileMode)0x1ED);
+            System.IO.Directory.Delete(folder, recursive: true);
+        }
     }
 
     [TestMethod]

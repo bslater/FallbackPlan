@@ -25,7 +25,7 @@ namespace FallbackPlan.SnapshotHelper;
 /// The rule is judged from modes, not from any one account's rights: a folder
 /// passes everyone where its owner, its group and everyone else may search
 /// it, and it carries no access list, which could refuse an account its mode
-/// admits. That refuses some volumes an account could reach live, and they
+/// admits: a POSIX one on Linux, an extended one on macOS. That refuses some volumes an account could reach live, and they
 /// are read live; it never admits one an account could not.
 /// </para>
 /// </remarks>
@@ -45,8 +45,11 @@ internal static partial class LiveReach
     /// <summary>Why not every account may reach <paramref name="root"/> live, or null where every one may.</summary>
     /// <param name="root">A volume's root, a full path with no link in it.</param>
     /// <returns>The reason, naming the first folder above the root that stops one, or null.</returns>
-    [SupportedOSPlatform("linux")]
-    public static string? WhyNot(string root) => WhyNot(root, Folder);
+    [UnsupportedOSPlatform("windows")]
+    public static string? WhyNot(string root) =>
+        OperatingSystem.IsMacOS() ? WhyNot(root, MacFolder)
+        : OperatingSystem.IsLinux() ? WhyNot(root, Folder)
+        : throw new PlatformNotSupportedException();
 
     /// <summary>Why not every account may reach <paramref name="root"/> live, judging each folder above it from the top down.</summary>
     /// <param name="root">A volume's root, a full path with no link in it.</param>
@@ -107,10 +110,41 @@ internal static partial class LiveReach
         return size >= 0 || error is NoData or NotSupported ? (stat.Mode, size >= 0) : null;
     }
 
+    [SupportedOSPlatform("macos")]
+    private static (uint Mode, bool AccessList)? MacFolder(string path)
+    {
+        if (!LocalFileSystemSource.TryStat(path, out var stat))
+        {
+            return null;
+        }
+
+        // macOS keeps an extended access list, and answers no entry where a
+        // folder carries none; any other answer is one the helper cannot judge.
+        var list = NativeGetExtendedAccessList(path, ExtendedAccessList);
+        if (list != 0)
+        {
+            _ = NativeFreeAccessList(list);
+            return (stat.Mode, true);
+        }
+
+        return Marshal.GetLastPInvokeError() == NoEntry ? (stat.Mode, false) : null;
+    }
+
+    /// <summary>macOS's <c>ACL_TYPE_EXTENDED</c>, the one kind of access list it keeps.</summary>
+    private const int ExtendedAccessList = 0x100;
+
+    private const int NoEntry = 2;
+
     private const int NoData = 61;
 
     private const int NotSupported = 95;
 
     [LibraryImport("libc", EntryPoint = "lgetxattr", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     private static partial nint NativeGetXattr(string path, string name, nint value, nuint size);
+
+    [LibraryImport("libSystem", EntryPoint = "acl_get_link_np", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint NativeGetExtendedAccessList(string path, int type);
+
+    [LibraryImport("libSystem", EntryPoint = "acl_free")]
+    private static partial int NativeFreeAccessList(nint list);
 }

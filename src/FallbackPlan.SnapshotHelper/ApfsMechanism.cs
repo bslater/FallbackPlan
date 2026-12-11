@@ -31,7 +31,9 @@ namespace FallbackPlan.SnapshotHelper;
 /// <b>Where it is shown.</b> At <c>snapshots/&lt;name&gt;</c> beneath the
 /// helper's folder, by a read-only mount that runs nothing and honours no
 /// device or set-user bit. Every account may pass the folders above it;
-/// beneath its root the snapshot keeps every mode, owner and access list.
+/// beneath its root the snapshot keeps every mode, owner and access list. So
+/// it takes one only of a volume whose mount point every account may reach
+/// live, as Btrfs's does of a subvolume (<see cref="LiveReach"/>).
 /// </para>
 /// <para>
 /// The programs are run by their full paths, no shell between, so nothing in
@@ -72,6 +74,12 @@ internal sealed partial class ApfsMechanism(string folder, IHelperCommands comma
     /// </summary>
     internal Func<string, bool> Mounted { get; init; } = IsMountPoint;
 
+    /// <summary>
+    /// Why not every account may reach a mount point live, or null where every
+    /// one may: by default, Amendment 4's rule.
+    /// </summary>
+    internal Func<string, string?> Reach { get; init; } = LiveReach.WhyNot;
+
     /// <summary>Waits, before a take asks again.</summary>
     internal Func<TimeSpan, CancellationToken, Task> Wait { get; init; } = Task.Delay;
 
@@ -92,6 +100,10 @@ internal sealed partial class ApfsMechanism(string folder, IHelperCommands comma
         Single(name);
         var device = ((VolumeSnapshotOffer.Apfs)volume.Offer).Device;
         var mountPoint = volume.MountPoint ?? throw new IOException(Strings.FormatApfsMechanism_NoMountPoint(device));
+        if (Reach(mountPoint) is { } unreachable)
+        {
+            throw new IOException(unreachable);
+        }
 
         // tmutil names a snapshot by the second it took it. Asked again
         // within a second, it can answer a date another name holds, which is

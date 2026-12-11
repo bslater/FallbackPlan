@@ -7,7 +7,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// <summary>
 /// What the APFS mechanism asks macOS's own tools, and what it does with the
 /// answers (ADR-0072 Amendment 14; FR-SNP-017), against tools that answer as
-/// a script says. It takes only an APFS offer. A take asks <c>tmutil</c> for a
+/// a script says. It takes only an APFS offer, and only of a volume whose
+/// mount point every account may reach live, since it shows the snapshot where
+/// every account may pass (ADR-0072 Amendment 4's rule). A take asks <c>tmutil</c> for a
 /// local snapshot, finds the one of that date among the volume's, records the
 /// keeper's name beside the date, and mounts it read-only, nothing run from it
 /// and no device or set-user bit honoured, at the keeper's name beneath the
@@ -48,6 +50,27 @@ public sealed class ApfsMechanismTests : IDisposable
     private static VolumeDescription Volume => new(Data, "apfs", Device, new VolumeSnapshotOffer.Apfs(Device));
 
     private string Shown => Path.Combine(_folder, "snapshots", Name);
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, OnPosix)]
+    public async Task AVolumeWhoseMountPointNotEveryAccountMayReachLive_IsRefused_InTheReachRulesWords_AndNothingIsTaken()
+    {
+        List<string> judged = [];
+        var mechanism = Mechanism(reach: mountPoint =>
+        {
+            judged.Add(mountPoint);
+            return "not every account may pass '/Users/someone' on the way to '/Users/someone/disk'";
+        });
+
+        var refused = await Assert.ThrowsExactlyAsync<IOException>(
+            async () => await mechanism.TakeAsync(Volume, Name, CancellationToken.None));
+
+        Assert.AreEqual("not every account may pass '/Users/someone' on the way to '/Users/someone/disk'", refused.Message);
+        // The volume's mount point, the folders above which no snapshot of it keeps.
+        SequenceAssert.AreEqual([Data], judged);
+        Assert.IsEmpty(_tools.Asked, "no program is run");
+        Assert.IsFalse(Directory.Exists(_folder), "nothing is recorded or shown");
+    }
 
     [TestMethod]
     [PlatformCondition(TestPlatforms.Posix, OnPosix)]
@@ -286,9 +309,10 @@ public sealed class ApfsMechanismTests : IDisposable
         Assert.IsEmpty(_tools.Asked);
     }
 
-    private ApfsMechanism Mechanism(List<TimeSpan>? waited = null) =>
+    private ApfsMechanism Mechanism(List<TimeSpan>? waited = null, Func<string, string?>? reach = null) =>
         new(_folder, _tools)
         {
+            Reach = reach ?? (_ => null),
             Mounted = _tools.Mounted.Contains,
             Wait = (delay, _) =>
             {
