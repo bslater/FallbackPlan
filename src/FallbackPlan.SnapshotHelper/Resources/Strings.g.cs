@@ -508,4 +508,114 @@ internal static class Strings
     /// </summary>
     internal static string FormatShadowCopyName_NotMade(object? arg0, object? arg1, object? arg2, object? arg3) =>
         string.Format(CultureInfo.CurrentCulture, ShadowCopyName_NotMade, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
+    private static string ApfsMechanism_NotAName => Get(nameof(ApfsMechanism_NotAName));
+
+    /// <summary>
+    /// '{0}' is not the name of a volume snapshot
+    /// </summary>
+    internal static string FormatApfsMechanism_NotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_NotAName, arg0);
+
+    /// <summary>
+    /// '{0}' is a link, is another account's, or another account may change it, so the helper keeps no APFS volume snapshot there
+    /// </summary>
+    private static string ApfsMechanism_NotItsOwn => Get(nameof(ApfsMechanism_NotItsOwn));
+
+    /// <summary>
+    /// '{0}' is a link, is another account's, or another account may change it, so the helper keeps no APFS volume snapshot there
+    /// </summary>
+    internal static string FormatApfsMechanism_NotItsOwn(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_NotItsOwn, arg0);
+
+    /// <summary>
+    /// tmutil took no local snapshot: {0}
+    /// </summary>
+    private static string ApfsMechanism_Taking => Get(nameof(ApfsMechanism_Taking));
+
+    /// <summary>
+    /// tmutil took no local snapshot: {0}
+    /// </summary>
+    internal static string FormatApfsMechanism_Taking(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_Taking, arg0);
+
+    /// <summary>
+    /// tmutil answered the local snapshot of {0}, which this helper already holds for another volume
+    /// </summary>
+    private static string ApfsMechanism_DateHeld => Get(nameof(ApfsMechanism_DateHeld));
+
+    /// <summary>
+    /// tmutil answered the local snapshot of {0}, which this helper already holds for another volume
+    /// </summary>
+    internal static string FormatApfsMechanism_DateHeld(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_DateHeld, arg0);
+
+    /// <summary>
+    /// tmutil took no local snapshot of the volume at '{0}', only of others, at {1}; it takes one only of a volume its backups include
+    /// </summary>
+    private static string ApfsMechanism_NotOfTheVolume => Get(nameof(ApfsMechanism_NotOfTheVolume));
+
+    /// <summary>
+    /// tmutil took no local snapshot of the volume at '{0}', only of others, at {1}; it takes one only of a volume its backups include
+    /// </summary>
+    internal static string FormatApfsMechanism_NotOfTheVolume(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_NotOfTheVolume, arg0, arg1);
+
+    /// <summary>
+    /// listing the local snapshots of the volume at '{0}' failed: {1}
+    /// </summary>
+    private static string ApfsMechanism_Listing => Get(nameof(ApfsMechanism_Listing));
+
+    /// <summary>
+    /// listing the local snapshots of the volume at '{0}' failed: {1}
+    /// </summary>
+    internal static string FormatApfsMechanism_Listing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_Listing, arg0, arg1);
+
+    /// <summary>
+    /// mounting local snapshot {0} of {1} failed: {2}
+    /// </summary>
+    private static string ApfsMechanism_Mounting => Get(nameof(ApfsMechanism_Mounting));
+
+    /// <summary>
+    /// mounting local snapshot {0} of {1} failed: {2}
+    /// </summary>
+    internal static string FormatApfsMechanism_Mounting(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_Mounting, arg0, arg1, arg2);
+
+    /// <summary>
+    /// unmounting '{0}' failed: {1}
+    /// </summary>
+    private static string ApfsMechanism_Unmounting => Get(nameof(ApfsMechanism_Unmounting));
+
+    /// <summary>
+    /// unmounting '{0}' failed: {1}
+    /// </summary>
+    internal static string FormatApfsMechanism_Unmounting(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_Unmounting, arg0, arg1);
+
+    /// <summary>
+    /// deleting the local snapshot of {0} failed: {1}
+    /// </summary>
+    private static string ApfsMechanism_Deleting => Get(nameof(ApfsMechanism_Deleting));
+
+    /// <summary>
+    /// deleting the local snapshot of {0} failed: {1}
+    /// </summary>
+    internal static string FormatApfsMechanism_Deleting(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_Deleting, arg0, arg1);
+
+    /// <summary>
+    /// the probe names no mount point for {0}
+    /// </summary>
+    private static string ApfsMechanism_NoMountPoint => Get(nameof(ApfsMechanism_NoMountPoint));
+
+    /// <summary>
+    /// the probe names no mount point for {0}
+    /// </summary>
+    internal static string FormatApfsMechanism_NoMountPoint(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ApfsMechanism_NoMountPoint, arg0);
 }

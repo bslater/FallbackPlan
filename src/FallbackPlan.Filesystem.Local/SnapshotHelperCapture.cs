@@ -161,6 +161,32 @@ public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> descri
     }
 
     /// <summary>
+    /// Where macOS's data volume holds a path, given the mount point the helper
+    /// answered: beneath <see cref="DataVolume"/> for a path a firmlink reaches
+    /// it by, such as <c>/Users</c> or <c>/private</c>, and the path itself
+    /// otherwise (ADR-0072 Amendment 14).
+    /// </summary>
+    /// <remarks>
+    /// Every firmlink macOS makes joins a folder of the system volume to the
+    /// folder of the same path within the data volume, so a path the data
+    /// volume holds and that is not beneath its mount point is at the same
+    /// path beneath it. The helper answers the data volume's mount point only
+    /// for a root its probe found on that volume.
+    /// </remarks>
+    /// <param name="path">A full path, its links resolved.</param>
+    /// <param name="mountPoint">The mount point the helper answered.</param>
+    /// <returns>The path, as one beneath the data volume's mount point where it is that volume's.</returns>
+    internal static string OnDataVolume(string path, string mountPoint) =>
+        string.Equals(mountPoint.TrimEnd('/'), DataVolume, StringComparison.Ordinal)
+            && !string.Equals(path, DataVolume, StringComparison.Ordinal)
+            && !path.StartsWith(DataVolume + "/", StringComparison.Ordinal)
+            ? DataVolume + (path == "/" ? string.Empty : path)
+            : path;
+
+    /// <summary>Where macOS mounts its data volume, beneath the read-only system volume.</summary>
+    internal const string DataVolume = "/System/Volumes/Data";
+
+    /// <summary>
     /// Why this account cannot read a volume snapshot's root, in the
     /// platform's words, or null where it can: the root is opened and one
     /// entry of it read, the cheapest real read on every platform.
@@ -219,7 +245,12 @@ public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> descri
         switch (answer)
         {
             case HelperMessage.Taken taken:
-                var read = ReadPath(Resolve(Path.GetFullPath(root.Path)), taken.Root, taken.Base, OperatingSystem.IsWindows());
+                var declared = Resolve(Path.GetFullPath(root.Path));
+                var read = ReadPath(
+                    OperatingSystem.IsMacOS() ? OnDataVolume(declared, taken.Base) : declared,
+                    taken.Root,
+                    taken.Base,
+                    OperatingSystem.IsWindows());
 
                 // A read path that is the declared one would read the root
                 // live and record a volume snapshot's method.
