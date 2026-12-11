@@ -121,6 +121,11 @@ exactly what it is today.
 > takes a shadow copy in `VSS_CTX_FILE_SHARE_BACKUP`, non-persistent and with
 > no writers, as LocalSystem.
 
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** macOS is built: the helper takes a
+> local snapshot through `tmutil` and mounts it read-only, as root. Whether
+> it needs Full Disk Access is not shown, since CI's runner grants it to the
+> shell every step runs in.
+
 **The Linux caveat is stated in the product, not just here.** A user who enables
 snapshot capture on an ordinary ext4 partition gets live capture, and the failure
 mode this whole area already suffers from is silence. The probe's finding is
@@ -451,6 +456,9 @@ This is the plan, not something done:
 
 - On the macOS runner, an APFS local snapshot of the runner's own volume, mounted
   and released.
+
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** Done, of the Data volume, as root,
+  > once a step loads the daemon `tmutil` asks.
 - On the Windows runner, a shadow copy of its system volume.
 
   > **2026-12 ([Amendment 9](#amendment-9-2026-12--vss)).** Done, of the volume the runner keeps its
@@ -461,6 +469,10 @@ still cannot be granted Full Disk Access, which matters only for the folders the
 system protects; a volume snapshot of an ordinary folder needs none. A test whose
 platform cannot take one is skipped and says why, and a skipped test proves
 nothing about its platform.
+
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** A correction: the macOS runner grants
+> Full Disk Access to `/bin/bash`, which starts every step. So CI cannot show
+> a process without it, rather than one with it.
 
 ### The build plan
 
@@ -527,6 +539,10 @@ be its own amendment.
 
 > **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** 5b is built, and with it step 5: an
 > online-only file met through a shadow copy is read where it is declared.
+
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** Step 6 is built: APFS local snapshots,
+> taken through `tmutil` and mounted read-only beneath the helper's folder.
+> Step 7 remains.
 
 ### Consequences
 
@@ -1243,6 +1259,12 @@ the agent's provider yet; step 4's setting does.
   > Windows letting every account bypass traverse checking. The device
   > naming, and whether the agent's account reads the device, are 5b's.
 
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS shows what it takes at a
+  > read-only mount beneath the helper's folder, and judges the reach rule
+  > of the volume's mount point, reading macOS's access lists. The device
+  > naming holds: a second backup through a fresh local snapshot read no
+  > file left alone.
+
 ### Consequences
 
 - A backup is what it was: no host passes the provider, and every snapshot
@@ -1487,6 +1509,10 @@ and a live launchd, and its elevated Windows runner on the SCM:
   launchd's stop signal is a clean exit, after which the keep-alive starts it
   again; booting the job out removes the socket. Its log is in the file the
   job names, root's alone.
+
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** The take now succeeds. The job takes a
+  > local snapshot, which a read outside the job sees as it was, and releases
+  > it. launchd's stop releases one still held.
 - **Windows:** the commands `install` prints, run verbatim, register a
   service that runs as LocalSystem. Its pipe admits the agent's virtual
   account by the identifier the commands name, its own account and the
@@ -2622,6 +2648,8 @@ was, and releases it.
   > is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
 
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
+
 ### Consequences
 
 - On Windows a set that asks, with the helper running, is read through a
@@ -2911,6 +2939,8 @@ now does only on macOS.
   > is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
 
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
+
 ### Consequences
 
 - On Windows a helper that dies holding shadow copies leaves their records,
@@ -3117,6 +3147,8 @@ not the index would read every file again; CI shows it keeps both.
   > is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
 
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
+
 ### Consequences
 
 - A set that asks on Windows, where its account reads through the shadow
@@ -3204,6 +3236,8 @@ where it cannot.
 
   > **2026-12 ([Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared)).** Read where it is declared. Built.
 - **6**, APFS; **7**, ZFS and LVM.
+
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
 
 ### Consequences
 
@@ -3303,6 +3337,9 @@ holds an online-only file's content. A dataless file met through an APFS
 volume snapshot will therefore also be read where it is declared, once step
 6 takes one.
 
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** Step 6 takes one. No test meets a
+> dataless file through it.
+
 Two alternatives were rejected:
 - **Recording such a file as not fetched**, which is what happened before
   this amendment. A set that asks could then never back up a folder that a
@@ -3323,6 +3360,8 @@ Two alternatives were rejected:
   backup does, and frees each one again. Its snapshot still records 2, and no
   root reads live.
 - Step 5 is complete. Steps 6 (APFS) and 7 (ZFS and LVM) remain.
+
+  > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** Step 6 is built.
 - Three mutants were weighed, each against Windows CI, because no
   cross-platform test reaches this code:
   - **Removing the change** gives the failure CI showed first.
@@ -3349,6 +3388,275 @@ elevated Windows runner:
 
 ---
 
+## Amendment 14 (2026-12) — APFS
+
+**Requirements:** FR-SNP-016 (amended), FR-SNP-017 (amended)
+
+### Context
+
+This is step 6. The probe already names an APFS volume's offer by its
+device (Amendment 2). A root beneath `/Users` or `/private` is on the Data
+volume, which is mounted at `/System/Volumes/Data` from a device such as
+`/dev/disk2s5`. Three things had to be found out on a real Mac before
+anything was built. CI's hosted macOS runner answered each of them: it is a
+macOS 26.7.2 virtual machine, and its root step runs as root.
+
+**Who may take one.** The kernel's own call, `fs_snapshot_create`, is
+refused to any process that Apple's entitlement does not name, root or not.
+`tmutil` carries that entitlement, and three of its commands are enough:
+- `tmutil localsnapshot` takes a local snapshot of each APFS volume that
+  macOS backs up. It names each one by the second it took it, as
+  `com.apple.TimeMachine.<date>.local`.
+- `tmutil listlocalsnapshots <mount point>` lists a volume's local
+  snapshots.
+- `tmutil deletelocalsnapshots <date>` deletes the local snapshots of that
+  date.
+
+The system may remove a local snapshot whenever it needs the space.
+
+**What `tmutil` needs.** On the first CI run every take failed. `tmutil`
+answered "Failed to create local snapshot" with POSIX error 73, "RPC
+version wrong". The test then printed:
+- the OS version;
+- System Integrity Protection's status;
+- whether the process could read the system's TCC database, and the Full
+  Disk Access grants that database holds;
+- what `tmutil` answered when asked of the volume and of the root;
+- the log's lines for `tmutil`, its daemon and `tccd`.
+
+Permission was not the cause. The process was root, System Integrity
+Protection was disabled, and the database grants Full Disk Access to
+`/bin/bash`, the shell the runner starts every step in. The log named the
+cause: `tmutil`'s bootstrap look-up of `com.apple.backupd.xpc` failed with
+"No such process". On that runner's image, launchd had no job serving the
+daemon `tmutil` asks. On the next runner the job was loaded, though listed
+as disabled, and every take succeeded. Whether a Mac has the job loaded is
+the machine's own business. Where it does not, a take fails with
+`tmutil`'s words, and the backup reads live, saying them.
+
+**Where to read one.** A local snapshot can be mounted read-only by
+`mount_apfs -s`, and it holds the Data volume's tree. The paths a person
+declares belong to the sealed system volume, though:
+- `/Users`, `/Applications`, `/private` and the rest reach the Data volume
+  by firmlinks, at the same path beneath `/System/Volumes/Data`.
+- `/tmp`, `/var` and `/etc` are symbolic links on the system volume, to
+  `private/tmp`, `private/var` and `private/etc`. No snapshot of the Data
+  volume holds the links themselves.
+
+### Decision
+
+**The helper's third mechanism takes an APFS local snapshot through
+`tmutil` and mounts it read-only beneath the helper's folder.**
+`SnapshotHelper/ApfsMechanism` does the following.
+
+1. **It judges the reach rule first.** It asks Amendment 4's rule of the
+   volume's mount point, before it runs anything. A local snapshot keeps
+   every mode and access list beneath the volume's root, but nothing of the
+   folders above the mount point. So a volume that not every account may
+   reach live is refused, in the rule's words. The Data volume, beneath
+   `/`, `/System` and `/System/Volumes`, passes. `SnapshotHelper/LiveReach`
+   reads a folder's access list as macOS keeps it, an extended one asked of
+   `acl_get_link_np`. No entry means no access list, and any other answer
+   stops the take, as a folder that cannot be stated does.
+2. **It takes the local snapshot.** It runs `tmutil localsnapshot`, reads
+   the date from the answer, and looks for the snapshot by its exact name
+   in `tmutil listlocalsnapshots` of the volume's mount point. Two cases are
+   refused:
+   - **A date that another name the helper holds already has.** This
+     happens when `tmutil` is asked twice within one second. The mechanism
+     asks once more, a second later, and refuses if the date is still
+     held. It never deletes that date.
+   - **A date the volume does not list.** That local snapshot is not of the
+     volume asked for, so it is deleted before the take is refused.
+3. **It records the take before mounting.** The record holds the date, the
+   device and the mount point, kept under the keeper's name in a folder of
+   the helper's that only root may enter.
+4. **It mounts the snapshot** at `snapshots/<name>` beneath the helper's
+   folder, asking for `rdonly,nobrowse,nosuid,nodev`. macOS lists the mount
+   as read-only and hidden from the Finder. It lists neither `nosuid` nor
+   `nodev`, though they were asked for, so the mount honours a set-user bit
+   as the volume did when the local snapshot was taken. Every account may
+   pass the folders above it. Beneath the mount,
+   the snapshot keeps every mode, owner and access list, so it shows nobody
+   more than the live tree does.
+5. **It answers** the mount as the root and the volume's mount point as the
+   base.
+6. **It releases** in this order:
+   1. unmounts the snapshot and removes the folder;
+   2. deletes the local snapshot of the recorded date, if the volume still
+      lists it;
+   3. deletes the record.
+
+   If the unmount fails, the record is kept, so a later release or reap
+   tries again.
+7. **It names what is recorded,** so when a helper starts, the keeper's
+   reap unmounts and deletes what a helper that died left behind.
+
+Root mounts beneath the mechanism's own folders. So a folder of its own that
+is a link, belongs to another account, or can be changed by another account
+is refused, never repaired.
+
+If a take fails after the local snapshot is made, the mechanism releases
+it. Each program is run by its full path, with no shell in between, through
+`SnapshotHelper/HelperCommands`, which a test replaces. The mechanism never
+names a local snapshot that macOS took for its own backups: it deletes only
+a date that its own record holds.
+
+**A root is read where the Data volume holds it.** On macOS, as on Linux,
+the agent's provider first resolves a root's symbolic links, through the
+root's nearest existing ancestor. `MacVolumes.Resolved` does this the way
+`realpath` does, handling:
+- a link's target, relative to the link or absolute;
+- `.` and `..` within a target;
+- a link to a link;
+- links that never end within macOS's `MAXSYMLINKS` of 32, in which case it
+  returns the path as given.
+
+Where the volume snapshot is of the Data volume, the provider then puts the
+resolved path beneath `/System/Volumes/Data`, matching whole components,
+before it takes the part beyond the mount point
+(`SnapshotHelperCapture.OnDataVolume`). So a root declared as
+`/Users/me/docs` is read at `Users/me/docs` beneath the mount, and one
+declared as `/tmp/x` at `private/tmp/x`.
+
+Without the resolution, a root beneath a link was read where the local
+snapshot holds nothing. The provider's first read then released the local
+snapshot and read the volume's roots live. That happened to every root
+beneath `/tmp`, `/var` or `/etc`, and beneath any link a person had made.
+
+**The host gives the helper the mechanism on macOS.** So `describe` answers
+`apfs`, and a set that asks is read through a local snapshot there.
+
+**CI loads the daemon before the root step.** The step "Load the daemon
+tmutil takes local snapshots through (macOS)":
+- finds the LaunchDaemon that names `com.apple.backupd.xpc`;
+- enables its label and bootstraps it, wherever launchd does not have it;
+- prints the job as launchd then holds it.
+
+If no LaunchDaemon names the service, the step fails by name.
+
+Three alternatives were rejected:
+- **`fs_snapshot_create` itself.** It is refused without the entitlement.
+- **Mounting beside the volume or under `/Volumes`.** Any account browses
+  there, and the Finder shows what is mounted. The helper's folder is
+  root's.
+- **Checking for Full Disk Access before a take.** CI cannot show a helper
+  that lacks it, as below, so such a check would be untested. A take that
+  is refused says so in `tmutil`'s or `mount_apfs`'s words.
+
+### What CI showed
+
+CI's hosted macOS runner ran these as root, once a step had loaded the
+daemon `tmutil` asks:
+- **A take** made one local snapshot of the Data volume and mounted it. A
+  file written before the take read through the mount as it was, though it
+  had changed since. A release left neither the mount nor the local
+  snapshot. `mount` listed the mount as
+  `(apfs, local, read-only, journaled, nobrowse)`.
+- **A mechanism started over what another left** named it, and its release
+  unmounted and deleted it.
+- **A backup through the helper** recorded 3 and captured a file as it was
+  when the local snapshot was taken.
+- **A second backup through a fresh local snapshot** reused the two files
+  left alone, archived nothing, and found the renamed one by its identity.
+- **A root declared beneath `/tmp`** was read beneath `private/tmp` and
+  recorded 3.
+- **The helper as launchd runs it** answered a take in 0.3 seconds with a
+  local snapshot that a read outside the job saw as it was. It released it,
+  and launchd's stop released one still held, unmounted and deleted.
+
+Two faults were found on the way:
+- The tests looked for the mount at `/tmp/...`, which `mount` names
+  `/private/tmp/...`.
+- The agent read a root beneath a link where the local snapshot holds
+  nothing. That is the resolution above.
+
+The tests that use made-up volumes now make their folders beneath
+`/private/tmp` on macOS, so that the paths they describe name no link.
+
+### What this does not do
+
+- **The mount is not `nosuid` and not `nodev`.** macOS did not apply either
+  to a snapshot's mount, though both were asked for. So a set-user-id
+  program on the Data volume can be run through the mount as it could be run
+  live when the local snapshot was taken. That includes one removed or
+  replaced since, until the local snapshot is released, a day at most. The
+  modes and the reach rule show nobody a file they could not reach live at
+  that moment.
+- **Full Disk Access is not shown either way.** The runner grants it to the
+  shell its steps run in, so every test process has it. As launchd ran the
+  helper, the job took and mounted local snapshots without a grant of its
+  own. A folder the system protects, such as a person's Mail, Messages,
+  Desktop or Documents, is read through the mount only by an agent that may
+  read it live.
+- **Only the Data volume is shown.** `tmutil` takes local snapshots only of
+  the volumes macOS backs up. A take on a volume it leaves out is refused as
+  not of that volume, and the volume is read live, saying so.
+- **A dataless file, whose content a file provider keeps, is not shown
+  through a local snapshot.** Amendment 13's rule is the walk's, and applies
+  to it unchanged.
+- **A local snapshot that macOS removes while the helper holds it is not
+  shown.** A read through it would then fail.
+
+### Consequences
+
+- On macOS, a set that asks, with the helper running, is read through an
+  APFS local snapshot and records 3. A file that changes after the take is
+  captured as it was when the local snapshot was taken.
+- A walk through a local snapshot names each entry as the live walk does.
+  Amendment 4's naming by the declared root's device holds for an APFS
+  mount, which is a device of its own on every take.
+- Step 6 is complete. Step 7, ZFS and LVM, remains.
+- Sixteen mutants against the mechanism and the firmlink rule were killed
+  by tests that run on every POSIX host. The mechanism's tests replace the
+  programs and the mount check.
+- Six mutants against the link resolution were killed the same way: the
+  handling of `.`, `..`, a relative target, an absolute target, a link
+  followed at all, and links that never end.
+- Two mutants against the reach rule were killed on Linux: the rule ignored,
+  and the rule asked of the device rather than the mount point. A test on
+  macOS shows the rule reading macOS's access lists:
+  - an access list that `chmod +a` gives a folder stops the take;
+  - a mode of 0700 with no access list stops it too;
+  - a folder of 0755 passes.
+- Whether the provider resolves links on macOS is shown only on macOS, by a
+  read path beneath `/tmp` and by a backup of a root declared there.
+
+**Built:** `SnapshotHelper/ApfsMechanism`, `SnapshotHelper/HelperCommands`,
+`SnapshotHelper/SnapshotHelperHost`, `SnapshotHelper/LiveReach`,
+`Filesystem.Local/SnapshotHelperCapture` and `Filesystem.Local/LocalVolumes`.
+The tests:
+
+- `SnapshotHelper.Tests/ApfsMechanismTests`: the mechanism against scripted
+  programs.
+- `SnapshotHelper.Tests/LiveReachTests`: the rule against macOS's access
+  lists.
+- `SnapshotHelper.Tests/ApfsVolumeSnapshotTests`, with
+  `SnapshotHelper.Tests/ApfsVolume` as its volume, as root on macOS:
+  - a take reads a file as it was, through the mount it answers;
+  - a release leaves neither the mount nor the local snapshot;
+  - a mechanism started over what another left names it, and its release
+    unmounts and deletes it.
+- `SnapshotHelper.Tests/ApfsBackupTests`, as root on macOS, through the
+  agent's real provider and the real helper:
+  - a backup records 3 and captures the file as it was;
+  - a second backup, through a fresh local snapshot, reads no file left
+    alone and finds a renamed one by its identity;
+  - a root declared beneath `/tmp` is read beneath `private/tmp`.
+- `SnapshotHelper.Tests/SnapshotReadPathTests` and
+  `SnapshotHelper.Tests/SnapshotHelperCaptureTests`: the firmlink rule and
+  the link resolution.
+- `SnapshotHelper.Tests/SnapshotHelperHostTests`: the host gives the helper
+  `apfs` on macOS.
+- `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests`, as launchd runs
+  the helper:
+  - the job takes a local snapshot, which a read outside the job sees as it
+    was;
+  - a release unmounts it;
+  - launchd's stop releases one still held, unmounted and deleted.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -3369,3 +3677,4 @@ elevated Windows runner:
 | 2026-12 | Accepted (amended) | [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does) is the first part of step 5b: a walk through a shadow copy names its entries as the live walk does, with nothing built. CI's elevated Windows runner showed that a shadow copy keeps its NTFS volume's serial number and each file's index, so a walk through one, told where its root is declared or not, gives every entry the live walk's key, device, file id, modification time and diagnostics, and a second backup through a fresh shadow copy takes every file left alone without reading it and finds a renamed one by its identity, archiving nothing. The tests passed the first time they ran and guard the naming Amendment 4 built, which renames nothing on Windows. A ReFS volume is not shown. The agent's own account and an online-only file remain of 5b. `SnapshotHelper.Tests/VssBackupTests` |
 | 2026-12 | Accepted (amended) | [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy) is the second part of step 5b: the agent's own account reads through a shadow copy, with nothing built. Under the SCM on CI's Windows runner, the agent as its own virtual account, no administrator, and the helper as LocalSystem admitting it, each registered as install prints them, backed a set that asks up through a shadow copy: the snapshot recorded 2, on two runners, and the shadow copy and its record were gone once the backup ended. The read-live answer of Amendment 9 stays for an account that cannot. `install --snapshot-helper`'s help no longer says no backup asks the helper. An online-only file met through a shadow copy remains of 5b. `Agent/AgentHost`; `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/ServiceRig` |
 | 2026-12 | Accepted (amended) | [Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared) is step 5b's last part, and with it step 5: an online-only file met through a shadow copy is read where it is declared. A real cloud files sync root on CI's Windows runner showed a shadow copy's read of its placeholder refused as on a read-only volume, 0x8007017D, with the provider asked for nothing, so a backup through the helper recorded the file not fetched. A walk reading its root elsewhere now gives an online-only file the declared root's path: it is opened, revalidated and freed there, and revalidation holds what is read to the volume snapshot's size and time for it. Hydrating every online-only file before taking the shadow copy was rejected. `Filesystem.Local/LocalFileSystemSource`; `SnapshotHelper.Tests/VssOnlineOnlyTests`, `SnapshotHelper.Tests/CloudSyncRoot` |
+| 2026-12 | Accepted (amended) | [Amendment 14](#amendment-14-2026-12--apfs) is step 6: APFS, the helper's third mechanism. It takes a local snapshot through macOS's own `tmutil`, which carries the entitlement the kernel's call needs, finds it among the volume's by the date `tmutil` answers, records it before mounting it in a folder only root may enter, and mounts it read-only beneath the helper's folder. It takes none of a volume whose mount point not every account may reach live, Amendment 4's rule reading macOS's extended access lists. A release unmounts it and deletes only a date the helper recorded, and the reap unmounts and deletes what a helper that died left. A root is read where the Data volume holds it: its links resolved, as realpath resolves them, and its path taken beneath the Data volume's mount point, so a root beneath a firmlink or beneath `/tmp`, `/var` or `/etc` is read through the local snapshot. CI's hosted runner showed `tmutil` refused, error 73, where launchd had no job serving the daemon it asks, so a step loads it; that it runs as root with Full Disk Access granted to its shell; and backups through the helper recording 3, a second reading nothing left alone. `SnapshotHelper/ApfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/LiveReach`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/ApfsMechanismTests`, `SnapshotHelper.Tests/ApfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ApfsBackupTests`, `SnapshotHelper.Tests/ApfsVolume`, `SnapshotHelper.Tests/LiveReachTests`, `SnapshotHelper.Tests/SnapshotReadPathTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests` |

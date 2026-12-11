@@ -29,8 +29,8 @@ namespace FallbackPlan.SnapshotHelper;
 /// </para>
 /// <para>
 /// <b>Where it is shown.</b> At <c>snapshots/&lt;name&gt;</c> beneath the
-/// helper's folder, by a read-only mount that runs nothing and honours no
-/// device or set-user bit. Every account may pass the folders above it;
+/// helper's folder, by a read-only mount the Finder does not offer. Every
+/// account may pass the folders above it;
 /// beneath its root the snapshot keeps every mode, owner and access list. So
 /// it takes one only of a volume whose mount point every account may reach
 /// live, as Btrfs's does of a subvolume (<see cref="LiveReach"/>).
@@ -54,7 +54,11 @@ internal sealed partial class ApfsMechanism(string folder, IHelperCommands comma
     /// <summary>The program that unmounts.</summary>
     internal const string Umount = "/sbin/umount";
 
-    /// <summary>A read-only mount that runs nothing and honours no device or set-user bit.</summary>
+    /// <summary>
+    /// A read-only mount the Finder does not offer, asked to honour no device
+    /// or set-user bit. macOS lists the first two on a snapshot's mount and
+    /// neither of the others, though asked (ADR-0072 Amendment 14).
+    /// </summary>
     internal const string MountOptions = "rdonly,nobrowse,nosuid,nodev";
 
     private const UnixFileMode Alone = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;

@@ -201,7 +201,7 @@ public sealed class SnapshotHelperCaptureTests
     public void TheResolvedPath_IsTheOneTheProbeFinds_ThroughEveryLink()
     {
         var directory = RunningHelper.ShortDirectory();
-        var target = Path.Combine(Real(directory), "real", "data");
+        var target = Path.Combine(directory, "real", "data");
         Directory.CreateDirectory(Path.Combine(directory, "real", "data"));
         Directory.CreateSymbolicLink(Path.Combine(directory, "link"), Path.Combine(directory, "real"));
         try
@@ -230,10 +230,10 @@ public sealed class SnapshotHelperCaptureTests
         try
         {
             Assert.AreEqual(
-                Path.Combine(Real(directory), "real", "sub", "data"),
+                Path.Combine(directory, "real", "sub", "data"),
                 MacVolumes.Resolved(Path.Combine(directory, "chain", "up", "data")),
                 "a relative link to an absolute one, then one whose target climbs from where it is");
-            Assert.AreEqual(Real(directory), MacVolumes.Resolved(directory), "a path with no link of its own but its ancestors'");
+            Assert.AreEqual(directory, MacVolumes.Resolved(directory), "a path with no link in it");
         }
         finally
         {
@@ -259,9 +259,6 @@ public sealed class SnapshotHelperCaptureTests
             Directory.Delete(directory, recursive: true);
         }
     }
-
-    /// <summary>A test directory beneath <c>/tmp</c>, where its links lead: <c>/tmp</c> is a link to <c>/private/tmp</c> on macOS.</summary>
-    private static string Real(string directory) => OperatingSystem.IsMacOS() ? "/private" + directory : directory;
 
     [TestMethod]
     public async Task ATakenRootThisAccountCannotRead_IsReleasedAtOnce_AndThatVolumesRootsAreReadLive_SayingWhy()

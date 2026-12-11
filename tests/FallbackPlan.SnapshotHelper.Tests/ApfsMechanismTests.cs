@@ -11,8 +11,8 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// mount point every account may reach live, since it shows the snapshot where
 /// every account may pass (ADR-0072 Amendment 4's rule). A take asks <c>tmutil</c> for a
 /// local snapshot, finds the one of that date among the volume's, records the
-/// keeper's name beside the date, and mounts it read-only, nothing run from it
-/// and no device or set-user bit honoured, at the keeper's name beneath the
+/// keeper's name beside the date, and mounts it read-only, asking that no
+/// device or set-user bit be honoured, at the keeper's name beneath the
 /// helper's folder, answering that folder as the root and the volume's mount
 /// point as the base. A take <c>tmutil</c> refuses fails in its words and
 /// leaves nothing; one whose date the volume does not list deletes what it

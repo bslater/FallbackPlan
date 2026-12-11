@@ -83,7 +83,7 @@ public sealed class ApfsVolumeSnapshotTests : IDisposable
             Assert.ContainsSingle(made, "one local snapshot of the volume, made by the take");
             Assert.IsNotNull(mounted, $"nothing is mounted at {taken.Root}");
             Assert.Contains("read-only", mounted, StringComparison.Ordinal);
-            Assert.Contains("nosuid", mounted, StringComparison.Ordinal);
+            Assert.Contains("nobrowse", mounted, StringComparison.Ordinal);
             Assert.AreEqual("as it was", ApfsVolume.ReadThrough(file, taken.Root, taken.Base));
             Assert.AreEqual("as it is now", File.ReadAllText(file), "the volume itself is as it was left");
 
