@@ -67,6 +67,9 @@
   <data name="LinuxVolumes_NotLogicalVolume" xml:space="preserve">
     <value>this root is on {0} on device-mapper volume {1}, which is not an LVM logical volume; captures will be live</value>
   </data>
+  <data name="LinuxVolumes_NotThin" xml:space="preserve">
+    <value>this root is on {0} on LVM logical volume {1}, which is not thin-provisioned; captures will be live</value>
+  </data>
   <data name="LinuxVolumes_SubvolumeOutOfReach" xml:space="preserve">
     <value>this root is on btrfs mounted from {0}, a folder inside a subvolume rather than the subvolume itself, so the subvolume cannot be reached from here; captures will be live</value>
   </data>

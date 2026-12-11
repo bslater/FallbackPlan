@@ -181,6 +181,36 @@ jobs:
           zfs version
           findmnt /mnt/fallbackplan-zfs
           echo "FALLBACKPLAN_ZFS_FOLDER=/mnt/fallbackplan-zfs" >> "$GITHUB_ENV"
+      # The snapshot helper's LVM mechanism takes, shows and removes real thin
+      # snapshots, and this runner has no volume group. A thin pool on a loop
+      # device gives the root step one: a thin logical volume of it is mounted
+      # at the folder the tests are told of, and each test makes a thin volume
+      # of its own in the pool (ADR-0072 Amendment 17). The volume group keeps
+      # room beside the pool for a logical volume that is not thin. The tools
+      # are installed where the image lacks them. A runner that cannot make
+      # one fails here, by name, rather than skip them.
+      - name: Keep an LVM thin pool on a loop device (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          set -euo pipefail
+          if ! command -v lvm >/dev/null || ! command -v thin_check >/dev/null || ! command -v mkfs.xfs >/dev/null; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q lvm2 thin-provisioning-tools xfsprogs
+          fi
+          image="$RUNNER_TEMP/lvm.img"
+          truncate -s 1G "$image"
+          device=$(sudo losetup --find --show "$image")
+          sudo pvcreate -q "$device"
+          sudo vgcreate -q fallbackplan-tests "$device"
+          sudo lvcreate -q --type thin-pool --size 768m --name pool fallbackplan-tests
+          sudo lvcreate -q --thin --virtualsize 64m --name tests fallbackplan-tests/pool
+          sudo mkfs.ext4 -q /dev/fallbackplan-tests/tests
+          sudo mkdir -p /mnt/fallbackplan-lvm
+          sudo mount /dev/fallbackplan-tests/tests /mnt/fallbackplan-lvm
+          sudo lvm version
+          sudo lvs fallbackplan-tests
+          findmnt /mnt/fallbackplan-lvm
+          echo "FALLBACKPLAN_LVM_FOLDER=/mnt/fallbackplan-lvm" >> "$GITHUB_ENV"
       # The snapshot helper's APFS mechanism asks tmutil for a local snapshot,
       # and tmutil asks the system daemon that serves com.apple.backupd.xpc.
       # On this runner's image no job serves it: tmutil's lookup of the
@@ -230,7 +260,7 @@ jobs:
       # whether a service manager still starts the agent.
       - name: Test as root (Linux, macOS)
         if: ${{ !cancelled() && runner.os != 'Windows' }}
-        run: sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "FALLBACKPLAN_BTRFS_FOLDER=${FALLBACKPLAN_BTRFS_FOLDER:-}" "FALLBACKPLAN_ZFS_FOLDER=${FALLBACKPLAN_ZFS_FOLDER:-}" dotnet test FallbackPlan.slnx -c Release --no-build --filter "TestCategory=ServiceManager|TestCategory=VolumeSnapshot" --collect:"XPlat Code Coverage" --logger trx --results-directory coverage/root
+        run: sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "FALLBACKPLAN_BTRFS_FOLDER=${FALLBACKPLAN_BTRFS_FOLDER:-}" "FALLBACKPLAN_ZFS_FOLDER=${FALLBACKPLAN_ZFS_FOLDER:-}" "FALLBACKPLAN_LVM_FOLDER=${FALLBACKPLAN_LVM_FOLDER:-}" dotnet test FallbackPlan.slnx -c Release --no-build --filter "TestCategory=ServiceManager|TestCategory=VolumeSnapshot" --collect:"XPlat Code Coverage" --logger trx --results-directory coverage/root
       - name: Upload coverage
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

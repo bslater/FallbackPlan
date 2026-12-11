@@ -250,10 +250,38 @@ internal static partial class LinuxVolumes
         }
 
         var name = ReadSys(Path.Combine(mapped, "name"));
-        return uuid.StartsWith("LVM-", StringComparison.Ordinal) && name is not null && LvmNames(name) is { } lvm
+        if (!uuid.StartsWith("LVM-", StringComparison.Ordinal) || name is null || LvmNames(name) is not { } lvm)
+        {
+            return new VolumeSnapshotOffer.None(
+                Strings.FormatLinuxVolumes_NotLogicalVolume(mount.FileSystem, name ?? $"{mount.Major}:{mount.Minor}"));
+        }
+
+        return OnThinPool(Path.Combine(sysRoot, "dev", "block", $"{mount.Major}:{mount.Minor}", "slaves"))
             ? new VolumeSnapshotOffer.Lvm(lvm.VolumeGroup, lvm.LogicalVolume)
             : new VolumeSnapshotOffer.None(
-                Strings.FormatLinuxVolumes_NotLogicalVolume(mount.FileSystem, name ?? $"{mount.Major}:{mount.Minor}"));
+                Strings.FormatLinuxVolumes_NotThin(mount.FileSystem, $"{lvm.VolumeGroup}/{lvm.LogicalVolume}"));
+    }
+
+    /// <summary>
+    /// Whether a logical volume is thin: kept on its pool's device, whose
+    /// uuid LVM ends <c>-tpool</c>, as sysfs names the devices beneath it.
+    /// One that is not would need space set aside for a snapshot of it
+    /// (ADR-0072 Amendment 17).
+    /// </summary>
+    /// <param name="slaves">sysfs's folder of the devices beneath the logical volume's.</param>
+    private static bool OnThinPool(string slaves)
+    {
+        try
+        {
+            return Directory.EnumerateFileSystemEntries(slaves).Any(slave =>
+                ReadSys(Path.Combine(slave, "dm", "uuid")) is { } uuid
+                && uuid.StartsWith("LVM-", StringComparison.Ordinal)
+                && uuid.EndsWith("-tpool", StringComparison.Ordinal));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static bool Holds(string mountPoint, string path) =>
