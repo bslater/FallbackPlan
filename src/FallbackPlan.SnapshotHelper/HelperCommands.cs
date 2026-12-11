@@ -21,12 +21,13 @@ internal sealed record CommandOutcome(int ExitCode, string Output, string Error)
 
 /// <summary>
 /// Runs a program for the helper (ADR-0072 Amendment 14): by its full path,
-/// with each argument passed as it is, no shell between.
+/// or one found for its name (Amendment 18), with each argument passed as it
+/// is, no shell between.
 /// </summary>
 internal interface IHelperCommands
 {
     /// <summary>Runs a program to its end.</summary>
-    /// <param name="program">The program's full path.</param>
+    /// <param name="program">The program's full path, or its bare name, found where the system keeps its programs (ADR-0072 Amendment 18).</param>
     /// <param name="arguments">Its arguments.</param>
     /// <param name="cancellationToken">Cancels the run, ending the program.</param>
     /// <returns>What it answered.</returns>
@@ -37,11 +38,23 @@ internal interface IHelperCommands
 /// Runs programs as processes of the helper's own. One that cannot be started
 /// is an <see cref="IOException"/> naming it, as a program's failure is.
 /// </summary>
-internal sealed class ProcessCommands : IHelperCommands
+/// <remarks>
+/// A bare name is never searched for on the search path, which is the
+/// environment's: it is found by <see cref="SystemPrograms"/>, and one found
+/// nowhere the helper may run it is an <see cref="IOException"/> saying why
+/// of each place.
+/// </remarks>
+/// <param name="programs">Where a bare name is found; the system's own places when null.</param>
+internal sealed class ProcessCommands(SystemPrograms? programs = null) : IHelperCommands
 {
     /// <inheritdoc />
     public async ValueTask<CommandOutcome> RunAsync(string program, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
+        if (!program.Contains('/', StringComparison.Ordinal) && !OperatingSystem.IsWindows())
+        {
+            program = (programs ?? SystemPrograms.Standard).Find(program);
+        }
+
         var start = new ProcessStartInfo(program)
         {
             RedirectStandardOutput = true,

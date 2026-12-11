@@ -119,7 +119,8 @@ internal static class ZfsVolume
     /// <param name="file">The command.</param>
     /// <param name="arguments">Its arguments.</param>
     /// <returns>What it wrote to its output.</returns>
-    public static string Run(string file, params string[] arguments) => BtrfsVolume.Run(file, arguments);
+    public static string Run(string file, params string[] arguments) =>
+        BtrfsVolume.Run(file.Contains('/', StringComparison.Ordinal) || OperatingSystem.IsWindows() ? file : SystemPrograms.Standard.Find(file), arguments);
 
     [UnsupportedOSPlatform("windows")]
     private static string Zfs => ZfsMechanism.Zfs;
