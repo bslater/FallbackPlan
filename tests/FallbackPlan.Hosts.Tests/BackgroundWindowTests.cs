@@ -46,6 +46,12 @@ public sealed class BackgroundWindowTests : IDisposable
     // one on speed alone; a genuine stall still fails, only later.
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(10));
 
+    // A long capture is held where it enters its scan until the window has
+    // shut over it: 1,500 files is no guarantee of still being under way when
+    // the pass asks, and a run that finished first is not due at the opening.
+    private readonly TaskCompletionSource _scanning = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _letGo = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private CancellationToken Timeout => _timeout.Token;
 
     private string Vault => Path.Combine(_harness.WorkPath, "vault");
@@ -169,10 +175,9 @@ public sealed class BackgroundWindowTests : IDisposable
         await using var runtime = await StartManyFileCaptureAsync();
         var set = runtime.Configuration.BackupSets.Single();
         var backup = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: false);
-        await WaitUntilCapturingAsync(runtime, backup);
+        await WaitUntilCapturingAsync(backup);
 
-        WriteConfiguration(ShutWindow);
-        await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        await ShutTheWindowOverTheCaptureAsync(runtime);
 
         var parked = await WaitForStateAsync(runtime, backup, JobState.Paused);
         Assert.IsFalse(backup.IsCompleted, "the capture must be suspended, not finished");
@@ -200,10 +205,9 @@ public sealed class BackgroundWindowTests : IDisposable
         await using var runtime = await StartManyFileCaptureAsync();
         var set = runtime.Configuration.BackupSets.Single();
         var backup = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: false);
-        await WaitUntilCapturingAsync(runtime, backup);
+        await WaitUntilCapturingAsync(backup);
 
-        WriteConfiguration(ShutWindow);
-        await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        await ShutTheWindowOverTheCaptureAsync(runtime);
         await WaitForStateAsync(runtime, backup, JobState.Paused);
 
         await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout, userInitiated: true);
@@ -231,13 +235,12 @@ public sealed class BackgroundWindowTests : IDisposable
         await using var runtime = await StartManyFileCaptureAsync(TimeSpan.FromMilliseconds(250));
         var set = runtime.Configuration.BackupSets.Single();
         var backup = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: false);
-        await WaitUntilCapturingAsync(runtime, backup);
+        await WaitUntilCapturingAsync(backup);
 
-        WriteConfiguration(ShutWindow);
-        await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        await ShutTheWindowOverTheCaptureAsync(runtime);
 
         var abandoned = await backup.WaitAsync(Timeout);
-        Assert.AreNotEqual("completed", abandoned.Outcome);
+        Assert.AreEqual("cancelled", abandoned.Outcome, abandoned.Detail);
         Assert.IsEmpty(runtime.Jobs.Jobs.Where(job => job.State == JobState.Paused));
 
         // The set is still due — nothing completed — so the opening captures
@@ -255,16 +258,28 @@ public sealed class BackgroundWindowTests : IDisposable
         return runtime.Jobs.Jobs[^1];
     }
 
-    private async Task WaitUntilCapturingAsync(ServiceRuntime runtime, Task<BackupOutcome> backup)
+    private async Task WaitUntilCapturingAsync(Task<BackupOutcome> backup)
     {
-        // Genuinely mid-scan, not merely queued: the pause gate is checked
-        // between scan events, so a run that has not reached the scan has no
-        // boundary to park at and the case would pass for the wrong reason.
-        while (!runtime.Jobs.Jobs.Any(job => job.State is JobState.Scanning or JobState.Publishing))
-        {
-            Assert.IsFalse(backup.IsCompleted, "the capture finished before the window could shut over it");
-            await Task.Delay(10, Timeout);
-        }
+        // Under way, not merely queued: a worker has the run and it has
+        // entered its scan, where the hook holds it short of the walk.
+        await Task.WhenAny(_scanning.Task, backup).WaitAsync(Timeout);
+        Assert.IsFalse(backup.IsCompleted, "the capture finished before it entered its scan");
+    }
+
+    /// <summary>
+    /// Shuts the window over the capture the hook holds, then lets it walk:
+    /// the pause gate is checked between scan events, and the ask the pass
+    /// left standing parks the run at the walk's first boundary.
+    /// </summary>
+    private async Task ShutTheWindowOverTheCaptureAsync(ServiceRuntime runtime)
+    {
+        WriteConfiguration(ShutWindow);
+
+        // The pass waits its escalation delay for a park the held run cannot
+        // make yet; the ask outlives the wait (ADR-0069), so the order costs
+        // time and nothing else.
+        await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);
+        _letGo.TrySetResult();
     }
 
     private async Task<JobRecord> WaitForStateAsync(
@@ -305,6 +320,11 @@ public sealed class BackgroundWindowTests : IDisposable
                 StateDirectory = _harness.StateDirectory,
                 MaxConcurrentBackupsOverride = 1,
                 MaxPauseOverride = maxPause,
+                EnteredScanning = async (_, token) =>
+                {
+                    _scanning.TrySetResult();
+                    await _letGo.Task.WaitAsync(token);
+                },
             },
             Timeout);
     }
