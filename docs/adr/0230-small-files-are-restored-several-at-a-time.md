@@ -8,8 +8,9 @@
 **Built:**
 - §4, the reader serving several reads at once, in `Repository/RepositoryReader`, held by `Repository.Tests/EndToEnd/SeveralReadsAtOnceTests`.
 - §3's split, a file's content written apart from what the executor records of it, in `Restore/RestoreExecutor`. Nothing a restore records changes, and the suites that hold the executor are the guard.
+- §1, §2, §3 and §5, the window of small files in flight, in `Restore/RestoreExecutor`, held by `Repository.Tests/EndToEnd/SmallFilesAtOnceTests` ([Amendment 5](#amendment-5-2026-12-the-window-built)).
 
-Files are still restored one at a time. The window was built and measured, and is held back: it bought 7 to 14 % for 30 to 60 % more processor time once a file of one segment was written once ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)). Measured again once the read ahead's next batch was filled beside the restore, it is slower than one file at a time ([Amendment 2](#amendment-2-2026-12-the-window-measured-again-after-the-read-ahead-was-moved-beside-the-restore)). Measured at format 12, files in flight overlap: a window takes about 15 % off for about a third more processor time, and it is the next build ([Amendment 4](#amendment-4-2026-12-the-window-measured-at-format-12-where-files-in-flight-overlap)).
+Small files are restored several at a time, and every decision is built ([Amendment 5](#amendment-5-2026-12-the-window-built)). It took `restore-rate`'s restore of 80 000 small files from a median of 5.93 to 4.64 s at format 12, for about 30 % more processor time. Before that, the window was built and measured, and held back: it bought 7 to 14 % for 30 to 60 % more processor time once a file of one segment was written once ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)). Measured again once the read ahead's next batch was filled beside the restore, it is slower than one file at a time ([Amendment 2](#amendment-2-2026-12-the-window-measured-again-after-the-read-ahead-was-moved-beside-the-restore)). Measured at format 12, files in flight overlap: a window takes about 15 % off for about a third more processor time, and it is the next build ([Amendment 4](#amendment-4-2026-12-the-window-measured-at-format-12-where-files-in-flight-overlap)).
 
 ---
 
@@ -159,6 +160,8 @@ A file's own failure, a record that does not open, a verification that fails or 
 
 > **2026-12 ([Amendment 1](#amendment-1-2026-12-the-window-measured-and-held-back)).** Build 1 and §3's split are built. The window was built, tested and measured, and is not merged: the executor's own work for each file now holds the restore, which no window of files overlaps.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12-the-window-built)).** Build 2's window is built, and build 3's measurement is taken: every step is built.
+
 ## Amendment 1 (2026-12): the window measured, and held back
 
 The window of build 2 was built and tested. Measured after [ADR-0129 Amendment 1](0129-a-restore-cut-short-resumes-within-a-file.md#amendment-1-2026-12-a-file-of-one-segment-is-assembled-where-it-lands), which writes a file of one segment once, it buys little, and it is not merged.
@@ -297,6 +300,67 @@ At format 2, alternated three times:
 - Its width stays §2's: the processor count, and no more than eight.
 - What handing a file to the thread pool costs is recorded here; a window that hands files over in batches is not specified.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12-the-window-built)).** The window is built. Built with §1's checks, it took more off than this scratch window did once two costs it added to the executor's own task were taken away.
+
+## Amendment 5 (2026-12): the window built
+
+Amendment 4 found files in flight overlapping at format 12 and made the window the next build. It is built, with Amendment 1's tests and more, and it is what a restore does: nothing a person sets turns it off.
+
+**What is built.** `Restore/RestoreExecutor` keeps a window of small files in flight:
+- A file of one segment of at most 1 MiB, in no hard-link group, not found in place by a resumed run and with no part left of it, has its content written on the thread pool (§1, §3).
+- At most the processor count of them are in flight, and never more than eight (§2). `RestoreExecutionOptions.SmallFilesAtOnce` sets a narrower window; one restores a file at a time.
+- Files are recorded in plan order through §3's record step. The oldest is recorded as the window fills. Every other item, and any item refused before its content is written, is recorded once every file in flight before it has been.
+- A file whose destination or spool folds, under any case or normalisation a target may apply, onto one in flight waits for it to be recorded, and then meets it as landed (§1).
+- A stop records, in plan order, the files that finished up to the first that did not, and removes the spools of the rest, each once it has finished or failed (§5). A fault the run does not contain waits for every file in flight to stop writing, and removes their spools.
+
+`restore-rate` takes `window=N` to measure a narrower window.
+
+**What holds it.** `Repository.Tests/EndToEnd/SmallFilesAtOnceTests`, red on main as a compile error, `RestoreExecutionOptions` having no `SmallFilesAtOnce`:
+- small files' content read several at a time;
+- a receipt and a restored tree the same, item for item, as one file at a time gives, under each existing-destination policy, with a file of several segments, a hard-link group's names, two names a case-folding target takes for one, and an item refused because the run spools under its name, among small files in flight;
+- the same for a resumed run that finds files in place among them;
+- no more files' content read at once than the window asks, and never more than eight when 64 are asked;
+- a stopped run's receipt a whole prefix of its plan, with no spool left;
+- a stopped run returning only once every file in flight has stopped reading and writing;
+- a fault the run does not contain leaving no spool behind.
+
+**Two tests now ask for one file at a time.** With the window on, two tests failed, each on an order only one file at a time makes:
+- `RestoreOverwriteMatrixTests.RestoreExecution_CancelledMidItem_StillProducesAnHonestReceiptForWhatLanded` stops a run at its fourth read. One file at a time, that is the second file's manifest, after the first file landed. With files in flight, the first file's content and the second file's manifest are read together, and the fourth read can be the first file's content: it then does not land, and the test found it missing. The receipt was honest either way. `SmallFilesAtOnceTests` stops a run with files in flight.
+- `RestoreFolderMetadataTests.Receipt_AFolderSwappedForALinkWhileTheRestoreRuns_IsNotGivenItsMetadataThroughTheLink` moves a folder aside and puts a link in its place when the first file's content is read. One file at a time puts that between the folder's two files. With files in flight, the second file's check could fall before the swap and its write after. In both full runs of the suite here, though in none of eighteen runs of the test alone, twelve of them with every processor kept busy, the second file was written through the link, which moved the time of the folder the link named. That is the gap between a check and the write it guards which the [threat model](../threat-model.md) states for every write a restore makes by path; files in flight widen it, and the threat model now says so. The folder's own metadata, which the test is about, is checked as it is given, and did not go through the link.
+
+Neither test was changed otherwise.
+
+**One fault found before merging.** As first built, a stop removed the spools of the files after the one it was stopped in without waiting for them. A file's spool is made before its content is read, so such a file could still be writing it: the run returned with them still reading, three of three times, and on a volume that will not remove a file held open, the spool would have stayed. Each is now let finish or fail before its spool goes.
+
+**Mutants.** Twenty were run against the tests above, and the wider restore suites where they reach. Fourteen fail them:
+- a window of one, a cap of more than eight, and the window not held;
+- no wait before a hard-link group's name, before an item that may not fly, before a file restored alone, before a file found in place, and before a refusal;
+- files after the one a run was stopped in recorded, or their spools removed while they were still written; the last files in flight not recorded; and the spools of abandoned files kept;
+- a folder or a hard-link group's name let fly.
+
+Six do not:
+- **No wait for a destination or spool folding onto one in flight.** Here two names never share a destination or a spool. Only a target that takes two names for one reaches it, and the comparison test that holds it runs on the macOS and Windows legs.
+- **No wait before a record whose kind is not a file.** Only a plan whose item and record disagree on what the entry is reaches it, and the catalogue a plan is made from never gives one.
+- **A file with a part left of it let fly.** A file of one segment has been written where it lands, with no part, since ADR-0129 Amendment 1. Only a part an older build left reaches it.
+- **The 1 MiB bound lifted, a file of several segments let fly, and a window of one handed to the thread pool.** Each restores the same files and records the same items. They cost memory or time, which no test here measures.
+
+**What it bought.** `restore-rate`'s 80 000 files of 8 000 bytes on four cores, on memory-backed storage, with a folder of parts as the service keeps, alternated after a warm-up run:
+
+| 80 000 files of 8 000 bytes | Window of one | Window of four, the executor's own here |
+|---|---|---|
+| Format 12, restore | 6.17, 5.91, 6.02, 5.92, 5.93 s | 4.83, 4.73, 4.61, 4.64, 4.48 s |
+| Format 12, processor | 10.18, 9.67, 9.61, 9.82, 9.64 s | 12.84, 12.89, 12.59, 12.53, 11.98 s |
+| Format 2, restore | 5.50, 5.44, 5.51 s | 4.09, 4.28, 4.12 s |
+| Format 2, processor | 8.34, 8.30, 8.42 s | 11.22, 11.44, 11.35 s |
+
+At format 12 the median restore fell from 5.93 to 4.64 s, 22 %, and at format 2 from 5.50 to 4.12 s, 25 %. Each took about 3 s more processor time, about 30 % more. Amendment 4's scratch window took 15 % off for a third more.
+
+The build was measured once before that. Then it named each file's spool twice, and folded four copies of its paths for the check against files in flight, all on the executor's own task, which no window overlaps. Three alternated rounds gave format-12 medians of 6.64 s at a window of one and 6.09 s at four, with 10.68 and 16.04 s of processor time. The spool is now named once, and a name of plain ASCII is compared without a folded copy. The two sets were taken at different times, and runs here drift from one session to the next, so only the columns within a set compare.
+
+**So:**
+- Build 2 is built, and with build 3's measurement above, every decision of this record is built.
+- What handing a file to the thread pool costs stays as Amendment 4 records it.
+
 ## Status history
 
 | Date | Status | Note |
@@ -311,3 +375,4 @@ At format 2, alternated three times:
 | 2026-12 | Accepted (partly built) | Two of Amendment 2's trims are built: the fence asks a folder one question and the check for a name the target takes for one asks the disk only where a landed name folds onto the path. A restored file's path lookups fell from 22.4 to 13.3 under `strace`, all its calls from 43.6 to 39.6. |
 | 2026-12 | Accepted (partly built) | Amendment 3: the last two trims are built. The metadata's calls were taken by ADR-0084 Amendment 1 and ADR-0085 Amendment 2, from 39.6 calls a file to 35.5. The spool's stream holds no buffer and its writers write each segment in the call (`Domain/SparseFile`, `Repository/RestoreEngine`, `Recovery/RecoverySession`): a small file assembled where it lands allocates 21 040 bytes against 86 760 (`Repository.Tests/RestoreAllocationTests`), and `restore-rate`'s 80 000 files take the same processor time and the same elapsed time. |
 | 2026-12 | Accepted (partly built) | Amendment 4: the window measured at format 12, from a scratch build. Files in flight now overlap: a window of four took the restore of 80 000 small files from a median of 6.54 to 5.53 s at format 12, and about 12 % off at format 2, for about a third more processor time, the cost of handing each file to the thread pool. With the pool's spinning off, the window was slower than none. Amendment 2's condition is met, and the window is the next build. |
+| 2026-12 | Accepted (built) | Amendment 5: the window is built, and every decision with it. `Restore/RestoreExecutor` writes up to the processor count of small files' content at once, never more than eight, and records every item in plan order; a refusal, a file found in place and a stop are recorded in their turn. Held by `Repository.Tests/EndToEnd/SmallFilesAtOnceTests`, red on main as a compile error; a stop that took later files' spools without waiting for them was found and fixed, its test red three of three first; 14 of 20 mutants fail it, and the six that do not are reached only by a case-folding target, a plan that disagrees with its records or a part an older build left, or cost only memory or time. Two tests whose order only one file at a time makes now ask for it, and the threat model notes the wider gap between a check and its write. `restore-rate`'s 80 000 small files: medians 5.93 to 4.64 s at format 12 and 5.50 to 4.12 s at format 2, each for about 30 % more processor time. |

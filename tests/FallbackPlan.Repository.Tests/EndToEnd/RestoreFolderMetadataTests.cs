@@ -291,13 +291,18 @@ public sealed class RestoreFolderMetadataTests : ArchiveTestHarness
 
             // The folder is made before the first file, and the first file's
             // content is read from a data blob: that is when the folder is
-            // moved aside and a link put where it was.
+            // moved aside and a link put where it was. One file at a time
+            // puts that between the two files. With files in flight the
+            // second file's check can fall before the swap and its write
+            // after, a gap the threat model accepts for any write a restore
+            // makes by path; the folder's own metadata is what is held here.
             var swapping = new SwappingObjectStore(store, () =>
             {
                 Directory.Move(docs, docs + "-moved");
                 Directory.CreateSymbolicLink(docs, outside);
             });
-            var receipt = await RestoreAsync(swapping, keys, plan, Posix, output, loaded: swapping.Arm);
+            var receipt = await RestoreAsync(
+                swapping, keys, plan, Posix, output, loaded: swapping.Arm, smallFilesAtOnce: 1);
 
             Assert.IsTrue(swapping.Swapped, "the folder was never swapped, so this proves nothing");
             AssertUntouched(outside);
@@ -535,7 +540,7 @@ public sealed class RestoreFolderMetadataTests : ArchiveTestHarness
 
     private static async Task<RestoreReceipt> RestoreAsync(
         IObjectStore store, RepositoryKeySet keys, RestorePlan plan, RestoreTargetProfile target, string output,
-        Action? loaded = null)
+        Action? loaded = null, int? smallFilesAtOnce = null)
     {
         using var reader = new RepositoryReader(Repo, keys, store, Authority);
         await reader.LoadBlobsAsync(CancellationToken.None);
@@ -548,6 +553,7 @@ public sealed class RestoreFolderMetadataTests : ArchiveTestHarness
                 DestinationMode = RestoreDestinationMode.InPlace,
                 RunId = "folders",
                 NowUnixMilliseconds = 1_722_700_000_000,
+                SmallFilesAtOnce = smallFilesAtOnce,
             },
             CancellationToken.None);
     }

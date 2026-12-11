@@ -216,7 +216,9 @@ public sealed class RestoreOverwriteMatrixTests : ArchiveTestHarness
         // Reads during execution: the folder's own tree (ADR-0086), alpha's
         // manifest, alpha's segment, beta's manifest. The fourth read cancels
         // and throws with the token — the fault arrives mid-item, after alpha
-        // already landed.
+        // already landed. That order is one file at a time's: with files in
+        // flight, alpha's segment and beta's manifest are read together
+        // (ADR-0230 §3), and SmallFilesAtOnceTests stops a run there.
         var cancelling = new CancellingObjectStore(store, cancellation, cancelOnRead: 4);
         using var reader = new RepositoryReader(Repo, keys, cancelling, Authority);
         await reader.LoadBlobsAsync(CancellationToken.None);
@@ -230,6 +232,7 @@ public sealed class RestoreOverwriteMatrixTests : ArchiveTestHarness
                 DestinationMode = RestoreDestinationMode.InPlace,
                 RunId = "midcancel-run",
                 NowUnixMilliseconds = 1_722_700_000_000,
+                SmallFilesAtOnce = 1,
             },
             cancellation.Token);
 
