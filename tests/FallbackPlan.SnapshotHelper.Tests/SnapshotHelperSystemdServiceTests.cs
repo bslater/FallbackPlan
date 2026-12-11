@@ -18,13 +18,14 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// volume snapshot it shows is read by a process outside the unit; a take and
 /// a release round-trip through the agent's client; its log reaches the
 /// journal; and systemd's stop ends it cleanly, exit status 0, releasing what
-/// it held and removing its socket, after which it starts again. A helper
-/// refused as it starts is a failure systemd records with its exit status,
-/// and the journal holds why.
+/// it held and removing its socket, after which it starts again. Under the
+/// same unit it takes and releases a ZFS snapshot, whose programs run as its
+/// children (ADR-0072 Amendment 15). A helper refused as it starts is a
+/// failure systemd records with its exit status, and the journal holds why.
 /// </summary>
 /// <remarks>
-/// Registering a unit needs root, and a take needs a Btrfs file system: CI's
-/// root step has both, and is where this runs. A container runs no systemd, so
+/// Registering a unit needs root, and a take needs a Btrfs file system or a
+/// ZFS pool: CI's root step has all three, and is where this runs. A container runs no systemd, so
 /// these are skipped there, saying so. They run alone: the helper reaps the
 /// Btrfs file system's top level as it starts, which every Btrfs test shares,
 /// and its unit's name and its address are the machine's own.
@@ -45,6 +46,7 @@ public sealed class SnapshotHelperSystemdServiceTests : IDisposable
 
     private readonly List<string> _registered = [];
     private readonly List<string> _subvolumes = [];
+    private readonly List<string> _datasets = [];
     private readonly string _scratch = Directory.CreateTempSubdirectory("fbp-helper-systemd-").FullName;
 
     [TestMethod]
@@ -107,6 +109,35 @@ public sealed class SnapshotHelperSystemdServiceTests : IDisposable
 
     [TestMethod]
     [ServiceManagerCondition(TestPlatforms.Linux, Systemd)]
+    [ZfsCondition]
+    public async Task UnderEveryHardeningSettingItsUnitCarries_ItTakesAndReleasesAZfsSnapshot()
+    {
+        var name = ServiceUnit.SnapshotHelperName;
+        Assert.IsFalse(File.Exists(UnitPath(name)), $"a snapshot helper is registered on this machine already, as {name}; this test would replace it");
+        Apply(Install());
+
+        var dataset = ZfsVolume.NewDataset();
+        _datasets.Add(dataset);
+        File.WriteAllText(Path.Combine(dataset, "notes.txt"), "as it was");
+        var socket = SnapshotHelperAddress.SocketIn(SnapshotHelperAddress.Default);
+        var client = new SnapshotHelperClient(SnapshotHelperAddress.Default) { AnswerWithin = Wait };
+        await UntilAsync(() => Property(name, "ActiveState") == "active" && File.Exists(socket), "the helper never listened");
+
+        // zfs and mount run as the unit's children, under its capability
+        // bounding set and NoNewPrivileges.
+        var answer = await client.AskAsync(new HelperMessage.Take(dataset), CancellationToken.None);
+        Assert.IsInstanceOfType<HelperMessage.Taken>(answer, out var taken, answer.ToString());
+        File.WriteAllText(Path.Combine(dataset, "notes.txt"), "as it is now");
+        Assert.AreEqual("as it was", File.ReadAllText(Path.Combine(taken.Root, "notes.txt")), "the snapshot is seen outside the unit");
+        Assert.AreEqual(new HelperMessage.Released(taken.Name), await client.AskAsync(new HelperMessage.Release(taken.Name), CancellationToken.None));
+        Assert.IsEmpty(ZfsVolume.Snapshots(dataset), "and destroyed");
+
+        Systemctl("stop", name);
+        Assert.AreEqual("0", Property(name, "ExecMainStatus"), "the helper exited 0");
+    }
+
+    [TestMethod]
+    [ServiceManagerCondition(TestPlatforms.Linux, Systemd)]
     public async Task AHelperRefusedAsItStarts_IsAFailureSystemdRecords_WithItsExitStatus_AndTheJournalSaysWhy()
     {
         // Its own unit name: it never listens, so it takes nothing of the machine's.
@@ -151,6 +182,10 @@ public sealed class SnapshotHelperSystemdServiceTests : IDisposable
         }
 
         BtrfsVolume.Delete([.. _subvolumes]);
+        foreach (var dataset in _datasets)
+        {
+            ZfsVolume.Destroy(dataset);
+        }
 
         // The folder the helper made, once nothing it showed is mounted there.
         var folder = SnapshotHelperAddress.Default;

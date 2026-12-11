@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using FallbackPlan.SnapshotHelper.Resources;
 
 namespace FallbackPlan.SnapshotHelper;
 
@@ -31,7 +33,10 @@ internal interface IHelperCommands
     ValueTask<CommandOutcome> RunAsync(string program, IReadOnlyList<string> arguments, CancellationToken cancellationToken);
 }
 
-/// <summary>Runs programs as processes of the helper's own.</summary>
+/// <summary>
+/// Runs programs as processes of the helper's own. One that cannot be started
+/// is an <see cref="IOException"/> naming it, as a program's failure is.
+/// </summary>
 internal sealed class ProcessCommands : IHelperCommands
 {
     /// <inheritdoc />
@@ -49,7 +54,17 @@ internal sealed class ProcessCommands : IHelperCommands
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start) ?? throw new IOException(program);
+        Process? started;
+        try
+        {
+            started = Process.Start(start);
+        }
+        catch (Win32Exception notStarted)
+        {
+            throw new IOException(Strings.FormatHelperCommands_NotStarted(program, notStarted.Message), notStarted);
+        }
+
+        using var process = started ?? throw new IOException(program);
         process.StandardInput.Close();
 
         // Both read at once: a program that fills one pipe while the other is

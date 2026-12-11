@@ -11,8 +11,8 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// optionally an address other than its own. It refuses to start without an
 /// account the machine knows, and runs until it is stopped, cleanly even
 /// where the stop comes before it listens (ADR-0072 Amendment 5). It gives
-/// the helper Btrfs's mechanism on Linux, VSS's on Windows and APFS's on
-/// macOS (ADR-0072 Amendments 4, 9 and 14). It takes the registry key VSS's
+/// the helper Btrfs's and ZFS's mechanisms on Linux, VSS's on Windows and
+/// APFS's on macOS (ADR-0072 Amendments 4, 9, 14 and 15). It takes the registry key VSS's
 /// records are kept in, one beneath the machine's root or the user's, and
 /// refuses any other, naming the key it takes by default (ADR-0072
 /// Amendment 10).
@@ -104,11 +104,11 @@ public sealed class SnapshotHelperHostTests
     }
 
     [TestMethod]
-    public async Task AsItsHostRunsIt_TheHelperTakesBtrfsOnLinux_VssOnWindows_AndApfsOnMacOs()
+    public async Task AsItsHostRunsIt_TheHelperTakesBtrfsAndZfsOnLinux_VssOnWindows_AndApfsOnMacOs()
     {
         // Asked by description, which probes nothing and takes nothing, so
         // an ordinary account learns what the host gave the helper.
-        var expected = OperatingSystem.IsLinux() ? "btrfs" : OperatingSystem.IsWindows() ? "vss" : "apfs";
+        string[] expected = OperatingSystem.IsLinux() ? ["btrfs", "zfs"] : OperatingSystem.IsWindows() ? ["vss"] : ["apfs"];
         var address = RunningHelper.AddressFor(RunningHelper.ShortDirectory());
         using var stop = new CancellationTokenSource();
         var output = new StringWriter();
@@ -120,7 +120,7 @@ public sealed class SnapshotHelperHostTests
             {
                 var answer = await AskOnceListeningAsync(client, new HelperMessage.Describe(kind), running);
 
-                if (kind == expected)
+                if (expected.Contains(kind))
                 {
                     Assert.AreEqual(new HelperMessage.Takes(kind), answer, output.ToString());
                 }

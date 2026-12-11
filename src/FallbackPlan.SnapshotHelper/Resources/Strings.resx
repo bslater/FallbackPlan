@@ -226,4 +226,28 @@
   <data name="ApfsMechanism_NoMountPoint" xml:space="preserve">
     <value>the probe names no mount point for {0}</value>
   </data>
+  <data name="ZfsMechanism_NotAName" xml:space="preserve">
+    <value>'{0}' is not the name of a volume snapshot</value>
+  </data>
+  <data name="ZfsMechanism_NotADataset" xml:space="preserve">
+    <value>'{0}' names no ZFS dataset a snapshot can be taken of</value>
+  </data>
+  <data name="ZfsMechanism_NotItsOwn" xml:space="preserve">
+    <value>'{0}' is a link, is another account's, or another account may change it, so the helper shows no ZFS snapshot there</value>
+  </data>
+  <data name="ZfsMechanism_Taking" xml:space="preserve">
+    <value>ZFS took no snapshot {0}: {1}</value>
+  </data>
+  <data name="ZfsMechanism_Mounting" xml:space="preserve">
+    <value>mounting snapshot {0} at '{1}' failed: {2}</value>
+  </data>
+  <data name="ZfsMechanism_Unmounting" xml:space="preserve">
+    <value>unmounting '{0}' failed: {1}</value>
+  </data>
+  <data name="ZfsMechanism_Destroying" xml:space="preserve">
+    <value>destroying snapshot {0} failed: {1}</value>
+  </data>
+  <data name="HelperCommands_NotStarted" xml:space="preserve">
+    <value>'{0}' could not be started: {1}</value>
+  </data>
 </root>

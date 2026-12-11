@@ -126,6 +126,10 @@ exactly what it is today.
 > it needs Full Disk Access is not shown, since CI's runner grants it to the
 > shell every step runs in.
 
+> **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** On Linux ZFS is built beside Btrfs: the helper takes a
+> snapshot of the dataset through `zfs`, marks it as its own, and mounts it
+> read-only, as root. LVM thin is step 7b's.
+
 **The Linux caveat is stated in the product, not just here.** A user who enables
 snapshot capture on an ordinary ext4 partition gets live capture, and the failure
 mode this whole area already suffers from is silence. The probe's finding is
@@ -454,6 +458,9 @@ This is the plan, not something done:
 
   > **2026-12 ([Amendment 4](#amendment-4-2026-12--btrfs)).** Btrfs, done; a ZFS pool is step 7's.
 
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** The ZFS pool, done: on a file, with a dataset of its
+  > own for each test.
+
 - On the macOS runner, an APFS local snapshot of the runner's own volume, mounted
   and released.
 
@@ -543,6 +550,10 @@ be its own amendment.
 > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** Step 6 is built: APFS local snapshots,
 > taken through `tmutil` and mounted read-only beneath the helper's folder.
 > Step 7 remains.
+
+> **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** Step 7 is two. 7a, ZFS, is built: snapshots taken
+> through `zfs`, marked as the helper's, and mounted read-only beneath a
+> folder of ZFS's own in the helper's folder. 7b, LVM, remains.
 
 ### Consequences
 
@@ -1264,6 +1275,11 @@ the agent's provider yet; step 4's setting does.
   > of the volume's mount point, reading macOS's access lists. The device
   > naming holds: a second backup through a fresh local snapshot read no
   > file left alone.
+
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS shows what it takes at a read-only mount beneath
+  > a folder of its own in the helper's folder, and judges the reach rule of
+  > the dataset's mount point. The device naming holds: a second backup
+  > through a fresh snapshot read no file left alone. LVM remains.
 
 ### Consequences
 
@@ -2650,6 +2666,8 @@ was, and releases it.
 
   > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
 
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
+
 ### Consequences
 
 - On Windows a set that asks, with the helper running, is read through a
@@ -2941,6 +2959,8 @@ now does only on macOS.
 
   > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
 
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
+
 ### Consequences
 
 - On Windows a helper that dies holding shadow copies leaves their records,
@@ -3149,6 +3169,8 @@ not the index would read every file again; CI shows it keeps both.
 
   > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
 
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
+
 ### Consequences
 
 - A set that asks on Windows, where its account reads through the shadow
@@ -3238,6 +3260,8 @@ where it cannot.
 - **6**, APFS; **7**, ZFS and LVM.
 
   > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** APFS: built.
+
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** ZFS: built. LVM remains.
 
 ### Consequences
 
@@ -3362,6 +3386,8 @@ Two alternatives were rejected:
 - Step 5 is complete. Steps 6 (APFS) and 7 (ZFS and LVM) remain.
 
   > **2026-12 ([Amendment 14](#amendment-14-2026-12--apfs))).** Step 6 is built.
+
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** Step 7a, ZFS, is built; 7b, LVM, remains.
 - Three mutants were weighed, each against Windows CI, because no
   cross-platform test reaches this code:
   - **Removing the change** gives the failure CI showed first.
@@ -3607,6 +3633,8 @@ The tests that use made-up volumes now make their folders beneath
   Amendment 4's naming by the declared root's device holds for an APFS
   mount, which is a device of its own on every take.
 - Step 6 is complete. Step 7, ZFS and LVM, remains.
+
+  > **2026-12 ([Amendment 15](#amendment-15-2026-12--zfs)).** 7a, ZFS, is built; 7b, LVM, remains.
 - Sixteen mutants against the mechanism and the firmlink rule were killed
   by tests that run on every POSIX host. The mechanism's tests replace the
   programs and the mount check.
@@ -3657,6 +3685,199 @@ The tests:
 
 ---
 
+## Amendment 15 (2026-12) — ZFS
+
+**Requirements:** FR-SNP-016 (amended), FR-SNP-017 (amended)
+
+### Context
+
+Step 7 of [the build plan](#the-build-plan) is ZFS and LVM. They share
+nothing but the platform, so the step is split: 7a, here, is ZFS; 7b is
+LVM. The probe already names a ZFS offer ([Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism)):
+the dataset the mount table names as the mount's source, and its mount
+point.
+
+Three facts about ZFS shaped the decision.
+
+**A snapshot needs ZFS's own tool.** ZFS's kernel interface is ioctls on
+`/dev/zfs` whose arguments are packed name–value lists, a format of ZFS's
+own with no stable public layout. Btrfs's mechanism could call its ioctls
+by hand ([Amendment 4](#amendment-4-2026-12--btrfs)); ZFS's cannot be called
+that way without carrying ZFS's library inside the helper. A machine with
+a ZFS dataset mounted has `zfs`, which ships with the module.
+
+**A snapshot is kept in the pool, beside every other.** ZFS keeps a
+snapshot under the dataset it copies, named `dataset@name`, and lists it
+with every snapshot a person or another tool took. It shows every snapshot
+beneath the dataset's `.zfs/snapshot` folder, mounted there on first use,
+which a listing of the dataset does not show unless a person asked for it.
+A name of the helper's prefix tells the helper's from most others, but not
+from one a person took by that name.
+
+**A snapshot mounts by name.** `mount -t zfs dataset@name folder` mounts one
+anywhere, read-only, and ZFS's mount helper treats every snapshot as having
+no mount point of its own, so it needs no option ZFS's own tools pass. A
+snapshot mounted this way holds no `.zfs` folder of its own.
+
+### Decision
+
+**The helper's fourth mechanism takes a ZFS snapshot through `zfs`, marks
+it as the helper's, and mounts it read-only beneath the helper's folder.**
+In order:
+
+1. **It refuses what it could misread.** A name a keeper gives is letters,
+   digits and `-_.:`, never starting with a dash, so ZFS cannot read it as
+   an option, a range (`%`), a list (`,`) or a second snapshot (`@`). The
+   offer's dataset must be one dataset: not empty, not an option, and
+   holding no `@`, `#`, `%` or `,`. A root on a snapshot mounted elsewhere,
+   whose mount table names `dataset@name`, is refused here.
+2. **It judges the reach rule** of the dataset's mount point, as Btrfs's
+   mechanism judges a subvolume's root ([Amendment 4](#amendment-4-2026-12--btrfs)):
+   beneath the mount point the snapshot keeps every mode, owner and access
+   list, and the folders above it, which it does not keep, must let every
+   account pass and carry no access list.
+3. **It takes the snapshot**, `zfs snapshot -o fallbackplan:helper=taken
+   dataset@name`. The user property is set in the same transaction that
+   takes the snapshot, so no snapshot of the helper's is ever unmarked.
+4. **It mounts it** at `zfs/<name>` beneath the helper's folder with
+   `ro,nosuid,nodev,noexec`, in a folder made for it that only root may
+   enter once nothing is mounted there. The helper's folder and `zfs` must
+   be root's, written by no other account, and not links; one that is not
+   is refused, and the snapshot taken for it destroyed. A mount that fails
+   destroys it too.
+5. **It answers** the mount as the root and the dataset's mount point as
+   the base, so a root's read path is its path beyond the mount point,
+   beneath the mount.
+
+The programs are `/usr/sbin/zfs`, `/usr/bin/mount` and `/usr/bin/umount`,
+run by their full paths with no shell between, through the runner APFS's
+mechanism uses ([Amendment 14](#amendment-14-2026-12--apfs)). A program that
+cannot be started is now an I/O failure naming it, as a program's own
+failure is, where before the runner let the platform's own exception out.
+
+**Which snapshots are the helper's: a mark, not a record.** Three ways were
+weighed:
+
+| | A user property set as it is taken | A record in a folder of the helper's, as APFS keeps | The name's prefix alone |
+|---|---|---|---|
+| Survives the helper's folder being lost | Yes | No: a snapshot taken without a record surviving is never released | Yes |
+| A person's snapshot of the prefix | Never destroyed: it carries no mark | Never destroyed | Destroyed |
+| A snapshot left between taking it and noting it | Impossible: one transaction | Possible: the record is written after the take | Impossible |
+| Found on a machine where the pool moved | Yes: the mark travels with the pool | No | Yes |
+
+The property is ZFS's own way to tag what a tool made, travels with the
+pool, and cannot be missing from a snapshot the helper took. A release and a
+reap destroy only a snapshot that carries it.
+
+**Where it is shown: a folder of ZFS's own.** Btrfs shows at
+`snapshots/<name>` and lists what is shown there but kept nowhere as its
+own, which a helper that stopped leaves. ZFS showing there too would give
+Btrfs's mechanism ZFS's mounts to release. So ZFS shows at `zfs/<name>`,
+lists what is shown there, and no mechanism lists another's. Its `.zfs`
+folder was weighed and rejected: the snapshot is mounted there beneath the
+dataset, inside the tree a live backup of the dataset walks, by whichever
+process first looks.
+
+**Release and reap.** A release unmounts the snapshot, at once where nothing
+reads it and, by a lazy unmount, as soon as nothing does where something
+does; removes its folder; and destroys it by `dataset@name`, the dataset as
+the take or a listing found it. A name no marked snapshot carries destroys
+nothing. A destroy that fails counts as done only where ZFS, asked again,
+lists no marked snapshot of that name; where it still lists one, or cannot
+list, the release fails in ZFS's words and the keeper holds the name. The
+list is `zfs list -H -t snapshot -o name,fallbackplan:helper`, every
+dataset's: a reap as a helper starts destroys every marked snapshot of the
+keeper's prefix, shown or not, and unmounts what is shown but no longer
+listed. A machine without ZFS's tools, or whose kernel has no ZFS, lists
+none, so the sweep passes over it.
+
+**The host gives the helper the mechanism on Linux,** beside Btrfs's. So
+`describe` answers zfs, and a set that asks reads a root on a ZFS dataset
+through a snapshot.
+
+**CI makes a pool on a file before the root step.** The step "Keep a ZFS
+pool on a file (Linux)" installs `zfsutils-linux` where the image lacks it,
+loads the module the runner's kernel carries, makes a pool on a one-gigabyte
+file, and mounts a dataset of it at `/mnt/fallbackplan-zfs`, which it names
+in `FALLBACKPLAN_ZFS_FOLDER`. The root step passes it through `sudo`. Each
+test makes a dataset of its own beneath it.
+
+### What CI showed
+
+- **The pool.** The hosted Linux runner is Ubuntu 26.04 on a 7.0 kernel,
+  whose module package carries ZFS 2.4.1. Installing `zfsutils-linux`
+  loads the module, and the step makes the pool and mounts the dataset in
+  about seven seconds.
+
+### What this does not do
+
+- **A dataset mounted beneath the root.** A snapshot of a dataset holds,
+  where another dataset is mounted beneath it, the folder the mount covers:
+  usually empty, with that folder's own mode and owner. The live walk stops
+  at the mount and records the mounted dataset's root with the boundary's
+  diagnostic; the walk through the snapshot records the covered folder
+  without one, and, where the folder held files beneath the mount, those
+  too. Neither records the mounted dataset's files. The same holds for any
+  file system mounted beneath a root read through a Btrfs, ZFS or APFS
+  volume snapshot. Recording it as the live walk does needs the walk to know
+  where the live tree is mounted over, and is a step of its own.
+- **Only `zfs` at `/usr/sbin`.** A distribution that installs it elsewhere
+  without that path takes none, failing in the runner's words.
+- **No hold.** A snapshot the helper took can be destroyed by root while it
+  is held, as a Btrfs one can; ZFS's `hold` would refuse that, and was left
+  out as protecting only against root.
+- **An encrypted dataset** is snapshotted as any other, and mounts only while
+  its key is loaded, as the dataset itself does.
+
+### Consequences
+
+- A set that asks, on a ZFS dataset on Linux, reads it through a snapshot,
+  records 3, and releases it however the backup ends.
+- Threat model T-16 gains the programs the helper now runs as root, the mark
+  it trusts, and the folder it mounts in.
+- `FallbackPlan.SnapshotHelper` keeps its floor; the ZFS mechanism runs in
+  the scripted suite on every POSIX runner and against a real pool in the
+  root step, which the merged report unions.
+
+**Built:** `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/HelperCommands`,
+`SnapshotHelper/SnapshotHelperHost`:
+
+- `SnapshotHelper.Tests/ZfsMechanismTests`, against scripted programs: the
+  mechanism takes a ZFS offer and no other; a take judges the reach rule of
+  the dataset's mount point, and refuses an offer naming a snapshot, a
+  bookmark, a range, a list, an option or nothing, before it runs anything;
+  it snapshots the dataset marked and mounts it read-only, running nothing,
+  taking no device and honouring no set-user bit, at the keeper's name
+  beneath `zfs`, a folder every account passes, in one only root may enter;
+  a take ZFS refuses fails in its words, leaving nothing; one whose mount
+  fails, or whose folder to show in is a link or one others may write,
+  destroys the snapshot; a release unmounts, detaching where the mount is
+  busy, removes the folder and destroys, and one whose unmount fails
+  altogether destroys nothing; a destroy that fails stands where ZFS still
+  lists the snapshot or cannot list, and is done where it lists none; a
+  snapshot of the name a person took is never destroyed; another mechanism
+  finds what the first held by its mark, and names a folder shown but held
+  nowhere; a machine where ZFS is missing or cannot list names none; a name
+  ZFS could read as more than one snapshot is refused before anything runs.
+- `SnapshotHelper.Tests/ProcessCommandsTests`: a program that cannot be
+  started is an I/O failure naming it.
+- `SnapshotHelper.Tests/ZfsVolumeSnapshotTests`, as root on a ZFS pool: a
+  take snapshots the dataset marked and shows it read-only, running
+  nothing, taking no device and honouring no set-user bit, as a device of
+  its own, holding the files as they were, with nothing appearing in the
+  dataset; a release destroys the snapshot it names and no other, a
+  person's own kept; starting destroys what a helper before it left, shown
+  or not, and keeps another prefix and its own prefix unmarked; stopping
+  releases what it holds; the helper as its host runs it takes one.
+- `SnapshotHelper.Tests/ZfsBackupTests`, as root, the agent's provider and
+  client asking the real helper: a backup captures a file as it was when
+  the snapshot was taken, leaves out one made since, records 3 and releases
+  what it took; a second backup through a fresh snapshot, held on another
+  device than the first, reads no file left alone and finds a renamed one by
+  its identity.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -3678,3 +3899,4 @@ The tests:
 | 2026-12 | Accepted (amended) | [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy) is the second part of step 5b: the agent's own account reads through a shadow copy, with nothing built. Under the SCM on CI's Windows runner, the agent as its own virtual account, no administrator, and the helper as LocalSystem admitting it, each registered as install prints them, backed a set that asks up through a shadow copy: the snapshot recorded 2, on two runners, and the shadow copy and its record were gone once the backup ended. The read-live answer of Amendment 9 stays for an account that cannot. `install --snapshot-helper`'s help no longer says no backup asks the helper. An online-only file met through a shadow copy remains of 5b. `Agent/AgentHost`; `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/ServiceRig` |
 | 2026-12 | Accepted (amended) | [Amendment 13](#amendment-13-2026-12--an-online-only-file-met-through-a-shadow-copy-is-read-where-it-is-declared) is step 5b's last part, and with it step 5: an online-only file met through a shadow copy is read where it is declared. A real cloud files sync root on CI's Windows runner showed a shadow copy's read of its placeholder refused as on a read-only volume, 0x8007017D, with the provider asked for nothing, so a backup through the helper recorded the file not fetched. A walk reading its root elsewhere now gives an online-only file the declared root's path: it is opened, revalidated and freed there, and revalidation holds what is read to the volume snapshot's size and time for it. Hydrating every online-only file before taking the shadow copy was rejected. `Filesystem.Local/LocalFileSystemSource`; `SnapshotHelper.Tests/VssOnlineOnlyTests`, `SnapshotHelper.Tests/CloudSyncRoot` |
 | 2026-12 | Accepted (amended) | [Amendment 14](#amendment-14-2026-12--apfs) is step 6: APFS, the helper's third mechanism. It takes a local snapshot through macOS's own `tmutil`, which carries the entitlement the kernel's call needs, finds it among the volume's by the date `tmutil` answers, records it before mounting it in a folder only root may enter, and mounts it read-only beneath the helper's folder. It takes none of a volume whose mount point not every account may reach live, Amendment 4's rule reading macOS's extended access lists. A release unmounts it and deletes only a date the helper recorded, and the reap unmounts and deletes what a helper that died left. A root is read where the Data volume holds it: its links resolved, as realpath resolves them, and its path taken beneath the Data volume's mount point, so a root beneath a firmlink or beneath `/tmp`, `/var` or `/etc` is read through the local snapshot. CI's hosted runner showed `tmutil` refused, error 73, where launchd had no job serving the daemon it asks, so a step loads it; that it runs as root with Full Disk Access granted to its shell; and backups through the helper recording 3, a second reading nothing left alone. `SnapshotHelper/ApfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/LiveReach`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`, `Filesystem.Local/LocalVolumes`; `SnapshotHelper.Tests/ApfsMechanismTests`, `SnapshotHelper.Tests/ApfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ApfsBackupTests`, `SnapshotHelper.Tests/ApfsVolume`, `SnapshotHelper.Tests/LiveReachTests`, `SnapshotHelper.Tests/SnapshotReadPathTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperLaunchdServiceTests` |
+| 2026-12 | Accepted (amended) | [Amendment 15](#amendment-15-2026-12--zfs) is step 7a, ZFS, the helper's fourth mechanism; step 7 is split, 7b being LVM. ZFS's kernel interface takes argument lists in a format of its own, so the helper runs ZFS's own zfs by its full path, as it runs tmutil on macOS. It refuses a dataset or a name zfs could read as more than one snapshot or as an option, judges the reach rule of the dataset's mount point, takes the snapshot with a user property of its own set in the same transaction, and mounts it read-only, running nothing, taking no device and honouring no set-user bit, beneath a folder of ZFS's own in the helper's folder, so Btrfs's mechanism never lists a ZFS mount as its own. A release and a reap destroy only a snapshot that carries the mark, so a snapshot a person took is never destroyed whatever its name; a record in the helper's folder and the name's prefix alone were weighed. A destroy that fails counts as done only where ZFS lists no such snapshot, and a machine without ZFS lists none. A program the helper cannot start is now an I/O failure naming it. The host gives the helper the mechanism on Linux beside Btrfs's, and CI makes a pool on a file for the root step. A dataset mounted beneath a root is still read as the folder the snapshot holds there, not the boundary the live walk records, as for every mechanism. `SnapshotHelper/ZfsMechanism`, `SnapshotHelper/HelperCommands`, `SnapshotHelper/SnapshotHelperHost`; `SnapshotHelper.Tests/ZfsMechanismTests`, `SnapshotHelper.Tests/ProcessCommandsTests`, `SnapshotHelper.Tests/ZfsVolumeSnapshotTests`, `SnapshotHelper.Tests/ZfsBackupTests`, `SnapshotHelper.Tests/ZfsVolume` |
