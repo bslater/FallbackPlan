@@ -71,7 +71,8 @@ internal static class ApfsVolume
     /// <returns>What the file held when the local snapshot was taken.</returns>
     public static string ReadThrough(string file, string root, string @base)
     {
-        var read = SnapshotHelperCapture.ReadPath(SnapshotHelperCapture.OnDataVolume(file, @base), root, @base, windows: false);
+        var read = SnapshotHelperCapture.ReadPath(
+            SnapshotHelperCapture.OnDataVolume(SnapshotHelperCapture.Resolved(file), @base), root, @base, windows: false);
         Assert.IsNotNull(read, $"{file} is not beneath {@base}");
         return File.ReadAllText(read);
     }
@@ -141,7 +142,7 @@ internal static class ApfsVolume
         return report.ToString();
     }
 
-    /// <summary>What <c>mount</c> lists mounted at a folder, or null where nothing is.</summary>
+    /// <summary>What <c>mount</c> lists mounted at a folder, or null where nothing is; <c>mount</c> names a mount point with its links resolved.</summary>
     /// <param name="folder">The folder.</param>
     /// <returns>Its line, naming what is mounted and how.</returns>
     public static async Task<string?> MountedAtAsync(string folder)
@@ -150,7 +151,7 @@ internal static class ApfsVolume
         Assert.IsTrue(mounted.Succeeded, mounted.Said);
         return mounted.Output
             .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .FirstOrDefault(line => line.Contains($" on {folder} (", StringComparison.Ordinal));
+            .FirstOrDefault(line => line.Contains($" on {SnapshotHelperCapture.Resolved(folder)} (", StringComparison.Ordinal));
     }
 }
 

@@ -197,12 +197,12 @@ public sealed class SnapshotHelperCaptureTests
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Linux, "the probe resolves a root's links on Linux, where step 2 built it")]
+    [PlatformCondition(TestPlatforms.Posix, "a root's links are resolved on Linux, as the probe resolves them, and on macOS, where a volume snapshot holds what a link reaches")]
     public void TheResolvedPath_IsTheOneTheProbeFinds_ThroughEveryLink()
     {
         var directory = RunningHelper.ShortDirectory();
-        var target = Path.Combine(directory, "real", "data");
-        Directory.CreateDirectory(target);
+        var target = Path.Combine(Real(directory), "real", "data");
+        Directory.CreateDirectory(Path.Combine(directory, "real", "data"));
         Directory.CreateSymbolicLink(Path.Combine(directory, "link"), Path.Combine(directory, "real"));
         try
         {
@@ -217,6 +217,51 @@ public sealed class SnapshotHelperCaptureTests
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "links are made and followed alike on every POSIX host")]
+    public void MacOsResolution_FollowsEveryLink_AbsoluteOrRelative_AndThroughALinkToALink_AsRealpathDoes()
+    {
+        var directory = RunningHelper.ShortDirectory();
+        Directory.CreateDirectory(Path.Combine(directory, "real", "sub", "data"));
+        Directory.CreateSymbolicLink(Path.Combine(directory, "absolute"), Path.Combine(directory, "real"));
+        Directory.CreateSymbolicLink(Path.Combine(directory, "real", "up"), Path.Combine("..", "real", ".", "sub"));
+        Directory.CreateSymbolicLink(Path.Combine(directory, "chain"), Path.Combine(".", "absolute"));
+        try
+        {
+            Assert.AreEqual(
+                Path.Combine(Real(directory), "real", "sub", "data"),
+                MacVolumes.Resolved(Path.Combine(directory, "chain", "up", "data")),
+                "a relative link to an absolute one, then one whose target climbs from where it is");
+            Assert.AreEqual(Real(directory), MacVolumes.Resolved(directory), "a path with no link of its own but its ancestors'");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "links are made and followed alike on every POSIX host")]
+    public void MacOsResolution_OfLinksThatNeverEnd_IsThePathAsGiven()
+    {
+        var directory = RunningHelper.ShortDirectory();
+        Directory.CreateDirectory(directory);
+        File.CreateSymbolicLink(Path.Combine(directory, "one"), "other");
+        File.CreateSymbolicLink(Path.Combine(directory, "other"), "one");
+        try
+        {
+            var looping = Path.Combine(directory, "one");
+            Assert.AreEqual(looping, MacVolumes.Resolved(looping));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>A test directory beneath <c>/tmp</c>, where its links lead: <c>/tmp</c> is a link to <c>/private/tmp</c> on macOS.</summary>
+    private static string Real(string directory) => OperatingSystem.IsMacOS() ? "/private" + directory : directory;
 
     [TestMethod]
     public async Task ATakenRootThisAccountCannotRead_IsReleasedAtOnce_AndThatVolumesRootsAreReadLive_SayingWhy()

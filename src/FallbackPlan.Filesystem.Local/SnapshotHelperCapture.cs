@@ -209,16 +209,17 @@ public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> descri
     }
 
     /// <summary>
-    /// <paramref name="path"/> made full, with its links resolved where the
-    /// probe resolves them: on Linux, through its nearest existing ancestor,
-    /// as the probe finds a root's volume (ADR-0072 Amendment 2).
+    /// <paramref name="path"/> made full, with its links resolved through its
+    /// nearest existing ancestor: on Linux, as the probe finds a root's volume
+    /// (ADR-0072 Amendment 2); on macOS, so that a root beneath a link is read
+    /// where the link leads on the volume snapshot (Amendment 14).
     /// </summary>
     /// <param name="path">A root's path, where it is declared.</param>
     /// <returns>The resolved path.</returns>
     internal static string Resolved(string path)
     {
         var full = Path.GetFullPath(path);
-        if (!OperatingSystem.IsLinux())
+        if (OperatingSystem.IsWindows())
         {
             return full;
         }
@@ -231,7 +232,7 @@ public sealed class SnapshotHelperCapture(Func<string, VolumeDescription> descri
             if (Path.Exists(current))
             {
                 beyond.Reverse();
-                return Path.Join([LinuxVolumes.Resolved(current), .. beyond]);
+                return Path.Join([OperatingSystem.IsMacOS() ? MacVolumes.Resolved(current) : LinuxVolumes.Resolved(current), .. beyond]);
             }
 
             beyond.Add(Path.GetFileName(current));

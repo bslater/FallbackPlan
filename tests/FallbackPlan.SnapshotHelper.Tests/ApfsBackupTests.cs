@@ -13,7 +13,9 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// records method 3, and releases what it took. A walk through a local
 /// snapshot names each entry as the live walk does, so a second backup
 /// through a fresh one, mounted as another device, reads no file left alone
-/// and finds one renamed by its identity (NFR-PERF-003).
+/// and finds one renamed by its identity (NFR-PERF-003). A root declared
+/// beneath <c>/tmp</c>, a link on the system volume, is read where the link
+/// leads on the data volume's local snapshot.
 /// </summary>
 /// <remarks>
 /// It reads as the test's own account, root in CI's root step. Run as
@@ -98,6 +100,39 @@ public sealed class ApfsBackupTests
 
             Assert.HasCount(2, roots);
             Assert.AreNotEqual(roots[0], roots[1], "two local snapshots, each read beneath its own mount");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [ApfsCondition]
+    public async Task ARootDeclaredBeneathALink_IsReadWhereTheLinkLeads_OnTheLocalSnapshot()
+    {
+        var folder = ApfsVolume.NewFolder();
+        var declared = Path.Combine("/tmp", Path.GetFileName(folder));
+        await using var helper = await ApfsHelper.StartAsync();
+        using var rig = new BackupRig();
+        string? root = null;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "notes.txt"), "as it was");
+            var changing = new ThenChanging(helper.Provider(), taken =>
+            {
+                root = taken.Roots[0].Root.ReadPath;
+                File.WriteAllText(Path.Combine(folder, "notes.txt"), "as it is now, and longer");
+            });
+
+            var (published, id) = await rig.BackUpAsync(declared, changing);
+
+            Assert.IsEmpty(published.ReadLiveBecause, string.Join("; ", published.ReadLiveBecause));
+            Assert.IsNotNull(root);
+            Assert.EndsWith("/private" + declared, root, StringComparison.Ordinal, "where /tmp leads on the data volume");
+            var snapshot = Assert.ContainsSingle(rig.Catalogue.EnumerateSnapshots());
+            Assert.AreEqual((byte)ConsistencyMethod.FilesystemSnapshot, snapshot.ConsistencyMethod);
+            Assert.AreEqual((ulong)"as it was".Length, rig.Catalogue.LookupPath(id, "notes.txt")?.LogicalLength, "as it was when the local snapshot was taken");
         }
         finally
         {
