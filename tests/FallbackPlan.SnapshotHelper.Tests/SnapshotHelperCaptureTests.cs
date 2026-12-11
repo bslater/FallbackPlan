@@ -197,12 +197,12 @@ public sealed class SnapshotHelperCaptureTests
     }
 
     [TestMethod]
-    [PlatformCondition(TestPlatforms.Linux, "the probe resolves a root's links on Linux, where step 2 built it")]
+    [PlatformCondition(TestPlatforms.Posix, "a root's links are resolved on Linux, as the probe resolves them, and on macOS, where a volume snapshot holds what a link reaches")]
     public void TheResolvedPath_IsTheOneTheProbeFinds_ThroughEveryLink()
     {
         var directory = RunningHelper.ShortDirectory();
         var target = Path.Combine(directory, "real", "data");
-        Directory.CreateDirectory(target);
+        Directory.CreateDirectory(Path.Combine(directory, "real", "data"));
         Directory.CreateSymbolicLink(Path.Combine(directory, "link"), Path.Combine(directory, "real"));
         try
         {
@@ -211,6 +211,48 @@ public sealed class SnapshotHelperCaptureTests
                 Path.Combine(target, "not-yet"),
                 SnapshotHelperCapture.Resolved(Path.Combine(directory, "link", "data", "not-yet")),
                 "a path that does not exist yet is resolved through its nearest existing ancestor");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "links are made and followed alike on every POSIX host")]
+    public void MacOsResolution_FollowsEveryLink_AbsoluteOrRelative_AndThroughALinkToALink_AsRealpathDoes()
+    {
+        var directory = RunningHelper.ShortDirectory();
+        Directory.CreateDirectory(Path.Combine(directory, "real", "sub", "data"));
+        Directory.CreateSymbolicLink(Path.Combine(directory, "absolute"), Path.Combine(directory, "real"));
+        Directory.CreateSymbolicLink(Path.Combine(directory, "real", "up"), Path.Combine("..", "real", ".", "sub"));
+        Directory.CreateSymbolicLink(Path.Combine(directory, "chain"), Path.Combine(".", "absolute"));
+        try
+        {
+            Assert.AreEqual(
+                Path.Combine(directory, "real", "sub", "data"),
+                MacVolumes.Resolved(Path.Combine(directory, "chain", "up", "data")),
+                "a relative link to an absolute one, then one whose target climbs from where it is");
+            Assert.AreEqual(directory, MacVolumes.Resolved(directory), "a path with no link in it");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "links are made and followed alike on every POSIX host")]
+    public void MacOsResolution_OfLinksThatNeverEnd_IsThePathAsGiven()
+    {
+        var directory = RunningHelper.ShortDirectory();
+        Directory.CreateDirectory(directory);
+        File.CreateSymbolicLink(Path.Combine(directory, "one"), "other");
+        File.CreateSymbolicLink(Path.Combine(directory, "other"), "one");
+        try
+        {
+            var looping = Path.Combine(directory, "one");
+            Assert.AreEqual(looping, MacVolumes.Resolved(looping));
         }
         finally
         {

@@ -120,6 +120,7 @@ internal static class SnapshotHelperHost
                 {
                     Mechanisms = OperatingSystem.IsLinux() ? [new BtrfsMechanism(address)]
                         : OperatingSystem.IsWindows() ? [new VssMechanism(new RegistryShadowCopyRecords(records))]
+                        : OperatingSystem.IsMacOS() ? [new ApfsMechanism(address, new ProcessCommands())]
                         : [],
                     Logging = logging,
                 },

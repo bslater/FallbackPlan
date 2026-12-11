@@ -234,13 +234,17 @@ internal sealed class RunningHelper : IAsyncDisposable
     /// <summary>
     /// A directory short enough to hold a socket: a socket's path is at most
     /// 104 bytes on macOS, whose own temporary directory is already most of
-    /// that.
+    /// that. On macOS it is beneath <c>/private/tmp</c>, which <c>/tmp</c> is a
+    /// link to, so that its path names no link: the agent resolves a root's
+    /// links before reading it through a volume snapshot.
     /// </summary>
     /// <returns>A new directory's path; it does not exist yet.</returns>
     public static string ShortDirectory()
     {
         var name = $"fbp-sh-{Guid.NewGuid().ToString("N")[..12]}";
-        return OperatingSystem.IsWindows() ? Path.Combine(Path.GetTempPath(), name) : Path.Combine("/tmp", name);
+        return OperatingSystem.IsWindows() ? Path.Combine(Path.GetTempPath(), name)
+            : OperatingSystem.IsMacOS() ? Path.Combine("/private/tmp", name)
+            : Path.Combine("/tmp", name);
     }
 
     /// <summary>The address a helper for a test's directory listens at: a folder beside it, or a pipe of its name.</summary>

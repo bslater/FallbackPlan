@@ -76,10 +76,10 @@ public sealed class VolumeSnapshotReportTests
     [TestMethod]
     public async Task ADraftThatAsks_OfAHelperThatDoesNotTakeTheKind_IsReadLive_InTheHelpersWords()
     {
-        // What every macOS helper is today, and every Windows one was until
-        // its host gave it VSS's mechanism (2026-12, ADR-0072 Amendment 9):
-        // its volume offers a volume snapshot, and no mechanism of the helper
-        // takes it.
+        // What every Windows helper was until its host gave it VSS's
+        // mechanism, and every macOS one until APFS's (2026-12, ADR-0072
+        // Amendments 9 and 14): its volume offers a volume snapshot, and no
+        // mechanism of the helper takes it.
         await using var helper = await RunningHelper.StartAsync(configure: options => options with { Mechanisms = [] });
         var volume = helper.Volumes.Btrfs(Path.Combine(helper.Directory, "vol"));
 

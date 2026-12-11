@@ -1,4 +1,5 @@
 using FallbackPlan.Filesystem.Local;
+using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.SnapshotHelper.Tests;
 
@@ -7,8 +8,11 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// FR-SNP-016): the snapshot's root joined with the part of the root's path
 /// beyond the mount point or subvolume root the helper answered, matched by
 /// whole components, and nowhere for a root the volume snapshot does not hold.
-/// A pure function of strings, so Windows' shapes are checked on every
-/// platform.
+/// On macOS a root a firmlink reaches the data volume by is at the same path
+/// beneath the data volume's mount point, once its links are resolved
+/// (ADR-0072 Amendment 14). Pure functions of strings, so each platform's
+/// shapes are checked on every platform, but for the one that resolves
+/// macOS's own <c>/tmp</c>.
 /// </summary>
 [TestClass]
 public sealed class SnapshotReadPathTests
@@ -51,4 +55,49 @@ public sealed class SnapshotReadPathTests
     [DataRow(@"C:\mnt", @"C:\mnt\data\", DisplayName = "above it")]
     public void AWindowsRootTheShadowCopyDoesNotHold_IsReadNowhereThroughIt(string declared, string @base) =>
         Assert.IsNull(SnapshotHelperCapture.ReadPath(declared, ShadowCopy, @base, windows: true));
+
+    [TestMethod]
+    [DataRow("/Users/me/docs", "/System/Volumes/Data/Users/me/docs", DisplayName = "a user's folder, which /Users reaches the data volume by")]
+    [DataRow("/private/var/folders/x/T/fbp", "/System/Volumes/Data/private/var/folders/x/T/fbp", DisplayName = "a temporary folder, through /private")]
+    [DataRow("/System/Volumes/Data/Users/me", "/System/Volumes/Data/Users/me", DisplayName = "declared beneath the data volume's own mount point")]
+    [DataRow("/System/Volumes/Data", "/System/Volumes/Data", DisplayName = "the data volume's mount point itself")]
+    [DataRow("/System/Volumes/Database/x", "/System/Volumes/Data/System/Volumes/Database/x", DisplayName = "a path only beginning as the mount point's, matched by whole components")]
+    public void AMacRootTheDataVolumeHolds_IsAtTheSamePathBeneathItsMountPoint(string declared, string expected) =>
+        Assert.AreEqual(expected, SnapshotHelperCapture.OnDataVolume(declared, "/System/Volumes/Data"));
+
+    [TestMethod]
+    [DataRow("/Volumes/Archive/x", "/Volumes/Archive", DisplayName = "on another volume, beneath its own mount point")]
+    [DataRow("/Users/me", "/", DisplayName = "on a volume mounted at the root")]
+    [DataRow("/Users/me", "/System/Volumes/Data2", DisplayName = "on a volume whose mount point only begins as the data volume's")]
+    public void AMacRootOnAnotherVolume_IsAsDeclared(string declared, string mountPoint) =>
+        Assert.AreEqual(declared, SnapshotHelperCapture.OnDataVolume(declared, mountPoint));
+
+    [TestMethod]
+    public void AUsersFolder_IsReadBeneathTheDataVolumesSnapshot_AtItsPathWithinTheVolume() =>
+        Assert.AreEqual(
+            Snapshot + "/Users/me/docs",
+            SnapshotHelperCapture.ReadPath(
+                SnapshotHelperCapture.OnDataVolume("/Users/me/docs", "/System/Volumes/Data"), Snapshot, "/System/Volumes/Data", windows: false));
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.MacOs, "/tmp is a link on macOS's system volume, which no volume snapshot of the data volume holds")]
+    public void AMacRootDeclaredBeneathTmp_IsReadBeneathPrivateTmp_OnTheDataVolume()
+    {
+        var declared = Path.Combine("/tmp", "fbp-read-" + Guid.NewGuid().ToString("n")[..12]);
+        Directory.CreateDirectory(declared);
+        try
+        {
+            Assert.AreEqual(
+                Snapshot + "/private" + declared,
+                SnapshotHelperCapture.ReadPath(
+                    SnapshotHelperCapture.OnDataVolume(SnapshotHelperCapture.Resolved(declared), "/System/Volumes/Data"),
+                    Snapshot,
+                    "/System/Volumes/Data",
+                    windows: false));
+        }
+        finally
+        {
+            Directory.Delete(declared);
+        }
+    }
 }

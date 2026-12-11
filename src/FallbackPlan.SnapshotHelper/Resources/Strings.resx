@@ -196,4 +196,34 @@
   <data name="ShadowCopyName_NotMade" xml:space="preserve">
     <value>naming the shadow copy {0} for its device {1} failed with NTSTATUS {2}: {3}</value>
   </data>
+  <data name="ApfsMechanism_NotAName" xml:space="preserve">
+    <value>'{0}' is not the name of a volume snapshot</value>
+  </data>
+  <data name="ApfsMechanism_NotItsOwn" xml:space="preserve">
+    <value>'{0}' is a link, is another account's, or another account may change it, so the helper keeps no APFS volume snapshot there</value>
+  </data>
+  <data name="ApfsMechanism_Taking" xml:space="preserve">
+    <value>tmutil took no local snapshot: {0}</value>
+  </data>
+  <data name="ApfsMechanism_DateHeld" xml:space="preserve">
+    <value>tmutil answered the local snapshot of {0}, which this helper already holds for another volume</value>
+  </data>
+  <data name="ApfsMechanism_NotOfTheVolume" xml:space="preserve">
+    <value>tmutil took no local snapshot of the volume at '{0}', only of others, at {1}; it takes one only of a volume its backups include</value>
+  </data>
+  <data name="ApfsMechanism_Listing" xml:space="preserve">
+    <value>listing the local snapshots of the volume at '{0}' failed: {1}</value>
+  </data>
+  <data name="ApfsMechanism_Mounting" xml:space="preserve">
+    <value>mounting local snapshot {0} of {1} failed: {2}</value>
+  </data>
+  <data name="ApfsMechanism_Unmounting" xml:space="preserve">
+    <value>unmounting '{0}' failed: {1}</value>
+  </data>
+  <data name="ApfsMechanism_Deleting" xml:space="preserve">
+    <value>deleting the local snapshot of {0} failed: {1}</value>
+  </data>
+  <data name="ApfsMechanism_NoMountPoint" xml:space="preserve">
+    <value>the probe names no mount point for {0}</value>
+  </data>
 </root>

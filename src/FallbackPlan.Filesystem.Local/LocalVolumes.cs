@@ -457,6 +457,9 @@ internal static partial class MacVolumes
     private const int MountedFromOffset = 1112;
     private const int PathLength = 1024;
 
+    /// <summary>The most links <see cref="Resolved"/> follows, macOS's <c>MAXSYMLINKS</c>.</summary>
+    internal const int MaxLinks = 32;
+
     /// <summary>The volume <paramref name="path"/> is on.</summary>
     /// <param name="path">A full path.</param>
     /// <returns>The volume, or <see cref="VolumeDescription.NotIdentified"/>.</returns>
@@ -464,6 +467,59 @@ internal static partial class MacVolumes
         Statfs(path) is { } volume
             ? new VolumeDescription(volume.MountedOn, volume.FileSystem, volume.MountedFrom, Offer(volume.FileSystem, volume.MountedFrom))
             : VolumeDescription.NotIdentified;
+
+    /// <summary>
+    /// <paramref name="path"/>, which exists, with every link in it resolved
+    /// as <c>realpath</c> resolves them (ADR-0072 Amendment 14). A volume
+    /// snapshot of the Data volume holds <c>/tmp</c>'s files beneath
+    /// <c>private/tmp</c>, since <c>/tmp</c>, <c>/var</c> and <c>/etc</c> are
+    /// links on the system volume, which no snapshot of the Data volume holds.
+    /// </summary>
+    /// <param name="path">A full path that exists.</param>
+    /// <returns>The resolved path; the path as given where its links do not end within <see cref="MaxLinks"/>.</returns>
+    internal static string Resolved(string path)
+    {
+        var pending = new Stack<string>(path.Split('/', StringSplitOptions.RemoveEmptyEntries).Reverse());
+        var resolved = "/";
+        var links = 0;
+        while (pending.TryPop(out var part))
+        {
+            if (part is ".")
+            {
+                continue;
+            }
+
+            if (part is "..")
+            {
+                resolved = Path.GetDirectoryName(resolved) ?? "/";
+                continue;
+            }
+
+            var next = Path.Join(resolved, part);
+            if (new FileInfo(next).LinkTarget is not { } target)
+            {
+                resolved = next;
+                continue;
+            }
+
+            if (++links > MaxLinks)
+            {
+                return path;
+            }
+
+            foreach (var piece in target.Split('/', StringSplitOptions.RemoveEmptyEntries).Reverse())
+            {
+                pending.Push(piece);
+            }
+
+            if (target.StartsWith('/'))
+            {
+                resolved = "/";
+            }
+        }
+
+        return resolved;
+    }
 
     /// <summary>The type of the filesystem <paramref name="path"/> is on.</summary>
     /// <param name="path">A full path.</param>
