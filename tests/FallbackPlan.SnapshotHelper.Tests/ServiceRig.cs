@@ -16,12 +16,15 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 /// </summary>
 internal sealed class ServiceRig : IAsyncDisposable
 {
+    /// <summary>The installation's one account, which a client signs in as.</summary>
+    public const string Owner = "owner";
+
+    /// <summary>Its password.</summary>
+    public const string Password = "The-0wner-passw0rd";
+
     private const string Passphrase = "The snapshot-helper tests' Passphrase 72 of this installation!";
-    private const string Password = "The-0wner-passw0rd";
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "fbp-sh-service", Guid.NewGuid().ToString("n"));
-    private readonly string _passphraseVariable = "FBP_SH_TEST_" + Guid.NewGuid().ToString("N");
-    private readonly string _passwordVariable = "FBP_SH_TEST_PW_" + Guid.NewGuid().ToString("N");
     private readonly LoggingComposition _logging =
         LoggingComposition.Create(new LoggingOptions { Default = LogLevel.Information, RingCapacity = 4096 });
 
@@ -48,7 +51,7 @@ internal sealed class ServiceRig : IAsyncDisposable
         var rig = new ServiceRig();
         try
         {
-            await rig.SetUpAsync(folder, asks);
+            await InstallAsync(rig.StateDirectory, rig.ArchivesRoot, folder, asks);
             rig.Runtime = await ServiceRuntime.StartAsync(
                 new ServiceOptions
                 {
@@ -115,8 +118,6 @@ internal sealed class ServiceRig : IAsyncDisposable
         }
 
         _logging.Dispose();
-        Environment.SetEnvironmentVariable(_passphraseVariable, null);
-        Environment.SetEnvironmentVariable(_passwordVariable, null);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_scratch))
         {
@@ -124,24 +125,47 @@ internal sealed class ServiceRig : IAsyncDisposable
         }
     }
 
-    private async Task SetUpAsync(string folder, bool asks)
+    /// <summary>
+    /// Sets an installation up with the agent's own setup verb, holding
+    /// <c>docs</c> over <paramref name="folder"/> as <see cref="StartAsync"/>
+    /// describes, and starts nothing over it.
+    /// </summary>
+    /// <param name="stateDirectory">The installation's state directory.</param>
+    /// <param name="archivesRoot">Its archives root.</param>
+    /// <param name="folder">The set's one root.</param>
+    /// <param name="asks">Whether the set asks to capture through a volume snapshot.</param>
+    /// <returns>A task that completes once the installation is set up.</returns>
+    public static async Task InstallAsync(string stateDirectory, string archivesRoot, string folder, bool asks)
     {
-        Directory.CreateDirectory(StateDirectory);
-        Environment.SetEnvironmentVariable(_passphraseVariable, Passphrase);
-        Environment.SetEnvironmentVariable(_passwordVariable, Password);
-        using var output = new StringWriter();
-        using var error = new StringWriter();
-        var exit = await AgentHost.RunAsync(
-            [
-                "setup", "--archives", ArchivesRoot, "--state", StateDirectory,
-                "--passphrase-env", _passphraseVariable, "--acknowledge-loss",
-                "--user", "owner", "--password-env", _passwordVariable,
-            ],
-            output,
-            error);
-        Assert.AreEqual(0, exit, $"setup failed: {output}{error}");
+        // Setup makes only a default location; one typed is the person's to
+        // make, and the commands install prints grant it to the service.
+        Directory.CreateDirectory(stateDirectory);
+        Directory.CreateDirectory(archivesRoot);
+        var passphraseVariable = "FBP_SH_TEST_" + Guid.NewGuid().ToString("N");
+        var passwordVariable = "FBP_SH_TEST_PW_" + Guid.NewGuid().ToString("N");
+        Environment.SetEnvironmentVariable(passphraseVariable, Passphrase);
+        Environment.SetEnvironmentVariable(passwordVariable, Password);
+        try
+        {
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+            var exit = await AgentHost.RunAsync(
+                [
+                    "setup", "--archives", archivesRoot, "--state", stateDirectory,
+                    "--passphrase-env", passphraseVariable, "--acknowledge-loss",
+                    "--user", Owner, "--password-env", passwordVariable,
+                ],
+                output,
+                error);
+            Assert.AreEqual(0, exit, $"setup failed: {output}{error}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(passphraseVariable, null);
+            Environment.SetEnvironmentVariable(passwordVariable, null);
+        }
 
-        var vault = Path.Combine(StateDirectory, "vault");
+        var vault = Path.Combine(stateDirectory, "vault");
         Directory.CreateDirectory(vault);
         new ClientConfiguration
         {
@@ -168,7 +192,7 @@ internal sealed class ServiceRig : IAsyncDisposable
                     CaptureThroughVolumeSnapshot = asks,
                 },
             ],
-        }.Save(Path.Combine(StateDirectory, "config.json"));
+        }.Save(Path.Combine(stateDirectory, "config.json"));
     }
 }
 

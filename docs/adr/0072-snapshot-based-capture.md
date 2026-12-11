@@ -1,8 +1,8 @@
 # ADR-0072 — Snapshot-based capture: a privileged helper, and what each platform is actually promised
 
-**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss), [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them), [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does))
+**Status:** Accepted (amended 2026-12, [Amendment 1](#amendment-1-2026-12--accepted-and-the-engine-reads-a-root-through-a-volume-snapshot), [Amendment 2](#amendment-2-2026-12--the-probe-names-the-mechanism), [Amendment 3](#amendment-3-2026-12--the-helper-and-its-boundary), [Amendment 4](#amendment-4-2026-12--btrfs), [Amendment 5](#amendment-5-2026-12--the-helpers-service-definitions-and-its-log), [Amendment 6](#amendment-6-2026-12--a-sets-setting), [Amendment 7](#amendment-7-2026-12--the-setting-through-the-contract), [Amendment 8](#amendment-8-2026-12--the-report-at-configuration-time), [Amendment 9](#amendment-9-2026-12--vss), [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them), [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does), [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy))
 **Date:** 2026-08
-**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4, 9 and 11), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5 and 8 to 10), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendments 4 and 11)
+**Requirements:** NFR-OPS-002, NFR-REL-001, FR-SNP-016 (Amendments 1 to 4, 9, 11 and 12), FR-SNP-008 (Amendment 2), FR-SNP-017 (Amendments 3 to 5 and 8 to 10), FR-SNP-018 (Amendments 6 to 8), NFR-SEC-009 (Amendments 3 and 4), NFR-PRIV-001 (Amendment 3), NFR-PERF-003 (Amendments 4 and 11)
 **Related:** [ADR-0026](0026-phase-1-capture-shapes.md), [ADR-0028](0028-service-boundary-and-deployment-topologies.md), [ADR-0033](0033-hosting-under-an-os-service-manager.md), [architecture 06 §5](../architecture/06-filesystem-capture.md#5-consistency), [format 06 §6](../../specifications/repository-format/06-manifests.md)
 
 ---
@@ -513,6 +513,10 @@ be its own amendment.
 > **2026-12 ([Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them)).** The reaping 5a left on Windows,
 > a step of its own before 5b, is built: the helper records each shadow copy
 > it holds, and the next start deletes by id what one that died left.
+
+> **2026-12 ([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does) and [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** Of 5b, the walk's
+> naming is checked and the agent's own account is shown reading through a
+> shadow copy; an online-only file met through one remains.
 
 ### Consequences
 
@@ -2550,6 +2554,10 @@ service's backup of a set that asks, on Windows, with the helper running, now
 reads through the shadow copy and records 2. CI runs one such backup as an
 administrator. As the agent's own account it is 5b's question.
 
+> **2026-12 ([Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** Answered: the agent as its own
+> service's virtual account, no administrator, reads through the name the
+> helper answers as LocalSystem, and its backup records 2, on two runners.
+
 **2026-12. A volume snapshot the agent cannot read is read live.** Giving the
 helper VSS before 5b must not let a set that asks fail a backup it would have
 finished live: every platform is offered and none promised, and reading live
@@ -2596,6 +2604,9 @@ was, and releases it.
   > **2026-12 ([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does)).** The walk's naming:
   > checked, with nothing to build. The agent's own account and an online-only
   > file remain.
+
+  > **2026-12 ([Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** The agent's own account:
+  > shown reading through, with nothing to build. An online-only file remains.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -2879,6 +2890,9 @@ now does only on macOS.
   > **2026-12 ([Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does)).** The walk's naming:
   > checked, with nothing to build. The agent's own account and an online-only
   > file remain.
+
+  > **2026-12 ([Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** The agent's own account:
+  > shown reading through, with nothing to build. An online-only file remains.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -3079,6 +3093,9 @@ not the index would read every file again; CI shows it keeps both.
 
 - **5b**: the agent's own account reading through the name, and an online-only
   file met through a shadow copy.
+
+  > **2026-12 ([Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy)).** The agent's own account:
+  > shown reading through. An online-only file remains.
 - **6**, APFS; **7**, ZFS and LVM.
 
 ### Consequences
@@ -3102,6 +3119,96 @@ not the index would read every file again; CI shows it keeps both.
   are read beneath different names, records 2, takes the two files left alone
   as they were and finds the renamed one by its identity: it archives no byte.
 
+## Amendment 12 (2026-12) — the agent's own account reads through a shadow copy
+
+**Requirements:** FR-SNP-016 (amended)
+
+### Context
+
+The agent runs as its service's virtual account, `NT SERVICE\<name>`
+([ADR-0033 Amendment 3](0033-hosting-under-an-os-service-manager.md#amendment-3-2026-12--a-windows-service-runs-as-its-own-virtual-account)),
+which is no administrator. [Amendment 9](#amendment-9-2026-12--vss) left
+whether that account reads through the name the helper answers for a shadow
+copy, and the device the name links to, to step 5b. That is the device's own
+security descriptor's question, and every VSS test so far had read as the
+test's own elevated account. Amendment 9 made a wrong answer safe, not right:
+the agent's provider reads one entry of each root the helper answers before
+it uses it, and where its account cannot, releases the shadow copy and reads
+that volume's roots live, saying why. A set that asks would have completed
+every backup live and said so, and never read through a shadow copy at all.
+
+The name is made by the helper as LocalSystem, so it is in the global
+namespace, which every logon session looks in. Whether the virtual account's
+session finds it, and may open what it names, could be shown only by a
+process running as that account, which is a service of its own.
+
+### Decision
+
+**Nothing changes: the agent's own account reads through a shadow copy.**
+`SnapshotHelperWindowsServiceTests` sets an installation up as a person
+would, and asks. The agent's own setup verb sets the installation up with one
+set that asks to capture through a volume snapshot. The agent is registered
+by the `sc.exe` commands `install` prints, running as its own virtual account
+and granted the state directory and the archives root by them, and the
+account is granted read on the set's folder, as a person backing a folder up
+grants it. The helper is registered by the commands `install --snapshot-helper
+--name` prints for that agent, as LocalSystem, admitting the agent's account
+by its identifier. An administrator signs in through the agent's pipe and
+asks for a backup. The snapshot records 2, VSS, with its one file, and the
+helper's record of the shadow copy is gone once the backup ends. It did so on
+CI's elevated Windows runner in both the pull request's run and the push's,
+on two machines.
+
+So the provider's check passed as the agent's account: the account found the
+name, opened the shadow copy's root through it, and read the folder, which the
+shadow copy holds with the access list it had when taken.
+
+### What this does not do
+
+- The volume was NTFS, as in [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does).
+- The test grants the folder before the shadow copy is taken, so it reads
+  through what the live access list allowed. A file the account may not read
+  live is not shown refused through the shadow copy, though the copy keeps
+  the access list ([Amendment 9](#amendment-9-2026-12--vss)).
+
+### A correction
+
+`install --snapshot-helper`'s help and its last line still said no backup asks
+the helper, which stopped being true with
+[Amendment 6](#amendment-6-2026-12--a-sets-setting). Both now say that a set
+that asks reads through a volume snapshot the helper takes, and reads live
+where it cannot.
+
+### What remains
+
+- **5b**: an online-only file met through a shadow copy.
+- **6**, APFS; **7**, ZFS and LVM.
+
+### Consequences
+
+- A set that asks, on Windows, with the agent and the helper installed as
+  `install` prints them, reads through a shadow copy as the agent's own
+  account. The read-live answer of Amendment 9 is still there for an account
+  that cannot.
+- Nothing in the product changed beyond the help text. The test is a guard.
+  Its first run stopped before it asked: the rig typed the archives root, and
+  setup makes only a default location, so the printed grant found no folder.
+  The rig now makes both folders a person would make before granting them to
+  a service. No mutant was run: the code the test holds is the provider's
+  check and the backup's, held on every platform by Amendment 9's tests.
+
+**Built:** nothing new in the product; the test is in
+`SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, under the SCM,
+elevated:
+
+- The agent as its own virtual account, and the helper as LocalSystem
+  admitting it, each registered as `install` prints them, back a set that asks
+  up through a shadow copy: the snapshot records 2 with its one file, and the
+  helper's record of the shadow copy is gone once the backup ends.
+
+`SnapshotHelper.Tests/ServiceRig` sets an installation up without starting a
+runtime over it, for the service the test registers.
+
 ---
 
 ## Status history
@@ -3122,3 +3229,4 @@ not the index would read every file again; CI shows it keeps both.
 | 2026-12 | Accepted (amended) | [Amendment 9](#amendment-9-2026-12--vss) is step 5a of two: VSS, the helper's second mechanism, closing this record's open spike with no dependency. The helper creates its backup components through vssapi.dll's exported CreateVssBackupComponentsInternal and calls every method by hand-rolled function pointers through the vtables of IVssBackupComponents and IVssAsync, each slot checked against mingw-w64's headers and Wine's IDL, IVssAsync's also against the Windows SDK's metadata, and every HRESULT named in the failure it raises. A shadow copy is taken in the file-share backup context, non-persistent and with no writers, as a copy backup, in the multithreaded apartment the process keeps, without CoInitializeSecurity, and only by a 64-bit process. It is held by holding the components under the keeper's name and released by deleting it and releasing them; a helper that dies leaves it, which CI showed, and reaping it is a step of its own. A take answers the shadow copy's device as the root and the volume's mount point as the base; a link beneath the helper's folder and ExposeSnapshot were weighed, and whether the agent's own account reads through the device is step 5b's. The host gives the helper the mechanism on Windows, so describe takes vss and a set that asks there reads through a shadow copy; the agent's provider reads one entry of each root the helper answers first, and where its account cannot, releases the volume snapshot at once and reads that volume's roots live, saying why, so the open question cannot fail a backup. CI's Windows runner, elevated in the suite's own step, takes one, reads through it, releases it, backs up through it, and kills a helper holding one. `SnapshotHelper/Vss`, `SnapshotHelper/VssBackupComponents`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/SnapshotHelperHost`, `Filesystem.Local/SnapshotHelperCapture`; `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/VssBackupTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/SnapshotHelperCaptureTests` |
 | 2026-12 | Accepted (amended) | [Amendment 10](#amendment-10-2026-12--recording-shadow-copies-and-reaping-them) is the reaping step 5a left, before 5b. The helper records each shadow copy it holds, by the keeper's name and the shadow copy's id, as a value of a registry key beneath HKEY_LOCAL_MACHINE\SOFTWARE by default, written after AddToSnapshotSet gives the id and before DoSnapshotSet makes it, and removed only once the shadow copy is deleted or VSS no longer has it. Before every use the key's owner and access list are read through the handle used, and the key is refused, failing every take and naming the account, unless the system's account or the administrators own it and no account but theirs and the installer's is granted a right that changes it; a key the helper makes is given exactly that. The mechanism names what is recorded as well as what it holds, and releases a name only recorded by deleting its shadow copy by id from components of its own, so the keeper's reap as a helper starts deletes what one that died left; not found counts as gone, and a failed delete keeps the record. A file beneath the machine's program data and asking VSS for every shadow copy of the context were weighed. The host takes the key as --records, and tests record in keys of their own. CI's Windows runner kills a helper holding a shadow copy and sees the next helper reap it as it starts. The helper's pipe also gains the service listener's shape: the next instance is made before the one connected is served, and one its caller left is replaced, so an agent asking again at once, or beyond the four connections, finds the pipe. `SnapshotHelper/ShadowCopyRecords`, `SnapshotHelper/VssMechanism`, `SnapshotHelper/Vss`, `SnapshotHelper/SnapshotHelperHost`, `SnapshotHelper/SnapshotHelperServer`; `SnapshotHelper.Tests/ShadowCopyRecordKeyTests`, `SnapshotHelper.Tests/MemoryShadowCopyRecordsTests`, `SnapshotHelper.Tests/RegistryShadowCopyRecordsTests`, `SnapshotHelper.Tests/VssMechanismTests`, `SnapshotHelper.Tests/VssBindingTests`, `SnapshotHelper.Tests/SnapshotHelperHostTests`, `SnapshotHelper.Tests/VssVolumeSnapshotTests`, `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/HelperPipeInstanceTests` |
 | 2026-12 | Accepted (amended) | [Amendment 11](#amendment-11-2026-12--a-walk-through-a-shadow-copy-names-its-entries-as-the-live-walk-does) is the first part of step 5b: a walk through a shadow copy names its entries as the live walk does, with nothing built. CI's elevated Windows runner showed that a shadow copy keeps its NTFS volume's serial number and each file's index, so a walk through one, told where its root is declared or not, gives every entry the live walk's key, device, file id, modification time and diagnostics, and a second backup through a fresh shadow copy takes every file left alone without reading it and finds a renamed one by its identity, archiving nothing. The tests passed the first time they ran and guard the naming Amendment 4 built, which renames nothing on Windows. A ReFS volume is not shown. The agent's own account and an online-only file remain of 5b. `SnapshotHelper.Tests/VssBackupTests` |
+| 2026-12 | Accepted (amended) | [Amendment 12](#amendment-12-2026-12--the-agents-own-account-reads-through-a-shadow-copy) is the second part of step 5b: the agent's own account reads through a shadow copy, with nothing built. Under the SCM on CI's Windows runner, the agent as its own virtual account, no administrator, and the helper as LocalSystem admitting it, each registered as install prints them, backed a set that asks up through a shadow copy: the snapshot recorded 2, on two runners, and the shadow copy and its record were gone once the backup ended. The read-live answer of Amendment 9 stays for an account that cannot. `install --snapshot-helper`'s help no longer says no backup asks the helper. An online-only file met through a shadow copy remains of 5b. `Agent/AgentHost`; `SnapshotHelper.Tests/SnapshotHelperWindowsServiceTests`, `SnapshotHelper.Tests/ServiceRig` |
