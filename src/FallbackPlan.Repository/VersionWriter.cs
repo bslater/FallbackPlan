@@ -284,7 +284,9 @@ internal sealed class VersionWriter : IAsyncDisposable
         Task gathered;
         lock (_lock)
         {
-            if (_waiting.Count >= GatherBeforeWriting || _finished || _stopped)
+            // A walk that found no room before the writer came here hands
+            // nothing more until the writer takes one; it is not gathered for.
+            if (_waiting.Count >= GatherBeforeWriting || _finished || _stopped || !_room.IsSet)
             {
                 return;
             }

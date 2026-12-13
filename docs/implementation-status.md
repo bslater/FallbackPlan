@@ -8268,5 +8268,5 @@ The record states what must hold:
 > with the processor time unchanged. At format 2, over ten runs each, it moved
 > within its spread, 9.97 to 9.65 s, the walk taking back most of what the
 > projection gave up; that is not attributed. `Repository.Tests/VersionWriterTests`
-> and `Repository.Tests/VersionsBesideTheWalkTests` hold it; 15 of 16 mutants
+> and `Repository.Tests/VersionsBesideTheWalkTests` hold it; 16 of 17 mutants
 > fail them, the survivor (§6's read-back) changing only the time.

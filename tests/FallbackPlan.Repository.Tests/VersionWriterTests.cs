@@ -98,6 +98,8 @@ public sealed class VersionWriterTests
     {
         // Three versions fill the contents bound long before the gathered
         // number of versions waits; the walk must not wait out the window.
+        // The pause after the first lets the writer begin to gather before
+        // the walk reaches the bound.
         var rows = new HeldRows();
         await using var writer = new VersionWriter(rows, gatherAtMost: TimeSpan.FromHours(1));
         var each = (VersionWriter.MostContentsWaiting / 2) - 1;
@@ -108,6 +110,10 @@ public sealed class VersionWriterTests
                 for (var i = 0; i < 4; i++)
                 {
                     writer.Hand(Facts(i), Contents(i, each));
+                    if (i == 0)
+                    {
+                        Thread.Sleep(200);
+                    }
                 }
             },
             CancellationToken.None,
@@ -117,6 +123,38 @@ public sealed class VersionWriterTests
         await walk.WaitAsync(Patience);
         await writer.FinishAsync();
         Assert.AreEqual(4, rows.RecordedCount);
+    }
+
+    [TestMethod]
+    public async Task AWalkHeldAtABound_BeforeTheWriterGathers_IsNotGatheredFor()
+    {
+        // The walk can reach a bound after the writer is woken and before it
+        // begins to gather; it hands nothing more until the writer takes one.
+        // Handed at once, three versions reach it there more often than not.
+        var each = (VersionWriter.MostContentsWaiting / 2) - 1;
+        ObjectId[][] contents = [Contents(0, each), Contents(1, each), Contents(2, each)];
+
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            var rows = new HeldRows();
+            await using var writer = new VersionWriter(rows, gatherAtMost: TimeSpan.FromHours(1));
+
+            var walk = Task.Factory.StartNew(
+                () =>
+                {
+                    for (var i = 0; i < contents.Length; i++)
+                    {
+                        writer.Hand(Facts(i), contents[i]);
+                    }
+                },
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+
+            await walk.WaitAsync(Patience);
+            await writer.FinishAsync();
+            Assert.AreEqual(3, rows.RecordedCount, $"attempt {attempt}");
+        }
     }
 
     [TestMethod]
