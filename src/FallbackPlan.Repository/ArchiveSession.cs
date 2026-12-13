@@ -112,10 +112,6 @@ public sealed class ArchiveSession : IAsyncDisposable
     // session that wrote it runs.
     private RecordTableSpill? _recordTables;
 
-    // A tree snapshot's captured files' catalogue facts (ADR-0201 Amendment 4),
-    // beside the spill and closed with it.
-    private CapturedFileLog? _capturedFiles;
-
     // Its folders' entries and the hints it owes (ADR-0201 Amendment 5),
     // beside the spill and closed with it.
     private CapturedFolderLog? _capturedFolders;
@@ -886,23 +882,6 @@ public sealed class ArchiveSession : IAsyncDisposable
     /// <summary>A file's holes as it is archived sparse, a chunk at a time in memory (ADR-0201 Amendment 6).</summary>
     private SpooledList<SparseExtent> NewHoles() =>
         new(chunk => Spill().AppendHoles(chunk), ReferencesHeldPerFile);
-
-    /// <summary>
-    /// The catalogue facts of the files a tree snapshot has captured in this
-    /// session, which wait in its spool until the snapshot publishes
-    /// (ADR-0201 Amendment 4). Readable while the session runs.
-    /// </summary>
-    internal CapturedFileLog CapturedFiles
-    {
-        get
-        {
-            var spill = Spill();
-            lock (_blobGate)
-            {
-                return _capturedFiles ??= CapturedFileLog.Create(spill.CapturedFilesPath);
-            }
-        }
-    }
 
     /// <summary>
     /// The entries of the folders a tree snapshot holds, which wait in this
@@ -1854,7 +1833,6 @@ public sealed class ArchiveSession : IAsyncDisposable
         // each deletes it: the written set first, so that a crash between the
         // two leaves a spill, which the next session recognises as abandoned.
         _written.Dispose();
-        _capturedFiles?.Dispose();
         _capturedFolders?.Dispose();
         _hints?.Dispose();
         _recordTables?.Dispose();

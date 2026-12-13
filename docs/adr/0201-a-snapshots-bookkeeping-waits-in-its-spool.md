@@ -43,13 +43,20 @@
   out. Held by `Repository.Tests/SpooledReferencesTests` and
   `Repository.Tests/SessionRetentionTests`.
 - Each captured file's catalogue facts ([Amendment 4](#amendment-4-2026-11-28--each-captured-files-catalogue-facts-wait-in-the-spool)):
-  `Repository/CapturedFileLog`, a log beside the spill. The walk in
+  CapturedFileLog, a log beside the spill. The walk in
   `Repository/SnapshotPublication` writes each version it creates to it, and
   the catalogue's projection reads it back. `Repository/ManifestBuilder`
   spills its metadata blobs' record tables through `Repository/ArchiveSession`.
   The published tree snapshot counts its files rather than listing them. Held
-  by `Repository.Tests/CapturedFileLogTests` and
+  by CapturedFileLogTests and
   `Repository.Tests/SessionRetentionTests`.
+  > **Amended 2026-12-11 ([ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md)).** The log and its
+  > tests are gone. The walk hands each version it creates to
+  > `Repository/VersionWriter`, which records it in the live catalogue beside
+  > the walk with at most 4 096 versions and 65 536 objects waiting, so the
+  > projection has nothing of the files to read back. Held by
+  > `Repository.Tests/VersionWriterTests` and
+  > `Repository.Tests/VersionsBesideTheWalkTests`.
 - The walk's hints and folders ([Amendment 5](#amendment-5-2026-11-28--a-tree-snapshots-walk-keeps-its-hints-and-folders-in-the-spool)):
   `Repository.Catalogue/SpooledHintSet` keeps the source-identity hints a
   snapshot owes, and `Repository/CapturedFolderLog` each folder's entries,
@@ -418,6 +425,13 @@ by the service's run detail, the command line's history and report, and the
 publication's log record, and those now read the counts. A test that inspects
 what a snapshot captured reads its trees and manifests, or the catalogue.
 
+> **Amended 2026-12-11 ([ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md)).** What follows
+> under this heading no longer holds. The walk hands each version it created to
+> a writer beside it, which records the version in the live catalogue through
+> a connection of its own. What waits for the writer is bounded by 4 096
+> versions and 65 536 objects of their contents, so it does not grow with the
+> files a snapshot captures, and the log is gone.
+
 **What the catalogue records waits in the spool.** As the walk publishes each
 version it created, it writes to `Repository/CapturedFileLog` what the
 catalogue records of it. The log is a file beside the session's spill and
@@ -765,3 +779,4 @@ bounded memory holds it.
 | 2026-11-28 | Amended | [Amendment 7](#amendment-7-2026-11-28--a-tree-snapshots-walk-keeps-its-trees-and-their-access-times-in-the-spool): a tree snapshot's walk keeps its trees and their access times in the spool. `Repository/ArchiveSession`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. The walk held 36.5 bytes for each folder it walked, and now holds nothing that grows with them. Held by `Repository.Tests/SpooledWalkTests` and `Repository.Tests/SessionRetentionTests`. A folder taken as the snapshot before held it is still read whole and kept (Q24). |
 | 2026-11-28 | Amended | [Amendment 8](#amendment-8-2026-11-28--a-folder-taken-as-the-snapshot-before-held-it-waits-in-a-spool): a folder taken as the snapshot before held it waits in a spool of the run's between the decision and the walk. `Repository.Catalogue/Catalogue`, `Repository/ReusedFolderSpool`, `Repository/FolderReuse` and `Repository/SnapshotPublication`. A run held 104.6 bytes for each entry it took unwalked, and now holds 2.6. Held by `Repository.Tests/ReusedFolderSpoolTests`, `Repository.Tests/FolderReuseTests` and `Repository.Tests/SessionRetentionTests`. Every cost Q24 named is built, and Q24 is closed. |
 | 2026-11-29 | Amended | [ADR-0204](0204-a-snapshots-structure-names-only-its-own-records.md): a snapshot's structure names only its own records, so the walk keeps no list of its trees (Amendment 7). `Repository/ArchiveSession`, `Repository/RecordTableSpill` and `Repository/SnapshotPublication`. The walk keeps each continuation of a chained folder under its head, 64 bytes for each 15 MiB of a folder's tree manifest, and its access times in the spool. Held by `Repository.Tests/SpooledWalkTests`. |
+| 2026-12-11 | Amended | [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md): each captured file's catalogue facts no longer wait in the spool. The walk hands each version it creates to `Repository/VersionWriter`, which records it in the live catalogue beside the walk, with at most 4 096 versions and 65 536 objects of their contents waiting; the captured files' log and its tests are gone. Held by `Repository.Tests/VersionWriterTests` and `Repository.Tests/VersionsBesideTheWalkTests`. |

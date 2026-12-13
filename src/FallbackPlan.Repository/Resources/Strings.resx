@@ -148,11 +148,8 @@
   <data name="CapturedFolderLog_EntriesReadTwice" xml:space="preserve">
     <value>A folder's entries are read from the session's spool once, as they are enumerated; read them into a list to enumerate them again.</value>
   </data>
-  <data name="CapturedFileLog_AppendedAfterRead" xml:space="preserve">
-    <value>The captured files' facts have been read back for the catalogue, so the snapshot has published and no file can be added to it.</value>
-  </data>
-  <data name="CapturedFileLog_ContentsReadTwice" xml:space="preserve">
-    <value>A captured file's contents are read from the session's spool once, as they are enumerated; read them into a list to enumerate them again.</value>
+  <data name="VersionWriter_HandedAfterFinish" xml:space="preserve">
+    <value>The file versions this publish created have all been handed to the catalogue's writer, which is finishing, so no version can be added to them.</value>
   </data>
   <data name="RecordTableSpill_WalkSessionHasEnded" xml:space="preserve">
     <value>The trees this snapshot's walk wrote were kept in the spool of the session that wrote them, and that session has ended, which deletes them. Read the snapshot's trees from its root instead: they name the same trees.</value>
