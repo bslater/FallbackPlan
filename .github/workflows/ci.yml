@@ -142,7 +142,9 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v mkfs.btrfs >/dev/null; then
-            sudo apt-get update -q
+            # A source the image lists that this step needs nothing from may
+            # be refusing; what it installs comes from the sources that answer.
+            sudo apt-get update -q || echo "::warning::apt-get update could not read every source; installing from those it read"
             sudo apt-get install -y -q btrfs-progs
           fi
           image="$RUNNER_TEMP/btrfs.img"
@@ -170,7 +172,9 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v zpool >/dev/null; then
-            sudo apt-get update -q
+            # A source the image lists that this step needs nothing from may
+            # be refusing; what it installs comes from the sources that answer.
+            sudo apt-get update -q || echo "::warning::apt-get update could not read every source; installing from those it read"
             sudo apt-get install -y -q zfsutils-linux
           fi
           sudo modprobe zfs
@@ -194,7 +198,9 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v lvm >/dev/null || ! command -v thin_check >/dev/null || ! command -v mkfs.xfs >/dev/null; then
-            sudo apt-get update -q
+            # A source the image lists that this step needs nothing from may
+            # be refusing; what it installs comes from the sources that answer.
+            sudo apt-get update -q || echo "::warning::apt-get update could not read every source; installing from those it read"
             sudo apt-get install -y -q lvm2 thin-provisioning-tools xfsprogs
           fi
           image="$RUNNER_TEMP/lvm.img"
