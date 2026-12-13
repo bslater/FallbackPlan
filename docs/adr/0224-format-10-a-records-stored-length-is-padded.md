@@ -13,6 +13,8 @@
 
 - A reader takes a raw frame without the decoder ([Amendment 1](#amendment-1-2026-12--a-reader-takes-a-raw-frame-without-the-decoder)): `Repository.Format/Compression/RecordPadding` copies the content of a frame of exactly the raw shape §2 gives a record stored as it is, and declines every other frame. `Repository.Packing/BlobReader` takes a padded record's frame through it, outside the decoder's lock, hands what it declines to the decoder as before, and counts what it took; `Repository/RepositoryReader` sums the count and `PerformanceTests/RestoreRateBenchmark` prints it. The tests: `Repository.Tests/Format/RawFrameCopyTests`, `Repository.Tests/Packing/RawFrameReadTests`, `Repository.Tests/EndToEnd/RestoreBreadthTests` and `Repository.FuzzTests/RawFrameCopyFuzzTests`; `Repository.FuzzTests/FuzzCorpus` seeds the copy.
 
+- A reader opens a record into a buffer it rents ([Amendment 2](#amendment-2-2026-12--a-reader-opens-a-record-into-a-buffer-it-rents-and-clears-it)): `Repository.Packing/BlobReader` opens a padded or compressed record's payload into a buffer rented from a pool, copies or decodes its content out, and clears the buffer before it goes back, whatever the read says. A record stored as it is opens into its plaintext as before. The tests: `Repository.Tests/Packing/OpenedPayloadBufferTests`.
+
 Every decision is built.
 
 ---
@@ -178,7 +180,40 @@ The decoder reads a raw block about as fast as a copy: the copy saves some 40 ns
 
 **What is left.** The second buffer. A reader that opened a padded record's payload into a buffer it reuses and copied the content out of it, or that handed back the content where it lies in the opened payload, would allocate a file's 8 000 bytes once, as format 2 does. The first keeps opened plaintext in a reused buffer, and the second changes what a read returns to every caller, so either is a decision of its own and neither is made here.
 
+> **2026-12 ([Amendment 2](#amendment-2-2026-12--a-reader-opens-a-record-into-a-buffer-it-rents-and-clears-it)).** The first is taken: a reader opens the payload into a buffer it rents and clears. The restore allocates 36.5 KiB a file at format 12, against format 2's 35.7.
+
 **What a person gets.** A restore, a drill or a verification of a set at format 10 or later, and the recovery tool's reads of it, copy the content of a record that did not compress out of its frame, without the decoder or its lock. A restore of small files is not measurably faster for it. Nothing written changes, and nothing a read says changes: a frame the copy declines is read or refused by the decoder as it was.
+
+## Amendment 2 (2026-12) — a reader opens a record into a buffer it rents, and clears it
+
+[Amendment 1](#amendment-1-2026-12--a-reader-takes-a-raw-frame-without-the-decoder) left a padded record's second buffer: the reader opened the payload into a buffer of its own, then copied or decoded the content into the plaintext it returns. It named two ways to drop one, and took neither. This amendment takes the first. Nothing on the wire changes, nothing a writer emits, and nothing a read returns.
+
+**The decision.** A record whose payload is not its plaintext, one padded under `zstd-padme-v1` or compressed under `zstd-v1`, is opened into a buffer the reader rents from a pool. Its content is copied or decoded out into the plaintext the read returns, as before. Then the buffer is cleared over the length it was asked for, and handed back, on every outcome: read, refused by its padding or the decoder, failing authentication, or not matching its identifier. A record stored as it is opens into its plaintext, which the read returns, and rents nothing.
+
+- **Cleared, because of what it held.** The buffer held what was decrypted, and the pool is shared: whoever rents the array next would otherwise find another read's plaintext in it. Clearing the length the read used is enough, since every reader clears what it used. It costs a fill of the payload's length, about the time of the copy.
+- **Not the second way.** Handing back the content where it lies in the opened payload would drop the copy as well. But it changes what a read returns, an array of the plaintext, for each of its callers, and they keep it past the read. A buffer the reader rents is the reader's alone, and no caller sees it.
+
+**What is built.** `Repository.Packing/BlobReader` rents the buffer, opens the record into it, and clears and returns it in a `finally`. The pool is the shared one, and a test may give a reader its own before the reads it watches.
+
+**What holds it.** Red first: the pool tests did not compile against a reader with no pool, and with one it never rented. A padded read allocated 95 144 bytes against an unpadded read's 86 736.
+- `Repository.Tests/Packing/OpenedPayloadBufferTests`: a padded record of 8 000 bytes that did not compress is read for what an unpadded one costs, give or take its padding: 86 928 bytes against 86 736, a median of 32 reads. A recording pool holds that every buffer a read rents goes back, cleared over what was asked, for a raw frame, a compressed frame, a decoder refusal, a padding refusal, a content mismatch, padded and not, and a record failing authentication. A record stored as it is rents nothing, and 64 reads at once each rent and return their own.
+- `Repository.Tests/Packing/RawFrameReadTests` and the restore's end-to-end tests read as before.
+
+**Mutants.** Six were tried against `OpenedPayloadBufferTests` and `RawFrameReadTests`, and all fail them: the buffer not cleared, not handed back, cleared over half its length, never rented, rented for a record stored as it is, and rented for a compressed record but not a padded one.
+
+**Measured.** `restore-rate`'s restore of 80 000 files of 8 000 bytes at format 12, concurrency 4, on memory-backed storage, alternated with the build before over ten rounds, in both orders:
+
+| Medians of ten | Before | Opened into a rented buffer |
+|---|---:|---:|
+| Allocated a file | 44.7 KiB (44.7–44.8) | 36.5 KiB (36.4–36.5) |
+| The restore | 6.51 s (5.78–7.69) | 6.72 s (5.68–7.85) |
+| Its processor | 16.23 s (15.13–20.17) | 17.00 s (15.03–20.68) |
+| Collections | 32.5 | 28 |
+| The collector's pauses | 0.68 s (0.60–0.85) | 0.81 s (0.69–0.88) |
+
+Round by round, the restore moved by a median of −0.02 s (−0.91 to +1.19) and its processor by −0.26 s (−2.07 to +2.95), both within the runs' noise. The restore allocates a file's content once now, as format 2 does: 36.5 KiB a file against format 2's 35.7 in Amendment 1. The collector ran fewer times but paused a median of 0.13 s longer, in seven rounds of ten; that is not attributed.
+
+**What a person gets.** A restore, a drill, a verification and the recovery tool read a padded or compressed record with one buffer of its content fewer, and hold no copy of its plaintext beyond what the read returns. A restore of small files is not measurably faster for it.
 
 ## Status history
 
@@ -187,3 +222,4 @@ The decoder reads a raw block about as fast as a copy: the copy saves some 40 ns
 | 2026-12 | Accepted | The maintainer chose Q10 (b). The wire is built, tests first: `Domain/FormatVersions`, `Domain/FormatLimits`, `Domain/Profiles/CompressionProfile`, `Repository.Format/Compression/RecordPadding`, `Repository.Format/Records/RecordHeader`, `Repository.Packing/BlobWriter`, `Repository.Packing/BlobReader`, `Repository.Packing/RecordFraming`, `Repository/ArchiveSession`, `Repository/ManifestBuilder`, `Repository.Format/Descriptor/RepositoryDescriptorCodec` and `Repository/RepositoryLifecycle`, held by `Repository.Tests/Format/RecordPaddingTests`, `Repository.Tests/Packing/PaddedRecordTests` and the tests the Built list names. Format 10 is read and written; this build still creates at 9 until the second step. |
 | 2026-12 | Accepted | Format 10 is the format this build creates and upgrades a set to, tests first: `Domain/FormatLimits`, with the committed `fixture-repository-v10`, `records-v10.json` from the specification's generator and fuzz seeds for a padded payload and header. Held by `Repository.ConformanceTests/FixtureRepositoryV10Tests`, `Repository.ConformanceTests/RecordFramingV10ConformanceTests`, `Hosts.Tests/CreatedFormatTests`, `Domain.Tests/FormatVersionsTests` and `Repository.FuzzTests/ParserFuzzTests`. Every decision is built, and Q10 is closed. |
 | 2026-12 | Accepted | [Amendment 1](#amendment-1-2026-12--a-reader-takes-a-raw-frame-without-the-decoder): a reader takes a raw frame without the decoder, the first change ADR-0235 Amendment 5 named, tests first. A frame of exactly the raw shape §2 gives a record stored as it is, stating the record's length, is copied out outside the decoder's lock; every other frame goes to the decoder as before and its answer is the read's. Eleven mutants, all killed. Measured over ten rounds of the restore of 80 000 small files, alternated with the build before it and with format 2, it does not move format 12's restore beyond its noise, +0.05 s (−0.99 to +1.05): the decoder reads a raw frame about as fast as a copy, and the 3.2 to 3.9 µs a file Amendment 5 attributed to unpadding are the plaintext a reader allocates beside the opened payload, which the copy keeps. `Repository.Format/Compression/RecordPadding`, `Repository.Packing/BlobReader`, `Repository/RepositoryReader` and `PerformanceTests/RestoreRateBenchmark`, held by `Repository.Tests/Format/RawFrameCopyTests`, `Repository.Tests/Packing/RawFrameReadTests`, `Repository.Tests/EndToEnd/RestoreBreadthTests`, `Repository.FuzzTests/RawFrameCopyFuzzTests` and `Repository.FuzzTests/FuzzCorpus`. |
+| 2026-12 | Accepted | [Amendment 2](#amendment-2-2026-12--a-reader-opens-a-record-into-a-buffer-it-rents-and-clears-it): a reader opens a padded or compressed record into a buffer it rents, the first way Amendment 1 named, tests first. The buffer is cleared over what it was asked for and handed back on every outcome, since it held what was decrypted; a record stored as it is opens into its plaintext and rents nothing. Six mutants, all killed. Over ten alternated rounds of the restore of 80 000 small files at format 12, it allocates 36.5 KiB a file against 44.7, as format 2 does, with time within noise: −0.02 s (−0.91 to +1.19). `Repository.Packing/BlobReader`, held by `Repository.Tests/Packing/OpenedPayloadBufferTests`. |

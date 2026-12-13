@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using Bodu;
 using System.Security.Cryptography;
@@ -133,6 +134,12 @@ public sealed class BlobReader : IDisposable
     private readonly ZstdSegmentDecompressor _decompressor = new();
     private readonly Lock _decompressorGate = new();
     private long _rawFramesCopied;
+
+    /// <summary>
+    /// Where a record whose payload a decoder or a copy reads from is opened
+    /// (ADR-0224 Amendment 2). A test sets it before the reads it watches.
+    /// </summary>
+    internal ArrayPool<byte> OpenedPayloads { get; set; } = ArrayPool<byte>.Shared;
 
     private BlobReader(
         IObjectStore store,
@@ -846,121 +853,141 @@ public sealed class BlobReader : IDisposable
             keyForRecord = derived;
         }
 
-        var storedPayload = new byte[header.StoredLength];
-        var opened = RecordCipher.TryOpen(
-            keyForRecord,
-            nonce,
-            aadForRecord,
-            recordBytes.Span.Slice(RecordHeader.Length + _recordPrefixLength, (int)header.StoredLength),
-            recordBytes.Span.Slice(
-                RecordHeader.Length + _recordPrefixLength + (int)header.StoredLength, RecordCipher.TagLength),
-            storedPayload);
-
-        CryptographicOperations.ZeroMemory(derived);
-
-        if (!opened)
+        // A payload stored as it is opens into the plaintext the read returns.
+        // One a decoder or a copy reads from is opened into a rented buffer,
+        // which held what was decrypted, so it is cleared before it goes back
+        // to a pool other readers rent from, whatever the read says.
+        var storedLength = (int)header.StoredLength;
+        var decoded = header.CompressionProfile == CompressionProfile.ZstdV1 ||
+            header.CompressionProfile == CompressionProfile.ZstdPadmeV1;
+        var pool = OpenedPayloads;
+        var opening = decoded ? pool.Rent(storedLength) : new byte[storedLength];
+        try
         {
-            return RecordReadResult.Failure(
-                RecordReadOutcome.AuthenticationFailed,
-                $"Record {header.ObjectId} in blob {Envelope.BlobId} failed authentication (specification 04 §7).");
-        }
+            var payload = opening.AsSpan(0, storedLength);
+            var opened = RecordCipher.TryOpen(
+                keyForRecord,
+                nonce,
+                aadForRecord,
+                recordBytes.Span.Slice(RecordHeader.Length + _recordPrefixLength, (int)header.StoredLength),
+                recordBytes.Span.Slice(
+                    RecordHeader.Length + _recordPrefixLength + (int)header.StoredLength, RecordCipher.TagLength),
+                payload);
 
-        // The length the plaintext must have: the footer's, or the header's
-        // where it states one, or — for a format-9 record read by its span —
-        // the one its opened payload states. Bounded before anything is
-        // allocated for it whichever said it, because a header's length is
-        // not in the associated data and a frame's is the writer's word.
-        var logicalLength = framed.LogicalLength
-            ?? RecordFraming.PlaintextLengthOf(header.CompressionProfile, storedPayload);
-        if (logicalLength is not { } expected)
-        {
-            return RecordReadResult.Failure(
-                RecordReadOutcome.FormatViolation,
-                $"Record {header.ObjectId}'s header states no plaintext length and its zstd frame states no content size, so nothing a reader can trust says how long it is (specification 10 §4.1).");
-        }
+            CryptographicOperations.ZeroMemory(derived);
 
-        if (expected is 0 or > FormatLimits.MaxRecordStoredLength)
-        {
-            return RecordReadResult.Failure(
-                RecordReadOutcome.FormatViolation,
-                $"Record {header.ObjectId} states a plaintext length of {expected}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.");
-        }
-
-        // A padded record's frame follows its padding, which is held to what a
-        // conforming writer puts there before anything is decompressed (10
-        // §4.2). Its length was taken from that frame above when the footer
-        // did not state one.
-        var frameOffset = 0;
-        if (header.CompressionProfile == CompressionProfile.ZstdPadmeV1 &&
-            !RecordPadding.TryFindFrame(storedPayload, out frameOffset, out var paddingRefusal))
-        {
-            return RecordReadResult.Failure(
-                RecordReadOutcome.FormatViolation, $"Record {header.ObjectId}: {paddingRefusal}");
-        }
-
-        byte[] plaintext;
-        if (header.CompressionProfile == CompressionProfile.ZstdV1 ||
-            header.CompressionProfile == CompressionProfile.ZstdPadmeV1)
-        {
-            plaintext = new byte[expected];
-
-            // A padded record whose content did not compress is one raw frame
-            // of the shape 10 §4.2 gives, and its content is copied out here,
-            // outside the decoder's lock: the copy reads the opened payload
-            // and writes the plaintext, both this read's own. Any other frame
-            // is the decoder's to read or refuse, as it always was.
-            if (header.CompressionProfile == CompressionProfile.ZstdPadmeV1 &&
-                RecordPadding.TryCopyRawFrame(storedPayload.AsSpan(frameOffset), plaintext))
+            if (!opened)
             {
-                Interlocked.Increment(ref _rawFramesCopied);
+                return RecordReadResult.Failure(
+                    RecordReadOutcome.AuthenticationFailed,
+                    $"Record {header.ObjectId} in blob {Envelope.BlobId} failed authentication (specification 04 §7).");
+            }
+
+            // The length the plaintext must have: the footer's, or the header's
+            // where it states one, or — for a format-9 record read by its span —
+            // the one its opened payload states. Bounded before anything is
+            // allocated for it whichever said it, because a header's length is
+            // not in the associated data and a frame's is the writer's word.
+            var logicalLength = framed.LogicalLength
+                ?? RecordFraming.PlaintextLengthOf(header.CompressionProfile, payload);
+            if (logicalLength is not { } expected)
+            {
+                return RecordReadResult.Failure(
+                    RecordReadOutcome.FormatViolation,
+                    $"Record {header.ObjectId}'s header states no plaintext length and its zstd frame states no content size, so nothing a reader can trust says how long it is (specification 10 §4.1).");
+            }
+
+            if (expected is 0 or > FormatLimits.MaxRecordStoredLength)
+            {
+                return RecordReadResult.Failure(
+                    RecordReadOutcome.FormatViolation,
+                    $"Record {header.ObjectId} states a plaintext length of {expected}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.");
+            }
+
+            // A padded record's frame follows its padding, which is held to what a
+            // conforming writer puts there before anything is decompressed (10
+            // §4.2). Its length was taken from that frame above when the footer
+            // did not state one.
+            var frameOffset = 0;
+            if (header.CompressionProfile == CompressionProfile.ZstdPadmeV1 &&
+                !RecordPadding.TryFindFrame(payload, out frameOffset, out var paddingRefusal))
+            {
+                return RecordReadResult.Failure(
+                    RecordReadOutcome.FormatViolation, $"Record {header.ObjectId}: {paddingRefusal}");
+            }
+
+            byte[] plaintext;
+            if (header.CompressionProfile == CompressionProfile.ZstdV1 ||
+                header.CompressionProfile == CompressionProfile.ZstdPadmeV1)
+            {
+                plaintext = new byte[expected];
+
+                // A padded record whose content did not compress is one raw frame
+                // of the shape 10 §4.2 gives, and its content is copied out here,
+                // outside the decoder's lock: the copy reads the opened payload
+                // and writes the plaintext, both this read's own. Any other frame
+                // is the decoder's to read or refuse, as it always was.
+                if (header.CompressionProfile == CompressionProfile.ZstdPadmeV1 &&
+                    RecordPadding.TryCopyRawFrame(payload[frameOffset..], plaintext))
+                {
+                    Interlocked.Increment(ref _rawFramesCopied);
+                }
+                else
+                {
+                    try
+                    {
+                        // The one piece of shared mutable state in a record read.
+                        // Concurrent calls on one native decoder do not fail
+                        // loudly — they produce plausible garbage, which then
+                        // fails step 7 below and reads as corruption in the
+                        // repository rather than as a bug here. Held only across
+                        // the decompress: the range read above, the copy of a raw
+                        // frame and the hash below stay outside it. A copy that
+                        // declined may have written part of the plaintext; the
+                        // decoder writes all of it or refuses the record.
+                        lock (_decompressorGate)
+                        {
+                            _decompressor.Decompress(payload[frameOffset..], plaintext);
+                        }
+                    }
+                    catch (CompressionFormatException exception)
+                    {
+                        return RecordReadResult.Failure(RecordReadOutcome.FormatViolation, exception.Message);
+                    }
+                }
+            }
+            else if (expected != (ulong)storedLength)
+            {
+                return RecordReadResult.Failure(
+                    RecordReadOutcome.FormatViolation,
+                    $"Record {header.ObjectId} is stored uncompressed in {storedLength} bytes and its plaintext length is stated as {expected} (specification 04 §2.1).");
             }
             else
             {
-                try
-                {
-                    // The one piece of shared mutable state in a record read.
-                    // Concurrent calls on one native decoder do not fail
-                    // loudly — they produce plausible garbage, which then
-                    // fails step 7 below and reads as corruption in the
-                    // repository rather than as a bug here. Held only across
-                    // the decompress: the range read above, the copy of a raw
-                    // frame and the hash below stay outside it. A copy that
-                    // declined may have written part of the plaintext; the
-                    // decoder writes all of it or refuses the record.
-                    lock (_decompressorGate)
-                    {
-                        _decompressor.Decompress(storedPayload.AsSpan(frameOffset), plaintext);
-                    }
-                }
-                catch (CompressionFormatException exception)
-                {
-                    return RecordReadResult.Failure(RecordReadOutcome.FormatViolation, exception.Message);
-                }
+                plaintext = opening;
+            }
+
+            // 04 §6 step 7: verify the plaintext hashes to the content identifier
+            // the object identifier implies. Not redundant with the tag — this is
+            // what catches an honest-writer bug or a poisoned reused segment.
+            var impliedObjectId = _objectIdDeriver.Derive(header.ObjectType, ContentHasher.Hash(plaintext));
+            if (impliedObjectId != header.ObjectId)
+            {
+                return RecordReadResult.Failure(
+                    RecordReadOutcome.ContentMismatch,
+                    $"Record {header.ObjectId} decrypted but its plaintext does not match its identifier (specification 04 §6 step 7).");
+            }
+
+            return RecordReadResult.Success(plaintext);
+        }
+        finally
+        {
+            if (decoded)
+            {
+                CryptographicOperations.ZeroMemory(opening.AsSpan(0, storedLength));
+                pool.Return(opening);
             }
         }
-        else if (expected != (ulong)storedPayload.Length)
-        {
-            return RecordReadResult.Failure(
-                RecordReadOutcome.FormatViolation,
-                $"Record {header.ObjectId} is stored uncompressed in {storedPayload.Length} bytes and its plaintext length is stated as {expected} (specification 04 §2.1).");
-        }
-        else
-        {
-            plaintext = storedPayload;
-        }
-
-        // 04 §6 step 7: verify the plaintext hashes to the content identifier
-        // the object identifier implies. Not redundant with the tag — this is
-        // what catches an honest-writer bug or a poisoned reused segment.
-        var impliedObjectId = _objectIdDeriver.Derive(header.ObjectType, ContentHasher.Hash(plaintext));
-        if (impliedObjectId != header.ObjectId)
-        {
-            return RecordReadResult.Failure(
-                RecordReadOutcome.ContentMismatch,
-                $"Record {header.ObjectId} decrypted but its plaintext does not match its identifier (specification 04 §6 step 7).");
-        }
-
-        return RecordReadResult.Success(plaintext);
     }
 
     /// <inheritdoc />

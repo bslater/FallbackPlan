@@ -1807,6 +1807,15 @@ Neither cost is taken off yet. In order of size:
 > | Format 2, beside the walk (10 runs) | 9.65 s | 1.07 s | 7.68 s | 22.53 s |
 >
 > At format 12 the publish is 12 % shorter for no more processor time. At format 2 it moved within its spread, 8.23 to 10.58 s against 9.34 to 11.75 s, the walk taking back most of the projection's saving; that is not attributed.
+>
+> **2026-12-13: a record opened into a buffer the reader rents** ([ADR-0224 Amendment 2](adr/0224-format-10-a-records-stored-length-is-padded.md#amendment-2-2026-12--a-reader-opens-a-record-into-a-buffer-it-rents-and-clears-it)). A padded or compressed record is opened into a rented buffer, cleared before it goes back, so its content is allocated once. The same command's restore at format 12, ten rounds alternated with the build before in both orders, medians:
+>
+> | | Allocated a file | Restore | Processor | Pauses |
+> |---|---:|---:|---:|---:|
+> | Before | 44.7 KiB | 6.51 s | 16.23 s | 0.68 s |
+> | Rented | 36.5 KiB | 6.72 s | 17.00 s | 0.81 s |
+>
+> Round by round the restore moved by a median of −0.02 s (−0.91 to +1.19): the allocation is format 2's now, and the time is within noise.
 
 ---
 
