@@ -1777,6 +1777,26 @@ Neither cost is taken off yet. In order of size:
 >
 > Reproduce: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 12 4 parts window=1` for a window of one, and the same without `window=` for the executor's own.
 
+> **2026-12-11: what the publish's projection takes** ([ADR-0236](adr/0236-a-publish-records-its-file-versions-beside-the-walk.md)). The same command's publish of 80 000 files at format 12, concurrency 4, spends 2.10 to 2.72 s projecting into the live catalogue once its walk is done, 18 to 23 % of the publish. Scratch probes, not committed, split it:
+>
+> | Part of the projection | Rows | Time |
+> |---|---:|---:|
+> | The locations of the run's index delta | 161 253 | 0.67–1.01 s |
+> | Each new file version's row | 80 000 | 0.47–0.61 s |
+> | Each new version's contents | 80 000 | 0.61–0.73 s |
+> | The snapshot's folders | | 0.17–0.31 s |
+>
+> Writing 32 locations a statement was twice as slow, and key order moved nothing beyond the runs' spread. A scratch build that recorded each new version's row and contents through a second connection while the walk ran was alternated five times with the build before:
+>
+> | | Publish | Projection | Processor |
+> |---|---|---|---|
+> | Versions after the walk | 12.23, 11.92, 11.16, 11.65, 12.43 s | 2.29, 2.31, 2.10, 2.17, 2.72 s | 27.48, 26.15, 24.26, 25.54, 26.59 s |
+> | Versions beside the walk | 12.13, 11.16, 10.50, 11.01, 10.61 s | 1.40, 0.96, 1.15, 1.08, 0.98 s | 30.25, 28.27, 25.93, 27.28, 26.07 s |
+>
+> The median publish fell from 11.92 to 11.01 s for a median of 1.1 s more processor time. ADR-0236 records how a build does that safely.
+>
+> Reproduce the projection's total: `TMPDIR=/dev/shm dotnet run -c Release --project tests/FallbackPlan.PerformanceTests -- restore-rate 80000 12 4 parts`, its "of which" line.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements

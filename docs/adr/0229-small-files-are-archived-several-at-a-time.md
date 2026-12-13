@@ -226,6 +226,8 @@ The rest was attributed in a scratch build, not committed. It had timing probes 
 
 So two costs bound a publish of small files from here. One is serial and fixed: the projection. The other is a third of the walk's processor: a share for each record. Each is its own decision. This record decides neither.
 
+> **2026-12: the projection is decided** ([ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md)). On the build where format 12 is the default, it takes 2.10 to 2.72 s of the publish. A publish is to hand each new file version to a writer beside the walk, through a connection of its own. The projection after the walk then records the rest. Specified, not yet built.
+
 ## Status history
 
 | Date | Status | Note |
@@ -243,3 +245,4 @@ So two costs bound a publish of small files from here. One is serial and fixed: 
 | 2026-12 | Accepted (related) | Of Amendment 2's two costs, the share a record is decided: [ADR-0235](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md) seals a data blob's record keys under one key agreement from format 12. Its wire is built and format 12 is created on request; what it buys the small-file publish is that record's third step to measure |
 | 2026-12 | Accepted (related) | Of Amendment 2's two costs, the share a record is measured at format 12 ([ADR-0235 Amendment 2](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md#amendment-2-2026-12--what-one-agreement-a-blob-buys-measured)), on this publish alternated at formats 11, 12 and 2 for twelve rounds. Ten agreements seal the 80 000 records. The walk's processor falls from 26.07 to 19.45 s, the walk from 8.82 to 7.46 s and the publish from 11.79 to 10.38 s, where format 2 takes 9.26. At 12 the walk keeps 2.6 cores of 4 busy, not 3.0, and a window of 8 does not change it. The projection, the other cost, is unchanged at about 2 s |
 | 2026-12 | Accepted (related) | Of Amendment 2's two costs, the share a record is gone from a set created or upgraded now: format 12 is what this build creates and what an upgrade moves a set to ([ADR-0235 Amendment 3](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md#amendment-3-2026-12--format-12-is-what-this-build-creates)), and it seals a data blob's record keys under one agreement |
+| 2026-12 | Accepted (related) | Of Amendment 2's two costs, the projection is decided: [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md) records each new file version beside the walk, through a connection of its own, and leaves the locations, the snapshot's rows and its folders to the projection after the walk. In a scratch build the projection of 80 000 small files fell from a median of 2.29 to 1.08 s. Specified only. |
