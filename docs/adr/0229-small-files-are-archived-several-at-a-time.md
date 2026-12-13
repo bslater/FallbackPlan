@@ -16,6 +16,7 @@
 - §9 for the metadata writer, in `Repository/ManifestBuilder`: a seal or put that failed fails every append after it the same way, held by `Repository.Tests/EndToEnd/SharedWriterFailureTests`.
 
 - §7, buffers at the small-file bound, in `Repository/ArchiveSession`, `Repository/InFlightSegmentReader` and `Repository/SmallFileGrewException`. A file in flight is read as the one segment it can be, into buffers of the bound, and one that reads longer is captured again alone. Held by `Repository.Tests/EndToEnd/SmallFileBufferTests` and `Repository.Tests/EndToEnd/WalkWindowTests`.
+- [Amendment 3](#amendment-3-2026-12--a-file-the-walk-reads-keeps-no-buffer-of-the-streams-own), a file the walk reads and an alternate stream opened with no buffer of the stream's own, in `Filesystem.Local/LocalFileSystemSource`, held by `Filesystem.Tests/OpenedFileBufferTests`.
 
 Every decision is built. The measurement, which amends this record with what the window bought, is under [Building it](#building-it). What holds the publish after it ([Amendment 2](#amendment-2-2026-12--what-holds-the-small-file-publish)) is timed in part by the engine: the live catalogue's projection, in `Repository/SnapshotPublication` and `Domain/Diagnostics/EngineDiagnostics`, held by `Repository.Tests/EndToEnd/TelemetryPrivacyTests`.
 
@@ -121,6 +122,8 @@ The progress tally keeps a budget for each file in flight, not one current budge
 A small file in flight rents its buffers at the small-file bound of §1, not at the policy's largest segment. That is the fixed-v1 segment size, or the cdc-v1 minimum, which is 256 KiB at cdc-v1's defaults where the largest segment is 8 MiB. Files in flight therefore hold at most the setting × 2 × that bound: plaintext and compressed for each.
 
 A small file that turns out larger when read is a file that grew after it was scanned. It stops, releases what it claimed, and is captured again alone after the window drains. So the bound NFR-PERF-001 states remains a product of the setting, the segment size and a small constant.
+
+> **Amended 2026-12-13 ([Amendment 3](#amendment-3-2026-12--a-file-the-walk-reads-keeps-no-buffer-of-the-streams-own)).** The stream a file is read through holds no buffer of its own. Until then each file the walk read, small or not, was opened with a stream buffer of 4 KiB beside the reader's, made at the read past a small file's end.
 
 > **As built (2026-12):** a file in flight is read as the one segment it can be, by a reader of its own holding at most the bound, rather than the policy's segment reader. That is the segment either profile cuts: no more than the fixed-v1 segment size is one segment, and cdc-v1 never cuts before its minimum, so it takes no carry either. Its plaintext and compressed forms are rented from a second pool of the session's, of the bound. Under fixed-v1 the bound is the segment size and that pool is never used. A file that reads longer is found before its segment is prepared, either as it opens or by the read after the segment, so it has claimed nothing and there is nothing to release.
 
@@ -230,6 +233,23 @@ So two costs bound a publish of small files from here. One is serial and fixed: 
 
 > **2026-12: the projection is decided** ([ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md)). On the build where format 12 is the default, it takes 2.10 to 2.72 s of the publish. A publish is to hand each new file version to a writer beside the walk, through a connection of its own. The projection after the walk then records the rest. Specified, not yet built.
 
+## Amendment 3 (2026-12) — a file the walk reads keeps no buffer of the stream's own
+
+The local source opened each file a publish reads as a buffered stream, through the walk's descriptor and by its name alike, with the platform's default buffer of 4 KiB. Every reader of that stream reads into a buffer of its own: the segment readers into the session's segment buffers, a file in flight into a buffer of the small-file bound (§7), an alternate stream into one segment. So the stream's buffer only ever held a second copy. A buffered stream makes it at the first read shorter than itself, and every small file has one: the one-byte read past its end that tells a file in flight it did not grow. Each small file the walk read allocated 4 KiB that held nothing.
+
+`Filesystem.Local/LocalFileSystemSource` now opens a file, through the walk's descriptor or by its name, and an alternate stream, with no buffer of the stream's own. A read goes to the handle. Every read a reader makes is already at least the segment it fills, but for the read past the end, so none takes more calls than it did.
+
+Held by `Filesystem.Tests/OpenedFileBufferTests`. It reads a file of 8 000 bytes as a file in flight does, the whole file into a buffer of its own and then one byte past it, and holds that this allocates less than 512 bytes, through the walk's descriptor and by the file's name. Both allocated 4 120 bytes before: the buffer and its header. A third holds the same of an alternate stream, on Windows alone. Of the mutants, opening through the descriptor with the default buffer and by name without stating none were each killed by its own test. A buffer of one byte survives, and is the same thing: the platform reads a buffer of 0 or 1 as none.
+
+Measured with `restore-rate`'s publish of 80 000 files of 8 000 bytes at format 12 and concurrency 4, the build before and this one alternated for ten rounds, medians:
+
+| | Allocated a file | Collections | Pauses | Publish | Processor |
+|---|---:|---:|---:|---:|---:|
+| Before | 34.9 KiB | 27 | 0.24 s | 10.22 s | 24.12 s |
+| No stream buffer | 30.65 KiB | 22 | 0.20 s | 9.80 s | 22.46 s |
+
+The 4.25 KiB a file is the buffer. Round by round the publish moved by a median of −0.64 s (−1.02 to +0.29), faster in eight rounds of ten, and its processor fell in nine; the walk's fell from 274 to 253 µs a file. The fewer collections account for 0.04 s of pauses; the rest of the processor saved is not attributed. The restore reads no file through this source, and allocates 36.5 KiB a file in both.
+
 ## Status history
 
 | Date | Status | Note |
@@ -249,3 +269,4 @@ So two costs bound a publish of small files from here. One is serial and fixed: 
 | 2026-12 | Accepted (related) | Of Amendment 2's two costs, the share a record is gone from a set created or upgraded now: format 12 is what this build creates and what an upgrade moves a set to ([ADR-0235 Amendment 3](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md#amendment-3-2026-12--format-12-is-what-this-build-creates)), and it seals a data blob's record keys under one agreement |
 | 2026-12 | Accepted (related) | Of Amendment 2's two costs, the projection is decided: [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md) records each new file version beside the walk, through a connection of its own, and leaves the locations, the snapshot's rows and its folders to the projection after the walk. In a scratch build the projection of 80 000 small files fell from a median of 2.29 to 1.08 s. Specified only. |
 | 2026-12-11 | Amended | [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md): §3's captured-file log is gone. The walk hands each version's facts, at the same point and in the same order, to `Repository/VersionWriter`, which records them in the live catalogue beside the walk. |
+| 2026-12-13 | Amended | Amendment 3: a file the walk reads, through its descriptor or by its name, and an alternate stream are opened with no buffer of the stream's own, in `Filesystem.Local/LocalFileSystemSource`. Held by `Filesystem.Tests/OpenedFileBufferTests`: reading a small file and one byte past it allocated 4 120 bytes before and none now. `restore-rate`'s publish allocates 34.9 → 30.65 KiB a file, and was faster in eight rounds of ten (medians 10.22 → 9.80 s). |

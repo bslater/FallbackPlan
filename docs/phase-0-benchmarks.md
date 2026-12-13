@@ -1817,6 +1817,15 @@ Neither cost is taken off yet. In order of size:
 >
 > Round by round the restore moved by a median of −0.02 s (−0.91 to +1.19): the allocation is format 2's now, and the time is within noise.
 
+> **2026-12-13, later: a file the walk reads keeps no buffer of the stream's own** ([ADR-0229 Amendment 3](adr/0229-small-files-are-archived-several-at-a-time.md#amendment-3-2026-12--a-file-the-walk-reads-keeps-no-buffer-of-the-streams-own)). The same command's publish, against the build before, alternated for ten rounds, medians:
+>
+> | | Allocated a file | Publish | Processor | Pauses |
+> |---|---:|---:|---:|---:|
+> | Before | 34.9 KiB | 10.22 s | 24.12 s | 0.24 s |
+> | No stream buffer | 30.65 KiB | 9.80 s | 22.46 s | 0.20 s |
+>
+> The 4.25 KiB a file is the stream's buffer, made at the read past each small file's end. Round by round the publish moved by a median of −0.64 s (−1.02 to +0.29), faster in eight rounds of ten. The restore is unchanged at 36.5 KiB a file.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
