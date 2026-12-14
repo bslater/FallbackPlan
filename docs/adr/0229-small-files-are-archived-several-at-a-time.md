@@ -233,6 +233,8 @@ So two costs bound a publish of small files from here. One is serial and fixed: 
 
 > **2026-12: the projection is decided** ([ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md)). On the build where format 12 is the default, it takes 2.10 to 2.72 s of the publish. A publish is to hand each new file version to a writer beside the walk, through a connection of its own. The projection after the walk then records the rest. Specified, not yet built.
 
+> **2026-12-14: at format 12 the walk is no longer processor-bound** ([Amendment 4](#amendment-4-2026-12--what-holds-the-small-file-walk-at-format-12)). It keeps about 2.6 cores of 4 busy, and neither its work nor the writers' locks hold it.
+
 ## Amendment 3 (2026-12) — a file the walk reads keeps no buffer of the stream's own
 
 The local source opened each file a publish reads as a buffered stream, through the walk's descriptor and by its name alike, with the platform's default buffer of 4 KiB. Every reader of that stream reads into a buffer of its own: the segment readers into the session's segment buffers, a file in flight into a buffer of the small-file bound (§7), an alternate stream into one segment. So the stream's buffer only ever held a second copy. A buffered stream makes it at the first read shorter than itself, and every small file has one: the one-byte read past its end that tells a file in flight it did not grow. Each small file the walk read allocated 4 KiB that held nothing.
@@ -249,6 +251,37 @@ Measured with `restore-rate`'s publish of 80 000 files of 8 000 bytes at format 
 | No stream buffer | 30.65 KiB | 22 | 0.20 s | 9.80 s | 22.46 s |
 
 The 4.25 KiB a file is the buffer. Round by round the publish moved by a median of −0.64 s (−1.02 to +0.29), faster in eight rounds of ten, and its processor fell in nine; the walk's fell from 274 to 253 µs a file. The fewer collections account for 0.04 s of pauses; the rest of the processor saved is not attributed. The restore reads no file through this source, and allocates 36.5 KiB a file in both.
+
+## Amendment 4 (2026-12) — what holds the small-file walk at format 12
+
+Amendment 2 found the walk processor-bound at format 10, at 3.0 to 3.1 cores of 4. Format 12 seals a data blob's record keys under one agreement ([ADR-0235](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md)), and the builds since have taken more off each file. The walk now keeps about 2.6 cores of 4 busy, and a window of 8 does not shorten it ([ADR-0235 Amendment 2](0235-format-12-one-key-agreement-seals-a-blobs-record-keys.md#amendment-2-2026-12--what-one-agreement-a-blob-buys-measured)). This amendment attributes what holds it now. Nothing is built.
+
+It was measured in a scratch build, not committed. The build had timing probes around the walk loop, the wait for the oldest file, the two writers' locks and the catalogue gate, and a count of the thread pool's work items; a sampled profile went beside it. Each run is `restore-rate 80000 12 4 parts`: 80 000 files of 8 000 bytes at format 12 and concurrency 4, on four cores, with the files on memory-backed storage.
+
+- **The walk waits for its files.** In a walk of 7.71 s, the walk's own loop spent 0.62 s on the scan and 0.91 s recording files. It spent 5.55 s, 69 µs a file, waiting for the oldest file in flight to finish.
+- **No shared section is saturated.**
+
+  | Section | Taken | Held | Waited for |
+  |---|---:|---:|---:|
+  | The data writer's lock | 80 000 | 3.00 s | 2.79 s |
+  | The manifest writer's lock | 81 251 | 0.82 s | 0.18 s |
+  | The catalogue gate | 161 251 | 0.78 s | 0.24 s |
+
+  The data writer's lock is held for 39 % of the walk, 37.5 µs at a time. A window of 8 left the walk at 7.35 s, against 7.48 at 4. Taking the writers' locks synchronously, so that a lock let go passes to a thread already waiting rather than through the pool, left it at 7.67 and 7.58 s.
+- **The pool's hand-offs cost the time.** A file in flight runs as 4.8 of the thread pool's work items on average: 381 000 of them for 80 000 files. Each is a hand-off to a pool thread. With cores idle, the profile finds the pool's threads asleep, waiting to be woken for the next item. Told to spin before it sleeps (`DOTNET_ThreadPool_UnfairSemaphoreSpinLimit`), the pool took the walk from 7.36 to 6.45 s, in one run each, and the restore that follows from 5.70 to 5.04 s. It spent more than a quarter more processor to do it: the walk's 19.33 s became 24.69. A background capture is held to a processor limit ([ADR-0200](0200-the-background-cpu-limit.md)), so it cannot take that trade.
+- **The reads are three of those items, and taking them off the pool does not show.** A file in flight makes three reads: its content, the read that finds its end, and the one-byte read past its end that tells it the file did not grow (§7). Each is an asynchronous read, which the platform runs as a work item of the pool. Reading synchronously instead cut the work items to 146 000, 1.8 a file. Alternated for ten rounds with the build before, medians:
+  - the walk moved by −0.19 s a round (−0.68 to +0.34);
+  - the publish moved by −0.22 s (−0.61 to +0.51);
+  - the restore did not move.
+
+  That is inside the walk's own spread. It is not free either. A source read through the installation's read limit is a paced stream. A paced stream's synchronous read waits for its budget on a pool thread, out of reach of the job's cancellation. A stop holds while a paced job waits only because every paced stream's consumer reads asynchronously under its job's token ([ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop), its 2026-11 row). So it is not built.
+- **Nor is the walk's own hand-off the one.** The walk hands each file in flight to the pool as a work item of its own, and wakes for each as it records it. A prototype handed them over eight or sixteen at a time instead, each batch captured in turn on one work item, with as many batches in flight as the setting allows files.
+  - It cut the prototype's work items only from 5.3 to 4.4 a file, since most of them are within a file's capture.
+  - It cut the times the walk woke for a file from 44 000 to 20 000.
+  - It left the walk where it was: 8.14 and 8.02 s with batches of eight, against 8.12 and 8.36 with one, in runs whose probes cost both alike.
+  - It made the restore that follows slower, 6.55 s against 6.0. Files captured out of the walk's order interleave their records in the blobs, and the restore reads them in the walk's order.
+
+So neither work nor a lock holds the walk. A pool kept awake shortens it, so waking its sleeping threads costs time. But no one hand-off accounts for that: neither the reads' nor the walk's own moves it when taken away. Which wakes the spinning saves is not attributed here. This record decides nothing more.
 
 ## Status history
 
@@ -270,3 +303,4 @@ The 4.25 KiB a file is the buffer. Round by round the publish moved by a median 
 | 2026-12 | Accepted (related) | Of Amendment 2's two costs, the projection is decided: [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md) records each new file version beside the walk, through a connection of its own, and leaves the locations, the snapshot's rows and its folders to the projection after the walk. In a scratch build the projection of 80 000 small files fell from a median of 2.29 to 1.08 s. Specified only. |
 | 2026-12-11 | Amended | [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md): §3's captured-file log is gone. The walk hands each version's facts, at the same point and in the same order, to `Repository/VersionWriter`, which records them in the live catalogue beside the walk. |
 | 2026-12-13 | Amended | Amendment 3: a file the walk reads, through its descriptor or by its name, and an alternate stream are opened with no buffer of the stream's own, in `Filesystem.Local/LocalFileSystemSource`. Held by `Filesystem.Tests/OpenedFileBufferTests`: reading a small file and one byte past it allocated 4 120 bytes before and none now. `restore-rate`'s publish allocates 34.9 → 30.65 KiB a file, and was faster in eight rounds of ten (medians 10.22 → 9.80 s). |
+| 2026-12-14 | Amended | [Amendment 4](#amendment-4-2026-12--what-holds-the-small-file-walk-at-format-12): what holds the small-file walk at format 12, attributed in a scratch build; records only. The walk waits 5.55 s of 7.71 for its oldest file. No shared section is saturated: the data writer's lock is held for 39 % of the walk. A window of 8, and the writers' locks taken synchronously, leave the walk where it was. A pool told to spin takes it from 7.36 to 6.45 s at more than a quarter more processor. Reading a file in flight synchronously cuts the pool's work items from 4.8 to 1.8 a file and moves the walk within its spread, and would read a paced source out of reach of its job's cancellation; not built. Handing files in flight to the pool in batches moves it neither, and slows the restore by interleaving the blobs' records. Which wakes the spinning saves is not attributed. |

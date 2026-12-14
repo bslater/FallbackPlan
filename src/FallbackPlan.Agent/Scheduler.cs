@@ -835,7 +835,7 @@ public static class Scheduler
                 // the check and the request and leave nothing to answer it.
                 if (followIfRunning)
                 {
-                    runtime.SetSettings.RequestFollowUp(set.Id);
+                    runtime.SetSettings.RequestFollowUp(set.Id, live.Id);
                 }
 
                 return Task.FromResult(new BackupOutcome(
@@ -900,9 +900,9 @@ public static class Scheduler
                         CancelledBeforeStart);
                     runtime.Progress.Report(new JobProgress(job.Id, JobState.Cancelled, 0, 0, 0, 0, 0, 0));
                     completion.SetResult(new BackupOutcome(set.Name, "cancelled", CancelledBeforeStart));
-                    FollowUp(runtime, set.Id);
+                    FollowUp(runtime, set.Id, job.Id);
                 },
-                OnSettled: () => FollowUp(runtime, set.Id),
+                OnSettled: () => FollowUp(runtime, set.Id, job.Id),
                 // Never started because the service stopped (ADR-0029
                 // Amendments 7 and 8). Whoever awaits the run is answered;
                 // its row is the next start's to settle as one to retry, and
@@ -960,11 +960,14 @@ public static class Scheduler
     /// settings current now. Taken under the enqueue gate, so a request made
     /// while the run was still under way is never missed.
     /// </summary>
-    private static void FollowUp(ServiceRuntime runtime, string setId)
+    /// <param name="runtime">The service.</param>
+    /// <param name="setId">The set.</param>
+    /// <param name="jobId">The run that has settled; a request made while another ran is not its to answer.</param>
+    private static void FollowUp(ServiceRuntime runtime, string setId, string jobId)
     {
         lock (runtime.BackupEnqueueGate)
         {
-            if (!runtime.SetSettings.TakeFollowUp(setId))
+            if (!runtime.SetSettings.TakeFollowUp(setId, jobId))
             {
                 return;
             }
