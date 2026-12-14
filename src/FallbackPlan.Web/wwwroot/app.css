@@ -13,7 +13,9 @@
    (ADR-0036 Amendment 5). Nothing that stays over the page as it scrolls
    hides what the keyboard moves to (ADR-0036 Amendment 6). In a window 320px
    wide, nothing needs scrolling across but a table in a box of its own
-   (ADR-0036 Amendment 7). */
+   (ADR-0036 Amendment 7), and text given the room WCAG's text spacing asks
+   for still fits, so the tabs wrap rather than scroll (ADR-0036
+   Amendment 9). */
 
 :root {
   --bg: #f6f6f3;
@@ -136,7 +138,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .brand-name { font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
 .machine { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.nav { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; }
+.nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; min-width: 0; }
 .nav a {
   display: inline-flex;
   align-items: center;
@@ -789,7 +791,7 @@ button.rst-step:hover { border-color: var(--accent); }
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; gap: 10px; }
   .machine { display: none; }
-  .nav { order: 3; flex-basis: 100%; flex-wrap: wrap; }
+  .nav { order: 3; flex-basis: 100%; }
   label.mini { white-space: normal; }
 }
 

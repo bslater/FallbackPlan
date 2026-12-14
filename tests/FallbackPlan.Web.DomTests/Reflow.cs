@@ -10,9 +10,10 @@ namespace FallbackPlan.Web.DomTests;
 /// <remarks>
 /// The page itself must not scroll across. Nothing shown may reach past the
 /// window's edge, or past the edge of a box that cuts it off, unless the box
-/// lets it be scrolled to. A box that scrolls across is allowed only where it
-/// holds a table, whose rows and columns are the two-dimensional layout the
-/// criterion excepts; any other box that scrolls across is reported. What lies
+/// lets it be scrolled to. A box that scrolls across, whether what it scrolls
+/// is its own words or what is inside it, is allowed only where it holds a
+/// table, whose rows and columns are the two-dimensional layout the criterion
+/// excepts; any other box that scrolls across is reported. What lies
 /// behind an open modal dialog is not judged item by item, since nothing
 /// reaches it until the dialog closes; the page's own width still is, being
 /// what the dialog closes onto.
@@ -38,7 +39,13 @@ internal static class Reflow
             && (element.matches("button, input, select, textarea, a[href], img, svg")
               || [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())));
           const reported = new Set();
+          const reportScroller = node => {
+            if (node.querySelector("table") || reported.has(node)) return;
+            reported.add(node);
+            found.push(`scrolls across | ${node.scrollWidth} wide in ${node.clientWidth} | ${describe(node)}`);
+          };
           for (const element of leaves) {
+            if (scrollsAcross(element)) reportScroller(element);
             const box = element.getBoundingClientRect();
             let edge = width;
             let holder = null;
@@ -48,9 +55,7 @@ internal static class Reflow
               break;
             }
             if (holder && scrollsAcross(holder)) {
-              if (holder.querySelector("table") || reported.has(holder)) continue;
-              reported.add(holder);
-              found.push(`scrolls across | ${holder.scrollWidth} wide in ${holder.clientWidth} | ${describe(holder)}`);
+              reportScroller(holder);
               continue;
             }
             if (holder) edge = Math.min(edge, holder.getBoundingClientRect().right);
