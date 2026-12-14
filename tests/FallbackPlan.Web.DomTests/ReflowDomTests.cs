@@ -247,6 +247,9 @@ public sealed class ReflowDomTests
                 clip("probe-cut-box", button("probe-cut", "150px")),
                 // A box that scrolls across, holding no table: reported.
                 scroller("probe-scroller", make("div", null, { width: "400px" }, "words in a wide box")),
+                // A box that scrolls its own words across: reported.
+                make("div", "probe-own-scroller", { width: "200px", overflowX: "auto", whiteSpace: "nowrap" },
+                  "words of its own that run on well past the edge of the box that holds them"),
                 // A box that scrolls across holding a table: the criterion's exception.
                 scroller("probe-table-scroller", table),
                 // Held past the window's edge where scrolling cannot reach it: reported,
@@ -261,7 +264,8 @@ public sealed class ReflowDomTests
 
         var found = await Reflow.UnfitAsync(page);
         var probes = Probes(found);
-        Assert.HasCount(3, probes, string.Join(Environment.NewLine, found));
+        Assert.HasCount(4, probes, string.Join(Environment.NewLine, found));
+        Assert.StartsWith("scrolls across | ", Assert.ContainsSingle(probes.Where(line => line.EndsWith("#probe-own-scroller", StringComparison.Ordinal))));
         var scrolls = Assert.ContainsSingle(probes.Where(line => line.EndsWith("#probe-scroller", StringComparison.Ordinal)));
         Assert.AreEqual("scrolls across | 400 wide in 200", scrolls[..scrolls.LastIndexOf(" | ", StringComparison.Ordinal)]);
         var cut = Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-cut |", StringComparison.Ordinal)));

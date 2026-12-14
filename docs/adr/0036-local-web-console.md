@@ -144,6 +144,10 @@ Phase 6.
 > back, never left on the page itself. The rest of the bar is still aimed at
 > only.
 
+> **2026-12 ([Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)).**
+> And text spacing: with its text given the room WCAG asks a page to bear,
+> the console loses nothing. The rest of the bar is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -635,6 +639,11 @@ The check is shown to find:
 - a control held past the window's edge where scrolling cannot reach it,
   though the page does not scroll across.
 
+> **2026-12 ([Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)).** The box that
+> scrolls across here held its words in a box of its own. A box scrolling
+> its own words across went unseen until Amendment 9, which finds it; the
+> console had none.
+
 It is shown to pass:
 
 - a control inside the box that cuts it off;
@@ -669,6 +678,11 @@ All three are fixed, in a narrow window only:
 The bar grows as its tabs wrap, so the banner can no longer sit at a fixed
 96 pixels down. It is held just below the bar, by the bar's height as drawn.
 
+> **2026-12 ([Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)).** The tabs now
+> wrap at every width, not only in a narrow window: with the text spaced out
+> as WCAG's text spacing asks, a wide window could not hold them on one row
+> either.
+
 **What it is not.** Only whether the console fits a window 320 pixels wide.
 These are not checked:
 
@@ -684,6 +698,9 @@ done. NFR-UX-001 stays unmet until they are.
 > **2026-12 ([Amendment 8](#amendment-8-2026-12--focus-an-action-takes-away-is-given-back)).** Where focus
 > goes after an action is now checked as well. Focus order and text spacing
 > still are not.
+
+> **2026-12 ([Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)).** Text
+> spacing is now checked as well. Focus order still is not.
 
 ## Amendment 8 (2026-12) — focus an action takes away is given back
 
@@ -761,6 +778,96 @@ views. These are not checked:
 
 Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)).** Text
+> spacing is now checked as well.
+
+## Amendment 9 (2026-12) — nothing is lost when text is given more room
+
+[Amendment 8](#amendment-8-2026-12--focus-an-action-takes-away-is-given-back) asked where focus is left once an action is done.
+This amendment asks whether the console still shows everything when a
+reader's own style gives its text more room. It builds the audit's ninth
+rule, WCAG 2.2's text spacing (1.4.12), and fixes what it found.
+
+**The rule.** The criterion's spacing is laid over the console's own style,
+as a reader's style sheet would be:
+
+- lines 1.5 times the font size apart;
+- paragraphs followed by twice the font size;
+- letters 0.12 times the font size apart;
+- words 0.16 times the font size apart.
+
+The page's policy refuses a style element added to it, so the spacing goes
+on through the document's adopted style sheets, which the policy allows.
+With the spacing on, two things are reported:
+
+- whatever [Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide)'s check reports at the window's own
+  width: the page scrolling across, a box other than a table's scrolling
+  across, or anything cut off at an edge;
+- words that no longer fit their box: spilling past it over what is beside
+  or below, or cut short where the box hides what does not fit.
+
+A box's words are those in it directly, or through elements running inline,
+which have no box of their own to measure. Where the words lie is read from
+the browser's layout of the words themselves, not from the box's scrolling
+size. That way a box is judged by its own words and not by a box inside it,
+and words reaching past either side or the top count as well as words
+reaching past the end. A box that scrolls its words is the reflow check's to
+judge.
+
+`Web.DomTests/TextSpacingDomTests` lays out, with the spacing on:
+
+- every view, once its data has come, in a window 1 280 by 800 and in one
+  320 by 640;
+- in a window 1 280 by 720, the dialogs with the most words in them: an
+  existing set's settings and schedule, a new destination and its folder
+  picker, a run's details, and a snapshot's listing.
+
+The check is shown to space a 16-pixel font's text as the criterion asks: 24
+pixels between lines, 1.92 between letters, 2.56 between words and 32 after a
+paragraph. It is shown to find:
+
+- words spilling out of a box of fixed height;
+- words cut short by a box that hides them;
+- words running inline, spilling out of the box they sit in;
+- words reaching past the start of their line, and past the top of their
+  box;
+- a box scrolling words across.
+
+It is shown to pass:
+
+- words that fit, including in a box with a wide border;
+- words inside an inline element, judged by their box;
+- a box whose only words are in a taller box of its own;
+- words no one is shown;
+- anything behind an open modal dialog.
+
+**What it found.** One thing, in the wide window only: the top bar's tabs.
+[Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide) let them scroll across their row in a wide window and wrap only
+in a narrow one. With the spacing on, the tabs needed 851 pixels and had
+718, so in a window 1 280 pixels wide the last of them scrolled out of view
+on every view: seven findings. In the narrow window, where they already
+wrapped, and in every dialog, nothing was lost.
+
+The tabs now wrap at every width. Nothing else changed.
+
+**And a box scrolling its own words.** Building this check showed a gap in
+Amendment 7's. That check looked for a box that scrolls across only among
+the boxes around each word, so a box scrolling its own words across went
+unseen. It is found now. The console had none, at either width, with the
+spacing on or off.
+
+**What it is not.** Only whether anything is lost with the text spaced out,
+in the views and the dialogs above. These are not checked:
+
+- whether the order Tab follows through a view makes sense (2.4.3);
+- where focus goes within a dialog as its own steps change it;
+- the new-set wizard's steps and the other dialogs, with the text spaced
+  out.
+
+The console is laid out with what the tests give it. A name or path longer
+than theirs is not tried. Neither is the manual audit done. NFR-UX-001 stays
+unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -775,3 +882,4 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 6: what the keyboard moves to in the console is never hidden behind what stays over the page, held by `Web.DomTests/FocusObscuredDomTests`; the page and the folder picker leave room for what stays over them, and a warning that keeps coming is shown once |
 | 2026-12 | Accepted | Amendment 7: the console fits a window 320 pixels wide, with nothing scrolling across but a table in a box of its own, held by `Web.DomTests/ReflowDomTests`; in a narrow window the top bar's tabs wrap, cards side by side take one row each, labels wrap, and the banner sits under the bar as drawn |
 | 2026-12 | Accepted | Amendment 8: what an action takes from the keyboard is given back, never left on the page itself, held by `Web.DomTests/FocusAfterActionDomTests`; the place focus last had in a view is kept, and a control disabled while its work runs, removed, or replaced while a dialog was open gives focus back to itself or to what took its place |
+| 2026-12 | Accepted | Amendment 9: with its text given the room WCAG's text spacing asks for, the console loses nothing, held by `Web.DomTests/TextSpacingDomTests`; the top bar's tabs wrap at every width, and the reflow check finds a box scrolling its own words across |
