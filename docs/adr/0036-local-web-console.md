@@ -112,6 +112,11 @@ Phase 6.
 > dialog the console shows has an accessible name, read from the browser's own
 > accessibility tree. Contrast and the rest of the bar are still aimed at only.
 
+> **2026-12 ([Amendment 2](#amendment-2-2026-12--the-consoles-text-stands-out-from-what-is-behind-it)).**
+> Contrast is checked too: the console's text stands out from what is behind
+> it by what WCAG 2.2 asks, in both themes. The rest of the bar is still aimed
+> at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -194,6 +199,71 @@ one. Contrast, focus order, target size, reflow and what a screen reader makes
 of the live regions are not checked. NFR-UX-001 stays unmet until they are,
 and NFR-UX-002 is untouched.
 
+> **2026-12 ([Amendment 2](#amendment-2-2026-12--the-consoles-text-stands-out-from-what-is-behind-it)).** Contrast is now checked as well, for
+> text. Focus order, target size, reflow, the contrast of what is not text and
+> the live regions still are not.
+
+## Amendment 2 (2026-12) — the console's text stands out from what is behind it
+
+[Amendment 1](#amendment-1-2026-12--every-control-and-dialog-the-console-shows-is-named) built the automated audit's first rule and left contrast
+unchecked. This amendment builds the second, WCAG 2.2's contrast (minimum),
+success criterion 1.4.3, and fixes what it found.
+
+**The rule.** Text stands out from what is behind it by 4.5:1, or by 3:1 where
+it is large: 24 CSS pixels, or 18.66 and bold. The ratio is worked out in the
+page from the colours the browser computed. A text's colour, its opacity and
+the opacity of everything it sits in are laid over the backgrounds beneath it,
+translucent ones composited down to the first opaque one. A disabled control's
+text is exempt, as the criterion exempts an inactive component, and so is text
+still moving into place, which is judged once it has settled. Text over an
+image or a gradient cannot be judged from colours, and is reported as
+unjudged rather than passed.
+
+`Web.DomTests/TextContrastDomTests` judges four themes: light and dark as the
+system prefers them, and each again as chosen by the console's own toggle,
+which sets the theme's colours through a second copy of them. In each it
+visits the seven views with something in them, including a notice already
+acknowledged and a red badge. It also visits a snapshot's listing inside a
+folder, showing a file the snapshot no longer holds; a hidden folder in the
+folder picker; and a console whose service has stopped answering. The check
+is shown to find small and translucent text that falls short, to hold large
+text to 3:1, and to pass over a disabled control and text still moving into
+place.
+
+**What it found.** Run in light and in dark before each of the 1 102 clicks,
+ticks and entries the rest of the browser suite makes, and at the states its
+own tests visit, the check found five faults. A reading of the stylesheet for
+the same causes found two more, in states the rest of the suite never
+reached; the tests above visit them now, and showed both short before the
+fix. All seven are fixed here.
+
+- Every table's column headings were set in `--faint`: 2.98:1 in light and
+  3.56:1 in dark. They are set in `--muted` now, 5.75:1 and 7.20:1 on a panel.
+- The separator between a listing's folder names, and a hidden folder in the
+  folder picker, were set in `--faint` too: as little as 2.67:1. Both are
+  `--muted` now. `--faint` is left for marks that are not text, such as the
+  connection dot.
+- A danger button's text was white on the dark theme's red, 3.42:1. It takes
+  a new `--bad-ink` now: white in light, 6.27:1, and near-black in dark,
+  6.15:1.
+- The dark theme's red on its own pale red, used by the "deleted" and
+  "restores nothing" badges, was 4.45:1. That red is a shade lighter,
+  `#e86b6b` where it was `#e46060`, which makes 4.88:1, and 5.14:1 or more on
+  every panel.
+- A file the snapshot no longer holds was dimmed to 55 % opacity. That took
+  its name to 3.94:1, its badge to 2.38:1 and its button to 3.82:1.
+- An acknowledged notice was dimmed the same way, to 3.94:1.
+
+The row and the notice are now dimmed by setting their text in `--muted`,
+not by opacity. They still read as set aside, and their text meets 4.5:1.
+After the fix, the same states show no text below what it needs, in either
+theme.
+
+**What it is not.** Contrast of text only. The contrast of what is not text
+(1.4.11: a field's border, a focus ring, the progress ring), focus order,
+target size and reflow are not checked, and neither is the manual audit.
+NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -201,3 +271,4 @@ and NFR-UX-002 is untouched.
 | 2026-08 | Proposed | Written with the Phase-2 service boundary built and both bindings proven |
 | 2026-08 | Accepted | First front end beyond the CLI; Q18/Q19 left open and respected |
 | 2026-12 | Accepted | Amendment 1: every control and dialog the console shows has an accessible name, read from the browser's accessibility tree and held by `Web.DomTests/AccessibleNameDomTests`; the dialog is named by its title, and six schedule controls were named |
+| 2026-12 | Accepted | Amendment 2: the console's text meets WCAG 2.2's contrast in both themes, worked out from the colours the browser computed and held by `Web.DomTests/TextContrastDomTests`; headings, a danger button, the dark red and three dimmed states were brought up to it |

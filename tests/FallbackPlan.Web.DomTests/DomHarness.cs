@@ -324,6 +324,10 @@ public sealed class BrowserSession
     public static Task<IBrowserContext> NewContextAsync() =>
         Browser!.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = true });
 
+    /// <summary>A new isolated context whose system prefers <paramref name="colorScheme"/>.</summary>
+    public static Task<IBrowserContext> NewContextAsync(ColorScheme colorScheme) =>
+        Browser!.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = true, ColorScheme = colorScheme });
+
     [AssemblyInitialize]
     public static async Task StartAsync(TestContext context)
     {
