@@ -139,7 +139,7 @@ public static class SyncPassBenchmark
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
             $"    entries listed: source {source.EntriesListed:N0}, destination {destination.EntriesListed:N0}; "
-            + $"pages at {KeysAPage:N0} keys a page: source {source.Pages(KeysAPage):N0}, destination {destination.Pages(KeysAPage):N0}"));
+            + $"pages at {KeysAPage:N0} keys a page: source {source.Pages:N0}, destination {destination.Pages:N0}"));
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
             $"    requests besides listings: source {source.MetadataReads:N0} metadata, {source.Reads:N0} reads; "
@@ -306,8 +306,8 @@ public static class SyncPassBenchmark
 
         public int CountUnder(string prefix) => Under(prefix).Count;
 
-        public long Pages(int keysAPage) =>
-            _listings.Sum(listing => Math.Max(1, (listing.Entries + keysAPage - 1) / keysAPage));
+        /// <summary>The pages the listings were served in: a request each.</summary>
+        public long Pages { get; private set; }
 
         public void Reset()
         {
@@ -316,6 +316,7 @@ public static class SyncPassBenchmark
             Reads = 0;
             Puts = 0;
             Deletes = 0;
+            Pages = 0;
         }
 
         public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken)
@@ -355,6 +356,12 @@ public static class SyncPassBenchmark
             return new PutResult(PutOutcome.Created);
         }
 
+        /// <remarks>
+        /// Served a page at a time, each read from the key the last ended at,
+        /// as a provider serves one: what is written or deleted while a
+        /// listing is open is seen or not by the pages still to come, and
+        /// does not end it.
+        /// </remarks>
         public async IAsyncEnumerable<ObjectEntry> ListAsync(
             ObjectPrefix prefix,
             ListOptions options,
@@ -364,21 +371,45 @@ public static class SyncPassBenchmark
             var listing = _listings.Count;
             _listings.Add((prefix.Value, 0));
             long yielded = 0;
-            foreach (var key in Under(prefix.Value))
+            var after = options.ResumeAfter;
+            while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (options.ResumeAfter is { } after && string.CompareOrdinal(key, after) <= 0)
+                Pages++;
+                var page = new List<string>(KeysAPage + 1);
+                foreach (var key in From(prefix.Value, after))
                 {
-                    continue;
+                    page.Add(key);
+                    if (page.Count > KeysAPage)
+                    {
+                        break;
+                    }
                 }
 
-                yielded++;
-                _listings[listing] = (prefix.Value, yielded);
-                OnYield?.Invoke(key, yielded);
-                // A key of its own, as a provider's listing decodes one, so
-                // what the pass keeps of a listing is counted as it would be.
-                var listed = new string(key.AsSpan());
-                yield return new ObjectEntry(ObjectKey.Parse(listed), _lengths[key], listed);
+                var more = page.Count > KeysAPage;
+                foreach (var key in page.Take(KeysAPage))
+                {
+                    if (!_lengths.TryGetValue(key, out var length))
+                    {
+                        continue;
+                    }
+
+                    yielded++;
+                    _listings[listing] = (prefix.Value, yielded);
+                    OnYield?.Invoke(key, yielded);
+
+                    // A key of its own, as a provider's listing decodes one, so
+                    // what the pass keeps of a listing is counted as it would be.
+                    var listed = new string(key.AsSpan());
+                    yield return new ObjectEntry(ObjectKey.Parse(listed), length, listed);
+                }
+
+                if (!more)
+                {
+                    break;
+                }
+
+                after = page[KeysAPage - 1];
             }
 
             await Task.CompletedTask.ConfigureAwait(false);
@@ -394,5 +425,25 @@ public static class SyncPassBenchmark
 
         private SortedSet<string> Under(string prefix) =>
             prefix.Length == 0 ? _keys : _keys.GetViewBetween(prefix, prefix + char.MaxValue);
+
+        /// <summary>The keys under a prefix after one, in order, from a view the next page reads afresh.</summary>
+        /// <remarks>A view's bounds are read and never its count, which walks every key it holds.</remarks>
+        private IEnumerable<string> From(string prefix, string? after)
+        {
+            var under = Under(prefix);
+            if (after is null)
+            {
+                return under;
+            }
+
+            if (under.Max is not { } upper || string.CompareOrdinal(after, upper) >= 0)
+            {
+                return [];
+            }
+
+            return string.CompareOrdinal(after, under.Min) < 0
+                ? under
+                : under.GetViewBetween(after, upper).Where(key => string.CompareOrdinal(key, after) > 0);
+        }
     }
 }

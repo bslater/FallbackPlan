@@ -55,6 +55,11 @@ twice.
 > copy with work lists every object once a side, whatever it carries; a
 > convergence lists each side twice.
 
+> **Amended 2026-12 ([Amendment 3](#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set)).**
+> Neither side's keys are gathered now. Both listings are read in step, so a
+> pass holds no key set at all, and a convergence reads the source only to
+> confirm a key it would drop.
+
 ### 2 The namespace's own prefixes are all named
 
 The catch-all phase exists so an object under a prefix no phase names is
@@ -307,10 +312,64 @@ whether the keep-set grew or shrank. Leaving the drop half out would need
 what the keep-set lost, not its fingerprint, and would be a decision about
 the second guard of ADR-0029 Amendment 2.
 
+## Amendment 3 (2026-12) — a pass reads both listings in step and holds no key set
+
+Amendment 2 measured what a pass holds while it compares the two stores. A
+copy held the destination's keys under its largest phase, 15.5 MiB at scale
+M's object count, and a convergence's drop half held both sides' at once,
+40.3 MiB. Each was ten times that at ten times the archive. A convergence
+also listed the source twice, once for each half.
+
+Every store lists in ordinal key order. `IObjectStore.ListAsync` states it,
+the shared contract suite holds each provider to it, and the key grammar is
+lowercase ASCII, in which every provider's order is the same. So neither side
+need be gathered to answer the other:
+
+- **A phase is answered by reading the two listings in step.** The push half
+  walks the source's listing and reads the destination's beside it, only as
+  far as the key in hand (`Replication/StoreToStoreCopier`). The drop half
+  walks the destination's listing and confirms each key at the source the
+  same way. What a pass keeps of either listing is the key it stands at.
+- **The drop half reads the source only to confirm a key the policy drops.**
+  The source's listing for a phase is opened at the first such key, so a
+  phase in which the destination holds nothing to drop reads the destination
+  alone. A convergence with nothing to drop lists the source once.
+- **A listing read out of order errs the way the decisions above already
+  chose.** A key asked of a listing that has read past it is answered as not
+  listed. The push half then puts an object again, and the drop half keeps
+  one it could have let go. Neither deletes an object the source does not
+  list, which ADR-0034 §6 requires.
+- **A store is read while it is written.** The push half puts, and the drop
+  half deletes, while that store's listing of the phase is open. Every
+  provider pages from where the last page ended. The local store reads its
+  listing whole before it yields any of it. So a write behind the listing is
+  not seen and one ahead of it may be, and neither ends the listing.
+
+ADR-0029 Amendment 2's second guard holds, and more tightly than before. The
+source is read after the push, and each key is confirmed just before its
+delete. Before, the drop half read the whole phase before any delete.
+
+Measured on the same stores (phase-0 benchmarks §9), at scale M's object
+count:
+
+- Nothing is held: the live set while the source's data blobs are listed is
+  0.0 MiB, where it was 15.5 for a copy and 40.3 for a convergence.
+- An incremental convergence lists the source in 96 pages where it took 192,
+  and a reconciling one in 184 where it took 368.
+- The times are the copier's own work. An incremental copy took 0.35 to 0.46 s
+  where it took 0.40 to 0.57. An incremental convergence took 0.26 to 0.28 s
+  where it took 0.59 to 0.62.
+- At ten times the archive nothing is held still. A convergence took 3.0 s
+  where it took 7.3.
+
+A convergence still lists the destination twice, once for its push and once
+for its drop half. The catch-all sweep still lists the whole source.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12-14 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set): a phase is answered by reading the two stores' listings in step, so a pass holds no key set, and the drop half reads the source only to confirm a key it would drop; at scale M's object count a convergence's live set 40.3 → 0.0 MiB and its source listing 192 → 96 pages (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierInStepListingTests`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--what-a-pass-with-work-costs-at-scale-m): a pass measured at scale M's object count, no decision changed. A pass moves the delta; a copy with work lists the archive once a side and a convergence twice; the largest phase is 94 % of the archive; and a reconciling pass lists the source once more for each half, its catch-all sweep listing the whole namespace (`PerformanceTests/SyncPassBenchmark`) |
 | 2026-10 | Accepted (amended) | [Amendment 1](#amendment-1-2026-10--every-prefix-this-build-writes-is-named-and-a-pass-is-asked-only-about-what-it-carries): `format-upgrade/` is a named phase, and a pass's verification asks only about what the pass carries (`Replication/StoreToStoreCopier`, `Replication/VerificationSampler`, `Agent/FanOut`; `Replication.Tests/CopierScopeTests`, `Replication.Tests/VerificationSamplerTests`, `Hosts.Tests/FormatUpgradeTests`) |
 | 2026-09 | Accepted | In response to the 2026-09 architecture review's R6. Built: `Replication/StoreToStoreCopier` lists per phase and takes a `CopyScope`, `Application/ReconciliationGate` decides, `Application/DestinationSyncStore` carries `keep_fingerprint` and stamps `last_reconciled_at`, `Agent/DestinationShipSink` records the sequence it published, and `Retention/DestinationConvergence` renders the keep and spare sets. Takes up the `baseline_snapshot_id` and `last_reconciled_at` that [ADR-0047](0047-backup-pool-and-priorities.md) decision 6 left to a later record |
