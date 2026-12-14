@@ -302,6 +302,15 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )"
         }
       },
+      "fallbackplan.replication": {
+        "type": "Project",
+        "dependencies": {
+          "Bodu.Core": "[1.3.0, )",
+          "FallbackPlan.Repository": "[1.0.0, )",
+          "FallbackPlan.Storage.Abstractions": "[1.0.0, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[10.0.12, )"
+        }
+      },
       "fallbackplan.repository": {
         "type": "Project",
         "dependencies": {

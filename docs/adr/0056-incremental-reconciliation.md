@@ -48,6 +48,13 @@ phase rather than the archive, and the cross-phase duplicate set disappears
 with it: prefixes that partition the namespace cannot yield the same key
 twice.
 
+> **Measured 2026-12 ([Amendment 2](#amendment-2-2026-12--what-a-pass-with-work-costs-at-scale-m)).**
+> At scale M's object count the largest phase is `blobs/`, 94 % of the
+> archive, so the key set a pass holds is most of the archive's: 15.5 MiB in
+> a copy, and more in a convergence, whose drop half holds both sides'. And a
+> copy with work lists every object once a side, whatever it carries; a
+> convergence lists each side twice.
+
 ### 2 The namespace's own prefixes are all named
 
 The catch-all phase exists so an object under a prefix no phase names is
@@ -237,9 +244,73 @@ prefix of specification 01 §2 this build writes, on an incremental pass, and
 fails if any is left behind. A new prefix that is not named now fails that
 test, not a customer's destination.
 
+## Amendment 2 (2026-12) — what a pass with work costs at scale M
+
+This amendment records a measurement. No decision changes.
+
+§1 bounded a pass's peak memory by its largest phase rather than the
+object count, and the consequences repeat it. Nothing measured that, or what
+a pass with work lists, at scale M.
+`PerformanceTests/SyncPassBenchmark` does now
+([phase-0 §9](../phase-0-benchmarks.md#9-a-sync-pass-at-scale-ms-object-count-nfr-perf-016)).
+It lays out scale M's object count under the namespace's own prefixes:
+87 063 objects, 80 000 of them data blobs at a local destination's 64 MiB,
+written by a thousand runs. A run after them adds 15 objects the destination
+lacks, a hundredth of a per cent of the archive in data blobs. Over two
+stores that answer from memory it runs both of the copier's entry points as
+the fan-out calls them: a copy, for a destination with no retention rules,
+and a convergence, for one with rules. It found five things:
+
+- **A pass moves the delta.** A pass carrying it made 15 reads at the
+  source and 15 puts at the destination, and asked neither store for an
+  object's metadata.
+- **A copy with work lists the archive once a side.** An incremental copy
+  listed every object at both stores, 96 pages a side at a thousand keys a
+  page, whether it carried the 15 or nothing. That is §1's design, and the
+  alternatives below turned down the ways of listing only the delta. What is
+  proportional to what changed is §3's skip, which lists nothing.
+- **A convergence lists each side twice.** Its drop half reads both sides
+  again after the push, phase by phase, the source because a converge lists
+  it before it drops anything
+  ([ADR-0029 Amendment 2](0029-pipeline-and-service-concurrency.md#amendment-2-2026-08-the-transfer-lanes-premise-and-the-set-gate)).
+  An incremental convergence listed 192 and 187 pages, and held both sides'
+  blob keys at once, 40.3 MiB. Every pass with work that a destination with
+  retention rules is given costs that, and it misses NFR-PERF-016's "once per
+  side" by one listing of each.
+- **The largest phase is nearly the archive.** The destination's keys under
+  `blobs/` are 82 000 of its 87 063, held while that phase is listed:
+  15.5 MiB in a copy at scale M and 151.7 MiB at ten times. §1's bound holds
+  as written, and at this shape it saves a sixteenth of the whole-archive set
+  it replaced.
+- **A reconciling pass lists the source once more for each half.** The
+  catch-all phase lists the whole namespace, because "every key no named
+  phase claims" is not a prefix, and sets aside every key a phase did name:
+  88 pages each time at scale M. That is the waste the context above
+  describes, kept for the one phase with no prefix of its own. A reconciling
+  copy lists the source twice, and a reconciling convergence four times and
+  the destination three.
+
+Every figure grew ten times at ten times the archive. The times are the
+copier's own work, 0.22 to 0.84 s at scale M, since the stores answer from
+memory. On an object store each page is a request and a round trip: a copy
+with work makes 187 of them at scale M and a convergence 379.
+
+Neither second listing has a cheap way out, and neither is built. The
+catch-all could list only the gaps between the named prefixes, resuming
+after each named range. Object stores honour a resume point at the provider,
+but the local store walks its whole tree for every listing and filters, so
+there the gaps would cost a walk each. And a drop half has something new to
+condemn only when the keep-set lost a key since the last convergence that
+dropped all it condemned. The fingerprint (§6) cannot say that: it moves
+with every publication, since the newest backup is kept, and moves the same
+whether the keep-set grew or shrank. Leaving the drop half out would need
+what the keep-set lost, not its fingerprint, and would be a decision about
+the second guard of ADR-0029 Amendment 2.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12-14 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--what-a-pass-with-work-costs-at-scale-m): a pass measured at scale M's object count, no decision changed. A pass moves the delta; a copy with work lists the archive once a side and a convergence twice; the largest phase is 94 % of the archive; and a reconciling pass lists the source once more for each half, its catch-all sweep listing the whole namespace (`PerformanceTests/SyncPassBenchmark`) |
 | 2026-10 | Accepted (amended) | [Amendment 1](#amendment-1-2026-10--every-prefix-this-build-writes-is-named-and-a-pass-is-asked-only-about-what-it-carries): `format-upgrade/` is a named phase, and a pass's verification asks only about what the pass carries (`Replication/StoreToStoreCopier`, `Replication/VerificationSampler`, `Agent/FanOut`; `Replication.Tests/CopierScopeTests`, `Replication.Tests/VerificationSamplerTests`, `Hosts.Tests/FormatUpgradeTests`) |
 | 2026-09 | Accepted | In response to the 2026-09 architecture review's R6. Built: `Replication/StoreToStoreCopier` lists per phase and takes a `CopyScope`, `Application/ReconciliationGate` decides, `Application/DestinationSyncStore` carries `keep_fingerprint` and stamps `last_reconciled_at`, `Agent/DestinationShipSink` records the sequence it published, and `Retention/DestinationConvergence` renders the keep and spare sets. Takes up the `baseline_snapshot_id` and `last_reconciled_at` that [ADR-0047](0047-backup-pool-and-priorities.md) decision 6 left to a later record |
