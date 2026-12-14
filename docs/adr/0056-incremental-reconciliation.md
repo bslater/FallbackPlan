@@ -295,14 +295,17 @@ copier's own work, 0.22 to 0.84 s at scale M, since the stores answer from
 memory. On an object store each page is a request and a round trip: a copy
 with work makes 187 of them at scale M and a convergence 379.
 
-Two changes would bring the costs down, and neither is built. A sweep that
-lists only the gaps between the named prefixes, resuming after each named
-range, would remove the catch-all's listings; every store this build reads
-honours a resume point. And a drop half has nothing new to condemn on a pass
-whose keep-set fingerprint (§6) has not moved since a convergence that
-dropped all it condemned, so such a pass could leave its drop half out.
-Whether it should is a decision about the second guard of ADR-0029
-Amendment 2, not a measurement.
+Neither second listing has a cheap way out, and neither is built. The
+catch-all could list only the gaps between the named prefixes, resuming
+after each named range. Object stores honour a resume point at the provider,
+but the local store walks its whole tree for every listing and filters, so
+there the gaps would cost a walk each. And a drop half has something new to
+condemn only when the keep-set lost a key since the last convergence that
+dropped all it condemned. The fingerprint (§6) cannot say that: it moves
+with every publication, since the newest backup is kept, and moves the same
+whether the keep-set grew or shrank. Leaving the drop half out would need
+what the keep-set lost, not its fingerprint, and would be a decision about
+the second guard of ADR-0029 Amendment 2.
 
 ## Status history
 

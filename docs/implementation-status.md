@@ -1014,9 +1014,10 @@ both again after the push, 192 and 187 pages, which misses NFR-PERF-016's
 "once per side". A reconciling pass lists the source once more for each half
 for its catch-all sweep, 88 pages each time. The phase whose keys are held,
 `blobs/`, is 94 % of the archive: 15.5 MiB in a copy, 40.3 in a convergence.
-A sweep that listed only the gaps between the named prefixes would remove the
-catch-all's listings, and a drop half left out while the keep-set has not
-moved would remove the convergence's second; neither is built.
+Neither second listing has a cheap way out: a sweep of the gaps between the
+named prefixes costs the local store a walk of its tree for each gap, and a
+fingerprint cannot say whether the keep-set lost a key, which is what a drop
+half would have to know to be left out. Neither is built.
 
 ### 0057 — what resuming trusts
 
