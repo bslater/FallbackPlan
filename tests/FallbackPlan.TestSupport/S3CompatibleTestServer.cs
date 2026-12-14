@@ -290,7 +290,7 @@ public sealed class S3CompatibleTestServer : ObjectStoreTestServer
         var delimiter = query.GetValueOrDefault("delimiter");
         var after = query.TryGetValue("continuation-token", out var token)
             ? Encoding.UTF8.GetString(Convert.FromBase64String(token))
-            : query.GetValueOrDefault("start-after") ?? string.Empty;
+            : IgnoresWhereToResume ? string.Empty : query.GetValueOrDefault("start-after") ?? string.Empty;
         var maxKeys = Math.Min(
             query.TryGetValue("max-keys", out var maxText) ? int.Parse(maxText, CultureInfo.InvariantCulture) : 1000,
             ListPageLimit);
@@ -346,7 +346,7 @@ public sealed class S3CompatibleTestServer : ObjectStoreTestServer
             truncated && last is not null
                 ? new XElement("NextContinuationToken", Convert.ToBase64String(Encoding.UTF8.GetBytes(last)))
                 : null,
-            contents.Select(entry => new XElement("Contents",
+            (ListsOutOfOrder ? Enumerable.Reverse(contents) : contents).Select(entry => new XElement("Contents",
                 new XElement("Key", entry.Key),
                 new XElement("LastModified", entry.Stored.LastModified.UtcDateTime.ToString(
                     "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture)),

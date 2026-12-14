@@ -51,6 +51,19 @@ public abstract class ObjectStoreTestServer : IAsyncDisposable
     public int ListPageLimit { get; set; } = 1000;
 
     /// <summary>
+    /// Whether a listing begins at the first key whatever point it was asked
+    /// to begin from or after, as a store that ignores the parameter does. A
+    /// continuation the store issued itself is still followed.
+    /// </summary>
+    public bool IgnoresWhereToResume { get; set; }
+
+    /// <summary>
+    /// Whether each page of a listing comes in descending key order, as a
+    /// store that keeps no key order in its listings may answer.
+    /// </summary>
+    public bool ListsOutOfOrder { get; set; }
+
+    /// <summary>
     /// Which objects are archived as they arrive, by full key, as in a bucket
     /// or container whose objects under a prefix land in an archival tier.
     /// </summary>

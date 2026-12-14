@@ -289,10 +289,29 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
     }
 
     /// <inheritdoc />
-    public async IAsyncEnumerable<ObjectEntry> ListAsync(
-        ObjectPrefix prefix, ListOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <remarks>
+    /// The listing is held to its promises as it is read (ADR-0012
+    /// Amendment 13): an endpoint that ignored where to start is read past
+    /// what it repeats, and one that lists out of key order is refused.
+    /// </remarks>
+    public IAsyncEnumerable<ObjectEntry> ListAsync(
+        ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
+        return ListingContract.HeldToKeyOrder(
+            ListAsSentAsync(prefix, options, cancellationToken),
+            options,
+            $"The bucket '{_location.Bucket}' at {_location.Endpoint}",
+            cancellationToken);
+    }
+
+    /// <summary>The listing as the endpoint sends it, page after page.</summary>
+    /// <param name="prefix">The prefix listed under.</param>
+    /// <param name="options">What the listing was asked for.</param>
+    /// <param name="cancellationToken">Cancels the listing.</param>
+    private async IAsyncEnumerable<ObjectEntry> ListAsSentAsync(
+        ObjectPrefix prefix, ListOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var pageSize = Math.Clamp(options.PageSizeHint ?? 1000, 1, 1000);
         string? continuation = null;
         var startAfter = options.ResumeAfter is { Length: > 0 } resume ? _root + resume : null;

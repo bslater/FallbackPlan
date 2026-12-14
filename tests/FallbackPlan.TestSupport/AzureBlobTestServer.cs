@@ -361,7 +361,7 @@ public sealed class AzureBlobTestServer : ObjectStoreTestServer
 
         // Where the listing begins, the name itself included (List Blobs,
         // version 2023-05-03 and later).
-        var startFrom = query.GetValueOrDefault("startFrom") ?? string.Empty;
+        var startFrom = IgnoresWhereToResume ? string.Empty : query.GetValueOrDefault("startFrom") ?? string.Empty;
         var delimiter = query.GetValueOrDefault("delimiter");
         var marker = query.GetValueOrDefault("marker") is { Length: > 0 } issued ? ReadMarker(issued) : string.Empty;
         if (marker is null)
@@ -415,7 +415,7 @@ public sealed class AzureBlobTestServer : ObjectStoreTestServer
             }
         }
 
-        var entries = blobs
+        var named = blobs
             .Select(entry => (entry.Name, Element: new XElement("Blob",
                 new XElement("Name", entry.Name),
                 new XElement("Properties",
@@ -424,8 +424,10 @@ public sealed class AzureBlobTestServer : ObjectStoreTestServer
                     new XElement("Content-Length", entry.Stored.Bytes.Length),
                     new XElement("Content-Type", "application/octet-stream"),
                     new XElement("BlobType", "BlockBlob")))))
-            .Concat(prefixes.Select(common => (Name: common, Element: new XElement("BlobPrefix", new XElement("Name", common)))))
-            .OrderBy(entry => entry.Name, StringComparer.Ordinal)
+            .Concat(prefixes.Select(common => (Name: common, Element: new XElement("BlobPrefix", new XElement("Name", common)))));
+        var entries = (ListsOutOfOrder
+                ? named.OrderByDescending(entry => entry.Name, StringComparer.Ordinal)
+                : named.OrderBy(entry => entry.Name, StringComparer.Ordinal))
             .Select(entry => entry.Element);
 
         var result = new XElement("EnumerationResults",

@@ -363,6 +363,52 @@ public sealed class AzureBlobObjectStoreTests : IAsyncDisposable
         Assert.Contains("startFrom=root/blobs/data/cc/three", Uri.UnescapeDataString(asked.Target), StringComparison.Ordinal);
     }
 
+
+    [TestMethod]
+    public async Task List_FromAStoreThatIgnoresWhereToResume_StillStartsAfterThePointAsked()
+    {
+        // ADR-0012 Amendment 13: what a store repeats from before the point
+        // costs the reading of it, never a key the caller has passed.
+        var store = Store();
+        _server.ListPageLimit = 2;
+        foreach (var key in new[] { "blobs/data/aa/one", "blobs/data/bb/two", "blobs/data/cc/three" })
+        {
+            await store.PutAsync(Key(key), Content([1]), PutConditions.IfNotExists, CancellationToken.None);
+        }
+
+        _server.IgnoresWhereToResume = true;
+        List<string> listed = [];
+        await foreach (var entry in store.ListAsync(
+            ObjectPrefix.Parse("blobs/"), new ListOptions { ResumeAfter = "blobs/data/aa/one" }, CancellationToken.None))
+        {
+            listed.Add(entry.Key.Value);
+        }
+
+        CollectionAssert.AreEqual(new[] { "blobs/data/bb/two", "blobs/data/cc/three" }, listed);
+    }
+
+    [TestMethod]
+    public async Task List_FromAStoreThatListsOutOfKeyOrder_IsRefused_NamingTheContainerAndTheKeys()
+    {
+        var store = Store();
+        foreach (var key in new[] { "index/delta/0001", "index/delta/0002", "index/delta/0003" })
+        {
+            await store.PutAsync(Key(key), Content([1]), PutConditions.IfNotExists, CancellationToken.None);
+        }
+
+        _server.ListsOutOfOrder = true;
+        var refused = await Assert.ThrowsExactlyAsync<IOException>(async () =>
+        {
+            await foreach (var _ in store.ListAsync(ObjectPrefix.Parse("index/"), ListOptions.Default, CancellationToken.None))
+            {
+            }
+        });
+
+        Assert.Contains($"'{Container}'", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("'index/delta/0002' after 'index/delta/0003'", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("key order", refused.Message, StringComparison.Ordinal);
+    }
+
     [TestMethod]
     public async Task List_OnAnAccountWithAHierarchicalNamespace_IsRefused_NamingTheAccountAndWhy_BeforeAnyListing()
     {

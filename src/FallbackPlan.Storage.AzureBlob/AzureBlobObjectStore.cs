@@ -303,14 +303,29 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
     /// The API resumes from a marker it issued, which a caller that kept a
     /// key does not have, or starts where it is asked to (startFrom, version
     /// 2023-05-03 on). A resume from a key starts there, and the key itself,
-    /// which the API includes, is the one entry passed over; a store that
-    /// ignored the parameter would answer from the first page, and the same
-    /// test would pass over everything up to the key.
+    /// which the API includes, is the one entry passed over. The listing is
+    /// held to its promises as it is read (ADR-0012 Amendment 13): a store
+    /// that ignored where to start is read past everything up to the key,
+    /// and one that lists out of key order is refused.
     /// </remarks>
-    public async IAsyncEnumerable<ObjectEntry> ListAsync(
-        ObjectPrefix prefix, ListOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public IAsyncEnumerable<ObjectEntry> ListAsync(
+        ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
+        return ListingContract.HeldToKeyOrder(
+            ListAsSentAsync(prefix, options, cancellationToken),
+            options,
+            $"The container '{_location.Container}' in the storage account '{_location.Account}'",
+            cancellationToken);
+    }
+
+    /// <summary>The listing as the store sends it, page after page.</summary>
+    /// <param name="prefix">The prefix listed under.</param>
+    /// <param name="options">What the listing was asked for.</param>
+    /// <param name="cancellationToken">Cancels the listing.</param>
+    private async IAsyncEnumerable<ObjectEntry> ListAsSentAsync(
+        ObjectPrefix prefix, ListOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         await RefuseAHierarchicalNamespaceAsync(cancellationToken).ConfigureAwait(false);
         var pageSize = Math.Clamp(options.PageSizeHint ?? 1000, 1, 5000);
         string? marker = null;
@@ -330,8 +345,7 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
                 // Something written under this prefix by another hand, in a
                 // spelling no object of this product's can have, is not one
                 // of its objects: left alone, never mistaken for one.
-                if (ObjectKey.TryParse(full[_root.Length..], out var key)
-                    && (options.ResumeAfter is not { } after || string.CompareOrdinal(key.Value, after) > 0))
+                if (ObjectKey.TryParse(full[_root.Length..], out var key))
                 {
                     yield return new ObjectEntry(key, size, key.Value);
                 }

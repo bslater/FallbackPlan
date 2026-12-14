@@ -380,6 +380,32 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     }
 
     [TestMethod]
+    public async Task Sync_ToAStoreThatListsOutOfKeyOrder_IsFailed_NamingIt_AndDeletesNothing()
+    {
+        // A pass reads both stores' listings in step, and a key the store
+        // lists out of its place would be read as one it does not hold
+        // (ADR-0012 Amendment 13, ADR-0056 Amendment 3).
+        WriteConfiguration(directShip: true);
+        WriteFiles();
+
+        await using var runtime = await StartAsync();
+        await StoreCredentialAsync(runtime);
+        await BackUpAsync(runtime);
+        Assert.AreEqual("in-sync", (await RowAsync(runtime, "cloud")).State, "the premise: the store was in step before");
+        var deletesBefore = Store.Requests.Count(request => request.Method == "DELETE");
+
+        Store.ListsOutOfOrder = true;
+        await SyncAsync(runtime);
+
+        var cloud = await RowAsync(runtime, "cloud");
+        Assert.AreEqual("failed", cloud.State);
+        Assert.Contains("key order", cloud.Detail!, StringComparison.Ordinal);
+        Assert.AreEqual(
+            deletesBefore, Store.Requests.Count(request => request.Method == "DELETE"),
+            "nothing is deleted on the strength of a listing out of order");
+    }
+
+    [TestMethod]
     public async Task Sync_WithNoCredentialStored_IsFailed_AndSaysHowToStoreOne()
     {
         WriteConfiguration(directShip: true);

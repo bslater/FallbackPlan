@@ -2,7 +2,7 @@
 
 **Status:** Accepted (amended) · Partly implemented — see [implementation status](../implementation-status.md#by-decision)
 **Date:** 2026-08
-**Requirements:** NFR-PORT-004 (amended by [Amendment 8](#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): a store in front of others lists in key order, as each of them does), NFR-REL-005, NFR-COMP-005, FR-REP-002, FR-QUOTA-001 (amended by [Amendment 7](#amendment-7-2026-11--a-local-destination-with-no-room-left-says-so): a local destination with no room left says so); FR-DEST-001 (amended by [Amendment 6](#amendment-6-2026-11--a-local-destination-on-a-drive-that-holds-no-links): a local destination on a FAT32 or exFAT drive is written and read as any other)
+**Requirements:** NFR-PORT-004 (amended by [Amendment 8](#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): a store in front of others lists in key order, as each of them does), NFR-REL-005, NFR-COMP-005 (amended by [Amendment 13](#amendment-13-2026-12--a-listing-is-held-to-its-promises-as-it-is-read): a listing is held to its promises as it is read), FR-REP-002, FR-QUOTA-001 (amended by [Amendment 7](#amendment-7-2026-11--a-local-destination-with-no-room-left-says-so): a local destination with no room left says so); FR-DEST-001 (amended by [Amendment 6](#amendment-6-2026-11--a-local-destination-on-a-drive-that-holds-no-links): a local destination on a FAT32 or exFAT drive is written and read as any other)
 **Review finding:** [H7](../review/2026-08-architecture-review.md#h7--the-sample-interfaces-contradict-the-requirements-they-illustrate)
 
 ---
@@ -595,6 +595,8 @@ might write. The limit stands as Amendment 5 left it, with this reach.
 
 > **2026-12 ([Amendment 12](#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused)).** The limit is closed by refusal: the Azure provider refuses to list from an account with a hierarchical namespace, so the sweep never reads such an account.
 
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--a-listing-is-held-to-its-promises-as-it-is-read)).** The suite holds each provider to this against a server on this machine; an endpoint the person names is under no suite. A provider now passes over what a store sends at or before the point it was asked to resume after, so a store that ignores the point costs the reading of what it repeats and never a key passed.
+
 ## Amendment 12 (2026-12) — an account that cannot list in key order is refused
 
 Amendment 5 stated that an Azure account with a hierarchical namespace sorts
@@ -623,6 +625,85 @@ each provider to it. A store that cannot is refused, not described.
 
 > **2026-12 ([ADR-0091 Amendment 2](0091-an-s3-compatible-destination.md#amendment-2-2026-12--a-directory-bucket-is-refused-by-name)).** The S3 provider keeps the rule too. A directory bucket lists out of key order and cannot resume a listing after a key, and its name says what it is, so a bucket whose name ends with `--x-s3` is a defect of the address before any request is sent.
 
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--a-listing-is-held-to-its-promises-as-it-is-read)).** Where neither a store's name nor a question to it can tell, the listing itself does: a key that comes at or before the one listed ahead of it ends the listing, naming the store and both keys.
+
+## Amendment 13 (2026-12) — a listing is held to its promises as it is read
+
+The shared suite holds each provider to ordinal key order and to resuming
+strictly after the point it is given (Amendment 11). It runs against a
+server on this machine that speaks the provider's API as its documentation
+says the service does. But the S3 provider speaks to any endpoint that
+speaks that API ([ADR-0091](0091-an-s3-compatible-destination.md)), and an
+endpoint the person names is under no suite. One that lists out of key
+order, or that ignores `start-after` and lists from the start, would have
+been read as it answered, and nothing would have said so:
+
+- **A listing out of key order.** A pass reads both stores' listings in
+  step ([ADR-0056 Amendment 3](0056-incremental-reconciliation.md#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set)),
+  and a key out of its place is read as one the store does not list: it is
+  put again, or kept where it could be let go. The catch-all sweep resumes
+  past each named range ([ADR-0056 Amendment 4](0056-incremental-reconciliation.md#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds)),
+  so a key a listing out of order gives after a range has begun, and that
+  sorts before the point the sweep resumes at, is never read. Against such
+  a store, a sync reported the destination in step.
+- **A listing that ignores where to resume.** The deep sweep takes the keys
+  after its cursor that a listing gives first (`Repository/ReplicaSweep`).
+  From a store that lists from the start whatever it is asked, those are
+  the first keys every circuit, and the circuit never passes them.
+
+**Decision.** A provider reading a store it does not control holds each
+listing to the contract as it reads it, through one shared check,
+`Storage.Abstractions/ListingContract`. What lies at or before the point a
+listing was asked to resume after is passed over, whatever the store sent,
+so a store that ignores the point costs the reading of what it repeats and
+never a key the caller has passed. A key that comes at or before the one
+listed ahead of it ends the listing with an `IOException`, which names the
+store and both keys and says to use a store that lists in key order. Every
+key is held to the order, the ones passed over included: a store that put
+one out of its place keeps no order to rely on.
+
+The S3 and Azure Blob providers list through it. The Azure provider's own
+test for the key it starts at, which the API includes, is the same check and
+is gone. The local provider makes its listing by walking in key order
+(Amendment 10), and the stores in front of others merge listings each held
+so (Amendment 8), so neither reads a listing it did not make.
+
+The refusal is a failure wherever a listing is. A sync to a store that
+lists out of order is failed with the sentence and deletes nothing. This is
+Amendment 12's rule, read from the listing itself where neither the store's
+name nor a question to it can tell.
+
+**What it leaves.** The check sees only the listings the product reads. A
+store whose order differs only among keys the product never lists together
+is not caught, and does no harm that a listing shows. A listing that omits a
+key it holds is not an order fault; it is the lag Amendment 3 already
+reasons about.
+
+**Built:** `Storage.Abstractions/ListingContract`, `Storage.S3/S3ObjectStore`
+and `Storage.AzureBlob/AzureBlobObjectStore`. The tests:
+
+- `Storage.ContractTests/ListingContractTests`: a listing in key order is
+  listed whole; one from a store that ignores where to resume starts after
+  the point asked, a point no key holds included; a key before the one
+  ahead of it, or the same key twice, ends the listing naming the store and
+  both keys, among the keys passed over too; keys are compared ordinally,
+  whatever the culture.
+- `Storage.ContractTests/S3ObjectStoreTests` and
+  `Storage.ContractTests/AzureBlobObjectStoreTests`: each provider, against
+  a server that ignores where to resume, starts after the point asked, and
+  against one that lists out of order, is refused naming its bucket or
+  container and the keys.
+- `Hosts.Tests/ObjectStoreDestinationTests`, for each store API: a sync to a
+  store that lists out of key order is failed with the sentence and deletes
+  nothing.
+
+The test servers gain the two faults, `IgnoresWhereToResume` and
+`ListsOutOfOrder`, on `TestSupport/ObjectStoreTestServer`. Against the code
+before, the S3 resume test and both order tests failed, and the host test
+found the sync in step on both store APIs. The Azure resume test passed
+before, because that provider already passed over what came at or before
+the point. Ten mutants of the check and the two providers were each killed.
+
 ## Status history
 
 | Date | Status | Note |
@@ -646,3 +727,4 @@ each provider to it. A store that cannot is refused, not described.
 | 2026-12 | Accepted (amended) | Amendment 11: `ListOptions.ResumeAfter` takes any string and a listing resumed after one lists the keys sorting strictly after it, which every provider already did and the shared suite now holds (`Storage.ContractTests/ObjectStoreContractTests`), so a sweep resumes past a whole named range at its prefix and `~` (`Replication/StoreToStoreCopier`). Amendment 5's argument that the hierarchical-namespace order harmed nothing resumed no longer covers the catch-all sweep, which resumes across keys of every shape |
 | 2026-12 | Accepted (amended) | Amendment 12: a provider whose store cannot keep a listing's promises refuses to list, by name. The Azure provider asks its account before the first listing whether it has a hierarchical namespace, which sorts `/` first and lists each folder as a blob, and refuses one that has, closing the limit Amendment 5 stated ([ADR-0093 Amendment 2](0093-an-azure-blob-destination.md#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name); `Storage.AzureBlob/AzureBlobObjectStore`; `Storage.ContractTests/AzureBlobObjectStoreTests`) |
 | 2026-12 | Accepted (amended, related) | [ADR-0091 Amendment 2](0091-an-s3-compatible-destination.md#amendment-2-2026-12--a-directory-bucket-is-refused-by-name): the S3 provider applies Amendment 12 from a bucket's name, refusing a directory bucket, which lists out of key order and cannot resume a listing after a key (`Storage.S3/S3Location`, `Application/DestinationConfiguration`) |
+| 2026-12 | Accepted (amended) | Amendment 13: a provider reading a store it does not control holds each listing to the contract as it reads it, through `Storage.Abstractions/ListingContract`: what lies at or before the point it resumes after is passed over, and a key at or before the one ahead of it ends the listing with an `IOException` naming the store and both keys. `Storage.S3/S3ObjectStore` and `Storage.AzureBlob/AzureBlobObjectStore` list through it, so an endpoint that ignores where to resume no longer holds the deep sweep at its first keys, and a sync to one that lists out of key order is failed rather than read in step (`Storage.ContractTests/ListingContractTests`; `Hosts.Tests/ObjectStoreDestinationTests`) |
