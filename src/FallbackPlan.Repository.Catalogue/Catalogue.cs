@@ -201,6 +201,9 @@ public sealed class Catalogue : IDisposable
     // (ADR-0211).
     private readonly Dictionary<string, SqliteCommand> _held = new(StringComparer.Ordinal);
 
+    // The location insert, bound by position and prepared at its first run.
+    private PositionalStatement? _insertLocation;
+
     /// <summary>
     /// How many commands this catalogue has made. SQLite prepares a
     /// command's statement when it first runs it, so this is how many
@@ -490,7 +493,7 @@ public sealed class Catalogue : IDisposable
                 blobRefs.Add(entry.BlobId, blobRef);
             }
 
-            InsertLocation(transaction, entry, blobRef, writerRef.Value, delta.RankGeneration, delta.Sequence);
+            InsertLocation(entry, blobRef, writerRef.Value, delta.RankGeneration, delta.Sequence);
         }
 
         // The signed blob digests ride the delta (07 §2.2) so that a catalogue
@@ -2950,34 +2953,40 @@ public sealed class Catalogue : IDisposable
         return (long)select.ExecuteScalar()!;
     }
 
-    private void InsertLocation(
-        SqliteTransaction transaction,
-        IndexEntry entry,
-        long blobRef,
-        long writerRef,
-        ulong generation,
-        ulong sequence)
+    private void InsertLocation(IndexEntry entry, long blobRef, long writerRef, ulong generation, ulong sequence)
     {
-        var command = Held(
+        // Bound by position: a location is the one statement a delta runs for
+        // each entry, on the projection a publish waits for after its walk
+        // (ADR-0211 Amendment 2). It runs in the transaction ApplyDelta holds,
+        // whose ledger row has taken the write lock, so no other writer can
+        // keep it waiting.
+        var statement = _insertLocation ??= Prepare(
             """
             INSERT OR IGNORE INTO object_locations
                 (object_id, blob_ref, physical_offset, stored_length, compression_profile,
                  encryption_profile, entry_type, generation, writer_ref, sequence)
-            VALUES ($object, $blob, $offset, $stored, $compression, $encryption, $type, $generation, $writer, $sequence);
-            """,
-            transaction,
-            "$object", "$blob", "$offset", "$stored", "$compression", "$encryption", "$type", "$generation", "$writer", "$sequence");
-        command.Parameters["$object"].Value = entry.ObjectId.ToArray();
-        command.Parameters["$blob"].Value = blobRef;
-        command.Parameters["$offset"].Value = (long)entry.PhysicalOffset;
-        command.Parameters["$stored"].Value = (long)entry.StoredLength;
-        command.Parameters["$compression"].Value = entry.CompressionProfileValue;
-        command.Parameters["$encryption"].Value = entry.EncryptionProfileValue;
-        command.Parameters["$type"].Value = (int)entry.EntryType;
-        command.Parameters["$generation"].Value = (long)generation;
-        command.Parameters["$writer"].Value = writerRef;
-        command.Parameters["$sequence"].Value = (long)sequence;
-        command.ExecuteNonQuery();
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10);
+            """);
+        Span<byte> objectId = stackalloc byte[ObjectId.Size];
+        entry.ObjectId.CopyTo(objectId);
+        statement.Bind(1, objectId);
+        statement.Bind(2, blobRef);
+        statement.Bind(3, (long)entry.PhysicalOffset);
+        statement.Bind(4, entry.StoredLength);
+        statement.Bind(5, entry.CompressionProfileValue);
+        statement.Bind(6, entry.EncryptionProfileValue);
+        statement.Bind(7, (long)entry.EntryType);
+        statement.Bind(8, (long)generation);
+        statement.Bind(9, writerRef);
+        statement.Bind(10, (long)sequence);
+        statement.Execute();
+    }
+
+    /// <summary>Prepares a statement bound by position, counted as every command made is (ADR-0211 §2).</summary>
+    private PositionalStatement Prepare(string sql)
+    {
+        CommandsPrepared++;
+        return new PositionalStatement(_connection, sql);
     }
 
     private static SqliteConnection Connect(string path)
@@ -3347,6 +3356,7 @@ public sealed class Catalogue : IDisposable
         }
 
         _held.Clear();
+        _insertLocation?.Dispose();
 
         // Connection pooling keeps the file handle alive past Dispose, and
         // Windows cannot delete an open file — but a disposed catalogue

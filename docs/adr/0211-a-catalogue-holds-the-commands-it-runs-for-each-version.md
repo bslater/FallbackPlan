@@ -3,13 +3,14 @@
 **Status:** Accepted
 **Date:** 2026-12
 **Requirements:** NFR-PERF-012 (each version a rebuild walked, and each record a footer named, prepared its statements again); NFR-PERF-001 (what is held is fourteen commands, whatever the repository); NFR-PERF-010 (amended by [Amendment 1](#amendment-1-2026-12--the-lookups-a-publish-makes-for-each-segment-are-held): the reuse lookup a publish makes for each segment and manifest is prepared once)
-**Related:** [ADR-0010](0010-local-store-separation.md) (the catalogue is a SQLite file of its own), [ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md) (the scan's file beside it), [ADR-0210](0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md) (the walk's reads, the cost before this one), [phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)
+**Related:** [ADR-0010](0010-local-store-separation.md) (the catalogue is a SQLite file of its own), [ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md) (the scan's file beside it), [ADR-0210](0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md) (the walk's reads, the cost before this one), [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md) (the locations left on the projection after a publish's walk, [Amendment 2](#amendment-2-2026-12--a-deltas-locations-are-bound-by-position)), [phase-0 §6](../phase-0-benchmarks.md#6-forensic-rebuild-rate-nfr-perf-012)
 
 **Built:**
 - The catalogue: `Repository.Catalogue/Catalogue` holds the commands for a version's row and contents, an object's location, a folder's entries, its access time and a chain's continuation, and counts every command it makes.
 - The scan: `Repository.Catalogue/Forensic/ForensicScan` holds the commands for what it found, what the walk needs, and the trees walked, and counts the same.
 - The dedup lookups ([Amendment 1](#amendment-1-2026-12--the-lookups-a-publish-makes-for-each-segment-are-held)): `Repository.Catalogue/Catalogue` holds the reuse candidate's query, the query for a writer's own copy, and the note that an object was verified, each joined to the batch open at the call.
-- The tests: `Repository.Tests/CataloguePreparedCommandTests` — recording more versions, in a batch or alone, and a scan's lookups for more versions, make no more commands, nor does asking the dedup gate's three questions of more segments; `Repository.Tests/ForensicRebuildCostTests` — twice the files walked make no more of the catalogue's commands
+- A delta's locations ([Amendment 2](#amendment-2-2026-12--a-deltas-locations-are-bound-by-position)): `Repository.Catalogue/PositionalStatement` is the location insert, prepared once on the catalogue's connection and bound by position.
+- The tests: `Repository.Tests/CataloguePreparedCommandTests` — recording more versions, in a batch or alone, and a scan's lookups for more versions, make no more commands, nor does asking the dedup gate's three questions of more segments; `Repository.Tests/ForensicRebuildCostTests` — twice the files walked make no more of the catalogue's commands; `Repository.Tests/LocationBindingTests` — a delta's locations allocate nothing for each, prepare nothing more, and hold what the delta gave them
 
 ---
 
@@ -37,6 +38,8 @@ The catalogue and the scan each hold a command for each statement they run once 
 - **The scan:** what a footer found; where an object was found; what the walk needs; what a data footer strikes; whether a tree was walked, and noting that it was.
 
 Statements run once a blob, a snapshot or a lookup are made at each call as before. Holding them would save nothing a pass can measure.
+
+> **2026-12-14, amended by [Amendment 2](#amendment-2-2026-12--a-deltas-locations-are-bound-by-position).** An object's location is no longer a held command. It is a statement of its own, prepared once as before, and bound by position, so a run no longer looks up and copies each of its parameters' names.
 
 > **2026-12, amended by [Amendment 1](#amendment-1-2026-12--the-lookups-a-publish-makes-for-each-segment-are-held).** Not every lookup. A publish asks the dedup gate's for every segment and manifest it writes, one file after another, and holding those does measure. They are held too. [ADR-0227](0227-a-restore-asks-the-catalogue-where-a-record-is-once.md) holds the lookup a restore makes for every record it reads, for the same reason.
 
@@ -85,9 +88,46 @@ Each is made the first time it is asked for, joined to the batch open at the cal
 
 `Repository.Tests/CataloguePreparedCommandTests` asks all three of 200 segments, in a batch and alone. It makes no more commands than asking of one did, where it made five a segment.
 
+## Amendment 2 (2026-12) — a delta's locations are bound by position
+
+§1 holds the command for an object's location, so SQLite prepares that statement once. A held command still binds its parameters by name each time it runs. `Microsoft.Data.Sqlite` looks each name up in the statement, copies it, and makes a binder for it and a box for its number. A location has ten parameters.
+
+[ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md) left the locations on the projection a publish waits for after its walk: a location is recorded only once the delta carrying it is published. It measured them at 0.67 to 1.01 s of that projection, 161 253 locations for 80 000 small files. Two profiles of `restore-rate` attributed the cost:
+- A profile of 40 000 files put 291 samples in the location insert, on the projection's one thread. 139 of them were binding parameters and 151 were running the statement.
+- An allocation trace of 20 000 files put about 44 MiB of the publish's 467 MiB in that insert's binders, copied names and boxes.
+
+### What changes
+
+The location insert is a statement of its own, bound by position (`Repository.Catalogue/PositionalStatement`). The catalogue prepares it on its connection at the first location it records, and binds and runs it for each location after that.
+
+- **It joins the open transaction.** SQLite keeps one transaction per connection, so the statement runs in the one `ApplyDelta` holds open. The ledger row's insert has already taken the write lock. No other writer can keep the statement waiting, and it needs no retry.
+- **A failed run fails as a command's would.** It throws `SqliteException` with SQLite's code. The statement is reset whether the run succeeded or not, so it is ready for the next location.
+- **It is counted and disposed like a command.** It counts as a command made (§2). The catalogue disposes it before its connection, because a connection closed under a statement not yet finalised stays open, and keeps its file, until the statement is.
+- **The other held statements still bind by name.** They run on the walk's threads beside other work, once a delta, or once a lookup. This amendment does not measure what binding them by position would save.
+
+### Consequences
+
+- `restore-rate 80000 12 4 parts` on memory-backed storage, alternated for ten rounds with the build before ([phase-0 §8](../phase-0-benchmarks.md#8-a-whole-snapshot-restore-of-many-small-files)), medians:
+  - **The projection:** 0.68 s where it took 1.09, faster in every round by 0.22 to 0.57 s.
+  - **The publish:** 9.68 s where it took 10.05, but round by round it moved by a median of −0.17 s (−1.11 to +0.67), faster in six rounds of ten. The walk's own spread between runs is wider than what the projection gives back.
+  - **Allocation:** 22.4 KiB a file where it was 25.2, over 17.5 collections where it took 20.5.
+  - **The restore** does not apply deltas and did not move.
+- `Repository.Tests/LocationBindingTests`:
+  - a delta's locations allocate 1 474 bytes each before this change and under 64 after, the median of five deltas of 1 000 locations;
+  - a delta prepares no statement beyond its ledger row's;
+  - every column holds what the delta gave it, including values past 32 bits;
+  - a run that fails throws, and the statement runs again;
+  - a position the statement lacks is refused;
+  - a disposed catalogue lets go of its file.
+- 15 of 15 mutants were killed: 10 on what each position is bound to, plus the statement left open at disposal, the statement prepared again for each location, the reset left out, and a failed run or a failed bind ignored.
+- Alternatives:
+  - **Several locations a statement** was refused because [ADR-0236](0236-a-publish-records-its-file-versions-beside-the-walk.md) measured it twice as slow.
+  - **Parameters named by number through the data provider** (`?1`) was refused because the provider still looks each name up and makes a binder at every run.
+
 ## Status history
 
 | Date | Status | Note |
 |---|---|---|
 | 2026-12 | Accepted | Built in one slice, tests first. The catalogue and the scan hold the commands they run for each version, record, folder piece and tree, and count every command they make. Set in `Repository.Catalogue/Catalogue` and `Repository.Catalogue/Forensic/ForensicScan`, held by `Repository.Tests/CataloguePreparedCommandTests` and `Repository.Tests/ForensicRebuildCostTests`. |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--the-lookups-a-publish-makes-for-each-segment-are-held): the three lookups the dedup gate makes for each segment and manifest a publish writes are held, and join the batch open at the call. Set in `Repository.Catalogue/Catalogue`, held by `Repository.Tests/CataloguePreparedCommandTests`. |
+| 2026-12-14 | Amended | [Amendment 2](#amendment-2-2026-12--a-deltas-locations-are-bound-by-position): the location insert is a statement prepared once on the catalogue's connection and bound by position, run in the transaction its delta holds, reset after every run, counted as a command and disposed before the connection. `restore-rate`, 80 000 small files: the projection from a median of 1.09 to 0.68 s, faster in every round; the publish within the walk's spread, 10.05 to 9.68 s. Set in `Repository.Catalogue/PositionalStatement` and `Repository.Catalogue/Catalogue`, held by `Repository.Tests/LocationBindingTests`; 15 of 15 mutants killed. |
