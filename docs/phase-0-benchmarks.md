@@ -1835,6 +1835,15 @@ Neither cost is taken off yet. In order of size:
 >
 > The publish allocates a sixth less; round by round its time moved by a median of +0.01 s (−2.30 to +0.58), within noise. The restore is unchanged at 36.5 KiB a file.
 
+> **2026-12-14, later: a delta's locations are bound by position** ([ADR-0211 Amendment 2](adr/0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md#amendment-2-2026-12--a-deltas-locations-are-bound-by-position)). The same command's publish, against the build before, alternated for ten rounds, medians:
+>
+> | | Projection | Publish | Allocated a file | Pauses |
+> |---|---:|---:|---:|---:|
+> | Before | 1.09 s | 10.05 s | 25.2 KiB | 0.23 s |
+> | By position | 0.68 s | 9.68 s | 22.4 KiB | 0.12 s |
+>
+> The projection, which runs on one thread once the walk is done, was faster in every round, by 0.22 to 0.57 s. The publish moved by a median of −0.17 s a round (−1.11 to +0.67), within the walk's own spread. The restore is unchanged at 36.5 KiB a file.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
