@@ -107,6 +107,11 @@ ADR-0031 (resources, generated accessors); layout and contrast aim at
 NFR-UX-001's WCAG 2.2 AA bar from the start rather than retrofitting it at
 Phase 6.
 
+> **2026-12 ([Amendment 1](#amendment-1-2026-12--every-control-and-dialog-the-console-shows-is-named)).**
+> One rule of that bar is now checked rather than aimed at: every control and
+> dialog the console shows has an accessible name, read from the browser's own
+> accessibility tree. Contrast and the rest of the bar are still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -147,9 +152,52 @@ like everyone else's.
   bearer token. The UI's scope — panels over a small typed contract — does not
   need it.
 
+## Amendment 1 (2026-12) — every control and dialog the console shows is named
+
+§5 aimed the page at NFR-UX-001's WCAG 2.2 AA bar from the start and gave no
+way of knowing whether it got there. NFR-UX-001's acceptance asks for an
+automated audit and a manual one. This amendment builds the first rule of the
+automated audit, and fixes what it found.
+
+**The rule.** Every control a person can act on, and every element that takes
+focus, has an accessible name (WCAG 2.2 success criterion 4.1.2, name, role,
+value). The name is read from the accessibility tree the browser builds, not
+from the markup, because a name is computed. A field inside a `<label>` that
+names something else is unnamed to a screen reader, and a check of the markup
+would count it named. `Web.DomTests/AccessibleNameDomTests` visits each of the
+seven views with something in it, every step of the new-set wizard, and an
+existing set's settings and schedule. It fails on any node there without a
+name. It is shown to find an unnamed button, a disabled one, a time field, a
+list and a dialog, the kinds of control the console has, so the check cannot
+pass by seeing nothing. It passes over a control kept from assistive
+technology, which is never announced.
+
+**What it found.** Run before each of the 1 102 clicks, ticks and entries the
+browser suite makes, the check found two faults. Both are fixed here.
+
+- The console's one dialog, which holds every wizard, confirmation and editor
+  it opens, had no name in any of its uses. A screen reader announced
+  "dialog" and nothing more. It is now named by its title: `index.html`
+  points it at `dialog-title`, and each opening gives that id to the dialog's
+  first heading. All 36 of the console's dialogs open with one.
+- In a set's schedule, six controls sat inside a radio button's label, which
+  names only the radio button: the interval of a backup and of a full walk,
+  the unit beside each, and the time of each daily choice. Each is now named
+  for what it sets ("Back up every", "Backup interval unit", "Back up daily
+  at", "Walk in full every", "Full walk interval unit", "Walk in full daily
+  at"), so the two intervals and the two times are told apart by ear.
+
+After the fix the same 1 102 states have no unnamed control.
+
+**What it is not.** One rule of the automated audit, and none of the manual
+one. Contrast, focus order, target size, reflow and what a screen reader makes
+of the live regions are not checked. NFR-UX-001 stays unmet until they are,
+and NFR-UX-002 is untouched.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-08 | Proposed | Written with the Phase-2 service boundary built and both bindings proven |
 | 2026-08 | Accepted | First front end beyond the CLI; Q18/Q19 left open and respected |
+| 2026-12 | Accepted | Amendment 1: every control and dialog the console shows has an accessible name, read from the browser's accessibility tree and held by `Web.DomTests/AccessibleNameDomTests`; the dialog is named by its title, and six schedule controls were named |
