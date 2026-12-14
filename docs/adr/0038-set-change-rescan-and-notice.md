@@ -175,6 +175,11 @@ schedule said.
    then. Several edits during one run owe one run after it, not one each. The
    request is made under the scheduler's enqueue gate and taken under it when
    the run settles, so it cannot fall between the two.
+
+   > **Amended 2026-12-14 ([Amendment 3](#amendment-3-2026-12--the-follow-up-is-owed-by-the-run-it-follows)).**
+   > The request names the run under way, and only that run's settle takes
+   > it. While any run of the set that settled could take it, an earlier run
+   > still closing beside the one under way took it and let it go.
 3. **The notice is about the settings, not the clock.** Each set's settings
    have a generation, which a material edit moves on, and a run captures the
    generation current when it was queued. Only a run that captured the
@@ -200,6 +205,44 @@ counts that tell deleted files from files the rules stopped capturing, which
 the backup's own record does not. The contract is unchanged: the save's
 answer was already prose, and now names the queued job or the run it follows.
 
+## Amendment 3 (2026-12) — the follow-up is owed by the run it follows
+
+Amendment 2 §2 kept the follow-up as a flag on the set, and whichever run of
+the set settled next took it. Two runs of one set can be in the queue at
+once. A run's journal row settles before the run has finished closing, while
+its ship sink still records what it delivered, and a settled row lets the
+set's next run begin (ADR-0027 §1). With the default pool of two, an edit
+made while the next run was under way could find the run before it still
+closing. That earlier run settled first and took the request. It then found
+the run under way, which captures the settings from before the edit, and
+let the request go. When the run under way settled, nothing was left to
+take, and no backup under the new settings followed. Continuous integration
+found it: both of `SetChangeTests`' tests of an edit during a run waited out
+their two minutes for a following run that never began. That happened on
+main's push runs at 2f346a1a and a5750638, on macOS, and on a pull request's
+Windows run. Each test's first run reports itself complete before the queue
+lets it go, so on a loaded machine the run the test holds could begin beside
+it.
+
+1. **The request names the run it follows.** It is made for the run under
+   way when the edit is saved, and only that run's settle takes it, under the
+   enqueue gate as before. Another run's settle leaves it standing. Several
+   edits during one run still owe one run after it.
+2. **What answers it is unchanged.** When the named run settles, a backup
+   under the settings current then is queued. A run another trigger queued
+   since that settle was queued after the edit, so it captures the edit and
+   answers the request.
+
+**Tests.** A new test holds the run before the edit in its closing, after its
+journal row has settled. It lets the set's next run begin beside it and holds
+that run at the start of scanning, then makes the edit and lets the run
+before settle first. Before the fix it waited its two minutes for a following
+run that never began. A second test guards the other way a run ends: a run
+still waiting its turn when the edit is saved, then cancelled before it
+starts, is followed by a run under the new settings. A third holds the store
+to the rule: a request is taken by the settle of the run it names, by no
+other, and once.
+
 ## Status history
 
 | Date | Status | Note |
@@ -209,3 +252,4 @@ answer was already prose, and now names the queued job or the run it follows.
 | 2026-08 | Amended | The console's step two opens before the comparison answers: the walk fills in from the background, Apply never waits on it, and superseded previews are aborted. The service-side rescan-and-notice (decision 4) is unchanged and remains the authoritative record |
 | 2026-08 | Amended by later records | The same upsert now also *acts*: a new set's save queues its first backup and a gained destination queues its seed ([ADR-0047](0047-backup-pool-and-priorities.md) §5), alongside decision 4's rescan for material edits to an existing set. Decision 4's "resolved by the next backup that completes" tolerates that completion being deferred by a preemption pause, which is bounded by the max-pause age ([ADR-0047](0047-backup-pool-and-priorities.md) Amendment 1). The notice store this record introduced also carries [ADR-0046](0046-direct-to-destination-publication.md)'s standing staging-retirable notice, resolved by retirement rather than by a backup |
 | 2026-10 | Amended | Amendment 2: a material edit queues a backup under the new settings at once, after any run still capturing under the earlier ones; only a run of the current settings resolves the notice, and a rescan finishing after it raises nothing. `Agent/SetSettingsGenerations`, `Agent/Scheduler`, `Agent/SetChangeScan`, `Agent/BackupRunner`; `Hosts.Tests/SetChangeTests` |
+| 2026-12-14 | Amended | Amendment 3: a follow-up request names the run under way, and only that run's settle takes it; an earlier run still closing beside it, whose settle took the request and let it go, no longer can. `Agent/SetSettingsGenerations`, `Agent/Scheduler`; `Hosts.Tests/SetChangeTests` |

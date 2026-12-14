@@ -225,6 +225,129 @@ public sealed class SetChangeTests : IDisposable
     }
 
     [TestMethod]
+    public async Task UpsertBackupSet_AnEditWhileTheRunBeforeIsStillClosing_IsFollowedByARunUnderTheNewSettings()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteSourceFile("notes.txt", "kept");
+        _harness.WriteSourceFile("photos/beach.jpg", new string('p', 4_000));
+        _harness.WriteConfiguration("every 1h");
+        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
+
+        // The run before is held as it closes: its journal row has settled,
+        // so the set's next run may begin beside it, but the queue has not
+        // yet let it go.
+        var holdClosing = 0;
+        var closing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closingReached = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holds = new RunHolds();
+        await using var runtime = await StartAsync(
+            holds.EnterAsync,
+            async jobId =>
+            {
+                if (Interlocked.Exchange(ref holdClosing, 0) == 1)
+                {
+                    closingReached.SetResult(jobId);
+                    await closing.Task.WaitAsync(_timeout.Token);
+                }
+            },
+            // Two runs at once: the one closing and the one under way.
+            backupPoolWidth: 2);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        await RunBackupAndWaitAsync(runtime, handler);
+
+        Volatile.Write(ref holdClosing, 1);
+        Assert.IsInstanceOfType<JobAcceptedResult>(
+            await handler.ExecuteAsync(new RunBackupCommand("docs", Full: false), _timeout.Token));
+        var before = await closingReached.Task.WaitAsync(_timeout.Token);
+
+        holds.Arm();
+        Assert.IsInstanceOfType<JobAcceptedResult>(
+            await handler.ExecuteAsync(new RunBackupCommand("docs", Full: false), _timeout.Token));
+        var (underWay, releaseUnderWay) = await holds.NextAsync(_timeout.Token);
+        Assert.AreNotEqual(before, underWay, "the next run began beside the one closing");
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(await handler.ExecuteAsync(
+            new UpsertBackupSetCommand(new BackupSetDescriptor(
+                _harness.DocsSetId, "docs", _harness.SourceRoot, "every 1h", [], ["photos"], ["vault"])),
+            _timeout.Token), out var answer);
+        Assert.Contains(line => line.Contains($"follows job {underWay}", StringComparison.Ordinal), answer.Lines);
+
+        // The run before settles first. The queue lets it go and settles it
+        // on the same thread at once, while the run under way still has a
+        // whole backup to do before it can settle.
+        closing.SetResult();
+        await WaitForAsync(() => !runtime.Queue.IsActive(before));
+
+        releaseUnderWay.SetResult();
+        var (later, releaseLater) = await holds.NextAsync(_timeout.Token);
+        Assert.AreNotEqual(underWay, later, "a run follows the one the edit was made during");
+        releaseLater.SetResult();
+        var run = await WaitForSettledAsync(runtime, later);
+        Assert.AreEqual(JobState.Complete, run.State, run.Detail);
+        Assert.AreEqual(1, run.Stats?.FilesSeen, "the following run captured under the new rules");
+    }
+
+    [TestMethod]
+    public async Task UpsertBackupSet_AnEditWhileARunWaitsItsTurn_ThenThatRunCancelled_IsFollowedByARunUnderTheNewSettings()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteSourceFile("notes.txt", "kept");
+        _harness.WriteSourceFile("photos/beach.jpg", new string('p', 4_000));
+        _harness.WriteConfiguration("every 1h");
+        Directory.CreateDirectory(Path.Combine(_harness.StateDirectory, "vault"));
+
+        await using var runtime = await StartAsync(backupPoolWidth: 1);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        await RunBackupAndWaitAsync(runtime, handler);
+
+        // The pool's one slot is held, so the set's next run waits its turn.
+        var occupied = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.IsTrue(runtime.Queue.Enqueue(new QueuedJob(
+            "occupy-the-writer-lane", JobLane.Writer, UserInitiated: true, "hold the writer lane",
+            async cancellationToken => await occupied.Task.WaitAsync(cancellationToken))));
+
+        string waiting;
+        try
+        {
+            Assert.IsInstanceOfType<JobAcceptedResult>(
+                await handler.ExecuteAsync(new RunBackupCommand("docs", Full: false), _timeout.Token), out var accepted);
+            waiting = accepted.JobId;
+
+            Assert.IsInstanceOfType<ConfigurationChangeResult>(await handler.ExecuteAsync(
+                new UpsertBackupSetCommand(new BackupSetDescriptor(
+                    _harness.DocsSetId, "docs", _harness.SourceRoot, "every 1h", [], ["photos"], ["vault"])),
+                _timeout.Token), out var answer);
+            Assert.Contains(line => line.Contains($"follows job {waiting}", StringComparison.Ordinal), answer.Lines);
+
+            // Cancelled before it started: the cancel is that run's ending,
+            // and the run the edit asked for is still owed.
+            Assert.IsInstanceOfType<AcknowledgedResult>(
+                await handler.ExecuteAsync(new CancelJobCommand(waiting), _timeout.Token));
+            Assert.AreEqual(JobState.Cancelled, (await WaitForSettledAsync(runtime, waiting)).State);
+        }
+        finally
+        {
+            occupied.TrySetResult();
+        }
+
+        await WaitForAsync(() => Scheduler.LatestJobFor(runtime, _harness.DocsSetId) != waiting);
+        var run = await WaitForSettledAsync(runtime, Scheduler.LatestJobFor(runtime, _harness.DocsSetId)!);
+        Assert.AreEqual(JobState.Complete, run.State, run.Detail);
+        Assert.AreEqual(1, run.Stats?.FilesSeen, "the following run captured under the new rules");
+    }
+
+    [TestMethod]
+    public void AFollowUp_IsTakenOnlyByTheSettleOfTheRunItFollows()
+    {
+        var settings = new SetSettingsGenerations();
+        settings.RequestFollowUp(_harness.DocsSetId, "run-under-way");
+
+        Assert.IsFalse(settings.TakeFollowUp(_harness.DocsSetId, "run-before"), "another run's settle owes nothing");
+        Assert.IsTrue(settings.TakeFollowUp(_harness.DocsSetId, "run-under-way"), "the run it follows owes it");
+        Assert.IsFalse(settings.TakeFollowUp(_harness.DocsSetId, "run-under-way"), "and owes it once");
+    }
+
+    [TestMethod]
     public async Task UpsertBackupSet_ARescanThatFinishesAfterTheBackup_LeavesNoNoticeBehind()
     {
         await _harness.CreateRepositoryAsync();
@@ -397,7 +520,10 @@ public sealed class SetChangeTests : IDisposable
         return row!;
     }
 
-    private async Task<ServiceRuntime> StartAsync(Func<string, CancellationToken, ValueTask>? enteredScanning = null)
+    private async Task<ServiceRuntime> StartAsync(
+        Func<string, CancellationToken, ValueTask>? enteredScanning = null,
+        Func<string, ValueTask>? closingRun = null,
+        int? backupPoolWidth = null)
     {
         await _harness.SetupAsync();
 
@@ -407,6 +533,8 @@ public sealed class SetChangeTests : IDisposable
                 ArchivesRoot = _harness.ArchivesRoot,
                 StateDirectory = _harness.StateDirectory,
                 EnteredScanning = enteredScanning,
+                ClosingRun = closingRun,
+                MaxConcurrentBackupsOverride = backupPoolWidth,
 
                 // These count the files a run walks, which a change journal
                 // shortens to the folders it names (ADR-0188). They hold the

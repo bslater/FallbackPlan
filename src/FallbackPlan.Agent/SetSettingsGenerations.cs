@@ -93,28 +93,39 @@ internal sealed class SetSettingsGenerations
     /// settles. Called under the scheduler's enqueue gate, which is how the
     /// request and the settling are kept in order.
     /// </summary>
+    /// <remarks>
+    /// The request names the run it follows because an earlier run of the
+    /// set can still be settling beside it: its journal row has settled,
+    /// which lets the next run begin, while the queue has yet to let it go.
+    /// That earlier run's settle must leave the request standing, or the run
+    /// under way, which captures the settings from before the edit, would
+    /// be all that answers it.
+    /// </remarks>
     /// <param name="setId">The set.</param>
-    public void RequestFollowUp(string setId)
+    /// <param name="jobId">The run under way, whose settling owes the run asked for.</param>
+    public void RequestFollowUp(string setId, string jobId)
     {
         lock (_gate)
         {
-            EntryOf(setId).FollowUp = true;
+            EntryOf(setId).FollowUpAfter = jobId;
         }
     }
 
-    /// <summary>Takes the set's follow-up request, if one stands.</summary>
+    /// <summary>Takes the set's follow-up request, if one stands and follows this run.</summary>
     /// <param name="setId">The set.</param>
+    /// <param name="jobId">The run that has settled.</param>
     /// <returns>Whether a run under the current settings is owed.</returns>
-    public bool TakeFollowUp(string setId)
+    public bool TakeFollowUp(string setId, string jobId)
     {
         lock (_gate)
         {
-            if (!_sets.TryGetValue(setId, out var entry) || !entry.FollowUp)
+            if (!_sets.TryGetValue(setId, out var entry)
+                || !string.Equals(entry.FollowUpAfter, jobId, StringComparison.Ordinal))
             {
                 return false;
             }
 
-            entry.FollowUp = false;
+            entry.FollowUpAfter = null;
             return true;
         }
     }
@@ -136,6 +147,6 @@ internal sealed class SetSettingsGenerations
 
         public long Captured { get; set; }
 
-        public bool FollowUp { get; set; }
+        public string? FollowUpAfter { get; set; }
     }
 }

@@ -104,7 +104,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0035](adr/0035-destination-fitness.md) | Destination fitness: admission, capacity, shortfall, scheduled proof, repair of what it finds, and each circuit reported where the status is; since Amendment 4 each destination may state its own rotating sample a pass, sixteen where none is stated |
 | [0036](adr/0036-local-web-console.md) | The local web console |
 | [0037](adr/0037-configuration-over-the-command-contract.md) | Configuration over the command contract |
-| [0038](adr/0038-set-change-rescan-and-notice.md) | Set changes answered with their meaning: rescan and notice |
+| [0038](adr/0038-set-change-rescan-and-notice.md) | Set changes answered with their meaning: rescan and notice, an edit backed up at once, its follow-up owed by the run it follows |
 | [0039](adr/0039-console-operator-loop.md) | The console's operator loop |
 | [0040](adr/0040-multi-root-backup-sets.md) | Multi-root backup sets |
 | [0041](adr/0041-guided-restore-and-peer-retrieval.md) | The guided restore and peer retrieval |
