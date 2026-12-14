@@ -6354,6 +6354,7 @@ async function renderFolderPicker(browserId, inputId, path) {
             : `<button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(folder.path)}">choose</button>`}
         </div>`).join("") || `<p class="subtle">No folders in here.</p>`}
     </div>`;
+  leaveRoomForOverlays();
 }
 
 /* ----- the passphrase gate (FR-WOR-007, ADR-0089) ----- */
@@ -7528,26 +7529,74 @@ async function rstRunRestore(extra, refused) {
   }
 }
 
+/* ---------------------------------------------------------------- what stays over the page */
+//
+// The top bar and the banner saying the service stopped answering stay at the
+// top as the page scrolls under them, the toasts stay at the bottom, and a
+// folder picker's heading stays over its list. A control the keyboard moves to
+// is scrolled only just into view, so it can land entirely behind one of them
+// (WCAG 2.4.11). The page and each picker leave that much room as they scroll,
+// measured as drawn, since each grows with its words and the window's width.
+
+const TOAST_INSET = 18;
+const overlays = new ResizeObserver(() => leaveRoomForOverlays());
+
+function leaveRoomForOverlays() {
+  const root = document.documentElement;
+  const bar = document.querySelector(".topbar");
+  const banner = document.getElementById("stale-banner");
+  const toasts = document.getElementById("toasts");
+  const above = (bar?.offsetHeight ?? 0) + (banner && !banner.hidden ? banner.offsetHeight : 0);
+  const below = toasts?.childElementCount ? toasts.offsetHeight + TOAST_INSET : 0;
+  root.style.setProperty("--room-above", `${above}px`);
+  root.style.setProperty("--room-below", `${below}px`);
+  for (const picker of document.querySelectorAll(".picker")) {
+    picker.style.scrollPaddingTop = `${picker.querySelector(".picker-head")?.offsetHeight ?? 0}px`;
+  }
+}
+
 /* ---------------------------------------------------------------- toast */
+
+// A message already showing is shown once, for as long as it keeps coming,
+// and counts how many times it came: copies stacked over the page would hide
+// what is under them, and a count that changes is still announced, where a
+// message left as it was would be heard once however often it came.
+const toastTimers = new WeakMap();
 
 function toast(kind, text) {
   const host = document.getElementById("toasts");
-  const el = document.createElement("div");
-  el.className = "toast " + kind;
-  el.textContent = text;
-  host.appendChild(el);
+  let el = [...host.children].find(shown => shown.classList.contains(kind) && shown.dataset.text === text);
+  if (el) {
+    const times = Number(el.dataset.times) + 1;
+    el.dataset.times = String(times);
+    let count = el.querySelector(".toast-times");
+    if (!count) {
+      count = document.createElement("span");
+      count.className = "toast-times";
+      el.append(count);
+    }
+    count.textContent = `(${times} times)`;
+  } else {
+    el = document.createElement("div");
+    el.className = "toast " + kind;
+    el.dataset.text = text;
+    el.dataset.times = "1";
+    el.textContent = text;
+    host.appendChild(el);
+  }
+  clearTimeout(toastTimers.get(el));
   // showModal() puts the dialog in the top layer, above any z-index; the
   // host joins it as a popover — promoted later, so painted above — or a
   // warning raised over an open modal is invisible behind the backdrop.
   try {
     if (host.showPopover && !host.matches(":popover-open")) host.showPopover();
   } catch { /* older engine: the host stays a normal fixed element */ }
-  setTimeout(() => {
+  toastTimers.set(el, setTimeout(() => {
     el.remove();
     if (host.childElementCount === 0) {
       try { host.hidePopover?.(); } catch { /* already hidden */ }
     }
-  }, 7000);
+  }, 7000));
 }
 
 /* ---------------------------------------------------------------- wiring */
@@ -7684,6 +7733,10 @@ function boot() {
   document.addEventListener("input", event => {
     if (E && event.target.matches("#sched-n, #sched-time, #fw-n, #fw-time")) validateDraftSoon();
   });
+
+  for (const overlay of [document.querySelector(".topbar"), document.getElementById("stale-banner"), document.getElementById("toasts")]) {
+    if (overlay) overlays.observe(overlay);
+  }
 
   window.addEventListener("hashchange", route);
   route();

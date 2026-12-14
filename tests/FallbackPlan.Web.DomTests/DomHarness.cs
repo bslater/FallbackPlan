@@ -328,6 +328,10 @@ public sealed class BrowserSession
     public static Task<IBrowserContext> NewContextAsync(ColorScheme colorScheme) =>
         Browser!.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = true, ColorScheme = colorScheme });
 
+    /// <summary>A new isolated context whose window is <paramref name="width"/> by <paramref name="height"/> CSS pixels.</summary>
+    public static Task<IBrowserContext> NewContextAsync(int width, int height) =>
+        Browser!.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = true, ViewportSize = new() { Width = width, Height = height } });
+
     [AssemblyInitialize]
     public static async Task StartAsync(TestContext context)
     {

@@ -10,7 +10,8 @@
    --border is for the lines between things, which nothing has to find
    (ADR-0036 Amendment 3). A control is at least 24px tall, or has room
    around it that a 24px circle centred on it does not cross into another
-   (ADR-0036 Amendment 5). */
+   (ADR-0036 Amendment 5). Nothing that stays over the page as it scrolls
+   hides what the keyboard moves to (ADR-0036 Amendment 6). */
 
 :root {
   --bg: #f6f6f3;
@@ -95,6 +96,14 @@
 * { box-sizing: border-box; }
 
 html, body { margin: 0; padding: 0; }
+
+/* What the keyboard moves to scrolls clear of what stays over the page: the
+   top bar and the banner above, the toasts below, measured by the page as
+   they are drawn (ADR-0036 Amendment 6). */
+html {
+  scroll-padding-top: calc(var(--room-above, 0px) + 8px);
+  scroll-padding-bottom: calc(var(--room-below, 0px) + 8px);
+}
 
 body {
   background: var(--bg);
