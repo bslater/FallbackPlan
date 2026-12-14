@@ -18,7 +18,9 @@ namespace FallbackPlan.Web.DomTests;
 /// fit. A box's words are those in it directly or through elements running
 /// inline, which have no box of their own to measure; a box inside it is
 /// judged by its own. A box that scrolls its overflow is left to the reflow
-/// check.
+/// check. Anything shown that fits its own box but reaches above or below a
+/// box around it that hides what does not fit, rather than scrolling to it,
+/// is lost too.
 /// </remarks>
 internal static class TextSpacing
 {
@@ -76,6 +78,36 @@ internal static class TextSpacing
         }
         """;
 
+    // Content in a box of its own can fit that box and still be lost: a box
+    // around it that hides what does not fit, rather than scrolling to it,
+    // cuts it off above or below. The reflow check looks only across.
+    private const string Clipped =
+        "() => {\n" + PageColour.Functions +
+        """
+          const found = [];
+          const near = 1;
+          const modal = document.querySelector("dialog:modal");
+          const leaves = [...document.querySelectorAll("body *")].filter(element =>
+            !(modal && !modal.contains(element)) && shownAt(element)
+            && (element.matches("button, input, select, textarea, a[href], img, svg")
+              || [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())));
+          for (const element of leaves) {
+            for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+              const overflow = getComputedStyle(node).overflowY;
+              if (overflow === "visible") continue;
+              if (overflow === "auto" || overflow === "scroll") break;
+              const box = element.getBoundingClientRect();
+              const top = node.getBoundingClientRect().top + node.clientTop;
+              const bottom = top + node.clientHeight;
+              const way = box.bottom > bottom + near ? "below" : box.top < top - near ? "above" : null;
+              if (way) found.push(`cut off ${way} | ${Math.round(way === "below" ? box.bottom - bottom : top - box.top)} past the edge of ${describe(node)} | ${describe(element)} | "${(element.getAttribute("aria-label") || element.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30)}"`);
+              break;
+            }
+          }
+          return found;
+        }
+        """;
+
     /// <summary>Gives the page's text the room the criterion asks it to bear.</summary>
     public static Task ApplyAsync(IPage page) => page.EvaluateAsync(Apply);
 
@@ -84,5 +116,5 @@ internal static class TextSpacing
     /// and each piece of text that does not fit its box.
     /// </summary>
     public static async Task<IReadOnlyList<string>> LostAsync(IPage page) =>
-        [.. await Reflow.UnfitAsync(page), .. await page.EvaluateAsync<string[]>(Overflowing)];
+        [.. await Reflow.UnfitAsync(page), .. await page.EvaluateAsync<string[]>(Overflowing), .. await page.EvaluateAsync<string[]>(Clipped)];
 }

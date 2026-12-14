@@ -13,7 +13,10 @@ namespace FallbackPlan.Web.DomTests;
 /// twice it, letters 0.12 times it apart and words 0.16 times it, the console
 /// loses nothing. No text is cut off or spills out of its box, and nothing
 /// but a table in a box of its own needs scrolling across, in every view and
-/// the dialogs with the most words in them (ADR-0036 Amendment 9).
+/// the dialogs with the most words in them (ADR-0036 Amendment 9). Nor is
+/// anything cut off above or below by a box around it that hides what does
+/// not fit, in every dialog the views open and every step of the new-set
+/// wizard, at 1 280 and at 320 pixels wide (ADR-0036 Amendment 13).
 /// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
@@ -100,6 +103,87 @@ public sealed class TextSpacingDomTests
     }
 
     [TestMethod]
+    [DataRow(1280, 800)]
+    [DataRow(320, 640)]
+    public async Task EveryDialogTheViewsOpen_LosesNothing_WithItsTextSpacedOut(int width, int height)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(NowMs);
+        await using var context = await BrowserSession.NewContextAsync(width, height);
+        var page = await OpenAsync(harness, context);
+        await TextSpacing.ApplyAsync(page);
+
+        var lost = new List<string>();
+        var opened = 0;
+        foreach (var view in Views)
+        {
+            await ShowAsync(page, view);
+            var openers = await page.Locator($"#view-{view} [data-action]").CountAsync();
+            for (var index = 0; index < openers; index++)
+            {
+                if (!await OpenFromAsync(page, view, index))
+                {
+                    continue;
+                }
+
+                opened++;
+                var opener = await NameAsync(page.Locator($"#view-{view} [data-action]").Nth(index));
+                lost.AddRange((await TextSpacing.LostAsync(page)).Select(found => $"{view} {opener}: {found}"));
+                await CloseAsync(page);
+            }
+        }
+
+        Assert.IsGreaterThan(10, opened, "the views opened too few dialogs to judge");
+        Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
+    }
+
+    [TestMethod]
+    [DataRow(1280, 800)]
+    [DataRow(320, 640)]
+    public async Task TheNewSetWizard_LosesNothing_AtEveryStep_WithItsTextSpacedOut(int width, int height)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(NowMs, sets: []);
+        await using var context = await BrowserSession.NewContextAsync(width, height);
+        var page = await OpenAsync(harness, context, expectSet: false);
+        await TextSpacing.ApplyAsync(page);
+        await page.EvaluateAsync("location.hash = '#config'");
+        var add = page.Locator("[data-action=\"cfg-add-set\"]");
+        await Expect(add).ToBeEnabledAsync();
+        await add.ClickAsync();
+
+        var step = page.Locator("#set-editor");
+        var lost = new List<string>();
+        foreach (var section in new[] { "name", "sources", "destinations", "exclusions", "retention", "other" })
+        {
+            await Expect(step).ToHaveAttributeAsync("data-section", section);
+            switch (section)
+            {
+                case "name":
+                    await page.FillAsync("#set-name", "docs");
+                    break;
+                case "sources":
+                    await Expect(step).ToContainTextAsync("data");
+                    await page.CheckAsync("input.mark[data-mark-path=\"/data\"]");
+                    break;
+                case "destinations":
+                    await page.CheckAsync("[data-dest-check=\"vault\"]");
+                    break;
+                default:
+                    break;
+            }
+
+            lost.AddRange((await TextSpacing.LostAsync(page)).Select(found => $"{section}: {found}"));
+            if (section != "other")
+            {
+                await page.ClickAsync("[data-action=\"wiz-next\"]");
+            }
+        }
+
+        Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
+    }
+
+    [TestMethod]
     public async Task TheCheck_SpacesTheTextOut_AndFindsTextThatNoLongerFits_AndOnlyThat()
     {
         await using var harness = await DomHarness.StartAsync();
@@ -144,10 +228,19 @@ public sealed class TextSpacingDomTests
                 make("div", "probe-bordered", { width: "100px", border: "10px solid" }, words),
                 // Words no one is shown.
                 make("div", "probe-hidden", { width: "100px", height: "20px", visibility: "hidden" }, words),
-                make("p", "probe-paragraph", {}, "a paragraph"));
+                make("p", "probe-paragraph", {}, "a paragraph"),
+                // Words in a box of their own that a box around them cuts off
+                // below, or above, without letting them be scrolled to; and the
+                // same words in a box that scrolls them.
+                make("div", "probe-clips-below", { width: "100px", height: "30px", overflow: "hidden" }, ""),
+                make("div", "probe-clips-above", { width: "100px", height: "30px", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end" }, ""),
+                make("div", "probe-clips-scrolls", { width: "100px", height: "30px", overflow: "auto" }, ""));
               probes.querySelector("#probe-scrolls").append(make("span", "", {}, words));
               probes.querySelector("#probe-holds-inline").append(make("span", "", {}, words));
               probes.querySelector("#probe-holds-block").append(make("div", "", { height: "40px" }, "fits"));
+              probes.querySelector("#probe-clips-below").append(make("div", "probe-clipped-below", { flex: "none" }, words));
+              probes.querySelector("#probe-clips-above").append(make("div", "probe-clipped-above", { flex: "none" }, words));
+              probes.querySelector("#probe-clips-scrolls").append(make("div", "probe-scrolled-to", {}, words));
               document.body.append(probes);
               const style = getComputedStyle(document.getElementById("probe-paragraph"));
               return [style.lineHeight, style.letterSpacing, style.wordSpacing, style.marginBottom].map(parseFloat);
@@ -158,13 +251,15 @@ public sealed class TextSpacingDomTests
         var probes = found.Where(line => line.Contains("#probe", StringComparison.Ordinal)).ToList();
 
         CollectionAssert.AreEqual(new[] { 24.0, 1.92, 2.56, 32.0 }, spacing, "lines 1.5, letters 0.12, words 0.16 and paragraphs 2 times a 16px font");
-        Assert.HasCount(6, probes, string.Join(Environment.NewLine, found));
+        Assert.HasCount(8, probes, string.Join(Environment.NewLine, found));
         Assert.StartsWith("spills out of its box | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-spills |", StringComparison.Ordinal))));
         Assert.StartsWith("cut short | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-cut |", StringComparison.Ordinal))));
         Assert.StartsWith("scrolls across | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-scrolls", StringComparison.Ordinal))));
         Assert.StartsWith("spills out of its box | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-holds-inline |", StringComparison.Ordinal))));
         Assert.StartsWith("spills out of its box | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-leftward |", StringComparison.Ordinal))));
         Assert.StartsWith("spills out of its box | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-upward |", StringComparison.Ordinal))));
+        Assert.StartsWith("cut off below | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-clipped-below |", StringComparison.Ordinal))));
+        Assert.StartsWith("cut off above | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-clipped-above |", StringComparison.Ordinal))));
 
         // Behind an open modal dialog, nothing is judged.
         await page.EvaluateAsync(
@@ -179,6 +274,70 @@ public sealed class TextSpacingDomTests
         var behind = await TextSpacing.LostAsync(page);
         Assert.IsFalse(behind.Any(line => line.Contains("#probe", StringComparison.Ordinal)), string.Join(Environment.NewLine, behind));
     }
+
+    private const string Closers = "[data-action=\"close-dialog\"], [data-action=\"set-cancel-all\"]";
+
+    /// <summary>Presses a view's control from the keyboard and answers whether a dialog opened.</summary>
+    private static async Task<bool> OpenFromAsync(IPage page, string view, int index)
+    {
+        await CloseAsync(page);
+        await ShowAsync(page, view);
+        var control = page.Locator($"#view-{view} [data-action]").Nth(index);
+        if (await control.CountAsync() == 0 || !await control.IsVisibleAsync() || !await control.IsEnabledAsync())
+        {
+            return false;
+        }
+
+        await control.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await SettleAsync(page);
+        return await page.Locator("#dialog").IsVisibleAsync();
+    }
+
+    private static async Task CloseAsync(IPage page)
+    {
+        for (var attempt = 0; attempt < 3 && await page.Locator("#dialog").IsVisibleAsync(); attempt++)
+        {
+            var closer = page.Locator("#dialog").Locator(Closers);
+            if (await closer.CountAsync() == 0)
+            {
+                await page.EvaluateAsync("() => { const d = document.getElementById('dialog'); d.close(); d.innerHTML = ''; }");
+                break;
+            }
+
+            await closer.Last.ClickAsync();
+            await SettleAsync(page);
+        }
+    }
+
+    private static async Task ShowAsync(IPage page, string view)
+    {
+        if (await page.EvaluateAsync<string>("() => location.hash") != $"#{view}")
+        {
+            await page.EvaluateAsync($"location.hash = '#{view}'");
+        }
+
+        await Expect(Controls(page, view)).ToBeVisibleAsync();
+        if (view == "config")
+        {
+            await Expect(page.Locator("#svc-cpu-limit")).ToBeVisibleAsync();
+        }
+    }
+
+    /// <summary>Waits until nothing the page started is still under way.</summary>
+    private static async Task SettleAsync(IPage page)
+    {
+        await page.WaitForFunctionAsync("() => !document.querySelector('.busy')");
+        await page.WaitForTimeoutAsync(300);
+    }
+
+    private static Task<string> NameAsync(ILocator control) =>
+        control.EvaluateAsync<string>(
+            """
+            element => element.tagName.toLowerCase()
+              + [...element.attributes].filter(attribute => attribute.name.startsWith("data-"))
+                .map(attribute => `[${attribute.name}="${attribute.value}"]`).join("")
+            """);
 
     private static async Task<IPage> OpenAsync(DomHarness harness, IBrowserContext context, bool expectSet = true)
     {

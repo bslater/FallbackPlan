@@ -162,6 +162,11 @@ Phase 6.
 > the control that opened it when it gives way. The rest of the bar is
 > still aimed at only.
 
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room)).**
+> And text spacing reaches every dialog and the new-set wizard, and counts
+> as lost what a box around it cuts off above or below. The rest of the bar
+> is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -831,6 +836,11 @@ With the spacing on, two things are reported:
 - words that no longer fit their box: spilling past it over what is beside
   or below, or cut short where the box hides what does not fit.
 
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room)).** A third is
+> reported now: anything shown that fits its own box but reaches above or
+> below a box around it that hides what does not fit, rather than scrolling
+> to it.
+
 A box's words are those in it directly, or through elements running inline,
 which have no box of their own to measure. Where the words lie is read from
 the browser's layout of the words themselves, not from the box's scrolling
@@ -846,6 +856,10 @@ judge.
 - in a window 1 280 by 720, the dialogs with the most words in them: an
   existing set's settings and schedule, a new destination and its folder
   picker, a run's details, and a snapshot's listing.
+
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room)).** Every dialog the
+> views open, and every step of the new-set wizard, are now laid out too, at
+> 1 280 by 800 and at 320 by 640.
 
 The check is shown to space a 16-pixel font's text as the criterion asks: 24
 pixels between lines, 1.92 between letters, 2.56 between words and 32 after a
@@ -892,6 +906,9 @@ in the views and the dialogs above. These are not checked:
 The console is laid out with what the tests give it. A name or path longer
 than theirs is not tried. Neither is the manual audit done. NFR-UX-001 stays
 unmet until they are.
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room)).** The new-set
+> wizard's steps and every dialog the views open are now checked with the
+> text spaced out.
 
 > **2026-12 ([Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change)).** Where
 > focus goes within a dialog as its steps change is now checked as well.
@@ -979,6 +996,11 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 > **2026-12 ([Amendment 12](#amendment-12-2026-12--a-screen-that-gives-way-gives-focus-back-to-the-control-that-opened-it)).** So is where focus
 > goes when a screen gives way to the one that opened it, for a set's
 > sections and the step that confirms a material edit.
+
+
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room)).** The new-set
+> wizard's steps and every dialog the views open are now checked with the
+> text spaced out.
 
 ## Amendment 11 (2026-12) — Tab moves through the console in the order it reads
 
@@ -1069,6 +1091,11 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 > when a screen gives way to the one that opened it is now checked as well,
 > for a set's sections and the step that confirms a material edit.
 
+
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room)).** The new-set
+> wizard's steps and every dialog the views open are now checked with the
+> text spaced out.
+
 ## Amendment 12 (2026-12) — a screen that gives way gives focus back to the control that opened it
 
 [Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change) kept focus inside a dialog as its screens change,
@@ -1135,6 +1162,55 @@ These are not checked:
 
 Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 
+
+> **2026-12 ([Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room)).** The new-set
+> wizard's steps and every dialog the views open are now checked with the
+> text spaced out.
+
+## Amendment 13 (2026-12) — nothing is lost in any dialog or wizard step when text is given more room
+
+[Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room) laid WCAG's text spacing over every view and the six
+dialogs with the most words in them. This amendment lays it over every
+dialog the views open and every step of the new-set wizard. Building it
+showed that the check could not see content cut off above or below by a box
+around it, and the check now can.
+
+**The rule, widened.** With the spacing on, a third thing is reported beside
+Amendment 9's two: anything shown, a control or an element with words of its
+own, that fits its own box but reaches above or below a box around it that
+hides what does not fit, rather than letting it be scrolled to. The nearest
+box around it that does not let its overflow show decides. One that scrolls
+lets the content be reached; one that hides it loses it. The reflow check
+looks only across, and Amendment 9's check measured only a box's own words.
+A box whose words fit it, sitting past the foot of a box that hid it, went
+unseen by both.
+
+`Web.DomTests/TextSpacingDomTests` now lays out, with the spacing on, at
+1 280 by 800 and at 320 by 640:
+
+- every dialog the views open, each opened from the keyboard by the control
+  that opens it: 20 at each size;
+- every step of the new-set wizard.
+
+The check is shown to find words in a box of their own cut off below, and
+above, by a box around them that hides them. It is shown to pass the same
+words in a box that scrolls them.
+
+**What it found.** Nothing: every dialog and every wizard step keeps all it
+shows at both sizes, with the spacing on. Two changes that would lose
+content went unseen until the check was widened: a dialog, or the wizard's
+body, that hides what does not fit rather than scrolling to it. Each is
+found now, and so is a dialog's title kept to one line.
+
+**What it is not.**
+
+- dialogs past their first screen, beyond a set's settings, the new-set
+  wizard and the six of Amendment 9;
+- a name or path longer than the tests give;
+- the manual audit.
+
+NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1153,3 +1229,4 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 10: whatever a keyboard does in a dialog that stays open leaves focus inside it, held by `Web.DomTests/FocusInDialogDomTests`; an open dialog keeps a place of its own, and a dialog drawn again gives focus to the same control or to the new screen's first |
 | 2026-12 | Accepted | Amendment 11: Tab moves through the console in the order it reads, judged where each two controls part and held by `Web.DomTests/TabOrderDomTests` in every view, the dialogs and the new-set wizard at two widths; in a narrow window the top bar wraps in the markup's order, the tabs before the buttons |
 | 2026-12 | Accepted | Amendment 12: a screen opened over another, a set's section or the step that confirms a material edit, gives focus back to the control that opened it when it gives way, held by `Web.DomTests/FocusInDialogDomTests`; the confirm step takes focus as it opens, and focus is never given back to a hidden control |
+| 2026-12 | Accepted | Amendment 13: with the text spaced out, every dialog the views open and every step of the new-set wizard lose nothing at either size, held by `Web.DomTests/TextSpacingDomTests`; the check counts as lost what a box around it cuts off above or below |
