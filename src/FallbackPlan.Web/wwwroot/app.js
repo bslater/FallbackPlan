@@ -677,7 +677,43 @@ function route() {
 
 /* ----- overview ----- */
 
-function renderOverview() {
+/* ----- a keyboard keeps its place (WCAG 2.1.1, ADR-0036 Amendment 4) ----- */
+//
+// A view draws again whenever an answer or a progress event arrives, every few
+// seconds while a backup runs, and drawing replaces the element a keyboard was
+// on. What had focus is found again by what it does, its id or else its tag
+// and data, at the same position among its likes, and is given focus back.
+
+function keepPlace(viewId, draw) {
+  const view = document.getElementById(viewId);
+  const focused = view?.contains(document.activeElement) ? document.activeElement : null;
+  const place = focused ? placeOf(focused, view) : null;
+  draw();
+  if (!place || focused.isConnected) return;
+  const again = view.querySelectorAll(place.selector)[place.index] ?? view.querySelector(place.selector);
+  again?.focus({ preventScroll: true });
+}
+
+function placeOf(element, view) {
+  const data = [...element.attributes]
+    .filter(attribute => attribute.name.startsWith("data-"))
+    .map(attribute => `[${attribute.name}="${CSS.escape(attribute.value)}"]`)
+    .join("");
+  const selector = element.id ? `#${CSS.escape(element.id)}` : element.tagName.toLowerCase() + data;
+  return { selector, index: [...view.querySelectorAll(selector)].indexOf(element) };
+}
+
+function renderOverview() { keepPlace("view-overview", drawOverview); }
+function renderSnapshots() { keepPlace("view-snapshots", drawSnapshots); }
+function renderJobs() { keepPlace("view-jobs", drawJobs); }
+function renderNotices() { keepPlace("view-notices", drawNotices); }
+function renderDiagnostics() { keepPlace("view-diagnostics", drawDiagnostics); }
+function renderMaintenance() { keepPlace("view-maintenance", drawMaintenance); }
+function renderConfigBody() { keepPlace("view-config", drawConfigBody); }
+function renderReceiptsCard() { keepPlace("view-maintenance", drawReceiptsCard); }
+function renderRestoreReceiptsCard() { keepPlace("view-maintenance", drawRestoreReceiptsCard); }
+
+function drawOverview() {
   const el = document.getElementById("view-overview");
   const sets = S.status?.sets ?? [];
 
@@ -1330,7 +1366,7 @@ function deletionPending(awaiting) {
   return `<div class="detail"><b class="warn">${esc(text)}</b></div>`;
 }
 
-function renderSnapshots() {
+function drawSnapshots() {
   const el = document.getElementById("view-snapshots");
   // One timeline, newest first across every set. list_snapshots gives each
   // set newest first but one set after another, and the browser's
@@ -1570,7 +1606,7 @@ function describeRun(runDescriptor) {
 // courtesy state only; the journal stays the authority.
 const CANCELLING = new Set();
 
-function renderJobs() {
+function drawJobs() {
   const el = document.getElementById("view-jobs");
   const live = S.jobs.filter(j => !SETTLED.has(j.state));
   for (const id of CANCELLING) {
@@ -1589,7 +1625,8 @@ function renderJobs() {
           <thead><tr><th>Started</th><th>Set</th><th>Outcome</th><th>Snapshot</th><th>Detail</th></tr></thead>
           <tbody>${settled.map(j => `
             <tr class="rowlink" data-action-row="job-details" data-job="${esc(j.id)}">
-              <td>${esc(fmtWhen(j.startedAt))}</td>
+              <td><button type="button" class="link-button" data-action="job-details" data-job="${esc(j.id)}"
+                aria-label="Details of the run started ${esc(fmtWhen(j.startedAt))}">${esc(fmtWhen(j.startedAt))}</button></td>
               <td>${esc(setName(j.backupSetId))}</td>
               <td>${badge(JOBSTATE[j.state] ?? { cls: "", label: j.state }, (JOBSTATE[j.state] ?? { label: j.state }).label)}</td>
               <td class="mono detail">${j.snapshotId ? esc(j.snapshotId.slice(0, 16)) + "…" : "—"}</td>
@@ -1685,7 +1722,7 @@ async function refreshNotices() {
   if (result?.result === "notices") { S.notices = result.notices; renderNotices(); }
 }
 
-function renderNotices() {
+function drawNotices() {
   const el = document.getElementById("view-notices");
   const notices = S.notices ?? [];
   const pending = notices.filter(notice => !notice.acknowledgedAt);
@@ -1760,7 +1797,7 @@ async function refreshDiagnostics() {
   if (S.view === "diagnostics") renderDiagnostics();
 }
 
-function renderDiagnostics() {
+function drawDiagnostics() {
   const el = document.getElementById("view-diagnostics");
   const d = S.diagnostics;
   const categories = Object.entries(d?.categoryLevels ?? {});
@@ -1852,7 +1889,7 @@ function renderDiagnostics() {
   });
 }
 
-function renderMaintenance() {
+function drawMaintenance() {
   const el = document.getElementById("view-maintenance");
   const destinationOptions = [...new Set(S.sets.flatMap(s => s.destinations ?? []))];
 
@@ -1956,7 +1993,7 @@ const RESTORE_RECEIPT_FILES_SHOWN = 200;
 // outcome, what became of its files and where it wrote them. A receipt the
 // service could not read says so, rather than reading as a run that restored
 // nothing. Not yet fetched is not empty.
-function renderRestoreReceiptsCard() {
+function drawRestoreReceiptsCard() {
   const el = document.getElementById("restore-receipts-card");
   if (!el) return;
 
@@ -2044,7 +2081,7 @@ function renderRestoreReceiptsCard() {
     ${letAllGo}`;
 }
 
-function renderReceiptsCard() {
+function drawReceiptsCard() {
   const el = document.getElementById("receipts-card");
   if (!el) return;
 
@@ -4025,7 +4062,7 @@ function serviceSettingsCard() {
 // new one, which is always drawn.
 const configBodyMarkup = new WeakMap();
 
-function renderConfigBody() {
+function drawConfigBody() {
   const host = document.getElementById("config-body");
   if (!host) return;
 
@@ -6312,7 +6349,7 @@ async function renderFolderPicker(browserId, inputId, path) {
       </div>
       ${listing.folders.map(folder => `
         <div class="picker-row ${folder.hidden ? "dim" : ""}">
-          <a data-action="picker-to" ${ids} data-path="${esc(folder.path)}">📁 ${esc(folder.name)}</a>
+          <button type="button" class="link-button" data-action="picker-to" ${ids} data-path="${esc(folder.path)}">📁 ${esc(folder.name)}</button>
           ${folder.inaccessible ? `<span class="detail">not readable</span>`
             : `<button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(folder.path)}">choose</button>`}
         </div>`).join("") || `<p class="subtle">No folders in here.</p>`}
@@ -6400,11 +6437,11 @@ async function openBrowser(snapshotId, path) {
   if (result?.result !== "directory") return;
 
   const parts = path ? path.split("/") : [];
-  const crumbs = [`<a data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="">snapshot root</a>`];
+  const crumbs = [`<button type="button" class="link-button" data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="">snapshot root</button>`];
   let walked = "";
   for (const part of parts) {
     walked = walked ? walked + "/" + part : part;
-    crumbs.push(`<span class="sep">/</span><a data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(walked)}">${esc(part)}</a>`);
+    crumbs.push(`<span class="sep">/</span><button type="button" class="link-button" data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(walked)}">${esc(part)}</button>`);
   }
 
   // The set's own snapshots, newest first as the service lists them — the
@@ -6422,7 +6459,9 @@ async function openBrowser(snapshotId, path) {
     const isDir = entry.kind === "directory";
     const [changeCls, changeLabel] = CHANGE[entry.change] ?? ["", ""];
     return `<tr class="${isDir ? "rowlink" : ""}" ${isDir ? `data-action-row="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}"` : ""}>
-      <td><span class="kind-ico">${icon[entry.kind] ?? "•"}</span> ${esc(entry.name)}${entry.kind === "symlink" ? ` <span class="detail">symlink</span>` : ""}
+      <td><span class="kind-ico">${icon[entry.kind] ?? "•"}</span> ${isDir
+        ? `<button type="button" class="link-button" data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}">${esc(entry.name)}</button>`
+        : esc(entry.name)}${entry.kind === "symlink" ? ` <span class="detail">symlink</span>` : ""}
           ${changeLabel ? ` <span class="badge ${changeCls}">${changeLabel}</span>` : ""}</td>
       <td class="detail">${entry.modifiedAt ? esc(fmtWhen(entry.modifiedAt)) : ""}</td>
       <td class="num">${entry.kind === "file" ? fmtBytes(entry.length) : ""}</td>

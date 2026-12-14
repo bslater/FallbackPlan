@@ -65,14 +65,14 @@ public sealed class ConsoleReceiptsScriptTests
         Assert.DoesNotContain("refreshReceipts", pollers, StringComparison.Ordinal,
             "receipts are an audit listing read on a visit, not a heartbeat");
 
-        var maintenance = FunctionBody(script, "renderMaintenance");
+        var maintenance = FunctionBody(script, "drawMaintenance");
         Assert.Contains("renderReceiptsCard()", maintenance, StringComparison.Ordinal);
     }
 
     [TestMethod]
     public void EachRow_RendersTheServicesVerdict_InOneOfThreeStates()
     {
-        var card = FunctionBody(AppJs(), "renderReceiptsCard");
+        var card = FunctionBody(AppJs(), "drawReceiptsCard");
 
         Assert.Contains("row.status", card, StringComparison.Ordinal);
         Assert.Contains("\"verified\"", card, StringComparison.Ordinal);

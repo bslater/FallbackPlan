@@ -58,7 +58,7 @@ public sealed class ConsoleRestoreReceiptsScriptTests
         Assert.Contains("refreshRestoreReceipts()", FunctionBody(script, "route"), StringComparison.Ordinal);
         Assert.DoesNotContain("refreshRestoreReceipts", FunctionBody(script, "boot"), StringComparison.Ordinal,
             "what earlier restores did is read on a visit, not a heartbeat");
-        Assert.Contains("renderRestoreReceiptsCard()", FunctionBody(script, "renderMaintenance"), StringComparison.Ordinal);
+        Assert.Contains("renderRestoreReceiptsCard()", FunctionBody(script, "drawMaintenance"), StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -80,7 +80,7 @@ public sealed class ConsoleRestoreReceiptsScriptTests
     [TestMethod]
     public void ARowTheServiceCouldNotRead_SaysSo()
     {
-        var card = FunctionBody(AppJs(), "renderRestoreReceiptsCard");
+        var card = FunctionBody(AppJs(), "drawRestoreReceiptsCard");
 
         Assert.Contains("row.problem", card, StringComparison.Ordinal);
         Assert.Contains("unreadable", card, StringComparison.Ordinal);

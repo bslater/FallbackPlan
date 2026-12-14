@@ -122,6 +122,11 @@ Phase 6.
 > wherever a keyboard moves focus, what it lands on shows it. The rest of the
 > bar is still aimed at only.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--whatever-a-click-does-in-the-console-a-keyboard-can-do)).**
+> And the keyboard: whatever a click does, a keyboard can do, and a view that
+> draws again keeps the keyboard's place. The rest of the bar is still aimed
+> at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -325,6 +330,76 @@ browser draws. Focus order, a focused element hidden behind something else
 (2.4.11), target size and reflow are not checked, and neither is the manual
 audit. NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--whatever-a-click-does-in-the-console-a-keyboard-can-do)).** Whether a keyboard can
+> do what a click does is now checked as well, and so is a view keeping the
+> keyboard's place. Focus order, focus hidden behind something else, target
+> size and reflow still are not.
+
+## Amendment 4 (2026-12) — whatever a click does in the console, a keyboard can do
+
+[Amendment 3](#amendment-3-2026-12--a-field-and-whatever-has-focus-can-be-told-from-what-is-around-it) followed focus wherever Tab took it, but did not ask
+whether Tab could take it everywhere a click goes. This amendment builds the
+audit's fourth rule, WCAG 2.2's keyboard criterion (2.1.1), and fixes what
+it found.
+
+**The rule.** The console acts on a click through one listener on the
+document: an element names its action in `data-action`, or a row names the
+action a click anywhere on it takes in `data-action-row`. So every element
+that names an action has to be a control a keyboard reaches: a button, a
+field, a summary, or a link with somewhere to go, not disabled and not taken
+out of the tab order. A row cannot take focus as a row, so it has to hold such
+a control that does what the row does, with the same data. A control hidden
+until something changes near it is reached only if that change can be focus
+on the control beside it. One shown only to a pointer that hovers is
+reported. What lies behind an open modal dialog is not judged.
+
+The views draw again as answers and progress arrive, every three seconds for
+the overview and the jobs view, and drawing replaces the element a keyboard
+was on. So a second rule asks that the keyboard keeps its place: what had
+focus is found again by what it does, its id or else its tag and data at the
+same position among its likes, and is given focus back.
+
+`Web.DomTests/KeyboardReachDomTests` judges every view, and makes, from the
+keyboard alone, each journey a keyboard could not make before: a run's
+details, a snapshot's folders and the path back up to its root, and the
+folder picker, down into a folder and choosing one inside it. It tabs to a
+control in the overview and the jobs view, waits for the view to draw again,
+and asks that focus is still on that control. The check is shown to find a
+link with nowhere to go, an element that is no control, a control taken out
+of the tab order, a row with nothing to reach or with a control that does
+something else, and a control shown only to a hovering pointer. It is shown
+to pass a control, a link, a disabled control, a row holding its control, a
+control revealed when focus comes near, and anything behind an open modal
+dialog.
+
+**What it found.** Six faults, all now fixed.
+
+- A run's row in the jobs view opened the run's details only on a click.
+  The row now holds a control for it, its start time, labelled "Details of the
+  run started …".
+- A folder's row in a snapshot's listing opened the folder only on a click.
+  The folder's name is now the control that opens it.
+- The path above a listing, from the snapshot's root down, was made of links
+  with nowhere to go, which a keyboard passes over. They are controls now.
+- The folder picker's folders were links of the same kind. They are controls
+  now.
+- The picker's "choose" beside each folder was shown only while a pointer
+  hovered over the row. It is shown as well when focus is in the row, which
+  is where Tab takes it after the folder's name.
+- Every three seconds the overview and the jobs view drew again and focus
+  fell back to the page, taking a keyboard back to the start. The notices,
+  snapshots, maintenance, diagnostics and configuration views draw again too,
+  less often. Each now keeps the keyboard's place.
+
+The rows still answer a click anywhere on them, as they did. The new controls
+read as links, in the accent colour, and take the browser's own focus ring.
+
+**What it is not.** Reach only. Whether focus moves in an order that makes
+sense (2.4.3), whether a focused element is hidden behind something else
+(2.4.11), where focus goes after an action replaces what had it, target size
+and reflow are not checked, and neither is the manual audit. NFR-UX-001 stays
+unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -334,3 +409,4 @@ audit. NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 1: every control and dialog the console shows has an accessible name, read from the browser's accessibility tree and held by `Web.DomTests/AccessibleNameDomTests`; the dialog is named by its title, and six schedule controls were named |
 | 2026-12 | Accepted | Amendment 2: the console's text meets WCAG 2.2's contrast in both themes, worked out from the colours the browser computed and held by `Web.DomTests/TextContrastDomTests`; headings, a danger button, the dark red and three dimmed states were brought up to it |
 | 2026-12 | Accepted | Amendment 3: every field the console shows can be told from what is around it, and focus is shown wherever a keyboard moves it, held by `Web.DomTests/NonTextContrastDomTests`; fields take an edge of their own that stands 3:1 in both themes |
+| 2026-12 | Accepted | Amendment 4: whatever a click does in the console a keyboard can do, and a view that draws again keeps the keyboard's place, held by `Web.DomTests/KeyboardReachDomTests`; rows hold controls, links with nowhere to go became controls, the picker's choice shows to focus |

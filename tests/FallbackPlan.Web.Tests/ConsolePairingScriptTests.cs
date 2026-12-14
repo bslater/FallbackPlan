@@ -65,7 +65,7 @@ public sealed class ConsolePairingScriptTests
     [TestMethod]
     public void TheRePointControl_IsForTheOwnerAlone_AndOnlyWhereThePassphraseCannotClaim()
     {
-        var body = FunctionBody(AppJs(), "renderConfigBody");
+        var body = FunctionBody(AppJs(), "drawConfigBody");
 
         Assert.Contains("data-action=\"reattribute-open\"", body, StringComparison.Ordinal);
         Assert.Contains("signedInRole === \"Owner\" && row.claimable === false", body, StringComparison.Ordinal,
@@ -104,7 +104,7 @@ public sealed class ConsolePairingScriptTests
         // claimant, not deletable — until this machine's operator
         // acknowledges the claim. The row says so, and the acknowledgement
         // sits beside it.
-        var body = FunctionBody(AppJs(), "renderConfigBody");
+        var body = FunctionBody(AppJs(), "drawConfigBody");
 
         Assert.Contains("row.claimAwaitingAcknowledgement ?", body, StringComparison.Ordinal,
             "a held claim must show on its row, where the operator looks at what is stored here");
@@ -120,7 +120,7 @@ public sealed class ConsolePairingScriptTests
         // The notice a claim raises asks for a decision, and its own
         // Acknowledge only dismisses it — so the decision renders beside it,
         // where the operator reads the question.
-        var body = FunctionBody(AppJs(), "renderNotices");
+        var body = FunctionBody(AppJs(), "drawNotices");
 
         Assert.Contains("notice.key?.startsWith(\"replica-claimed:\")", body, StringComparison.Ordinal);
         Assert.Contains("data-action=\"claim-ack-open\"", body, StringComparison.Ordinal);

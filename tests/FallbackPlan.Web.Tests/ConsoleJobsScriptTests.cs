@@ -56,7 +56,7 @@ public sealed class ConsoleJobsScriptTests
     [TestMethod]
     public void HistoryRows_AreClickable_AndOpenTheJobReport()
     {
-        var jobs = FunctionBody(AppJs(), "renderJobs");
+        var jobs = FunctionBody(AppJs(), "drawJobs");
 
         Assert.Contains("rowlink", jobs, StringComparison.Ordinal,
             "a settled row that cannot be opened hides everything the run recorded");

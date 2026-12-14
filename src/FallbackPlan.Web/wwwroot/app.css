@@ -282,6 +282,10 @@ table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data .detail { color: var(--muted); font-size: 12.5px; }
 
 tr.rowlink { cursor: pointer; }
+/* What a click on a row does, a control in the row does too, for a keyboard
+   (ADR-0036 Amendment 4); it reads as a link, not as a button. */
+.link-button { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: start; }
+.link-button:hover { text-decoration: underline; }
 tr.rowlink:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transparent); }
 
 /* ---------- warnings ---------- */
@@ -511,8 +515,6 @@ tr.gone td { color: var(--muted); }
 /* ---------- snapshot browser ---------- */
 
 .crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13px; margin-bottom: 10px; }
-.crumbs a { color: var(--accent); text-decoration: none; cursor: pointer; }
-.crumbs a:hover { text-decoration: underline; }
 .crumbs .sep { color: var(--muted); }
 
 .kind-ico { display: inline-block; width: 20px; }
@@ -682,11 +684,11 @@ button.rst-step:hover { border-color: var(--accent); }
 }
 .picker-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 10px; }
 .picker-row:hover { background: color-mix(in srgb, var(--panel) 70%, transparent); }
-.picker-row a { color: var(--text); cursor: pointer; text-decoration: none; overflow-wrap: anywhere; }
-.picker-row a:hover { color: var(--accent); }
-.picker-row.dim a { color: var(--muted); }
+.picker-row .link-button { color: var(--text); overflow-wrap: anywhere; }
+.picker-row .link-button:hover { color: var(--accent); text-decoration: none; }
+.picker-row.dim .link-button { color: var(--muted); }
 .picker-row .btn { visibility: hidden; }
-.picker-row:hover .btn { visibility: visible; }
+.picker-row:hover .btn, .picker-row:focus-within .btn { visibility: visible; }
 
 /* destination choices in the set editor */
 .dest-choice { padding: 7px 2px; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }

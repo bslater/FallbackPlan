@@ -260,7 +260,7 @@ public sealed class ConsoleProgressScriptTests
     public void TheOverviewSets_StackVerticallyAndCollapse()
     {
         var script = AppJs();
-        var overview = FunctionBody(script, "renderOverview");
+        var overview = FunctionBody(script, "drawOverview");
         var card = FunctionBody(script, "renderSetCard");
 
         // The destinations' own pattern, one level up: sets are a single

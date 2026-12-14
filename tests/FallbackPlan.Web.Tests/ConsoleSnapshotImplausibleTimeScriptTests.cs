@@ -34,7 +34,7 @@ public sealed class ConsoleSnapshotImplausibleTimeScriptTests
     [TestMethod]
     public void TheRow_DrawsTheFindingTheServiceSent()
     {
-        var row = FunctionBody(AppJs(), "renderSnapshots");
+        var row = FunctionBody(AppJs(), "drawSnapshots");
 
         Assert.Contains(
             "implausibleCaptureTime(s.implausibleCaptureTime)", row, StringComparison.Ordinal,

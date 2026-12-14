@@ -25,7 +25,7 @@ public sealed class ConsoleSnapshotOrderScriptTests
     [TestMethod]
     public void TheView_SortsByCaptureTime_RatherThanReversingTheServicesOrder()
     {
-        var view = FunctionBody(SetupWizardScriptTests.AppJs(), "renderSnapshots");
+        var view = FunctionBody(SetupWizardScriptTests.AppJs(), "drawSnapshots");
 
         Assert.DoesNotContain(
             ".reverse()", view, StringComparison.Ordinal,
