@@ -78,6 +78,7 @@ public sealed class SharedRecordRetentionTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "steady.txt"), "never edited again");
         File.WriteAllText(Path.Combine(SourceRoot, "churn.txt"), "day one");
 
+        CaptureDay.HoldToOneDay();
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,

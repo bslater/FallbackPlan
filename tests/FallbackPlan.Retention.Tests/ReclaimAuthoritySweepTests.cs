@@ -73,6 +73,7 @@ public sealed class ReclaimAuthoritySweepTests : IDisposable
         Directory.CreateDirectory(SourceRoot);
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "tombstone fodder");
 
+        CaptureDay.HoldToOneDay();
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,

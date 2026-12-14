@@ -92,6 +92,7 @@ public sealed class CompactionCollectionTests : IDisposable
         File.WriteAllText(Path.Combine(SourceRoot, "steady.txt"), new string('s', 200_000));
         File.WriteAllText(Path.Combine(SourceRoot, "churn.txt"), new string('1', 200_000));
 
+        CaptureDay.HoldToOneDay();
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,

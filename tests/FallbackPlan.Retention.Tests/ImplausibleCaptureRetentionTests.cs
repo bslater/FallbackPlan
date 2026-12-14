@@ -57,6 +57,7 @@ public sealed class ImplausibleCaptureRetentionTests : IDisposable
         Directory.CreateDirectory(SourceRoot);
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "implausible capture fodder");
 
+        CaptureDay.HoldToOneDay();
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
