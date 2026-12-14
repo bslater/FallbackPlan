@@ -61,11 +61,13 @@ public sealed record ListOptions
     public static readonly ListOptions Default = new();
 
     /// <summary>
-    /// Resume strictly after this key, in ordinal order: an entry's
-    /// <see cref="ObjectEntry.ResumeToken"/>, which is its key, or any key a
+    /// Resume strictly after this string, in ordinal order: an entry's
+    /// <see cref="ObjectEntry.ResumeToken"/>, which is its key, any key a
     /// caller kept, whether or not an object still has it (ADR-0012
-    /// Amendment 5). A provider asks its store to start there rather than
-    /// reading the pages before it.
+    /// Amendment 5), or any other string, such as a prefix followed by a
+    /// character above every one a key may hold, which resumes past every key
+    /// under the prefix (Amendment 11). A provider asks its store to start
+    /// there rather than reading the pages before it.
     /// </summary>
     public string? ResumeAfter { get; init; }
 

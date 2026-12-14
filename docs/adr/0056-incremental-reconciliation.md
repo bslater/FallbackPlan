@@ -69,6 +69,11 @@ defines, reaching their destinations only because the net caught them. Both
 are named phases now. The catch-all is for a repository written by a version
 this one has never heard of, which is the only thing it should ever find.
 
+> **Amended 2026-12 ([Amendment 4](#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds)).**
+> The catch-all no longer reads the whole namespace to find what no phase
+> names. It resumes past each named range, so it reads one key of each range
+> and the keys no range holds.
+
 This matters more than tidiness: decision 3 leaves the catch-all out of the
 ordinary pass, and that is only correct if everything this build writes is
 named. The first full test run after the change failed a verification on a
@@ -312,6 +317,12 @@ whether the keep-set grew or shrank. Leaving the drop half out would need
 what the keep-set lost, not its fingerprint, and would be a decision about
 the second guard of ADR-0029 Amendment 2.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds)).**
+> The first is built. Once the local store resumed a listing at the folder
+> it resumes in, a sweep of the gaps cost it a request for each named range
+> and no walk, so the catch-all resumes past each range. A reconciling pass
+> lists the source in 105 pages at scale M where it took 184.
+
 ## Amendment 3 (2026-12) — a pass reads both listings in step and holds no key set
 
 Amendment 2 measured what a pass holds while it compares the two stores. A
@@ -374,10 +385,95 @@ count:
 A convergence still lists the destination twice, once for its push and once
 for its drop half. The catch-all sweep still lists the whole source.
 
+> **2026-12 ([Amendment 4](#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds)).**
+> The catch-all sweep lists only what no named range holds, and one key of each
+> range.
+
+## Amendment 4 (2026-12) — a reconciling pass's catch-all sweep lists only what no phase holds
+
+Amendment 2 measured a reconciling pass listing the source once more for each
+half. The catch-all phase listed the whole namespace, because "every key no
+named phase claims" is not a prefix, and set aside every key a phase named:
+88 pages at scale M's object count each time. Amendment 3 took the drop
+half's second reading of the source away, but the sweep still listed the
+whole source, and a convergence's drop half the whole destination.
+
+Amendment 2 named the way out and why it was not taken. The sweep could list
+only the gaps between the named prefixes, resuming after each named range,
+but the local store walked its whole tree for every listing. It no longer
+does: a local listing resumed after a key reads no folder wholly before it
+([ADR-0012 Amendment 10](0012-storage-provider-contract.md#amendment-10-2026-12--a-local-store-lists-as-it-walks-one-folder-at-a-time)).
+
+**Decision.** The catch-all sweep resumes past each range a named phase or a
+staging prefix holds (`Replication/StoreToStoreCopier`).
+
+- **It lists the whole namespace and stops at the first key a range holds.**
+  It then resumes the listing after the end of that range: the range's prefix
+  followed by `~`, a character above every one the key grammar admits. So
+  `blobs/~` sorts after every key under `blobs/` and before every key after
+  them. The phase that is one key, `repository-format`, is resumed after that
+  key. `tombstones/` and `leases/` are passed over the same way, since no
+  pass carries them.
+- **So a range costs the sweep one entry and one listing request**, the entry
+  that shows the range has begun. At scale M the sweep reads 8 entries in 9
+  listings where it read 87 078 in 88 pages.
+- **A resume point need not be a key**
+  ([ADR-0012 Amendment 11](0012-storage-provider-contract.md#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)).
+  `blobs/~` is no key. Every provider resumes strictly after the string it is
+  given, in ordinal order, and the shared contract suite holds each to it.
+- **A store that ignores the resume point** costs the sweep a reading of the
+  keys before it again for each range, and the sweep still ends. It skips
+  every key at or before where it resumed, and each resumption is further on
+  than the last.
+- **Each half reads the sweep as it reads a phase.** The push half sweeps the
+  source and asks the destination about each key it finds, one at a time, as
+  before. The drop half sweeps the destination and confirms each key it would
+  drop in step with the same sweep of the source.
+
+Measured on phase-0 §9's stores at scale M's object count, three runs of each
+build back to back:
+
+| A reconciling pass, nothing to carry | Source pages, before → after | Destination pages, before → after | Time, before → after |
+|---|---:|---:|---:|
+| Copy, stores that page | 184 → 105 | 95 → 95 | 0.32–0.36 → 0.17–0.22 s |
+| Convergence, stores that page | 184 → 105 | 279 → 200 | 0.45–0.49 → 0.26 s |
+| Copy, local stores | 174 156 → 87 086 entries | 87 078 → 87 078 | 2.71–2.90 → 1.91–2.17 s |
+| Convergence, local stores | 174 156 → 87 086 entries | 261 234 → 174 164 | 4.66–5.07 → 3.14–3.47 s |
+
+An incremental pass is unchanged, since it leaves the catch-all out. A
+reconciling pass now lists each store as an incremental pass does, and adds a
+request for each named range it passes over. A convergence still lists the
+destination twice, once for each half.
+
+**What it costs.** An account with a hierarchical namespace lists in another
+order from the one the contract states. On such an account the sweep can pass
+over a key under an unnamed prefix whose name continues a named prefix's with
+`-` or `.` where the named one has `/`. ADR-0012 Amendment 11 states that
+limit.
+
+**Built:** `Replication/StoreToStoreCopier`; `Replication.Tests/CopierCatchAllSweepTests`:
+
+- a reconciling copy carries every key no phase claims, placed before the
+  first range, between two ranges that share a folder, just past a range,
+  beside the phase that is a key, and after the last;
+- it carries no key under `tombstones/` or `leases/`;
+- the sweep reads, at the source and at a convergence's destination, each
+  unclaimed key and at most one key of each range;
+- a convergence drops an unclaimed key its policy lets go, confirmed through
+  the source's sweep;
+- a copy from a store that ignores the resume point still carries every
+  unclaimed key, and ends.
+
+Against the sweep this replaced, the two that count what the sweep reads
+failed, each having read every key at its store. `Replication.Tests/CopierListingCostTests`
+holds that the whole-namespace listings come together, between the phases
+before the catch-all and `snapshots/`.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12-14 | Accepted (amended) | [Amendment 4](#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds): the catch-all sweep resumes past each range a named phase or a staging prefix holds, at the prefix and `~`, so it reads one key of each range and what no range holds; a reconciling pass at scale M's object count lists the source in 105 pages where it took 184 and a convergence's destination in 200 where it took 279 (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierCatchAllSweepTests`). On an account with a hierarchical namespace the sweep can pass over a key under an unnamed prefix ([ADR-0012 Amendment 11](0012-storage-provider-contract.md#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)) |
 | 2026-12-14 | Accepted (amended, related) | [ADR-0012 Amendment 10](0012-storage-provider-contract.md#amendment-10-2026-12--a-local-store-lists-as-it-walks-one-folder-at-a-time): the nothing held that Amendment 3 measured was measured on stores that page; a local store held each listing whole until it listed as it walked, 33.3 MiB for a convergence between two at scale M's object count, and holds 8.2 MiB now (`Storage.Local/LocalFileSystemObjectStore`; `Storage.ContractTests/LocalStoreListingWalkTests`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set): a phase is answered by reading the two stores' listings in step, so a pass holds no key set, and the drop half reads the source only to confirm a key it would drop; at scale M's object count a convergence's live set 40.3 → 0.0 MiB and its source listing 192 → 96 pages (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierInStepListingTests`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--what-a-pass-with-work-costs-at-scale-m): a pass measured at scale M's object count, no decision changed. A pass moves the delta; a copy with work lists the archive once a side and a convergence twice; the largest phase is 94 % of the archive; and a reconciling pass lists the source once more for each half, its catch-all sweep listing the whole namespace (`PerformanceTests/SyncPassBenchmark`) |

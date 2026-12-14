@@ -74,6 +74,12 @@ and the session is retrieval-only from here — any later frame that is not
 `keys`), key 3 `more` (bool). Keys come in ordinal order; the owner resumes
 by sending the last key of a page as `after`.
 
+> **2026-12 ([ADR-0012 Amendment 11](../../docs/adr/0012-storage-provider-contract.md#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)).**
+> `after` need not be a key. A destination lists the keys that sort strictly
+> after it in ordinal order, whatever it is. An owner may send a prefix
+> followed by `~` to resume past every key under that prefix, because `~`
+> sorts above every character a key may hold.
+
 A listing MUST show every object the destination committed before it received
 the `retrieve_list`. A replication session commits each object before
 acknowledging it ([03 §5](03-replication.md#5-resumption-and-atomicity)), so an

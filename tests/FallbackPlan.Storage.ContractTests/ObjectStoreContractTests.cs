@@ -357,6 +357,29 @@ public abstract class ObjectStoreContractTests
     }
 
     [TestMethod]
+    public async Task List_ResumedAfterAPrefixAndATilde_StartsPastEveryKeyUnderIt()
+    {
+        // A resume point need not be a key. A prefix and a character above
+        // every one the key grammar admits sorts after every key under the
+        // prefix and before every other key after it, so a caller steps over
+        // a whole range without reading any of it.
+        var store = CreateStore();
+        foreach (var key in new[] { "a/zero", "blobs/data/aa/one", "blobs/meta/zz/two", "blobs0/three", "c/four" })
+        {
+            await store.PutAsync(ObjectKey.Parse(key), ContentFactory([0x01]), PutConditions.None, CancellationToken.None);
+        }
+
+        var resumed = new List<string>();
+        await foreach (var entry in store.ListAsync(
+            ObjectPrefix.All, ListOptions.Default with { ResumeAfter = "blobs/~" }, CancellationToken.None))
+        {
+            resumed.Add(entry.Key.Value);
+        }
+
+        SequenceAssert.AreEqual(["blobs0/three", "c/four"], resumed);
+    }
+
+    [TestMethod]
     public async Task Delete_TheSameKeyTwice_ReportsDeletedThenNotFoundAsResults()
     {
         var store = CreateStore();

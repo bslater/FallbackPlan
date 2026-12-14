@@ -2021,6 +2021,28 @@ What it does not say:
 > than it did, by a tenth to a third, because each shard folder is read through
 > an enumeration of its own; a pass ends sooner all the same. The listings
 > counted are the same as before, in number and in entries.
+>
+> **2026-12 — the catch-all sweep resumes past each named range ([ADR-0056 Amendment 4](adr/0056-incremental-reconciliation.md#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds)).**
+> A reconciling pass's catch-all sweep listed the whole namespace and set
+> aside what a phase named. It now stops at the first key a named phase or a
+> staging prefix holds and resumes after the prefix and `~`, so it reads one
+> key of each range and what no range holds. The benchmark now names a resumed
+> listing by where it resumed. Three runs of each build back to back at scale
+> M, on both sets of stores:
+>
+> | A reconciling pass, nothing to carry | Source, before → after | Destination, before → after | Time, before → after |
+> |---|---:|---:|---:|
+> | Copy, stores that page | 184 → 105 pages | 95 → 95 pages | 0.32–0.36 → 0.17–0.22 s |
+> | Convergence, stores that page | 184 → 105 pages | 279 → 200 pages | 0.45–0.49 → 0.26 s |
+> | Copy, local stores | 174 156 in 10 → 87 086 in 18 listings | 87 078 in 8 → 87 078 in 8 | 2.71–2.90 → 1.91–2.17 s |
+> | Convergence, local stores | 174 156 in 10 → 87 086 in 18 listings | 261 234 in 18 → 174 164 in 26 | 4.66–5.07 → 3.14–3.47 s |
+>
+> The sweep makes nine listing requests: the first, then one after each of
+> the eight ranges this archive holds. It reads one entry from each range, 8
+> in all, where it read 87 078 in 88 pages. A pass on stores that page
+> allocated 90.8 MiB where it allocated 146.0 for a copy, and 133.6 where it
+> allocated 236.6 for a convergence. The incremental passes and the live sets
+> are unchanged, since an incremental pass leaves the catch-all out.
 
 ---
 

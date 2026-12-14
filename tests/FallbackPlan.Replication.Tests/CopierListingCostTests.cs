@@ -77,7 +77,9 @@ public sealed class CopierListingCostTests
         // The shape, not just the total: a phase that lists everything and
         // filters in memory reads the same objects a scoped listing skips, and
         // on a store that charges per thousand keys that difference is the
-        // whole bill. The catch-all phase is the one exception and says so.
+        // whole bill. The catch-all phase is the one exception: it lists the
+        // whole namespace, resuming past each named range
+        // (CopierCatchAllSweepTests), and those listings are its alone.
         var inner = new LocalFileSystemObjectStore(_sourcePath);
         await SeedAsync(inner);
         var source = new CountingObjectStore(inner);
@@ -85,13 +87,16 @@ public sealed class CopierListingCostTests
 
         await StoreToStoreCopier.CopyAsync(source, replica, CancellationToken.None);
 
-        Assert.HasCount(
-            1,
-            source.Listings.Where(prefix => prefix.Length == 0),
-            "only the catch-all phase may list the whole namespace: "
-            + $"[{string.Join(", ", source.Listings.Select(prefix => $"'{prefix}'"))}]");
-        Assert.Contains("blobs/", source.Listings, StringComparer.Ordinal);
-        Assert.Contains("snapshots/", source.Listings, StringComparer.Ordinal);
+        var listings = source.Listings.ToList();
+        var shown = $"[{string.Join(", ", listings.Select(prefix => $"'{prefix}'"))}]";
+        var first = listings.IndexOf(string.Empty);
+        var last = listings.LastIndexOf(string.Empty);
+        Assert.IsGreaterThanOrEqualTo(0, first, "the catch-all phase ran: " + shown);
+        Assert.IsTrue(
+            listings.Skip(first).Take(last - first + 1).All(prefix => prefix.Length == 0),
+            "only the catch-all phase may list the whole namespace: " + shown);
+        Assert.AreEqual("snapshots/", listings[last + 1], shown);
+        Assert.Contains("blobs/", listings, StringComparer.Ordinal);
     }
 
     [TestMethod]
