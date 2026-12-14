@@ -786,12 +786,13 @@ button.rst-step:hover { border-color: var(--accent); }
 /* ---------- small screens ----------
    The top bar wraps here, so its height is the script's to measure
    (--bar-height), and a label's words wrap rather than push its field past
-   the window's edge. */
+   the window's edge. The bar's parts wrap in the order of the markup, the
+   order Tab takes through them (ADR-0036 Amendment 11). */
 
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; gap: 10px; }
   .machine { display: none; }
-  .nav { order: 3; flex-basis: 100%; }
+  .nav { flex-basis: 100%; }
   label.mini { white-space: normal; }
 }
 

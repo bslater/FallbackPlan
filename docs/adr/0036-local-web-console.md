@@ -153,6 +153,10 @@ Phase 6.
 > stays open leaves focus inside it. The rest of the bar is still aimed at
 > only.
 
+> **2026-12 ([Amendment 11](#amendment-11-2026-12--tab-moves-through-the-console-in-the-order-it-reads)).**
+> And focus order: Tab moves through the console in the order it reads.
+> The rest of the bar is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -707,6 +711,11 @@ done. NFR-UX-001 stays unmet until they are.
 > **2026-12 ([Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)).** Text
 > spacing is now checked as well. Focus order still is not.
 
+> **2026-12 ([Amendment 11](#amendment-11-2026-12--tab-moves-through-the-console-in-the-order-it-reads)).** Focus
+> order is now checked as well. The tabs were given their line in a narrow
+> window by moving them after the buttons in the bar's layout, while the
+> markup has them first. They now wrap in the markup's order.
+
 ## Amendment 8 (2026-12) — focus an action takes away is given back
 
 [Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide) asked whether the console fits a narrow window.
@@ -788,6 +797,9 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 
 > **2026-12 ([Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change)).** Where
 > focus goes within a dialog as its steps change is now checked as well.
+
+> **2026-12 ([Amendment 11](#amendment-11-2026-12--tab-moves-through-the-console-in-the-order-it-reads)).** The order
+> Tab follows is now checked as well.
 
 ## Amendment 9 (2026-12) — nothing is lost when text is given more room
 
@@ -879,6 +891,9 @@ unmet until they are.
 > **2026-12 ([Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change)).** Where
 > focus goes within a dialog as its steps change is now checked as well.
 
+> **2026-12 ([Amendment 11](#amendment-11-2026-12--tab-moves-through-the-console-in-the-order-it-reads)).** The order
+> Tab follows is now checked as well.
+
 ## Amendment 10 (2026-12) — focus inside a dialog stays inside it as its screens change
 
 [Amendment 8](#amendment-8-2026-12--focus-an-action-takes-away-is-given-back) gave focus back once an action in a view was done, or a
@@ -948,6 +963,94 @@ open. These are not checked:
 
 Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 11](#amendment-11-2026-12--tab-moves-through-the-console-in-the-order-it-reads)).** The order
+> Tab follows is now checked as well.
+
+## Amendment 11 (2026-12) — Tab moves through the console in the order it reads
+
+[Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change) kept focus inside a dialog as its screens change. This
+amendment asks whether the order Tab follows makes sense: whether someone
+moving through a view or a dialog from the keyboard meets its parts in the
+order they read. It builds the audit's eleventh rule, WCAG 2.2's focus order
+(2.4.3), and fixes what it found.
+
+**The rule.** The console reads left to right and down the page. Each press
+of Tab is judged where the two controls part: at the nearest element holding
+both, between the part of it holding the control left and the part holding
+the control reached.
+
+- The move reads forward when the part reached begins below where the other
+  ends, or to the right of where it ends.
+- It reads backward when it goes up, goes back to the left along a line, or
+  lands within the part it left.
+- Moving into a control held inside the last reads forward.
+- A tabindex above zero puts a control ahead of the page's own order wherever
+  it stands. It is reported however the layout falls.
+
+Judging where the controls part, rather than control to control, lets a
+column on the right begin higher than the foot of the column on its left. It
+also finds a whole group the layout has lifted above the controls that come
+before it.
+
+`Web.DomTests/TabOrderDomTests` presses Tab through the console, at 1 280 by
+800 and at 320 by 640:
+
+- every view, from the top of the page to its end, once its data has come;
+- an existing set's settings and schedule, a new destination and its folder
+  picker, a run's details and a snapshot's listing, each from its first
+  control until Tab leaves it, as it does past a modal dialog's last
+  control;
+- every step of the new-set wizard, the same way.
+
+The check is shown to find:
+
+- a move up the page;
+- a move back to the left along a line, also between controls whose parts
+  draw no box of their own;
+- a group the layout lifts above the group before it and to the right of its
+  last control, as a top bar that wraps its tabs onto a line of their own
+  can. Judged control to control, that move would read as a step into a
+  column on the right;
+- a control a tabindex puts ahead.
+
+It is shown to pass:
+
+- a line;
+- a line that wraps;
+- a column beside another that begins higher than its foot;
+- a control held inside another.
+
+**What it found.** One cause, found in every view at 320 pixels. To give the
+tabs a line of their own in a narrow window, [Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide) moved them last
+in the bar's layout, below the sign-out and theme buttons. The markup has
+the tabs first. Tab went through all seven tabs and then back up to the
+buttons above them. At 1 280 pixels, in every dialog and at every step of
+the wizard, Tab already moved forward.
+
+In a narrow window the bar's parts now wrap in the markup's order: the
+name, the tabs, then the buttons on a line of their own. At 320 and 400
+pixels the buttons already had a line of their own, under the name, so the
+bar keeps its height: 240 and 203 pixels. From 480 to 720 pixels the name
+and the buttons shared a line, and the bar is one line taller: 134 pixels
+became 167. Wider windows lay the bar out as before. Keeping the buttons on
+the name's line would mean putting them before the tabs in the markup, and
+in a wide window, where they sit to the right of the tabs, Tab would then
+go back to the left.
+
+**What it is not.** Only whether each press of Tab moves forward, in the
+views, dialogs and wizard steps above. These are not checked:
+
+- whether the order makes sense beyond reading forward: that a column on the
+  right is meant to be read after the one on its left is for the manual
+  audit;
+- dialogs past their first screen, beyond the wizard and a set's schedule;
+- whether focus goes back to the control that opened a screen once that
+  screen gives way;
+- the new-set wizard's steps and the other dialogs, with the text spaced
+  out (1.4.12).
+
+Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -964,3 +1067,4 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 8: what an action takes from the keyboard is given back, never left on the page itself, held by `Web.DomTests/FocusAfterActionDomTests`; the place focus last had in a view is kept, and a control disabled while its work runs, removed, or replaced while a dialog was open gives focus back to itself or to what took its place |
 | 2026-12 | Accepted | Amendment 9: with its text given the room WCAG's text spacing asks for, the console loses nothing, held by `Web.DomTests/TextSpacingDomTests`; the top bar's tabs wrap at every width, and the reflow check finds a box scrolling its own words across |
 | 2026-12 | Accepted | Amendment 10: whatever a keyboard does in a dialog that stays open leaves focus inside it, held by `Web.DomTests/FocusInDialogDomTests`; an open dialog keeps a place of its own, and a dialog drawn again gives focus to the same control or to the new screen's first |
+| 2026-12 | Accepted | Amendment 11: Tab moves through the console in the order it reads, judged where each two controls part and held by `Web.DomTests/TabOrderDomTests` in every view, the dialogs and the new-set wizard at two widths; in a narrow window the top bar wraps in the markup's order, the tabs before the buttons |
