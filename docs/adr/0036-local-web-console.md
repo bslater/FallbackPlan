@@ -131,6 +131,10 @@ Phase 6.
 > And the pointer: whatever it acts on is large enough to hit, or has room
 > around it. The rest of the bar is still aimed at only.
 
+> **2026-12 ([Amendment 6](#amendment-6-2026-12--what-the-keyboard-moves-to-is-never-hidden-behind-what-stays-over-the-page)).**
+> And focus: what the keyboard moves to is never hidden behind what stays over
+> the page. The rest of the bar is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -489,6 +493,93 @@ checked:
 
 Neither is the manual audit. NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 6](#amendment-6-2026-12--what-the-keyboard-moves-to-is-never-hidden-behind-what-stays-over-the-page)).** Whether focus is
+> hidden behind something else is now checked as well. Focus order, where
+> focus goes after an action, and reflow still are not.
+
+## Amendment 6 (2026-12) — what the keyboard moves to is never hidden behind what stays over the page
+
+[Amendment 5](#amendment-5-2026-12--whatever-a-pointer-acts-on-in-the-console-is-large-enough-to-hit) asked whether a pointer can hit
+each control. This amendment asks whether someone using the keyboard can see
+the control focus lands on. It builds the audit's sixth rule, WCAG 2.2's
+focus not obscured (2.4.11), and fixes what it found.
+
+**The rule.** Focus is walked by Tab, then by Shift and Tab, each from
+nothing focused until it comes round. Both directions are walked because each
+scrolls what it reaches into view from a different side. Wherever focus
+lands, fifteen points spread over the part of the element inside the window
+are each asked what the browser would hit there. Focus is hidden if no point
+hits the element or anything inside it, whatever covers it and however much
+of it shows through. Focus on something kept outside the window is reported
+too. An element with no size is left to the focus-visible check.
+
+`Web.DomTests/FocusObscuredDomTests` walks:
+
+- every view, in a window 1 280 by 420 pixels, short enough that a view with
+  more than a screenful scrolls: thirty runs, thirty snapshots, twelve notices
+  and eight destinations;
+- every view again, with the banner saying the service stopped answering;
+- the folder picker, with thirty folders under its heading.
+
+It also holds that a warning raised again while it is showing is shown once,
+for seven seconds from its last showing, counting the times it came.
+
+The check is shown to find:
+
+- a control entirely covered, whichever way focus comes;
+- a control kept outside the window;
+- the rows of a list that scroll up under a heading that stays put.
+
+It is shown to pass:
+
+- a control covered but for its last fifth;
+- a control whose own content is what is hit;
+- a control with no size.
+
+**What it found.** A control the keyboard moves to is scrolled only as far
+into view as it must be. Going back up a view with Shift and Tab therefore
+left each control it reached under the top bar. That happened 40 times, across
+six views: snapshots 21, configuration 9, jobs 6, notices 2, maintenance 1 and
+diagnostics 1.
+
+With the banner shown there were 73:
+
+- 44 under the top bar;
+- 6 under the banner;
+- 23 under the warnings in the window's corner.
+
+The console raised a warning each time an action failed while the service
+was away, and kept every copy on screen. The copies stacked until, in a short
+window, they covered even the top bar's own buttons.
+
+The folder picker's heading covered five folders as Shift and Tab went back
+up its list.
+
+All three are fixed:
+
+- **The page.** As it scrolls focus into view, the page leaves room above
+  for the top bar and the banner, and below for the warnings. Each is
+  measured as it is drawn, since each changes height with its words and the
+  window's width.
+- **The folder picker.** Each picker leaves room for its heading the same
+  way.
+- **The warnings.** A warning already showing is not stacked again. It is
+  shown once, for seven seconds from the last time it came, and says how many
+  times it came. The count matters as well as the room: the warnings are a
+  live region, and a message that came again unchanged would not be
+  announced again.
+
+**What it is not.** Only whether focus can be seen once it lands. These are
+not checked:
+
+- whether focus moves in an order that makes sense (2.4.3);
+- where focus goes after an action replaces what had it;
+- reflow (1.4.10).
+
+A covering element that lets a pointer through is not seen by the check,
+since the browser does not hit it. Neither is the manual audit done.
+NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -500,3 +591,4 @@ Neither is the manual audit. NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 3: every field the console shows can be told from what is around it, and focus is shown wherever a keyboard moves it, held by `Web.DomTests/NonTextContrastDomTests`; fields take an edge of their own that stands 3:1 in both themes |
 | 2026-12 | Accepted | Amendment 4: whatever a click does in the console a keyboard can do, and a view that draws again keeps the keyboard's place, held by `Web.DomTests/KeyboardReachDomTests`; rows hold controls, links with nowhere to go became controls, the picker's choice shows to focus |
 | 2026-12 | Accepted | Amendment 5: whatever a pointer acts on in the console is at least 24 pixels or has room around it, held by `Web.DomTests/TargetSizeDomTests`; small buttons and the controls that read as links are 24 pixels tall |
+| 2026-12 | Accepted | Amendment 6: what the keyboard moves to in the console is never hidden behind what stays over the page, held by `Web.DomTests/FocusObscuredDomTests`; the page and the folder picker leave room for what stays over them, and a warning that keeps coming is shown once |

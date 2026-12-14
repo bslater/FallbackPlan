@@ -143,14 +143,14 @@ public sealed class NewSetWizardDomTests
         await page.ClickAsync("[data-action=\"wiz-next\"]");
 
         // Where it goes: at least one destination, for Next and Create alike.
-        // Each refusal is its own toast, which is how the test knows Create
-        // was heard and refused rather than still on its way.
+        // A refusal already showing counts again, which is how the test knows
+        // Create was heard and refused rather than still on its way.
         await Expect(step).ToHaveAttributeAsync("data-section", "destinations");
         await page.ClickAsync("[data-action=\"wiz-next\"]");
         await Expect(toasts).ToContainTextAsync("Choose at least one destination.");
         await Expect(step).ToHaveAttributeAsync("data-section", "destinations");
         await create.ClickAsync();
-        await Expect(toasts.GetByText("Choose at least one destination.")).ToHaveCountAsync(2);
+        await Expect(toasts.GetByText("Choose at least one destination.")).ToContainTextAsync("(2 times)");
         await Expect(step).ToHaveAttributeAsync("data-section", "destinations");
 
         Assert.AreEqual(0, UpsertsSent(harness), "nothing is created before its required steps are answered");
@@ -410,7 +410,7 @@ public sealed class NewSetWizardDomTests
         await Expect(toasts).ToContainTextAsync("Resolve what this step says first.");
         await Expect(step).ToHaveAttributeAsync("data-section", "destinations");
         await page.ClickAsync("[data-action=\"wiz-create\"]");
-        await Expect(toasts.GetByText("Resolve what this step says first.")).ToHaveCountAsync(2);
+        await Expect(toasts.GetByText("Resolve what this step says first.")).ToContainTextAsync("(2 times)");
         await Expect(step).ToHaveAttributeAsync("data-section", "destinations");
         Assert.AreEqual(0, UpsertsSent(harness), "a refusal the step has said is not sent to be said again");
 
