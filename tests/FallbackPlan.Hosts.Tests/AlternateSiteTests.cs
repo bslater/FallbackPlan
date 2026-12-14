@@ -267,7 +267,9 @@ public sealed class AlternateSiteTests : IDisposable
         // Gone means refused, and the address stays site B's until it
         // returns: a socket bound to the port and never listening refuses
         // every connection, and holds the port from a listener that asks for
-        // any free one, as the test runner's own channels do.
+        // any free one, as the test runner's own channels do. Site B comes
+        // back listening on that socket, because a new bind of the address
+        // once the socket had closed was refused on macOS as already in use.
         using var outage = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         outage.Bind(new IPEndPoint(IPAddress.Loopback, boundPort));
 
@@ -283,9 +285,8 @@ public sealed class AlternateSiteTests : IDisposable
 
         // ---- Site B returns on the same address, and the next backup
         // reaches it, the file written while it was down with it.
-        outage.Dispose();
-        var revived = RemoteServiceListener.Start(
-            keypairTwo, grantsTwo, new IPEndPoint(IPAddress.Loopback, boundPort), "fallbackplan-agent/test",
+        var revived = RemoteServiceListener.Listen(
+            keypairTwo, grantsTwo, outage, "fallbackplan-agent/test",
             replicationStateDirectory: _siteTwo.StateDirectory);
         await using (revived)
         {

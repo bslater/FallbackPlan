@@ -83,7 +83,9 @@ internal sealed class LoopbackPeer : IAsyncDisposable
     /// <remarks>
     /// While away, a socket bound to the address and never listening refuses
     /// every connection, and holds the port from a listener that asks for any
-    /// free one, as the test runner's own channels do.
+    /// free one, as the test runner's own channels do. The peer comes back
+    /// listening on that same socket: a new bind of the address once the
+    /// socket had closed was refused on macOS as already in use.
     /// </remarks>
     public async Task<IDisposable> GoAwayAsync()
     {
@@ -123,21 +125,27 @@ internal sealed class LoopbackPeer : IAsyncDisposable
             : [];
     }
 
-    private void Return()
+    private void Return(Socket held)
     {
-        var listener = RemoteServiceListener.Start(
-            _keypair, _grants, Endpoint, "fallbackplan-agent/test", log: null, replicationStateDirectory: State);
+        RemoteServiceListener listener;
+        try
+        {
+            listener = RemoteServiceListener.Listen(
+                _keypair, _grants, held, "fallbackplan-agent/test", log: null, replicationStateDirectory: State);
+        }
+        catch
+        {
+            held.Dispose();
+            throw;
+        }
+
         listener.Bind(new UnusedService());
         _listener = listener;
     }
 
     private sealed class Outage(LoopbackPeer peer, Socket held) : IDisposable
     {
-        public void Dispose()
-        {
-            held.Dispose();
-            peer.Return();
-        }
+        public void Dispose() => peer.Return(held);
     }
 
     /// <summary>The Bind contract needs a service; a replication peer never reaches it.</summary>
