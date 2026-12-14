@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bodu;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
@@ -11,7 +12,7 @@ namespace FallbackPlan.Agent;
 /// time. The transport a <see cref="PeerRetrievalObjectStore"/> reads
 /// through.
 /// </summary>
-internal sealed class PeerRetrievalClient : IAsyncDisposable
+internal sealed class PeerRetrievalClient : IRetrievalSession, IAsyncDisposable
 {
     private readonly PeerKeypair _keypair;
     private readonly PeerTlsConnection _connection;
@@ -20,13 +21,18 @@ internal sealed class PeerRetrievalClient : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private PeerRetrievalClient(
-        PeerKeypair keypair, PeerTlsConnection connection, PeerSession session, ReadOnlyMemory<byte> repositoryId)
+        PeerKeypair keypair, PeerTlsConnection connection, PeerSession session, ReadOnlyMemory<byte> repositoryId,
+        string peer)
     {
         _keypair = keypair;
         _connection = connection;
         _session = session;
         _repositoryId = repositoryId;
+        Peer = peer;
     }
+
+    /// <inheritdoc/>
+    public string Peer { get; }
 
     /// <summary>
     /// Whether this session admits a Merkle chunk challenge (07 §3.6).
@@ -87,7 +93,8 @@ internal sealed class PeerRetrievalClient : IAsyncDisposable
                 session.Stream, PeerMessageType.RetrieveReady, RetrieveReady.Read, cancellationToken)
                 .ConfigureAwait(false);
 
-            return new PeerRetrievalClient(keypair, connection, session, repositoryId);
+            return new PeerRetrievalClient(
+                keypair, connection, session, repositoryId, Describe(destination.Name, host, port));
         }
         catch
         {
@@ -100,6 +107,13 @@ internal sealed class PeerRetrievalClient : IAsyncDisposable
             throw;
         }
     }
+
+    /// <summary>A peer as a message names it: the destination it is configured as, and the address dialled.</summary>
+    /// <param name="destination">The destination's configured name.</param>
+    /// <param name="host">The host dialled.</param>
+    /// <param name="port">The port dialled.</param>
+    internal static string Describe(string destination, string host, int port) =>
+        $"The peer '{destination}' at {host}:{port.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>One page of the replica's listing.</summary>
     public async ValueTask<RetrieveListPage> ListPageAsync(

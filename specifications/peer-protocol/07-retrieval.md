@@ -80,6 +80,13 @@ by sending the last key of a page as `after`.
 > followed by `~` to resume past every key under that prefix, because `~`
 > sorts above every character a key may hold.
 
+> **2026-12 ([ADR-0012 Amendment 14](../../docs/adr/0012-storage-provider-contract.md#amendment-14-2026-12--a-peers-listing-is-held-to-its-promises-as-it-is-read)).**
+> The owner holds a listing to this as it reads it. It passes over a key at or
+> before the `after` it sent, and a key at or before the one listed ahead of it,
+> on the same page or the next, ends the listing with an error naming the
+> destination. So a destination that sends a page again, ignoring `after`, is
+> refused at the page's first key.
+
 A listing MUST show every object the destination committed before it received
 the `retrieve_list`. A replication session commits each object before
 acknowledging it ([03 §5](03-replication.md#5-resumption-and-atomicity)), so an
