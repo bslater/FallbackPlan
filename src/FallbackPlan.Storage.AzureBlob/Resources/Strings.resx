@@ -106,4 +106,7 @@
   <data name="AzureBlobObjectStore_SignatureExpired" xml:space="preserve">
     <value>The shared access signature for this container expired at {0} UTC, so nothing was asked of the store under it: store a new one.</value>
   </data>
+  <data name="AzureBlobObjectStore_HierarchicalNamespace" xml:space="preserve">
+    <value>The storage account '{0}' has a hierarchical namespace, which lists a container's blobs with '/' sorted before every other character and lists each folder their names make as a blob of its own, so no listing of it is in key order or holds only this product's objects. Use a storage account without a hierarchical namespace for this destination.</value>
+  </data>
 </root>

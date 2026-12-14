@@ -196,4 +196,15 @@ internal static class Strings
     /// </summary>
     internal static string FormatAzureBlobObjectStore_SignatureExpired(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, AzureBlobObjectStore_SignatureExpired, arg0);
+
+    /// <summary>
+    /// The storage account '{0}' has a hierarchical namespace, which lists a container's blobs with '/' sorted before every other character and lists each folder their names make as a blob of its own, so no listing of it is in key order or holds only this product's objects. Use a storage account without a hierarchical namespace for this destination.
+    /// </summary>
+    private static string AzureBlobObjectStore_HierarchicalNamespace => Get(nameof(AzureBlobObjectStore_HierarchicalNamespace));
+
+    /// <summary>
+    /// The storage account '{0}' has a hierarchical namespace, which lists a container's blobs with '/' sorted before every other character and lists each folder their names make as a blob of its own, so no listing of it is in key order or holds only this product's objects. Use a storage account without a hierarchical namespace for this destination.
+    /// </summary>
+    internal static string FormatAzureBlobObjectStore_HierarchicalNamespace(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AzureBlobObjectStore_HierarchicalNamespace, arg0);
 }

@@ -19,7 +19,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// reads, reports and holds to before a request is sent, and names in a
 /// notice from two weeks before it lapses until a new one is stored (ADR-0093
 /// Amendment 1); an address the configuration and the provider must agree
-/// on; and an account under soft delete, whose deletes the sync counts and
+/// on; an account with a hierarchical namespace, which a probe and a sync
+/// read failed by name and list nothing from (FR-DEST-005, ADR-0093
+/// Amendment 2); and an account under soft delete, whose deletes the sync counts and
 /// raises no notice for, since the account releases what it keeps by itself
 /// (FR-GC-010, ADR-0171 Amendment 4).
 /// </summary>
@@ -166,6 +168,47 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         Assert.Contains("expired", cloud.Detail!, StringComparison.Ordinal);
         Assert.Contains("destination-credentials", cloud.Detail!, StringComparison.Ordinal);
         Assert.IsEmpty(Store.Requests);
+    }
+
+    [TestMethod]
+    public async Task Probe_OfAnAccountWithAHierarchicalNamespace_IsFailed_NamingItAndWhatToUse()
+    {
+        // The account is fit for none of a destination's listings, so the
+        // probe a person runs when adding it says so, rather than the first
+        // sync, the first sweep or the first retention pass finding it out
+        // (ADR-0093 Amendment 2).
+        Azure.HierarchicalNamespace = true;
+        WriteConfiguration(directShip: true);
+
+        await using var runtime = await StartAsync();
+        await StoreCredentialAsync(runtime);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<VerifyDestinationResult>(
+            await handler.ExecuteAsync(new VerifyDestinationCommand("docs", "cloud", Full: false, Probe: true), Timeout),
+            out var probed);
+
+        var line = Assert.ContainsSingle(probed.Lines);
+        Assert.Contains("hierarchical namespace", line, StringComparison.Ordinal);
+        Assert.Contains("without a hierarchical namespace", line, StringComparison.Ordinal);
+        Assert.AreEqual(DestinationSyncState.Failed, Pair(runtime, "cloud").State);
+        Assert.IsEmpty(Store.Listings, "nothing is listed from it");
+    }
+
+    [TestMethod]
+    public async Task Sync_ToAnAccountWithAHierarchicalNamespace_IsFailed_NamingIt()
+    {
+        Azure.HierarchicalNamespace = true;
+        WriteConfiguration(directShip: true);
+        WriteFiles();
+
+        await using var runtime = await StartAsync();
+        await StoreCredentialAsync(runtime);
+        await BackUpAsync(runtime);
+
+        var cloud = await RowAsync(runtime, "cloud");
+        Assert.AreEqual("failed", cloud.State);
+        Assert.Contains("hierarchical namespace", cloud.Detail!, StringComparison.Ordinal);
+        Assert.IsEmpty(Store.Listings);
     }
 
     [TestMethod]

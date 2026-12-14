@@ -187,6 +187,7 @@ Speaks the [peer protocol](../../specifications/peer-protocol/README.md) rather 
 - **A range is asked in `x-ms-range`**, and the range served is read back from the response; one the store answers short is refused as the contract says.
 - **A delete is one request**, a 404 being `NotFound`, and a missing container is a fault, never an empty replica.
 - **Listing pages by the store's own marker** and is declared strong. A resume after a named key asks the store to start there (`startFrom`), and asks for one entry more, because the API includes the key itself.
+- **An account with a hierarchical namespace is refused** before its first listing, by name. Such an account sorts `/` first and lists each folder as a blob, so its listings are in no order the contract allows; the provider asks the account once which namespace it has ([ADR-0093 Amendment 2](../adr/0093-an-azure-blob-destination.md#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name)).
 - **A refusal that may not last is retried** from the content already read. A store that never answers, and one too busy to serve through every attempt, are each told apart from one that refuses. The API has no answer of its own for a container that is full or over a quota.
 
 A replica lands under `<prefix>/<repository id>/`, the layout a bucket gives it. The shared suite (§6) runs against an in-process store that checks every signature, under each credential, and against any real container named in the environment.

@@ -451,6 +451,8 @@ over a key under an unnamed prefix whose name continues a named prefix's with
 `-` or `.` where the named one has `/`. ADR-0012 Amendment 11 states that
 limit.
 
+> **2026-12 ([ADR-0012 Amendment 12](0012-storage-provider-contract.md#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused)).** Closed by refusal: the Azure provider refuses to list from an account with a hierarchical namespace, so the sweep never reads one.
+
 **Built:** `Replication/StoreToStoreCopier`; `Replication.Tests/CopierCatchAllSweepTests`:
 
 - a reconciling copy carries every key no phase claims, placed before the
@@ -473,6 +475,7 @@ before the catch-all and `snapshots/`.
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12-14 | Accepted (amended, related) | [ADR-0012 Amendment 12](0012-storage-provider-contract.md#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused): the Azure provider refuses to list from an account with a hierarchical namespace, so the limit Amendment 4 stated for the catch-all sweep is closed by refusal ([ADR-0093 Amendment 2](0093-an-azure-blob-destination.md#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name), `Storage.AzureBlob/AzureBlobObjectStore`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 4](#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds): the catch-all sweep resumes past each range a named phase or a staging prefix holds, at the prefix and `~`, so it reads one key of each range and what no range holds; a reconciling pass at scale M's object count lists the source in 105 pages where it took 184 and a convergence's destination in 200 where it took 279 (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierCatchAllSweepTests`). On an account with a hierarchical namespace the sweep can pass over a key under an unnamed prefix ([ADR-0012 Amendment 11](0012-storage-provider-contract.md#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)) |
 | 2026-12-14 | Accepted (amended, related) | [ADR-0012 Amendment 10](0012-storage-provider-contract.md#amendment-10-2026-12--a-local-store-lists-as-it-walks-one-folder-at-a-time): the nothing held that Amendment 3 measured was measured on stores that page; a local store held each listing whole until it listed as it walked, 33.3 MiB for a convergence between two at scale M's object count, and holds 8.2 MiB now (`Storage.Local/LocalFileSystemObjectStore`; `Storage.ContractTests/LocalStoreListingWalkTests`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set): a phase is answered by reading the two stores' listings in step, so a pass holds no key set, and the drop half reads the source only to confirm a key it would drop; at scale M's object count a convergence's live set 40.3 → 0.0 MiB and its source listing 192 → 96 pages (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierInStepListingTests`) |

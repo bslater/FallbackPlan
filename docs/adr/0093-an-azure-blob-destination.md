@@ -54,6 +54,8 @@ The Blob API is the S3 API's problem again, with different answers in places tha
    - Listing pages by the store's marker and is declared strongly consistent. A resume after a named key is applied as the pages arrive, because a marker cannot be made from a key.
 
      > **Amended 2026-10 ([ADR-0012](0012-storage-provider-contract.md#amendment-5-2026-10--the-revisit-three-providers-and-the-faults-this-record-named) Amendment 5).** The API can start a listing at a name (`startFrom`, version 2023-05-03 and later, which the pinned version is). A resume after a key now asks the store to start there and passes over the key itself, which the API includes, rather than reading the pages before it. A throttle that outlasts the attempts is a busy store, unavailable rather than failed.
+
+     > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name)).** An account with a hierarchical namespace lists in another order and lists its folders as blobs, so the provider asks the account before its first listing and refuses one with that namespace by name.
    - A refusal that may not last is retried from the content already read, and a store that never answers is an `AzureBlobStoreUnreachableException`, which is a `StoreUnreachableException` and an `IOException`.
    - One request a blob, up to 5000 MiB, so block lists are not used.
 
@@ -143,6 +145,74 @@ A store resolves it at once rather than at the next pass. A credential file that
 - **A warning in the status derivation instead of a notice.** Rejected. Status recomputes from current facts, so it is for conditions that clear themselves. A lapsing signature clears only when a person stores a new one, and must reach that person even if nobody opens the status on the day it lapses.
 - **Only for destinations a set references.** Rejected. A destination kept only to restore from is the one whose lapse nothing else reveals.
 
+## Amendment 2 (2026-12) — an account with a hierarchical namespace is refused by name
+
+A storage account may have a hierarchical namespace, which the service turns
+on for its data-lake features. Its folders are then real objects, not
+prefixes, and List Blobs answers differently in two ways that matter here
+([List Blobs](https://learn.microsoft.com/en-us/rest/api/storageservices/list-blobs),
+[Upgrading to Data Lake Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/upgrade-to-data-lake-storage-gen2)):
+
+- **The order.** `/` sorts lower than every other character. A listing is not
+  in ordinal key order, which every store promises
+  ([ADR-0012](0012-storage-provider-contract.md), Amendment 1). The in-step
+  reading of a sync pass and the catch-all sweep both rest on that order
+  ([ADR-0056](0056-incremental-reconciliation.md) Amendments 3 and 4).
+- **The folders.** Each folder a blob's name makes, `blobs`, `blobs/data`,
+  `blobs/data/ab`, is listed as a zero-length blob of its own. Their names are
+  keys the grammar admits, so the provider would list them as objects. A copy
+  would carry them, a sweep would try to read them as blobs, and a local
+  destination given one would hold a file where a folder must be.
+
+ADR-0012 Amendment 5 stated the order as a limit and argued it harmless. The
+folders it did not know of.
+
+**Decision.** The provider refuses to list from an account with a
+hierarchical namespace, and says so by name (`Storage.AzureBlob/AzureBlobObjectStore`).
+
+- **It asks the account before its first listing.** Get Account Information,
+  addressed through the container so that a signature for the container may
+  ask it, answers `x-ms-is-hns-enabled`. The answer is kept for the store's
+  life, so a store asks once, and a listing after the first costs nothing
+  more. The service opens a store for each pass, sweep and probe, so each of
+  those asks once. It is counted as a metadata request, which is what the
+  account bills it as.
+- **A hierarchical namespace is an `IOException`.** It names the account,
+  says what such an account does to a listing, and says to use an account
+  without one. It is a failure, not an outage, since waiting does not change
+  an account's namespace. A probe reads the destination failed with those
+  words, and so does a sync, before anything is listed.
+- **Only a listing is refused.** A put, a read or a delete of one key is the
+  same on either namespace, so none of them asks.
+- **An account that will not answer is listed as before.** A signature may
+  not be allowed to ask, or an emulator may not know the question. The
+  provider logs that it had no answer (event 2755) and does not ask again. The
+  question guards against a known misfit, and a store that cannot be asked is
+  no worse off than before.
+
+**What it leaves.** Supporting such an account would mean listing it through
+its own folder operations and merging, a request for each folder, about
+77 000 of them under the data blobs at scale M. That is not built. An
+account's namespace can be turned on after the destination was added, and
+only the next listing finds out, which a sync, a sweep or a probe makes soon
+after.
+
+**Built:** `Storage.AzureBlob/AzureBlobObjectStore`; `TestSupport/AzureBlobTestServer`
+answers Get Account Information and is told which namespace it has;
+`Storage.ContractTests/AzureBlobObjectStoreTests`:
+
+- a listing of an account with a hierarchical namespace is refused, naming
+  the account and why, before anything is listed, under the account key and
+  under a signature;
+- an account with a flat namespace is asked once for the store's life and
+  lists as before;
+- an account that will not say lists as before and is not asked again;
+- a put, a read and a delete ask nothing of the account.
+
+`Hosts.Tests/AzureBlobDestinationTests`: a probe of such an account and a sync
+to it are failed, naming it, with nothing listed. Against the provider
+before, the four listing tests failed; the guard passed both ways.
+
 ## Status history
 
 | Date | Status | Note |
@@ -156,3 +226,4 @@ A store resolves it at once rather than at the next pass. A credential file that
 | 2026-11 | Amended (related) | [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md): a direct-ship run writes through a container that is all its set has. |
 | 2026-11 | Amended (related) | [ADR-0196 Amendment 2](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-2-2026-11--a-set-adopted-from-a-store-ships-straight-to-it): a set adopted from a container is adopted direct-ship, with only the archive's metadata copied to the machine. |
 | 2026-11 | Amended (related) | [ADR-0196 Amendment 6](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-6-2026-11--a-run-sends-its-blobs-on-to-a-store-beside-a-local-path): beside a local path a direct-ship run sends each blob it lands there on to the container as it goes, never waiting on it; the container is still left behind for the sync after the run. |
+| 2026-12 | Accepted; built (amended) | [Amendment 2](#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name): the provider asks the account before its first listing whether it has a hierarchical namespace, which lists `/` first and lists each folder as a blob, and refuses one that has by name, as a failure; a probe and a sync say so before anything is listed, and an account that will not answer is listed as before (`Storage.AzureBlob/AzureBlobObjectStore`; `Storage.ContractTests/AzureBlobObjectStoreTests`, `Hosts.Tests/AzureBlobDestinationTests`) |

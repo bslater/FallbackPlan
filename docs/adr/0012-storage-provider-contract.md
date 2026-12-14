@@ -349,6 +349,8 @@ all have the same shape, so the two orders agree on them.
 
 > **2026-12: the second limit reaches further ([Amendment 11](#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)).** The sweep's listing of blobs is no longer the only listing resumed against a store. The copier's catch-all sweep resumes past each named prefix across keys of every shape, and on an account with a hierarchical namespace it can pass over a key under a prefix no phase names.
 
+> **2026-12: the second limit is closed by refusal ([Amendment 12](#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused)).** The Azure provider asks an account whether it has a hierarchical namespace before its first listing and refuses to list from one that has, so nothing the product reads is listed in that order.
+
 ## Amendment 6 (2026-11) — a local destination on a drive that holds no links
 
 The local provider refuses a key whose path runs through a linked folder inside its root (Amendment 1; [05 §4.1](../architecture/05-storage-providers.md#41-local-filesystem)). It asked each folder on the path that exists for the link it holds, through `Directory.ResolveLinkTarget`. A FAT32 or exFAT volume holds no links and cannot say so: Windows refuses the request as a function the volume lacks ("Incorrect function"), and .NET throws on that refusal where an NTFS folder answers that it holds none.
@@ -411,6 +413,8 @@ Amendment 5 stated a limit: the direct-ship sink lists each of its parts in turn
 - **What went with it.** Each store kept every key it had listed so far, so as to list a key once; the merge keeps none. Two comments that said a listing of either might come in any order now say why their readers bucket what they list.
 
 **Not done.** An Azure account with a hierarchical namespace still sorts `/` first (Amendment 5).
+
+> **2026-12 ([Amendment 12](#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused)).** Such an account is refused before its first listing.
 
 **Built:** `Storage.Abstractions/ListingMerge`; `Agent/DestinationShipSink`; `Agent/PeerFilledObjectStore`:
 
@@ -589,6 +593,34 @@ it, and the pass does not carry it.
 Nothing this build writes is such a key. The sweep is for keys a later build
 might write. The limit stands as Amendment 5 left it, with this reach.
 
+> **2026-12 ([Amendment 12](#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused)).** The limit is closed by refusal: the Azure provider refuses to list from an account with a hierarchical namespace, so the sweep never reads such an account.
+
+## Amendment 12 (2026-12) — an account that cannot list in key order is refused
+
+Amendment 5 stated that an Azure account with a hierarchical namespace sorts
+`/` before every other character, and left it as a limit. Amendment 11 found
+the catch-all sweep widened its reach. The service's documentation says one
+thing more: such an account lists each folder its blobs' names make as a
+zero-length blob. No listing of it is in key order, and none holds only the
+store's objects.
+
+**Decision.** A provider whose store cannot keep a listing's promises refuses
+to list, by name, rather than list in another order. The Azure provider asks
+its account whether it has a hierarchical namespace before its first listing
+and refuses one that has ([ADR-0093 Amendment 2](0093-an-azure-blob-destination.md#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name)).
+The refusal is an `IOException` naming the account and saying to use one
+without a hierarchical namespace, so it reads as a failure wherever a
+listing does, in a probe first.
+
+So the ordering limit Amendment 5 stated is closed by refusal: no listing the
+product reads comes from such an account. Supporting one is not built. It
+would mean listing through the account's folder operations and merging the
+folders' entries, a request a folder.
+
+The contract is unchanged. Every listing a provider gives is in ordinal key
+order and holds only keys the provider stores, and the shared suite holds
+each provider to it. A store that cannot is refused, not described.
+
 ## Status history
 
 | Date | Status | Note |
@@ -610,3 +642,4 @@ might write. The limit stands as Amendment 5 left it, with this reach.
 | 2026-12 | Accepted (amended) | Amendment 9: a put a local volume's quota refuses is `Storage.Abstractions/StoreQuotaExceededException`, naming the object and the volume, from the platform's EDQUOT or Windows' storage-quota error, with nothing spooled left; a staging sync to such a destination reads failed with the quota notice an object store's raises, resolved by the next sync it takes whole, through one helper for both paths in `Agent/FanOut`. Held by `Storage.ContractTests/LocalStoreQuotaTests` and `Hosts.Tests/LocalDestinationQuotaTests`. A quota a volume answers as a full disk is read as one. |
 | 2026-12 | Accepted (amended) | Amendment 10: the local provider lists as it walks, reading a folder when the listing reaches its keys and holding one folder's names at each depth, never the keys; a folder no wanted key can be under is not read, and a folder that is a link is not entered. At scale M a listing of the data blobs holds 3.0 MiB where it held 16.3, and a pass between two local stores 8.2 where it held 33.3. `Storage.Local/LocalFileSystemObjectStore`; `Storage.ContractTests/LocalStoreListingWalkTests` |
 | 2026-12 | Accepted (amended) | Amendment 11: `ListOptions.ResumeAfter` takes any string and a listing resumed after one lists the keys sorting strictly after it, which every provider already did and the shared suite now holds (`Storage.ContractTests/ObjectStoreContractTests`), so a sweep resumes past a whole named range at its prefix and `~` (`Replication/StoreToStoreCopier`). Amendment 5's argument that the hierarchical-namespace order harmed nothing resumed no longer covers the catch-all sweep, which resumes across keys of every shape |
+| 2026-12 | Accepted (amended) | Amendment 12: a provider whose store cannot keep a listing's promises refuses to list, by name. The Azure provider asks its account before the first listing whether it has a hierarchical namespace, which sorts `/` first and lists each folder as a blob, and refuses one that has, closing the limit Amendment 5 stated ([ADR-0093 Amendment 2](0093-an-azure-blob-destination.md#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name); `Storage.AzureBlob/AzureBlobObjectStore`; `Storage.ContractTests/AzureBlobObjectStoreTests`) |

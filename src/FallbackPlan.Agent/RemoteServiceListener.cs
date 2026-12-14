@@ -180,16 +180,48 @@ public sealed class RemoteServiceListener : IAsyncDisposable
         try
         {
             socket.Bind(endpoint);
-            socket.Listen(backlog: 16);
-            return new RemoteServiceListener(
-                keypair, grants, socket, agentVersion, log ?? NullLogger.Instance,
-                replicationStateDirectory, offeredFeatures, owners, notices, receiptClock);
+            return Listen(
+                keypair, grants, socket, agentVersion, log, replicationStateDirectory, offeredFeatures, owners,
+                notices, receiptClock);
         }
         catch
         {
             socket.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Listens on a socket already bound to its address, as
+    /// <see cref="Start"/> does on the one it binds, and owns the socket from
+    /// then on.
+    /// </summary>
+    /// <remarks>
+    /// A listener that must come back on an address it left listens on the
+    /// socket that held the address meanwhile. The address is then never free
+    /// for the system to give to another socket, and no state a closed socket
+    /// leaves behind can refuse a new bind.
+    /// </remarks>
+    internal static RemoteServiceListener Listen(
+        PeerKeypair keypair,
+        PeerGrantStore grants,
+        Socket bound,
+        string agentVersion,
+        ILogger? log = null,
+        string? replicationStateDirectory = null,
+        IReadOnlyList<string>? offeredFeatures = null,
+        FallbackPlan.Application.ReplicaOwnerStore? owners = null,
+        FallbackPlan.Application.NoticeStore? notices = null,
+        TimeProvider? receiptClock = null)
+    {
+        ThrowHelper.ThrowIfNull(keypair);
+        ThrowHelper.ThrowIfNull(grants);
+        ThrowHelper.ThrowIfNull(bound);
+
+        bound.Listen(backlog: 16);
+        return new RemoteServiceListener(
+            keypair, grants, bound, agentVersion, log ?? NullLogger.Instance,
+            replicationStateDirectory, offeredFeatures, owners, notices, receiptClock);
     }
 
     /// <summary>Begins accepting and serving connections against <paramref name="service"/>.</summary>

@@ -69,6 +69,10 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
     private readonly AzureBlobStoreOptions _options;
     private readonly string _root;
 
+    // What the account said of its namespace: unasked until a listing first
+    // needs it, then kept for the store's life.
+    private volatile NamespaceAnswer _namespace;
+
     /// <summary>Opens a store over one container and prefix.</summary>
     /// <param name="location">Where the blobs live.</param>
     /// <param name="credentials">What authorises the requests.</param>
@@ -307,6 +311,7 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
         ObjectPrefix prefix, ListOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
+        await RefuseAHierarchicalNamespaceAsync(cancellationToken).ConfigureAwait(false);
         var pageSize = Math.Clamp(options.PageSizeHint ?? 1000, 1, 5000);
         string? marker = null;
         var startFrom = options.ResumeAfter is { Length: > 0 } resume ? _root + resume : null;
@@ -335,6 +340,51 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
             marker = page.NextMarker;
         }
         while (marker is not null);
+    }
+
+    /// <summary>
+    /// Refuses to list from an account with a hierarchical namespace, asking
+    /// the account once (Get Account Information) before the first listing.
+    /// </summary>
+    /// <remarks>
+    /// Such an account sorts '/' before every other character and lists each
+    /// folder its blobs' names make as a zero-length blob, so its listings
+    /// are neither in the key order the contract promises nor only this
+    /// product's objects (ADR-0012 Amendment 12). Only a listing is refused:
+    /// a put, a read or a delete of one key is the same on either namespace.
+    /// An account that will not answer, as one may under a signature, is
+    /// listed as before and not asked again.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the question.</param>
+    private async ValueTask RefuseAHierarchicalNamespaceAsync(CancellationToken cancellationToken)
+    {
+        if (_namespace == NamespaceAnswer.Unasked)
+        {
+            // Billed as one of the account's other operations, which is what
+            // a request for a blob's properties is billed as too.
+            var uri = new Uri($"{_location.ContainerUri.AbsoluteUri}?restype=account&comp=properties");
+            using var response = await SendAsync(
+                "head", key: null, () => new HttpRequestMessage(HttpMethod.Get, uri),
+                HttpCompletionOption.ResponseContentRead, cancellationToken)
+                .ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                Log.NamespaceUnanswered(_logger, (int)response.StatusCode);
+                _namespace = NamespaceAnswer.Flat;
+            }
+            else
+            {
+                _namespace = response.Headers.TryGetValues("x-ms-is-hns-enabled", out var values)
+                    && values.Any(value => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase))
+                    ? NamespaceAnswer.Hierarchical
+                    : NamespaceAnswer.Flat;
+            }
+        }
+
+        if (_namespace == NamespaceAnswer.Hierarchical)
+        {
+            throw new IOException(Strings.FormatAzureBlobObjectStore_HierarchicalNamespace(_location.Account));
+        }
     }
 
     /// <inheritdoc />
@@ -811,5 +861,18 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
 
             base.Dispose(disposing);
         }
+    }
+
+    /// <summary>What the account said of its namespace.</summary>
+    private enum NamespaceAnswer
+    {
+        /// <summary>Not yet asked.</summary>
+        Unasked,
+
+        /// <summary>A flat namespace, or no answer.</summary>
+        Flat,
+
+        /// <summary>A hierarchical namespace.</summary>
+        Hierarchical,
     }
 }

@@ -56,9 +56,11 @@ public sealed class StoreRequestObserverTests : IAsyncDisposable
         await store.DeleteAsync(key, DeleteConditions.None, CancellationToken.None);
 
         // The S3 API answers a delete of nothing as done, so its delete asks
-        // first whether there is anything, and that head is billed too.
+        // first whether there is anything, and that head is billed too. An
+        // Azure store's first listing asks the account which namespace it has
+        // (ADR-0093 Amendment 2), billed as a request for properties is.
         SequenceAssert.AreEqual(
-            kind == "s3" ? ["put", "get", "head", "list", "head", "delete"] : ["put", "get", "head", "list", "delete"],
+            kind == "s3" ? ["put", "get", "head", "list", "head", "delete"] : ["put", "get", "head", "head", "list", "delete"],
             _observed.Operations);
         Assert.AreEqual(1_000, _observed.Calls.Single(call => call.Operation == "put").Sent);
         Assert.AreEqual(1_000, _observed.Calls.Single(call => call.Operation == "get").Received);
