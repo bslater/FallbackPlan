@@ -260,12 +260,12 @@ public static class StoreToStoreCopier
                 continue;
             }
 
-            // The destination's inventory for THIS phase, and released with
-            // it: the diff that makes a catch-up cost the gap rather than the
-            // archive, without the whole archive's key set resident to answer
-            // it. Null for the catch-all phase, which cannot be scoped and is
-            // answered per candidate instead.
-            var held = await HeldUnderAsync(destination, phase, cancellationToken).ConfigureAwait(false);
+            // The destination's listing for THIS phase, read in step with the
+            // source's: the diff that makes a catch-up cost the gap rather
+            // than the archive, with no key set of either side resident to
+            // answer it. Null for the catch-all phase, which cannot be scoped
+            // and is answered per candidate instead.
+            await using var held = HeldUnder(destination, phase, cancellationToken);
 
             await foreach (var entry in source.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
                 .ConfigureAwait(false))
@@ -400,7 +400,7 @@ public static class StoreToStoreCopier
                 continue;
             }
 
-            var held = await HeldUnderAsync(destination, phase, cancellationToken).ConfigureAwait(false);
+            await using var held = HeldUnder(destination, phase, cancellationToken);
 
             await foreach (var entry in source.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
                 .ConfigureAwait(false))
@@ -453,13 +453,14 @@ public static class StoreToStoreCopier
         // before anything it references, so the replica is lagging-but-valid
         // at every interruption point, exactly as the push half guarantees.
         //
-        // Each phase re-reads both sides under its own prefix. The source's
-        // listing bounds what may be condemned: a key the destination holds
-        // that the source does not list may be the only
-        // copy left, and a filter computed from the source cannot vouch for it
-        // either way. Unknown is kept (ADR-0034 §6). Read
-        // HERE, after the push half: an hours-long copy must not condemn on
-        // the strength of a stale opening inventory (ADR-0029 Amendment 2).
+        // Each phase reads the destination again under its own prefix, and the
+        // source as far as each key it would condemn. The source's listing
+        // bounds what may be condemned: a key the destination holds that the
+        // source does not list may be the only copy left, and a filter
+        // computed from the source cannot vouch for it either way. Unknown is
+        // kept (ADR-0034 §6). Read HERE, after the push half: an hours-long
+        // copy must not condemn on the strength of a stale opening inventory
+        // (ADR-0029 Amendment 2).
         var deleted = 0L;
         var spared = 0L;
         var refused = 0L;
@@ -489,20 +490,26 @@ public static class StoreToStoreCopier
                 heldBackFrom ??= phase;
             }
 
-            // With lengths: a store that soft-deletes says nothing of how
-            // many bytes it keeps, and the object cannot be asked once it is
-            // gone, so the figure is what the listing gave.
-            var present = await EveryEntryUnderAsync(destination, phase, cancellationToken).ConfigureAwait(false);
-            var sourceKeys = await EveryKeyUnderAsync(source, phase, cancellationToken).ConfigureAwait(false);
+            // The source is asked about a key only once the policy would drop
+            // it, and its listing is opened only then: a phase with nothing to
+            // drop reads the destination alone.
+            await using var listed = new InStepListing(source, phase, cancellationToken);
 
-            foreach (var (key, listedLength) in present)
+            await foreach (var present in destination.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
+                .ConfigureAwait(false))
             {
+                // With its length: a store that soft-deletes says nothing of
+                // how many bytes it keeps, and the object cannot be asked once
+                // it is gone, so the figure is what the listing gave.
+                var key = present.Key.Value;
+                var listedLength = present.Length;
+
                 // Identity never goes, whatever the filter says — a replica
                 // without its descriptor is not a repository at all. And
                 // nothing goes that the source does not list: a key only the
                 // destination holds may be an object's last copy.
-                if (!InPhase(key, phase) || keeps(key) || !sourceKeys.Contains(key)
-                    || key is "repository-format")
+                if (!InPhase(key, phase) || key is "repository-format" || keeps(key)
+                    || !await listed.ListsAsync(key).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -698,79 +705,39 @@ public static class StoreToStoreCopier
         phase.Length == 0 && scope == CopyScope.Incremental;
 
     /// <summary>
-    /// What the destination already holds under one phase, or null for the
-    /// catch-all phase, whose membership is answered one candidate at a time.
+    /// What the destination holds under one phase, read in step with the
+    /// source's listing of it, or null for the catch-all phase, whose
+    /// membership is answered one candidate at a time.
     /// </summary>
     /// <remarks>
-    /// Per phase rather than per pass. The whole-archive inventory used to be
-    /// read once and held for the length of the copy, which made a pass's peak
-    /// memory a function of the archive's object count rather than of the work
-    /// in front of it (NFR-PERF-008). The catch-all phase is excluded because
-    /// listing it means listing everything, which is the same key set by
-    /// another name — and the objects it finds are, by construction, ones no
-    /// phase expects, so there are normally none to ask about.
+    /// Neither side's keys are gathered: at scale M one phase's are nearly
+    /// the archive's (ADR-0056 Amendment 2), so a pass that held a phase
+    /// would hold the archive. The catch-all phase is excluded because
+    /// listing it means listing everything, and the objects it finds are, by
+    /// construction, ones no phase expects, so there are normally none to ask
+    /// about.
     /// </remarks>
     /// <param name="destination">The store being filled.</param>
     /// <param name="phase">The phase prefix.</param>
     /// <param name="cancellationToken">Stops the listing.</param>
-    private static async ValueTask<HashSet<string>?> HeldUnderAsync(
+    private static InStepListing? HeldUnder(
         IObjectStore destination, string phase, CancellationToken cancellationToken) =>
-        phase.Length == 0 ? null : await EveryKeyUnderAsync(destination, phase, cancellationToken)
-            .ConfigureAwait(false);
-
-    /// <summary>Every key one store holds under one phase, with the length its listing gave.</summary>
-    /// <param name="store">The store to read.</param>
-    /// <param name="phase">The phase prefix.</param>
-    /// <param name="cancellationToken">Stops the listing.</param>
-    private static async ValueTask<Dictionary<string, long>> EveryEntryUnderAsync(
-        IObjectStore store, string phase, CancellationToken cancellationToken)
-    {
-        var entries = new Dictionary<string, long>(StringComparer.Ordinal);
-        await foreach (var entry in store.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            if (InPhase(entry.Key.Value, phase))
-            {
-                entries[entry.Key.Value] = entry.Length;
-            }
-        }
-
-        return entries;
-    }
-
-    /// <summary>Every key one store holds under one phase.</summary>
-    /// <param name="store">The store to read.</param>
-    /// <param name="phase">The phase prefix.</param>
-    /// <param name="cancellationToken">Stops the listing.</param>
-    private static async ValueTask<HashSet<string>> EveryKeyUnderAsync(
-        IObjectStore store, string phase, CancellationToken cancellationToken)
-    {
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-        await foreach (var entry in store.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            if (InPhase(entry.Key.Value, phase))
-            {
-                keys.Add(entry.Key.Value);
-            }
-        }
-
-        return keys;
-    }
+        phase.Length == 0 ? null : new InStepListing(destination, phase, cancellationToken);
 
     /// <summary>
-    /// Whether the destination already holds a key: from the phase's inventory
+    /// Whether the destination already holds a key: from the phase's listing
     /// where there is one, and by asking about that object alone where there
     /// is not.
     /// </summary>
     /// <param name="destination">The store being filled.</param>
-    /// <param name="held">The phase's inventory, or null for the catch-all phase.</param>
+    /// <param name="held">The phase's listing, or null for the catch-all phase.</param>
     /// <param name="key">The object in question.</param>
     /// <param name="cancellationToken">Stops the probe.</param>
     private static async ValueTask<bool> HoldsAsync(
-        IObjectStore destination, HashSet<string>? held, ObjectKey key, CancellationToken cancellationToken) =>
-        held?.Contains(key.Value)
-        ?? (await destination.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false)).Found;
+        IObjectStore destination, InStepListing? held, ObjectKey key, CancellationToken cancellationToken) =>
+        held is not null
+            ? await held.ListsAsync(key.Value).ConfigureAwait(false)
+            : (await destination.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false)).Found;
 
     private static bool StagingOnly(string key) =>
         StagingOnlyPrefixes.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal));
@@ -785,4 +752,55 @@ public static class StoreToStoreCopier
     private static bool Matches(string key, string prefix) =>
         prefix.EndsWith('/') ? key.StartsWith(prefix, StringComparison.Ordinal)
         : string.Equals(key, prefix, StringComparison.Ordinal);
+
+    /// <summary>
+    /// One store's listing under a phase, read only as far as the keys asked
+    /// of it reach, and opened on the first.
+    /// </summary>
+    /// <remarks>
+    /// Every store lists in ordinal key order (IObjectStore.ListAsync, held
+    /// for each provider by the shared contract suite), and the keys asked
+    /// come from the other store's listing in the same order. So one pass
+    /// over each answers them all, and nothing of either is kept but the key
+    /// the listing stands at. A key asked out of order is answered as not
+    /// listed. That costs a put of an object the destination already holds,
+    /// or keeps an object the drop half could have let go, and never deletes
+    /// one the source does not list.
+    /// </remarks>
+    /// <param name="store">The store whose listing is read.</param>
+    /// <param name="phase">The phase prefix the listing is opened under.</param>
+    /// <param name="cancellationToken">Stops the listing.</param>
+    private sealed class InStepListing(IObjectStore store, string phase, CancellationToken cancellationToken)
+        : IAsyncDisposable
+    {
+        private IAsyncEnumerator<ObjectEntry>? _entries;
+        private string? _at;
+        private bool _ended;
+
+        /// <summary>Whether the listing holds a key, reading on to it if it has not reached it yet.</summary>
+        /// <param name="key">The key, no lower than any asked before it.</param>
+        public async ValueTask<bool> ListsAsync(string key)
+        {
+            _entries ??= store.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
+                .GetAsyncEnumerator(cancellationToken);
+
+            // A listing not yet begun stands below every key: CompareOrdinal
+            // orders null first.
+            while (!_ended && string.CompareOrdinal(_at, key) < 0)
+            {
+                if (await _entries.MoveNextAsync().ConfigureAwait(false))
+                {
+                    _at = _entries.Current.Key.Value;
+                }
+                else
+                {
+                    _ended = true;
+                }
+            }
+
+            return string.Equals(_at, key, StringComparison.Ordinal);
+        }
+
+        public ValueTask DisposeAsync() => _entries?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
 }

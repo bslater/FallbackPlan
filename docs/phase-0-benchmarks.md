@@ -1965,6 +1965,33 @@ What it does not say:
   held by test is the shape, each phase listed under its own prefix
   (`Replication.Tests/CopierListingCostTests`).
 
+> **2026-12-14, after a pass reads both listings in step**
+> ([ADR-0056 Amendment 3](adr/0056-incremental-reconciliation.md#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set)).
+> A phase is now answered by reading the source's and the destination's
+> listings side by side, and a convergence's drop half reads the source only
+> to confirm a key it would drop. So the stores are written while one of
+> their listings is open. The benchmark's stores now serve a listing a page at
+> a time, each page read from where the last ended, as a provider serves one,
+> and count the pages they serve. Run back to back on those stores, three runs
+> of each build at scale M:
+>
+> | Pass | Live set, before → after | Source pages, before → after | Destination pages, before → after | Time, before → after |
+> |---|---:|---:|---:|---:|
+> | Copy, incremental, the delta to carry | 15.5 → 0.0 MiB | 96 → 96 | 91 → 90 | 0.40–0.57 → 0.35–0.46 s |
+> | Copy, incremental, nothing to carry | 15.5 → 0.0 MiB | 96 → 96 | 96 → 95 | 0.24–0.33 → 0.19–0.27 s |
+> | Copy, reconciling, nothing to carry | 15.5 → 0.0 MiB | 184 → 184 | 96 → 95 | 0.35–0.39 → 0.28 s |
+> | Converge, incremental, the delta to carry | 40.3 → 0.0 MiB | 192 → 96 | 187 → 186 | 0.59–0.62 → 0.26–0.28 s |
+> | Converge, incremental, nothing to carry | 40.3 → 0.0 MiB | 192 → 96 | 192 → 191 | 0.52–0.60 → 0.22–0.24 s |
+> | Converge, reconciling, nothing to carry | 40.3 → 0.0 MiB | 368 → 184 | 280 → 279 | 0.85–0.87 → 0.37–0.44 s |
+>
+> The destination is listed one page less because a phase with nothing at
+> the source no longer opens the destination's listing. Allocation fell from
+> 595 to 546 B an entry listed. At ten times the archive the live set stayed
+> at 0.0 MiB, an incremental copy took 2.37 s where it took 3.93, and an
+> incremental convergence 3.04 s where it took 7.28, listing the source in 879
+> pages where it took 1 758. A convergence still lists the destination twice,
+> and a reconciling pass still lists the whole source for its catch-all sweep.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
