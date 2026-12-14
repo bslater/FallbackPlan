@@ -148,6 +148,11 @@ Phase 6.
 > And text spacing: with its text given the room WCAG asks a page to bear,
 > the console loses nothing. The rest of the bar is still aimed at only.
 
+> **2026-12 ([Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change)).**
+> And focus inside a dialog: whatever a keyboard does in a dialog that
+> stays open leaves focus inside it. The rest of the bar is still aimed at
+> only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -781,6 +786,9 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 > **2026-12 ([Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)).** Text
 > spacing is now checked as well.
 
+> **2026-12 ([Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change)).** Where
+> focus goes within a dialog as its steps change is now checked as well.
+
 ## Amendment 9 (2026-12) — nothing is lost when text is given more room
 
 [Amendment 8](#amendment-8-2026-12--focus-an-action-takes-away-is-given-back) asked where focus is left once an action is done.
@@ -868,6 +876,78 @@ The console is laid out with what the tests give it. A name or path longer
 than theirs is not tried. Neither is the manual audit done. NFR-UX-001 stays
 unmet until they are.
 
+> **2026-12 ([Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change)).** Where
+> focus goes within a dialog as its steps change is now checked as well.
+
+## Amendment 10 (2026-12) — focus inside a dialog stays inside it as its screens change
+
+[Amendment 8](#amendment-8-2026-12--focus-an-action-takes-away-is-given-back) gave focus back once an action in a view was done, or a
+dialog closed. This amendment asks the same inside a dialog that stays
+open: a wizard going on to its next step, a set's settings giving way to
+one section, a restore going on to its next question. It builds the
+audit's tenth rule, from WCAG 2.2's focus order (2.4.3), and fixes what it
+found.
+
+**The rule.** Whatever a keyboard does inside a dialog that leaves the
+dialog open, focus is left inside it, never on the page itself:
+
+- The control pressed keeps focus if the dialog's new screen has it, as a
+  wizard's Next does.
+- Otherwise the new screen's first control gets focus, as it would if the
+  dialog had just opened.
+- An action that holds its control while its work runs gives focus back to
+  that control when the work ends.
+
+`Web.DomTests/FocusInDialogDomTests` holds:
+
+- **Every action.** Each dialog the views open is opened from the keyboard,
+  and each control in it is pressed in turn, in a dialog opened afresh
+  each time. Where the dialog stays open, focus is looked for inside it:
+  23 actions in all.
+- **The new-set wizard.** Its Next, pressed from the keyboard, keeps focus
+  as the next step is drawn. It keeps it again when the step holds because
+  nothing is ticked. Back to the first step gives focus to the name field,
+  as that step always has.
+- **A screen taking the dialog over.** A set's schedule, opened from its
+  settings, gives focus to its first control. So do the settings when the
+  schedule is cancelled.
+
+**What it found.** Focus was left on the page itself after 10 of the 23
+actions:
+
+- the restore wizard's Continue, from either snapshot;
+- the new-set wizard's Next;
+- each of the six sections a set's settings open;
+- confirming a destination's deletion.
+
+A dialog drawn again replaces the control that had focus, and the browser
+gives focus back only to the element that had it. A Next that held its
+step lost focus too: the control is disabled while the draft is checked,
+and the only place kept was the view's, behind the dialog, which a modal
+dialog makes unreachable.
+
+All are fixed by one rule:
+
+- An open dialog keeps the place focus last had inside it, beside the
+  view's.
+- When an open dialog is drawn again, and when an action's work ends, focus
+  lost to the page goes to that place: the same control if the new screen
+  has it, otherwise the screen's first control.
+
+**What it is not.** Only where focus is left inside a dialog that stays
+open. These are not checked:
+
+- whether the order Tab follows through a view makes sense (2.4.3);
+- actions past a dialog's first screen, beyond the wizard and the settings
+  above;
+- whether focus goes back to the control that opened a screen once that
+  screen gives way: Cancel on a section gives focus to the settings' first
+  control, not to the section's button;
+- the new-set wizard's steps and the other dialogs, with the text spaced
+  out (1.4.12).
+
+Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -883,3 +963,4 @@ unmet until they are.
 | 2026-12 | Accepted | Amendment 7: the console fits a window 320 pixels wide, with nothing scrolling across but a table in a box of its own, held by `Web.DomTests/ReflowDomTests`; in a narrow window the top bar's tabs wrap, cards side by side take one row each, labels wrap, and the banner sits under the bar as drawn |
 | 2026-12 | Accepted | Amendment 8: what an action takes from the keyboard is given back, never left on the page itself, held by `Web.DomTests/FocusAfterActionDomTests`; the place focus last had in a view is kept, and a control disabled while its work runs, removed, or replaced while a dialog was open gives focus back to itself or to what took its place |
 | 2026-12 | Accepted | Amendment 9: with its text given the room WCAG's text spacing asks for, the console loses nothing, held by `Web.DomTests/TextSpacingDomTests`; the top bar's tabs wrap at every width, and the reflow check finds a box scrolling its own words across |
+| 2026-12 | Accepted | Amendment 10: whatever a keyboard does in a dialog that stays open leaves focus inside it, held by `Web.DomTests/FocusInDialogDomTests`; an open dialog keeps a place of its own, and a dialog drawn again gives focus to the same control or to the new screen's first |
