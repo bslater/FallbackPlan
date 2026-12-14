@@ -703,6 +703,47 @@ function placeOf(element, view) {
   return { selector, index: [...view.querySelectorAll(selector)].indexOf(element) };
 }
 
+/* ----- focus an action took away is given back (WCAG 2.4.3, ADR-0036 Amendment 8) ----- */
+//
+// An action can take the control that had focus away from the keyboard: a
+// control is disabled while its work runs, a notice acknowledged is gone, and
+// a dialog closed after its opener was drawn again has nothing to give focus
+// back to. The browser then leaves focus on the page itself, and the next Tab
+// starts again from the top. The place focus last had in a view is kept, and
+// focus lost that way goes back to it: the same control if it is there,
+// otherwise whatever now holds its position in the view's order. A person who
+// moves focus off a control themselves, by pressing on what takes no focus, is
+// left where they put it.
+
+let focusPlace = null;
+
+function rememberFocus(event) {
+  const view = event.target.closest?.(".view");
+  if (view) focusPlace = { view: view.id, ...placeOf(event.target, view), order: focusables(view).indexOf(event.target) };
+  else if (!dialog.contains(event.target)) focusPlace = null;
+}
+
+function forgetFocus(event) {
+  if (dialog.contains(event.target)) return;
+  if (!event.target.closest("button, a[href], input, select, textarea, label, [tabindex]")) focusPlace = null;
+}
+
+function focusables(view) {
+  return [...view.querySelectorAll("button, a[href], input, select, textarea, [tabindex]")]
+    .filter(element => !element.disabled && element.tabIndex >= 0 && element.checkVisibility());
+}
+
+function regainFocus() {
+  const active = document.activeElement;
+  if (!focusPlace || (active && active !== document.body)) return;
+  const view = document.getElementById(focusPlace.view);
+  if (!view) return;
+  const same = view.querySelectorAll(focusPlace.selector)[focusPlace.index] ?? view.querySelector(focusPlace.selector);
+  const order = focusables(view);
+  const target = same && !same.disabled ? same : order[Math.min(focusPlace.order, order.length - 1)];
+  target?.focus();
+}
+
 function renderOverview() { keepPlace("view-overview", drawOverview); }
 function renderSnapshots() { keepPlace("view-snapshots", drawSnapshots); }
 function renderJobs() { keepPlace("view-jobs", drawJobs); }
@@ -2176,6 +2217,7 @@ function closeDialog() {
   // passphrase unlocked for it closes, and the next look asks again.
   if (B) { run({ command: "close_restore_source", sourceId: B.source }); B = null; }
   if (G) { const pending = G; G = null; pending.resolve(null); }
+  regainFocus();
 }
 
 // A shown dialog is modal: its own buttons are the only exits. The browser's
@@ -2394,7 +2436,10 @@ function intOrNull(raw) {
 async function withBusy(button, work) {
   if (button) { button.disabled = true; button.classList.add("busy"); }
   try { await work(); }
-  finally { if (button) { button.disabled = false; button.classList.remove("busy"); } }
+  finally {
+    if (button) { button.disabled = false; button.classList.remove("busy"); }
+    regainFocus();
+  }
 }
 
 /* -------------------------------------------------- first-run setup (ADR-0044) */
@@ -7615,6 +7660,9 @@ function boot() {
     document.documentElement.dataset.theme = next;
     localStorage.setItem("fbp-theme", next);
   });
+
+  document.addEventListener("focusin", rememberFocus);
+  document.addEventListener("pointerdown", forgetFocus);
 
   document.addEventListener("click", event => {
     const row = event.target.closest("[data-action-row]");

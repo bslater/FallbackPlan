@@ -255,6 +255,12 @@ public sealed class SetChangeTests : IDisposable
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         await RunBackupAndWaitAsync(runtime, handler);
 
+        // A run says it is complete before it closes its books, so the first
+        // backup is let go before the hold is set: held, it would stand in for
+        // the run before, and that run would wait on its books for good.
+        var first = Scheduler.LatestJobFor(runtime, _harness.DocsSetId)!;
+        await WaitForAsync(() => !runtime.Queue.IsActive(first));
+
         Volatile.Write(ref holdClosing, 1);
         Assert.IsInstanceOfType<JobAcceptedResult>(
             await handler.ExecuteAsync(new RunBackupCommand("docs", Full: false), _timeout.Token));
