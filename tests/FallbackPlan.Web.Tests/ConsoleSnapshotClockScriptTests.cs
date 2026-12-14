@@ -29,7 +29,7 @@ public sealed class ConsoleSnapshotClockScriptTests
     [TestMethod]
     public void TheRow_DrawsTheReadingTheServiceSent()
     {
-        var row = FunctionBody(AppJs(), "renderSnapshots");
+        var row = FunctionBody(AppJs(), "drawSnapshots");
 
         Assert.Contains(
             "clockSkew(s.observedClockSkewMs)", row, StringComparison.Ordinal,

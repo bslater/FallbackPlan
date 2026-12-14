@@ -91,7 +91,7 @@ public sealed class ConsolePassphraseGateScriptTests
         // names behind the passphrase, so the list offers the look only where
         // the service says names were left out, for the set it names.
         var script = AppJs();
-        var list = FunctionBody(script, "renderNotices");
+        var list = FunctionBody(script, "drawNotices");
         Assert.Contains("notice.namesWithheld > 0", list, StringComparison.Ordinal);
         Assert.Contains("data-action=\"notice-names\"", list, StringComparison.Ordinal);
         Assert.Contains("data-set=\"${esc(notice.setId)}\"", list, StringComparison.Ordinal);

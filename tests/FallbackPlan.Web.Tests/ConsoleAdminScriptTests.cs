@@ -245,7 +245,7 @@ public sealed class ConsoleAdminScriptTests
     [TestMethod]
     public void TheRestartControl_IsOnMaintenanceForTheOwnerAlone()
     {
-        var maintenance = FunctionBody(AppJs(), "renderMaintenance");
+        var maintenance = FunctionBody(AppJs(), "drawMaintenance");
 
         Assert.Contains("data-action=\"restart-service\"", maintenance, StringComparison.Ordinal);
         Assert.Contains("signedInRole === \"Owner\"", maintenance, StringComparison.Ordinal,
