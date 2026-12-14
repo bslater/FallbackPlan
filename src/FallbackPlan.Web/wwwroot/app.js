@@ -7536,7 +7536,8 @@ async function rstRunRestore(extra, refused) {
 // folder picker's heading stays over its list. A control the keyboard moves to
 // is scrolled only just into view, so it can land entirely behind one of them
 // (WCAG 2.4.11). The page and each picker leave that much room as they scroll,
-// measured as drawn, since each grows with its words and the window's width.
+// measured as drawn, since each grows with its words and the window's width;
+// the banner is held just under the bar, which wraps in a narrow window.
 
 const TOAST_INSET = 18;
 const overlays = new ResizeObserver(() => leaveRoomForOverlays());
@@ -7548,6 +7549,7 @@ function leaveRoomForOverlays() {
   const toasts = document.getElementById("toasts");
   const above = (bar?.offsetHeight ?? 0) + (banner && !banner.hidden ? banner.offsetHeight : 0);
   const below = toasts?.childElementCount ? toasts.offsetHeight + TOAST_INSET : 0;
+  root.style.setProperty("--bar-height", `${bar?.offsetHeight ?? 0}px`);
   root.style.setProperty("--room-above", `${above}px`);
   root.style.setProperty("--room-below", `${below}px`);
   for (const picker of document.querySelectorAll(".picker")) {

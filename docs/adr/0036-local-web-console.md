@@ -135,6 +135,10 @@ Phase 6.
 > And focus: what the keyboard moves to is never hidden behind what stays over
 > the page. The rest of the bar is still aimed at only.
 
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide)).**
+> And reflow: in a window 320 pixels wide, nothing needs scrolling across but
+> a table in a box of its own. The rest of the bar is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -580,6 +584,98 @@ A covering element that lets a pointer through is not seen by the check,
 since the browser does not hit it. Neither is the manual audit done.
 NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide)).** Reflow is now
+> checked as well. Focus order and where focus goes after an action still are
+> not.
+
+## Amendment 7 (2026-12) — the console fits a window 320 pixels wide
+
+[Amendment 6](#amendment-6-2026-12--what-the-keyboard-moves-to-is-never-hidden-behind-what-stays-over-the-page) asked whether the keyboard's place
+can be seen. This amendment asks whether the console can be read at four
+times the size, or on a narrow screen, without scrolling both ways. It builds
+the audit's seventh rule, WCAG 2.2's reflow (1.4.10), and fixes what it
+found.
+
+**The rule.** The console is laid out in a window 320 CSS pixels wide, which
+is what a window 1 280 pixels wide shows at four times the size. Three things
+are reported:
+
+- the page itself scrolling across;
+- a box that scrolls across, unless it holds a table, since a table's rows
+  and columns are the two-dimensional layout the criterion excepts;
+- anything shown that reaches past the window's edge, or past the edge of a
+  box that cuts it off. Anything shown is a control, an image, or an element
+  with words of its own.
+
+What lies behind an open modal dialog is not judged item by item, since
+nothing reaches it until the dialog closes. The page's own width still is,
+since the dialog closes onto it.
+
+`Web.DomTests/ReflowDomTests` lays out, in a window 320 by 640:
+
+- every view, once its data has come;
+- every view under the banner saying the service stopped answering, with the
+  banner just below the top bar as the page scrolls;
+- every step of the new-set wizard;
+- an existing set's settings and schedule;
+- a snapshot's listing, and a folder in it;
+- a run's details;
+- the folder picker, at its first level and a folder down.
+
+The check is shown to find:
+
+- the page wider than the window;
+- a box that scrolls across, holding words;
+- a control wider than the box that cuts it off;
+- a control held past the window's edge where scrolling cannot reach it,
+  though the page does not scroll across.
+
+It is shown to pass:
+
+- a control inside the box that cuts it off;
+- a box that scrolls across holding a table;
+- anything behind an open modal dialog.
+
+**What it found.** Three causes, 84 findings in all:
+
+- **The top bar's tabs.** In a narrow window the tabs took a row of their own
+  and scrolled across it, 729 pixels of tabs in 280. That was a finding on
+  every view.
+- **Cards side by side.** Cards laid two to a row each kept at least 380
+  pixels, wider than the window. In the jobs, configuration, maintenance and
+  diagnostics views, cards were cut off at the window's edge and the page
+  scrolled across at 400 pixels. Maintenance had 32 things cut off and
+  diagnostics 15.
+- **Labels kept to one line.** Two of the service settings' labels, at 334
+  and 314 pixels, pushed their fields past the window's edge. The
+  configuration view scrolled across at 373 pixels even where it showed no
+  cards, and so did the page under every dialog opened from it: each step of
+  the wizard, a set's settings and schedule, the new destination and its
+  folder picker. Labels of the same kind made the wizard's last step and the
+  new destination's dialog scroll across inside the dialog itself.
+
+All three are fixed, in a narrow window only:
+
+- **The tabs** wrap onto as many rows as they need.
+- **Cards side by side** take at least 380 pixels or the whole row,
+  whichever is less, so a narrow window lays them one to a row.
+- **A label** wraps its words.
+
+The bar grows as its tabs wrap, so the banner can no longer sit at a fixed
+96 pixels down. It is held just below the bar, by the bar's height as drawn.
+
+**What it is not.** Only whether the console fits a window 320 pixels wide.
+These are not checked:
+
+- whether focus moves in an order that makes sense (2.4.3);
+- where focus goes after an action replaces what had it;
+- whether text stays readable with more space between its lines, words and
+  letters (1.4.12).
+
+The console is laid out with what the tests give it. A name or path longer
+than theirs, with nowhere to break, is not tried. Neither is the manual audit
+done. NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -592,3 +688,4 @@ NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 4: whatever a click does in the console a keyboard can do, and a view that draws again keeps the keyboard's place, held by `Web.DomTests/KeyboardReachDomTests`; rows hold controls, links with nowhere to go became controls, the picker's choice shows to focus |
 | 2026-12 | Accepted | Amendment 5: whatever a pointer acts on in the console is at least 24 pixels or has room around it, held by `Web.DomTests/TargetSizeDomTests`; small buttons and the controls that read as links are 24 pixels tall |
 | 2026-12 | Accepted | Amendment 6: what the keyboard moves to in the console is never hidden behind what stays over the page, held by `Web.DomTests/FocusObscuredDomTests`; the page and the folder picker leave room for what stays over them, and a warning that keeps coming is shown once |
+| 2026-12 | Accepted | Amendment 7: the console fits a window 320 pixels wide, with nothing scrolling across but a table in a box of its own, held by `Web.DomTests/ReflowDomTests`; in a narrow window the top bar's tabs wrap, cards side by side take one row each, labels wrap, and the banner sits under the bar as drawn |
