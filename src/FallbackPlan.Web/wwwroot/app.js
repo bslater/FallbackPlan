@@ -714,13 +714,21 @@ function placeOf(element, view) {
 // otherwise whatever now holds its position in the view's order. A person who
 // moves focus off a control themselves, by pressing on what takes no focus, is
 // left where they put it.
+//
+// An open dialog keeps a place of its own, and the view's waits for it to
+// close (ADR-0036 Amendment 10). A dialog drawn again, a step or a screen
+// replacing the last, gives focus lost to the page back to the same control
+// if the new screen has it, and otherwise to the screen's first control, as
+// the browser does when a dialog opens.
 
 let focusPlace = null;
+let dialogPlace = null;
 
 function rememberFocus(event) {
   const view = event.target.closest?.(".view");
   if (view) focusPlace = { view: view.id, ...placeOf(event.target, view), order: focusables(view).indexOf(event.target) };
-  else if (!dialog.contains(event.target)) focusPlace = null;
+  else if (dialog.contains(event.target)) dialogPlace = placeOf(event.target, dialog);
+  else focusPlace = null;
 }
 
 function forgetFocus(event) {
@@ -735,7 +743,13 @@ function focusables(view) {
 
 function regainFocus() {
   const active = document.activeElement;
-  if (!focusPlace || (active && active !== document.body)) return;
+  if (active && active !== document.body) return;
+  if (dialog.open) {
+    const same = dialogPlace && dialog.querySelector(dialogPlace.selector);
+    (same && !same.disabled ? same : focusables(dialog)[0])?.focus();
+    return;
+  }
+  if (!focusPlace) return;
   const view = document.getElementById(focusPlace.view);
   if (!view) return;
   const same = view.querySelectorAll(focusPlace.selector)[focusPlace.index] ?? view.querySelector(focusPlace.selector);
@@ -2197,6 +2211,7 @@ function openDialog(html) {
   const title = dialog.querySelector("h1, h2, h3, h4, h5, h6");
   if (title) title.id = "dialog-title";
   if (!dialog.open) dialog.showModal();
+  else regainFocus();
 }
 
 function closeDialog() {
