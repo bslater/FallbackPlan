@@ -139,6 +139,11 @@ Phase 6.
 > And reflow: in a window 320 pixels wide, nothing needs scrolling across but
 > a table in a box of its own. The rest of the bar is still aimed at only.
 
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--focus-an-action-takes-away-is-given-back)).**
+> And focus after an action: what an action takes from the keyboard is given
+> back, never left on the page itself. The rest of the bar is still aimed at
+> only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -676,6 +681,86 @@ The console is laid out with what the tests give it. A name or path longer
 than theirs, with nowhere to break, is not tried. Neither is the manual audit
 done. NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 8](#amendment-8-2026-12--focus-an-action-takes-away-is-given-back)).** Where focus
+> goes after an action is now checked as well. Focus order and text spacing
+> still are not.
+
+## Amendment 8 (2026-12) — focus an action takes away is given back
+
+[Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide) asked whether the console fits a narrow window.
+This amendment asks where focus is left once something the keyboard did has
+finished. It builds the audit's eighth rule, from WCAG 2.2's focus order
+(2.4.3), and fixes what it found.
+
+**The rule.** Whatever a keyboard does in a view, focus is left somewhere it
+can go on from, never on the page itself. From the page itself the next Tab
+starts again at the top bar, so whoever pressed the control loses their
+place. The control that had focus is given focus back if it is still there.
+If it is not, the one now at its place in the view's order gets focus.
+
+A person who moves focus away themselves is left where they put it. That
+means pressing on words or space, which take no focus, outside an open
+dialog.
+
+`Web.DomTests/FocusAfterActionDomTests` holds:
+
+- **Every action.** Every control a view offers is pressed from the keyboard
+  in turn. Any dialog it opens is closed with the dialog's own Cancel or
+  Close, again from the keyboard. Focus is then looked for.
+- **A run's details.** They are closed after the jobs view drew itself again
+  with a newly started job above their button, and after a press on the
+  dialog's own words. Focus goes back to that button, not to whatever now
+  sits at its old place.
+- **Notices.** A notice acknowledged gives focus to the next notice. The
+  last one acknowledged gives it to the control before the list.
+- **A press elsewhere.** While a check is running, a press on a view's
+  heading leaves focus off the check's button once the check is done.
+
+**What it found.** Focus was left on the page itself after 13 of the
+actions the views offer, and after a notice was acknowledged.
+
+Twelve were actions that disable their control while their work runs, which
+the browser answers by taking focus off it:
+
+- syncing a set's destinations;
+- cancelling a job;
+- acknowledging all notices;
+- looking for a destination's backups;
+- saving the service settings;
+- verifying;
+- the full health check;
+- verifying a destination;
+- syncing now;
+- a retention dry run;
+- applying a log level;
+- downloading the diagnostic bundle.
+
+The thirteenth was a run's details. The jobs view draws itself again every
+few seconds, so by the time the dialog closed, the button that opened it
+had been replaced. The browser gives focus back only to the element that
+had it.
+
+Acknowledging a notice removes its control, so focus had nowhere to go.
+
+All are fixed by one rule:
+
+- The place focus last had in a view is kept as it moves.
+- When an action's work ends, and when a dialog closes, focus is given back
+  to that place if it has been lost to the page.
+- The control is found again by what it does. Failing that, the control now
+  at its position in the view's order is used.
+- A press on what takes no focus, outside a dialog, forgets the place.
+
+**What it is not.** Only where focus is left once an action is done, in the
+views. These are not checked:
+
+- whether the order Tab follows through a view makes sense (2.4.3);
+- where focus goes within a dialog as its own steps change it;
+- whether text stays readable with more space between its lines, words and
+  letters (1.4.12).
+
+Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -689,3 +774,4 @@ done. NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 5: whatever a pointer acts on in the console is at least 24 pixels or has room around it, held by `Web.DomTests/TargetSizeDomTests`; small buttons and the controls that read as links are 24 pixels tall |
 | 2026-12 | Accepted | Amendment 6: what the keyboard moves to in the console is never hidden behind what stays over the page, held by `Web.DomTests/FocusObscuredDomTests`; the page and the folder picker leave room for what stays over them, and a warning that keeps coming is shown once |
 | 2026-12 | Accepted | Amendment 7: the console fits a window 320 pixels wide, with nothing scrolling across but a table in a box of its own, held by `Web.DomTests/ReflowDomTests`; in a narrow window the top bar's tabs wrap, cards side by side take one row each, labels wrap, and the banner sits under the bar as drawn |
+| 2026-12 | Accepted | Amendment 8: what an action takes from the keyboard is given back, never left on the page itself, held by `Web.DomTests/FocusAfterActionDomTests`; the place focus last had in a view is kept, and a control disabled while its work runs, removed, or replaced while a dialog was open gives focus back to itself or to what took its place |
