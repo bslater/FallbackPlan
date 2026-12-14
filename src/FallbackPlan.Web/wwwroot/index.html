@@ -57,7 +57,7 @@
      wizard step once went dead exactly that way — and a toast raised then
      never appears. ConsoleShellLayerTests pins this arrangement. -->
 <div class="toasts" id="toasts" aria-live="polite" popover="manual"></div>
-<dialog class="dialog" id="dialog"></dialog>
+<dialog class="dialog" id="dialog" aria-labelledby="dialog-title"></dialog>
 <!-- Outside every view the poll re-renders: a file chosen while the picker
      is open lands on this element, which a re-render would have replaced. -->
 <input type="file" id="kept-plan-file" accept=".json,application/json" hidden data-action-change="kept-plan-chosen">

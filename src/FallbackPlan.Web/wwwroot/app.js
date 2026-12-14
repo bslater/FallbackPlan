@@ -2114,6 +2114,10 @@ const dialog = document.getElementById("dialog");
 function openDialog(html) {
   dialog.classList.remove("wizard"); // the new-set wizard's fixed size is its own
   dialog.innerHTML = html;
+  // The dialog is named by the element index.html points it at (WCAG 4.1.2),
+  // and every dialog this console opens leads with its title.
+  const title = dialog.querySelector("h1, h2, h3, h4, h5, h6");
+  if (title) title.id = "dialog-title";
   if (!dialog.open) dialog.showModal();
 }
 
@@ -4480,14 +4484,14 @@ function setSectionHtml(key) {
         <div class="radio-row">
           <label><input type="radio" name="sched-mode" value="manual" ${scheduleMode === "manual" ? "checked" : ""}> manual only</label>
           <label><input type="radio" name="sched-mode" value="every" ${scheduleMode === "every" ? "checked" : ""}> every
-            <input type="text" id="sched-n" class="num" value="${esc(every[1])}">
-            <select id="sched-unit">
+            <input type="text" id="sched-n" class="num" aria-label="Back up every" value="${esc(every[1])}">
+            <select id="sched-unit" aria-label="Backup interval unit">
               <option value="m" ${every[2] === "m" ? "selected" : ""}>minutes</option>
               <option value="h" ${every[2] === "h" ? "selected" : ""}>hours</option>
               <option value="d" ${every[2] === "d" ? "selected" : ""}>days</option>
             </select></label>
           <label><input type="radio" name="sched-mode" value="daily" ${scheduleMode === "daily" ? "checked" : ""}> daily at
-            <input type="time" id="sched-time" value="${esc(daily)}"></label>
+            <input type="time" id="sched-time" aria-label="Back up daily at" value="${esc(daily)}"></label>
         </div>
         <div id="sched-preview" class="subtle"></div>
         ${fullWalkHtml()}
@@ -4597,14 +4601,14 @@ function fullWalkHtml() {
     <div class="radio-row">
       <label><input type="radio" name="fw-mode" value="default" ${mode === "default" ? "checked" : ""}> weekly (the default)</label>
       <label><input type="radio" name="fw-mode" value="every" ${mode === "every" ? "checked" : ""}> every
-        <input type="text" id="fw-n" class="num" value="${esc(every[1])}">
-        <select id="fw-unit">
+        <input type="text" id="fw-n" class="num" aria-label="Walk in full every" value="${esc(every[1])}">
+        <select id="fw-unit" aria-label="Full walk interval unit">
           <option value="m" ${every[2] === "m" ? "selected" : ""}>minutes</option>
           <option value="h" ${every[2] === "h" ? "selected" : ""}>hours</option>
           <option value="d" ${every[2] === "d" ? "selected" : ""}>days</option>
         </select></label>
       <label><input type="radio" name="fw-mode" value="daily" ${mode === "daily" ? "checked" : ""}> daily at
-        <input type="time" id="fw-time" value="${esc(daily)}"></label>
+        <input type="time" id="fw-time" aria-label="Walk in full daily at" value="${esc(daily)}"></label>
     </div>`;
 }
 
