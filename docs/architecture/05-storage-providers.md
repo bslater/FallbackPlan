@@ -92,6 +92,8 @@ A `StoreQuotaExceededException` is a limit the store's owner set. It holds until
 
 A resume token is its entry's key ([ADR-0012](../adr/0012-storage-provider-contract.md) Amendment 5). `ListOptions.ResumeAfter` takes any key and resumes strictly after it in ordinal order, whether or not an object still has the key. A provider asks its store to start there rather than reading the pages before it.
 
+> **2026-12 ([ADR-0012 Amendment 11](../adr/0012-storage-provider-contract.md#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)).** `ListOptions.ResumeAfter` takes any string, not only a key, and a listing resumed after one lists the keys that sort strictly after it. A prefix followed by `~`, which sorts above every character a key may hold, resumes past every key under the prefix. That is how the copier's catch-all sweep passes over each range a named phase holds.
+
 A store standing in front of others lists in the same order ([ADR-0012](../adr/0012-storage-provider-contract.md) Amendment 8). `Storage.Abstractions/ListingMerge` merges its parts' listings, each already in key order, rather than reading them one after another; a key more than one part holds is listed once, as the first of them lists it. The direct-ship sink (§4) and the archive a sync reads with a peer's blobs behind it are the two such stores.
 
 ## 3. Capabilities

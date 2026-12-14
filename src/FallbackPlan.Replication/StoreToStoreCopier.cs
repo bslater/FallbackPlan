@@ -1,4 +1,5 @@
 using Bodu;
+using System.Runtime.CompilerServices;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Storage.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -45,11 +46,11 @@ public sealed record CopyProgress(long HeldBytes, long OwedBytes);
 /// <remarks>
 /// The catch-all phase is a correctness net for a repository written by a
 /// version this one has never heard of, and it is the only part of a pass that
-/// cannot be scoped to a prefix — "every key no named phase claims" has to be
-/// found by walking everything. Paying that on every poll, for a set of objects
-/// that is normally empty, is what made a pass cost the archive rather than the
-/// change. An incremental pass leaves it out; a reconciling pass takes it, and
-/// a reconciling pass is what runs on the reconciliation cadence.
+/// cannot be scoped to a prefix: "every key no named phase claims" is found by
+/// a sweep that resumes past each named range, a listing request each, for a
+/// set of objects that is normally empty. An incremental pass leaves it out; a
+/// reconciling pass takes it, and a reconciling pass is what runs on the
+/// reconciliation cadence.
 /// </remarks>
 public enum CopyScope
 {
@@ -263,12 +264,11 @@ public static class StoreToStoreCopier
             // The destination's listing for THIS phase, read in step with the
             // source's: the diff that makes a catch-up cost the gap rather
             // than the archive, with no key set of either side resident to
-            // answer it. Null for the catch-all phase, which cannot be scoped
-            // and is answered per candidate instead.
+            // answer it. Null for the catch-all phase, whose keys are normally
+            // none and are answered one at a time.
             await using var held = HeldUnder(destination, phase, cancellationToken);
 
-            await foreach (var entry in source.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
-                .ConfigureAwait(false))
+            await foreach (var entry in PhaseListing(source, phase, cancellationToken).ConfigureAwait(false))
             {
                 if (StagingOnly(entry.Key.Value) || !InPhase(entry.Key.Value, phase))
                 {
@@ -402,8 +402,7 @@ public static class StoreToStoreCopier
 
             await using var held = HeldUnder(destination, phase, cancellationToken);
 
-            await foreach (var entry in source.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
-                .ConfigureAwait(false))
+            await foreach (var entry in PhaseListing(source, phase, cancellationToken).ConfigureAwait(false))
             {
                 if (StagingOnly(entry.Key.Value) || !keeps(entry.Key.Value)
                     || !InPhase(entry.Key.Value, phase))
@@ -495,8 +494,7 @@ public static class StoreToStoreCopier
             // drop reads the destination alone.
             await using var listed = new InStepListing(source, phase, cancellationToken);
 
-            await foreach (var present in destination.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
-                .ConfigureAwait(false))
+            await foreach (var present in PhaseListing(destination, phase, cancellationToken).ConfigureAwait(false))
             {
                 // With its length: a store that soft-deletes says nothing of
                 // how many bytes it keeps, and the object cannot be asked once
@@ -687,16 +685,100 @@ public static class StoreToStoreCopier
         return true;
     }
 
-    /// <summary>The listing prefix a phase walks under.</summary>
-    /// <remarks>
-    /// The catch-all phase has no prefix to scope to — "every key no named
-    /// phase claims" is not expressible as a prefix — so it walks the whole
-    /// namespace. That is the one full walk a pass makes, and
-    /// <see cref="CopyScope.Incremental"/> is what leaves it out.
-    /// </remarks>
+    /// <summary>The listing prefix a named phase walks under.</summary>
+    /// <param name="phase">The phase prefix.</param>
+    private static ObjectPrefix PrefixFor(string phase) => ObjectPrefix.Parse(phase);
+
+    /// <summary>
+    /// A store's listing of one phase: under its prefix for a named phase, and
+    /// for the catch-all every key no named phase claims.
+    /// </summary>
+    /// <param name="store">The store listed.</param>
     /// <param name="phase">The phase prefix, empty for the catch-all.</param>
-    private static ObjectPrefix PrefixFor(string phase) =>
-        phase.Length == 0 ? ObjectPrefix.All : ObjectPrefix.Parse(phase);
+    /// <param name="cancellationToken">Stops the listing.</param>
+    private static IAsyncEnumerable<ObjectEntry> PhaseListing(
+        IObjectStore store, string phase, CancellationToken cancellationToken) =>
+        phase.Length == 0
+            ? UnclaimedAsync(store, cancellationToken)
+            : store.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken);
+
+    /// <summary>
+    /// A character above every one the key grammar admits, so a prefix and it
+    /// sort after every key under the prefix and before every other key after
+    /// it.
+    /// </summary>
+    private const char AboveEveryKeyCharacter = '~';
+
+    /// <summary>
+    /// Every key no named phase or staging prefix claims, in key order: the
+    /// catch-all's listing, read by resuming past each claimed range rather
+    /// than through it.
+    /// </summary>
+    /// <remarks>
+    /// "Every key no named phase claims" is no prefix, so the catch-all lists
+    /// the whole namespace; but a listing resumes at the first key after any
+    /// point it is given (ADR-0012 Amendment 11). So a claimed range costs the
+    /// sweep the one entry that shows it has begun, and none of the rest. A
+    /// store that lists from the start whatever it is asked to resume after
+    /// costs a reading of each key again, and the sweep still ends: each
+    /// resumption is further on than the last.
+    /// </remarks>
+    /// <param name="store">The store listed.</param>
+    /// <param name="cancellationToken">Stops the listing.</param>
+    private static async IAsyncEnumerable<ObjectEntry> UnclaimedAsync(
+        IObjectStore store, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        string? after = null;
+        while (true)
+        {
+            string? past = null;
+            var options = after is null ? ListOptions.Default : new ListOptions { ResumeAfter = after };
+            await foreach (var entry in store.ListAsync(ObjectPrefix.All, options, cancellationToken).ConfigureAwait(false))
+            {
+                var key = entry.Key.Value;
+                if (after is not null && string.CompareOrdinal(key, after) <= 0)
+                {
+                    continue;
+                }
+
+                if (ClaimedThrough(key) is { } end)
+                {
+                    past = end;
+                    break;
+                }
+
+                yield return entry;
+            }
+
+            if (past is null)
+            {
+                yield break;
+            }
+
+            after = past;
+        }
+    }
+
+    /// <summary>
+    /// Where the range of keys that claims a key ends, as a point to resume
+    /// after, or null where no named phase or staging prefix claims it.
+    /// </summary>
+    /// <param name="key">A key the catch-all's listing met.</param>
+    private static string? ClaimedThrough(string key)
+    {
+        foreach (var prefixes in (ReadOnlySpan<string[]>)[PhasePrefixes, StagingOnlyPrefixes])
+        {
+            foreach (var prefix in prefixes)
+            {
+                if (Matches(key, prefix))
+                {
+                    return prefix.EndsWith('/') ? prefix + AboveEveryKeyCharacter : key;
+                }
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Whether this phase is left out under this scope.</summary>
     /// <param name="phase">The phase prefix.</param>
@@ -712,10 +794,10 @@ public static class StoreToStoreCopier
     /// <remarks>
     /// Neither side's keys are gathered: at scale M one phase's are nearly
     /// the archive's (ADR-0056 Amendment 2), so a pass that held a phase
-    /// would hold the archive. The catch-all phase is excluded because
-    /// listing it means listing everything, and the objects it finds are, by
-    /// construction, ones no phase expects, so there are normally none to ask
-    /// about.
+    /// would hold the archive. The catch-all phase is excluded: the objects it
+    /// finds are, by construction, ones no phase expects, so there are
+    /// normally none to ask about, and its listing costs a request for each
+    /// named range.
     /// </remarks>
     /// <param name="destination">The store being filled.</param>
     /// <param name="phase">The phase prefix.</param>
@@ -781,8 +863,7 @@ public static class StoreToStoreCopier
         /// <param name="key">The key, no lower than any asked before it.</param>
         public async ValueTask<bool> ListsAsync(string key)
         {
-            _entries ??= store.ListAsync(PrefixFor(phase), ListOptions.Default, cancellationToken)
-                .GetAsyncEnumerator(cancellationToken);
+            _entries ??= PhaseListing(store, phase, cancellationToken).GetAsyncEnumerator(cancellationToken);
 
             // A listing not yet begun stands below every key: CompareOrdinal
             // orders null first.

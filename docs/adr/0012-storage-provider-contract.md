@@ -347,6 +347,8 @@ all have the same shape, so the two orders agree on them.
 
 > **2026-11: the first limit is gone ([Amendment 8](#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order)).** The sink merges its parts, and so does the one store of the same shape that came since, so either may be resumed. The Azure limit stands.
 
+> **2026-12: the second limit reaches further ([Amendment 11](#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)).** The sweep's listing of blobs is no longer the only listing resumed against a store. The copier's catch-all sweep resumes past each named prefix across keys of every shape, and on an account with a hierarchical namespace it can pass over a key under a prefix no phase names.
+
 ## Amendment 6 (2026-11) — a local destination on a drive that holds no links
 
 The local provider refuses a key whose path runs through a linked folder inside its root (Amendment 1; [05 §4.1](../architecture/05-storage-providers.md#41-local-filesystem)). It asked each folder on the path that exists for the link it holds, through `Directory.ResolveLinkTarget`. A FAT32 or exFAT volume holds no links and cannot say so: Windows refuses the request as a function the volume lacks ("Incorrect function"), and .NET throws on that refusal where an NTFS folder answers that it holds none.
@@ -541,6 +543,52 @@ link. The order, the folder removed and the lengths passed before and after,
 and guard the change. `PerformanceTests/SyncPassBenchmark` measures it
 (`sync-pass-local`).
 
+## Amendment 11 (2026-12) — a listing resumes after any string, not only a key
+
+Amendment 5 made a resume token its entry's key, and let
+`ListOptions.ResumeAfter` take any key, held or not.
+[ADR-0056 Amendment 4](0056-incremental-reconciliation.md#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds)
+resumes the copier's catch-all sweep past the whole range a named prefix
+holds. It resumes after the prefix followed by `~`, a character above every
+one the key grammar admits ([specification 01 §2](../../specifications/repository-format/01-object-layout.md#2-namespace)),
+so `blobs/~` sorts after every key under `blobs/` and before every key that
+follows them. That point is not a key.
+
+**Decision.** `ListOptions.ResumeAfter` takes any string. A listing resumed
+after one lists exactly the keys that sort strictly after it in ordinal
+order.
+
+Every provider already does this. Nothing had asked it of them:
+
+- S3's `start-after` takes any string.
+- List Blobs' `startFrom` takes any blob name. The Azure provider follows it
+  with the ordinal comparison it applies to every resumed listing.
+- The local walk compares names as strings, folders included.
+- The peer's `after` is text of at most 1 024 bytes, which the responder hands
+  to its own store ([peer-protocol 07 §3.3](../../specifications/peer-protocol/07-retrieval.md#33-retrieve_list-274--retrieve_list_page-275)).
+- The stores in front of others pass a listing's options to each part.
+
+The shared suite now holds every provider to it, a test that resumes after a
+prefix and `~` with keys on either side
+(`Storage.ContractTests/ObjectStoreContractTests`).
+
+**What it widens.** Amendment 5 stated that an Azure account with a
+hierarchical namespace sorts `/` before every other character. It argued the
+limit harmless: the one listing the product resumed was a sweep's listing of
+blobs, whose keys all have one shape, and on those the two orders agree. The
+catch-all sweep resumes across keys of every shape, so the argument no longer
+covers everything resumed.
+
+Take such an account as the source of a reconciling pass, and a key under a
+prefix no phase names whose name follows a named prefix's up to its `/` and
+then has a `-` or `.` there, such as `blobs-x/1` beside `blobs/`. That
+account lists the key after the named range. Ordinal order puts it before
+the point the sweep resumes after, so the provider's comparison passes over
+it, and the pass does not carry it.
+
+Nothing this build writes is such a key. The sweep is for keys a later build
+might write. The limit stands as Amendment 5 left it, with this reach.
+
 ## Status history
 
 | Date | Status | Note |
@@ -561,3 +609,4 @@ and guard the change. `PerformanceTests/SyncPassBenchmark` measures it
 | 2026-11 | Accepted (amended) | Amendment 8: a store in front of others lists in key order, as each of them does. `Storage.Abstractions/ListingMerge` merges its parts, and a key more than one holds is listed once, as the first lists it. `Agent/DestinationShipSink` and `Agent/PeerFilledObjectStore` list through it, so Amendment 5's first stated limit is gone. `Storage.ContractTests/ListingMergeTests`; `Hosts.Tests/UnionListingOrderTests` |
 | 2026-12 | Accepted (amended) | Amendment 9: a put a local volume's quota refuses is `Storage.Abstractions/StoreQuotaExceededException`, naming the object and the volume, from the platform's EDQUOT or Windows' storage-quota error, with nothing spooled left; a staging sync to such a destination reads failed with the quota notice an object store's raises, resolved by the next sync it takes whole, through one helper for both paths in `Agent/FanOut`. Held by `Storage.ContractTests/LocalStoreQuotaTests` and `Hosts.Tests/LocalDestinationQuotaTests`. A quota a volume answers as a full disk is read as one. |
 | 2026-12 | Accepted (amended) | Amendment 10: the local provider lists as it walks, reading a folder when the listing reaches its keys and holding one folder's names at each depth, never the keys; a folder no wanted key can be under is not read, and a folder that is a link is not entered. At scale M a listing of the data blobs holds 3.0 MiB where it held 16.3, and a pass between two local stores 8.2 where it held 33.3. `Storage.Local/LocalFileSystemObjectStore`; `Storage.ContractTests/LocalStoreListingWalkTests` |
+| 2026-12 | Accepted (amended) | Amendment 11: `ListOptions.ResumeAfter` takes any string and a listing resumed after one lists the keys sorting strictly after it, which every provider already did and the shared suite now holds (`Storage.ContractTests/ObjectStoreContractTests`), so a sweep resumes past a whole named range at its prefix and `~` (`Replication/StoreToStoreCopier`). Amendment 5's argument that the hierarchical-namespace order harmed nothing resumed no longer covers the catch-all sweep, which resumes across keys of every shape |

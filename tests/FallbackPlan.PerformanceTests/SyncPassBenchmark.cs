@@ -386,7 +386,13 @@ public static class SyncPassBenchmark
     }
 
     private static string Prefixes(MeasuredObjectStore store) =>
-        string.Join(", ", store.Listings.Select(listing => listing.Prefix.Length == 0 ? "everything" : listing.Prefix));
+        string.Join(", ", store.Listings.Select(listing => listing switch
+        {
+            { Prefix.Length: 0, ResumeAfter: null } => "everything",
+            { Prefix.Length: 0 } => "everything after " + listing.ResumeAfter,
+            { ResumeAfter: null } => listing.Prefix,
+            _ => listing.Prefix + " after " + listing.ResumeAfter,
+        }));
 
     /// <summary>The archive as <paramref name="runs"/> runs wrote it, keyed as specification 01 §2 keys it.</summary>
     private static List<(string Key, long Length)> Layout(Random random, Writer writer, int dataBlobs, int runs)
@@ -493,13 +499,13 @@ public static class SyncPassBenchmark
 
         private readonly SortedSet<string> _keys = new(StringComparer.Ordinal);
         private readonly Dictionary<string, long> _lengths = new(StringComparer.Ordinal);
-        private readonly List<(string Prefix, long Entries)> _listings = [];
+        private readonly List<(string Prefix, string? ResumeAfter, long Entries)> _listings = [];
 
         public Action<string, long>? OnYield { get; set; }
 
         public int Count => _keys.Count;
 
-        public List<(string Prefix, long Entries)> Listings => _listings;
+        public List<(string Prefix, string? ResumeAfter, long Entries)> Listings => _listings;
 
         public long EntriesListed => _listings.Sum(listing => listing.Entries);
 
@@ -590,7 +596,7 @@ public static class SyncPassBenchmark
         {
             ArgumentNullException.ThrowIfNull(options);
             var listing = _listings.Count;
-            _listings.Add((prefix.Value, 0));
+            _listings.Add((prefix.Value, options.ResumeAfter, 0));
             long yielded = 0;
             var after = options.ResumeAfter;
             while (true)
@@ -616,7 +622,7 @@ public static class SyncPassBenchmark
                     }
 
                     yielded++;
-                    _listings[listing] = (prefix.Value, yielded);
+                    _listings[listing] = (prefix.Value, options.ResumeAfter, yielded);
                     OnYield?.Invoke(key, yielded);
 
                     // A key of its own, as a provider's listing decodes one, so
