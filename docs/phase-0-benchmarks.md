@@ -53,6 +53,7 @@ dotnet run -c Release -- forensic-first-file 1600 30 # NFR-PERF-015, through a 3
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 # a whole snapshot of small files restored, at format 10
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 4 # the same, its publish at concurrency 4, with the live catalogue's projection under it
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 12 4 # the same at format 12, the walk timed and the shares' ephemeral keys counted
+dotnet run -c Release -- sync-pass 80000 1000 0.01 # NFR-PERF-016, one pass's listings, requests and live set at scale M's object count
 ```
 
 `BenchmarkDotNet.Artifacts/` output is gitignored; the numbers in this file
@@ -1854,6 +1855,91 @@ Neither cost is taken off yet. In order of size:
 > The restore's 161 250 lookups, asked one at a time under the reader's lock, were faster in every round, by 0.27 to 0.60 s. The restore moved by a median of −0.14 s a round (−0.97 to +0.68), and the publish by +0.12 s (−0.47 to +0.72): neither moved by more than its own spread.
 
 > **2026-12-14, last: what holds the walk at format 12** ([ADR-0229 Amendment 4](adr/0229-small-files-are-archived-several-at-a-time.md#amendment-4-2026-12--what-holds-the-small-file-walk-at-format-12)). The same command's walk waits 5.55 s of 7.71 for its oldest file, and no shared section is saturated: the data writer's lock is held for 39 % of it. A window of 8 leaves the walk at 7.35 s. A thread pool told to spin before it sleeps takes the walk from 7.36 to 6.45 s and the restore from 5.70 to 5.04 s, in one run each, at more than a quarter more processor. A file in flight runs as 4.8 of the pool's work items, three of them its reads. Reading synchronously cut that to 1.8, and over ten alternated rounds moved the walk by a median of −0.19 s a round (−0.68 to +0.34), within its spread. Handing files in flight to the pool eight at a time left the walk where it was, and slowed the restore from 6.0 to 6.55 s by interleaving the blobs' records.
+
+---
+
+## 9. A sync pass at scale M's object count (NFR-PERF-016)
+
+*2026-12-14.* NFR-PERF-016 bounds what a replication pass costs by what
+changed, and its [proof obligation](proof-obligations.md) asks for a
+repository at scale M with a 0.01 % delta, counting listings, requests and
+peak memory. `SyncPassBenchmark` lays that namespace out in two stores that
+answer from memory and runs the copier the fan-out runs over it three ways:
+an incremental pass with the delta to carry, an incremental pass with nothing
+to carry, and a reconciling pass with nothing to carry. A fourth case, a pass
+over a pair the last one left level, needs no measurement: the gate answers
+it from the ledger and lists nothing (`Application.Tests/ReconciliationGateTests`).
+
+The keys follow [specification 01 §2](../specifications/repository-format/01-object-layout.md#2-namespace).
+Scale M is a million files over ten million versions and 5 TB. At the 64 MiB
+a local destination seals a blob at, with nothing deduplicated or
+compressed, that is 80 000 data blobs. A thousand runs, three years of daily
+backups, each add two metadata blobs, a journal record, an index delta, a
+snapshot record, a placement hint and an identity pack, and every twentieth
+a checkpoint; twelve audit records and the descriptor sit beside them. That
+is 87 063 objects, and a run after them adds 15 the destination lacks: nine
+data blobs, a hundredth of a per cent of the archive's objects, a metadata
+blob and the run's five records. At an object store's 128 MiB target the
+data blobs halve, and so does every cost below that grows with them.
+
+Three runs at that size, each listed key a string of its own as a provider's
+listing decodes it, gave the same counts and these times:
+
+| Pass | Copied | Entries listed, source / destination | Pages at 1 000 keys, source / destination | Time | Live set | Allocated |
+|---|---:|---:|---:|---:|---:|---:|
+| Incremental, the delta to carry | 15 | 87 078 / 87 063 | 96 / 91 | 0.42–0.46 s | 15.5 MiB | 97.3 MiB, 586 B an entry |
+| Incremental, nothing to carry | 0 | 87 078 / 87 078 | 96 / 96 | 0.25–0.31 s | 15.5 MiB | 97.3 MiB, 586 B an entry |
+| Reconciling, nothing to carry | 0 | 174 156 / 87 078 | 184 / 96 | 0.30–0.33 s | 15.5 MiB | 151.8 MiB, 609 B an entry |
+
+The live set is read while the source's data blobs are being listed, when the
+destination's keys under `blobs/` are held, over what the two stores hold
+themselves. Besides its listings the first pass made 15 reads at the source
+and 15 puts at the destination, and neither store was asked for an object's
+metadata; the other two made no request but their listings. Each incremental
+pass listed the nine named phases' prefixes a side. The reconciling pass
+listed a tenth at the source, the whole namespace, for its catch-all sweep.
+
+At ten times the archive, 800 000 data blobs over 10 000 runs, 870 606
+objects with 93 the destination lacks, every figure grew ten times: 879 and
+874 pages for the pass with the delta, 879 a side for the pass with nothing,
+1 750 and 879 for the reconciling pass; 3.42, 3.12 and 3.97 s; a live set of
+151.7 MiB; 582 to 607 B allocated an entry.
+
+What the measurement says:
+
+- **What a pass moves is the delta.** The reads and puts are the delta's
+  15, and nothing is asked of an object the pass does not carry.
+- **What a pass with work lists is the archive.** An incremental pass lists
+  every object once a side whether it has 15 to carry or none: 96 pages a
+  side at scale M, 879 at ten times. That meets NFR-PERF-016's acceptance as
+  written, each object enumerated at most once a side, and it is not
+  proportional to what changed. [ADR-0056](adr/0056-incremental-reconciliation.md)
+  chose it: the alternatives that would list only the delta were turned down
+  there, and the pass it set out to make free is the one with nothing to
+  carry, which the gate skips ([Amendment 2](adr/0056-incremental-reconciliation.md#amendment-2-2026-12--what-a-pass-with-work-costs-at-scale-m)).
+- **A reconciling pass lists the source twice.** Its catch-all sweep lists
+  the whole namespace to find what no phase names, and sets aside every key a
+  phase did name. At scale M that is 88 of its 184 source pages, so
+  NFR-PERF-016's "at most twice — once per side" is missed by one listing of
+  the source.
+- **The live set is the largest phase, and the largest phase is nearly the
+  archive.** The destination's keys under `blobs/` are 82 000 of its 87 063,
+  about 200 bytes each held: 15.5 MiB at scale M and 151.7 MiB at ten times.
+  It is not a whole-namespace key set, which is what NFR-PERF-016 rules out,
+  and it is 94 % of one.
+
+What it does not say:
+
+- The stores answer from memory, so the times are the copier's own work and
+  none of a provider's. On an object store each page is a request and a
+  round trip, and a phase's pages are read one after another: a pass with
+  work makes 187 listing requests at scale M and a reconciling one 280,
+  about 19 and 28 seconds at 100 ms a page.
+- The delta is one run's. A destination several runs behind carries each
+  run's objects and lists the same.
+- Nothing here goes red. The benchmark measures and does not gate; what is
+  held by test is the shape, each phase listed under its own prefix
+  (`Replication.Tests/CopierListingCostTests`).
 
 ---
 

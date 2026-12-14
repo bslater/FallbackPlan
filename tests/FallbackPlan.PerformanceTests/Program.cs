@@ -89,6 +89,17 @@ if (args.Length > 0 && string.Equals(args[0], "restore-rate", StringComparison.O
     return await RestoreRateBenchmark.RunAsync(files, format, concurrency, parts, window);
 }
 
+if (args.Length > 0 && string.Equals(args[0], "sync-pass", StringComparison.OrdinalIgnoreCase))
+{
+    // One replication pass over an archive of scale M's object count, with
+    // the newest run's objects to carry: what a pass costs in listings,
+    // requests, time and memory (NFR-PERF-016).
+    var dataBlobs = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 80_000;
+    var runs = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 1_000;
+    var deltaPercent = args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 0.01;
+    return await SyncPassBenchmark.RunAsync(dataBlobs, runs, deltaPercent);
+}
+
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))
 {
     // Q4's encoding-size half: what canonical CBOR costs against the two
