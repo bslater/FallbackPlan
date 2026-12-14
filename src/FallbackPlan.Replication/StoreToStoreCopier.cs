@@ -393,8 +393,15 @@ public static class StoreToStoreCopier
         var heldBytes = 0L;
         var owedBytes = 0L;
 
-        foreach (var phase in PhasePrefixes)
+        // Which phases hold a key the drop half could let go: one the
+        // destination holds, the source lists and the policy drops. Reading
+        // the destination in step, the push half meets every such key, so a
+        // phase in which it met none is not listed again.
+        var drops = new bool[PhasePrefixes.Length];
+
+        for (var index = 0; index < PhasePrefixes.Length; index++)
         {
+            var phase = PhasePrefixes[index];
             if (Skip(phase, scope))
             {
                 continue;
@@ -404,9 +411,15 @@ public static class StoreToStoreCopier
 
             await foreach (var entry in PhaseListing(source, phase, cancellationToken).ConfigureAwait(false))
             {
-                if (StagingOnly(entry.Key.Value) || !keeps(entry.Key.Value)
-                    || !InPhase(entry.Key.Value, phase))
+                if (StagingOnly(entry.Key.Value) || !InPhase(entry.Key.Value, phase))
                 {
+                    continue;
+                }
+
+                if (!keeps(entry.Key.Value))
+                {
+                    drops[index] = drops[index]
+                        || await HoldsAsync(destination, held, entry.Key, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -452,14 +465,16 @@ public static class StoreToStoreCopier
         // before anything it references, so the replica is lagging-but-valid
         // at every interruption point, exactly as the push half guarantees.
         //
-        // Each phase reads the destination again under its own prefix, and the
-        // source as far as each key it would condemn. The source's listing
-        // bounds what may be condemned: a key the destination holds that the
-        // source does not list may be the only copy left, and a filter
-        // computed from the source cannot vouch for it either way. Unknown is
-        // kept (ADR-0034 §6). Read HERE, after the push half: an hours-long
-        // copy must not condemn on the strength of a stale opening inventory
-        // (ADR-0029 Amendment 2).
+        // Each phase the push half found something to drop in reads the
+        // destination again under its own prefix, and the source as far as
+        // each key it would condemn. The source's listing bounds what may be
+        // condemned: a key the destination holds that the source does not
+        // list may be the only copy left, and a filter computed from the
+        // source cannot vouch for it either way. Unknown is kept (ADR-0034 §6).
+        // Read HERE, after the push half: an hours-long copy must not condemn
+        // on the strength of a stale opening inventory (ADR-0029 Amendment 2).
+        // So what the push half saw only decides which phases are read again;
+        // a key that became one to drop while the pass ran is the next pass's.
         var deleted = 0L;
         var spared = 0L;
         var refused = 0L;
@@ -471,8 +486,9 @@ public static class StoreToStoreCopier
         string? heldBackFrom = null;
         var heldBack = 0L;
         var heldBackBytes = 0L;
-        foreach (var phase in PhasePrefixes.Reverse())
+        for (var index = PhasePrefixes.Length - 1; index >= 0; index--)
         {
+            var phase = PhasePrefixes[index];
             if (Skip(phase, scope))
             {
                 continue;
@@ -483,10 +499,17 @@ public static class StoreToStoreCopier
             // replica keeps restoring every snapshot it still lists, at the
             // cost of space a later pass reclaims (ADR-0171, FR-GC-006). What
             // the pass would have dropped there is sized all the same, from
-            // the listings a pass that refused nothing reads anyway.
+            // the listings a pass that refused nothing reads anyway. Named
+            // from the first phase beneath the refusal, whether or not that
+            // phase holds anything to drop.
             if (refused > 0)
             {
                 heldBackFrom ??= phase;
+            }
+
+            if (!drops[index])
+            {
+                continue;
             }
 
             // The source is asked about a key only once the policy would drop
