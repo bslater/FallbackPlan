@@ -1853,6 +1853,8 @@ Neither cost is taken off yet. In order of size:
 >
 > The restore's 161 250 lookups, asked one at a time under the reader's lock, were faster in every round, by 0.27 to 0.60 s. The restore moved by a median of −0.14 s a round (−0.97 to +0.68), and the publish by +0.12 s (−0.47 to +0.72): neither moved by more than its own spread.
 
+> **2026-12-14, last: what holds the walk at format 12** ([ADR-0229 Amendment 4](adr/0229-small-files-are-archived-several-at-a-time.md#amendment-4-2026-12--what-holds-the-small-file-walk-at-format-12)). The same command's walk waits 5.55 s of 7.71 for its oldest file, and no shared section is saturated: the data writer's lock is held for 39 % of it. A window of 8 leaves the walk at 7.35 s. A thread pool told to spin before it sleeps takes the walk from 7.36 to 6.45 s and the restore from 5.70 to 5.04 s, in one run each, at more than a quarter more processor. A file in flight runs as 4.8 of the pool's work items, three of them its reads. Reading synchronously cut that to 1.8, and over ten alternated rounds moved the walk by a median of −0.19 s a round (−0.68 to +0.34), within its spread.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
