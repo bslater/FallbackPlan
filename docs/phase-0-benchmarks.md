@@ -54,6 +54,7 @@ TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 # a whole sna
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 10 4 # the same, its publish at concurrency 4, with the live catalogue's projection under it
 TMPDIR=/dev/shm/fbp dotnet run -c Release -- restore-rate 80000 12 4 # the same at format 12, the walk timed and the shares' ephemeral keys counted
 dotnet run -c Release -- sync-pass 80000 1000 0.01 # NFR-PERF-016, one pass's listings, requests and live set at scale M's object count
+dotnet run -c Release -- sync-pass-local 80000 1000 0.01 # NFR-PERF-016, the same passes between two local stores laid out on disk, and what each store holds while it lists
 ```
 
 `BenchmarkDotNet.Artifacts/` output is gitignored; the numbers in this file
@@ -1991,6 +1992,35 @@ What it does not say:
 > incremental convergence 3.04 s where it took 7.28, listing the source in 879
 > pages where it took 1 758. A convergence still lists the destination twice,
 > and a reconciling pass still lists the whole source for its catch-all sweep.
+>
+> **2026-12 — at local stores ([ADR-0012 Amendment 10](adr/0012-storage-provider-contract.md#amendment-10-2026-12--a-local-store-lists-as-it-walks-one-folder-at-a-time)).**
+> The stores above page, as the network providers do, and a local store did
+> not: it walked every folder under a prefix and sorted every key before it
+> gave the first. `sync-pass-local` lays the same keys out as empty files in
+> two local stores and runs the same passes between them. Each pass is timed
+> and then run again to read its live set, because a reading forces a full
+> collection, whose cost grows with what is live. Three runs of each build at
+> scale M:
+>
+> | At local stores | Live set, before → after | Time, before → after |
+> |---|---:|---:|
+> | A listing of the data blobs | 16.3 → 3.0 MiB | first entry 0.98–1.00 → 0.25–0.35 s; last 1.00–1.01 → 1.13–1.37 s |
+> | A listing of the whole namespace | 17.6 → 4.1 MiB | first entry 0.74–0.87 s → under 1 ms; last 0.75–0.87 → 0.85–0.97 s |
+> | Copy, incremental, the delta to carry | 33.3 → 8.2 MiB | 2.86–3.15 → 2.00–2.10 s |
+> | Copy, incremental, nothing to carry | 33.3 → 8.2 MiB | 2.71–2.85 → 1.70–1.83 s |
+> | Copy, reconciling, nothing to carry | 33.3 → 8.2 MiB | 3.58–4.03 → 2.68–3.00 s |
+> | Converge, incremental, the delta to carry | 33.3 → 8.2 MiB | 4.42–4.49 → 2.59–2.97 s |
+> | Converge, incremental, nothing to carry | 33.3 → 8.2 MiB | 3.97–4.26 → 2.54–2.81 s |
+> | Converge, reconciling, nothing to carry | 33.3 → 8.2 MiB | 5.73–5.95 → 4.44–4.78 s |
+>
+> One reading of the copy with the delta was 11.3 MiB. What a listing holds
+> now is the folder its walk is in at each depth. The most is `blobs/data/`,
+> one folder for each four-character shard a blob's key opens with, some
+> 77 000 at scale M, at about 41 B a name. Allocation fell from 2 012–2 371 to
+> 1 403–1 468 B an entry listed in a pass. A listing read alone ends later
+> than it did, by a tenth to a third, because each shard folder is read through
+> an enumeration of its own; a pass ends sooner all the same. The listings
+> counted are the same as before, in number and in entries.
 
 ---
 

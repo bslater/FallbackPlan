@@ -453,6 +453,94 @@ Amendment 7 left one condition untold: a volume that holds the account to a quot
 
   Before the change, the first two failed: the sync failed, and no notice was raised.
 
+## Amendment 10 (2026-12) — a local store lists as it walks, one folder at a time
+
+The local provider answered a listing by walking every folder under the
+prefix, collecting every key it found and sorting them. Only then did it give
+the first. [ADR-0056 Amendment 3](0056-incremental-reconciliation.md#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set)
+has a pass read the two stores' listings in step so that it holds no key set,
+and measured that on stores that page, as the network providers do. A local
+store held the key set for it.
+
+- **What it held.** At scale M's object count, a listing of the data blobs
+  held 16.3 MiB until it ended. A convergence between two local stores held
+  33.3 MiB.
+- **When it answered.** Its first entry came only once the walk had ended,
+  0.98 to 1.00 s in.
+- **A resumed listing** walked every folder before the key it resumed after.
+
+**Decision.** The local provider lists as it walks.
+
+- **A folder is read when the listing reaches the keys under it.** Its entries
+  are sorted as the keys they hold sort: a folder sorts as its name and a `/`
+  would. They are taken in that order. A listing holds the names of the
+  folders it is inside, one at each depth, and none of the keys it has given
+  or has still to give.
+- **A folder no wanted key can be under is not read.** That is a folder whose
+  keys the prefix rules out, or one whose keys all sort at or before the key
+  the listing resumes after. A listing stopped early has read no folder past
+  where it stopped.
+- **A folder that is a link is not entered.** A read or a put through one is
+  refused, by the test the store applies to every key's path, so a key under
+  one names an object nobody can reach through this store. On Linux the walk
+  this replaced followed such a link and listed what was under it. A file
+  that is a link is listed as before, at the link's own length.
+- **A folder gone when the walk reaches it holds nothing**, as a search root
+  missing when the listing starts lists nothing. It does not end the listing.
+- **What is written while a listing is open.** A folder's entries are read
+  when the walk enters it. A put into a folder the walk has not reached may be
+  listed; one into a folder it has read is not. Neither ends the listing, as on
+  every provider that pages.
+
+Measured at scale M's object count, two local stores laid out as empty files
+under the same keys as phase-0 §9's stores, three runs of each build, each
+pass timed and then run again to read its live set:
+
+| At scale M | Before | After |
+|---|---:|---:|
+| A listing of the data blobs: live set | 16.3 MiB | 3.0 MiB |
+| — its first entry | 0.98–1.00 s | 0.25–0.35 s |
+| — its last entry | 1.00–1.01 s | 1.13–1.37 s |
+| A listing of the whole namespace: first entry | 0.74–0.87 s | under 1 ms |
+| A pass between two local stores: live set | 33.3 MiB | 8.2 MiB, 11.3 in one run |
+| An incremental copy, the delta to carry | 2.86–3.15 s | 2.00–2.10 s |
+| An incremental convergence, the delta to carry | 4.42–4.49 s | 2.59–2.97 s |
+| A reconciling convergence | 5.73–5.95 s | 4.44–4.78 s |
+| Allocated a listed entry, in a pass | 2 012–2 371 B | 1 403–1 468 B |
+
+**What it still holds.** It holds the folder its walk is in at each depth.
+Under `blobs/data/` that is one folder for each four-character shard a
+blob's key opens with: some 77 000 at scale M, 3.0 MiB, the most any listing
+holds. The shard space bounds that folder at 32⁴ names, about 41 MiB at the
+same cost a name. So what a listing holds grows with the archive until the
+shards are full, and not past.
+
+**Not done.** A listing read on its own ends later than it did: 1.13 to
+1.37 s for the data blobs, where it took 1.00. The walk reads each of the
+77 000 shard folders through an enumeration of its own. A pass ends sooner all
+the same, by the figures above.
+
+**Built:** `Storage.Local/LocalFileSystemObjectStore`;
+`Storage.ContractTests/LocalStoreListingWalkTests`:
+
+- a file beside a folder its name begins comes in the keys' ordinal order;
+- the first entry comes before a later folder is read;
+- a listing resumed after a key reads no folder wholly before it, and one
+  resumed after a folder's name still lists the keys under it;
+- a listing under a prefix reads no folder the prefix rules out;
+- a name outside the key grammar is neither listed nor entered;
+- a listing stopped early reads no folder past where it stopped;
+- a folder that is a link is not entered, and a read through it is still
+  refused;
+- a folder removed while the listing is open does not end it, and each entry
+  carries its object's length.
+
+Against the walk this replaced, seven of the ten failed. It read every folder
+before its first entry, in the platform's order, and listed the key under the
+link. The order, the folder removed and the lengths passed before and after,
+and guard the change. `PerformanceTests/SyncPassBenchmark` measures it
+(`sync-pass-local`).
+
 ## Status history
 
 | Date | Status | Note |
@@ -472,3 +560,4 @@ Amendment 7 left one condition untold: a volume that holds the account to a quot
 | 2026-11 | Accepted (amended) | Amendment 7: a local destination's volume with no room is `Storage.Abstractions/StoreFullException`, naming the object, with nothing spooled left; such a destination reads unavailable, at a staging sync and when a direct-ship run drops it, as the free-space floor's does. `Storage.Local/LocalFileSystemObjectStore`; `Agent/FanOut`; `Agent/DestinationShipSink`; `Storage.ContractTests/LocalStoreFullTests`; `Hosts.Tests/LocalDestinationFullTests` |
 | 2026-11 | Accepted (amended) | Amendment 8: a store in front of others lists in key order, as each of them does. `Storage.Abstractions/ListingMerge` merges its parts, and a key more than one holds is listed once, as the first lists it. `Agent/DestinationShipSink` and `Agent/PeerFilledObjectStore` list through it, so Amendment 5's first stated limit is gone. `Storage.ContractTests/ListingMergeTests`; `Hosts.Tests/UnionListingOrderTests` |
 | 2026-12 | Accepted (amended) | Amendment 9: a put a local volume's quota refuses is `Storage.Abstractions/StoreQuotaExceededException`, naming the object and the volume, from the platform's EDQUOT or Windows' storage-quota error, with nothing spooled left; a staging sync to such a destination reads failed with the quota notice an object store's raises, resolved by the next sync it takes whole, through one helper for both paths in `Agent/FanOut`. Held by `Storage.ContractTests/LocalStoreQuotaTests` and `Hosts.Tests/LocalDestinationQuotaTests`. A quota a volume answers as a full disk is read as one. |
+| 2026-12 | Accepted (amended) | Amendment 10: the local provider lists as it walks, reading a folder when the listing reaches its keys and holding one folder's names at each depth, never the keys; a folder no wanted key can be under is not read, and a folder that is a link is not entered. At scale M a listing of the data blobs holds 3.0 MiB where it held 16.3, and a pass between two local stores 8.2 where it held 33.3. `Storage.Local/LocalFileSystemObjectStore`; `Storage.ContractTests/LocalStoreListingWalkTests` |

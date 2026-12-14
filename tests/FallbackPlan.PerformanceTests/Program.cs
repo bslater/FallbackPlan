@@ -100,6 +100,16 @@ if (args.Length > 0 && string.Equals(args[0], "sync-pass", StringComparison.Ordi
     return await SyncPassBenchmark.RunAsync(dataBlobs, runs, deltaPercent);
 }
 
+if (args.Length > 0 && string.Equals(args[0], "sync-pass-local", StringComparison.OrdinalIgnoreCase))
+{
+    // The same passes between two local stores laid out on disk: what a
+    // local store holds while it answers a pass's listings (NFR-PERF-016).
+    var dataBlobs = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 80_000;
+    var runs = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 1_000;
+    var deltaPercent = args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 0.01;
+    return await SyncPassBenchmark.RunAtLocalStoresAsync(dataBlobs, runs, deltaPercent);
+}
+
 if (args.Length > 0 && string.Equals(args[0], "metadata-size", StringComparison.OrdinalIgnoreCase))
 {
     // Q4's encoding-size half: what canonical CBOR costs against the two

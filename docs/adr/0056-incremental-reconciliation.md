@@ -345,6 +345,15 @@ need be gathered to answer the other:
   listing whole before it yields any of it. So a write behind the listing is
   not seen and one ahead of it may be, and neither ends the listing.
 
+> **2026-12 ([ADR-0012 Amendment 10](0012-storage-provider-contract.md#amendment-10-2026-12--a-local-store-lists-as-it-walks-one-folder-at-a-time)).**
+> The local store no longer reads its listing whole. It reads each folder when
+> the listing reaches it, so a write into a folder it has not reached may be
+> seen, as on a store that pages. The nothing held that this amendment
+> measured was measured on stores that page. A local store held each listing
+> for the pass until then: 33.3 MiB for a convergence between two of them at
+> scale M's object count. It holds 8.2 MiB now, the names of the folders its
+> walks are in.
+
 ADR-0029 Amendment 2's second guard holds, and more tightly than before. The
 source is read after the push, and each key is confirmed just before its
 delete. Before, the drop half read the whole phase before any delete.
@@ -369,6 +378,7 @@ for its drop half. The catch-all sweep still lists the whole source.
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12-14 | Accepted (amended, related) | [ADR-0012 Amendment 10](0012-storage-provider-contract.md#amendment-10-2026-12--a-local-store-lists-as-it-walks-one-folder-at-a-time): the nothing held that Amendment 3 measured was measured on stores that page; a local store held each listing whole until it listed as it walked, 33.3 MiB for a convergence between two at scale M's object count, and holds 8.2 MiB now (`Storage.Local/LocalFileSystemObjectStore`; `Storage.ContractTests/LocalStoreListingWalkTests`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 3](#amendment-3-2026-12--a-pass-reads-both-listings-in-step-and-holds-no-key-set): a phase is answered by reading the two stores' listings in step, so a pass holds no key set, and the drop half reads the source only to confirm a key it would drop; at scale M's object count a convergence's live set 40.3 → 0.0 MiB and its source listing 192 → 96 pages (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierInStepListingTests`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 2](#amendment-2-2026-12--what-a-pass-with-work-costs-at-scale-m): a pass measured at scale M's object count, no decision changed. A pass moves the delta; a copy with work lists the archive once a side and a convergence twice; the largest phase is 94 % of the archive; and a reconciling pass lists the source once more for each half, its catch-all sweep listing the whole namespace (`PerformanceTests/SyncPassBenchmark`) |
 | 2026-10 | Accepted (amended) | [Amendment 1](#amendment-1-2026-10--every-prefix-this-build-writes-is-named-and-a-pass-is-asked-only-about-what-it-carries): `format-upgrade/` is a named phase, and a pass's verification asks only about what the pass carries (`Replication/StoreToStoreCopier`, `Replication/VerificationSampler`, `Agent/FanOut`; `Replication.Tests/CopierScopeTests`, `Replication.Tests/VerificationSamplerTests`, `Hosts.Tests/FormatUpgradeTests`) |
