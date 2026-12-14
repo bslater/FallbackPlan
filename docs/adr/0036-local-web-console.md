@@ -117,6 +117,11 @@ Phase 6.
 > it by what WCAG 2.2 asks, in both themes. The rest of the bar is still aimed
 > at only.
 
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--a-field-and-whatever-has-focus-can-be-told-from-what-is-around-it)).**
+> So is what is not text: every field can be told from what is around it, and
+> wherever a keyboard moves focus, what it lands on shows it. The rest of the
+> bar is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -264,6 +269,62 @@ theme.
 target size and reflow are not checked, and neither is the manual audit.
 NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--a-field-and-whatever-has-focus-can-be-told-from-what-is-around-it)).** A field's edge and a focus outline
+> are now checked as well. Focus order, target size, reflow and the progress
+> ring still are not.
+
+## Amendment 3 (2026-12) — a field, and whatever has focus, can be told from what is around it
+
+[Amendment 2](#amendment-2-2026-12--the-consoles-text-stands-out-from-what-is-behind-it) left the contrast of what is not text unchecked. This
+amendment builds the audit's third rule from two of WCAG 2.2's success
+criteria, non-text contrast (1.4.11) and focus visible (2.4.7), and fixes
+what it found.
+
+**The rule.** A field is found by its edge or by its fill, so one or the
+other stands 3:1 from what is around it, worked out from the colours the
+browser computed as Amendment 2's ratios are. A field that is disabled is
+exempt, as the criterion exempts an inactive component, and so is one behind
+an open modal dialog, which cannot be reached until the dialog closes.
+
+Focus is followed the way a keyboard moves it: from nothing focused, one Tab
+at a time, until it comes round to where it started. Wherever it lands, what
+it lands on has to be shown and has to show that it has focus. The browser's
+own ring passes, as the criterion leaves that ring to the browser. So does an
+outline the page draws only while the element has focus, if it stands 3:1
+from what is around it. An outline the element has anyway does not show
+focus. Focus shown some other way, by a shadow, a border or a fill, is
+reported rather than passed, since the rule does not judge it; the console
+shows focus no such way.
+
+`Web.DomTests/NonTextContrastDomTests` judges the four themes Amendment 2
+names. In each it visits the seven views with something in them, every step
+of the new-set wizard, an existing set's settings and schedule, and the
+passphrase a snapshot's listing asks for. The check is shown to find a field
+with a pale edge, focus with no outline, an outline that does not change, a
+pale one, and focus on something not shown. It is shown to pass a field
+found by its fill or by one edge alone, a disabled field, a field behind an
+open modal dialog, the browser's own ring, and an outline that stands out.
+
+**What it found.** Every field the console shows was edged in `--border`, the
+colour of the lines between things: 1.30:1 on a panel in light and 1.25:1 in
+dark. Its fill is the panel's own, so the edge was all there was to find it
+by. Fields now take a new `--field-border`, `#80848c` in light and `#7a7e8a`
+in dark: 3.69:1 and 4.28:1 on a panel, and at least 3.14:1 and 3.71:1 on
+every surface the stylesheet has. `--border` is left for the lines between
+things, which nothing has to find.
+
+Focus was shown everywhere the tests reach. Buttons, the navigation and the
+text fields draw the accent outline, 4.80:1 or more in light and 5.59:1 or
+more in dark on any surface the stylesheet has. Everything else takes the
+browser's own ring.
+
+**What it is not.** Fields and focus only. The progress ring, the connection
+dot and the other marks that carry no meaning text does not also carry are
+not judged; nor is a control's state, such as a checked box, which the
+browser draws. Focus order, a focused element hidden behind something else
+(2.4.11), target size and reflow are not checked, and neither is the manual
+audit. NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -272,3 +333,4 @@ NFR-UX-001 stays unmet until they are.
 | 2026-08 | Accepted | First front end beyond the CLI; Q18/Q19 left open and respected |
 | 2026-12 | Accepted | Amendment 1: every control and dialog the console shows has an accessible name, read from the browser's accessibility tree and held by `Web.DomTests/AccessibleNameDomTests`; the dialog is named by its title, and six schedule controls were named |
 | 2026-12 | Accepted | Amendment 2: the console's text meets WCAG 2.2's contrast in both themes, worked out from the colours the browser computed and held by `Web.DomTests/TextContrastDomTests`; headings, a danger button, the dark red and three dimmed states were brought up to it |
+| 2026-12 | Accepted | Amendment 3: every field the console shows can be told from what is around it, and focus is shown wherever a keyboard moves it, held by `Web.DomTests/NonTextContrastDomTests`; fields take an edge of their own that stands 3:1 in both themes |

@@ -5,7 +5,10 @@
    color never carries a meaning alone (NFR-UX-001). Every text token meets
    4.5:1 on every surface it is set on, in both themes, and text is dimmed by
    a token rather than by opacity, which takes it below that (ADR-0036
-   Amendment 2). --faint is for marks that are not text. */
+   Amendment 2). --faint is for marks that are not text. A field is found by
+   its edge, so --field-border stands 3:1 from every surface a field sits on;
+   --border is for the lines between things, which nothing has to find
+   (ADR-0036 Amendment 3). */
 
 :root {
   --bg: #f6f6f3;
@@ -15,6 +18,7 @@
   --muted: #61656d;
   --faint: #9094a0;
   --border: #e0e0d8;
+  --field-border: #80848c;
   --accent: #3567a8;
   --accent-ink: #ffffff;
   --accent-soft: #e3ecf7;
@@ -43,6 +47,7 @@
     --muted: #a2a7b3;
     --faint: #6d717d;
     --border: #2c2c33;
+    --field-border: #7a7e8a;
     --accent: #6ea1dd;
     --accent-ink: #0d1420;
     --accent-soft: #22334a;
@@ -68,6 +73,7 @@
   --muted: #a2a7b3;
   --faint: #6d717d;
   --border: #2c2c33;
+  --field-border: #7a7e8a;
   --accent: #6ea1dd;
   --accent-ink: #0d1420;
   --accent-soft: #22334a;
@@ -331,7 +337,7 @@ label.field { display: block; font-size: 12.5px; font-weight: 600; color: var(--
 input[type="text"], input[type="password"], select {
   width: 100%;
   padding: 7px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-s);
   background: var(--panel);
   color: var(--text);
@@ -572,7 +578,7 @@ pre.report {
 .field-row input.mono { flex: 1; }
 
 label.mini { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-input.num { width: 72px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; text-align: right; }
+input.num { width: 72px; padding: 5px 8px; border: 1px solid var(--field-border); border-radius: var(--radius-s); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; text-align: right; }
 
 .subtle { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
 
