@@ -1,4 +1,5 @@
 using Bodu;
+using System.IO.Enumeration;
 using System.Runtime.CompilerServices;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Storage.Abstractions;
@@ -40,6 +41,12 @@ public sealed class LocalFileSystemObjectStore : IObjectStore
     private readonly string _root;
     private readonly string _spool;
     private readonly ILogger _log;
+
+    /// <summary>
+    /// Told each folder a listing reads, as the key prefix the folder holds,
+    /// the store root's being empty.
+    /// </summary>
+    internal Action<string>? FolderRead { get; init; }
 
     /// <summary>
     /// Creates a store rooted at <paramref name="rootPath"/>, creating the
@@ -295,44 +302,177 @@ public sealed class LocalFileSystemObjectStore : IObjectStore
             yield break;
         }
 
-        // The local filesystem holds everything at hand, so listing collects
-        // and sorts eagerly: ordinal key order is part of the contract.
-        var entries = new List<ObjectEntry>();
-
-        foreach (var path in Directory.EnumerateFiles(searchRoot, "*", SearchOption.AllDirectories))
+        // A folder is read once the listing reaches the keys under it, and its
+        // names are held, in key order, only while the walk is inside it: a
+        // listing holds one folder's names at each depth, never the keys it
+        // has given or has still to give. A reader that reads it in step with
+        // another store's listing holds no key set (NFR-PERF-016), and one
+        // that stops early has read no folder past where it stopped.
+        var resumeAfter = options.ResumeAfter;
+        var folders = new Stack<Folder>();
+        if (ReadFolder(searchRoot, KeyPrefixOf(searchRoot)) is { } first)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            folders.Push(first);
+        }
 
-            var relative = Path.GetRelativePath(_root, path).Replace(Path.DirectorySeparatorChar, '/');
+        while (folders.TryPeek(out var folder))
+        {
+            if (folder.Next == folder.Entries.Length)
+            {
+                folders.Pop();
+                continue;
+            }
+
+            var entry = folder.Entries[folder.Next++];
+            cancellationToken.ThrowIfCancellationRequested();
+            var key = folder.KeyPrefix + entry.Name;
+
+            if (entry.IsFolder)
+            {
+                var under = key + "/";
+                if (Enters(prefix.Value, under, resumeAfter)
+                    && !(entry.IsReparsePoint && IsLink(Path.Combine(folder.Path, entry.Name)))
+                    && ReadFolder(Path.Combine(folder.Path, entry.Name), under) is { } inner)
+                {
+                    folders.Push(inner);
+                }
+
+                continue;
+            }
 
             // Spool files and anything else unreachable through the key
             // grammar are not objects.
-            if (!ObjectKey.TryParse(relative, out var key))
+            if (!ObjectKey.TryParse(key, out var parsed) || !prefix.Matches(parsed))
             {
                 continue;
             }
 
-            if (!prefix.Matches(key))
+            if (resumeAfter is not null && string.CompareOrdinal(key, resumeAfter) <= 0)
             {
                 continue;
             }
 
-            if (options.ResumeAfter is { } resumeAfter &&
-                string.CompareOrdinal(key.Value, resumeAfter) <= 0)
-            {
-                continue;
-            }
-
-            entries.Add(new ObjectEntry(key, new FileInfo(path).Length, key.Value));
+            yield return new ObjectEntry(parsed, entry.Length, key);
         }
+    }
 
-        entries.Sort(static (left, right) => left.Key.CompareTo(right.Key));
+    /// <summary>
+    /// Whether the walk enters a folder whose keys begin <paramref name="under"/>:
+    /// only where one of them could match the prefix and sort after the key
+    /// the listing resumes after.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The walk starts at the deepest folder the prefix names whole, so the
+    /// prefix ends inside the name of any folder below it that it reaches
+    /// into, and every key under such a folder begins with the prefix.
+    /// </para>
+    /// <para>
+    /// Every key under the folder sorts after <paramref name="under"/> and
+    /// begins with it. So when <paramref name="under"/> sorts before the
+    /// resume key and does not begin it, the two part at a character where
+    /// <paramref name="under"/>'s is the lower, and every key under the folder
+    /// sorts before the resume key too.
+    /// </para>
+    /// </remarks>
+    /// <param name="prefix">The listing's prefix, empty for all.</param>
+    /// <param name="under">The folder's keys' common beginning, ending in <c>/</c>.</param>
+    /// <param name="resumeAfter">The key the listing resumes after, if any.</param>
+    private static bool Enters(string prefix, string under, string? resumeAfter) =>
+        under.StartsWith(prefix, StringComparison.Ordinal)
+        && !(resumeAfter is not null
+            && string.CompareOrdinal(under, resumeAfter) < 0
+            && !resumeAfter.StartsWith(under, StringComparison.Ordinal));
 
-        foreach (var entry in entries)
+    /// <summary>
+    /// Whether a folder is a link, by the test <see cref="ResolvePath"/>
+    /// refuses one by: no key under a link can be read or written, so none is
+    /// listed.
+    /// </summary>
+    private static bool IsLink(string path) => Directory.ResolveLinkTarget(path, returnFinalTarget: false) is not null;
+
+    /// <summary>The key prefix a folder under the root holds, empty for the root.</summary>
+    private string KeyPrefixOf(string folder) =>
+        folder.Length == _root.Length
+            ? string.Empty
+            : Path.GetRelativePath(_root, folder).Replace(Path.DirectorySeparatorChar, '/') + "/";
+
+    /// <summary>
+    /// A folder's entries whose names the key grammar admits for a folder,
+    /// every file's, in the order of the keys they hold, or null for a folder
+    /// gone by the time the walk reaches it, which holds nothing, as a search
+    /// root missing when the listing starts lists nothing.
+    /// </summary>
+    /// <param name="path">The folder.</param>
+    /// <param name="keyPrefix">The key prefix the folder holds.</param>
+    private Folder? ReadFolder(string path, string keyPrefix)
+    {
+        FolderRead?.Invoke(keyPrefix);
+        FolderEntry[] entries;
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            yield return entry;
+            entries = new FileSystemEnumerable<FolderEntry>(path, ToFolderEntry, AsTheWalkWasRead)
+                .Where(static entry => !entry.IsFolder || ObjectKey.TryParse(entry.Name, out _))
+                .ToArray();
         }
+        catch (DirectoryNotFoundException)
+        {
+            return null;
+        }
+
+        Array.Sort(entries, InKeyOrder);
+        return new Folder(path, keyPrefix, entries);
+    }
+
+    /// <summary>
+    /// As the walk this replaced enumerated a folder: nothing skipped by its
+    /// attributes, and a folder it may not read a fault.
+    /// </summary>
+    private static readonly EnumerationOptions AsTheWalkWasRead = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
+
+    private static FolderEntry ToFolderEntry(ref FileSystemEntry found) => new(
+        found.FileName.ToString(),
+        found.IsDirectory,
+        (found.Attributes & FileAttributes.ReparsePoint) != 0,
+        found.IsDirectory ? 0 : found.Length);
+
+    /// <summary>
+    /// Orders a folder's entries as the keys they hold are ordered: a folder's
+    /// keys go on past its name with a <c>/</c>, which sorts after <c>.</c>
+    /// and <c>-</c> and before every digit and letter, so a folder sorts as
+    /// its name and a <c>/</c> would.
+    /// </summary>
+    private static int InKeyOrder(FolderEntry left, FolderEntry right)
+    {
+        var common = Math.Min(left.Name.Length, right.Name.Length);
+        var order = left.Name.AsSpan(0, common).SequenceCompareTo(right.Name.AsSpan(0, common));
+        if (order != 0)
+        {
+            return order;
+        }
+
+        var leftNext = left.Name.Length > common ? left.Name[common] : left.IsFolder ? '/' : '\0';
+        var rightNext = right.Name.Length > common ? right.Name[common] : right.IsFolder ? '/' : '\0';
+        return leftNext.CompareTo(rightNext);
+    }
+
+    /// <summary>One entry of a folder the walk has read.</summary>
+    /// <param name="Name">The entry's name.</param>
+    /// <param name="IsFolder">Whether the entry is a folder, a link to one included.</param>
+    /// <param name="IsReparsePoint">Whether the entry carries the reparse-point attribute, as a link does.</param>
+    /// <param name="Length">The file's length, zero for a folder.</param>
+    private readonly record struct FolderEntry(string Name, bool IsFolder, bool IsReparsePoint, long Length);
+
+    /// <summary>A folder the walk is inside: its entries in key order, and the next to take.</summary>
+    private sealed class Folder(string path, string keyPrefix, FolderEntry[] entries)
+    {
+        public string Path { get; } = path;
+
+        public string KeyPrefix { get; } = keyPrefix;
+
+        public FolderEntry[] Entries { get; } = entries;
+
+        public int Next { get; set; }
     }
 
     /// <inheritdoc />

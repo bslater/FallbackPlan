@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using FallbackPlan.Replication;
 using FallbackPlan.Storage.Abstractions;
+using FallbackPlan.Storage.Local;
 
 namespace FallbackPlan.PerformanceTests;
 
@@ -94,6 +95,226 @@ public static class SyncPassBenchmark
         await MeasureAsync("converging reconciling pass, nothing to carry", source, destination, CopyScope.Reconcile, KeepsEverything);
         return 0;
     }
+
+    /// <summary>
+    /// Runs the same passes between two local stores, whose objects are
+    /// empty files laid out under the same keys, and prints what each holds
+    /// while it lists: a local store answers a listing by walking its
+    /// folders, so what it holds is the store's own and not the pass's.
+    /// </summary>
+    /// <param name="dataBlobs">The archive's data blobs.</param>
+    /// <param name="runs">The runs that wrote it.</param>
+    /// <param name="deltaPercent">How much of the archive the newest run added, in percent of its objects.</param>
+    /// <returns>The process exit code.</returns>
+    public static async Task<int> RunAtLocalStoresAsync(int dataBlobs, int runs, double deltaPercent)
+    {
+        var random = new Random(20261214);
+        var writer = new Writer(Opaque(random, 16), Opaque(random, 16), Opaque(random, 16));
+        var archive = Layout(random, writer, dataBlobs, runs);
+        var deltaBlobs = Math.Max(1, (int)Math.Round(archive.Count * deltaPercent / 100.0));
+        var delta = NewestRun(random, writer, runs, deltaBlobs);
+
+        var under = Path.Combine(Path.GetTempPath(), "fbp-sync-pass-local", Guid.NewGuid().ToString("n"));
+        var sourceRoot = Path.Combine(under, "source");
+        var destinationRoot = Path.Combine(under, "destination");
+        try
+        {
+            var laying = Stopwatch.StartNew();
+            foreach (var (key, _) in archive)
+            {
+                Lay(sourceRoot, key);
+                Lay(destinationRoot, key);
+            }
+
+            foreach (var (key, _) in delta)
+            {
+                Lay(sourceRoot, key);
+            }
+
+            laying.Stop();
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"sync-pass-local: {archive.Count + delta.Count:N0} objects at the source ({dataBlobs:N0} data blobs over {runs:N0} runs), "
+                + $"{delta.Count:N0} of them the destination lacks; laid out as empty files in {laying.Elapsed.TotalSeconds:F1} s"));
+
+            var source = new ObservedStore(new LocalFileSystemObjectStore(sourceRoot));
+            var destination = new ObservedStore(new LocalFileSystemObjectStore(destinationRoot));
+
+            await MeasureListingAsync("a listing of the source's data blobs", source, "blobs/data/");
+            await MeasureListingAsync("a listing of the source's whole namespace", source, string.Empty);
+
+            // Each pass is run twice, timed and then read: a reading forces a
+            // full collection, whose cost grows with what is live. A pass with
+            // the delta to carry has it taken from the destination again first.
+            async Task WithoutTheDelta()
+            {
+                foreach (var (key, _) in delta)
+                {
+                    await destination.DeleteAsync(ObjectKey.Parse(key), DeleteConditions.None, CancellationToken.None);
+                }
+            }
+
+            static Task AsItStands() => Task.CompletedTask;
+            static bool KeepsEverything(string key) => true;
+            await MeasureLocalPassAsync("incremental copy, the delta to carry", source, destination, CopyScope.Incremental, null, WithoutTheDelta);
+            await MeasureLocalPassAsync("incremental copy, nothing to carry", source, destination, CopyScope.Incremental, null, AsItStands);
+            await MeasureLocalPassAsync("reconciling copy, nothing to carry", source, destination, CopyScope.Reconcile, null, AsItStands);
+            await MeasureLocalPassAsync("converging incremental pass, the delta to carry", source, destination, CopyScope.Incremental, KeepsEverything, WithoutTheDelta);
+            await MeasureLocalPassAsync("converging incremental pass, nothing to carry", source, destination, CopyScope.Incremental, KeepsEverything, AsItStands);
+            await MeasureLocalPassAsync("converging reconciling pass, nothing to carry", source, destination, CopyScope.Reconcile, KeepsEverything, AsItStands);
+            return 0;
+        }
+        finally
+        {
+            if (Directory.Exists(under))
+            {
+                Directory.Delete(under, recursive: true);
+            }
+        }
+    }
+
+    private static void Lay(string root, string key)
+    {
+        var path = Path.Combine(root, key.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.Create(path).Dispose();
+    }
+
+    /// <summary>
+    /// One listing timed to its first entry and its last, and then read again
+    /// with the live set read every <see cref="LiveReadingEvery"/> entries and
+    /// the most kept.
+    /// </summary>
+    /// <remarks>
+    /// Each reading of the listing is a method of its own: a listing's state
+    /// is held by the method that reads it until that method returns, and a
+    /// baseline taken while the timed listing's state is still reachable would
+    /// hide what the read listing holds.
+    /// </remarks>
+    private static async Task MeasureListingAsync(string label, ObservedStore store, string prefix)
+    {
+        var parsed = prefix.Length == 0 ? ObjectPrefix.All : ObjectPrefix.Parse(prefix);
+        var (entries, first, last) = await TimeListingAsync(store, parsed);
+        var (live, allocated) = await ReadListingAsync(store, parsed);
+
+        Console.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"  {label}: {entries:N0} entries in {last.TotalSeconds:F3} s, the first after {first.TotalSeconds:F3} s"));
+        Console.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"    live set while it lists: {live}; allocated {allocated / 1048576.0:F1} MiB, {allocated / (double)Math.Max(1, entries):F0} B an entry"));
+    }
+
+    private static async Task<(long Entries, TimeSpan First, TimeSpan Last)> TimeListingAsync(ObservedStore store, ObjectPrefix prefix)
+    {
+        var clock = Stopwatch.StartNew();
+        TimeSpan? first = null;
+        long entries = 0;
+        await foreach (var _ in store.ListAsync(prefix, ListOptions.Default, CancellationToken.None))
+        {
+            first ??= clock.Elapsed;
+            entries++;
+        }
+
+        return (entries, first ?? TimeSpan.Zero, clock.Elapsed);
+    }
+
+    private static async Task<(string Live, long Allocated)> ReadListingAsync(ObservedStore store, ObjectPrefix prefix)
+    {
+        var baseline = GC.GetTotalMemory(forceFullCollection: true);
+        long? live = null;
+        store.OnYield = (_, ordinal) => live = Reading(live, ordinal);
+        var allocated = GC.GetTotalAllocatedBytes(precise: true);
+        await foreach (var _ in store.ListAsync(prefix, ListOptions.Default, CancellationToken.None))
+        {
+        }
+
+        allocated = GC.GetTotalAllocatedBytes(precise: true) - allocated;
+        store.OnYield = null;
+        return (Held(live, baseline), allocated);
+    }
+
+    private static async Task MeasureLocalPassAsync(
+        string label,
+        ObservedStore source,
+        ObservedStore destination,
+        CopyScope scope,
+        Func<string, bool>? keeps,
+        Func<Task> prepare)
+    {
+        await prepare();
+        source.Reset();
+        destination.Reset();
+        var (elapsed, allocated, copied, alreadyHeld) = await TimeLocalPassAsync(source, destination, scope, keeps);
+        var sourceListed = source.EntriesListed;
+        var destinationListed = destination.EntriesListed;
+        var sourceListings = source.Listings;
+        var destinationListings = destination.Listings;
+
+        await prepare();
+        var live = await ReadLocalPassAsync(source, destination, scope, keeps);
+
+        Console.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"  {label}: {elapsed.TotalSeconds:F3} s; copied {copied:N0}, already held {alreadyHeld:N0}"));
+        Console.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"    entries listed: source {sourceListed:N0} in {sourceListings} listings, destination {destinationListed:N0} in {destinationListings}"));
+        Console.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"    live set while the source lists: {live}; allocated {allocated / 1048576.0:F1} MiB, "
+            + $"{allocated / (double)Math.Max(1, sourceListed + destinationListed):F0} B an entry listed"));
+    }
+
+    private static async Task<(TimeSpan Elapsed, long Allocated, long Copied, long AlreadyHeld)> TimeLocalPassAsync(
+        ObservedStore source, ObservedStore destination, CopyScope scope, Func<string, bool>? keeps)
+    {
+        var allocated = GC.GetTotalAllocatedBytes(precise: true);
+        var clock = Stopwatch.StartNew();
+        var (copied, alreadyHeld) = await PassAsync(source, destination, scope, keeps);
+        clock.Stop();
+        return (clock.Elapsed, GC.GetTotalAllocatedBytes(precise: true) - allocated, copied, alreadyHeld);
+    }
+
+    private static async Task<string> ReadLocalPassAsync(
+        ObservedStore source, ObservedStore destination, CopyScope scope, Func<string, bool>? keeps)
+    {
+        var baseline = GC.GetTotalMemory(forceFullCollection: true);
+        long? live = null;
+        source.OnYield = (_, ordinal) => live = Reading(live, ordinal);
+        await PassAsync(source, destination, scope, keeps);
+        source.OnYield = null;
+        return Held(live, baseline);
+    }
+
+    private static async Task<(long Copied, long AlreadyHeld)> PassAsync(
+        ObservedStore source, ObservedStore destination, CopyScope scope, Func<string, bool>? keeps)
+    {
+        if (keeps is null)
+        {
+            var outcome = await StoreToStoreCopier.CopyAsync(source, destination, CancellationToken.None, scope: scope);
+            return (outcome.Copied, outcome.AlreadyHeld);
+        }
+
+        var converged = await StoreToStoreCopier.ConvergeAsync(source, destination, keeps, CancellationToken.None, scope: scope);
+        return (converged.Copied, converged.AlreadyHeld);
+    }
+
+    private const int LiveReadingEvery = 20_000;
+
+    private static long? Reading(long? most, long ordinal)
+    {
+        if (ordinal % LiveReadingEvery != 0)
+        {
+            return most;
+        }
+
+        var reading = GC.GetTotalMemory(forceFullCollection: true);
+        return most is { } held ? Math.Max(held, reading) : reading;
+    }
+
+    private static string Held(long? live, long baseline) =>
+        live is { } held ? string.Create(CultureInfo.InvariantCulture, $"{(held - baseline) / 1048576.0:F1} MiB at most") : "not reached";
 
     private static async Task MeasureAsync(
         string label,
@@ -445,5 +666,55 @@ public static class SyncPassBenchmark
                 ? under
                 : under.GetViewBetween(after, upper).Where(key => string.CompareOrdinal(key, after) > 0);
         }
+    }
+
+    /// <summary>A store passed through, its listings counted and each entry it gives told as it is given.</summary>
+    private sealed class ObservedStore(IObjectStore inner) : IObjectStore
+    {
+        public Action<string, long>? OnYield { get; set; }
+
+        public int Listings { get; private set; }
+
+        public long EntriesListed { get; private set; }
+
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        public void Reset()
+        {
+            Listings = 0;
+            EntriesListed = 0;
+        }
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            inner.OpenReadAsync(key, range, cancellationToken);
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key,
+            Func<CancellationToken, ValueTask<Stream>> openContent,
+            PutConditions conditions,
+            CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public async IAsyncEnumerable<ObjectEntry> ListAsync(
+            ObjectPrefix prefix,
+            ListOptions options,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            Listings++;
+            long yielded = 0;
+            await foreach (var entry in inner.ListAsync(prefix, options, cancellationToken).ConfigureAwait(false))
+            {
+                yielded++;
+                EntriesListed++;
+                OnYield?.Invoke(entry.Key.Value, yielded);
+                yield return entry;
+            }
+        }
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
     }
 }
