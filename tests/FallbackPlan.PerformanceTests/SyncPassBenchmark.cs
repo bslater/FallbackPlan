@@ -15,7 +15,8 @@ namespace FallbackPlan.PerformanceTests;
 /// (specification 01 §2), and the copier the fan-out runs is timed over
 /// them three ways: an incremental pass with the delta to carry, an
 /// incremental pass with nothing to carry, and a reconciling pass, which
-/// adds the catch-all sweep.
+/// adds the catch-all sweep. The three are run twice: as a copy, and as the
+/// convergence a destination with retention rules is given instead.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,9 +24,9 @@ namespace FallbackPlan.PerformanceTests;
 /// work and none of a provider's. The listings are counted, by prefix and by
 /// entries, and turned into the pages a provider that answers a thousand
 /// keys a page would serve, which is what a listing costs on an object
-/// store. The live set is read once inside each pass, while the source's
-/// data blobs are being listed: the destination's keys for that phase are
-/// held then, and it is the largest phase.
+/// store. The live set is read halfway through each listing of the source's
+/// data blobs, and the most of those readings reported: the destination's
+/// keys for that phase are held then, and it is the largest phase.
 /// </para>
 /// <para>
 /// Scale M is a million files over ten million versions and 5 TB. At the
@@ -74,41 +75,64 @@ public static class SyncPassBenchmark
             $"sync-pass: {source.Count:N0} objects at the source ({dataBlobs:N0} data blobs over {runs:N0} runs), "
             + $"{delta.Count:N0} of them the destination lacks ({delta.Count * 100.0 / source.Count:F3} % of the archive)"));
 
-        await MeasureAsync("incremental pass, the delta to carry", source, destination, CopyScope.Incremental);
-        await MeasureAsync("incremental pass, nothing to carry", source, destination, CopyScope.Incremental);
-        await MeasureAsync("reconciling pass, nothing to carry", source, destination, CopyScope.Reconcile);
+        await MeasureAsync("incremental pass, the delta to carry", source, destination, CopyScope.Incremental, keeps: null);
+        await MeasureAsync("incremental pass, nothing to carry", source, destination, CopyScope.Incremental, keeps: null);
+        await MeasureAsync("reconciling pass, nothing to carry", source, destination, CopyScope.Reconcile, keeps: null);
+
+        // A destination with retention rules is converged rather than copied
+        // to, every pass with work: the same push, then a drop half. A
+        // keep-set that keeps everything drops nothing and lists as any
+        // other does.
+        foreach (var (key, _) in delta)
+        {
+            destination.Remove(key);
+        }
+
+        static bool KeepsEverything(string key) => true;
+        await MeasureAsync("converging incremental pass, the delta to carry", source, destination, CopyScope.Incremental, KeepsEverything);
+        await MeasureAsync("converging incremental pass, nothing to carry", source, destination, CopyScope.Incremental, KeepsEverything);
+        await MeasureAsync("converging reconciling pass, nothing to carry", source, destination, CopyScope.Reconcile, KeepsEverything);
         return 0;
     }
 
     private static async Task MeasureAsync(
-        string label, MeasuredObjectStore source, MeasuredObjectStore destination, CopyScope scope)
+        string label,
+        MeasuredObjectStore source,
+        MeasuredObjectStore destination,
+        CopyScope scope,
+        Func<string, bool>? keeps)
     {
         source.Reset();
         destination.Reset();
 
-        // Read while the source's data blobs are listed, halfway through:
-        // the destination's keys for that phase are held by then.
+        // Read halfway through each listing of the source's data blobs, and
+        // the most kept: the destination's keys for that phase are held by
+        // then, and in a convergence's drop half the source's half-gathered
+        // keys beside them.
         var dataBlobsAtSource = source.CountUnder("blobs/data/");
         long? live = null;
         source.OnYield = (key, ordinal) =>
         {
-            if (live is null && key.StartsWith("blobs/data/", StringComparison.Ordinal) && ordinal == dataBlobsAtSource / 2)
+            if (key.StartsWith("blobs/data/", StringComparison.Ordinal) && ordinal == dataBlobsAtSource / 2)
             {
-                live = GC.GetTotalMemory(forceFullCollection: true);
+                var reading = GC.GetTotalMemory(forceFullCollection: true);
+                live = live is { } most ? Math.Max(most, reading) : reading;
             }
         };
 
         var baseline = GC.GetTotalMemory(forceFullCollection: true);
         var allocated = GC.GetTotalAllocatedBytes(precise: true);
         var clock = Stopwatch.StartNew();
-        var outcome = await StoreToStoreCopier.CopyAsync(source, destination, CancellationToken.None, scope: scope);
+        var (copied, alreadyHeld) = keeps is null
+            ? await CopyAsync(source, destination, scope)
+            : await ConvergeAsync(source, destination, keeps, scope);
         clock.Stop();
         allocated = GC.GetTotalAllocatedBytes(precise: true) - allocated;
         source.OnYield = null;
 
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
-            $"  {label}: {clock.Elapsed.TotalSeconds:F3} s; copied {outcome.Copied:N0}, already held {outcome.AlreadyHeld:N0}"));
+            $"  {label}: {clock.Elapsed.TotalSeconds:F3} s; copied {copied:N0}, already held {alreadyHeld:N0}"));
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
             $"    listings: source {source.Listings.Count} ({Prefixes(source)}), destination {destination.Listings.Count} ({Prefixes(destination)})"));
@@ -119,11 +143,25 @@ public static class SyncPassBenchmark
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
             $"    requests besides listings: source {source.MetadataReads:N0} metadata, {source.Reads:N0} reads; "
-            + $"destination {destination.MetadataReads:N0} metadata, {destination.Puts:N0} puts"));
+            + $"destination {destination.MetadataReads:N0} metadata, {destination.Puts:N0} puts, {destination.Deletes:N0} deletes"));
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
             $"    live set while the data blobs are listed: {(live is { } held ? $"{(held - baseline) / 1048576.0:F1} MiB over the stores' own" : "not reached")}; "
             + $"allocated over the pass: {allocated / 1048576.0:F1} MiB, {allocated / (double)Math.Max(1, source.EntriesListed + destination.EntriesListed):F0} B an entry listed"));
+    }
+
+    private static async Task<(long Copied, long Held)> CopyAsync(
+        MeasuredObjectStore source, MeasuredObjectStore destination, CopyScope scope)
+    {
+        var outcome = await StoreToStoreCopier.CopyAsync(source, destination, CancellationToken.None, scope: scope);
+        return (outcome.Copied, outcome.AlreadyHeld);
+    }
+
+    private static async Task<(long Copied, long Held)> ConvergeAsync(
+        MeasuredObjectStore source, MeasuredObjectStore destination, Func<string, bool> keeps, CopyScope scope)
+    {
+        var outcome = await StoreToStoreCopier.ConvergeAsync(source, destination, keeps, CancellationToken.None, scope: scope);
+        return (outcome.Copied, outcome.AlreadyHeld);
     }
 
     private static string Prefixes(MeasuredObjectStore store) =>
@@ -250,12 +288,20 @@ public static class SyncPassBenchmark
 
         public long Puts { get; private set; }
 
+        public long Deletes { get; private set; }
+
         public StoreCapabilities Capabilities { get; } = new() { ConditionalCreate = true };
 
         public void Seed(string key, long length)
         {
             _keys.Add(key);
             _lengths[key] = length;
+        }
+
+        public void Remove(string key)
+        {
+            _keys.Remove(key);
+            _lengths.Remove(key);
         }
 
         public int CountUnder(string prefix) => Under(prefix).Count;
@@ -269,6 +315,7 @@ public static class SyncPassBenchmark
             MetadataReads = 0;
             Reads = 0;
             Puts = 0;
+            Deletes = 0;
         }
 
         public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken)
@@ -340,6 +387,7 @@ public static class SyncPassBenchmark
         public ValueTask<DeleteResult> DeleteAsync(
             ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken)
         {
+            Deletes++;
             var removed = _lengths.Remove(key.Value) && _keys.Remove(key.Value);
             return ValueTask.FromResult(new DeleteResult(removed ? DeleteOutcome.Deleted : DeleteOutcome.NotFound));
         }

@@ -1864,11 +1864,16 @@ Neither cost is taken off yet. In order of size:
 changed, and its [proof obligation](proof-obligations.md) asks for a
 repository at scale M with a 0.01 % delta, counting listings, requests and
 peak memory. `SyncPassBenchmark` lays that namespace out in two stores that
-answer from memory and runs the copier the fan-out runs over it three ways:
-an incremental pass with the delta to carry, an incremental pass with nothing
-to carry, and a reconciling pass with nothing to carry. A fourth case, a pass
-over a pair the last one left level, needs no measurement: the gate answers
-it from the ledger and lists nothing (`Application.Tests/ReconciliationGateTests`).
+answer from memory, and runs over it each of the copier's two entry points
+as the fan-out calls them. A destination with no retention rules is copied
+to (`CopyAsync`). A destination with rules is converged (`ConvergeAsync`):
+the same push, then a drop half that deletes what its keep-set leaves out.
+Each runs three ways: an incremental pass with the delta to carry, an
+incremental pass with nothing to carry, and a reconciling pass with nothing
+to carry. The keep-set the convergence is given keeps everything, so it
+drops nothing and lists as any keep-set does. A pass over a pair the last
+one left level needs no measurement: the gate answers it from the ledger and
+lists nothing (`Application.Tests/ReconciliationGateTests`).
 
 The keys follow [specification 01 §2](../specifications/repository-format/01-object-layout.md#2-namespace).
 Scale M is a million files over ten million versions and 5 TB. At the 64 MiB
@@ -1887,54 +1892,73 @@ listing decodes it, gave the same counts and these times:
 
 | Pass | Copied | Entries listed, source / destination | Pages at 1 000 keys, source / destination | Time | Live set | Allocated |
 |---|---:|---:|---:|---:|---:|---:|
-| Incremental, the delta to carry | 15 | 87 078 / 87 063 | 96 / 91 | 0.42–0.46 s | 15.5 MiB | 97.3 MiB, 586 B an entry |
-| Incremental, nothing to carry | 0 | 87 078 / 87 078 | 96 / 96 | 0.25–0.31 s | 15.5 MiB | 97.3 MiB, 586 B an entry |
-| Reconciling, nothing to carry | 0 | 174 156 / 87 078 | 184 / 96 | 0.30–0.33 s | 15.5 MiB | 151.8 MiB, 609 B an entry |
+| Copy, incremental, the delta to carry | 15 | 87 078 / 87 063 | 96 / 91 | 0.41–0.50 s | 15.5 MiB | 97.3 MiB, 586 B an entry |
+| Copy, incremental, nothing to carry | 0 | 87 078 / 87 078 | 96 / 96 | 0.22–0.34 s | 15.5 MiB | 97.3 MiB, 586 B an entry |
+| Copy, reconciling, nothing to carry | 0 | 174 156 / 87 078 | 184 / 96 | 0.32–0.37 s | 15.5 MiB | 151.8 MiB, 609 B an entry |
+| Converge, incremental, the delta to carry | 15 | 174 156 / 174 141 | 192 / 187 | 0.51–0.62 s | 40.3 MiB | 197.2 MiB, 594 B an entry |
+| Converge, incremental, nothing to carry | 0 | 174 156 / 174 156 | 192 / 192 | 0.46–0.50 s | 40.3 MiB | 197.7 MiB, 595 B an entry |
+| Converge, reconciling, nothing to carry | 0 | 348 312 / 261 234 | 368 / 280 | 0.77–0.84 s | 40.3 MiB | 346.7 MiB, 596 B an entry |
 
-The live set is read while the source's data blobs are being listed, when the
-destination's keys under `blobs/` are held, over what the two stores hold
-themselves. Besides its listings the first pass made 15 reads at the source
-and 15 puts at the destination, and neither store was asked for an object's
-metadata; the other two made no request but their listings. Each incremental
-pass listed the nine named phases' prefixes a side. The reconciling pass
-listed a tenth at the source, the whole namespace, for its catch-all sweep.
+The live set is the most of the readings taken halfway through each listing
+of the source's data blobs, over what the two stores hold themselves. A
+copy's reading falls while the destination's keys under `blobs/` are held. A
+convergence's falls in its drop half, which holds the destination's keys
+under `blobs/` with their lengths while it gathers the source's. Besides
+their listings the two passes with the delta made 15 reads at the source and
+15 puts at the destination, and neither store was asked for an object's
+metadata; the others made no request but their listings. A copy lists the
+nine named phases' prefixes a side. A convergence lists them twice, once for
+its push and again, in reverse order, for its drop half. A reconciling pass
+adds the whole namespace, once to each half, for its catch-all sweep.
 
 At ten times the archive, 800 000 data blobs over 10 000 runs, 870 606
-objects with 93 the destination lacks, every figure grew ten times: 879 and
-874 pages for the pass with the delta, 879 a side for the pass with nothing,
-1 750 and 879 for the reconciling pass; 3.42, 3.12 and 3.97 s; a live set of
-151.7 MiB; 582 to 607 B allocated an entry.
+objects with 93 the destination lacks, every figure grew ten times. The
+copies listed 879 and 874 pages with the delta, 879 a side with nothing to
+carry, and 1 750 and 879 when reconciling, in 3.67, 3.16 and 4.21 s, with
+151.7 MiB live. The convergences listed 1 758 and 1 753, 1 758 a side, and
+3 500 and 2 629, in 7.11, 6.87 and 10.65 s, with 393.6 MiB live. Each
+allocated 582 to 607 B an entry.
 
 What the measurement says:
 
 - **What a pass moves is the delta.** The reads and puts are the delta's
   15, and nothing is asked of an object the pass does not carry.
-- **What a pass with work lists is the archive.** An incremental pass lists
-  every object once a side whether it has 15 to carry or none: 96 pages a
+- **What a copy with work lists is the archive, once a side.** It lists
+  every object at both stores whether it has 15 to carry or none: 96 pages a
   side at scale M, 879 at ten times. That meets NFR-PERF-016's acceptance as
   written, each object enumerated at most once a side, and it is not
   proportional to what changed. [ADR-0056](adr/0056-incremental-reconciliation.md)
   chose it: the alternatives that would list only the delta were turned down
   there, and the pass it set out to make free is the one with nothing to
   carry, which the gate skips ([Amendment 2](adr/0056-incremental-reconciliation.md#amendment-2-2026-12--what-a-pass-with-work-costs-at-scale-m)).
-- **A reconciling pass lists the source twice.** Its catch-all sweep lists
-  the whole namespace to find what no phase names, and sets aside every key a
-  phase did name. At scale M that is 88 of its 184 source pages, so
-  NFR-PERF-016's "at most twice — once per side" is missed by one listing of
-  the source.
+- **A convergence lists each side twice.** Its drop half reads both sides
+  again, phase by phase, after the push: the source so that nothing is
+  condemned on a listing an hours-long push has made stale
+  ([ADR-0029 Amendment 2](adr/0029-pipeline-and-service-concurrency.md#amendment-2-2026-08-the-transfer-lanes-premise-and-the-set-gate)),
+  and the destination to find what it now holds. That is 192 and 187 pages
+  with the delta, and it holds both sides' blob keys at once, 40.3 MiB. It is
+  what every pass with work costs a destination with retention rules, and it
+  misses NFR-PERF-016's "once per side" by one listing of each.
+- **A reconciling pass lists the source once more, for each half.** The
+  catch-all sweep lists the whole namespace to find what no phase names, and
+  sets aside every key a phase did name: 88 pages each time at scale M. A
+  reconciling copy lists the source twice, 184 pages; a reconciling
+  convergence lists it four times and the destination three, 368 and 280.
 - **The live set is the largest phase, and the largest phase is nearly the
   archive.** The destination's keys under `blobs/` are 82 000 of its 87 063,
-  about 200 bytes each held: 15.5 MiB at scale M and 151.7 MiB at ten times.
-  It is not a whole-namespace key set, which is what NFR-PERF-016 rules out,
-  and it is 94 % of one.
+  about 200 bytes each held: 15.5 MiB in a copy at scale M and 151.7 MiB at
+  ten times, and a convergence holds the source's beside them. Neither is a
+  whole-namespace key set, which is what NFR-PERF-016 rules out, and a copy's
+  is 94 % of one.
 
 What it does not say:
 
 - The stores answer from memory, so the times are the copier's own work and
   none of a provider's. On an object store each page is a request and a
-  round trip, and a phase's pages are read one after another: a pass with
-  work makes 187 listing requests at scale M and a reconciling one 280,
-  about 19 and 28 seconds at 100 ms a page.
+  round trip, and a phase's pages are read one after another. With work, a
+  copy makes 187 listing requests at scale M and a convergence 379; a
+  reconciling copy makes 280 and a reconciling convergence 648. At 100 ms a
+  page that is about 19, 38, 28 and 65 seconds.
 - The delta is one run's. A destination several runs behind carries each
   run's objects and lists the same.
 - Nothing here goes red. The benchmark measures and does not gate; what is
