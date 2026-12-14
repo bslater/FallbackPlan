@@ -18,7 +18,7 @@ namespace FallbackPlan.Agent;
 /// reader, the heal — goes through this one interface, which is the whole
 /// point.
 /// </summary>
-internal sealed class PeerRetrievalObjectStore(PeerRetrievalClient client) : IObjectStore
+internal sealed class PeerRetrievalObjectStore(IRetrievalSession client) : IObjectStore
 {
     /// <inheritdoc/>
     /// <summary>
@@ -79,7 +79,7 @@ internal sealed class PeerRetrievalObjectStore(PeerRetrievalClient client) : IOb
     /// </summary>
     private sealed class ChunkedReadStream : Stream
     {
-        private readonly PeerRetrievalClient _client;
+        private readonly IRetrievalSession _client;
         private readonly string _key;
         private readonly ulong _start;
         private readonly ulong _end;
@@ -88,7 +88,7 @@ internal sealed class PeerRetrievalObjectStore(PeerRetrievalClient client) : IOb
         private ulong _fetched;
         private ulong _position;
 
-        public ChunkedReadStream(PeerRetrievalClient client, string key, ReadOnlyMemory<byte> first, ulong start, ulong end)
+        public ChunkedReadStream(IRetrievalSession client, string key, ReadOnlyMemory<byte> first, ulong start, ulong end)
         {
             _client = client;
             _key = key;
@@ -171,13 +171,30 @@ internal sealed class PeerRetrievalObjectStore(PeerRetrievalClient client) : IOb
         throw new NotSupportedException("A peer replica is read-only over the retrieval session (07 §1).");
 
     /// <inheritdoc/>
-    public async IAsyncEnumerable<ObjectEntry> ListAsync(
+    /// <remarks>
+    /// The peer is another machine, and its pages are what it sends. Each is
+    /// held to the listing contract as it is read: keys at or before the
+    /// resume point are passed over, and a key out of order, or sent twice,
+    /// ends the listing naming the peer (ADR-0012 Amendment 14). So a peer
+    /// that sends a page again, ignoring where to resume, is refused at the
+    /// page's first key rather than asked for the next page without end.
+    /// </remarks>
+    public IAsyncEnumerable<ObjectEntry> ListAsync(
+        ObjectPrefix prefix,
+        ListOptions options,
+        CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(options);
+        return ListingContract.HeldToKeyOrder(
+            ListAsSentAsync(prefix, options, cancellationToken), options, client.Peer, cancellationToken);
+    }
+
+    /// <summary>The peer's pages, chained, as it sends them.</summary>
+    private async IAsyncEnumerable<ObjectEntry> ListAsSentAsync(
         ObjectPrefix prefix,
         ListOptions options,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        ThrowHelper.ThrowIfNull(options);
-
         var after = options.ResumeAfter ?? string.Empty;
         while (true)
         {

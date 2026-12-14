@@ -2,7 +2,7 @@
 
 **Status:** Accepted (amended) · Partly implemented — see [implementation status](../implementation-status.md#by-decision)
 **Date:** 2026-08
-**Requirements:** NFR-PORT-004 (amended by [Amendment 8](#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): a store in front of others lists in key order, as each of them does), NFR-REL-005, NFR-COMP-005 (amended by [Amendment 13](#amendment-13-2026-12--a-listing-is-held-to-its-promises-as-it-is-read): a listing is held to its promises as it is read), FR-REP-002, FR-QUOTA-001 (amended by [Amendment 7](#amendment-7-2026-11--a-local-destination-with-no-room-left-says-so): a local destination with no room left says so); FR-DEST-001 (amended by [Amendment 6](#amendment-6-2026-11--a-local-destination-on-a-drive-that-holds-no-links): a local destination on a FAT32 or exFAT drive is written and read as any other)
+**Requirements:** NFR-PORT-004 (amended by [Amendment 8](#amendment-8-2026-11--a-store-in-front-of-others-lists-in-key-order): a store in front of others lists in key order, as each of them does), NFR-REL-005, NFR-COMP-005 (amended by [Amendment 13](#amendment-13-2026-12--a-listing-is-held-to-its-promises-as-it-is-read): a listing is held to its promises as it is read, and by [Amendment 14](#amendment-14-2026-12--a-peers-listing-is-held-to-its-promises-as-it-is-read): a peer's too), FR-REP-002, FR-QUOTA-001 (amended by [Amendment 7](#amendment-7-2026-11--a-local-destination-with-no-room-left-says-so): a local destination with no room left says so); FR-DEST-001 (amended by [Amendment 6](#amendment-6-2026-11--a-local-destination-on-a-drive-that-holds-no-links): a local destination on a FAT32 or exFAT drive is written and read as any other)
 **Review finding:** [H7](../review/2026-08-architecture-review.md#h7--the-sample-interfaces-contradict-the-requirements-they-illustrate)
 
 ---
@@ -668,6 +668,10 @@ is gone. The local provider makes its listing by walking in key order
 (Amendment 10), and the stores in front of others merge listings each held
 so (Amendment 8), so neither reads a listing it did not make.
 
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--a-peers-listing-is-held-to-its-promises-as-it-is-read)).** A peer's replica is a
+> third store the product reads and does not control. Its listing is held the
+> same way, naming the peer.
+
 The refusal is a failure wherever a listing is. A sync to a store that
 lists out of order is failed with the sentence and deletes nothing. This is
 Amendment 12's rule, read from the listing itself where neither the store's
@@ -704,6 +708,55 @@ found the sync in step on both store APIs. The Azure resume test passed
 before, because that provider already passed over what came at or before
 the point. Ten mutants of the check and the two providers were each killed.
 
+## Amendment 14 (2026-12) — a peer's listing is held to its promises as it is read
+
+Amendment 13 held to the contract the listings of the two providers that read
+a store the product does not control. A peer's replica is a third such store.
+The owner reads it over the retrieval session a page at a time and resumes
+after the last key of each page ([peer-protocol 07 §3.3](../../specifications/peer-protocol/07-retrieval.md#33-retrieve_list-274--retrieve_list_page-275),
+`Agent/PeerRetrievalObjectStore`). The peer is another machine. A peer of this
+build lists its own local replica, in key order, but the owner cannot know
+what answers it, and it read each page as sent:
+
+- **A page out of key order** was read as the providers' listings were before
+  Amendment 13: in step with the source's, so a key out of its place was read
+  as one the replica does not hold.
+- **A page sent again.** A peer that ignored `after`, sent the same page and
+  said more followed, was asked for the next page without end. The listing
+  never finished, and neither did the pass that read it.
+- **A peer that ignored where to resume** gave keys at or before the point
+  the owner asked for, and the owner yielded them.
+
+**Decision.** The peer adapter lists through `Storage.Abstractions/ListingContract`
+as the S3 and Azure providers do. It names the peer as the destination it is
+configured as and the address dialled (`Agent/PeerRetrievalClient`). A page
+sent again is refused at its first key, which comes at or before the last key
+listed. The adapter reads the session through `Agent/IRetrievalSession`, the
+two requests a replica answers, so that a peer that breaks the contract can be
+played in a test.
+
+**What it leaves.** The name a refusal gives is held by a test of its form, not
+by a dial: no peer of this build breaks the contract, so no live session can
+show the sentence.
+
+**Built:** `Agent/PeerRetrievalObjectStore`, `Agent/PeerRetrievalClient`,
+`Agent/IRetrievalSession`. `Hosts.Tests/PeerListingOrderTests`, against a
+scripted session:
+
+- a listing over several pages yields every key and resumes after each page's
+  last;
+- a peer that sends a page again is refused at its first key, naming the peer
+  and both keys;
+- a peer that lists out of key order is refused, naming the peer and the keys,
+  and gives nothing past the fault;
+- a peer that ignores where to resume still starts after the point asked, and
+  is asked to resume there;
+- a peer is named by its destination and its address.
+
+Against the adapter before, three failed: the page sent again was asked for its
+thousandth page, the listing out of order was read whole, and the keys before
+the resume point were given. Five mutants were each killed.
+
 ## Status history
 
 | Date | Status | Note |
@@ -728,3 +781,4 @@ the point. Ten mutants of the check and the two providers were each killed.
 | 2026-12 | Accepted (amended) | Amendment 12: a provider whose store cannot keep a listing's promises refuses to list, by name. The Azure provider asks its account before the first listing whether it has a hierarchical namespace, which sorts `/` first and lists each folder as a blob, and refuses one that has, closing the limit Amendment 5 stated ([ADR-0093 Amendment 2](0093-an-azure-blob-destination.md#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name); `Storage.AzureBlob/AzureBlobObjectStore`; `Storage.ContractTests/AzureBlobObjectStoreTests`) |
 | 2026-12 | Accepted (amended, related) | [ADR-0091 Amendment 2](0091-an-s3-compatible-destination.md#amendment-2-2026-12--a-directory-bucket-is-refused-by-name): the S3 provider applies Amendment 12 from a bucket's name, refusing a directory bucket, which lists out of key order and cannot resume a listing after a key (`Storage.S3/S3Location`, `Application/DestinationConfiguration`) |
 | 2026-12 | Accepted (amended) | Amendment 13: a provider reading a store it does not control holds each listing to the contract as it reads it, through `Storage.Abstractions/ListingContract`: what lies at or before the point it resumes after is passed over, and a key at or before the one ahead of it ends the listing with an `IOException` naming the store and both keys. `Storage.S3/S3ObjectStore` and `Storage.AzureBlob/AzureBlobObjectStore` list through it, so an endpoint that ignores where to resume no longer holds the deep sweep at its first keys, and a sync to one that lists out of key order is failed rather than read in step (`Storage.ContractTests/ListingContractTests`; `Hosts.Tests/ObjectStoreDestinationTests`) |
+| 2026-12 | Accepted (amended) | Amendment 14: a peer's listing is held to the contract as it is read, through `Storage.Abstractions/ListingContract`, naming the peer by its destination and the address dialled; a peer that sends a page again, ignoring where to resume, is refused at its first key rather than asked for the next page without end (`Agent/PeerRetrievalObjectStore`, `Agent/PeerRetrievalClient`; `Hosts.Tests/PeerListingOrderTests`) |
