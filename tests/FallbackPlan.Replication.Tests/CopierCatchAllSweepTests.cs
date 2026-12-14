@@ -47,13 +47,12 @@ public sealed class CopierCatchAllSweepTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "fbp-catch-all-" + Guid.NewGuid().ToString("n"));
 
     [TestMethod]
-    [Timeout(60_000, CooperativeCancellation = true)]
     public async Task Copy_Reconciling_CarriesEveryKeyNoPhaseClaims()
     {
         var source = await SourceAsync();
         var destination = Store("destination");
 
-        await StoreToStoreCopier.CopyAsync(source, destination, Cancel, scope: CopyScope.Reconcile);
+        await StoreToStoreCopier.CopyAsync(source, destination, CancellationToken.None, scope: CopyScope.Reconcile);
 
         foreach (var key in Unclaimed)
         {
@@ -71,44 +70,41 @@ public sealed class CopierCatchAllSweepTests : IDisposable
     }
 
     [TestMethod]
-    [Timeout(60_000, CooperativeCancellation = true)]
     public async Task Copy_Reconciling_TheCatchAllReadsAtTheSourceOnlyWhatNoPhaseClaims()
     {
         var source = new ListingObserver(await SourceAsync());
         var destination = Store("destination");
 
-        await StoreToStoreCopier.CopyAsync(source, destination, Cancel, scope: CopyScope.Reconcile);
+        await StoreToStoreCopier.CopyAsync(source, destination, CancellationToken.None, scope: CopyScope.Reconcile);
 
         AssertTheCatchAllRead(source);
     }
 
     [TestMethod]
-    [Timeout(60_000, CooperativeCancellation = true)]
     public async Task Converge_Reconciling_TheDropHalfReadsOnlyWhatNoPhaseClaims()
     {
         var source = await SourceAsync();
         var held = Store("destination");
-        await StoreToStoreCopier.CopyAsync(source, held, Cancel, scope: CopyScope.Reconcile);
+        await StoreToStoreCopier.CopyAsync(source, held, CancellationToken.None, scope: CopyScope.Reconcile);
         var destination = new ListingObserver(held);
 
         await StoreToStoreCopier.ConvergeAsync(
-            source, destination, KeepsEverything, Cancel, scope: CopyScope.Reconcile);
+            source, destination, KeepsEverything, CancellationToken.None, scope: CopyScope.Reconcile);
 
         AssertTheCatchAllRead(destination);
     }
 
     [TestMethod]
-    [Timeout(60_000, CooperativeCancellation = true)]
     public async Task Converge_Reconciling_DropsAnUnclaimedKeyThePolicyLetsGo()
     {
         // Confirmed at the source through the catch-all's own listing there,
         // as every other phase's key is through its phase's.
         var source = await SourceAsync();
         var destination = Store("destination");
-        await StoreToStoreCopier.CopyAsync(source, destination, Cancel, scope: CopyScope.Reconcile);
+        await StoreToStoreCopier.CopyAsync(source, destination, CancellationToken.None, scope: CopyScope.Reconcile);
 
         await StoreToStoreCopier.ConvergeAsync(
-            source, destination, key => key != "index/d/x", Cancel, scope: CopyScope.Reconcile);
+            source, destination, key => key != "index/d/x", CancellationToken.None, scope: CopyScope.Reconcile);
 
         Assert.IsFalse((await destination.GetMetadataAsync(ObjectKey.Parse("index/d/x"), CancellationToken.None)).Found);
         foreach (var key in Unclaimed.Where(key => key != "index/d/x"))
@@ -118,27 +114,18 @@ public sealed class CopierCatchAllSweepTests : IDisposable
     }
 
     [TestMethod]
-    [Timeout(60_000, CooperativeCancellation = true)]
     public async Task Copy_Reconciling_FromAStoreThatIgnoresWhereToResume_StillCarriesTheCatchAllAndEnds()
     {
         var source = new ResumeIgnoringStore(await SourceAsync());
         var destination = Store("destination");
 
-        await StoreToStoreCopier.CopyAsync(source, destination, Cancel, scope: CopyScope.Reconcile);
+        await StoreToStoreCopier.CopyAsync(source, destination, CancellationToken.None, scope: CopyScope.Reconcile);
 
         foreach (var key in Unclaimed)
         {
             Assert.IsTrue((await destination.GetMetadataAsync(ObjectKey.Parse(key), CancellationToken.None)).Found, key);
         }
     }
-
-    public TestContext TestContext { get; set; } = null!;
-
-    /// <summary>
-    /// The test's own token: a sweep that never ended would otherwise hold the
-    /// run past every bound.
-    /// </summary>
-    private CancellationToken Cancel => TestContext.CancellationTokenSource.Token;
 
     /// <inheritdoc />
     public void Dispose()
@@ -171,9 +158,9 @@ public sealed class CopierCatchAllSweepTests : IDisposable
             $"the catch-all read {read.Count} entries: [{string.Join(", ", read)}]");
     }
 
-    private LocalFileSystemObjectStore Store(string name) => new(Path.Combine(_root, name));
+    private ListingBound Store(string name) => new(new LocalFileSystemObjectStore(Path.Combine(_root, name)));
 
-    private async Task<LocalFileSystemObjectStore> SourceAsync()
+    private async Task<ListingBound> SourceAsync()
     {
         var source = Store("source");
         // "journal/zz/1" is at the top of its range: a sweep that resumed at a
@@ -202,6 +189,52 @@ public sealed class CopierCatchAllSweepTests : IDisposable
         }
 
         return source;
+    }
+
+    /// <summary>
+    /// A store passed through that answers only so many listings, and refuses
+    /// the next with the count it reached.
+    /// </summary>
+    /// <remarks>
+    /// A sweep that never ended would list for ever, so this ends it in the
+    /// test that started it, by a count of what it asked rather than by the
+    /// clock: the stores here write to disk, and a slow disk under an honest
+    /// pass outlasts any time a test could allow it.
+    /// </remarks>
+    private sealed class ListingBound(IObjectStore inner) : IObjectStore
+    {
+        /// <summary>
+        /// The most listings one store here answers in a test: an honest test
+        /// asks a store for fewer than fifty, and a sweep that never ended
+        /// would ask past this in moments.
+        /// </summary>
+        private const int MostListings = 1_000;
+
+        private int _listings;
+
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            inner.OpenReadAsync(key, range, cancellationToken);
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key, Func<CancellationToken, ValueTask<Stream>> openContent, PutConditions conditions, CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken)
+        {
+            var listings = Interlocked.Increment(ref _listings);
+            return listings > MostListings
+                ? throw new InvalidOperationException(
+                    $"The store was asked for listing {listings}, past the {MostListings} it answers in a test: a sweep that does not end.")
+                : inner.ListAsync(prefix, options, cancellationToken);
+        }
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
     }
 
     /// <summary>A store passed through whose listings under no prefix are recorded entry by entry.</summary>

@@ -67,6 +67,9 @@
   <data name="S3Location_BucketNameInvalid" xml:space="preserve">
     <value>'{0}' is not a bucket name: 3 to 63 lowercase letters, digits, dots and hyphens, starting and ending with a letter or a digit.</value>
   </data>
+  <data name="S3Location_DirectoryBucket" xml:space="preserve">
+    <value>'{0}' is a directory bucket, which lists its objects out of key order and cannot resume a listing after a key, so no listing of it can be read in step with another store's. Use a general purpose bucket for this destination.</value>
+  </data>
   <data name="S3Location_RegionInvalid" xml:space="preserve">
     <value>'{0}' is not a region: lowercase letters, digits and hyphens, such as us-east-1.</value>
   </data>

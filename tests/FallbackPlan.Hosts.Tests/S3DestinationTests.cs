@@ -31,6 +31,8 @@ namespace FallbackPlan.Hosts.Tests;
 [TestClass]
 public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStore())
 {
+    private string _bucket = Namespace;
+
     private S3CompatibleTestServer S3 => (S3CompatibleTestServer)Store;
 
     /// <inheritdoc />
@@ -67,7 +69,7 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
         Name = "cloud",
         Kind = DestinationKind.S3,
         Endpoint = endpoint,
-        Bucket = Namespace,
+        Bucket = _bucket,
         Region = S3CompatibleTestServer.DefaultRegion,
         Prefix = Prefix,
         DrillIntervalDays = drillIntervalDays,
@@ -150,6 +152,29 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
     }
 
     [TestMethod]
+    public async Task Probe_OfADirectoryBucket_IsFailed_NamingItAndWhatToUse_AndNothingIsSent()
+    {
+        // The bucket is fit for none of a destination's listings, which is
+        // known from its name alone (ADR-0091 Amendment 2), so the probe a
+        // person runs when adding it says so and asks the store nothing.
+        _bucket = "family-backups--usw2-az1--x-s3";
+        WriteConfiguration(directShip: true);
+
+        await using var runtime = await StartAsync();
+        await StoreCredentialAsync(runtime);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<VerifyDestinationResult>(
+            await handler.ExecuteAsync(new VerifyDestinationCommand("docs", "cloud", Full: false, Probe: true), Timeout),
+            out var probed);
+
+        var line = Assert.ContainsSingle(probed.Lines);
+        Assert.Contains("directory bucket", line, StringComparison.Ordinal);
+        Assert.Contains("general purpose bucket", line, StringComparison.Ordinal);
+        Assert.AreEqual(DestinationSyncState.Failed, Pair(runtime, "cloud").State);
+        Assert.IsEmpty(Store.Requests, "nothing is sent to it");
+    }
+
+    [TestMethod]
     public void AddressDefect_TheConfigurationAndTheProvider_AgreeOnEveryAddress()
     {
         // The configuration judges an address without the provider, which it
@@ -163,7 +188,11 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
             "https://objects.example.net/backups", "https://objects.example.net?x=1", "ftp://objects.example.net",
             "https://user:pass@objects.example.net", "https://objects.example.net/",
         ];
-        string[] buckets = ["family-backups", "ab", "No_Capitals", "a.b-c.d", "-leading", "trailing-", "x".PadRight(64, 'x')];
+        string[] buckets =
+        [
+            "family-backups", "ab", "No_Capitals", "a.b-c.d", "-leading", "trailing-", "x".PadRight(64, 'x'),
+            "family-backups--usw2-az1--x-s3", "family--backups",
+        ];
         string?[] regions = [null, "eu-test-1", "Eu West", "us-east-1", ""];
         string?[] prefixes = [null, "site-a", "site-a/host_1", "/site-a", "site-a/", "site-a//b", "site-a/.hidden", "a b"];
 

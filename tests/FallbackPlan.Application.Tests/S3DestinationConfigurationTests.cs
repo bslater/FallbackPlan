@@ -9,7 +9,9 @@ namespace FallbackPlan.Application.Tests;
 /// region and a prefix it may name, and no secret anywhere in the file — the
 /// credentials live in the service's state directory (NFR-SEC-012), so the
 /// file stays exportable as it is (NFR-OPS-003). Schema 9 is the version that
-/// first carries these fields, and a schema-8 file loads unchanged.
+/// first carries these fields, and a schema-8 file loads unchanged. A
+/// directory bucket, named by the suffix the API keeps for it, is a defect of
+/// the address (ADR-0091 Amendment 2).
 /// </summary>
 [TestClass]
 public sealed class S3DestinationConfigurationTests
@@ -156,6 +158,26 @@ public sealed class S3DestinationConfigurationTests
         Assert.IsNotNull((Cloud() with { Prefix = "/site-a" }).AddressDefect);
         Assert.IsNotNull((Cloud() with { Prefix = "site-a/.hidden" }).AddressDefect);
         Assert.IsNull((Cloud() with { Prefix = "site-a/host_1" }).AddressDefect);
+    }
+
+    [TestMethod]
+    public void AddressDefect_ADirectoryBucket_IsADefect_NamingItAndWhatToUse()
+    {
+        // The suffix is reserved for directory buckets, which list out of key
+        // order and cannot resume a listing after a key (ADR-0091 Amendment 2).
+        var defect = (Cloud() with { Bucket = "family-backups--usw2-az1--x-s3" }).AddressDefect;
+
+        Assert.IsNotNull(defect);
+        Assert.Contains("directory bucket", defect, StringComparison.Ordinal);
+        Assert.Contains("general purpose bucket", defect, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void AddressDefect_ABucketNamedLikeOneButWithoutTheSuffix_IsNoDefect()
+    {
+        Assert.IsNull((Cloud() with { Bucket = "family--backups" }).AddressDefect);
+        Assert.IsNull((Cloud() with { Bucket = "family-backups-x-s3" }).AddressDefect);
+        Assert.IsNull((Cloud() with { Bucket = "x-s3--family-backups" }).AddressDefect);
     }
 
     [TestMethod]

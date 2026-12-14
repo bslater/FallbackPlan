@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10
-**Requirements:** FR-DEST-005 (amended: `s3` is served), FR-REP-002 (amended: its S3 half), NFR-PRIV-001 (amended: one HTTP client, named and confined), NFR-SEC-009 (amended: the access key's envelope joins the named verbs); by Amendment 1, FR-VER-002, FR-VER-007 and FR-VER-008 (amended: a store is swept on a stated cadence and repaired) and FR-DR-009 (amended: adopted from); keeps NFR-SEC-006, NFR-SEC-012 and NFR-OPS-003
+**Requirements:** FR-DEST-005 (amended: `s3` is served), FR-REP-002 (amended: its S3 half), NFR-PRIV-001 (amended: one HTTP client, named and confined), NFR-SEC-009 (amended: the access key's envelope joins the named verbs); by Amendment 1, FR-VER-002, FR-VER-007 and FR-VER-008 (amended: a store is swept on a stated cadence and repaired) and FR-DR-009 (amended: adopted from); by Amendment 2, FR-DEST-005 (amended: a directory bucket is refused by name); keeps NFR-SEC-006, NFR-SEC-012 and NFR-OPS-003
 **Related:** [ADR-0012](0012-storage-provider-contract.md) (the store contract as the provider seam, and Amendment 2 the fan-out's), [ADR-0034](0034-hub-and-spoke-destinations.md) §5 (the cloud kinds reserved until a provider exists), [ADR-0042](0042-write-only-repositories.md) decision 6 (the sealed envelope), [ADR-0027](0027-services-scheduling-status-telemetry.md) §3 and [ADR-0043](0043-structured-logging-and-diagnostics.md) (no HTTP client in the build), [ADR-0046](0046-direct-to-destination-publication.md) (direct-ship), [ADR-0054](0054-scheduled-restore-drills.md) Amendment 3 and [ADR-0035](0035-destination-fitness.md) Amendment 2 (cadences on a link somebody else pays for), [ADR-0018](0018-replica-failure-domains.md) Amendment 2 (a cloud kind is independent), [ADR-0061](0061-adopt-a-destinations-archives.md) §3 and [ADR-0034](0034-hub-and-spoke-destinations.md) §6 (adoption, and what a trimmed staging archive keeps; Amendment 1), [architecture 05](../architecture/05-storage-providers.md), [threat model T-6 and T-19](../threat-model.md#t-6-deletion-by-compromised-store-credentials)
 
 **Built:**
@@ -63,6 +63,10 @@ Four things stood between the reservation and a served kind.
    The shared contract suite passes against `TestSupport/S3CompatibleTestServer`, an in-process store that checks every signature independently. It also passes against a real store named in the environment (`ConfiguredS3Store`), and passed against a third-party S3-compatible gateway run locally while this was built.
 
 3. **The address in the configuration, the key in the state directory.** Schema 9 gives an `s3` destination `bucket`, `region` (default `us-east-1`), `prefix` and `addressing` (`path` or `virtual-host`), and its `endpoint` is the store's base URL. It must name an endpoint and a bucket, may not decline verification (the hub reads it back on every sync), and no other kind may carry its fields. The configuration judges an address without the provider. A parity test holds that judgement to the provider's own `S3Location.DefectOf`.
+
+   > **Amended 2026-12 ([Amendment 2](#amendment-2-2026-12--a-directory-bucket-is-refused-by-name)).** A
+   > bucket whose name ends with `--x-s3`, the suffix the API keeps for
+   > directory buckets, is a defect of the address in both judgements.
 
    The key is held at `<state>/destination-credentials/<destination id>.json`: owner-only, replaced atomically, by id so a rename keeps it, and forgotten when the destination is deleted (NFR-SEC-012). It is in no configuration file, export, listing, diagnostic bundle or log. The listing says only whether one is held (`access_key_stored`).
 
@@ -220,6 +224,66 @@ it. Both are built here.
   version moved. The console now offers "Find backups…" on a store's row and
   the cadence field in its editor.
 
+## Amendment 2 (2026-12) — a directory bucket is refused by name
+
+The S3 API has a second kind of bucket. A directory bucket answers
+ListObjectsV2 in ways no listing the product reads may take
+([ListObjectsV2](https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html)):
+
+- **The order.** "For directory buckets, `ListObjectsV2` does not return
+  objects in lexicographical order." Every store promises ordinal key order
+  ([ADR-0012](0012-storage-provider-contract.md)). The in-step reading of a
+  sync pass and the catch-all sweep both rest on that order
+  ([ADR-0056](0056-incremental-reconciliation.md) Amendments 3 and 4).
+- **The resume.** `StartAfter` "is not supported for directory buckets", and
+  the provider resumes every listing after a key with it (ADR-0012
+  Amendment 11).
+- **The prefixes.** Only a prefix that ends in `/` is supported. A listing
+  with a delimiter also names the prefixes of uploads still in progress.
+
+A directory bucket's name must end with `--{zone-id}--x-s3`. A general
+purpose bucket's name "must not end with the suffix `--x-s3`"
+([directory bucket naming](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-bucket-naming-rules.html),
+[general purpose bucket naming](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html)).
+So a directory bucket is known from its name alone, before any request is
+sent.
+
+**Decision.** A bucket whose name ends with `--x-s3` is a defect of the
+destination's address. Both the configuration and the provider judge it so
+(`Application/DestinationConfiguration`, `Storage.S3/S3Location`), and the
+parity test holds the two to one answer. The defect names the bucket, says
+what such a bucket does to a listing, and says to use a general purpose
+bucket. Like every address defect, it is listed with the destination. A probe,
+a sync and every other routine that opens the store fail with it before
+anything is sent.
+
+This is the rule [ADR-0012 Amendment 12](0012-storage-provider-contract.md#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused)
+states. Here it is applied from the name rather than by asking the store.
+
+**What it leaves.**
+
+- A store other than the API's own may let a general purpose bucket's name
+  end with `--x-s3`. Such a bucket is refused too. The API's naming rules are
+  the ones this product holds every bucket name to, as it already does for the
+  characters a name may hold.
+- Supporting a directory bucket is not built. It would need the zonal
+  endpoint, its session authorization, and a listing put into key order
+  without a resume.
+
+**Built:** `Storage.S3/S3Location` and `Application/DestinationConfiguration`
+judge the name. The tests:
+
+- `Application.Tests/S3DestinationConfigurationTests`: a directory bucket is a
+  defect naming itself and what to use, and a name with `--` elsewhere or
+  ending with `-x-s3` is not;
+- `Storage.ContractTests/S3ObjectStoreTests`: the provider refuses it the
+  same way and will not build a location for it;
+- `Hosts.Tests/S3DestinationTests`: a probe of such a bucket is failed with
+  those words, with nothing sent to the store, and the parity grid holds both
+  judgements of both names to one answer.
+
+Against the code before, the three refusal tests failed and the guards passed.
+
 ## Status history
 
 | Date | Status | Note |
@@ -234,3 +298,4 @@ it. Both are built here.
 | 2026-11 | Amended (related) | [ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md): a run writes through the stores of a set that has nothing else, so a store-only set may be direct-ship. Decision 5 holds for a store beside a local path or a peer. |
 | 2026-11 | Amended (related) | [ADR-0196 Amendment 2](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-2-2026-11--a-set-adopted-from-a-store-ships-straight-to-it): a set adopted from a store is adopted direct-ship, with only the archive's metadata copied to the machine. Decision 6 no longer holds. |
 | 2026-11 | Amended (related) | [ADR-0196 Amendment 6](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md#amendment-6-2026-11--a-run-sends-its-blobs-on-to-a-store-beside-a-local-path): beside a local path a direct-ship run sends each blob it lands there on to the store as it goes, never waiting on it; the store is still left behind for the sync after the run, which sends the snapshot. |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-directory-bucket-is-refused-by-name): a bucket whose name ends with `--x-s3` is a directory bucket, which lists out of key order and cannot resume a listing after a key, and is a defect of the address in the configuration and in the provider alike, listed with the destination and failing every probe and sync before anything is sent (`Storage.S3/S3Location`, `Application/DestinationConfiguration`; `Hosts.Tests/S3DestinationTests`) |

@@ -61,6 +61,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, S3Location_BucketNameInvalid, arg0);
 
     /// <summary>
+    /// '{0}' is a directory bucket, which lists its objects out of key order and cannot resume a listing after a key, so no listing of it can be read in step with another store's. Use a general purpose bucket for this destination.
+    /// </summary>
+    private static string S3Location_DirectoryBucket => Get(nameof(S3Location_DirectoryBucket));
+
+    /// <summary>
+    /// '{0}' is a directory bucket, which lists its objects out of key order and cannot resume a listing after a key, so no listing of it can be read in step with another store's. Use a general purpose bucket for this destination.
+    /// </summary>
+    internal static string FormatS3Location_DirectoryBucket(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, S3Location_DirectoryBucket, arg0);
+
+    /// <summary>
     /// '{0}' is not a region: lowercase letters, digits and hyphens, such as us-east-1.
     /// </summary>
     private static string S3Location_RegionInvalid => Get(nameof(S3Location_RegionInvalid));
