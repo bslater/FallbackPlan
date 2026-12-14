@@ -21,7 +21,9 @@ namespace FallbackPlan.Storage.ContractTests;
 /// archived, never as a fault of the credentials (FR-RST-003, ADR-0103).
 /// A delete in a bucket that keeps versions is a delete that says how many
 /// bytes the bucket kept as an earlier version (FR-GC-010, ADR-0171
-/// Amendment 2).
+/// Amendment 2). A directory bucket, which lists out of key order and cannot
+/// resume a listing after a key, is refused by its name before any request
+/// (FR-DEST-005, ADR-0091 Amendment 2).
 /// </summary>
 [TestClass]
 public sealed class S3ObjectStoreTests : IAsyncDisposable
@@ -286,6 +288,22 @@ public sealed class S3ObjectStoreTests : IAsyncDisposable
         }
 
         SequenceAssert.AreEqual(new[] { "aaaa", "bbbb" }, children.ToArray());
+    }
+
+    [TestMethod]
+    public void Location_ADirectoryBucket_IsRefused_NamingItAndWhatToUse()
+    {
+        var endpoint = new Uri("https://objects.example.net");
+        var defect = S3Location.DefectOf(endpoint, "family-backups--usw2-az1--x-s3", "us-west-2", null);
+
+        Assert.IsNotNull(defect);
+        Assert.Contains("family-backups--usw2-az1--x-s3", defect, StringComparison.Ordinal);
+        Assert.Contains("directory bucket", defect, StringComparison.Ordinal);
+        Assert.Contains("general purpose bucket", defect, StringComparison.Ordinal);
+        Assert.ThrowsExactly<ArgumentException>(() => new S3Location(endpoint, "family-backups--usw2-az1--x-s3", "us-west-2"));
+
+        Assert.IsNull(S3Location.DefectOf(endpoint, "family--backups", "us-west-2", null));
+        Assert.IsNull(S3Location.DefectOf(endpoint, "family-backups-x-s3", "us-west-2", null));
     }
 
     [TestMethod]

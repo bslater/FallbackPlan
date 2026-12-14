@@ -117,6 +117,11 @@ public sealed class S3Location
             return Strings.FormatS3Location_BucketNameInvalid(bucket ?? string.Empty);
         }
 
+        if (bucket.EndsWith(DirectoryBucketSuffix, StringComparison.Ordinal))
+        {
+            return Strings.FormatS3Location_DirectoryBucket(bucket);
+        }
+
         if (string.IsNullOrWhiteSpace(region) || !region.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-'))
         {
             return Strings.FormatS3Location_RegionInvalid(region ?? string.Empty);
@@ -129,6 +134,17 @@ public sealed class S3Location
 
     private string Origin(string host) =>
         Endpoint.IsDefaultPort ? $"{Endpoint.Scheme}://{host}" : $"{Endpoint.Scheme}://{host}:{Endpoint.Port}";
+
+    /// <summary>
+    /// The suffix every directory bucket's name ends with, and which the API
+    /// forbids a general purpose bucket's name to end with.
+    /// </summary>
+    /// <remarks>
+    /// A directory bucket lists out of key order and refuses to resume a
+    /// listing after a key, so it can keep none of a listing's promises
+    /// (ADR-0091 Amendment 2).
+    /// </remarks>
+    private const string DirectoryBucketSuffix = "--x-s3";
 
     /// <summary>The API's bucket naming rule: 3 to 63 of a–z, 0–9, '.' and '-', starting and ending alphanumeric.</summary>
     private static bool IsBucketName(string bucket) =>

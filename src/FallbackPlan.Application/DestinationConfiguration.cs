@@ -493,6 +493,14 @@ public sealed record DestinationConfiguration
                 + "starting and ending with a letter or a digit.";
         }
 
+        // A suffix the API keeps for directory buckets, whose listings keep
+        // neither the key order nor the resume a listing promises.
+        if (bucket.EndsWith("--x-s3", StringComparison.Ordinal))
+        {
+            return $"'{bucket}' is a directory bucket, which lists its objects out of key order and cannot resume a "
+                + "listing after a key; use a general purpose bucket for this destination.";
+        }
+
         if (Region is { } region
             && (region.Length == 0 || !region.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-')))
         {

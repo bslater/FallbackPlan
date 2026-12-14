@@ -206,6 +206,7 @@ A replica lands under `<prefix>/<repository id>/`, the layout a bucket gives it.
 - **Content is hashed before it is sent**, which the signature needs: rewound when it can seek, spooled while it is hashed when it cannot, and read once either way (§2.1).
 - **A range that runs past the end is answered short**, and the range served is read back from the response; a body that ends early is a fault.
 - **Listing is declared strong**, which the API has promised of every operation since 2020.
+- **A directory bucket is refused by name.** Its name ends with `--x-s3`, and it lists out of key order and cannot resume a listing after a key, so the address is a defect before any request is sent ([ADR-0091 Amendment 2](../adr/0091-an-s3-compatible-destination.md#amendment-2-2026-12--a-directory-bucket-is-refused-by-name)).
 - **A refusal that may not last is retried** a few times from the content already read; one that will last is a fault at once. A store that never answers, one too busy to serve through every attempt, and one out of room (a 507) are each told apart from one that refuses. So is a quota: the S3-compatible stores that hold one each name it, 403 `QuotaExceeded` at one and 400 `XMinioAdminBucketQuotaExceeded` at another.
 
 A replica lands under `<prefix>/<repository id>/`, the layout a local path gives it. The shared suite (§6) runs against an in-process store that checks every signature, and against any real store named in the environment; a store that does not honour the conditional create fails it.
