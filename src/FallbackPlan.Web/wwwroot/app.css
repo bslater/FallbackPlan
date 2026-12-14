@@ -2,7 +2,10 @@
    Tokens first, components after. Light is the base; dark redefines tokens
    under prefers-color-scheme and under an explicit data-theme override, so the
    toggle wins in both directions. Status colors pair with icons and text —
-   color never carries a meaning alone (NFR-UX-001). */
+   color never carries a meaning alone (NFR-UX-001). Every text token meets
+   4.5:1 on every surface it is set on, in both themes, and text is dimmed by
+   a token rather than by opacity, which takes it below that (ADR-0036
+   Amendment 2). --faint is for marks that are not text. */
 
 :root {
   --bg: #f6f6f3;
@@ -22,6 +25,7 @@
   --serious: #a34f2c;
   --serious-soft: #fbe6dc;
   --bad: #b32e2e;
+  --bad-ink: #ffffff;
   --bad-soft: #f8e0e0;
   --neutral-soft: #ebebe5;
   --shadow: 0 1px 2px rgb(23 24 26 / .05), 0 4px 16px rgb(23 24 26 / .06);
@@ -48,7 +52,8 @@
     --warn-soft: #3a2f14;
     --serious: #ec835a;
     --serious-soft: #3c2418;
-    --bad: #e46060;
+    --bad: #e86b6b;
+    --bad-ink: #1a0b0b;
     --bad-soft: #3d1c1c;
     --neutral-soft: #26262c;
     --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 6px 20px rgb(0 0 0 / .35);
@@ -72,7 +77,8 @@
   --warn-soft: #3a2f14;
   --serious: #ec835a;
   --serious-soft: #3c2418;
-  --bad: #e46060;
+  --bad: #e86b6b;
+  --bad-ink: #1a0b0b;
   --bad-soft: #3d1c1c;
   --neutral-soft: #26262c;
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 6px 20px rgb(0 0 0 / .35);
@@ -259,7 +265,7 @@ table.data th {
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: .05em;
-  color: var(--faint);
+  color: var(--muted);
   padding: 7px 10px 5px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
@@ -307,7 +313,7 @@ tr.rowlink:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpa
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { filter: brightness(1.07); }
-.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: var(--bad-ink); }
 .btn.small { padding: 3.5px 10px; font-size: 12.5px; }
 .btn.busy::after {
   content: "";
@@ -485,7 +491,7 @@ details.dest > summary::before { padding-top: 12px; }
 .notice + .notice { border-top: 1px solid var(--border); }
 .notice::before { content: "📌"; flex: none; }
 .notice .text { overflow-wrap: anywhere; flex: 1; }
-.notice.done { opacity: 0.55; }
+.notice.done { color: var(--muted); }
 .notice.done::before { content: "✓"; }
 .notice .btn { flex: none; }
 
@@ -494,14 +500,14 @@ details.dest > summary::before { padding-top: 12px; }
 .picks { max-height: 240px; overflow-y: auto; margin: 4px 0 10px; }
 .picks .check-row { margin: 4px 0; }
 
-tr.gone td { opacity: 0.55; }
+tr.gone td { color: var(--muted); }
 
 /* ---------- snapshot browser ---------- */
 
 .crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13px; margin-bottom: 10px; }
 .crumbs a { color: var(--accent); text-decoration: none; cursor: pointer; }
 .crumbs a:hover { text-decoration: underline; }
-.crumbs .sep { color: var(--faint); }
+.crumbs .sep { color: var(--muted); }
 
 .kind-ico { display: inline-block; width: 20px; }
 
@@ -672,7 +678,7 @@ button.rst-step:hover { border-color: var(--accent); }
 .picker-row:hover { background: color-mix(in srgb, var(--panel) 70%, transparent); }
 .picker-row a { color: var(--text); cursor: pointer; text-decoration: none; overflow-wrap: anywhere; }
 .picker-row a:hover { color: var(--accent); }
-.picker-row.dim a { color: var(--faint); }
+.picker-row.dim a { color: var(--muted); }
 .picker-row .btn { visibility: hidden; }
 .picker-row:hover .btn { visibility: visible; }
 
