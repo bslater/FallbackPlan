@@ -43,6 +43,13 @@ public sealed class AzureBlobTestServer : ObjectStoreTestServer
     private readonly HashSet<string> _softDeleting = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> _softDeletedBytes = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Whether the account has a hierarchical namespace, as Get Account
+    /// Information says in <c>x-ms-is-hns-enabled</c>. Only that answer
+    /// changes: the listings stay a flat namespace's.
+    /// </summary>
+    public bool HierarchicalNamespace { get; set; }
+
     /// <summary>Starts a server on an ephemeral loopback port.</summary>
     /// <param name="account">The one storage account it serves.</param>
     /// <param name="accountKey">The account key that signs for it, base64.</param>
@@ -153,6 +160,23 @@ public sealed class AzureBlobTestServer : ObjectStoreTestServer
         if (containerName.Length == 0)
         {
             return Error(400, "InvalidQueryParameterValue", "This server serves containers and blobs only.");
+        }
+
+        // Get Account Information, addressed through a container as a
+        // signature scoped to one may ask it: about the account, whatever
+        // the container holds.
+        if (blob.Length == 0 && request.Method is "GET" or "HEAD"
+            && query.GetValueOrDefault("restype") == "account" && query.GetValueOrDefault("comp") == "properties")
+        {
+            return new Response(200)
+            {
+                Headers = new Dictionary<string, string>
+                {
+                    ["x-ms-sku-name"] = "Standard_LRS",
+                    ["x-ms-account-kind"] = "StorageV2",
+                    ["x-ms-is-hns-enabled"] = HierarchicalNamespace ? "true" : "false",
+                },
+            };
         }
 
         if (!TryGetNamespace(containerName, out var objects))
@@ -526,7 +550,9 @@ public sealed class AzureBlobTestServer : ObjectStoreTestServer
             return Error(403, "AuthenticationFailed", "Signed expiry time has to be after signed start time; signature not valid in the specified time frame.");
         }
 
-        var needed = (request.Method, blob.Length == 0) switch
+        // Get Account Information asks nothing of the container's contents,
+        // and any permission on the container allows it.
+        var needed = query.GetValueOrDefault("restype") == "account" ? issued.Permissions : (request.Method, blob.Length == 0) switch
         {
             ("GET", true) => "l",
             ("GET" or "HEAD", false) => "r",

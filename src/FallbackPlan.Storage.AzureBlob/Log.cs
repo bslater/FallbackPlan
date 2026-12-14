@@ -40,4 +40,9 @@ internal static partial class Log
         EventId = 2754, Level = LogLevel.Debug,
         Message = "Deleted blob {Key}")]
     internal static partial void ObjectDeleted(ILogger logger, ObjectKey key);
+
+    [LoggerMessage(
+        EventId = 2755, Level = LogLevel.Information,
+        Message = "The storage account would not say whether it has a hierarchical namespace (HTTP {Status}); listing as for one without")]
+    internal static partial void NamespaceUnanswered(ILogger logger, int status);
 }

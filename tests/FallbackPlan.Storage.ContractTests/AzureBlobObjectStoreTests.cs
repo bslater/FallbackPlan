@@ -20,6 +20,10 @@ namespace FallbackPlan.Storage.ContractTests;
 /// its own root; and nothing is spoken in clear to anywhere but this machine.
 /// A blob in the archive tier is said to be archived until its rehydration
 /// finishes, and a read of it is refused as archived (FR-RST-003, ADR-0103).
+/// An account with a hierarchical namespace, whose listings are out of key
+/// order and name its folders as blobs, is refused by name before anything is
+/// listed, and one that will not say which namespace it has is listed as
+/// before (FR-DEST-005, ADR-0093 Amendment 2, ADR-0012 Amendment 12).
 /// </summary>
 [TestClass]
 public sealed class AzureBlobObjectStoreTests : IAsyncDisposable
@@ -325,7 +329,7 @@ public sealed class AzureBlobObjectStoreTests : IAsyncDisposable
         }
 
         SequenceAssert.AreEqual(keys.Order(StringComparer.Ordinal).ToArray(), listed.ToArray());
-        var pages = _server.Requests.Where(request => request.Method == "GET").ToList();
+        var pages = _server.Listings.ToList();
         Assert.IsGreaterThan(2, pages.Count, "the listing went past its first page");
         Assert.IsTrue(
             pages.Skip(1).All(page => page.Target.Contains("marker=2%21", StringComparison.Ordinal)),
@@ -357,6 +361,106 @@ public sealed class AzureBlobObjectStoreTests : IAsyncDisposable
         Assert.AreEqual("blobs/data/dd/four", Assert.ContainsSingle(listed));
         var asked = Assert.ContainsSingle(_server.Listings, "one page, from the position: none of the two before it");
         Assert.Contains("startFrom=root/blobs/data/cc/three", Uri.UnescapeDataString(asked.Target), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task List_OnAnAccountWithAHierarchicalNamespace_IsRefused_NamingTheAccountAndWhy_BeforeAnyListing()
+    {
+        // Such an account sorts '/' before every other character and lists
+        // each folder its blobs' names make as a zero-length blob of its own,
+        // so no listing of it keeps the order and the keys the contract
+        // promises (ADR-0012 Amendment 12).
+        var store = Store();
+        await store.PutAsync(Key("blobs/data/ab/one"), Content([1]), PutConditions.IfNotExists, CancellationToken.None);
+        _server.HierarchicalNamespace = true;
+
+        var refused = await Assert.ThrowsExactlyAsync<IOException>(async () =>
+        {
+            await foreach (var _ in store.ListAsync(ObjectPrefix.All, ListOptions.Default, CancellationToken.None))
+            {
+            }
+        });
+
+        Assert.Contains($"'{_server.Account}'", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("hierarchical namespace", refused.Message, StringComparison.Ordinal);
+        Assert.IsEmpty(_server.Listings, "nothing is listed from an account that cannot list in key order");
+    }
+
+    [TestMethod]
+    public async Task List_OnAnAccountWithAHierarchicalNamespace_UnderASharedAccessSignature_IsRefusedToo()
+    {
+        _server.CreateContainer(Container);
+        _server.HierarchicalNamespace = true;
+        var store = new AzureBlobObjectStore(
+            new AzureBlobLocation(_server.Account, Container, "root", _server.Endpoint),
+            AzureBlobCredentials.SharedAccessSignature(_server.IssueSas(Container, permissions: "l")),
+            options: QuickRetries);
+
+        var refused = await Assert.ThrowsExactlyAsync<IOException>(async () =>
+        {
+            await foreach (var _ in store.ListAsync(ObjectPrefix.All, ListOptions.Default, CancellationToken.None))
+            {
+            }
+        });
+
+        Assert.Contains("hierarchical namespace", refused.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task List_OnAnAccountWithAFlatNamespace_AsksTheAccountOnce_AndListsAsBefore()
+    {
+        var store = Store();
+        await store.PutAsync(Key("index/delta/0001"), Content([1]), PutConditions.IfNotExists, CancellationToken.None);
+
+        for (var listing = 0; listing < 2; listing++)
+        {
+            List<string> listed = [];
+            await foreach (var entry in store.ListAsync(ObjectPrefix.All, ListOptions.Default, CancellationToken.None))
+            {
+                listed.Add(entry.Key.Value);
+            }
+
+            Assert.AreEqual("index/delta/0001", Assert.ContainsSingle(listed));
+        }
+
+        Assert.ContainsSingle(AccountQuestions(), "the account is asked once for the store's life, not once a listing");
+    }
+
+    [TestMethod]
+    public async Task List_WhenTheAccountWillNotSayWhichNamespaceItHas_ListsAsBefore_AndDoesNotAskAgain()
+    {
+        // A signature the account will not answer the question under still
+        // lists: the question guards against a known misfit, and a store
+        // that cannot be asked is no worse than one that never was.
+        var store = Store();
+        await store.PutAsync(Key("index/delta/0001"), Content([1]), PutConditions.IfNotExists, CancellationToken.None);
+        _server.FailNext(1, 403, "AuthorizationPermissionMismatch");
+
+        for (var listing = 0; listing < 2; listing++)
+        {
+            List<string> listed = [];
+            await foreach (var entry in store.ListAsync(ObjectPrefix.All, ListOptions.Default, CancellationToken.None))
+            {
+                listed.Add(entry.Key.Value);
+            }
+
+            Assert.AreEqual("index/delta/0001", Assert.ContainsSingle(listed));
+        }
+
+        Assert.ContainsSingle(AccountQuestions());
+    }
+
+    [TestMethod]
+    public async Task Put_Read_AndDelete_AskNothingOfTheAccount()
+    {
+        _server.HierarchicalNamespace = true;
+        var store = Store();
+
+        await store.PutAsync(Key("blobs/data/ab/one"), Content([1]), PutConditions.IfNotExists, CancellationToken.None);
+        Assert.IsTrue((await store.GetMetadataAsync(Key("blobs/data/ab/one"), CancellationToken.None)).Found);
+        await store.DeleteAsync(Key("blobs/data/ab/one"), DeleteConditions.None, CancellationToken.None);
+
+        Assert.IsEmpty(AccountQuestions(), "only a listing depends on the order the namespace keeps");
     }
 
     [TestMethod]
@@ -579,6 +683,9 @@ public sealed class AzureBlobObjectStoreTests : IAsyncDisposable
             AzureBlobCredentials.SharedKey(_server.AccountKey),
             options: options ?? QuickRetries);
     }
+
+    private List<ObjectStoreTestServer.RecordedRequest> AccountQuestions() =>
+        [.. _server.Requests.Where(request => request.Target.Contains("restype=account", StringComparison.Ordinal))];
 
     private static ObjectKey Key(string value) => ObjectKey.Parse(value);
 
