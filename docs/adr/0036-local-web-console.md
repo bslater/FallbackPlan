@@ -127,6 +127,10 @@ Phase 6.
 > draws again keeps the keyboard's place. The rest of the bar is still aimed
 > at only.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--whatever-a-pointer-acts-on-in-the-console-is-large-enough-to-hit)).**
+> And the pointer: whatever it acts on is large enough to hit, or has room
+> around it. The rest of the bar is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -400,6 +404,91 @@ sense (2.4.3), whether a focused element is hidden behind something else
 and reflow are not checked, and neither is the manual audit. NFR-UX-001 stays
 unmet until they are.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--whatever-a-pointer-acts-on-in-the-console-is-large-enough-to-hit)).** Target size is now
+> checked as well. Focus order, focus hidden behind something else, where
+> focus goes after an action, and reflow still are not.
+
+## Amendment 5 (2026-12) — whatever a pointer acts on in the console is large enough to hit
+
+[Amendment 4](#amendment-4-2026-12--whatever-a-click-does-in-the-console-a-keyboard-can-do) asked whether a keyboard reaches whatever a click
+does. This amendment asks whether a pointer can hit it. It builds the audit's
+fifth rule, WCAG 2.2's target size (2.5.8), and fixes what it found.
+
+**The rule.** A target is a control, a link with somewhere to go, or an
+element that names an action in `data-action`. One at least 24 by 24 CSS
+pixels passes. One smaller passes if it has room: a circle 24 pixels across,
+centred on it, crosses into no other target and into no other small target's
+circle.
+
+A link or button laid out as part of a line of words passes, as the
+criterion's inline exception has it, since the words' line sets its height.
+Marks between targets, such as the separators of a path, are not words. A
+field is not part of the line beside it, whatever words are there, and
+neither is a target that a flex or grid container lays out. Such a link still
+has a circle that another small target must keep clear of.
+
+A target hidden only by its visibility is judged, since it takes its place
+when a pointer reveals it. A disabled control is not a target. What lies
+behind an open modal dialog is not judged. A target inside another is judged
+against the rest, not against the one that holds it. The criterion's
+exception for a size the browser sets is not taken: a native control is
+judged like any other.
+
+`Web.DomTests/TargetSizeDomTests` judges twenty states:
+
+- every view, with something in it;
+- every step of the new-set wizard;
+- an existing set's settings and schedule;
+- the passphrase a snapshot's listing asks for, the listing, and a folder in
+  it;
+- the folder picker, at its top and one folder down.
+
+The check is shown to find:
+
+- a small target too near a large one;
+- two small targets whose circles cross, though neither reaches the other's
+  box;
+- a wide but short target;
+- a target laid over another;
+- a target hidden until hovered;
+- an element that names an action but is no control;
+- the parts of a path;
+- fields among words;
+- buttons that a flex row lays out beside words.
+
+It is shown to pass:
+
+- a target of the least size;
+- a small target with exactly enough room;
+- two small targets whose circles only touch;
+- links in a sentence;
+- a disabled control;
+- a button held by a larger target;
+- something with no size;
+- anything behind an open modal dialog.
+
+**What it found.** One crowded place, now fixed. Above a snapshot's listing,
+the path from the snapshot's root sits just below the buttons that step to an
+older or newer snapshot. Each part of the path was 19.5 pixels tall, its
+centre 9.8 pixels from the button above. The button was 23 pixels tall, its
+centre 11.5 pixels from the path's circle. Small buttons, and the controls
+that read as links, are now at least 24 pixels tall, which takes both out of
+the spacing rule. Everywhere else they already had room.
+
+Two kinds of target are still small and pass by their room. One is the
+picker's "choose", 17 pixels tall. The other is the 15-pixel box that marks a
+folder in the new-set wizard's tree.
+
+**What it is not.** Size and room only, at one window width. These are not
+checked:
+
+- whether focus moves in an order that makes sense (2.4.3);
+- whether a focused element is hidden behind something else (2.4.11);
+- where focus goes after an action replaces what had it;
+- reflow (1.4.10).
+
+Neither is the manual audit. NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -410,3 +499,4 @@ unmet until they are.
 | 2026-12 | Accepted | Amendment 2: the console's text meets WCAG 2.2's contrast in both themes, worked out from the colours the browser computed and held by `Web.DomTests/TextContrastDomTests`; headings, a danger button, the dark red and three dimmed states were brought up to it |
 | 2026-12 | Accepted | Amendment 3: every field the console shows can be told from what is around it, and focus is shown wherever a keyboard moves it, held by `Web.DomTests/NonTextContrastDomTests`; fields take an edge of their own that stands 3:1 in both themes |
 | 2026-12 | Accepted | Amendment 4: whatever a click does in the console a keyboard can do, and a view that draws again keeps the keyboard's place, held by `Web.DomTests/KeyboardReachDomTests`; rows hold controls, links with nowhere to go became controls, the picker's choice shows to focus |
+| 2026-12 | Accepted | Amendment 5: whatever a pointer acts on in the console is at least 24 pixels or has room around it, held by `Web.DomTests/TargetSizeDomTests`; small buttons and the controls that read as links are 24 pixels tall |
