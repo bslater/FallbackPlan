@@ -31,6 +31,8 @@ public sealed class OpenedFileBufferTests : IDisposable
     public OpenedFileBufferTests() => Directory.CreateDirectory(_root);
 
     [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "only a POSIX walk holds a descriptor for the file it names")]
+    [PlatformTrait(TestPlatforms.Posix)]
     public async Task AFileOpenedThroughTheWalksDescriptor_KeepsNoBufferOfItsOwn()
     {
         var content = RandomNumberGenerator.GetBytes(FileBytes);

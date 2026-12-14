@@ -300,40 +300,44 @@ public sealed class PeerRetentionTests : IDisposable
         Assert.Contains(Path.GetFileName(filed.Path), line, StringComparison.Ordinal);
     }
 
-    private void WriteConfiguration(string fingerprint) => new ClientConfiguration
+    private void WriteConfiguration(string fingerprint)
     {
-        SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
-        Destinations =
-        [
-            new DestinationConfiguration
-            {
-                Id = new string('1', 32),
-                Name = "friend",
-                Kind = DestinationKind.Peer,
-                Fingerprint = fingerprint,
-                Endpoint = $"{_endpoint!.Address}:{_endpoint.Port}",
-            },
-        ],
-        BackupSets =
-        [
-            new BackupSetConfiguration
-            {
-                Id = SetId,
-                Name = "docs",
-                Roots = [new BackupRootConfiguration { Path = SourceRoot }],
-                Schedule = "every 4h",
-                Destinations =
-                [
-                    new SetDestinationReference
-                    {
-                        Ref = "friend",
-                        Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
-                    },
-                ],
-                DirectShip = true,
-            },
-        ],
-    }.Save(Path.Combine(StateDirectory, "config.json"));
+        CaptureDay.HoldToOneDay();
+        new ClientConfiguration
+        {
+            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            Destinations =
+            [
+                new DestinationConfiguration
+                {
+                    Id = new string('1', 32),
+                    Name = "friend",
+                    Kind = DestinationKind.Peer,
+                    Fingerprint = fingerprint,
+                    Endpoint = $"{_endpoint!.Address}:{_endpoint.Port}",
+                },
+            ],
+            BackupSets =
+            [
+                new BackupSetConfiguration
+                {
+                    Id = SetId,
+                    Name = "docs",
+                    Roots = [new BackupRootConfiguration { Path = SourceRoot }],
+                    Schedule = "every 4h",
+                    Destinations =
+                    [
+                        new SetDestinationReference
+                        {
+                            Ref = "friend",
+                            Retention = new RetentionConfiguration { KeepDaily = 1, MinGenerations = 1 },
+                        },
+                    ],
+                    DirectShip = true,
+                },
+            ],
+        }.Save(Path.Combine(StateDirectory, "config.json"));
+    }
 
     private string StartDestination(uint floorGenerations)
     {
