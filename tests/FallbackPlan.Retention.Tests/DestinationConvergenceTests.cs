@@ -52,6 +52,7 @@ public sealed class DestinationConvergenceTests : IDisposable
         Directory.CreateDirectory(NarrowPath);
         File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "convergence fodder");
 
+        CaptureDay.HoldToOneDay();
         new ClientConfiguration
         {
             SchemaVersion = ClientConfiguration.CurrentSchemaVersion,

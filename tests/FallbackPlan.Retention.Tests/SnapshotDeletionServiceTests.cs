@@ -371,38 +371,42 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
     private static SetDestinationReference VaultReference =>
         new() { Ref = "vault", Retention = new RetentionConfiguration() };
 
-    private void WriteConfiguration(RetentionConfiguration? retention, bool withSpare = false) => new ClientConfiguration
+    private void WriteConfiguration(RetentionConfiguration? retention, bool withSpare = false)
     {
-        SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
-        Destinations =
-        [
-            new DestinationConfiguration
-            {
-                Id = new string('1', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = VaultPath,
-            },
-            new DestinationConfiguration
-            {
-                Id = new string('2', 32), Name = "spare", Kind = DestinationKind.LocalPath, Path = SparePath,
-            },
-        ],
-        BackupSets =
-        [
-            new BackupSetConfiguration
-            {
-                Id = SetId,
-                Name = "docs",
-                Roots = [new BackupRootConfiguration { Path = SourceRoot }],
-                Schedule = "every 4h",
-                Retention = retention,
-                // The vault keeps every snapshot it is sent, whatever the set's
-                // policy, so what it holds changes only by a deletion.
-                Destinations = withSpare
-                    ? [VaultReference, new SetDestinationReference { Ref = "spare" }]
-                    : [VaultReference],
-                DirectShip = true,
-            },
-        ],
-    }.Save(Path.Combine(StateDirectory, "config.json"));
+        CaptureDay.HoldToOneDay();
+        new ClientConfiguration
+        {
+            SchemaVersion = ClientConfiguration.CurrentSchemaVersion,
+            Destinations =
+            [
+                new DestinationConfiguration
+                {
+                    Id = new string('1', 32), Name = "vault", Kind = DestinationKind.LocalPath, Path = VaultPath,
+                },
+                new DestinationConfiguration
+                {
+                    Id = new string('2', 32), Name = "spare", Kind = DestinationKind.LocalPath, Path = SparePath,
+                },
+            ],
+            BackupSets =
+            [
+                new BackupSetConfiguration
+                {
+                    Id = SetId,
+                    Name = "docs",
+                    Roots = [new BackupRootConfiguration { Path = SourceRoot }],
+                    Schedule = "every 4h",
+                    Retention = retention,
+                    // The vault keeps every snapshot it is sent, whatever the set's
+                    // policy, so what it holds changes only by a deletion.
+                    Destinations = withSpare
+                        ? [VaultReference, new SetDestinationReference { Ref = "spare" }]
+                        : [VaultReference],
+                    DirectShip = true,
+                },
+            ],
+        }.Save(Path.Combine(StateDirectory, "config.json"));
+    }
 
     /// <summary>Three daily backups, each fanned out to the vault; the set's snapshots, oldest first.</summary>
     private async Task<IReadOnlyList<string>> BackUpThreeAsync()
