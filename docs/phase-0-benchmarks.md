@@ -1844,6 +1844,15 @@ Neither cost is taken off yet. In order of size:
 >
 > The projection, which runs on one thread once the walk is done, was faster in every round, by 0.22 to 0.57 s. The publish moved by a median of −0.17 s a round (−1.11 to +0.67), within the walk's own spread. The restore is unchanged at 36.5 KiB a file.
 
+> **2026-12-14, later again: the lookups for each record are bound by position** ([ADR-0211 Amendment 3](adr/0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md#amendment-3-2026-12--the-lookups-a-restore-and-a-publish-make-for-each-record-are-bound-by-position)). The same command, against the build before, alternated for ten rounds, medians:
+>
+> | | The restore's lookups | Restore | Restore processor | Publish | Allocated a file, restore / publish |
+> |---|---:|---:|---:|---:|---:|
+> | Before | 1.29 s | 5.78 s | 15.41 s | 9.54 s | 36.4 / 22.4 KiB |
+> | By position | 0.91 s | 5.76 s | 15.05 s | 9.72 s | 35.2 / 21.3 KiB |
+>
+> The restore's 161 250 lookups, asked one at a time under the reader's lock, were faster in every round, by 0.27 to 0.60 s. The restore moved by a median of −0.14 s a round (−0.97 to +0.68), and the publish by +0.12 s (−0.47 to +0.72): neither moved by more than its own spread.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements

@@ -29,6 +29,8 @@ The catalogue resolves a location with one query that returns every location of 
 
 The query is held for the catalogue's life and run again with each object, as the commands a catalogue runs for each version are ([ADR-0211](0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md)). It joins the catalogue's batch when one is open.
 
+> **2026-12-14, amended by [ADR-0211 Amendment 3](0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md#amendment-3-2026-12--the-lookups-a-restore-and-a-publish-make-for-each-record-are-bound-by-position).** The query is still prepared once and held for the catalogue's life, but as a statement bound by position rather than a command. It reads each row where SQLite holds it, ranks the two winners on those bytes, and copies only the winners' ids. It runs in the transaction the connection has open, and is reset after every lookup.
+
 ### 2. A reader remembers what its source answered
 
 A reader keeps the locations its source answered, up to 8 192 of them, the oldest let go first. A read ahead's answers are there for the reads that follow it, so each record costs its catalogue one query.
@@ -62,3 +64,4 @@ A remembered location is what a location always was to a reader: never authorita
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | A catalogue resolves a location with one held query ranking both winners from the same rows, and a reader remembers up to 8 192 of its source's answers, so a restore asks where each record is once. `Repository.Catalogue/Catalogue`; `Repository/RememberedLocations`; `Repository/RepositoryReader` |
+| 2026-12-14 | Amended | [ADR-0211 Amendment 3](0211-a-catalogue-holds-the-commands-it-runs-for-each-version.md#amendment-3-2026-12--the-lookups-a-restore-and-a-publish-make-for-each-record-are-bound-by-position): the query is a statement bound by position, still prepared once, reading its rows where SQLite holds them and copying only the winners' ids; the restore's 161 250 lookups of 80 000 small files from a median of 1.29 to 0.91 s. A blockquote at §1. `Repository.Catalogue/PositionalStatement`; `Repository.Tests/LookupBindingTests` |

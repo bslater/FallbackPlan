@@ -201,8 +201,14 @@ public sealed class Catalogue : IDisposable
     // (ADR-0211).
     private readonly Dictionary<string, SqliteCommand> _held = new(StringComparer.Ordinal);
 
-    // The location insert, bound by position and prepared at its first run.
+    // The statements run for each location a delta carries, each record a
+    // restore reads and each segment a publish writes, bound by position and
+    // prepared at their first run (ADR-0211 Amendments 2 and 3).
     private PositionalStatement? _insertLocation;
+    private PositionalStatement? _queryWinners;
+    private PositionalStatement? _findReuse;
+    private PositionalStatement? _heldBy;
+    private PositionalStatement? _recordVerified;
 
     /// <summary>
     /// How many commands this catalogue has made. SQLite prepares a
@@ -2524,6 +2530,31 @@ public sealed class Catalogue : IDisposable
                 ? order > 0
                 : candidate.Sequence > standing.Sequence;
 
+    /// <summary>
+    /// Whether a location ranked <paramref name="generation"/>,
+    /// <paramref name="writer"/>, <paramref name="sequence"/> outranks one a
+    /// lookup already holds, by the 07 §3 order, its writer compared as the
+    /// row holds it.
+    /// </summary>
+    private static bool Outranks(
+        ulong generation,
+        ReadOnlySpan<byte> writer,
+        ulong sequence,
+        ulong standingGeneration,
+        WriterId standingWriter,
+        ulong standingSequence)
+    {
+        if (generation != standingGeneration)
+        {
+            return generation > standingGeneration;
+        }
+
+        Span<byte> standing = stackalloc byte[WriterId.Size];
+        standingWriter.CopyTo(standing);
+        var order = writer.SequenceCompareTo(standing);
+        return order != 0 ? order > 0 : sequence > standingSequence;
+    }
+
     private static CatalogueTreeEntry ReadTreeEntry(SqliteDataReader reader) => new(
         reader.GetString(0),
         (EntryKind)reader.GetInt64(1),
@@ -2762,23 +2793,34 @@ public sealed class Catalogue : IDisposable
     public bool HasLocationBy(ObjectId objectId, WriterId writerId)
     {
         var started = Stopwatch.GetTimestamp();
-        var command = Held(
+
+        // Bound by position, as the reuse candidate it follows is.
+        var statement = _heldBy ??= Prepare(
             """
             SELECT EXISTS (
                 SELECT 1 FROM object_locations l
                 JOIN location_blobs n ON n.blob_ref = l.blob_ref
                 LEFT JOIN blobs b ON b.blob_id = n.blob_id
-                WHERE l.object_id = $object
-                  AND l.writer_ref = (SELECT writer_ref FROM location_writers WHERE writer_id = $writer)
+                WHERE l.object_id = ?1
+                  AND l.writer_ref = (SELECT writer_ref FROM location_writers WHERE writer_id = ?2)
                   AND COALESCE(b.state, 1) <> 3
             );
-            """,
-            _batch,
-            "$object",
-            "$writer");
-        command.Parameters["$object"].Value = objectId.ToArray();
-        command.Parameters["$writer"].Value = writerId.ToArray();
-        var exists = (long)command.ExecuteScalar()! > 0;
+            """);
+        Span<byte> id = stackalloc byte[ObjectId.Size];
+        objectId.CopyTo(id);
+        Span<byte> writer = stackalloc byte[WriterId.Size];
+        writerId.CopyTo(writer);
+        statement.Bind(1, id);
+        statement.Bind(2, writer);
+        bool exists;
+        try
+        {
+            exists = statement.Next() && statement.Int64(0) > 0;
+        }
+        finally
+        {
+            statement.Reset();
+        }
         EngineDiagnostics.CatalogueLookupDuration.Record(Stopwatch.GetElapsedTime(started).TotalMicroseconds);
         return exists;
     }
@@ -2800,32 +2842,42 @@ public sealed class Catalogue : IDisposable
     public ReuseCandidate? FindReuseCandidate(ObjectId objectId)
     {
         var started = Stopwatch.GetTimestamp();
-        var command = Held(
+        // Bound by position: a publish asks this of every segment and
+        // manifest it writes (ADR-0211 Amendment 3).
+        var statement = _findReuse ??= Prepare(
             """
             SELECT l.generation, (SELECT writer_id FROM location_writers WHERE writer_ref = l.writer_ref), l.sequence,
                    EXISTS (SELECT 1 FROM verified_objects v WHERE v.object_id = l.object_id)
             FROM object_locations l
             JOIN location_blobs n ON n.blob_ref = l.blob_ref
             LEFT JOIN blobs b ON b.blob_id = n.blob_id
-            WHERE l.object_id = $object AND COALESCE(b.state, 1) <> 3;
-            """,
-            _batch,
-            "$object");
-        command.Parameters["$object"].Value = objectId.ToArray();
+            WHERE l.object_id = ?1 AND COALESCE(b.state, 1) <> 3;
+            """);
+        Span<byte> id = stackalloc byte[ObjectId.Size];
+        objectId.CopyTo(id);
+        statement.Bind(1, id);
 
         // Ranked here, by the 07 §3 order: an ORDER BY on the writer's id,
         // which a location holds by number, sorts on every lookup.
         ReuseCandidate? candidate = null;
-        (ulong Generation, byte[] Writer, ulong Sequence) standing = default;
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        (ulong Generation, WriterId Writer, ulong Sequence) standing = default;
+        try
         {
-            var rank = (Generation: (ulong)reader.GetInt64(0), Writer: (byte[])reader.GetValue(1), Sequence: (ulong)reader.GetInt64(2));
-            if (candidate is null || Outranks(rank, standing))
+            while (statement.Next())
             {
-                standing = rank;
-                candidate = new ReuseCandidate(WriterId.FromBytes(rank.Writer), reader.GetInt64(3) > 0);
+                var generation = (ulong)statement.Int64(0);
+                var writer = statement.Bytes(1);
+                var sequence = (ulong)statement.Int64(2);
+                if (candidate is null || Outranks(generation, writer, sequence, standing.Generation, standing.Writer, standing.Sequence))
+                {
+                    standing = (generation, WriterId.FromBytes(writer), sequence);
+                    candidate = new ReuseCandidate(standing.Writer, statement.Int64(3) > 0);
+                }
             }
+        }
+        finally
+        {
+            statement.Reset();
         }
 
         EngineDiagnostics.CatalogueLookupDuration.Record(Stopwatch.GetElapsedTime(started).TotalMicroseconds);
@@ -2842,9 +2894,11 @@ public sealed class Catalogue : IDisposable
     /// </remarks>
     public void RecordVerified(ObjectId objectId)
     {
-        var command = Held("INSERT OR IGNORE INTO verified_objects (object_id) VALUES ($object);", _batch, "$object");
-        command.Parameters["$object"].Value = objectId.ToArray();
-        command.ExecuteNonQuery();
+        var statement = _recordVerified ??= Prepare("INSERT OR IGNORE INTO verified_objects (object_id) VALUES (?1);");
+        Span<byte> id = stackalloc byte[ObjectId.Size];
+        objectId.CopyTo(id);
+        statement.Bind(1, id);
+        statement.Execute();
     }
 
     /// <summary>The number of applied deltas — the idempotence ledger's size.</summary>
@@ -2875,7 +2929,9 @@ public sealed class Catalogue : IDisposable
     /// </summary>
     private (ResolvedLocation? Raw, ResolvedLocation? Live) QueryWinners(ObjectId objectId)
     {
-        var command = Held(
+        // Bound by position: a restore asks this of every record it reads,
+        // one at a time (ADR-0211 Amendment 3).
+        var statement = _queryWinners ??= Prepare(
             """
             SELECT n.blob_id,
                    CASE WHEN b.store_blob_key = b.blob_id THEN NULL ELSE b.store_blob_key END,
@@ -2887,52 +2943,57 @@ public sealed class Catalogue : IDisposable
             FROM object_locations l
             JOIN location_blobs n ON n.blob_ref = l.blob_ref
             LEFT JOIN blobs b ON b.blob_id = n.blob_id
-            WHERE l.object_id = $object;
-            """,
-            _batch,
-            "$object");
-        command.Parameters["$object"].Value = objectId.ToArray();
+            WHERE l.object_id = ?1;
+            """);
+        Span<byte> id = stackalloc byte[ObjectId.Size];
+        objectId.CopyTo(id);
+        statement.Bind(1, id);
 
         // Ranked here, by the 07 §3 order: an ORDER BY on the writer's id,
         // which a location holds by number, sorts on every lookup.
         ResolvedLocation? raw = null;
         ResolvedLocation? live = null;
-        (ulong Generation, byte[] Writer, ulong Sequence) rawStanding = default;
-        (ulong Generation, byte[] Writer, ulong Sequence) liveStanding = default;
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        try
         {
-            var rank = (Generation: (ulong)reader.GetInt64(6), Writer: (byte[])reader.GetValue(7), Sequence: (ulong)reader.GetInt64(8));
-            var outranksRaw = raw is null || Outranks(rank, rawStanding);
-            var outranksLive = !reader.GetBoolean(10) && (live is null || Outranks(rank, liveStanding));
-            if (!outranksRaw && !outranksLive)
+            while (statement.Next())
             {
-                continue;
-            }
+                var generation = (ulong)statement.Int64(6);
+                var writer = statement.Bytes(7);
+                var sequence = (ulong)statement.Int64(8);
+                var outranksRaw = raw is null || Outranks(generation, writer, sequence, raw.Generation, raw.WriterId, raw.Sequence);
+                var outranksLive = statement.Int64(10) == 0
+                    && (live is null || Outranks(generation, writer, sequence, live.Generation, live.WriterId, live.Sequence));
+                if (!outranksRaw && !outranksLive)
+                {
+                    continue;
+                }
 
-            var location = new ResolvedLocation(
-                BlobId.FromBytes((byte[])reader.GetValue(0)),
-                reader.IsDBNull(1) ? null : StoreBlobKey.FromBytes((byte[])reader.GetValue(1)),
-                (ulong)reader.GetInt64(2),
-                (uint)reader.GetInt64(3),
-                (ushort)reader.GetInt64(4),
-                (ushort)reader.GetInt64(5),
-                rank.Generation,
-                WriterId.FromBytes(rank.Writer),
-                rank.Sequence,
-                reader.IsDBNull(9) ? null : new KeyGeneration((uint)reader.GetInt64(9)));
+                var location = new ResolvedLocation(
+                    BlobId.FromBytes(statement.Bytes(0)),
+                    statement.IsNull(1) ? null : StoreBlobKey.FromBytes(statement.Bytes(1)),
+                    (ulong)statement.Int64(2),
+                    (uint)statement.Int64(3),
+                    (ushort)statement.Int64(4),
+                    (ushort)statement.Int64(5),
+                    generation,
+                    WriterId.FromBytes(writer),
+                    sequence,
+                    statement.IsNull(9) ? null : new KeyGeneration((uint)statement.Int64(9)));
 
-            if (outranksRaw)
-            {
-                rawStanding = rank;
-                raw = location;
-            }
+                if (outranksRaw)
+                {
+                    raw = location;
+                }
 
-            if (outranksLive)
-            {
-                liveStanding = rank;
-                live = location;
+                if (outranksLive)
+                {
+                    live = location;
+                }
             }
+        }
+        finally
+        {
+            statement.Reset();
         }
 
         return (raw, live);
@@ -3357,6 +3418,10 @@ public sealed class Catalogue : IDisposable
 
         _held.Clear();
         _insertLocation?.Dispose();
+        _queryWinners?.Dispose();
+        _findReuse?.Dispose();
+        _heldBy?.Dispose();
+        _recordVerified?.Dispose();
 
         // Connection pooling keeps the file handle alive past Dispose, and
         // Windows cannot delete an open file — but a disposed catalogue
