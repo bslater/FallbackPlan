@@ -960,6 +960,12 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
     /// changes mid-read is read again (ADR-0026 §Decision 2) and the stream
     /// from the first attempt has been disposed by then. Both attempts read
     /// the same inode; neither goes back through the name.
+    /// <para>
+    /// The stream keeps no buffer of its own. Every reader reads into a buffer
+    /// of the reader's, and a buffered stream would make one for the first
+    /// read shorter than itself, which a small file's read past its end is
+    /// (ADR-0229 Amendment 3).
+    /// </para>
     /// </remarks>
     public Stream OpenRead(ScanEntry entry)
     {
@@ -970,7 +976,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             var duplicate = PosixHandleInterop.Duplicate((int)handle.DangerousGetHandle());
             if (duplicate >= 0)
             {
-                return new FileStream(PosixHandleInterop.ToHandle(duplicate), FileAccess.Read);
+                return new FileStream(PosixHandleInterop.ToHandle(duplicate), FileAccess.Read, bufferSize: 0);
             }
         }
 
@@ -980,6 +986,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             Access = FileAccess.Read,
             Share = FileShare.ReadWrite | FileShare.Delete,
             Options = FileOptions.SequentialScan,
+            BufferSize = 0,
         });
     }
 
@@ -1016,11 +1023,13 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             throw new PlatformNotSupportedException(Strings.LocalFileSystemSource_AlternateDataStreamsExistWindows);
         }
 
+        // Read as a file is, into the reader's buffer; see OpenRead.
         return File.Open(entry.FullPath + ":" + streamName, new FileStreamOptions
         {
             Mode = FileMode.Open,
             Access = FileAccess.Read,
             Share = FileShare.ReadWrite | FileShare.Delete,
+            BufferSize = 0,
         });
     }
 
