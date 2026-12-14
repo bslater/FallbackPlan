@@ -88,9 +88,12 @@ public sealed class CopierCatchAllSweepTests : IDisposable
         await StoreToStoreCopier.CopyAsync(source, held, CancellationToken.None, scope: CopyScope.Reconcile);
         var destination = new ListingObserver(held);
 
-        await StoreToStoreCopier.ConvergeAsync(
-            source, destination, KeepsEverything, CancellationToken.None, scope: CopyScope.Reconcile);
+        // The last unclaimed key is the one the policy drops, so the drop
+        // half has the catch-all to sweep, and to its end.
+        var outcome = await StoreToStoreCopier.ConvergeAsync(
+            source, destination, key => key != "zz/1", CancellationToken.None, scope: CopyScope.Reconcile);
 
+        Assert.AreEqual(1L, outcome.Deleted);
         AssertTheCatchAllRead(destination);
     }
 

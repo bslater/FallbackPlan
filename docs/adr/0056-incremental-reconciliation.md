@@ -323,6 +323,14 @@ the second guard of ADR-0029 Amendment 2.
 > and no walk, so the catch-all resumes past each range. A reconciling pass
 > lists the source in 105 pages at scale M where it took 184.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--a-convergence-lists-again-only-the-phases-where-it-found-something-to-drop)).**
+> The second is built without the fingerprint. The push half meets every key
+> the drop half could let go and notes the phases that hold one, so the drop
+> half lists only those phases. The second guard is kept: in each phase it
+> lists, the drop half still lists the source after the push. A convergence
+> with nothing to drop lists the destination in 90 pages at scale M where it
+> took 186.
+
 ## Amendment 3 (2026-12) — a pass reads both listings in step and holds no key set
 
 Amendment 2 measured what a pass holds while it compares the two stores. A
@@ -389,6 +397,11 @@ for its drop half. The catch-all sweep still lists the whole source.
 > The catch-all sweep lists only what no named range holds, and one key of each
 > range.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--a-convergence-lists-again-only-the-phases-where-it-found-something-to-drop)).**
+> A convergence lists the destination again only for the phases in which its
+> push half met a key to drop, so one with nothing to drop lists each store
+> once.
+
 ## Amendment 4 (2026-12) — a reconciling pass's catch-all sweep lists only what no phase holds
 
 Amendment 2 measured a reconciling pass listing the source once more for each
@@ -445,6 +458,12 @@ reconciling pass now lists each store as an incremental pass does, and adds a
 request for each named range it passes over. A convergence still lists the
 destination twice, once for each half.
 
+> **2026-12 ([Amendment 5](#amendment-5-2026-12--a-convergence-lists-again-only-the-phases-where-it-found-something-to-drop)).**
+> Only where it has something to drop. A convergence lists the destination
+> again only for the phases in which its push half met a key to drop. A
+> reconciling one with nothing to drop lists the destination in 95 pages
+> where it took 200, and no longer sweeps the destination's namespace.
+
 **What it costs.** An account with a hierarchical namespace lists in another
 order from the one the contract states. On such an account the sweep can pass
 over a key under an unnamed prefix whose name continues a named prefix's with
@@ -471,10 +490,98 @@ failed, each having read every key at its store. `Replication.Tests/CopierListin
 holds that the whole-namespace listings come together, between the phases
 before the catch-all and `snapshots/`.
 
+## Amendment 5 (2026-12) — a convergence lists again only the phases where it found something to drop
+
+Amendment 2 measured a convergence listing the destination twice, once for
+its push and once for its drop half. Amendments 3 and 4 left that second
+listing in place. Amendment 2 said why it had no cheap way out: the drop half
+has something new to condemn only when the keep-set lost a key, and the
+keep-set's fingerprint cannot say whether it did.
+
+The pass need not ask the fingerprint, because it has just read the answer.
+The drop half lets go only a key that the destination holds, the source lists
+and the policy drops. The push half walks the source's listing of each phase
+and reads the destination's listing beside it, so it passes every such key.
+
+**Decision.** The push half asks the destination's listing about each key the
+source lists and the policy drops, as it already asks about each key it keeps.
+It notes each phase in which the destination holds such a key. The drop half
+lists only the phases noted (`Replication/StoreToStoreCopier`).
+
+- **The asking costs the push half little it was not already reading.** The
+  keys come in the source's order, so the destination's listing is read no
+  further than the key asked. The drop half used to read every key of a phase
+  anyway. A phase whose last keys the policy drops is now read to its end in
+  the push half, and not read again unless the destination holds one of them.
+- **A convergence with nothing to drop lists each store once,** as a copy
+  does. This is a convergence on any pass in which the keep-set lost nothing
+  the destination still holds. Its drop half lists nothing, and that includes
+  the catch-all sweep of the destination.
+- **A convergence with something to drop lists again only the phases that
+  hold it.** When the policy drops one snapshot record and no blob, the drop
+  half lists `snapshots/` and nothing else. It used to list every phase,
+  `blobs/` among them, and at scale M that phase is nearly the whole archive.
+- **What the drop half condemns is unchanged, and so is the guard behind it.**
+  For each phase it lists, it still lists the source after the push and
+  confirms each key just before deleting it
+  ([ADR-0029 Amendment 2](0029-pipeline-and-service-concurrency.md#amendment-2-2026-08-the-transfer-lanes-premise-and-the-set-gate)).
+  What the push half saw decides only which phases are listed again. A key can
+  become one to drop while the pass runs: the source comes to list it, or the
+  destination comes to hold it, after the push half has passed it. This pass
+  keeps that key and the next pass drops it, because the next pass's push half
+  meets it. Keeping is the side
+  [ADR-0034 §6](0034-hub-and-spoke-destinations.md#6-the-costs-accepted)
+  errs to.
+- **A refusal still names the same phase.** A refused delete holds back every
+  phase beneath it. The log names the first phase beneath the refusal, as it
+  did before, whether or not that phase has anything to drop.
+- **The catch-all phase has no destination listing for the push half to read
+  in step.** The push half asks about each unclaimed key the policy drops with
+  a request of its own, as it already did for each unclaimed key it keeps.
+  There are normally no unclaimed keys.
+
+Measured on phase-0 §9's stores at scale M's object count, three runs of each
+build back to back. The benchmark's keep-set keeps everything, so these are
+the passes with nothing to drop:
+
+| A convergence, nothing to drop | Destination, before → after | Time, before → after |
+|---|---:|---:|
+| Incremental, the delta to carry, stores that page | 186 → 90 pages | 0.30–0.33 → 0.18–0.21 s |
+| Incremental, nothing to carry, stores that page | 191 → 95 pages | 0.25–0.28 → 0.15–0.17 s |
+| Reconciling, nothing to carry, stores that page | 200 → 95 pages | 0.23–0.27 → 0.15–0.17 s |
+| Incremental, the delta to carry, local stores | 174 141 in 17 → 87 063 in 8 listings | 2.75–2.83 → 1.83–2.07 s |
+| Incremental, nothing to carry, local stores | 174 156 in 17 → 87 078 in 8 listings | 2.67–2.77 → 1.74–1.88 s |
+| Reconciling, nothing to carry, local stores | 174 164 in 26 → 87 078 in 8 listings | 2.79–3.03 → 1.91–2.12 s |
+
+At the source nothing changed: 96 pages for an incremental convergence and
+105 for a reconciling one. A convergence on stores that page allocated
+90.7 MiB where it allocated 133.4, and one between local stores 234 MiB where
+it allocated 350. Each convergence row now lists exactly what the matching
+copy lists. The live sets are unchanged: 0.0 MiB on stores that page and
+8.2 MiB between local stores.
+
+**Built:** `Replication/StoreToStoreCopier`; `Replication.Tests/CopierDropListingTests`:
+
+- a convergence with work and nothing to drop lists each destination phase
+  once, and a reconciling one does not sweep the destination's namespace;
+- dropping one snapshot lists `snapshots/` again and `blobs/` once;
+- a key the policy drops after every key it keeps is still let go, and so is
+  one followed by a dropped key the destination lacks;
+- a dropped key the destination lacks is nothing to drop;
+- an unclaimed key the policy drops is still let go;
+- a refusal names the phase beneath it, though that phase has nothing to drop.
+
+Against the copier this replaced, four failed: each phase was listed twice, or
+the destination's namespace was swept. `Replication.Tests/CopierCatchAllSweepTests`
+now has its convergence drop an unclaimed key, so that the drop half has the
+catch-all to sweep, and still holds that the sweep reads only what no phase
+claims.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12-14 | Accepted (amended) | [Amendment 5](#amendment-5-2026-12--a-convergence-lists-again-only-the-phases-where-it-found-something-to-drop): the push half asks the destination's listing about each key the policy drops and notes each phase in which the destination holds one, and the drop half lists only those phases; a convergence with nothing to drop lists each store once, as a copy does, at scale M's object count the destination in 90 pages with the delta where it took 186, and a reconciling one in 95 where it took 200 (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierDropListingTests`) |
 | 2026-12-14 | Accepted (amended, related) | [ADR-0012 Amendment 12](0012-storage-provider-contract.md#amendment-12-2026-12--an-account-that-cannot-list-in-key-order-is-refused): the Azure provider refuses to list from an account with a hierarchical namespace, so the limit Amendment 4 stated for the catch-all sweep is closed by refusal ([ADR-0093 Amendment 2](0093-an-azure-blob-destination.md#amendment-2-2026-12--an-account-with-a-hierarchical-namespace-is-refused-by-name), `Storage.AzureBlob/AzureBlobObjectStore`) |
 | 2026-12-14 | Accepted (amended) | [Amendment 4](#amendment-4-2026-12--a-reconciling-passs-catch-all-sweep-lists-only-what-no-phase-holds): the catch-all sweep resumes past each range a named phase or a staging prefix holds, at the prefix and `~`, so it reads one key of each range and what no range holds; a reconciling pass at scale M's object count lists the source in 105 pages where it took 184 and a convergence's destination in 200 where it took 279 (`Replication/StoreToStoreCopier`; `Replication.Tests/CopierCatchAllSweepTests`). On an account with a hierarchical namespace the sweep can pass over a key under an unnamed prefix ([ADR-0012 Amendment 11](0012-storage-provider-contract.md#amendment-11-2026-12--a-listing-resumes-after-any-string-not-only-a-key)) |
 | 2026-12-14 | Accepted (amended, related) | [ADR-0012 Amendment 10](0012-storage-provider-contract.md#amendment-10-2026-12--a-local-store-lists-as-it-walks-one-folder-at-a-time): the nothing held that Amendment 3 measured was measured on stores that page; a local store held each listing whole until it listed as it walked, 33.3 MiB for a convergence between two at scale M's object count, and holds 8.2 MiB now (`Storage.Local/LocalFileSystemObjectStore`; `Storage.ContractTests/LocalStoreListingWalkTests`) |

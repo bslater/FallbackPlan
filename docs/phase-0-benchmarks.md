@@ -2043,6 +2043,31 @@ What it does not say:
 > allocated 90.8 MiB where it allocated 146.0 for a copy, and 133.6 where it
 > allocated 236.6 for a convergence. The incremental passes and the live sets
 > are unchanged, since an incremental pass leaves the catch-all out.
+>
+> **2026-12 — a convergence lists again only the phases where it found something to drop ([ADR-0056 Amendment 5](adr/0056-incremental-reconciliation.md#amendment-5-2026-12--a-convergence-lists-again-only-the-phases-where-it-found-something-to-drop)).**
+> A convergence's drop half listed every phase of the destination again after
+> the push. The push half now asks the destination's listing about each key the
+> policy drops, and the drop half lists only the phases in which the
+> destination holds one. The keep-set here keeps everything, so the drop half
+> lists nothing. Three runs of each build back to back at scale M, on both sets
+> of stores:
+>
+> | A convergence | Destination, before → after | Time, before → after |
+> |---|---:|---:|
+> | Incremental, the delta to carry, stores that page | 186 → 90 pages | 0.30–0.33 → 0.18–0.21 s |
+> | Incremental, nothing to carry, stores that page | 191 → 95 pages | 0.25–0.28 → 0.15–0.17 s |
+> | Reconciling, nothing to carry, stores that page | 200 → 95 pages | 0.23–0.27 → 0.15–0.17 s |
+> | Incremental, the delta to carry, local stores | 174 141 in 17 → 87 063 in 8 listings | 2.75–2.83 → 1.83–2.07 s |
+> | Incremental, nothing to carry, local stores | 174 156 in 17 → 87 078 in 8 listings | 2.67–2.77 → 1.74–1.88 s |
+> | Reconciling, nothing to carry, local stores | 174 164 in 26 → 87 078 in 8 listings | 2.79–3.03 → 1.91–2.12 s |
+>
+> Each convergence now lists the destination exactly as the matching copy
+> does. Nothing changed at the source. A convergence allocated 90.7 MiB where
+> it allocated 133.4 on stores that page, and 234 MiB where it allocated 350
+> between local stores. The copies and the live sets are unchanged. A
+> convergence that has something to drop lists again the phases that hold it;
+> no row here measures one, and `Replication.Tests/CopierDropListingTests`
+> holds which phases it lists.
 
 ---
 

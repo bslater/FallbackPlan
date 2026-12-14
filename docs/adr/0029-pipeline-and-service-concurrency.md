@@ -246,6 +246,11 @@ trusting an opening inventory an hours-long push has made stale.
 > its read-back sample from that archive. The second guard stands, read
 > against the set's archive: a converge lists its source after the push
 > and before it drops anything.
+>
+> **Note (2026-12, [ADR-0056 Amendment 5](0056-incremental-reconciliation.md#amendment-5-2026-12--a-convergence-lists-again-only-the-phases-where-it-found-something-to-drop)):**
+> a converge's drop half now lists only the phases in which its push half met
+> a key to drop. The guard holds in each phase it lists. A key that became one
+> to drop while the pass ran is kept, and the next pass drops it.
 
 > **Amended (2026-10):** the gate keeps a sync from a retention apply, and
 > keeps neither from the set's backup, which may be running beside both. A
@@ -897,3 +902,4 @@ cost is no longer a question worth asking.
 | 2026-12 | Accepted (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) revisits the rejected alternative of per-file parallelism for small files only. At most the concurrency setting of them are in flight, recorded in walk order, with one appender per blob writer under a lock. Specified only |
 | 2026-12 | Accepted (related) | [ADR-0229](0229-small-files-are-archived-several-at-a-time.md) §4 is built: each blob writer takes one append at a time under a lock, across files as within one; held by `Repository.Tests/EndToEnd/FilesAtOnceTests` |
 | 2026-12 | Accepted (noted) | Amendment 2's set gate outlives the staging trim it was written against ([ADR-0233 Amendment 13](0233-every-set-ships-straight-to-its-destinations.md#amendment-13-2026-12--the-staging-trim-is-removed)): a retention apply still deletes from the set's archive, and a sync reads it. `Agent/ServiceRuntime` holds the gate; `Replication/StoreToStoreCopier` lists its source before it drops |
+| 2026-12-14 | Accepted (noted) | Amendment 2's second guard holds for every phase a converge's drop half lists, and the drop half lists only the phases in which the push half met a key to drop ([ADR-0056 Amendment 5](0056-incremental-reconciliation.md#amendment-5-2026-12--a-convergence-lists-again-only-the-phases-where-it-found-something-to-drop), `Replication/StoreToStoreCopier`) |
