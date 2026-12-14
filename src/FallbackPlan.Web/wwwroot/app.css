@@ -8,7 +8,9 @@
    Amendment 2). --faint is for marks that are not text. A field is found by
    its edge, so --field-border stands 3:1 from every surface a field sits on;
    --border is for the lines between things, which nothing has to find
-   (ADR-0036 Amendment 3). */
+   (ADR-0036 Amendment 3). A control is at least 24px tall, or has room
+   around it that a 24px circle centred on it does not cross into another
+   (ADR-0036 Amendment 5). */
 
 :root {
   --bg: #f6f6f3;
@@ -284,7 +286,7 @@ table.data .detail { color: var(--muted); font-size: 12.5px; }
 tr.rowlink { cursor: pointer; }
 /* What a click on a row does, a control in the row does too, for a keyboard
    (ADR-0036 Amendment 4); it reads as a link, not as a button. */
-.link-button { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: start; }
+.link-button { background: none; border: 0; padding: 0; margin: 0; min-height: 24px; font: inherit; color: var(--accent); cursor: pointer; text-align: start; }
 .link-button:hover { text-decoration: underline; }
 tr.rowlink:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transparent); }
 
@@ -324,7 +326,7 @@ tr.rowlink:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpa
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { filter: brightness(1.07); }
 .btn.danger { background: var(--bad); border-color: var(--bad); color: var(--bad-ink); }
-.btn.small { padding: 3.5px 10px; font-size: 12.5px; }
+.btn.small { padding: 3.5px 10px; font-size: 12.5px; min-height: 24px; }
 .btn.busy::after {
   content: "";
   width: 12px; height: 12px;
