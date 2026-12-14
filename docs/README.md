@@ -69,7 +69,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 |-----|----------|
 | [0001](adr/0001-licence-and-contribution-model.md) | Licence: dual AGPL-3.0-only + commercial; `specifications/` Apache-2.0 |
 | [0002](adr/0002-segmentation-strategy.md) | Segmentation: `fixed-v1` default, `cdc-v1` specified, benchmark before freeze |
-| [0003](adr/0003-canonical-metadata-encoding.md) | Canonical metadata encoding |
+| [0003](adr/0003-canonical-metadata-encoding.md) | Canonical metadata encoding; an encode reuses the encoder its thread kept from the last |
 | [0004](adr/0004-segment-hash-function.md) | Segment hash function |
 | [0005](adr/0005-aead-suite-and-nonce-construction.md) | AEAD suite and nonce construction |
 | [0006](adr/0006-object-identifiers-and-dedup-trust-domains.md) | Object identifiers and dedup trust domains |
