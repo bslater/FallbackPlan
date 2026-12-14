@@ -1826,6 +1826,15 @@ Neither cost is taken off yet. In order of size:
 >
 > The 4.25 KiB a file is the stream's buffer, made at the read past each small file's end. Round by round the publish moved by a median of −0.64 s (−1.02 to +0.29), faster in eight rounds of ten. The restore is unchanged at 36.5 KiB a file.
 
+> **2026-12-14: an encode reuses the encoder its thread kept** ([ADR-0003 Amendment 1](adr/0003-canonical-metadata-encoding.md#amendment-1-2026-12--an-encode-reuses-the-encoder-its-thread-kept-from-the-last)). The same command's publish, against the build before, alternated for ten rounds, medians:
+>
+> | | Allocated a file | Publish | Processor | Pauses |
+> |---|---:|---:|---:|---:|
+> | Before | 30.6 KiB | 9.80 s | 22.43 s | 0.21 s |
+> | Kept encoder | 25.2 KiB | 9.71 s | 22.64 s | 0.25 s |
+>
+> The publish allocates a sixth less; round by round its time moved by a median of +0.01 s (−2.30 to +0.58), within noise. The restore is unchanged at 36.5 KiB a file.
+
 ---
 
 ## Q7 ledger — target revisions arising from these measurements
