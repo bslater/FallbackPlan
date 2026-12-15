@@ -2130,6 +2130,73 @@ runs of three.
 **What it is not.** It does not move a control a person has scrolled away
 from. Nor is it the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 28 (2026-12) — focusing or changing a control changes nothing else
+
+The twenty-third rule of NFR-UX-001's automated audit is WCAG 2.2's on focus
+(3.2.1) and on input (3.2.2). A control a keyboard reaches changes nothing as
+it takes focus. A control a keyboard changes leaves where a person is as it
+was: the address, the dialog and the screen it shows, the section of a set's
+settings on show, and the gate over the console. It also keeps focus, on
+itself or, in a group of choices, on the choice an arrow moved to.
+
+**What was found.** Three boxes lost focus to the page itself as they were
+ticked, because ticking each draws again what it sits in:
+
+- a folder in a set's selection tree, in the new-set wizard and in a set's
+  settings;
+- a destination in a set's settings;
+- the acknowledgement on set-up's first screen.
+
+The next Tab then started again from the top of the dialog or the screen.
+Nothing changed the address, a dialog or a section as it took focus or as
+it was changed.
+
+**The change.** The selection tree, the list of destinations and set-up's
+screen each keep the place focus had in them as they are drawn again, as a
+view does ([Amendment 4](#amendment-4-2026-12--whatever-a-click-does-in-the-console-a-keyboard-can-do)):
+the box drawn in the place of the one ticked is given focus. A field that
+changes as focus leaves it is left alone, because by then focus is no longer
+in what is drawn again.
+
+A first attempt gave focus back after every change, anywhere on the page.
+The check caught it taking focus back from the control a person was moving
+to, when a field they had typed in changed as they left it, at the new-set
+wizard's first step and the restore wizard's target.
+
+`Web.DomTests/ContextChangeDomTests` holds it. Every control is focused, and
+then each one that holds a value is changed: a box by Space, a choice or a
+list by an arrow, a field by a character typed or by its own arrows. Each
+change is undone before the next. It does this in every view, every dialog
+the views open, a set's settings section by section, each step of the
+new-set and restore wizards, the folder picker, sign-in, and set-up with the
+first account.
+
+The check is shown to find:
+
+- a control that moves the address, moves focus or opens a dialog as it
+  takes focus;
+- a box whose change moves the address or the section, or brings up the
+  gate;
+- a box drawn again without focus;
+- a list whose change sends focus elsewhere;
+- a field that moves focus on as it is typed in.
+
+It is shown to pass over a box drawn again that keeps focus, an arrow moving
+among a group's choices, a field that says something as it is typed in, and
+a box that shows more as it is ticked.
+
+On the console as it stood, a set's settings, the new-set wizard and set-up
+each failed on the boxes above. All twelve mutants were killed: three that
+draw the tree, the destination list or set-up's screen without keeping
+their place, and nine in the check. Those nine leave the address, the
+dialog, the section or the gate unjudged, leave focus unjudged as a control
+takes focus or is changed, leave a change of context on input unjudged,
+hold a choice to itself under an arrow, or try controls that are hidden.
+
+**What it is not.** It judges only the states the suite visits, and only a
+keyboard's way of focusing and changing each control. Nor is it the manual
+audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2163,3 +2230,4 @@ from. Nor is it the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 25: each control's accessible name holds the words it shows, its own text or its labels', and the new-set wizard's selection-filter field is named by its label, held by `Web.DomTests/LabelInNameDomTests` |
 | 2026-12 | Accepted | Amendment 26: the page's title names the view on show and the machine whose service answers, or the gate on show by its heading, and follows the screen as it changes, held by `Web.DomTests/PageTitleDomTests` |
 | 2026-12 | Accepted | Amendment 27: a control with focus that a toast or the banner arrives over is scrolled just clear of it, and one scrolled out of view is left where it is, held by `Web.DomTests/FocusObscuredDomTests` |
+| 2026-12 | Accepted | Amendment 28: a control that takes focus or is changed from the keyboard leaves the address, the dialog, the section and the gate as they were and keeps focus, and the selection tree, the destination list and set-up's screen keep focus as they are drawn again, held by `Web.DomTests/ContextChangeDomTests` |

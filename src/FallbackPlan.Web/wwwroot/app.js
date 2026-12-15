@@ -2738,11 +2738,15 @@ function setupRender() {
   }
   const host = document.getElementById("setup");
   const body = [setupStep1, setupStep2, setupStep3][U.step - 1]();
-  host.innerHTML = `<div class="gate-card setup-card">
-    <div class="rst-steps">${SETUP_STEPS.map((label, index) =>
-      `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}"${index + 1 === U.step ? ` aria-current="step"` : ""}>${esc(label)}</span>`).join("")}</div>
-    ${body}
-  </div>`;
+  // The screen is drawn again as its acknowledgement is ticked, and the box
+  // keeps the focus it had (WCAG 3.2.2, ADR-0036 Amendment 28).
+  keepPlace("setup", () => {
+    host.innerHTML = `<div class="gate-card setup-card">
+      <div class="rst-steps">${SETUP_STEPS.map((label, index) =>
+        `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}"${index + 1 === U.step ? ` aria-current="step"` : ""}>${esc(label)}</span>`).join("")}</div>
+      ${body}
+    </div>`;
+  });
   if (U.step === 2) setupApplyStrength();
   if (U.step === 3) setupApplyAccount();
   if (U.step === 2) {
@@ -4990,7 +4994,9 @@ function stageSection(key, { lenient = false } = {}) {
 
 function rerenderDestChoices() {
   const host = document.getElementById("dest-list");
-  if (host && E) host.innerHTML = S.destinations.map(destination => renderDestChoice(destination)).join("");
+  // A destination ticked draws the list again, and its box keeps the focus it
+  // had (WCAG 3.2.2, ADR-0036 Amendment 28).
+  if (host && E) keepPlace("dest-list", () => { host.innerHTML = S.destinations.map(destination => renderDestChoice(destination)).join(""); });
 }
 
 function renderDestChoice(destination) {
@@ -5208,7 +5214,9 @@ async function expandToMarks() {
 function renderTree() {
   const host = document.getElementById("sel-tree");
   if (!host || !E) return;
-  host.innerHTML = `<div class="tree-inner">${renderTreeDir("", 0)}</div>`;
+  // A folder ticked draws the tree again, and its box keeps the focus it had
+  // (WCAG 3.2.2, ADR-0036 Amendment 28).
+  keepPlace("sel-tree", () => { host.innerHTML = `<div class="tree-inner">${renderTreeDir("", 0)}</div>`; });
 
   // Tri-state is a property, not an attribute — painted after the fact.
   for (const box of host.querySelectorAll("input[data-mark-path]")) {
