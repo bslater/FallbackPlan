@@ -638,8 +638,6 @@ input.num { width: 72px; padding: 5px 8px; border: 1px solid var(--field-border)
 .tree button.twist:hover { background: var(--neutral-soft); color: var(--text); }
 .tree .twist svg { width: 16px; height: 16px; fill: currentColor; }
 .tree .twist[aria-expanded="true"] svg { transform: rotate(90deg); }
-.tree-actions { margin-left: auto; display: none; gap: 4px; flex: none; }
-.tree-row:hover .tree-actions { display: inline-flex; }
 .tree .subtle { margin: 2px 0; }
 .tree .mark { flex: none; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 #sel-summary { margin-bottom: 10px; }
