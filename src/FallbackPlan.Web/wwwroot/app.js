@@ -430,6 +430,7 @@ async function refreshStatus() {
   if (!result || result.result !== "status") return;
   S.status = result;
   document.getElementById("machine-name").textContent = "· " + result.machineName;
+  titlePage();
   const count = document.getElementById("notices-count");
   count.hidden = !result.notices?.length;
   count.textContent = result.notices?.length ?? 0;
@@ -714,6 +715,22 @@ function route() {
   if (S.view === "maintenance") refreshReceipts();
   if (S.view === "maintenance") refreshRestoreReceipts();
   if (S.view === "diagnostics") refreshDiagnostics();
+  titlePage();
+}
+
+/* ----- the page says which screen is on show (WCAG 2.4.2, ADR-0036 Amendment 26) ----- */
+//
+// A tab, a window list and a screen reader arriving at the page read its
+// title, so it names the screen a person is on: a gate by its heading, a
+// view by its name with the machine whose service answers, once it has.
+// The console is hidden only while a gate stands over it.
+
+function titlePage() {
+  const gate = ["gate", "setup", "signin"].map(id => document.getElementById(id)).find(host => host && !host.hidden);
+  const place = gate ? gate.querySelector("h1, h2")?.textContent.trim()
+    : document.getElementById("view-" + S.view)?.getAttribute("aria-label");
+  const machine = !gate && S.status?.machineName ? ` on ${S.status.machineName}` : "";
+  document.title = place ? `${place} — FallbackPlan${machine}` : "FallbackPlan";
 }
 
 /* ----- overview ----- */
@@ -2537,6 +2554,11 @@ const SETUP_STEPS = ["What this is", "Passphrase", "Account"];
 /* ------------------------------------------------------------- sign-in */
 
 function renderSignIn() {
+  drawSignIn();
+  titlePage();
+}
+
+function drawSignIn() {
   const host = document.getElementById("signin");
   if (!host) return;
 
@@ -2732,6 +2754,8 @@ function setupRender() {
     const field = document.getElementById("setup-user");
     field?.focus();
   }
+
+  titlePage();
 }
 
 function setupStep1() {
@@ -7757,6 +7781,12 @@ function leaveRoomForOverlays() {
   for (const picker of document.querySelectorAll(".picker")) {
     picker.style.scrollPaddingTop = `${picker.querySelector(".picker-head")?.offsetHeight ?? 0}px`;
   }
+  // A toast or the banner arriving over the control that has focus would hide
+  // it until the keyboard next moves, so the page brings it clear of them. A
+  // control a person has scrolled out of view is left where they put it.
+  const focused = document.activeElement;
+  const box = focused?.getBoundingClientRect();
+  if (box && box.bottom > 0 && box.top < root.clientHeight) focused.scrollIntoView({ block: "nearest" });
 }
 
 /* ---------------------------------------------------------------- toast */
@@ -7972,6 +8002,7 @@ function boot() {
 
 if (!token) {
   gateEl.hidden = false;
+  titlePage();
 } else {
   appEl.hidden = false;
   boot();

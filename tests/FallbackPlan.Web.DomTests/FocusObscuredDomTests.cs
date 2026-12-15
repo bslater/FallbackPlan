@@ -19,7 +19,9 @@ namespace FallbackPlan.Web.DomTests;
 /// each scrolls, with the banner and without it, and through the folder
 /// picker's list. A warning raised again while it shows is shown once, for
 /// seven seconds from its last showing, and counts the times it came, rather
-/// than stacking a copy over the page each time. The
+/// than stacking a copy over the page each time. A control with focus that a
+/// toast then arrives over is moved just clear of it, and one scrolled out of
+/// view is left where it is (ADR-0036 Amendment 27). The
 /// check is shown to find a control entirely covered, one kept outside the
 /// window and rows scrolled up under a heading that stays put, and to pass a
 /// control covered but for a fifth of it, one whose own content is what is hit
@@ -83,6 +85,98 @@ public sealed class FocusObscuredDomTests
         }
 
         Assert.IsEmpty(hidden, string.Join(Environment.NewLine, hidden));
+    }
+
+    [TestMethod]
+    public async Task AToastArrivingOverTheControlWithFocus_MovesTheControlClearOfIt()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(NowMs);
+        await using var context = await BrowserSession.NewContextAsync(Width, Height);
+        var page = await OpenAsync(harness, context);
+        await page.EvaluateAsync("location.hash = '#config'");
+        await Expect(page.Locator("#view-config [data-action=\"pair-open\"]")).ToBeVisibleAsync();
+        await Expect(page.Locator("#view-config [data-action=\"cfg-edit-set\"]").First).ToBeVisibleAsync();
+        await page.WaitForFunctionAsync("() => document.documentElement.scrollHeight > innerHeight + 200");
+
+        // The lowest control in the corner the toasts stand in has focus, just
+        // above the foot of the window, where nothing yet covers it.
+        Assert.AreEqual(string.Empty, await page.EvaluateAsync<string>(InTheToastsCorner, "lowest"));
+        Assert.AreEqual("ok", await FocusObscured.WhereFocusIsAsync(page));
+
+        await RaiseAToastAsync(harness, page);
+
+        Assert.AreEqual("ok", await FocusObscured.WhereFocusIsAsync(page));
+
+        // Moved only as far as it had to be: just clear of the toasts, not to
+        // the head of the window.
+        var gap = await page.EvaluateAsync<double>(
+            "() => document.getElementById('toasts').getBoundingClientRect().top - document.activeElement.getBoundingClientRect().bottom");
+        Assert.IsInRange(0, 24, gap);
+    }
+
+    [TestMethod]
+    [DataRow("above", Height)]
+    [DataRow("below", 300)]
+    public async Task AToastArriving_LeavesThePageWhereItWas_WhenFocusIsScrolledOutOfView(string where, int height)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(NowMs);
+        await using var context = await BrowserSession.NewContextAsync(Width, height);
+        var page = await OpenAsync(harness, context);
+        await page.EvaluateAsync("location.hash = '#config'");
+        await Expect(page.Locator("#view-config [data-action=\"pair-open\"]")).ToBeVisibleAsync();
+        await Expect(page.Locator("#view-config [data-action=\"cfg-edit-set\"]").First).ToBeVisibleAsync();
+        await page.WaitForFunctionAsync("() => document.documentElement.scrollHeight > innerHeight + 200");
+
+        // A person who scrolls away from the control with focus is left where
+        // they scrolled to.
+        Assert.AreEqual(string.Empty, await page.EvaluateAsync<string>(InTheToastsCorner, where));
+        Assert.StartsWith("out of view", await FocusObscured.WhereFocusIsAsync(page));
+
+        await RaiseAToastAsync(harness, page);
+
+        Assert.StartsWith("out of view", await FocusObscured.WhereFocusIsAsync(page));
+    }
+
+    /// <summary>
+    /// Focuses a control drawn in the right-hand corner a toast stands in:
+    /// the lowest, scrolled to sit just above the foot of the window; the
+    /// highest, with the page scrolled to its foot so the control is above the
+    /// window; or the lowest, with the page scrolled to its head so the
+    /// control is below the window. Answers why not, if it cannot.
+    /// </summary>
+    private const string InTheToastsCorner =
+        """
+        where => {
+          const controls = [...document.querySelectorAll("#view-config button, #view-config a[href], #view-config input, #view-config select")]
+            .filter(element => element.checkVisibility() && !element.disabled && element.getBoundingClientRect().left > innerWidth - 400);
+          const control = where === "above" ? controls.at(0) : controls.at(-1);
+          if (!control) return "no control stands where the toasts do";
+          control.focus({ preventScroll: true });
+          if (document.activeElement !== control) return "the control took no focus";
+          if (where === "lowest") window.scrollBy(0, control.getBoundingClientRect().bottom - innerHeight + 24);
+          else window.scrollTo(0, where === "above" ? document.documentElement.scrollHeight : 0);
+          const box = control.getBoundingClientRect();
+          const placed = where === "lowest" ? box.top > innerHeight / 2 && box.bottom < innerHeight
+            : where === "above" ? box.bottom < 0 : box.top > innerHeight;
+          return placed ? "" : `the control is at ${box.top} to ${box.bottom} of ${innerHeight}, scrolled to ${scrollY}`;
+        }
+        """;
+
+    /// <summary>
+    /// Stops the service answering and asks it for a backup from the
+    /// overview's button without moving focus, so its refusal comes up as a
+    /// toast while focus stays where it was; then waits until the browser has
+    /// drawn the page twice, as a person sees it.
+    /// </summary>
+    private static async Task RaiseAToastAsync(DomHarness harness, IPage page)
+    {
+        harness.Clients.Unreachable = true;
+        await Expect(page.Locator("body")).ToHaveClassAsync(new Regex("\\bstale\\b"));
+        await page.EvaluateAsync("() => document.querySelector('#view-overview [data-action=\"backup\"]').click()");
+        await Expect(page.Locator("#toasts .toast")).ToBeVisibleAsync();
+        await page.EvaluateAsync("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
     }
 
     [TestMethod]
