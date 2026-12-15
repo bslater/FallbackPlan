@@ -187,6 +187,17 @@ function say(region, html) {
   region.innerHTML = html;
 }
 
+// A field the console refuses is marked so while the refusal stands; what it
+// says of the field is the field's description, written beside it, so a
+// screen reader landing on the field hears both that it was refused and why
+// (WCAG 3.3.1, 4.1.2, ADR-0036 Amendment 21). Words that only guide, such as
+// a checklist as a person types, describe a field without marking it.
+function markRefused(field, refused) {
+  if (!field) return;
+  if (refused) field.setAttribute("aria-invalid", "true");
+  else field.removeAttribute("aria-invalid");
+}
+
 function fmtBytes(n) {
   if (n == null) return "—";
   const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
@@ -2550,7 +2561,7 @@ function renderSignIn() {
     return;
   }
 
-  if (!SI) SI = { user: "", busy: false, message: null, first: S.setupState === "users_required" };
+  if (!SI) SI = { user: "", busy: false, message: null, refused: false, first: S.setupState === "users_required" };
   appEl.hidden = true;
   host.hidden = false;
 
@@ -2573,8 +2584,9 @@ function renderSignIn() {
     host.innerHTML = `<div class="gate-card">
       <h2>${esc(heading)}</h2>
       <p class="muted">${blurb}</p>
-      <label>Account name<input type="text" id="signin-user" autocomplete="username" value="${esc(SI.user)}"></label>
-      <label>Password<input id="signin-pass" type="password"
+      <label>Account name<input type="text" id="signin-user" autocomplete="username" value="${esc(SI.user)}"
+        aria-describedby="signin-said"></label>
+      <label>Password<input id="signin-pass" type="password" aria-describedby="signin-said"
         autocomplete="${SI.first ? "new-password" : "current-password"}"></label>
       <div id="signin-said" role="alert"></div>
       <button id="signin-go"></button>
@@ -2588,6 +2600,10 @@ function renderSignIn() {
   if (go) { go.disabled = SI.busy; go.textContent = SI.busy ? "Working…" : heading; }
   const said = document.getElementById("signin-said");
   if (said) say(said, SI.message ? `<p class="warn">${esc(SI.message)}</p>` : "");
+  // The name and password are refused together: the service says which
+  // pair it will not take, not which of the two.
+  markRefused(document.getElementById("signin-user"), SI.refused);
+  markRefused(document.getElementById("signin-pass"), SI.refused);
 }
 
 async function signInSubmit() {
@@ -2600,17 +2616,19 @@ async function signInSubmit() {
   SI.user = user;
   SI.busy = true;
   SI.message = null;
+  SI.refused = false;
   renderSignIn();
 
   try {
     if (SI.first) {
       const created = await api({ command: "create_user", name: user, password });
-      if (created.result === "error") { SI.message = created.message; return; }
+      if (created.result === "error") { SI.message = created.message; SI.refused = true; return; }
     }
 
     const answered = await api({ command: "login", user, password });
     if (answered.result !== "session") {
       SI.message = answered.message ?? "That did not work.";
+      SI.refused = true;
       return;
     }
 
@@ -2741,11 +2759,11 @@ function setupStep2() {
     string of symbols you will not.</p>
     <input type="password" id="setup-pass" class="setup-field" autocomplete="new-password"
       spellcheck="false" placeholder="the passphrase for this installation"
-      value="${esc(U.passphrase)}" data-action-input="setup-pass">
+      value="${esc(U.passphrase)}" data-action-input="setup-pass" aria-describedby="setup-found">
     <div id="setup-strength"><div id="setup-meter"></div><div id="setup-found" role="status"></div></div>
     <input type="password" id="setup-confirm" class="setup-field" autocomplete="new-password"
       spellcheck="false" placeholder="the same passphrase, again" value="${esc(U.confirmation)}"
-      data-action-input="setup-confirm">
+      data-action-input="setup-confirm" aria-describedby="setup-match">
     <div id="setup-match" role="status"></div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="setup-back">‹ Back</button>
@@ -2770,9 +2788,12 @@ function setupFindingsMarkup() {
   return meter ? `<ul class="setup-findings">${meter.findings.map(line => `<li>${esc(line)}</li>`).join("")}</ul>` : "";
 }
 
+function setupMismatched() {
+  return !!U && U.confirmation.length > 0 && U.confirmation !== U.passphrase;
+}
+
 function setupMatchMarkup() {
-  return U && U.confirmation.length > 0 && U.confirmation !== U.passphrase
-    ? `<p class="setup-danger">These do not match.</p>` : "";
+  return setupMismatched() ? `<p class="setup-danger">These do not match.</p>` : "";
 }
 
 // The one gate for "Set the passphrase": the server's strength verdict,
@@ -2808,6 +2829,7 @@ function setupApplyStrength() {
   if (found) say(found, setupFindingsMarkup());
   const match = document.getElementById("setup-match");
   if (match) say(match, setupMatchMarkup());
+  markRefused(document.getElementById("setup-confirm"), setupMismatched());
   const go = document.querySelector('[data-action="setup-finish"]');
   if (go) go.disabled = !setupBuildReady();
 }
@@ -2837,10 +2859,12 @@ function setupStep3() {
     <label class="setup-label">Password — at least 10 characters, with an uppercase letter, two digits
       and a special character; not the installation passphrase
       <input type="password" id="setup-user-pass" class="setup-field" autocomplete="new-password"
-        spellcheck="false" value="${esc(a.password)}" data-action-input="setup-user-pass"></label>
+        spellcheck="false" value="${esc(a.password)}" data-action-input="setup-user-pass"
+        aria-describedby="setup-account-rules"></label>
     <label class="setup-label">Confirm password
       <input type="password" id="setup-user-confirm" class="setup-field" autocomplete="new-password"
-        spellcheck="false" value="${esc(a.confirm)}" data-action-input="setup-user-confirm"></label>
+        spellcheck="false" value="${esc(a.confirm)}" data-action-input="setup-user-confirm"
+        aria-describedby="setup-account-rules"></label>
     <div id="setup-account-rules" role="status"></div>
     <div class="dlg-actions">
       <button type="button" class="btn danger" data-action="setup-create-user"
@@ -2861,6 +2885,11 @@ function setupAccountReady() {
     && a.confirm.length > 0 && a.confirm === a.password;
 }
 
+function setupAccountMismatched() {
+  const a = U?.account;
+  return !!a && a.confirm.length > 0 && a.confirm !== a.password;
+}
+
 function setupAccountRulesMarkup() {
   const a = U?.account;
   if (!a) return "";
@@ -2868,7 +2897,7 @@ function setupAccountRulesMarkup() {
   if (a.hash !== null && U.passHash && a.hash === U.passHash) {
     rules.push("<li>The password must not be the installation passphrase.</li>");
   }
-  if (a.confirm.length > 0 && a.confirm !== a.password) {
+  if (setupAccountMismatched()) {
     rules.push("<li>The two passwords do not match.</li>");
   }
   return rules.length ? `<ul class="setup-findings">${rules.join("")}</ul>` : "";
@@ -2880,6 +2909,7 @@ function setupAccountRulesMarkup() {
 function setupApplyAccount() {
   const host = document.getElementById("setup-account-rules");
   if (host) say(host, setupAccountRulesMarkup());
+  markRefused(document.getElementById("setup-user-confirm"), setupAccountMismatched());
   const go = document.querySelector('[data-action="setup-create-user"]');
   if (go) go.disabled = !setupAccountReady();
 }
@@ -3300,7 +3330,8 @@ const actions = {
       The passphrase gives it that authority for this one pass. It is used in this console and is never
       sent to the service.</p>
       <label class="field" for="retention-passphrase">Passphrase</label>
-      <input type="password" id="retention-passphrase" autocomplete="current-password" data-arms="confirm-word">
+      <input type="password" id="retention-passphrase" autocomplete="current-password" data-arms="confirm-word"
+        aria-describedby="retention-said">
       <div id="retention-said" role="alert"></div>
       <label class="field" for="confirm-word">Type <b>apply</b> to confirm</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
@@ -3344,6 +3375,7 @@ const actions = {
       // with its message (WCAG 4.1.3, ADR-0036 Amendment 16).
       const said = document.getElementById("retention-said");
       if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "Retention refused.")}</li></ul>`;
+      markRefused(document.getElementById("retention-passphrase"), body?.outcome === "wrong");
     });
   },
 
@@ -3395,7 +3427,8 @@ const actions = {
       The passphrase gives it that authority for this deletion. It is used in this console and is never
       sent to the service.</p>
       <label class="field" for="delete-passphrase">Passphrase</label>
-      <input type="password" id="delete-passphrase" autocomplete="current-password" data-arms="confirm-word">
+      <input type="password" id="delete-passphrase" autocomplete="current-password" data-arms="confirm-word"
+        aria-describedby="delete-said">
       <div id="delete-said" role="alert"></div>
       <label class="field" for="confirm-word">Type <b>delete</b> to confirm</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
@@ -3444,6 +3477,7 @@ const actions = {
       // Beside the field it is about, and heard, as retention's is.
       const said = document.getElementById("delete-said");
       if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "The deletion was refused.")}</li></ul>`;
+      markRefused(document.getElementById("delete-passphrase"), body?.outcome === "wrong");
     });
   },
 
@@ -3625,9 +3659,11 @@ const actions = {
       if (!G) return; // closed while the passphrase was being checked
       const grant = answer.grants?.[G.set.id];
       if (answer.outcome !== "verified" || !grant) {
-        gateSay(answer.outcome === "unavailable"
-          ? `The passphrase cannot be checked${answer.detail ? ` — ${answer.detail}` : ""}. Nothing can be shown without it.`
-          : "That passphrase does not open this backup.");
+        if (answer.outcome === "unavailable") {
+          gateSay(`The passphrase cannot be checked${answer.detail ? ` — ${answer.detail}` : ""}. Nothing can be shown without it.`);
+        } else {
+          gateSay("That passphrase does not open this backup.", true);
+        }
         return;
       }
       const opened = await run(
@@ -6532,7 +6568,7 @@ async function unlockSource(find, why) {
   }
   if (G) { const pending = G; G = null; pending.resolve(null); }
   return new Promise(resolve => {
-    G = { set, why, resolve, said: null };
+    G = { set, why, resolve, said: null, refused: false };
     gateRender();
   });
 }
@@ -6544,7 +6580,7 @@ function gateRender() {
     needs the passphrase the backup was set up with. It is checked here, in this console process, and goes no
     further; it is asked for again next time.</p>
     <label class="field" for="gate-passphrase">Passphrase</label>
-    <input type="password" id="gate-passphrase" autocomplete="off">
+    <input type="password" id="gate-passphrase" autocomplete="off" aria-describedby="gate-said"${G.refused ? ` aria-invalid="true"` : ""}>
     <div id="gate-said" role="alert">${gateSaidHtml()}</div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="close-dialog">Cancel</button>
@@ -6562,12 +6598,14 @@ function gateSaidHtml() {
 // announces a change inside a region it already knows, and commonly not one
 // that arrives with its message (WCAG 4.1.3, ADR-0036 Amendment 16). The
 // passphrase is taken afresh, as a gate drawn again would take it.
-function gateSay(message) {
+function gateSay(message, refused = false) {
   G.said = message;
+  G.refused = refused;
   const said = document.getElementById("gate-said");
   const field = document.getElementById("gate-passphrase");
   if (!said || !field) { gateRender(); return; }
   said.innerHTML = gateSaidHtml();
+  markRefused(field, refused);
   field.value = "";
   field.focus();
 }
