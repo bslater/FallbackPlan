@@ -156,14 +156,36 @@ public sealed class SnapshotHelperBoundaryTests
     }
 
     [TestMethod]
-    public async Task ACallerThatAsksNothing_IsCutOffOnceItsTimeToAskHasPassed()
+    public async Task ACallerThatAsksNothing_IsCutOffOnceItsTimeToAskHasPassed_AndNotBefore()
     {
-        await using var helper = await RunningHelper.StartAsync(
-            configure: options => options with { RequestWithin = TimeSpan.FromMilliseconds(200) });
+        // The time to ask is kept by the helper's clock, so that a runner slow
+        // enough to take seconds over a connection cannot run it out early or
+        // late; only the clock's steps decide when it has passed.
+        var time = new SteppedTime(new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero));
+        var toAsk = TimeSpan.FromSeconds(90);
+        await using var helper = await RunningHelper.StartAsync(configure: options => options with
+        {
+            Time = time,
+            RequestWithin = toAsk,
+            SweepEvery = TimeSpan.FromDays(1),
+        });
 
         await using var raw = await RunningHelper.ConnectRawAsync(helper.Address);
+        await time.SetToFireAsync(toAsk).WaitAsync(TimeSpan.FromSeconds(60));
+        var read = raw.ReadAsync(new byte[64]).AsTask();
 
-        await AssertClosedWithinAsync(raw, TimeSpan.FromSeconds(10));
+        time.Advance(toAsk - TimeSpan.FromTicks(1));
+        Assert.AreNotSame(read, await Task.WhenAny(read, Task.Delay(TimeSpan.FromMilliseconds(500))), "the caller was cut off before its time");
+
+        time.Advance(TimeSpan.FromTicks(1));
+        try
+        {
+            Assert.AreEqual(0, await read.WaitAsync(TimeSpan.FromSeconds(60)));
+        }
+        catch (IOException)
+        {
+            // A pipe its server has closed may say so as a failed read.
+        }
     }
 
     [TestMethod]

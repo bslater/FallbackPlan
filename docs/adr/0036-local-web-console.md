@@ -1825,6 +1825,98 @@ and that a row's label looks like its value.
 **What it is not.** It does not reach the table of a set's folders to adopt, which is drawn only once the adoption ceremony has taken the passphrase; that table is headed as the others are. Nor is it the manual audit: NFR-UX-001 stays unmet
 until that is done.
 
+## Amendment 23 (2026-12) — a symbol that only decorates is hidden, and one that carries meaning says it in words
+
+The nineteenth rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's non-text content (1.1.1) for the symbols the
+console draws beside its words. A screen reader speaks a symbol by its
+Unicode name. So a heading drawn with a pictograph is heard as "page
+facing up Receipts", a button drawn with a shield as "shield Back up now",
+and an arrow meaning "to" as "right arrow". A symbol beside words that
+already say what it shows is hidden from assistive technology. A symbol
+that carries meaning of its own is given the words it means.
+
+`Web.DomTests/Glyphs` reads what a screen reader would speak from the
+accessibility tree Chromium builds:
+
+- each run of text, including text a style draws;
+- each name given by an attribute rather than by content.
+
+Text inside a control or an image named by an attribute is not judged, as
+that name is spoken in its place. A symbol is a character from U+2190 on
+that Unicode classes as a symbol, an arrow, or the information sign. The
+dashes, bullets, quotation marks and textual signs of ordinary prose are
+not. A name a person gave, such as a file's, is shown as given and is not
+the console's to change. Only what is shown is judged, and behind an open
+modal dialog nothing. Its own test shows it finding a symbol in a heading,
+a button, a name given by an attribute, text a style draws and prose, and
+passing over a symbol hidden, one given words, one inside a control named
+by an attribute, one a style draws silently, one hidden from sight, the
+signs of ordinary prose, and everything behind a modal.
+
+**What it found.** Across the views and the dialogs they open, and with
+nothing yet to show:
+
+- a pictograph before eleven of the maintenance and diagnostics cards'
+  headings;
+- a symbol before five buttons: back up now, sync destinations, cancel,
+  invite a peer, and pair with a remote service;
+- the shape before each state's badge, which the badge's words already
+  say;
+- the picture over each empty state;
+- the warning sign a style draws before each warning, the triangles it
+  draws on a set's and a destination's disclosure, and the pin it draws
+  on a notice;
+- the arrow on each of a set's destinations;
+- a picture for each entry's kind in the snapshot browser, heard as "file
+  folder" or "page facing up" and never as what the entry is.
+
+Reading the console's source found the same where no test then reached:
+the folder picker's way up and its folders, the new-set wizard's tree,
+the restore wizard's tree and its result's heading, the clock on an entry
+gone since the snapshot before, the tick a style draws on a done notice,
+the restart button, the arrows of the log level in force and of the peer
+receipts, the tick that a destination holds a full backup, the arrows in
+the report of a set's edits, and the paired dialog's heading. The format-upgrade report the
+service sends said "repository format 11 → 12".
+
+**The change.**
+
+- A symbol that only decorates is drawn inside an element hidden from
+  assistive technology. That covers the headings, the buttons, the badges'
+  shapes and the pictures over the empty states.
+- A symbol a style draws is given empty alternative text, so it is
+  silent.
+- A symbol that carries meaning is an image named by the words it means:
+  an entry's kind as "folder", "file", "link" or "special file", an arrow
+  as "to" or, for a log level, "at", and the full-backup tick as "held".
+- The report of a set's edits and the service's format-upgrade report say
+  "from 3 to 4" and "11 to 12" in words.
+
+`Web.DomTests/GlyphsDomTests` holds the rule:
+
+- across every view, once what it fetched has arrived, and every dialog
+  the views open, with an owner signed in and the console showing a peer
+  receipt, a log level overridden and a notice acknowledged;
+- with nothing yet to show;
+- in the snapshot browser past its gate, with an entry gone since the
+  snapshot before;
+- at each step of the new-set wizard, with a folder opened to show a file;
+- at each step of the restore wizard, to its result;
+- in the folder picker, a folder in;
+- in the confirmation of a material edit to a set.
+
+It also checks the buttons and headings by their words alone, a set's
+card open and closed and a destination's opened, and that each symbol
+given meaning is named for it.
+
+**What it is not.** It does not reach the pictures the console shows for
+a moment while it waits for the service's first answer or for its
+configuration, nor the heading of the dialog a finished pairing opens;
+each is hidden as the others are. A name a person gave is not judged
+apart from the rest, so the tests give none with a symbol in it. Nor is
+it the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1853,3 +1945,4 @@ until that is done.
 | 2026-12 | Accepted | Amendment 20: the section on show says it is the page, and the step the set-up ceremony and the restore wizard are at says it is the step, as the new-set wizard's did, held by `Web.DomTests/CurrentPlaceDomTests` |
 | 2026-12 | Accepted | Amendment 21: a field the console refuses is marked so while the refusal stands, and is described by what the console says of it, held by `Web.DomTests/RefusedFieldsDomTests` |
 | 2026-12 | Accepted | Amendment 22: every column of buttons is headed for what it does, a table of labels and values heads each row with its label, and the snapshot browser heads its columns, held by `Web.DomTests/TablesDomTests` |
+| 2026-12 | Accepted | Amendment 23: a symbol the console draws that only decorates is hidden from assistive technology, one a style draws is silent, and one that carries meaning is an image named by the words it means, held by `Web.DomTests/GlyphsDomTests` |
