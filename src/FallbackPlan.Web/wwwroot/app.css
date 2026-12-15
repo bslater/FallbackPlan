@@ -552,6 +552,12 @@ tr.gone td { color: var(--muted); }
   max-height: min(80vh, 720px);
   overflow: auto;
 }
+/* A modal dialog stands in the room above the toasts, which sit in it while
+   it is open, so none of them covers what it holds (ADR-0036 Amendment 31). */
+.dialog:modal {
+  bottom: var(--room-below, 0px);
+  max-height: min(80vh, 720px, calc(100vh - var(--room-below, 0px) - 16px));
+}
 .dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(2px); }
 .dialog h3 { margin: 0 0 6px; font-size: 17px; }
 .dialog .dlg-sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
@@ -789,6 +795,8 @@ button.rst-step:hover { border-color: var(--accent); }
   animation: rise .25s ease-out;
   overflow-wrap: anywhere;
 }
+.toast-text { flex: 1; align-self: center; }
+.toast-dismiss { flex: none; align-self: center; }
 .toast.ok { border-left-color: var(--ok); }
 .toast.warn { border-left-color: var(--warn); }
 .toast.bad { border-left-color: var(--bad); }

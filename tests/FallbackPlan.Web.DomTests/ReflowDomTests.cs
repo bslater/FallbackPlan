@@ -261,6 +261,8 @@ public sealed class ReflowDomTests
               table.rows[0].append(make("td", null, {}, "a cell of a wide table"));
               const fixed = button("probe-fixed", "80px");
               Object.assign(fixed.style, { position: "fixed", left: "280px", top: "0" });
+              const fixedInBox = button("probe-fixed-in-box", "150px");
+              Object.assign(fixedInBox.style, { position: "fixed", left: "100px", top: "40px" });
               const probes = make("div", "probes", { width: "300px" });
               probes.append(
                 // Inside the box that cuts it off: fits.
@@ -276,7 +278,11 @@ public sealed class ReflowDomTests
                 scroller("probe-table-scroller", table),
                 // Held past the window's edge where scrolling cannot reach it: reported,
                 // though the page does not scroll across.
-                fixed);
+                fixed,
+                // Fixed to the window inside a box that cuts its content off, and
+                // past that box but not the window: the box does not hold it, so
+                // it fits.
+                clip("probe-fixed-in-box-holder", fixedInBox));
               document.body.append(probes);
             }
             """);

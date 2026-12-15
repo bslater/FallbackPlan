@@ -13,7 +13,9 @@ namespace FallbackPlan.Web.DomTests;
 /// lets it be scrolled to. A box that scrolls across, whether what it scrolls
 /// is its own words or what is inside it, is allowed only where it holds a
 /// table, whose rows and columns are the two-dimensional layout the criterion
-/// excepts; any other box that scrolls across is reported. What lies
+/// excepts; any other box that scrolls across is reported. Something fixed to
+/// the window, as the toasts are, is cut off only by the window: the boxes it
+/// sits in do not hold it. What lies
 /// behind an open modal dialog is not judged item by item, since nothing
 /// reaches it until the dialog closes; the page's own width still is, being
 /// what the dialog closes onto.
@@ -49,7 +51,8 @@ internal static class Reflow
             const box = element.getBoundingClientRect();
             let edge = width;
             let holder = null;
-            for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+            for (let from = element, node = element.parentElement; node && node !== document.body; from = node, node = node.parentElement) {
+              if (getComputedStyle(from).position === "fixed") break;
               if (!clips(node)) continue;
               holder = node;
               break;
