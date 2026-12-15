@@ -157,6 +157,11 @@ Phase 6.
 > And focus order: Tab moves through the console in the order it reads.
 > The rest of the bar is still aimed at only.
 
+> **2026-12 ([Amendment 12](#amendment-12-2026-12--a-screen-that-gives-way-gives-focus-back-to-the-control-that-opened-it)).**
+> And focus given back: a screen opened over another gives focus back to
+> the control that opened it when it gives way. The rest of the bar is
+> still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -927,6 +932,11 @@ dialog open, focus is left inside it, never on the page itself:
   settings, gives focus to its first control. So do the settings when the
   schedule is cancelled.
 
+> **2026-12 ([Amendment 12](#amendment-12-2026-12--a-screen-that-gives-way-gives-focus-back-to-the-control-that-opened-it)).** The settings
+> no longer give focus to their first control when the schedule is
+> cancelled. They give it back to the schedule's Change… button, the
+> control that opened it.
+
 **What it found.** Focus was left on the page itself after 10 of the 23
 actions:
 
@@ -965,6 +975,10 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 
 > **2026-12 ([Amendment 11](#amendment-11-2026-12--tab-moves-through-the-console-in-the-order-it-reads)).** The order
 > Tab follows is now checked as well.
+
+> **2026-12 ([Amendment 12](#amendment-12-2026-12--a-screen-that-gives-way-gives-focus-back-to-the-control-that-opened-it)).** So is where focus
+> goes when a screen gives way to the one that opened it, for a set's
+> sections and the step that confirms a material edit.
 
 ## Amendment 11 (2026-12) — Tab moves through the console in the order it reads
 
@@ -1051,6 +1065,76 @@ views, dialogs and wizard steps above. These are not checked:
 
 Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 
+> **2026-12 ([Amendment 12](#amendment-12-2026-12--a-screen-that-gives-way-gives-focus-back-to-the-control-that-opened-it)).** Where focus goes
+> when a screen gives way to the one that opened it is now checked as well,
+> for a set's sections and the step that confirms a material edit.
+
+## Amendment 12 (2026-12) — a screen that gives way gives focus back to the control that opened it
+
+[Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change) kept focus inside a dialog as its screens change,
+giving a new screen's first control focus when the control pressed was
+gone. This amendment asks where focus goes when a screen opened over
+another gives way to it again. Two kinds of screen do: a section of a set's
+settings, cancelled or saved, and the step that confirms a material edit,
+left by Back to editing. It adds the audit's twelfth rule, from WCAG 2.2's
+focus order (2.4.3), and fixes what it found.
+
+**The rule.** A screen opened over another gives focus back, when it gives
+way, to the control that opened it:
+
+- A section of a set's settings, cancelled or saved, gives it back to the
+  section's Change… or Rename… button.
+- The step that confirms a material edit, left by Back to editing, gives it
+  back to Confirm changes.
+
+A screen that takes the dialog over still gives focus to its first control,
+as Amendment 10 has it, and the confirm step now does too. The confirm step
+hides the settings beneath it rather than replacing them, so that Back to
+editing loses nothing. Confirm changes is hidden with them, and focus is
+never given back to a hidden control.
+
+`Web.DomTests/FocusInDialogDomTests` holds:
+
+- **Every section.** Each of the seven sections of a set's settings is
+  opened from the keyboard and left, once by Cancel and once by Save. Focus
+  must then be on the button that opened it.
+- **The confirm step.** A rule added under Exclusions is a material edit,
+  so Confirm changes opens the step that states it. Focus must be inside
+  the step once it opens, and still there after the service's comparison
+  draws it again. Back to editing must give focus back to Confirm changes.
+
+**What it found.**
+
+- Every section but Rename gave focus to the settings' first control, the
+  Rename… button, whether cancelled or saved: 12 of the 14 ways out. Rename
+  passed only because its own button is that first control.
+- The confirm step left focus on the page itself as it opened. Nothing gave
+  it focus once Confirm changes was hidden beneath it.
+- Back to editing left focus on the page itself too: the button went with
+  the step, and nothing gave focus back.
+
+**The fix.**
+
+- Each section, and the confirm step, keeps the place of the control that
+  opened it. Giving way gives focus back to that place.
+- The confirm step gives focus to its first control as it opens, and again
+  each time the comparison draws it.
+- Focus lost inside a dialog is never given back to a hidden control: the
+  place kept for it, Confirm changes, is hidden beneath the confirm step.
+
+**What it is not.** Only screens opened over another, in a set's settings.
+These are not checked:
+
+- Back in the new-set wizard, the restore wizard and first-run set-up,
+  which go to an earlier step rather than giving way to a screen opened
+  over it, and keep Amendment 10's rule;
+- dialogs past their first screen, beyond a set's settings, its sections,
+  its confirm step and the new-set wizard;
+- the new-set wizard's steps and the other dialogs, with the text spaced
+  out (1.4.12).
+
+Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1068,3 +1152,4 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 9: with its text given the room WCAG's text spacing asks for, the console loses nothing, held by `Web.DomTests/TextSpacingDomTests`; the top bar's tabs wrap at every width, and the reflow check finds a box scrolling its own words across |
 | 2026-12 | Accepted | Amendment 10: whatever a keyboard does in a dialog that stays open leaves focus inside it, held by `Web.DomTests/FocusInDialogDomTests`; an open dialog keeps a place of its own, and a dialog drawn again gives focus to the same control or to the new screen's first |
 | 2026-12 | Accepted | Amendment 11: Tab moves through the console in the order it reads, judged where each two controls part and held by `Web.DomTests/TabOrderDomTests` in every view, the dialogs and the new-set wizard at two widths; in a narrow window the top bar wraps in the markup's order, the tabs before the buttons |
+| 2026-12 | Accepted | Amendment 12: a screen opened over another, a set's section or the step that confirms a material edit, gives focus back to the control that opened it when it gives way, held by `Web.DomTests/FocusInDialogDomTests`; the confirm step takes focus as it opens, and focus is never given back to a hidden control |

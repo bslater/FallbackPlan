@@ -13,7 +13,12 @@ namespace FallbackPlan.Web.DomTests;
 /// dialogs that leaves the dialog open, focus is left inside the dialog, on
 /// the control pressed if the dialog's new screen has it and otherwise on
 /// that screen's first control, never on the page itself (ADR-0036
-/// Amendment 10). This does not establish NFR-UX-002.
+/// Amendment 10). And its twelfth: a screen opened over another, each
+/// section of a set's settings and the step that confirms a material edit,
+/// gives focus back to the control that opened it when it gives way, by
+/// Cancel, Save or Back to editing, and the confirm step takes focus as it
+/// takes the dialog over (ADR-0036 Amendment 12).
+/// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -137,10 +142,65 @@ public sealed class FocusInDialogDomTests
         await PressAsync(page, page.Locator("#dialog [data-action=\"sec-schedule\"]"));
         await Expect(page.Locator("#set-editor")).ToHaveAttributeAsync("data-section", "schedule");
         Assert.IsTrue(await page.EvaluateAsync<bool>(FirstControlHasFocus), await page.EvaluateAsync<string>(Focused));
+    }
 
-        await PressAsync(page, page.Locator("#dialog [data-action=\"sec-cancel\"]"));
-        await Expect(page.Locator("#dialog [data-action=\"sec-schedule\"]")).ToBeVisibleAsync();
-        Assert.IsTrue(await page.EvaluateAsync<bool>(FirstControlHasFocus), await page.EvaluateAsync<string>(Focused));
+    [TestMethod]
+    public async Task EachSectionOfASetsSettings_GivingWay_GivesFocusBackToTheButtonThatOpenedIt()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(NowMs, new HashSet<string>());
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(harness, context);
+        await ShowAsync(page, "config");
+        await PressAsync(page, page.Locator("#view-config [data-action=\"cfg-edit-set\"][data-name=\"docs\"]"));
+
+        var elsewhere = new List<string>();
+        foreach (var section in new[] { "name", "schedule", "locations", "exclusions", "destinations", "retention", "other" })
+        {
+            foreach (var leave in new[] { "sec-cancel", "sec-save" })
+            {
+                var opener = page.Locator($"#dialog [data-action=\"sec-{section}\"]");
+                await PressAsync(page, opener);
+                await Expect(page.Locator("#set-editor")).ToHaveAttributeAsync("data-section", section);
+                await PressAsync(page, page.Locator($"#dialog [data-action=\"{leave}\"]"));
+                await Expect(opener).ToBeVisibleAsync();
+                if (!await opener.EvaluateAsync<bool>("element => element === document.activeElement"))
+                {
+                    elsewhere.Add($"{section}, {leave}: {await page.EvaluateAsync<string>(Focused)}");
+                }
+            }
+        }
+
+        Assert.IsEmpty(elsewhere, string.Join(Environment.NewLine, elsewhere));
+    }
+
+    [TestMethod]
+    public async Task TheConfirmStep_TakesFocus_AndGivesItBackToConfirm_WhenEditingResumes()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(NowMs, new HashSet<string>());
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(harness, context);
+        await ShowAsync(page, "config");
+        await PressAsync(page, page.Locator("#view-config [data-action=\"cfg-edit-set\"][data-name=\"docs\"]"));
+        await PressAsync(page, page.Locator("#dialog [data-action=\"sec-exclusions\"]"));
+        await page.FillAsync("#rule-new", "*.iso");
+        await PressAsync(page, page.Locator("#dialog [data-action=\"rule-add-raw\"]"));
+        await PressAsync(page, page.Locator("#dialog [data-action=\"sec-save\"]"));
+
+        // A new rule is a material edit, so Confirm opens the step that states
+        // it, and the comparison the service answers draws that step again.
+        var confirm = page.Locator("#dialog [data-action=\"set-confirm-all\"]");
+        await PressAsync(page, confirm);
+        await Expect(page.Locator("#set-confirm")).ToContainTextAsync("could not be compared");
+        await SettleAsync(page);
+        Assert.IsTrue(
+            await page.Locator("#set-confirm").EvaluateAsync<bool>("panel => panel.contains(document.activeElement)"),
+            await page.EvaluateAsync<string>(Focused));
+
+        await PressAsync(page, page.Locator("#dialog [data-action=\"set-save-back\"]"));
+        await Expect(confirm).ToBeVisibleAsync();
+        Assert.IsTrue(await confirm.EvaluateAsync<bool>("element => element === document.activeElement"), await page.EvaluateAsync<string>(Focused));
     }
 
     private const string FirstControlHasFocus =

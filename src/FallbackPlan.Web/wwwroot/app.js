@@ -719,10 +719,18 @@ function placeOf(element, view) {
 // close (ADR-0036 Amendment 10). A dialog drawn again, a step or a screen
 // replacing the last, gives focus lost to the page back to the same control
 // if the new screen has it, and otherwise to the screen's first control, as
-// the browser does when a dialog opens.
+// the browser does when a dialog opens. A screen opened over another, a
+// set's section or its confirm step, gives focus back to the control that
+// opened it when it gives way (ADR-0036 Amendment 12). Focus is never given
+// back to a hidden control: the confirm step hides the screen beneath it,
+// the control that opened it among them.
 
 let focusPlace = null;
 let dialogPlace = null;
+
+function giveWayTo(opener) {
+  if (opener) dialogPlace = opener;
+}
 
 function rememberFocus(event) {
   const view = event.target.closest?.(".view");
@@ -746,7 +754,7 @@ function regainFocus() {
   if (active && active !== document.body) return;
   if (dialog.open) {
     const same = dialogPlace && dialog.querySelector(dialogPlace.selector);
-    (same && !same.disabled ? same : focusables(dialog)[0])?.focus();
+    (same && !same.disabled && same.checkVisibility() ? same : focusables(dialog)[0])?.focus();
     return;
   }
   if (!focusPlace) return;
@@ -2412,6 +2420,7 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
       <button type="button" class="btn ${dropping ? "danger" : "primary"}" data-action="set-save-apply">Apply these changes</button>
     </div>`;
   dialog.append(panel);
+  regainFocus();
 }
 
 // The actual upsert — reached directly for non-material edits, and only
@@ -4724,9 +4733,10 @@ function snapshotSection(key) {
   }
 }
 
-function openSetSection(key) {
+function openSetSection(key, opener) {
   E.section = key;
   E.sectionSnapshot = snapshotSection(key);
+  E.opener = placeOf(opener, dialog);
   openDialog(`
     <div id="set-editor" data-section="${esc(key)}">
     <h3>${sectionTitle(key)}</h3>
@@ -5576,13 +5586,13 @@ Object.assign(actions, {
     });
   },
 
-  "sec-name"() { openSetSection("name"); },
-  "sec-schedule"() { openSetSection("schedule"); },
-  "sec-locations"() { openSetSection("locations"); },
-  "sec-exclusions"() { openSetSection("exclusions"); },
-  "sec-destinations"() { openSetSection("destinations"); },
-  "sec-retention"() { openSetSection("retention"); },
-  "sec-other"() { openSetSection("other"); },
+  "sec-name"(el) { openSetSection("name", el); },
+  "sec-schedule"(el) { openSetSection("schedule", el); },
+  "sec-locations"(el) { openSetSection("locations", el); },
+  "sec-exclusions"(el) { openSetSection("exclusions", el); },
+  "sec-destinations"(el) { openSetSection("destinations", el); },
+  "sec-retention"(el) { openSetSection("retention", el); },
+  "sec-other"(el) { openSetSection("other", el); },
 
   // A section's Save stages its values into the draft and returns to the
   // summary — the service hears nothing until the one confirm below.
@@ -5591,6 +5601,7 @@ Object.assign(actions, {
     if (!stageSection(section)) return;
     E.touched.add(section);
     E.sectionSnapshot = null;
+    giveWayTo(E.opener);
     renderSetSummary();
   },
 
@@ -5649,6 +5660,7 @@ Object.assign(actions, {
     if (E.sectionSnapshot) Object.assign(E, E.sectionSnapshot);
     E.sectionSnapshot = null;
     endSourceScans();
+    giveWayTo(E.opener);
     renderSetSummary();
   },
 
@@ -5687,6 +5699,7 @@ Object.assign(actions, {
     // the source — fills it in from the background; Apply never waits for
     // it (ADR-0038: the service queues its own rescan either way).
     E.pendingSave = payload;
+    E.opener = placeOf(el, dialog);
     renderSetSaveConfirm(saved, null, null, { comparing: true });
 
     const signal = beginSourceScan();
@@ -5721,6 +5734,8 @@ Object.assign(actions, {
     const beneath = document.getElementById("set-summary") ?? document.getElementById("set-editor");
     if (beneath) beneath.hidden = false;
     E.pendingSave = null;
+    giveWayTo(E.opener);
+    regainFocus();
   },
 
   async "set-save-apply"(el) {
