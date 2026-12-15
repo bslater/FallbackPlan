@@ -273,6 +273,75 @@ public sealed class BackgroundHoldTests : IDisposable
     /// signals, because a job that has been told it may stop and has not been
     /// resumed to notice is exactly the state these cases are about.
     /// </summary>
+    [TestMethod]
+    public async Task AHoldArrivingAsAParkedRunIsTakenBack_ParksIt()
+    {
+        // A worker that has just taken a parked run back holds it as
+        // attended, so a hold arriving then must find that run running and
+        // ask it to park. Were the run still marked paused at that moment,
+        // the hold would pass it by and the run would carry on under it.
+        var gate = new PauseGate();
+        var parks = 0;
+        var parkedAgain = Tcs();
+        gate.AddCallbacks(
+            _ =>
+            {
+                if (Interlocked.Increment(ref parks) == 2)
+                {
+                    parkedAgain.TrySetResult();
+                }
+            },
+            () => { });
+        JobScheduler? scheduler = null;
+
+        // Handed over through a source and not a variable: the run the hold
+        // asks can park, and the wait below end, before the call returns.
+        var hold = new TaskCompletionSource<Task<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pickups = 0;
+        JobScheduler.AtPickup = jobId =>
+        {
+            if (jobId == "capture" && ++pickups == 2)
+            {
+                hold.SetResult(scheduler!.HoldBackgroundAsync(Shut, Timeout).AsTask());
+            }
+
+            return Task.CompletedTask;
+        };
+        await using var queue = new JobScheduler(writerWorkers: 1);
+        scheduler = queue;
+        var started = Tcs();
+        var finished = Tcs();
+
+        // A run of many boundaries, so one taken back early has far to go:
+        // it either parks again at its next boundary or finishes under the
+        // hold, and nothing else.
+        queue.Enqueue(new QueuedJob(
+            "capture", JobLane.Writer, UserInitiated: false, "background capture",
+            async token =>
+            {
+                started.SetResult();
+                for (var i = 0; i < 60; i++)
+                {
+                    await gate.WaitWhilePausedAsync(token);
+                    await Task.Delay(5, token);
+                }
+
+                finished.SetResult();
+            },
+            PauseGate: gate));
+        await started.Task.WaitAsync(Timeout);
+        queue.Enqueue(new QueuedJob(
+            "urgent", JobLane.Writer, UserInitiated: true, "parks the capture",
+            token => ValueTask.CompletedTask));
+
+        var first = await Task.WhenAny(parkedAgain.Task, finished.Task).WaitAsync(Timeout);
+        Assert.AreSame(parkedAgain.Task, first, "the hold must park the run it arrived beside");
+        Assert.AreEqual(1, await (await hold.Task.WaitAsync(Timeout)).WaitAsync(Timeout));
+
+        queue.ReleaseBackground();
+        await finished.Task.WaitAsync(Timeout);
+    }
+
     private static QueuedJob Background(
         string jobId,
         PauseGate gate,
