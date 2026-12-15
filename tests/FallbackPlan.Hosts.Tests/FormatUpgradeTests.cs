@@ -324,7 +324,7 @@ public sealed class FormatUpgradeTests : IDisposable
 
         var result = await handler.ExecuteAsync(new UpgradeSetFormatCommand("docs"), Timeout);
         Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var change);
-        Assert.Contains("repository format 11 → 12", string.Join('\n', change.Lines), StringComparison.Ordinal);
+        Assert.Contains("repository format 11 to 12", string.Join('\n', change.Lines), StringComparison.Ordinal);
         Assert.IsTrue(
             File.Exists(Path.Combine(
                 MetadataRoot,

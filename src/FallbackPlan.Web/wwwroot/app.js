@@ -277,8 +277,20 @@ function rootsSummary(set) {
   return roots.length === 1 ? roots[0] : `${roots.length} folders`;
 }
 
+// A screen reader speaks a symbol by its Unicode name, so one drawn beside
+// words that already say what it shows is hidden from assistive technology,
+// and one that carries meaning of its own is given the words it means
+// (WCAG 1.1.1, ADR-0036 Amendment 23).
+function ico(symbol) {
+  return `<span aria-hidden="true">${symbol}</span>`;
+}
+
+function said(symbol, words) {
+  return `<span role="img" aria-label="${esc(words)}">${symbol}</span>`;
+}
+
 function badge(meta, label) {
-  return `<span class="badge ${meta.cls}">${meta.icon ?? ""} ${esc(label)}</span>`;
+  return `<span class="badge ${meta.cls}">${meta.icon ? ico(meta.icon) : ""} ${esc(label)}</span>`;
 }
 
 /* ---------------------------------------------------------------- api */
@@ -810,7 +822,7 @@ function drawOverview() {
   const sets = S.status?.sets ?? [];
 
   if (!S.status) {
-    el.innerHTML = `<h2>Overview</h2><div class="card empty"><span class="big">⏳</span>Waiting for the service's first answer…</div>`;
+    el.innerHTML = `<h2>Overview</h2><div class="card empty"><span class="big" aria-hidden="true">⏳</span>Waiting for the service's first answer…</div>`;
     return;
   }
 
@@ -818,7 +830,7 @@ function drawOverview() {
     el.innerHTML = `
       <h2>Overview</h2>
       <p class="view-sub">Observed ${esc(rel(S.status.observedAt))} on ${esc(S.status.machineName)}${windowNote()}${limitsNote()}</p>
-      <div class="card empty"><span class="big">🗂</span>
+      <div class="card empty"><span class="big" aria-hidden="true">🗂</span>
         No backup sets are configured yet.<br>
         Create one under <a href="#config">Configuration</a> — add a destination first; every set needs at least one.
       </div>`;
@@ -1278,7 +1290,7 @@ function renderSetCard(set) {
     const baseline = d.needsFull
       ? badge({ cls: "warn", icon: "◐" }, "awaiting seed")
       : d.baselineCompletedAt
-        ? `<span class="detail" title="First held a full backup ${esc(fmtWhen(d.baselineCompletedAt))}">✓ since ${esc(rel(d.baselineCompletedAt))}</span>`
+        ? `<span class="detail" title="First held a full backup ${esc(fmtWhen(d.baselineCompletedAt))}">${said("✓", "held")} since ${esc(rel(d.baselineCompletedAt))}</span>`
         : `<span class="detail">never</span>`;
     const key = `${set.setName}|${d.name}`;
     const pr = destPriority(d.name);
@@ -1375,8 +1387,8 @@ function renderSetCard(set) {
       ${liveRow}
       <div class="actions-row">
         <button type="button" class="btn primary small" data-action="backup" data-set="${esc(set.setName)}"
-          ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : ""}>⛊ Back up now</button>
-        <button type="button" class="btn small" data-action="sync" data-set="${esc(set.setName)}">⇄ Sync destinations</button>
+          ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : ""}>${ico("⛊")} Back up now</button>
+        <button type="button" class="btn small" data-action="sync" data-set="${esc(set.setName)}">${ico("⇄")} Sync destinations</button>
         <button type="button" class="btn small" data-action="what-changed" data-set="${esc(set.setName)}">Δ What changed?</button>
         <button type="button" class="btn small" data-action="backup-walk" data-set="${esc(set.setName)}"
           ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : `title="Back up now, looking in every folder for a change the change journal missed. A file that did not change is not read again."`}>Walk every folder</button>
@@ -1482,7 +1494,7 @@ function drawSnapshots() {
     </div>
     ${filter}
     ${snapshots.length === 0
-      ? `<div class="card empty mt"><span class="big">📸</span>No snapshots yet. The first backup creates one.</div>`
+      ? `<div class="card empty mt"><span class="big" aria-hidden="true">📸</span>No snapshots yet. The first backup creates one.</div>`
       : `<div class="card mt"><div class="table-wrap"><table class="data">
           <thead><tr><th>Captured</th><th>Set</th><th class="num">Files</th><th>Capture</th><th>Destinations</th><th aria-label="Actions"></th></tr></thead>
           <tbody>${snapshots.map(s => `
@@ -1711,7 +1723,7 @@ function drawJobs() {
     <p class="view-sub">Live progress streams from the service; the list below is its authoritative job record.</p>
     ${live.length ? `<div class="grid cols-2">${live.map(renderLiveJob).join("")}</div>` : ""}
     ${settled.length === 0 && live.length === 0
-      ? `<div class="card empty"><span class="big">🕘</span>No jobs yet. Scheduled backups appear here as they run.</div>`
+      ? `<div class="card empty"><span class="big" aria-hidden="true">🕘</span>No jobs yet. Scheduled backups appear here as they run.</div>`
       : settled.length ? `<div class="card ${live.length ? "mt" : ""}"><h3>History</h3>
         <div class="table-wrap"><table class="data">
           <thead><tr><th>Started</th><th>Set</th><th>Outcome</th><th>Snapshot</th><th>Detail</th></tr></thead>
@@ -1802,7 +1814,7 @@ function renderLiveJob(job) {
       </div>` : `<div class="job-stats"><span>Waiting for the first progress event…</span></div>`}
     <div class="actions-row">
       <button type="button" class="btn small" data-action="cancel-job" data-job="${esc(job.id)}"
-        ${cancelling ? "disabled" : ""}>${cancelling ? "Cancelling…" : "✕ Cancel"}</button>
+        ${cancelling ? "disabled" : ""}>${cancelling ? "Cancelling…" : `${ico("✕")} Cancel`}</button>
     </div>
   </div>`;
 }
@@ -1827,7 +1839,7 @@ function drawNotices() {
       <button type="button" class="btn small" data-action="notice-history">${S.noticesHistory ? "Hide" : "Show"} acknowledged history</button>
     </div>
     ${notices.length === 0
-      ? `<div class="card empty"><span class="big">✅</span>${S.noticesHistory ? "No notices have ever been raised." : "Nothing awaits you."}</div>`
+      ? `<div class="card empty"><span class="big" aria-hidden="true">✅</span>${S.noticesHistory ? "No notices have ever been raised." : "Nothing awaits you."}</div>`
       : `<div class="card notice-list">${notices.map(notice => `
           <div class="notice${notice.acknowledgedAt ? " done" : ""}">
             <span class="text">${esc(notice.message)}
@@ -1900,7 +1912,7 @@ function drawDiagnostics() {
     <div class="grid cols-2">
 
       <div class="card">
-        <h3>🎚 Level</h3>
+        <h3>${ico("🎚")} Level</h3>
         <p class="sub">Takes effect immediately and lasts until the service stops; <code>config.json</code>'s level applies again after a restart.</p>
         <label class="field" for="diag-level">Default level</label>
         <select id="diag-level">
@@ -1910,11 +1922,11 @@ function drawDiagnostics() {
         <input id="diag-category" type="text" placeholder="FallbackPlan.Repository">
         <div class="actions-row"><button type="button" class="btn" data-action="set-log-level">Apply</button></div>
         ${categories.length === 0 ? "" : `
-          <p class="sub">In force now: ${categories.map(([k, v]) => `<code>${esc(k)}</code> → ${esc(v)}`).join(", ")}</p>`}
+          <p class="sub">In force now: ${categories.map(([k, v]) => `<code>${esc(k)}</code> ${said("→", "at")} ${esc(v)}`).join(", ")}</p>`}
       </div>
 
       <div class="card">
-        <h3>📦 Where the records go</h3>
+        <h3>${ico("📦")} Where the records go</h3>
         ${d ? `
           <div class="table-wrap"><table class="data"><tbody>
             <tr><th scope="row">Durable file</th><td>${d.durableSink ? `yes — ${esc(String(d.retainFiles))} kept, ${fmtBytes(d.maximumFileBytes)} each` : "no — the ring is all there is"}</td></tr>
@@ -1925,7 +1937,7 @@ function drawDiagnostics() {
       </div>
 
       <div class="card">
-        <h3>🧰 Diagnostic bundle</h3>
+        <h3>${ico("🧰")} Diagnostic bundle</h3>
         <p class="sub">One file to send to whoever is helping you: the log, versions, configuration, status, open notices and recent jobs. It never holds passphrases, passwords or keys, and identifiers that could link your stores to each other are shortened.</p>
         <label class="check-row"><input type="checkbox" id="diag-bundle-paths"${S.bundlePaths ? " checked" : ""}> Include file and folder paths</label>
         <ul class="warnings" id="diag-bundle-warning"${S.bundlePaths ? "" : " hidden"}>
@@ -1935,7 +1947,7 @@ function drawDiagnostics() {
       </div>
 
       <div class="card records">
-        <h3>📜 Records</h3>
+        <h3>${ico("📜")} Records</h3>
         <div class="actions-row">
           <label class="field" for="diag-filter">Show</label>
           <select id="diag-filter">
@@ -1991,7 +2003,7 @@ function drawMaintenance() {
     <div class="grid cols-2">
 
       <div class="card">
-        <h3>🔍 Verify every set's backups</h3>
+        <h3>${ico("🔍")} Verify every set's backups</h3>
         <p class="sub">Re-reads each set's stored blobs against their seals, where its destinations keep them.</p>
         <label class="field" for="verify-level">Depth</label>
         <select id="verify-level">
@@ -2006,7 +2018,7 @@ function drawMaintenance() {
       </div>
 
       <div class="card">
-        <h3>🎯 Verify a destination</h3>
+        <h3>${ico("🎯")} Verify a destination</h3>
         <p class="sub">Asks what a destination can still be trusted for (FR-VER-002).</p>
         <label class="field" for="vd-set">Set</label>
         <select id="vd-set"><option value="">Every set</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
@@ -2022,7 +2034,7 @@ function drawMaintenance() {
       </div>
 
       <div class="card">
-        <h3>⇄ Sync destinations</h3>
+        <h3>${ico("⇄")} Sync destinations</h3>
         <p class="sub">Converges declared destinations now, outside the schedule.</p>
         <label class="field" for="sync-set">Set</label>
         <select id="sync-set"><option value="">Every set</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
@@ -2032,7 +2044,7 @@ function drawMaintenance() {
       </div>
 
       <div class="card">
-        <h3>🗓 Retention</h3>
+        <h3>${ico("🗓")} Retention</h3>
         <p class="sub">The dry run is always produced; apply tombstones the condemned and sweeps the grace-expired (FR-GC-005).</p>
         <div class="actions-row">
           <button type="button" class="btn" data-action="retention-dry">Dry run</button>
@@ -2041,7 +2053,7 @@ function drawMaintenance() {
       </div>
 
       <div class="card">
-        <h3>ℹ️ This service</h3>
+        <h3>${ico("ℹ️")} This service</h3>
         ${S.desc ? `
           <div class="table-wrap"><table class="data"><tbody>
             <tr><th scope="row">Machine</th><td><b>${esc(S.desc.machineName)}</b></td></tr>
@@ -2054,7 +2066,7 @@ function drawMaintenance() {
         <div class="actions-row">
           <button type="button" class="btn small" data-action="show-config">View configuration</button>
           ${S.signedInRole === "Owner"
-            ? `<button type="button" class="btn small danger" data-action="restart-service">↻ Restart service</button>`
+            ? `<button type="button" class="btn small danger" data-action="restart-service">${ico("↻")} Restart service</button>`
             : ""}
         </div>
       </div>
@@ -2166,7 +2178,7 @@ function drawRestoreReceiptsCard() {
     : ` Showing the newest ${fmtCount(S.restoreReceipts.length)} of ${fmtCount(S.restoreReceiptsTotal)} kept.`;
 
   el.innerHTML = `
-    <h3>📥 Restores</h3>
+    <h3>${ico("📥")} Restores</h3>
     <p class="sub">Each restore this service ran, newest first, as its receipt keeps it: what became of its files and
        where it wrote them (ADR-0125).${shown}</p>
     ${body}
@@ -2193,7 +2205,7 @@ function drawReceiptsCard() {
     return `${fmtCount(row.committedCount)} committed · holds ${fmtCount(row.heldObjects)} objects, ${fmtBytes(row.heldBytes)}`;
   };
   const where = row => row.set
-    ? `${esc(row.set)} → ${esc(row.destination ?? "?")}`
+    ? `${esc(row.set)} ${said("→", "to")} ${esc(row.destination ?? "?")}`
     : `<span class="mono">${esc((row.repositoryId ?? "").slice(0, 12) || "—")}</span>`;
 
   let body;
@@ -2206,7 +2218,7 @@ function drawReceiptsCard() {
   } else {
     body = `
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>When</th><th>Kind</th><th>Set → destination</th><th>Role</th><th>Summary</th><th>Status</th></tr></thead>
+        <thead><tr><th>When</th><th>Kind</th><th>Set ${said("→", "to")} destination</th><th>Role</th><th>Summary</th><th>Status</th></tr></thead>
         <tbody>${S.receipts.map(row => `
           <tr>
             <td>${esc(fmtWhen(row.issuedAt ?? row.filedAt))}</td>
@@ -2230,7 +2242,7 @@ function drawReceiptsCard() {
     : ` Showing the newest ${fmtCount(S.receipts.length)} of ${fmtCount(S.receiptsTotal)} on file.`;
 
   el.innerHTML = `
-    <h3>🧾 Receipts</h3>
+    <h3>${ico("🧾")} Receipts</h3>
     <p class="sub">What peers attested under their own signatures — deletions on this installation's instruction,
        and what they hold after each push (ADR-0063, ADR-0064). Every signature re-checked as it is read.${shown}</p>
     ${body}`;
@@ -2407,10 +2419,10 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
     for (const path of savedRoots.filter(root => !draftRoots.includes(root))) edits.push(`folder removed: '${path}'`);
   }
   if (!sortedEqual(saved.includeRules ?? [], draftIncludes)) {
-    edits.push(`include rules: ${(saved.includeRules ?? []).length} → ${draftIncludes.length}`);
+    edits.push(`include rules: from ${(saved.includeRules ?? []).length} to ${draftIncludes.length}`);
   }
   if (!sortedEqual(saved.excludeRules ?? [], draftExcludes)) {
-    edits.push(`exclude rules: ${(saved.excludeRules ?? []).length} → ${draftExcludes.length}`);
+    edits.push(`exclude rules: from ${(saved.excludeRules ?? []).length} to ${draftExcludes.length}`);
   }
 
   const warnings = [];
@@ -4164,7 +4176,7 @@ function renderConfig() {
     <h2>Configuration</h2>
     <p class="view-sub">Sets, destinations and pairings — edited through the service, validated before anything is saved.
        Removals never delete data, and they say so.</p>
-    <div id="config-body"><div class="card empty"><span class="big">⏳</span>Loading configuration…</div></div>`;
+    <div id="config-body"><div class="card empty"><span class="big" aria-hidden="true">⏳</span>Loading configuration…</div></div>`;
   renderConfigBody();
 }
 
@@ -4231,7 +4243,7 @@ function drawConfigBody() {
       <p class="sub">${set.schedule ? "runs " + esc(set.schedule) : "manual only"}
          ${set.includeRules.length ? `· ${set.includeRules.length} include rule(s)` : ""}
          ${set.excludeRules.length ? `· ${set.excludeRules.length} exclude rule(s)` : ""}</p>
-      <div>${set.destinations.map(name => `<span class="chip">→ ${esc(name)}</span>`).join(" ")}</div>
+      <div>${set.destinations.map(name => `<span class="chip">${said("→", "to")} ${esc(name)}</span>`).join(" ")}</div>
       <div class="actions-row">
         <button type="button" class="btn small" data-action="cfg-edit-set" data-name="${esc(set.name)}">Edit</button>
         <button type="button" class="btn small" data-action="cfg-write-only" data-name="${esc(set.name)}">Write-only…</button>
@@ -4307,7 +4319,7 @@ function drawConfigBody() {
         <button type="button" class="btn primary small" data-action="cfg-add-set" ${S.destinations.length ? "" : "disabled title='Declare a destination first (FR-DEST-001)'"}>＋ Add backup set</button>
       </div>
       ${S.sets.length ? `<div class="grid cols-2">${sets}</div>`
-        : `<div class="card empty"><span class="big">🗂</span>No backup sets yet.${S.destinations.length ? "" : "<br>Declare a destination below first — every set needs at least one."}</div>`}
+        : `<div class="card empty"><span class="big" aria-hidden="true">🗂</span>No backup sets yet.${S.destinations.length ? "" : "<br>Declare a destination below first — every set needs at least one."}</div>`}
     </div>
 
     <div class="cfg-section">
@@ -4317,14 +4329,14 @@ function drawConfigBody() {
           <button type="button" class="btn small" data-action="dest-add-peer" ${S.pairings.length ? "" : "disabled title='Pair with a peer first'"}>＋ Peer destination</button>
           <button type="button" class="btn small" data-action="dest-add-s3">＋ S3-compatible storage</button>
           <button type="button" class="btn small" data-action="dest-add-azure-blob">＋ Azure Blob container</button>
-          <button type="button" class="btn small" data-action="invite-open">✉ Invite a peer</button>
-          <button type="button" class="btn small" data-action="pair-open">🔗 Pair with a remote service</button>
+          <button type="button" class="btn small" data-action="invite-open">${ico("✉")} Invite a peer</button>
+          <button type="button" class="btn small" data-action="pair-open">${ico("🔗")} Pair with a remote service</button>
         </span>
       </div>
       ${S.destinations.length ? `<div class="card"><div class="table-wrap"><table class="data">
           <thead><tr><th>Name</th><th>Kind</th><th>Address</th><th>Failure domain</th><th aria-label="Actions"></th></tr></thead>
           <tbody>${destinations}</tbody></table></div></div>`
-        : `<div class="card empty"><span class="big">📦</span>No destinations declared. A local folder is the quickest start; a paired peer survives losing this machine.</div>`}
+        : `<div class="card empty"><span class="big" aria-hidden="true">📦</span>No destinations declared. A local folder is the quickest start; a paired peer survives losing this machine.</div>`}
     </div>
 
     ${serviceSettingsCard()}
@@ -5215,7 +5227,7 @@ function renderTreeDir(fullPath, depth) {
         ${twistHtml("sel-open", folder.path, folder.name, Boolean(child?.open))}
         <input type="checkbox" class="mark" data-mark-path="${esc(folder.path)}" ${state === "on" ? "checked" : ""}
                aria-label="Capture ${esc(folder.name)}">
-        <span class="kind-ico">📁</span>
+        <span class="kind-ico">${said("📁", "folder")}</span>
         <span class="tree-name">${esc(folder.name)}</span>
         ${excludedHere && nearestOnAbove(folder.path) ? `<span class="badge warn">excluded</span>` : ""}
       </div>
@@ -5231,7 +5243,7 @@ function renderTreeDir(fullPath, depth) {
         <span class="twist"></span>
         <input type="checkbox" class="mark" data-mark-path="${esc(path)}" ${state === "on" ? "checked" : ""}
                aria-label="Capture ${esc(file.name)}">
-        <span class="kind-ico">📄</span>
+        <span class="kind-ico">${said("📄", "file")}</span>
         <span class="tree-name">${esc(file.name)}</span>
         <span class="detail">${fmtBytes(file.length)}</span>
         ${E.marks.get(path) === "off" && nearestOnAbove(path) ? `<span class="badge warn">excluded</span>` : ""}
@@ -6272,7 +6284,7 @@ Object.assign(actions, {
       if (result?.result !== "pairing_completed") return;
 
       openDialog(`
-        <h3>✔ Paired</h3>
+        <h3>${ico("✔")} Paired</h3>
         <p class="dlg-sub"><b>${esc(result.label)}</b> is pinned as
         <span class="mono">${esc(result.fingerprint)}</span>. They recorded this machine as
         <b>${esc(result.theirRole)}</b>${result.quotaBytes ? ` with a ${fmtBytes(result.quotaBytes)} quota` : ""}.</p>
@@ -6508,13 +6520,13 @@ async function renderFolderPicker(browserId, inputId, path) {
       <div class="picker-head">
         <span class="mono">${esc(listing.path ?? "This machine")}</span>
         <span>
-          ${listing.path ? `<button type="button" class="btn tiny" data-action="picker-to" ${ids} data-path="${esc(listing.parent ?? "")}">↑ up</button>
+          ${listing.path ? `<button type="button" class="btn tiny" data-action="picker-to" ${ids} data-path="${esc(listing.parent ?? "")}">${ico("↑")} up</button>
           <button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(listing.path)}">choose this folder</button>` : ""}
         </span>
       </div>
       ${listing.folders.map(folder => `
         <div class="picker-row ${folder.hidden ? "dim" : ""}">
-          <button type="button" class="link-button" data-action="picker-to" ${ids} data-path="${esc(folder.path)}">📁 ${esc(folder.name)}</button>
+          <button type="button" class="link-button" data-action="picker-to" ${ids} data-path="${esc(folder.path)}">${ico("📁")} ${esc(folder.name)}</button>
           ${folder.inaccessible ? `<span class="detail">not readable</span>`
             : `<button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(folder.path)}">choose</button>`}
         </div>`).join("") || `<p class="subtle">No folders in here.</p>`}
@@ -6640,13 +6652,13 @@ async function openBrowser(snapshotId, path) {
   const newer = at > 0 ? rail[at - 1] : null;
 
   const CHANGE = { new: ["accent", "new"], changed: ["warn", "changed"], same: ["", ""] };
-  const icon = { directory: "📁", file: "📄", symlink: "🔗", special: "⚙️" };
+  const kinds = { directory: ["📁", "folder"], file: ["📄", "file"], symlink: ["🔗", "link"], special: ["⚙️", "special file"] };
   const rows = result.entries.map(entry => {
     const childPath = path ? path + "/" + entry.name : entry.name;
     const isDir = entry.kind === "directory";
     const [changeCls, changeLabel] = CHANGE[entry.change] ?? ["", ""];
     return `<tr class="${isDir ? "rowlink" : ""}" ${isDir ? `data-action-row="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}"` : ""}>
-      <td><span class="kind-ico">${icon[entry.kind] ?? "•"}</span> ${isDir
+      <td><span class="kind-ico">${kinds[entry.kind] ? said(...kinds[entry.kind]) : ico("•")}</span> ${isDir
         ? `<button type="button" class="link-button" data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}">${esc(entry.name)}</button>`
         : esc(entry.name)}${entry.kind === "symlink" ? ` <span class="detail">symlink</span>` : ""}
           ${changeLabel ? ` <span class="badge ${changeCls}">${changeLabel}</span>` : ""}</td>
@@ -6660,7 +6672,7 @@ async function openBrowser(snapshotId, path) {
   // how a snapshot says "deleted" (FR-SNP-002), shown rather than implied.
   const deleted = (result.deleted ?? []).map(name => `
     <tr class="gone" title="present in the previous snapshot only">
-      <td><span class="kind-ico">🕓</span> <s>${esc(name)}</s> <span class="badge bad">deleted</span></td>
+      <td><span class="kind-ico">${ico("🕓")}</span> <s>${esc(name)}</s> <span class="badge bad">deleted</span></td>
       <td class="detail" colspan="2"></td>
       <td>${result.previousSnapshotId ? `<button type="button" class="btn small" data-action="browse-to"
         data-snapshot="${esc(result.previousSnapshotId)}" data-path="${esc(path)}">View in previous…</button>` : ""}</td>
@@ -6900,7 +6912,7 @@ function rstRenderDir(path, depth) {
         ${isDir ? twistHtml("rst-open", childPath, entry.name, W.open.has(childPath)) : `<span class="twist"></span>`}
         <input type="checkbox" class="mark" data-rst-mark="${esc(childPath)}" ${state === "on" ? "checked" : ""}
                aria-label="Restore ${esc(entry.name)}">
-        <span class="kind-ico">${isDir ? "📁" : entry.kind === "symlink" ? "🔗" : "📄"}</span>
+        <span class="kind-ico">${isDir ? said("📁", "folder") : entry.kind === "symlink" ? said("🔗", "link") : said("📄", "file")}</span>
         <span class="tree-name">${esc(entry.name)}</span>
         ${entry.kind === "file" ? `<span class="detail">${fmtBytes(entry.length)}</span>` : ""}
       </div>
@@ -7013,7 +7025,7 @@ function rstStep6() {
     // asked (ADR-0123), once the person chooses to restore what is left.
     const offer = resumable && W.resumeOffer?.run === W.result.run ? W.resumeOffer : null;
     return `
-      <h3>${clean ? "✔ Restore complete" : "◐ Restore " + esc(W.result.outcome)}</h3>
+      <h3>${clean ? `${ico("✔")} Restore complete` : `${ico("◐")} Restore ${esc(W.result.outcome)}`}</h3>
       <div class="plan-figures">
         <div class="fig"><b>${fmtCount(W.result.restored)}</b><span>files written</span></div>
         <div class="fig"><b>${fmtCount(W.result.failed)}</b><span>failures</span></div>

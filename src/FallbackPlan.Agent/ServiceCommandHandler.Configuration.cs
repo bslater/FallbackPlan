@@ -682,7 +682,7 @@ public sealed partial class ServiceCommandHandler
 
         return new ConfigurationChangeResult(
         [
-            $"Backup set '{set.Name}': repository format {from} → {FormatLimits.FormatVersion}. The record is "
+            $"Backup set '{set.Name}': repository format {from} to {FormatLimits.FormatVersion}. The record is "
             + "signed under the repository's signing key and appended; the descriptor is unchanged.",
             "Everything already sealed stays exactly as it is and reads as it always did; the newer format "
             + "begins with what the set writes next.",
