@@ -30,7 +30,7 @@ internal sealed record SnapshotHelperOptions(string Address, string Admitted)
     /// <summary>The probe it describes a caller's path with.</summary>
     public Func<string, VolumeDescription> Describe { get; init; } = new LocalFileSystemSource().DescribeVolume;
 
-    /// <summary>The clock a volume snapshot's name, and its age, are read from.</summary>
+    /// <summary>The clock a volume snapshot's name, and its age, are read from, and a caller's time to ask and to be answered kept by.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
     /// <summary>How long a caller has, once connected, to send its request.</summary>
@@ -449,8 +449,8 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
         {
             await using (stream.ConfigureAwait(false))
             {
-                using var within = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token);
-                within.CancelAfter(_options.RequestWithin);
+                using var deadline = new CancellationTokenSource(_options.RequestWithin, _options.Time);
+                using var within = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token, deadline.Token);
                 HelperMessage? request;
                 try
                 {
@@ -516,8 +516,8 @@ internal sealed class SnapshotHelperServer : IAsyncDisposable
 
     private async Task<bool> AnswerAsync(Stream stream, HelperMessage answer)
     {
-        using var within = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token);
-        within.CancelAfter(_options.RequestWithin);
+        using var deadline = new CancellationTokenSource(_options.RequestWithin, _options.Time);
+        using var within = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token, deadline.Token);
         try
         {
             await SnapshotHelperProtocol.WriteAsync(stream, answer, within.Token).ConfigureAwait(false);
