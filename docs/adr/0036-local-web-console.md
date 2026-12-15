@@ -2271,7 +2271,8 @@ adjustable (2.2.1). A time limit the console sets must not run out on a
 person who is still at it. It may be turned off, lengthened, or warned of
 and extended; or it may be longer than twenty hours.
 
-The console sets one through the service. The restore wizard and a look at
+This amendment holds one such limit, which the console sets through the
+service. The restore wizard and a look at
 a backup's files each open a restore source, which holds a copy of the
 backups open, unlocked, in the service while a person chooses. The service
 closes a source that nothing has touched for thirty minutes (ADR-0041), so
@@ -2333,8 +2334,10 @@ after eight hours unused (ADR-0045). A page hidden that long, with no source
 held, sends nothing, and its session lapses. Whether that costs a person
 work, and whether to warn of it, is not judged here. The twenty-hour stop is
 the console's: the service sets no such limit, and another client can still
-keep a source open by touching it. Nor is this the manual audit: NFR-UX-001
-stays unmet until that is done.
+keep a source open by touching it. Nor does it hold the console's other
+time limit: a toast, a refusal among them, is taken away seven seconds after
+it arrives, whether or not it has been read. Nor is this the manual audit:
+NFR-UX-001 stays unmet until that is done.
 
 ## Status history
 

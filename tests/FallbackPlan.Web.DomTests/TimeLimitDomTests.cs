@@ -11,8 +11,9 @@ namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
 /// The twenty-fifth rule of NFR-UX-001's automated audit, WCAG 2.2's timing
-/// adjustable (2.2.1): no time limit the console sets runs out on a person
-/// while they are still at it (ADR-0036 Amendment 30). The service closes a
+/// adjustable (2.2.1), for the time limit a restore source carries: it does
+/// not run out on a person while they are still at it (ADR-0036 Amendment
+/// 30). The service closes a
 /// restore source nothing has touched for thirty minutes, and the restore
 /// wizard and a look at a backup's files each hold one open while a person
 /// chooses. Each keeps its source open for as long as its dialog is open, at
