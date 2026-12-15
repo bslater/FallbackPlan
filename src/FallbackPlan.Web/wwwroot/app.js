@@ -174,6 +174,19 @@ function esc(value) {
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
+// What a status region says as a person types or ticks, written only when it
+// changes. A screen reader announces each change inside a live region, so a
+// region written again with the words it already holds says them again, at
+// every answer to every keystroke (WCAG 4.1.3, ADR-0036 Amendment 17). A
+// refusal in answer to an action is written afresh each time instead, since
+// the same refusal twice is two answers.
+const saying = new WeakMap();
+function say(region, html) {
+  if (saying.get(region) === html) return;
+  saying.set(region, html);
+  region.innerHTML = html;
+}
+
 function fmtBytes(n) {
   if (n == null) return "—";
   const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
@@ -2656,6 +2669,8 @@ function setupRender() {
       `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}">${esc(label)}</span>`).join("")}</div>
     ${body}
   </div>`;
+  if (U.step === 2) setupApplyStrength();
+  if (U.step === 3) setupApplyAccount();
   // The strength bar's width cannot be an inline style attribute — the CSP
   // (default-src 'self', no unsafe-inline) blocks those, which is how the
   // meter came to render with no bar at all. A CSSOM assignment is permitted.
@@ -2710,11 +2725,11 @@ function setupStep2() {
     <input type="password" id="setup-pass" class="setup-field" autocomplete="new-password"
       spellcheck="false" placeholder="the passphrase for this installation"
       value="${esc(U.passphrase)}" data-action-input="setup-pass">
-    <div id="setup-strength">${setupStrengthMarkup()}</div>
+    <div id="setup-strength"><div id="setup-meter"></div><div id="setup-found" role="status"></div></div>
     <input type="password" id="setup-confirm" class="setup-field" autocomplete="new-password"
       spellcheck="false" placeholder="the same passphrase, again" value="${esc(U.confirmation)}"
       data-action-input="setup-confirm">
-    <div id="setup-match">${setupMatchMarkup()}</div>
+    <div id="setup-match" role="status"></div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="setup-back">‹ Back</button>
       <button type="button" class="btn danger" data-action="setup-finish"
@@ -2723,13 +2738,19 @@ function setupStep2() {
     </div>`;
 }
 
-// The meter's markup, shared by the step template and the in-place patch
-// below so the two cannot drift.
-function setupStrengthMarkup() {
+// The meter, and what was found of the passphrase beneath it. The step is
+// drawn with neither and the in-place patch below fills both, so the two
+// cannot drift.
+function setupMeterMarkup() {
   const meter = U?.strength;
-  return meter ? `
-      <div class="meter meter-${esc(meter.band)}"><i data-meter-width="${Math.max(4, meter.score)}"></i></div>
-      <ul class="setup-findings">${meter.findings.map(line => `<li>${esc(line)}</li>`).join("")}</ul>` : "";
+  return meter
+    ? `<div class="meter meter-${esc(meter.band)}"><i data-meter-width="${Math.max(4, meter.score)}"></i></div>`
+    : "";
+}
+
+function setupFindingsMarkup() {
+  const meter = U?.strength;
+  return meter ? `<ul class="setup-findings">${meter.findings.map(line => `<li>${esc(line)}</li>`).join("")}</ul>` : "";
 }
 
 function setupMatchMarkup() {
@@ -2754,10 +2775,14 @@ function setupBuildReady() {
 // and the build button change, so only they are touched; if any is gone the
 // operator has moved on and there is nothing to show.
 function setupApplyStrength() {
-  const host = document.getElementById("setup-strength");
-  if (host) host.innerHTML = setupStrengthMarkup();
+  const meter = document.getElementById("setup-meter");
+  if (meter) meter.innerHTML = setupMeterMarkup();
+  // What was found and whether the two match are said as they change, and
+  // only then: each keystroke patches both (ADR-0036 Amendment 17).
+  const found = document.getElementById("setup-found");
+  if (found) say(found, setupFindingsMarkup());
   const match = document.getElementById("setup-match");
-  if (match) match.innerHTML = setupMatchMarkup();
+  if (match) say(match, setupMatchMarkup());
   const go = document.querySelector('[data-action="setup-finish"]');
   if (go) go.disabled = !setupBuildReady();
 }
@@ -2791,7 +2816,7 @@ function setupStep3() {
     <label class="setup-label">Confirm password
       <input type="password" id="setup-user-confirm" class="setup-field" autocomplete="new-password"
         spellcheck="false" value="${esc(a.confirm)}" data-action-input="setup-user-confirm"></label>
-    <div id="setup-account-rules">${setupAccountRulesMarkup()}</div>
+    <div id="setup-account-rules" role="status"></div>
     <div class="dlg-actions">
       <button type="button" class="btn danger" data-action="setup-create-user"
         ${setupAccountReady() ? "" : "disabled"}>
@@ -2825,10 +2850,11 @@ function setupAccountRulesMarkup() {
 }
 
 // Same in-place discipline as the strength meter: the checklist and the
-// button change while the operator types, so only they are touched.
+// button change while the operator types, so only they are touched, and the
+// checklist is said only when it changes (ADR-0036 Amendment 17).
 function setupApplyAccount() {
   const host = document.getElementById("setup-account-rules");
-  if (host) host.innerHTML = setupAccountRulesMarkup();
+  if (host) say(host, setupAccountRulesMarkup());
   const go = document.querySelector('[data-action="setup-create-user"]');
   if (go) go.disabled = !setupAccountReady();
 }
@@ -4497,23 +4523,23 @@ function wizardStepHtml(key) {
         <p class="subtle">Tick the folders to back up on the service's machine — several, on any drive, in one
         set. Untick a child to leave it out; everything ticked is captured, including what appears there later.</p>
         <div id="sel-tree" class="tree"></div>
-        <div id="sel-summary" class="subtle"></div>
+        <div id="sel-summary" class="subtle" role="status"></div>
         <label class="field" for="rule-new">Selection filters <span class="subtle">(optional)</span></label>
         <p class="subtle">With none, everything in the ticked folders is captured. With any, only what matches one
         is, and everything inside a folder that matches.</p>
         ${ruleEditorHtml("include")}
-        <div id="draft-defects"></div>
+        <div id="draft-defects" role="status"></div>
         <div class="field-row">
           <button type="button" class="btn small" data-action="preview-changes">Preview what a backup would capture</button>
         </div>
-        <div id="change-preview"></div>`;
+        <div id="change-preview" role="status"></div>`;
 
     case "exclusions":
       return `
         <p class="subtle">Anything matching an exclusion is left out, wherever it is in the ticked folders, and an
         exclusion wins over a selection filter. Unticking a folder under Sources leaves it out too.</p>
         ${ruleEditorHtml("exclude")}
-        <div id="draft-defects"></div>`;
+        <div id="draft-defects" role="status"></div>`;
 
     case "other":
       return `
@@ -4602,9 +4628,9 @@ function setSectionHtml(key) {
           <label><input type="radio" name="sched-mode" value="daily" ${scheduleMode === "daily" ? "checked" : ""}> daily at
             <input type="time" id="sched-time" aria-label="Back up daily at" value="${esc(daily)}"></label>
         </div>
-        <div id="sched-preview" class="subtle"></div>
+        <div id="sched-preview" class="subtle" role="status"></div>
         ${fullWalkHtml()}
-        <div id="draft-defects"></div>`;
+        <div id="draft-defects" role="status"></div>`;
     }
 
     case "locations":
@@ -4612,12 +4638,12 @@ function setSectionHtml(key) {
         <p class="subtle">Tick any folders on the service's machine — several, on any drive, in one set.
         Untick a child to leave it out; everything ticked is captured, including what appears there later.</p>
         <div id="sel-tree" class="tree"></div>
-        <div id="sel-summary" class="subtle"></div>
-        <div id="draft-defects"></div>
+        <div id="sel-summary" class="subtle" role="status"></div>
+        <div id="draft-defects" role="status"></div>
         <div class="field-row">
           <button type="button" class="btn small" data-action="preview-changes">Preview what a backup would capture</button>
         </div>
-        <div id="change-preview"></div>`;
+        <div id="change-preview" role="status"></div>`;
 
     case "exclusions":
       return `
@@ -4628,14 +4654,14 @@ function setSectionHtml(key) {
           <button type="button" class="btn small" data-action="rule-add-raw">Add rule</button>
         </div>
         <div id="rule-chips"></div>
-        <div id="draft-defects"></div>`;
+        <div id="draft-defects" role="status"></div>`;
 
     case "destinations":
       return `
         <p class="subtle">Every set needs at least one. An override replaces the whole set policy for that
         destination — unset fields do not fall back.</p>
         <div id="dest-list">${S.destinations.map(destination => renderDestChoice(destination)).join("")}</div>
-        <div id="draft-defects"></div>`;
+        <div id="draft-defects" role="status"></div>`;
 
     case "retention": {
       const policy = E.retention ?? {};
@@ -4689,7 +4715,7 @@ function setSectionHtml(key) {
         where none can be taken a backup reads the folders live and says why.</p>
         <label class="mini"><input type="checkbox" id="set-capture-volume-snapshot" ${E.captureThroughVolumeSnapshot ? "checked" : ""}>
           capture through a volume snapshot</label>
-        <div id="volume-report" class="volume-report"></div>`;
+        <div id="volume-report" class="volume-report" role="status"></div>`;
   }
 }
 
@@ -5182,7 +5208,7 @@ function renderSelectionSummary() {
   if (!host || !E) return;
   const { roots, excludeRules, warnings } = compileMarks();
   if (roots.length === 0) {
-    host.innerHTML = `Nothing selected yet — tick the folders to capture.`;
+    say(host, `Nothing selected yet — tick the folders to capture.`);
     return;
   }
   const named = roots.map(root => root.label ?? root.path.replace(/[/\\]+$/, "").split(/[/\\]/).pop() ?? root.path);
@@ -5193,8 +5219,8 @@ function renderSelectionSummary() {
   if (E.handExcludes.length || E.handIncludes.length) {
     parts.push(`${E.handExcludes.length + E.handIncludes.length} pattern rule(s)`);
   }
-  host.innerHTML = parts.join(" · ")
-    + (warnings.length ? `<ul class="warnings">${warnings.map(text => `<li>${esc(text)}</li>`).join("")}</ul>` : "");
+  say(host, parts.join(" · ")
+    + (warnings.length ? `<ul class="warnings">${warnings.map(text => `<li>${esc(text)}</li>`).join("")}</ul>` : ""));
 }
 
 // The authoritative feedback: a debounced dry walk over the service,
@@ -5245,9 +5271,9 @@ function scheduleLivePreview() {
     if (result?.result !== "set_change_preview") return;
     E.lastPreviewKey = key;
     const report = comparisonReport(result);
-    document.getElementById("change-preview").innerHTML =
+    say(document.getElementById("change-preview"),
       `<p class="subtle">${esc(report.summary)}</p>`
-      + (report.detail ? `<pre class="report">${esc(report.detail)}</pre>` : "");
+      + (report.detail ? `<pre class="report">${esc(report.detail)}</pre>` : ""));
   }, 1200);
 }
 
@@ -5338,20 +5364,20 @@ async function validateDraftNow() {
     // Defects and warnings are shown together but never merged: a defect
     // refuses the save, a warning is a thing worth knowing before the
     // first backup rather than after it.
-    defects.innerHTML = (result.defects.length || result.warnings?.length)
+    say(defects, (result.defects.length || result.warnings?.length)
       ? `<ul class="warnings">`
           + result.defects.map(defect => `<li>${esc(defect)}</li>`).join("")
           + (result.warnings ?? []).map(warning => `<li class="advisory">${esc(warning)}</li>`).join("")
           + `</ul>`
-      : "";
+      : "");
   }
   paintVolumeReport(result.rootVolumes);
   if (preview?.isConnected) {
-    preview.textContent = !schedule
+    say(preview, esc(!schedule
       ? "Runs only when you press “Back up now”."
       : result.nextRuns.length
         ? "Next runs: " + result.nextRuns.map(when => fmtWhen(Date.parse(when))).join("  ·  ")
-        : "";
+        : ""));
   }
   return result;
 }
@@ -5406,10 +5432,10 @@ function rootVolumeLine(volume) {
 function paintVolumeReport(rootVolumes) {
   const host = document.getElementById("volume-report");
   if (!host?.isConnected) return;
-  host.innerHTML = (rootVolumes ?? []).map(volume => {
+  say(host, (rootVolumes ?? []).map(volume => {
     const live = volume.throughVolumeSnapshot === false;
     return `<p class="subtle" data-root-volume${live ? " data-live" : ""}>${esc(rootVolumeLine(volume))}</p>`;
-  }).join("");
+  }).join(""));
 }
 
 function fullWalkFromEditor() {
@@ -5571,7 +5597,7 @@ Object.assign(actions, {
     if (roots.length === 0) { toast("warn", "Tick at least one folder first."); return; }
 
     await withBusy(el, async () => {
-      host.innerHTML = `<p class="subtle">Walking the source…</p>`;
+      say(host, `<p class="subtle">Walking the source…</p>`);
       const result = await run({
         command: "preview_set_changes",
         setName: E.isNew ? (E.name || "(draft)") : E.name,
@@ -5579,13 +5605,13 @@ Object.assign(actions, {
         includeRules: [...E.handIncludes],
         excludeRules: [...excludeRules, ...E.handExcludes],
       }, { errToast: "The service could not compare", signal: beginSourceScan() });
-      if (!result || result.result !== "set_change_preview") { host.innerHTML = ""; return; }
+      if (!result || result.result !== "set_change_preview") { say(host, ""); return; }
 
       E.lastPreviewKey = JSON.stringify([roots, [...E.handIncludes], [...excludeRules, ...E.handExcludes]]);
       const report = comparisonReport(result);
-      host.innerHTML = `
+      say(host, `
         <p class="subtle">${esc(report.summary)}</p>
-        ${report.detail ? `<pre class="report">${esc(report.detail)}</pre>` : ""}`;
+        ${report.detail ? `<pre class="report">${esc(report.detail)}</pre>` : ""}`);
     });
   },
 
