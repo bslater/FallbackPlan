@@ -5693,13 +5693,24 @@ Object.assign(actions, {
   },
 
   async "picker-to"(el) {
+    const host = document.getElementById(el.dataset.browser);
+    const leaving = host?.dataset.path;
+    const up = !!el.closest(".picker-head");
     await renderFolderPicker(el.dataset.browser, el.dataset.input, el.dataset.path || null);
+    // The listing drawn over took the control that had focus with it; focus
+    // goes on where the person now is in the tree (ADR-0036 Amendment 34).
+    // Focus the person has since put elsewhere is left there.
+    if (!host || host.hidden || (document.activeElement && document.activeElement !== document.body)) return;
+    const folders = [...host.querySelectorAll(".picker-row [data-action='picker-to']")];
+    const target = (up ? folders.find(folder => folder.dataset.path === leaving) : null) ?? folders[0] ?? focusables(host)[0];
+    target?.focus();
   },
 
   "picker-choose"(el) {
     const input = document.getElementById(el.dataset.input);
     if (input) input.value = el.dataset.path;
-    document.getElementById(el.dataset.browser).hidden = true;
+    const browse = shutFolderPicker(el.dataset.browser);
+    (input ?? browse)?.focus();
   },
 
   async "preview-changes"(el) {
@@ -6521,7 +6532,8 @@ function openDestEditor(kind, destination) {
       <label class="field" for="dest-path">Folder — on the service's machine</label>
       <div class="field-row">
         <input type="text" id="dest-path" class="mono" spellcheck="false" value="${esc(destination?.path ?? "")}">
-        <button type="button" class="btn" data-action="picker-browse" data-browser="dest-browser" data-input="dest-path">Browse…</button>
+        <button type="button" class="btn" data-action="picker-browse" data-browser="dest-browser" data-input="dest-path"
+          aria-expanded="false" aria-controls="dest-browser">Browse…</button>
       </div>
       <div id="dest-browser" hidden></div>` : kind === "s3" ? s3Fields(destination)
       : kind === "azure-blob" ? azureBlobFields(destination) : `
@@ -6563,6 +6575,17 @@ function openDestEditor(kind, destination) {
   document.getElementById("dest-name").focus();
 }
 
+// Browse says whether the picker beneath it is open (WCAG 4.1.2). A picker
+// shut takes the control that had focus with it, so its callers give focus
+// to what is left: the field a choice filled, else Browse.
+function shutFolderPicker(browserId) {
+  const host = document.getElementById(browserId);
+  if (host) host.hidden = true;
+  const browse = document.querySelector(`[data-action="picker-browse"][data-browser="${CSS.escape(browserId)}"]`);
+  browse?.setAttribute("aria-expanded", "false");
+  return browse;
+}
+
 // One picker serves every folder-shaped input — the set root, the restore
 // output, the local destination path — routed by data attributes so each
 // dialog can host its own browser div. Choosing fills the input; the input
@@ -6571,8 +6594,16 @@ async function renderFolderPicker(browserId, inputId, path) {
   const host = document.getElementById(browserId);
   if (!host) return;
   host.hidden = false;
+  document.querySelector(`[data-action="picker-browse"][data-browser="${CSS.escape(browserId)}"]`)
+    ?.setAttribute("aria-expanded", "true");
   const listing = await run({ command: "browse_folders", path }, { errToast: "Listing refused" });
-  if (listing?.result !== "folder_listing") { host.hidden = true; return; }
+  if (listing?.result !== "folder_listing") {
+    const held = host.contains(document.activeElement) || document.activeElement === document.body;
+    const browse = shutFolderPicker(browserId);
+    if (held) browse?.focus();
+    return;
+  }
+  host.dataset.path = listing.path ?? "";
 
   const ids = `data-browser="${esc(browserId)}" data-input="${esc(inputId)}"`;
   host.innerHTML = `
@@ -7064,7 +7095,8 @@ function rstStep5() {
     <div class="field-row rst-indent">
       <input type="text" id="rst-output" class="mono" value="${esc(W.output)}" spellcheck="false"
              placeholder="/home/you/restore-${esc(W.date)}">
-      <button type="button" class="btn" data-action="picker-browse" data-browser="rst-browser" data-input="rst-output">Browse…</button>
+      <button type="button" class="btn" data-action="picker-browse" data-browser="rst-browser" data-input="rst-output"
+              aria-expanded="false" aria-controls="rst-browser">Browse…</button>
     </div>
     <div id="rst-browser" hidden></div>
     <label class="radio-block"><input type="radio" name="rst-target" value="original" ${W.target === "original" ? "checked" : ""}
