@@ -1977,6 +1977,73 @@ takes as it stands. The word a typed confirmation asks for says `off`, as
 nothing should fill it. Nor is it the manual audit: NFR-UX-001 stays unmet
 until that is done.
 
+## Amendment 25 (2026-12) — a control's name holds the words it shows
+
+The twenty-first rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's label in name (2.5.3). A person who drives
+the console by speech says the words they see on a control, and a person
+who sees the console and hears it too hears each control's name. Both are
+let down by a name, set by an attribute, that says something other than
+what the control shows. So each control's accessible name holds the words
+it shows, whole and in order.
+
+`Web.DomTests/LabelInName` reads each control the browser's accessibility
+tree keeps. It takes the name from that tree. It takes the words shown
+from the page:
+
+- for a button, a link, a tab or a box drawn as text, its own text;
+- for a field, a box, a list, or anything else that holds a value a person
+  gives, the text of the labels that label it, as its content is that value;
+- for an input drawn as a button, its value.
+
+Only text drawn with a box counts, so words a style hides do not, and nor
+do a list's choices, which the browser draws itself. Text inside another
+control a label holds, such as a button, is that control's. Case, punctuation and symbols are set aside, as WCAG's
+understanding of the rule allows. A field with no label shows no words of
+its own to be named by, and is not judged.
+
+The check's own test shows it finding:
+
+- a button named "Close" that shows "Cancel";
+- a link named "Help" that shows "Guide";
+- an input drawn as a button named "Save changes" whose value is "Apply";
+- a field and a box whose labels are not in their names;
+- a name that holds a word shown only inside a longer word.
+
+It passes over a name that says more than is shown, a symbol, case and
+punctuation, a mark hidden from assistive technology, words a style hides,
+a list's choices and a button inside a label, a field with no label, the
+hours and minutes a browser draws inside a time field, and a control hidden
+or kept from assistive technology.
+
+**What it found.** One field. The new-set wizard's sources step shows its
+pattern field under the label "Selection filters (optional)", but the field
+was named "New selection filter" by an attribute. A person who said
+"selection filters" reached nothing, and a person who heard the field
+heard a name the screen does not show.
+
+**The change.** The field takes its name from the label it is shown under.
+The exclusions step's field, which has no label in sight, keeps the name
+"New exclusion".
+
+`Web.DomTests/LabelInNameDomTests` holds the rule across:
+
+- every view, once what it fetched has arrived, and every dialog the
+  views open;
+- an existing set's settings, section by section;
+- each step of the new-set wizard, with the selection-filter field named
+  by its label;
+- each step of the restore wizard;
+- the folder picker a folder deep;
+- sign-in, and set-up through the first account.
+
+**What it is not.** It does not judge whether a name says enough to tell a
+control from another; that is the first rule's and the manual audit's. Nor
+does it judge a control whose only words are beside it, not in a label: the
+schedule's interval and time fields show "every" and "daily at" beside
+them, and are named for what they set. Nor is it the manual audit:
+NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2007,3 +2074,4 @@ until that is done.
 | 2026-12 | Accepted | Amendment 22: every column of buttons is headed for what it does, a table of labels and values heads each row with its label, and the snapshot browser heads its columns, held by `Web.DomTests/TablesDomTests` |
 | 2026-12 | Accepted | Amendment 23: a symbol the console draws that only decorates is hidden from assistive technology, one a style draws is silent, and one that carries meaning is an image named by the words it means, held by `Web.DomTests/GlyphsDomTests` |
 | 2026-12 | Accepted | Amendment 24: a password or passphrase field says whether it asks for one held or one being chosen, an account name says it is one, every autocomplete word is one a browser reads, and no field refuses a paste; the gate and the restore wizard ask for the passphrase as one held, held by `Web.DomTests/InputPurposeDomTests` |
+| 2026-12 | Accepted | Amendment 25: each control's accessible name holds the words it shows, its own text or its labels', and the new-set wizard's selection-filter field is named by its label, held by `Web.DomTests/LabelInNameDomTests` |
