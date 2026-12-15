@@ -19,6 +19,15 @@ namespace FallbackPlan.Api.Tests;
 [PlatformCondition(TestPlatforms.Windows, "a named pipe's instances are Windows'")]
 public sealed class LocalPipeListenerTests : IDisposable
 {
+    // A hang guard, not a measure of speed: a busy runner can stall this
+    // process for seconds, and a listener that is only late must not fail. One
+    // that offers no instance is never connected to, however long it is given.
+    private const int Patience = 30_000;
+
+    // Longer than any wait the test makes while the loop is held, so that the
+    // loop is still held when the test acts.
+    private static readonly TimeSpan Hold = TimeSpan.FromMinutes(2);
+
     private readonly string _state = Path.Combine(
         Path.GetTempPath(), "fbp-api", Guid.NewGuid().ToString("n")[..12]);
 
@@ -32,21 +41,21 @@ public sealed class LocalPipeListenerTests : IDisposable
         LocalServiceListener.AfterHandingOn = () =>
         {
             handedOn.Set();
-            late.Wait(TimeSpan.FromSeconds(30));
+            late.Wait(Hold);
         };
 
         await using var listener = LocalServiceListener.Start(new FakeService(), _state);
         try
         {
             using var first = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await first.ConnectAsync(5_000);
-            Assert.IsTrue(handedOn.Wait(TimeSpan.FromSeconds(10)), "the listener handed the first connection on");
+            await first.ConnectAsync(Patience);
+            Assert.IsTrue(handedOn.Wait(Patience), "the listener handed the first connection on");
 
             // The loop is held where a busy machine would hold it. The first
             // client still has its instance, so only an instance the listener
             // offered before handing that one on can take this one.
             using var second = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await second.ConnectAsync(1_000);
+            await second.ConnectAsync(Patience);
 
             Assert.IsTrue(second.IsConnected);
         }
@@ -67,26 +76,26 @@ public sealed class LocalPipeListenerTests : IDisposable
             if (Interlocked.Increment(ref handOns) == 1)
             {
                 handedOn.Set();
-                late.Wait(TimeSpan.FromSeconds(30));
+                late.Wait(Hold);
             }
         };
 
         await using var listener = LocalServiceListener.Start(new FakeService(), _state);
         using var first = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous);
-        await first.ConnectAsync(5_000);
-        Assert.IsTrue(handedOn.Wait(TimeSpan.FromSeconds(10)), "the listener handed the first connection on");
+        await first.ConnectAsync(Patience);
+        Assert.IsTrue(handedOn.Wait(Patience), "the listener handed the first connection on");
 
         // Takes the instance offered ahead and leaves it while the loop is
         // held, so the loop comes back to an instance whose client has gone.
         using (var leaving = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous))
         {
-            await leaving.ConnectAsync(1_000);
+            await leaving.ConnectAsync(Patience);
         }
 
         late.Set();
 
         using var next = new NamedPipeClientStream(".", listener.Address, PipeDirection.InOut, PipeOptions.Asynchronous);
-        await next.ConnectAsync(5_000);
+        await next.ConnectAsync(Patience);
         Assert.IsTrue(next.IsConnected);
     }
 
