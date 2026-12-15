@@ -2436,6 +2436,75 @@ stack grow, with room left for it. Whether to cap the stack, or to offer a
 control that lets them all go at once, is not judged here. Nor is this the
 manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 32 (2026-12) — a link among words is marked by more than its colour
+
+The twenty-seventh rule of NFR-UX-001's automated audit is WCAG 2.2's use of
+colour (1.4.1), for the console's links. A link set among words that differs
+from them only in colour is lost to a person who cannot tell those colours
+apart, and to one who sees no colour at all.
+
+**What was found.** Nothing needed fixing. The console has one link inside
+a sentence, in the empty overview: "Create one under Configuration". That
+link keeps the browser's underline. Every other link stands apart from
+words: the section tabs, the run times in the jobs table (each in a cell of
+its own), the snapshot browser's entries and crumbs, and the folder
+picker's rows. The buttons the console draws as links are underlined only
+under a pointer, which would not be enough among words, but none of them
+sits among words. This amendment is therefore a guard. It fails the next
+change that sets a link among words with only its colour to set it apart.
+
+**The check.** `Web.DomTests/LinksInText` treats as a link:
+
+- an anchor with an address;
+- anything given the link role;
+- a button the console draws as a link.
+
+A link is among words when letters or digits outside every link share its
+line. That means the inline content of the nearest box around the link that
+is not itself inline, leaving out anything in that box that is a box of its
+own. A link alone on its line, a flex or grid item, or one beside only
+punctuation and other links (as a crumb is) stands apart.
+
+A link among words must be marked, as it is drawn, by one of:
+
+- an underline, on it or on an inline box it sits in;
+- a line along its foot;
+- a weight at least 300 away from its words' weight, or a slant they lack.
+
+A mark that comes only under a pointer does not count, since keyboard and
+touch users never bring a pointer. Nothing behind an open modal dialog is
+judged.
+
+**Held by** `Web.DomTests/LinksInTextDomTests`, which visits:
+
+- every view, once what it fetched has arrived;
+- every dialog the views open;
+- the console with nothing yet to show, where the overview's sentence is;
+- the snapshot browser past its gate;
+- each step of the new-set and restore wizards;
+- the folder picker;
+- the confirmation of a material edit.
+
+The check is shown to find a link marked by colour alone, a button drawn as
+a link, and a link marked only under a pointer. It is shown to pass over a
+link that is underlined, one in bold, one ruled beneath, one on a line of
+its own, a flex item, crumbs separated by punctuation, and everything
+behind an open modal dialog.
+
+Four mutants of the console were each killed:
+
+- the overview's sentence link drawn without its underline;
+- every anchor drawn without its underline;
+- that link underlined only under a pointer;
+- a run time in the jobs table given a word beside it.
+
+**What it is not.** The contrast between a link's colour and the words
+around it is not judged. WCAG accepts that contrast, with a mark on focus
+and under a pointer, as another way to meet 1.4.1; this rule asks for a mark
+beyond colour instead. Colour used to mean anything else, such as a state's
+badge, is not judged here. Nor is this the manual audit: NFR-UX-001 stays
+unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2473,3 +2542,4 @@ manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 29: what deletes, or changes what is kept beyond having it back, is asked first in a dialog that names it, and revoking an invite, which the configuration view did as its button was pressed, now asks first, held by `Web.DomTests/ErrorPreventionDomTests` |
 | 2026-12 | Accepted | Amendment 30: the restore wizard and a look at a backup's files touch their restore source every ten minutes while open, on show or hidden, so that the service's thirty minutes untouched does not close it on a person still choosing, and stop twenty hours after the person's last key or click, held by `Web.DomTests/TimeLimitDomTests` |
 | 2026-12 | Accepted | Amendment 31: a toast stays until the person lets it go by a control of its own, named Dismiss and described by its words, and focus goes to the next toast or back where it was; while a dialog is open the toasts sit in it, where they can be reached, and the dialog leaves room for them, held by `Web.DomTests/ToastDomTests` |
+| 2026-12 | Accepted | Amendment 32: a link set among words is marked by more than its colour, by an underline, a line along its foot or a weight or slant its words lack, as drawn and not only under a pointer; nothing needed fixing, so the rule stands as a guard, held by `Web.DomTests/LinksInTextDomTests` |
