@@ -2197,6 +2197,73 @@ hold a choice to itself under an arrow, or try controls that are hidden.
 keyboard's way of focusing and changing each control. Nor is it the manual
 audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 29 (2026-12) — what cannot be had back is asked first
+
+The twenty-fourth rule of NFR-UX-001's automated audit is WCAG 2.2's error
+prevention for data (3.3.4). Some of what the console does deletes something,
+or changes what is kept beyond having it back. The console asks before it
+does any of it, in a dialog that names what will go, and does it only once
+that is answered. These are:
+
+- deleting a set, a destination or a snapshot;
+- letting retention delete;
+- letting a restore's run or receipt go;
+- revoking an invite or ending a pairing;
+- retiring a staging archive;
+- re-pointing or acknowledging a replica;
+- upgrading a set's format.
+
+A dry run of retention or of a snapshot's deletion changes nothing, and is
+not one.
+
+**What was found.** The configuration view's "Revoke" button revoked a
+pairing invite the moment it was pressed. A revoked invite cannot be had
+back: its code stops working, and pairing later takes a new invite and a new
+code. Every other action in the list above already asked first.
+
+**The change.** "Revoke" opens a dialog that names the invite by what it was
+called here. It says the invite's code will stop working and that nothing
+brings it back, and it offers Cancel and "Revoke the invite". Only the
+second revokes the invite; the dialog then closes and the console says it
+is done.
+
+`Web.DomTests/ErrorPreventionDomTests` holds it. Every control in every view
+is pressed from the keyboard, once what the view fetched has arrived. The
+view is drawn afresh with no dialog open before each press, and no press may
+send a command from the list above. The sweep is held to reach the controls
+that open the dialogs for deleting a set, a destination and a snapshot,
+applying retention, letting a receipt go, ending a pairing and revoking an
+invite.
+
+Revoking an invite is held to ask first and to name the invite. It sends
+nothing when cancelled, and revokes that invite once confirmed. The check is
+shown to find a control in a view that deletes a destination as it is
+pressed. It is shown to pass over the control that opens the dialog asking
+first, and not to count what an earlier press sent.
+
+On the console as it stood, the sweep found the invite's "Revoke", and the
+revoke test found no dialog. Eight of nine mutants were killed:
+
+- four in the console: the revoke sent as the view's button is pressed, the
+  dialog left open, the invite unnamed, another invite revoked;
+- four in the check: nothing counted as a loss, either dry run counted as
+  one, and what an earlier press sent kept.
+
+The ninth counts a view's controls without waiting for two readings to
+agree, and survives: here the views have drawn their rows by the time they
+show as ready. The wait guards a slower runner, and a row it missed would
+fail the reach guard rather than pass.
+
+A first sweep counted each view's controls before showing it. That counted
+a view not yet drawn, so it pressed nothing in the configuration view and
+passed on the faulty console. The reach guard is there for that.
+
+**What it is not.** It does not hold changes a person can set back, such as
+a set's, a destination's or the service's settings. Nor does it hold a
+notice acknowledged, which stays listed. Cancelling a run stops it without
+touching what is kept, and a run can be started again. Nor is it the manual
+audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2231,3 +2298,4 @@ audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 26: the page's title names the view on show and the machine whose service answers, or the gate on show by its heading, and follows the screen as it changes, held by `Web.DomTests/PageTitleDomTests` |
 | 2026-12 | Accepted | Amendment 27: a control with focus that a toast or the banner arrives over is scrolled just clear of it, and one scrolled out of view is left where it is, held by `Web.DomTests/FocusObscuredDomTests` |
 | 2026-12 | Accepted | Amendment 28: a control that takes focus or is changed from the keyboard leaves the address, the dialog, the section and the gate as they were and keeps focus, and the selection tree, the destination list and set-up's screen keep focus as they are drawn again, held by `Web.DomTests/ContextChangeDomTests` |
+| 2026-12 | Accepted | Amendment 29: what deletes, or changes what is kept beyond having it back, is asked first in a dialog that names it, and revoking an invite, which the configuration view did as its button was pressed, now asks first, held by `Web.DomTests/ErrorPreventionDomTests` |

@@ -6276,10 +6276,31 @@ Object.assign(actions, {
     }
   },
 
-  async "invite-revoke"(el) {
-    const result = await run(
-      { command: "revoke_pairing_invite", inviteId: el.dataset.id }, { errToast: "Revoke refused" });
-    if (result) { toast("ok", "Invite revoked."); refreshConfigData(); }
+  // A revoked invite cannot be had back: its code stops working, and pairing
+  // later takes a new invite (WCAG 3.3.4, ADR-0036 Amendment 29).
+  "invite-revoke"(el) {
+    const invite = (S.invites ?? []).find(current => current.inviteId === el.dataset.id);
+    const named = invite ? `for <b>${esc(invite.label)}</b>` : `<span class="mono">${esc(el.dataset.id)}</span>`;
+    openDialog(`
+      <h3>Revoke the invite</h3>
+      <p class="dlg-sub">The invite ${named} stops working: its code will no longer pair with this service.
+      Nothing brings it back; pairing them later takes a new invite and a new code.</p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="button" class="btn danger" id="invite-revoke-go" data-action="invite-revoke-go" data-id="${esc(el.dataset.id)}">Revoke the invite</button>
+      </div>`);
+  },
+
+  async "invite-revoke-go"(el) {
+    await withBusy(el, async () => {
+      const result = await run(
+        { command: "revoke_pairing_invite", inviteId: el.dataset.id }, { errToast: "Revoke refused" });
+      if (result) {
+        closeDialog();
+        toast("ok", "Invite revoked.");
+        refreshConfigData();
+      }
+    });
   },
 
   "pair-open"() {
