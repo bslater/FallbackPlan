@@ -167,6 +167,11 @@ Phase 6.
 > as lost what a box around it cuts off above or below. The rest of the bar
 > is still aimed at only.
 
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--a-long-name-or-path-is-shown-whole)).**
+> And a name or a path as long as the console may be given is shown whole,
+> in a window 320 pixels wide and with its text spaced out. The rest of the
+> bar is still aimed at only.
+
 ## Consequences
 
 **Positive** — a browser UI lands with no new writer, no new port by default, no
@@ -649,6 +654,11 @@ since the dialog closes onto it.
 - a snapshot's listing, and a folder in it;
 - a run's details;
 - the folder picker, at its first level and a folder down.
+
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--a-long-name-or-path-is-shown-whole)).** And the
+> overview while a run is under way, whose caption under the meter reached
+> past the window. These laid the console out with short names; Amendment 14
+> lays it out again with names and paths as long as it may be given.
 
 The check is shown to find:
 
@@ -1209,6 +1219,105 @@ found now, and so is a dialog's title kept to one line.
 - a name or path longer than the tests give;
 - the manual audit.
 
+> **2026-12 ([Amendment 14](#amendment-14-2026-12--a-long-name-or-path-is-shown-whole)).** A name or a
+> path as long as the console may be given is now laid out, in every view,
+> every dialog the views open, a set's settings, the new-set wizard, a
+> snapshot's listing and the folder picker, and shown whole.
+
+NFR-UX-001 stays unmet until they are.
+
+## Amendment 14 (2026-12) — a long name or path is shown whole
+
+[Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide) and [Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room)
+laid the console out with the short names their tests gave it: a set called
+docs, a destination called vault, folders called data and photos. A person
+names a set and a destination as they like, and a folder or a file can have
+a name of 255 characters with nowhere for a line to break. This amendment
+gives the console names that long.
+
+**The rule.** A name or a path the console is given is shown whole. With it,
+the console fits a window 320 pixels wide and loses nothing with its text
+spaced out, by the checks of Amendments 7, 9 and 13: nothing reaches past
+the window or past a box that hides it, nothing scrolls across but a table
+in a box of its own, and no words are cut short, spill out of their box or
+are cut off above or below.
+
+`Web.DomTests/LongNamesDomTests` gives the console:
+
+- a set and a destination each named with 64 letters and no space;
+- the machine named with 63, the most one part of a host name holds;
+- folders and files named with 255, the most a common file system holds in
+  one name, and a path two such folders deep, as a set's root, a
+  destination's path, an exclusion rule, a notice, a failed run's detail, a
+  line of the log and the file a run is reading.
+
+It lays them out in a window 320 by 640, and with the text spaced out at
+320 by 640 and at 1 280 by 800:
+
+- every view;
+- every dialog the views open, each opened from the keyboard;
+- a set's settings, section by section;
+- every step of the new-set wizard, with the long name typed, the long
+  folder ticked and the long destination chosen;
+- a snapshot's listing and a folder in it, and the folder picker at its
+  first level and a folder down.
+
+**What it found.** In a window 320 pixels wide, a long name or path reached
+past the window wherever it was shown. On the overview, the line under a
+set's name made the page scroll across at 3 765 pixels, and the set's and
+its destination's names reached past the window's edge. So did the
+configuration view's cards, their headings and their destination chips; the
+heading of the card for a run under way; and in dialogs the title, the line
+under it, labels, the summary of what is chosen and the destinations to
+choose from. A rule's chip held its pattern on one line, 1 936 pixels wide
+in a dialog of 278. The selection tree, and the line naming the file a run
+is reading, cut a long name short. With the text spaced out the same
+happened at 1 280 pixels: the line under a set's name made the page scroll
+across at 4 737 pixels, and a run's dialog title, a rule's chip and the
+selection tree lost what they held.
+
+One finding had nothing to do with length. While a run was under way, the
+caption under the overview's meter kept to one line and reached 454 pixels
+in a window 320 wide. No reflow test had shown the overview with a run under
+way. `Web.DomTests/ReflowDomTests` now does, and holds the meter to at least
+half its row: squeezed in beside the meter instead, the caption left it no
+room at all.
+
+**The change.**
+
+- What carries a name or a path breaks it where it must, rather than reach
+  past its box: in the overview a set's and a destination's names and the
+  line under a set's name; a card's heading and chips; a dialog's title, the
+  line under it and its labels; the summary of what is chosen and the
+  destinations to choose from; the selection tree; the file a run is
+  reading.
+- The selection tree and the file a run is reading wrap a long name rather
+  than cut it short. The file a run is reading is still shortened in its
+  middle first, as it was.
+- A chip wraps what it holds.
+- In a window too narrow for both, the caption under the overview's meter
+  takes a line of its own beneath it.
+
+The break is kept to what carries a name or a path. Laid on everything, it
+moved ordinary words: in a window 320 pixels wide a destination's facts,
+which stand a few pixels into the padding of their box, broke words in two
+to keep inside it. Laid where it is, it moves nothing with the names the
+other tests give. Every view and every dialog the views open lays out the
+same under the old style and the new, at both sizes, with the text as it is
+and spaced out, but for the caption under the meter.
+
+**What it is not.**
+
+- a path the console shortens in its middle on purpose: the file a run is
+  reading, which changes faster than it could be read whole, and the
+  folders listed on the first screen of a set's settings, which the section
+  they open shows whole;
+- a table, which keeps its words and scrolls in a box of its own, as the
+  reflow criterion allows;
+- dialogs past their first screen, beyond a set's settings, the new-set
+  wizard, a snapshot's listing, the folder picker and the six of Amendment 9;
+- the manual audit.
+
 NFR-UX-001 stays unmet until they are.
 
 ## Status history
@@ -1230,3 +1339,4 @@ NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 11: Tab moves through the console in the order it reads, judged where each two controls part and held by `Web.DomTests/TabOrderDomTests` in every view, the dialogs and the new-set wizard at two widths; in a narrow window the top bar wraps in the markup's order, the tabs before the buttons |
 | 2026-12 | Accepted | Amendment 12: a screen opened over another, a set's section or the step that confirms a material edit, gives focus back to the control that opened it when it gives way, held by `Web.DomTests/FocusInDialogDomTests`; the confirm step takes focus as it opens, and focus is never given back to a hidden control |
 | 2026-12 | Accepted | Amendment 13: with the text spaced out, every dialog the views open and every step of the new-set wizard lose nothing at either size, held by `Web.DomTests/TextSpacingDomTests`; the check counts as lost what a box around it cuts off above or below |
+| 2026-12 | Accepted | Amendment 14: a name or a path as long as the console may be given is shown whole, in a window 320 pixels wide and with its text spaced out at 320 and 1 280, held by `Web.DomTests/LongNamesDomTests`; what carries a name or path breaks it where it must, the selection tree, chips and the file a run is reading wrap rather than cut it short, and the caption under the overview's meter takes a line of its own, held by `Web.DomTests/ReflowDomTests` |
