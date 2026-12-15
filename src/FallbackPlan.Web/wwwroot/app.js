@@ -675,8 +675,13 @@ function route() {
   for (const name of VIEWS) {
     document.getElementById("view-" + name).hidden = name !== S.view;
   }
+  // The section on show is said as well as drawn, so a screen reader hears
+  // which one a person is in (WCAG 4.1.2, ADR-0036 Amendment 20).
   for (const link of document.querySelectorAll(".nav a")) {
-    link.classList.toggle("active", link.dataset.view === S.view);
+    const shown = link.dataset.view === S.view;
+    link.classList.toggle("active", shown);
+    if (shown) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
   ({ overview: renderOverview, snapshots: renderSnapshots, jobs: renderJobs,
      notices: renderNotices, config: renderConfig, maintenance: renderMaintenance,
@@ -2683,7 +2688,7 @@ function setupRender() {
   const body = [setupStep1, setupStep2, setupStep3][U.step - 1]();
   host.innerHTML = `<div class="gate-card setup-card">
     <div class="rst-steps">${SETUP_STEPS.map((label, index) =>
-      `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}">${esc(label)}</span>`).join("")}</div>
+      `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}"${index + 1 === U.step ? ` aria-current="step"` : ""}>${esc(label)}</span>`).join("")}</div>
     ${body}
   </div>`;
   if (U.step === 2) setupApplyStrength();
@@ -6701,7 +6706,7 @@ const RST_STEPS = ["Unlock", "Source", "Date", "Files", "Target", "Restore"];
 function rstHeader() {
   return `<h3>Restore</h3>
     <div class="rst-steps">${RST_STEPS.map((name, index) => `
-      <span class="rst-step ${index + 1 === W.step ? "now" : index + 1 < W.step ? "done" : ""}">${index + 1}. ${name}</span>`).join("")}
+      <span class="rst-step ${index + 1 === W.step ? "now" : index + 1 < W.step ? "done" : ""}"${index + 1 === W.step ? ` aria-current="step"` : ""}>${index + 1}. ${name}</span>`).join("")}
     </div>`;
 }
 
