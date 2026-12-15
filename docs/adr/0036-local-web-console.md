@@ -1391,6 +1391,72 @@ shows 202 pixels, or 184 at the last step in CI's face.
 
 NFR-UX-001 stays unmet until it is done.
 
+## Amendment 16 (2026-12) — what the console says in answer to an action is heard
+
+The thirteen rules of Amendments 1 to 15 judge what the console shows and
+where focus goes. None asked whether a person who cannot see the page hears
+what it says back. WCAG 2.2's success criterion 4.1.3 asks that a status
+message, one that tells a person how what they did went and is not given
+focus, be one that assistive technology can present without it.
+
+**The rule.** The fourteenth: a message the console writes into the page in
+answer to an action, where focus does not go, lands in a live region the
+page had before the action. A screen reader announces a change inside a
+live region it already knows. A region written into the page together with
+its message is, to it, part of the page appearing, and is commonly not
+announced at all.
+
+`Web.DomTests/StatusMessages` takes note of the live regions on the page
+before the action. After it, it says why a message would not be heard:
+
+- it is in no live region;
+- the live region around it is turned off;
+- it is hidden from assistive technology;
+- its live region was written with it.
+
+Its own test gives it a message of each kind, which it reports, and a
+message in a status region and one in a polite region that stood before,
+which it passes.
+
+A message said again is written again. The same refusal a second time is a
+fresh line in its region, not the first one left standing, so it is heard a
+second time.
+
+`Web.DomTests/StatusMessagesDomTests` holds the rule where the console
+refuses a person in answer to what they did: applying retention, deleting a
+snapshot and unlocking a backup, each with a passphrase that opens nothing,
+and each twice.
+
+**What it found.** None of the three refusals was heard.
+
+- Retention's and the deletion's were written into a box beside the
+  passphrase that no live region carried.
+- The passphrase gate drew itself afresh with its refusal in it, so the
+  message arrived with the dialog it sat in. Focus moved to the new
+  passphrase field, and a screen reader read the field.
+
+**The change.** The retention and deletion dialogs' boxes are alert regions
+from the dialog's opening. The gate keeps an alert region from its opening
+too, and a refusal is written into it rather than the gate drawn again; the
+passphrase field is emptied and given focus, as the gate drawn again did.
+
+The console's toasts, its word on whether the service is reachable and the
+banner shown while it is not were live already.
+
+**What it is not.**
+
+- what the console says as a person types or ticks: a set's defects and
+  warnings, the schedule's next runs, the summary of what is ticked, the
+  preview of what a backup would capture, the passphrase meter and the
+  match under it at set-up, and the report beside the volume snapshot's
+  tick. None is in a live region yet. Each needs to be said once as it
+  changes, not again with every answer that changes nothing;
+- a message that takes focus, or a dialog that opens, which a screen
+  reader reads as focus moves;
+- the manual audit, which hears the console through a screen reader.
+
+NFR-UX-001 stays unmet until they are done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1412,3 +1478,4 @@ NFR-UX-001 stays unmet until it is done.
 | 2026-12 | Accepted | Amendment 13: with the text spaced out, every dialog the views open and every step of the new-set wizard lose nothing at either size, held by `Web.DomTests/TextSpacingDomTests`; the check counts as lost what a box around it cuts off above or below; a warning's sign hangs in its padding, so its markup runs as one block of text and no longer pushes the write-only dialog across |
 | 2026-12 | Accepted | Amendment 14: a name or a path as long as the console may be given is shown whole, in a window 320 pixels wide and with its text spaced out at 320 and 1 280, held by `Web.DomTests/LongNamesDomTests`; what carries a name or path breaks it where it must, the selection tree, chips and the file a run is reading wrap rather than cut it short, and the caption under the overview's meter takes a line of its own, held by `Web.DomTests/ReflowDomTests` |
 | 2026-12 | Accepted | Amendment 15: a box that scrolls up and down shows at least three of its own lines, held by `Web.DomTests/TextSpacingDomTests` through the check every text-spacing test runs; the new-set wizard's note on what Create leaves scrolls with the step, which a window 320 by 640 with the text spaced out had left 4 pixels |
+| 2026-12 | Accepted | Amendment 16: a message the console writes in answer to an action, where focus does not go, lands in a live region the page had before it, and is written afresh when said again, held by `Web.DomTests/StatusMessagesDomTests`; a refusal of retention, of a snapshot's deletion and at the passphrase gate is said in an alert region that stands from the dialog's opening, and the gate no longer draws itself again to say one |

@@ -3250,7 +3250,7 @@ const actions = {
       sent to the service.</p>
       <label class="field" for="retention-passphrase">Passphrase</label>
       <input type="password" id="retention-passphrase" autocomplete="current-password" data-arms="confirm-word">
-      <div id="retention-said"></div>
+      <div id="retention-said" role="alert"></div>
       <label class="field" for="confirm-word">Type <b>apply</b> to confirm</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="apply" data-enables="retention-apply-go"
@@ -3287,7 +3287,10 @@ const actions = {
         return;
       }
       // Said beside the field it is about, so a mistyped passphrase can be
-      // typed again without opening the dialog afresh.
+      // typed again without opening the dialog afresh. The slot is an alert
+      // region from the dialog's opening: a screen reader announces a change
+      // inside a region it already knows, and commonly not one that arrives
+      // with its message (WCAG 4.1.3, ADR-0036 Amendment 16).
       const said = document.getElementById("retention-said");
       if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "Retention refused.")}</li></ul>`;
     });
@@ -3342,7 +3345,7 @@ const actions = {
       sent to the service.</p>
       <label class="field" for="delete-passphrase">Passphrase</label>
       <input type="password" id="delete-passphrase" autocomplete="current-password" data-arms="confirm-word">
-      <div id="delete-said"></div>
+      <div id="delete-said" role="alert"></div>
       <label class="field" for="confirm-word">Type <b>delete</b> to confirm</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="delete" data-enables="delete-snapshot-go"
@@ -3387,7 +3390,7 @@ const actions = {
         refreshStatus(); refreshSnapshots();
         return;
       }
-      // Beside the field it is about, as retention's is.
+      // Beside the field it is about, and heard, as retention's is.
       const said = document.getElementById("delete-said");
       if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "The deletion was refused.")}</li></ul>`;
     });
@@ -3571,10 +3574,9 @@ const actions = {
       if (!G) return; // closed while the passphrase was being checked
       const grant = answer.grants?.[G.set.id];
       if (answer.outcome !== "verified" || !grant) {
-        G.said = answer.outcome === "unavailable"
+        gateSay(answer.outcome === "unavailable"
           ? `The passphrase cannot be checked${answer.detail ? ` — ${answer.detail}` : ""}. Nothing can be shown without it.`
-          : "That passphrase does not open this backup.";
-        gateRender();
+          : "That passphrase does not open this backup.");
         return;
       }
       const opened = await run(
@@ -3584,7 +3586,7 @@ const actions = {
         if (opened?.result === "restore_source") run({ command: "close_restore_source", sourceId: opened.sourceId });
         return;
       }
-      if (opened?.result !== "restore_source") { G.said = "The backup would not open — see the message above."; gateRender(); return; }
+      if (opened?.result !== "restore_source") { gateSay("The backup would not open — see the message above."); return; }
       const pending = G;
       G = null;
       pending.resolve(opened.sourceId);
@@ -6492,12 +6494,31 @@ function gateRender() {
     further; it is asked for again next time.</p>
     <label class="field" for="gate-passphrase">Passphrase</label>
     <input type="password" id="gate-passphrase" autocomplete="off">
-    ${G.said ? `<ul class="warnings"><li>${esc(G.said)}</li></ul>` : ""}
+    <div id="gate-said" role="alert">${gateSaidHtml()}</div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="close-dialog">Cancel</button>
       <button type="button" class="btn primary" data-action="gate-unlock">Unlock</button>
     </div>`);
   document.getElementById("gate-passphrase")?.focus();
+}
+
+function gateSaidHtml() {
+  return G.said ? `<ul class="warnings"><li>${esc(G.said)}</li></ul>` : "";
+}
+
+// A refusal is written into the gate's alert region, which stands from the
+// gate's opening, rather than drawn with a gate drawn afresh: a screen reader
+// announces a change inside a region it already knows, and commonly not one
+// that arrives with its message (WCAG 4.1.3, ADR-0036 Amendment 16). The
+// passphrase is taken afresh, as a gate drawn again would take it.
+function gateSay(message) {
+  G.said = message;
+  const said = document.getElementById("gate-said");
+  const field = document.getElementById("gate-passphrase");
+  if (!said || !field) { gateRender(); return; }
+  said.innerHTML = gateSaidHtml();
+  field.value = "";
+  field.focus();
 }
 
 /** The set a snapshot or run belongs to, by id. */
