@@ -2264,6 +2264,81 @@ notice acknowledged, which stays listed. Cancelling a run stops it without
 touching what is kept, and a run can be started again. Nor is it the manual
 audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 30 (2026-12) — a restore source stays open while a person is still choosing
+
+The twenty-fifth rule of NFR-UX-001's automated audit is WCAG 2.2's timing
+adjustable (2.2.1). A time limit the console sets must not run out on a
+person who is still at it. It may be turned off, lengthened, or warned of
+and extended; or it may be longer than twenty hours.
+
+This amendment holds one such limit, which the console sets through the
+service. The restore wizard and a look at
+a backup's files each open a restore source, which holds a copy of the
+backups open, unlocked, in the service while a person chooses. The service
+closes a source that nothing has touched for thirty minutes (ADR-0041), so
+that one a wizard abandoned does not stay open.
+
+**What was found.** Neither the wizard nor the browser touched its source
+while a person read or chose. One who stepped away for half an hour came
+back to a refusal: the restore source had expired and had to be unlocked
+again.
+
+**The change.** While the wizard or the browser holds a source, the console
+lists the top of the backup it shows every ten minutes, which touches the
+source. The wizard lists its newest backup until one is chosen. This
+happens whether the page is on show or hidden behind another tab. Once the
+dialog closes, the source is closed and nothing touches it.
+
+The touching stops twenty hours after the last key or click in the page,
+and the source lapses thirty minutes later, as one abandoned. The criterion
+asks no more than twenty hours. Every command also renews the service's
+session (ADR-0045). Without the stop, a tab forgotten in the background
+would hold the source open, and its session in use, for as long as the
+session lasts: up to seven days.
+
+**Held by** `Web.DomTests/TimeLimitDomTests`. Each test moves the page's
+clock on five minutes at a time. It notes every command that names the
+source by the page's own clock, so it measures the gaps themselves rather
+than counting steps with no touch, which can fall short of a gap by up to
+two steps. Over two hours, the source is held to go less than thirty minutes
+untouched in each of these:
+
+- the wizard at the step that chooses a date;
+- the wizard at the step that chooses files, with the page on show and
+  with it hidden;
+- the browser, on show and hidden.
+
+With the page hidden, the page is also held to have stopped polling. Once
+each dialog closes, an hour passes with nothing touching the source.
+
+A page left alone is held to touch its source nineteen hours after the
+person's last click, and likewise after their last key. Twenty hours after
+it, the source goes thirty minutes untouched. That last click or key comes
+two hours after the page opened, so a limit counted from the opening fails.
+
+On the console as it stood, all seven tests failed: each source went the
+whole two hours untouched. All twelve mutants were killed:
+
+- no touch started;
+- the wizard's source, or the browser's, not touched;
+- the wizard's touched only once a date is chosen;
+- a touch every thirty minutes;
+- touches only while the page is on show;
+- a source still touched once its dialog closes;
+- no limit, or a limit of eight hours;
+- the limit counted from the page's opening;
+- only a click, or only a key, counted as the person's.
+
+**What it is not.** It does not hold the service's session, which lapses
+after eight hours unused (ADR-0045). A page hidden that long, with no source
+held, sends nothing, and its session lapses. Whether that costs a person
+work, and whether to warn of it, is not judged here. The twenty-hour stop is
+the console's: the service sets no such limit, and another client can still
+keep a source open by touching it. Nor does it hold the console's other
+time limit: a toast, a refusal among them, is taken away seven seconds after
+it arrives, whether or not it has been read. Nor is this the manual audit:
+NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2299,3 +2374,4 @@ audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 27: a control with focus that a toast or the banner arrives over is scrolled just clear of it, and one scrolled out of view is left where it is, held by `Web.DomTests/FocusObscuredDomTests` |
 | 2026-12 | Accepted | Amendment 28: a control that takes focus or is changed from the keyboard leaves the address, the dialog, the section and the gate as they were and keeps focus, and the selection tree, the destination list and set-up's screen keep focus as they are drawn again, held by `Web.DomTests/ContextChangeDomTests` |
 | 2026-12 | Accepted | Amendment 29: what deletes, or changes what is kept beyond having it back, is asked first in a dialog that names it, and revoking an invite, which the configuration view did as its button was pressed, now asks first, held by `Web.DomTests/ErrorPreventionDomTests` |
+| 2026-12 | Accepted | Amendment 30: the restore wizard and a look at a backup's files touch their restore source every ten minutes while open, on show or hidden, so that the service's thirty minutes untouched does not close it on a person still choosing, and stop twenty hours after the person's last key or click, held by `Web.DomTests/TimeLimitDomTests` |

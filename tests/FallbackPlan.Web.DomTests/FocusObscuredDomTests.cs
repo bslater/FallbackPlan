@@ -94,10 +94,7 @@ public sealed class FocusObscuredDomTests
         harness.Clients.Client.Respond = Service(NowMs);
         await using var context = await BrowserSession.NewContextAsync(Width, Height);
         var page = await OpenAsync(harness, context);
-        await page.EvaluateAsync("location.hash = '#config'");
-        await Expect(page.Locator("#view-config [data-action=\"pair-open\"]")).ToBeVisibleAsync();
-        await Expect(page.Locator("#view-config [data-action=\"cfg-edit-set\"]").First).ToBeVisibleAsync();
-        await page.WaitForFunctionAsync("() => document.documentElement.scrollHeight > innerHeight + 200");
+        await ShowConfigurationAsync(page);
 
         // The lowest control in the corner the toasts stand in has focus, just
         // above the foot of the window, where nothing yet covers it.
@@ -124,10 +121,7 @@ public sealed class FocusObscuredDomTests
         harness.Clients.Client.Respond = Service(NowMs);
         await using var context = await BrowserSession.NewContextAsync(Width, height);
         var page = await OpenAsync(harness, context);
-        await page.EvaluateAsync("location.hash = '#config'");
-        await Expect(page.Locator("#view-config [data-action=\"pair-open\"]")).ToBeVisibleAsync();
-        await Expect(page.Locator("#view-config [data-action=\"cfg-edit-set\"]").First).ToBeVisibleAsync();
-        await page.WaitForFunctionAsync("() => document.documentElement.scrollHeight > innerHeight + 200");
+        await ShowConfigurationAsync(page);
 
         // A person who scrolls away from the control with focus is left where
         // they scrolled to.
@@ -137,6 +131,22 @@ public sealed class FocusObscuredDomTests
         await RaiseAToastAsync(harness, page);
 
         Assert.StartsWith("out of view", await FocusObscured.WhereFocusIsAsync(page));
+    }
+
+    /// <summary>
+    /// Opens the configuration view and waits for the drawing its own reading
+    /// ends in. The view is drawn first from what the page already holds, and
+    /// again once the destinations it asks for come back, which moves every
+    /// control below them: a control placed before then is not where it is
+    /// measured.
+    /// </summary>
+    private static async Task ShowConfigurationAsync(IPage page)
+    {
+        await page.EvaluateAsync("location.hash = '#config'");
+        await Expect(page.Locator("#view-config [data-action=\"pair-open\"]")).ToBeVisibleAsync();
+        await Expect(page.Locator("#view-config [data-action=\"cfg-edit-set\"]").First).ToBeVisibleAsync();
+        await Expect(page.Locator("#view-config [data-action=\"cfg-edit-dest\"][data-id=\"dest-7\"]")).ToBeVisibleAsync();
+        await page.WaitForFunctionAsync("() => document.documentElement.scrollHeight > innerHeight + 200");
     }
 
     /// <summary>

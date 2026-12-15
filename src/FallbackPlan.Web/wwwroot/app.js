@@ -3534,7 +3534,7 @@ const actions = {
   async "browse"(el) {
     const source = await unlockSource(() => setById(el.dataset.setId), "Browsing a snapshot");
     if (!source) return;
-    B = { source };
+    B = { source, snapshot: el.dataset.snapshot };
     await openBrowser(el.dataset.snapshot, "");
   },
 
@@ -6598,7 +6598,7 @@ async function renderFolderPicker(browserId, inputId, path) {
 // grant sealed to it, for a source that serves only this session.
 
 let G = null; // a pending unlock: { set, why, resolve, said }
-let B = null; // the open snapshot browser: { source }
+let B = null; // the open snapshot browser: { source, snapshot }
 
 /** Asks the console process for a grant per set the passphrase opens. */
 async function gateGrants(passphrase) {
@@ -6682,6 +6682,23 @@ function setById(backupSetId) {
 }
 
 /* ----- snapshot browser ----- */
+
+// The service closes a restore source left untouched for thirty minutes. One
+// the wizard or the browser holds is touched every ten, hidden tab or not, so
+// a person who steps away comes back to it still open. Twenty hours after the
+// last key or press in the page it is left to lapse as one abandoned: WCAG
+// 2.2.1 asks no more, and a tab forgotten in the background would otherwise
+// hold a replica open for as long as its session lasts (ADR-0036 Amendment 30).
+const HELD_SOURCE_TOUCH_MS = 10 * 60 * 1000;
+const HELD_SOURCE_LIMIT_MS = 20 * 60 * 60 * 1000;
+let lastInput = Date.now();
+
+function touchHeldSources() {
+  if (Date.now() - lastInput >= HELD_SOURCE_LIMIT_MS) return;
+  const snapshot = W?.source ? W.snapshot ?? W.source.snapshots?.[0] : null;
+  if (snapshot) api({ command: "list_directory", snapshotId: snapshot.snapshotId, path: null, source: W.source.sourceId }).catch(() => {});
+  if (B?.snapshot) api({ command: "list_directory", snapshotId: B.snapshot, path: null, source: B.source }).catch(() => {});
+}
 
 async function openBrowser(snapshotId, path) {
   if (!B) return;
@@ -8022,6 +8039,10 @@ function boot() {
   setInterval(() => { if (!document.hidden && !signedOut()) { refreshSets(); refreshSnapshots(); } }, 30000);
   setInterval(() => { if (!document.hidden && signedOut()) refreshDesc(); }, 30000);
   setInterval(() => { if (!S.connected) renderConn(); }, 10000); // keep the age fresh
+  for (const type of ["keydown", "pointerdown"]) {
+    document.addEventListener(type, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  }
+  setInterval(touchHeldSources, HELD_SOURCE_TOUCH_MS);
   document.addEventListener("visibilitychange", applyVisibility);
 }
 
