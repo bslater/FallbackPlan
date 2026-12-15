@@ -169,6 +169,12 @@ when a slot frees.
    is unchanged for the same reason: a paused run's on-disk state is an
    interrupted run's on-disk state.
 
+> **2026-12 ([Amendment 4](#amendment-4--a-run-taken-back-from-its-park-is-woken-as-it-is-taken-2026-12)).** Rules 2 and 3 left a gap
+> between them: a parked run taken back for a freed slot was attended before
+> its gate was woken, and in that instant it was neither parked nor
+> askable, so an incomer arriving then found no victim. The run is now woken
+> in the same step that takes it back.
+
 ## Amendment 2 — Preemption hardened: escalation, visibility, honest expiry (2026-08)
 
 The scenario sweep ran Amendment 1's rules through a multi-worker pool for
@@ -258,6 +264,46 @@ Pinned by `Hosts.Tests/BackupConcurrencyTests` (the trigger-while-queued,
 upsert-race and concurrent-hammer cases) and the abandon/step-reporting
 cases in `Repository.Tests`.
 
+## Amendment 4 — A run taken back from its park is woken as it is taken (2026-12)
+
+Rule 2 hands a freed slot to the best-ranked parked run, and rule 3 asks
+only a running job that is not already pausing. Between the two there was a
+gap. A worker took a parked run back under the scheduler's lock, out of the
+paused set and into the attended one, but woke its gate only afterwards,
+outside the lock. For that moment the run was attended with its gate still
+reading paused, so it was neither a parked run to weigh nor a running one to
+ask:
+
+- an incomer that outranked it, arriving then, found no victim, queued, and
+  waited out the whole of the run;
+- the background hold ([ADR-0069](0069-the-background-window.md)), arriving
+  then, passed the run by, and the run carried on under the hold to its end.
+
+CI found it. `ARunPreemptedTwice_ParksAndResumesBothTimes` enqueues its
+second incomer the moment the first finishes, which is the moment the worker
+takes the victim back. Once in many runs the enqueue landed in the gap, and
+the victim finished before the incomer started.
+
+1. **The run is woken under the lock that takes it back.**
+   `TryTakeWriterWork` resumes the gate in the same step that moves the run
+   into the attended set, so nothing that reads the scheduler's state can
+   see one without the other. This is safe under the lock for three reasons:
+   - the gate's own lock nests inside the scheduler's, the order an
+     incomer's ask already takes;
+   - the gate signals with continuations that run asynchronously, so no job
+     code runs under the lock;
+   - a run asked to park again straight after the wake still parks, because
+     its gate's wait loops.
+2. **A seam where the gap was.** `JobScheduler.AtPickup` is awaited after a
+   worker takes its next charge and before it attends it. Like
+   `PauseGate.AtBoundary`, it is scoped to the flow that sets it and is null
+   in production. With the wake after the lock, an incomer or a hold sent
+   from the seam lands in the gap every time. One test sends each:
+   - `Hosts.Tests/JobSchedulerPreemptionTests`: an incomer;
+   - `Hosts.Tests/BackgroundHoldTests`: a hold.
+
+   Each failed three runs in three before the change, and passes after it.
+
 ## Status history
 
 | Date | Status | Note |
@@ -269,3 +315,4 @@ cases in `Repository.Tests`.
 | 2026-08 | Built (Amendment 2) | Escalating worst-first preemption past an unresponsive victim (`JobScheduler`), generation-stamped max-pause expiry with the `ServiceOptions.MaxPauseOverride` knob, pause/resume emitted on the progress stream with counts held (`PauseGate` observers through `BackupRunner`), the explicit terminal summary, and the park/complete race closed — pinned by `Hosts.Tests/JobSchedulerPreemptionTests` across multi-worker pools |
 | 2026-08 | Built (Amendment 3) | One run per set enforced atomically inside `Scheduler.Enqueue` (the `ServiceRuntime` enqueue gate), a coalescing `run_backup` answer, the console's live-job button state, `BlobWriter.AbandonAsync` releasing the spool handle when the flush fails, and honest step reporting (`PublicationStep.Preparing`) — pinned by `Hosts.Tests/BackupConcurrencyTests` and the abandon/step cases in `Repository.Tests` |
 | 2026-09 | Built (second asker) | The pause gate acquires a second asker it was not designed for, and the fit is exact: a **background window** closing over a running capture parks it through `PauseGate`, and a closure outlasting `_maxPause` self-cancels the run into the interruption-safe re-run path — the behaviour that parameter's own doc comment describes, reused whole ([ADR-0069](0069-the-background-window.md)). Two things in `JobScheduler` moved to make it hold: the hold is a **standing state of the pool** rather than a per-job ask, because `TryTakeWriterWork` resumes the best-ranked parked run the moment a worker frees and would otherwise undo the park within milliseconds; and `Pause` now carries its reason, because this record hard-coded *"suspended for a higher-priority run"* into the journal row a park writes, and with a second asker that sentence — the one a person reads the next morning — was about to be wrong half the time. First ask wins it, so a window closing over an already-preempted run does not rewrite what happened |
+| 2026-12 | Built (Amendment 4) | A parked run taken back for a freed slot is woken under the lock that takes it (`JobScheduler`), so an incomer that outranks it, or the background hold, arriving in that instant still finds it running and asks it to park. The `JobScheduler.AtPickup` seam holds the instant open; `Hosts.Tests/JobSchedulerPreemptionTests` and `Hosts.Tests/BackgroundHoldTests` send an incomer and a hold through it, red three in three before the change |

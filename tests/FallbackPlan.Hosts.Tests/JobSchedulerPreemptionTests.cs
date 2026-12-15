@@ -4,12 +4,13 @@ using FallbackPlan.Agent;
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// The preemption machinery's full scenario surface (ADR-0047 Amendments 1
-/// and 2), at the scheduler level where every interleaving is controllable:
+/// The preemption machinery's full scenario surface (ADR-0047 Amendments 1,
+/// 2 and 4), at the scheduler level where every interleaving is controllable:
 /// victim choice across a real pool, resume ranking, the strictness rules,
-/// cancellation of a parked run, repeated pause cycles, the max-pause bound
-/// with its park-generation stamp, and escalation past a victim that never
-/// reaches a pause point. Establishes FR-SVC-013 and FR-SVC-014.
+/// cancellation of a parked run, repeated pause cycles, an incomer arriving as
+/// a parked run is taken back, the max-pause bound with its park-generation
+/// stamp, and escalation past a victim that never reaches a pause point.
+/// Establishes FR-SVC-013 and FR-SVC-014.
 /// </summary>
 [TestClass]
 // Alone: the max-pause bound and the escalation delay it drills are real durations, which concurrent classes would stretch.
@@ -283,6 +284,45 @@ public sealed class JobSchedulerPreemptionTests : IDisposable
 
         await done.Task.WaitAsync(Timeout);
         CollectionAssert.AreEqual(new[] { "twice-start", "h1", "h2", "twice-end" }, order.ToArray());
+    }
+
+    [TestMethod]
+    public async Task AnIncomerArrivingAsAParkedRunIsTakenBack_StillPreemptsIt()
+    {
+        // A worker that has just taken a parked run back holds it as
+        // attended, so an incomer arriving then must find that run running
+        // and ask it to park again. Were the run still marked paused at that
+        // moment, the incomer would find no victim and wait out the whole run.
+        var order = new ConcurrentQueue<string>();
+        var h2Done = Tcs();
+        JobScheduler? scheduler = null;
+        var pickups = 0;
+        JobScheduler.AtPickup = jobId =>
+        {
+            if (jobId == "victim" && ++pickups == 2)
+            {
+                scheduler!.Enqueue(new QueuedJob(
+                    "h2", JobLane.Writer, UserInitiated: false, "arrives as the victim is taken back",
+                    token => { order.Enqueue("h2"); h2Done.SetResult(); return ValueTask.CompletedTask; },
+                    Priority: 9));
+            }
+
+            return Task.CompletedTask;
+        };
+        await using var queue = new JobScheduler(writerWorkers: 1);
+        scheduler = queue;
+
+        var (_, victimDone) = StartPausableLoop(queue, "victim", priority: 0, order);
+        await WaitForAsync(() => order.Contains("victim-start"), Timeout);
+        queue.Enqueue(new QueuedJob(
+            "h1", JobLane.Writer, UserInitiated: false, "parks the victim",
+            token => { order.Enqueue("h1"); return ValueTask.CompletedTask; },
+            Priority: 9));
+
+        var first = await Task.WhenAny(h2Done.Task, victimDone.Task).WaitAsync(Timeout);
+        Assert.AreSame(h2Done.Task, first, $"the second incomer must run while the victim is parked: {string.Join(", ", order)}");
+        await victimDone.Task.WaitAsync(Timeout);
+        CollectionAssert.AreEqual(new[] { "victim-start", "h1", "h2", "victim-end" }, order.ToArray());
     }
 
     [TestMethod]

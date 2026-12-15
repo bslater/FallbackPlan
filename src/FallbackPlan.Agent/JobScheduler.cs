@@ -227,6 +227,20 @@ public sealed class JobScheduler : IAsyncDisposable
     internal CancellationToken StoppingToken => _stoppingToken;
 
     /// <summary>
+    /// Awaited each time a writer worker has taken its next charge, before it
+    /// attends it, given the charge's job id — as a worker slow to get going
+    /// would be. Set it in the flow that constructs the scheduler it is for;
+    /// null, the production value, holds nothing.
+    /// </summary>
+    internal static Func<string, Task>? AtPickup
+    {
+        get => AtPickupInFlow.Value;
+        set => AtPickupInFlow.Value = value;
+    }
+
+    private static readonly AsyncLocal<Func<string, Task>?> AtPickupInFlow = new();
+
+    /// <summary>
     /// Whether the queue has begun stopping. From then on it takes no work,
     /// so every command that needs a lane answers cancelled.
     /// </summary>
@@ -642,6 +656,11 @@ public sealed class JobScheduler : IAsyncDisposable
             {
                 if (TryTakeWriterWork(out var work))
                 {
+                    if (AtPickup is { } held)
+                    {
+                        await held(work!.Job.JobId).ConfigureAwait(false);
+                    }
+
                     await AttendWriterAsync(work!).ConfigureAwait(false);
                 }
 
@@ -708,9 +727,16 @@ public sealed class JobScheduler : IAsyncDisposable
                 && !(_backgroundHeld && !head.UserInitiated);
             if (bestPaused is not null && (!hasQueued || bestPaused.Key.CompareTo(queuedKey) <= 0))
             {
+                // Woken here and not by the worker after the lock: a run
+                // attended while its gate still reads paused is no victim to
+                // an incomer or to the background hold, and either arriving
+                // in that gap would leave it running (ADR-0047 Amendment 4).
+                // The gate's own lock nests inside this one, as it does when
+                // an incomer asks a victim to park, and the woken job carries
+                // on off this thread.
                 _paused.Remove(bestPaused.Job.JobId);
                 _attended[bestPaused.Job.JobId] = bestPaused;
-                bestPaused.NeedsResume = true;
+                bestPaused.Job.PauseGate!.Resume();
                 work = bestPaused;
                 return true;
             }
@@ -744,11 +770,6 @@ public sealed class JobScheduler : IAsyncDisposable
     private async Task AttendWriterAsync(WriterAttendance work)
     {
         var gate = work.Job.PauseGate;
-        if (work.NeedsResume)
-        {
-            work.NeedsResume = false;
-            gate!.Resume();
-        }
 
         // The supervision task starts here, outside the pickup lock, because
         // an async method runs synchronously to its first await — which is
@@ -1022,8 +1043,6 @@ public sealed class JobScheduler : IAsyncDisposable
         public CancellationTokenSource Cancellation { get; } = cancellation;
 
         public Task? RunTask { get; set; }
-
-        public bool NeedsResume { get; set; }
 
         /// <summary>
         /// Which park the max-pause expiry was armed for: a resume-and-re-park
