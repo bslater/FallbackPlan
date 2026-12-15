@@ -2505,6 +2505,77 @@ beyond colour instead. Colour used to mean anything else, such as a state's
 badge, is not judged here. Nor is this the manual audit: NFR-UX-001 stays
 unmet until that is done.
 
+## Amendment 33 (2026-12) — what a person entered is there again when they go back
+
+The twenty-eighth rule of NFR-UX-001's automated audit is WCAG 2.2's
+redundant entry (3.3.7). In a process of several steps, what a person has
+already entered is filled in again when it is asked for again, so nothing
+has to be typed or chosen twice.
+
+**What was found.** The restore wizard
+([ADR-0041](0041-guided-restore-and-peer-retrieval.md)) kept a step's
+entries only when the person left it by Continue. Back dropped them:
+
+- at the source step, the set chosen and the copy to read from;
+- at the date step, the day chosen;
+- at the step that says where the files land, the folder typed, the choice
+  of a folder or the original location, and what happens to a file already
+  there.
+
+Each came back as it was before the person changed it. The files ticked at
+step 4 were kept, because a tick is recorded as it is made.
+
+The wizard opened from a backup also put that backup's set and day back
+every time it passed the source step. So a day chosen and continued past
+was lost by going back to the source and on again, even though Continue
+had kept it.
+
+**What changed.** A step now keeps what it holds as it stands whichever way
+the person leaves it, Back or Continue. The backup the wizard was opened on
+names the set at the first step it is chosen, and the day the first time the
+date step is shown. After that, the set and the day are the person's, and
+going back past them and on again does not put the backup's back.
+
+A day from which no backup resolves is still refused at Continue, as it was.
+A different day that resolves to another backup still clears the files
+ticked, since they were ticked in another backup's tree.
+
+**Where else it holds.** The new-set wizard already kept a step's entries
+across Back, held by `Web.DomTests/NewSetWizardDomTests`. The set-up
+ceremony's fields are recorded as they are typed. Its Back keeps the
+passphrase and its confirmation, and this is now held as a guard. The typed
+word that confirms a restore is asked again on purpose: WCAG excepts a
+re-entry that is essential, and this one is the person's last word before
+files are written.
+
+**Held by** `Web.DomTests/RedundantEntryDomTests`. In the restore wizard, it
+checks that Back keeps:
+
+- the set and the copy chosen at the source;
+- the day chosen at the date step;
+- the folder typed, the original location chosen and overwrite chosen at the
+  step that says where the files land.
+
+It also checks that a day continued past is still the day chosen after
+going back to the source and on again. In the set-up ceremony, it checks
+that Back keeps the passphrase, its confirmation and the acknowledgement.
+
+All four restore wizard tests fail on the console before this change, and
+the guard passes on both. All eleven mutants of the change were killed:
+
+- Back keeping nothing;
+- Back keeping nothing of the source, the date or the target step, one at
+  a time;
+- the opening backup naming the set every time;
+- the opening backup naming the day every time;
+- the date step never marked as shown;
+- the target, existing-file, copy and set choices each left unkept.
+
+**What it is not.** Entries are kept for as long as the wizard is open.
+Closing it and opening it again starts afresh, and WCAG asks for no more
+than one process. Nor is this the manual audit: NFR-UX-001 stays unmet until
+that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2543,3 +2614,4 @@ unmet until that is done.
 | 2026-12 | Accepted | Amendment 30: the restore wizard and a look at a backup's files touch their restore source every ten minutes while open, on show or hidden, so that the service's thirty minutes untouched does not close it on a person still choosing, and stop twenty hours after the person's last key or click, held by `Web.DomTests/TimeLimitDomTests` |
 | 2026-12 | Accepted | Amendment 31: a toast stays until the person lets it go by a control of its own, named Dismiss and described by its words, and focus goes to the next toast or back where it was; while a dialog is open the toasts sit in it, where they can be reached, and the dialog leaves room for them, held by `Web.DomTests/ToastDomTests` |
 | 2026-12 | Accepted | Amendment 32: a link set among words is marked by more than its colour, by an underline, a line along its foot or a weight or slant its words lack, as drawn and not only under a pointer; nothing needed fixing, so the rule stands as a guard, held by `Web.DomTests/LinksInTextDomTests` |
+| 2026-12 | Accepted | Amendment 33: what a person entered in a process of several steps is there again when they come back to it; the restore wizard's Back keeps the step's set, copy, day, folder and choices as Continue does, and the backup the wizard was opened on names the set and day once, held by `Web.DomTests/RedundantEntryDomTests` |
