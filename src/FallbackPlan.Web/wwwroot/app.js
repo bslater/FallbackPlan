@@ -791,6 +791,7 @@ function giveWayTo(opener) {
 }
 
 function rememberFocus(event) {
+  if (toastHost.contains(event.target)) return;
   const view = event.target.closest?.(".view");
   if (view) focusPlace = { view: view.id, ...placeOf(event.target, view), order: focusables(view).indexOf(event.target) };
   else if (dialog.contains(event.target)) dialogPlace = placeOf(event.target, dialog);
@@ -2278,10 +2279,13 @@ function openDialog(html) {
   if (title) title.id = "dialog-title";
   if (!dialog.open) dialog.showModal();
   else regainFocus();
+  // Drawing the dialog takes out the toasts it held; they go back in.
+  placeToasts();
 }
 
 function closeDialog() {
   dialog.close();
+  placeToasts();
   dialog.innerHTML = "";
   dialog.classList.remove("wide", "wizard");
   E = null;
@@ -3192,6 +3196,8 @@ const setupActions = {
 };
 
 const actions = {
+  "toast-dismiss"(el) { letToastGo(el.closest(".toast")); },
+
   async "set-log-level"(el) {
     await withBusy(el, async () => {
       const category = document.getElementById("diag-category").value.trim();
@@ -7841,19 +7847,24 @@ function leaveRoomForOverlays() {
 // and counts how many times it came: copies stacked over the page would hide
 // what is under them, and a count that changes is still announced, where a
 // message left as it was would be heard once however often it came.
-const toastTimers = new WeakMap();
+//
+// A message stays until the person lets it go, by a control of its own: one
+// taken away on a timer is gone before a person who reads slowly, or is
+// looking elsewhere, has read it (WCAG 2.2.1, ADR-0036 Amendment 31).
+const toastHost = document.getElementById("toasts");
+let toastsMade = 0;
 
 function toast(kind, text) {
-  const host = document.getElementById("toasts");
-  let el = [...host.children].find(shown => shown.classList.contains(kind) && shown.dataset.text === text);
+  let el = [...toastHost.children].find(shown => shown.classList.contains(kind) && shown.dataset.text === text);
   if (el) {
     const times = Number(el.dataset.times) + 1;
     el.dataset.times = String(times);
-    let count = el.querySelector(".toast-times");
+    const said = el.querySelector(".toast-text");
+    let count = said.querySelector(".toast-times");
     if (!count) {
       count = document.createElement("span");
       count.className = "toast-times";
-      el.append(count);
+      said.append(" ", count);
     }
     count.textContent = `(${times} times)`;
   } else {
@@ -7861,22 +7872,48 @@ function toast(kind, text) {
     el.className = "toast " + kind;
     el.dataset.text = text;
     el.dataset.times = "1";
-    el.textContent = text;
-    host.appendChild(el);
+    const said = document.createElement("span");
+    said.className = "toast-text";
+    said.id = `toast-${++toastsMade}`;
+    said.textContent = text;
+    const letGo = document.createElement("button");
+    letGo.type = "button";
+    letGo.className = "btn small toast-dismiss";
+    letGo.dataset.action = "toast-dismiss";
+    letGo.textContent = "Dismiss";
+    letGo.setAttribute("aria-describedby", said.id);
+    el.append(said, letGo);
+    toastHost.appendChild(el);
   }
-  clearTimeout(toastTimers.get(el));
+  placeToasts();
+}
+
+// A modal dialog leaves everything outside it inert, so toasts it covers
+// could be neither reached nor let go: while a dialog is open they sit in it,
+// and when it closes they go back to the page.
+function placeToasts() {
+  const home = dialog.open ? dialog : document.body;
+  if (toastHost.parentElement !== home) home.append(toastHost);
+  if (toastHost.childElementCount === 0) {
+    try { toastHost.hidePopover?.(); } catch { /* already hidden */ }
+    return;
+  }
   // showModal() puts the dialog in the top layer, above any z-index; the
-  // host joins it as a popover — promoted later, so painted above — or a
-  // warning raised over an open modal is invisible behind the backdrop.
+  // host joins it as a popover — promoted later, so painted above.
   try {
-    if (host.showPopover && !host.matches(":popover-open")) host.showPopover();
+    if (toastHost.showPopover && !toastHost.matches(":popover-open")) toastHost.showPopover();
   } catch { /* older engine: the host stays a normal fixed element */ }
-  toastTimers.set(el, setTimeout(() => {
-    el.remove();
-    if (host.childElementCount === 0) {
-      try { host.hidePopover?.(); } catch { /* already hidden */ }
-    }
-  }, 7000));
+}
+
+function letToastGo(shown) {
+  const neighbour = shown.nextElementSibling ?? shown.previousElementSibling;
+  const hadFocus = shown.contains(document.activeElement);
+  shown.remove();
+  placeToasts();
+  if (!hadFocus) return;
+  const next = neighbour?.querySelector(".toast-dismiss");
+  if (next) next.focus();
+  else regainFocus();
 }
 
 /* ---------------------------------------------------------------- wiring */

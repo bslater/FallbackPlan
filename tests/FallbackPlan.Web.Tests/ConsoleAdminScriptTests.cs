@@ -81,12 +81,18 @@ public sealed class ConsoleAdminScriptTests
         // save's validation warning, a refusal from the service) was painted
         // behind the backdrop, dimmed and blurred into invisibility. The
         // toast host joins the top layer as a popover, promoted after the
-        // dialog and therefore above it.
+        // dialog and therefore above it. A modal dialog leaves everything
+        // outside it inert, so while one is open the host sits in it, where
+        // a toast's own control can still be reached (ADR-0036 Amendment 31).
         var script = AppJs();
-        var toast = FunctionBody(script, "toast");
 
-        Assert.Contains("showPopover", toast, StringComparison.Ordinal,
-            "a toast must promote its host into the top layer");
+        Assert.Contains("placeToasts()", FunctionBody(script, "toast"), StringComparison.Ordinal,
+            "a toast must be placed where it can be seen and reached");
+        var place = FunctionBody(script, "placeToasts");
+        Assert.Contains("showPopover", place, StringComparison.Ordinal,
+            "the toasts' host must join the top layer");
+        Assert.Contains("dialog.open ? dialog", place, StringComparison.Ordinal,
+            "the toasts' host must sit in an open dialog");
     }
 
     [TestMethod]

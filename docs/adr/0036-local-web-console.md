@@ -561,6 +561,10 @@ too. An element with no size is left to the focus-visible check.
 It also holds that a warning raised again while it is showing is shown once,
 for seven seconds from its last showing, counting the times it came.
 
+> **2026-12 ([Amendment 31](#amendment-31-2026-12--a-toast-stays-until-the-person-lets-it-go)).** The seven seconds
+> are gone: the test now holds only that the warning is shown once and
+> counted.
+
 The check is shown to find:
 
 - a control entirely covered, whichever way focus comes;
@@ -605,6 +609,10 @@ All three are fixed:
   times it came. The count matters as well as the room: the warnings are a
   live region, and a message that came again unchanged would not be
   announced again.
+
+> **2026-12 ([Amendment 31](#amendment-31-2026-12--a-toast-stays-until-the-person-lets-it-go)).** A warning is no
+> longer taken away after seven seconds. It stays, shown once with its count,
+> until the person lets it go.
 
 **What it is not.** Only whether focus can be seen once it lands. These are
 not checked:
@@ -2339,6 +2347,95 @@ time limit: a toast, a refusal among them, is taken away seven seconds after
 it arrives, whether or not it has been read. Nor is this the manual audit:
 NFR-UX-001 stays unmet until that is done.
 
+> **2026-12 ([Amendment 31](#amendment-31-2026-12--a-toast-stays-until-the-person-lets-it-go)).** That other time
+> limit is gone too: a toast stays until the person lets it go.
+
+## Amendment 31 (2026-12) — a toast stays until the person lets it go
+
+The twenty-sixth rule of NFR-UX-001's automated audit is WCAG 2.2's timing
+adjustable (2.2.1) again, for the time limit Amendment 30 left open. A toast
+is what the console says in answer to an action: that it was done, a
+warning, or the service's refusal with its reason. Each was taken away seven
+seconds after it last came, whether or not anyone had read it.
+
+**What was found.** A person who reads slowly, who was looking at another
+part of the screen, or whose screen reader was still speaking, lost what the
+console said. For a refusal, that was the only word on why nothing happened.
+Seven seconds could not be turned off or lengthened, came with no warning,
+and is far short of twenty hours.
+
+A second fault would have grown worse once toasts stayed. A modal dialog
+leaves everything outside it inert: nothing there can be focused or pressed.
+The toasts were drawn over an open dialog but sat outside it, so a toast
+there, a refusal of what the dialog asked among them, could be read but not
+reached.
+
+**The change.**
+
+- A toast stays until the person lets it go. Each has a control of its own,
+  a button named Dismiss and described by what the toast says, so a screen
+  reader announces both. A message that comes again is still shown once,
+  with its count (Amendment 6), and the count is part of the description.
+- Letting go a toast whose control has focus moves focus to the next
+  toast's control. When none is left, focus goes back to where it was
+  before (Amendment 8). Focus on a toast is never kept as the place to come
+  back to.
+- While a dialog is open the toasts sit inside it, still drawn above it,
+  where their controls can be reached. They are put back each time the
+  dialog moves to another screen, and go back to the page when it closes.
+- An open dialog ends above the toasts, in the room the page already leaves
+  for them (Amendment 6), so none of them stands over what the dialog holds.
+
+The reflow check (Amendment 7) judged a toast in a dialog by the dialog's
+box, and reported its words as cut off. Something fixed to the window, as
+the toasts are, is cut off only by the window, so the check now stops at it.
+A probe holds this: a button fixed to the window, inside a narrower box that
+cuts off its content, was reported as reaching 250 pixels past an edge at
+100 by the old check, and fits now.
+
+**Held by** `Web.DomTests/ToastDomTests`, on the page's own clock:
+
+- the toast saying an invite was revoked is still on show an hour later. Its
+  control is named Dismiss and described by the toast's words. Pressed from
+  the keyboard, it lets the toast go and gives focus back to the control
+  that had it;
+- two refusals raised over an open dialog sit in the dialog and are still
+  there an hour later. Letting the first go from the keyboard moves focus to
+  the second's control. A click lets the second go, the dialog stays open,
+  and focus is back where it was;
+- a toast raised in a dialog is still there once the dialog has moved to
+  its next screen, and is let go there;
+- a toast already on show when a dialog opens moves into the dialog, where
+  its control can take focus, and is back on the page when the dialog closes;
+- in a window 800 by 480 with four refusals held, the dialog and the toasts
+  do not overlap.
+
+`Web.DomTests/FocusObscuredDomTests` no longer waits out seven seconds. It
+holds that a warning that keeps coming is shown once and counted, and that
+its control's description ends with the count.
+
+On the console as it stood, all five toast tests failed, and so did the
+repeated-warning test. The test of the dialog's room passed at first in a
+window 1 280 by 600, so it was moved to 800 by 480, where the toasts stood
+58.75 pixels over the dialog. All eleven mutants were killed:
+
+- a toast taken away after seven seconds;
+- its control doing nothing;
+- the toasts never moved into the dialog, or never moved back to the page;
+- a dialog drawn again leaving its toasts out;
+- focus on a toast kept as the place to come back to;
+- the dialog taking no room from the toasts;
+- focus not given back;
+- focus never moved to the next toast;
+- the control not described by its message;
+- the count standing outside the message.
+
+**What it is not.** No limit is set on how many toasts are held. Each
+different message adds one, and a person who never lets them go sees the
+stack grow, with room left for it. Whether to cap the stack, or to offer a
+control that lets them all go at once, is not judged here. Nor is this the
+manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2375,3 +2472,4 @@ NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 28: a control that takes focus or is changed from the keyboard leaves the address, the dialog, the section and the gate as they were and keeps focus, and the selection tree, the destination list and set-up's screen keep focus as they are drawn again, held by `Web.DomTests/ContextChangeDomTests` |
 | 2026-12 | Accepted | Amendment 29: what deletes, or changes what is kept beyond having it back, is asked first in a dialog that names it, and revoking an invite, which the configuration view did as its button was pressed, now asks first, held by `Web.DomTests/ErrorPreventionDomTests` |
 | 2026-12 | Accepted | Amendment 30: the restore wizard and a look at a backup's files touch their restore source every ten minutes while open, on show or hidden, so that the service's thirty minutes untouched does not close it on a person still choosing, and stop twenty hours after the person's last key or click, held by `Web.DomTests/TimeLimitDomTests` |
+| 2026-12 | Accepted | Amendment 31: a toast stays until the person lets it go by a control of its own, named Dismiss and described by its words, and focus goes to the next toast or back where it was; while a dialog is open the toasts sit in it, where they can be reached, and the dialog leaves room for them, held by `Web.DomTests/ToastDomTests` |

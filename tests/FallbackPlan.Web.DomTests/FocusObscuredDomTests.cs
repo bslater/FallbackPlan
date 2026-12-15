@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 using FallbackPlan.Api;
 using FallbackPlan.Domain.Jobs;
@@ -17,9 +16,9 @@ namespace FallbackPlan.Web.DomTests;
 /// folder picker keeps in place (ADR-0036 Amendment 6). Focus is walked by
 /// Tab and by Shift and Tab through every view in a window short enough that
 /// each scrolls, with the banner and without it, and through the folder
-/// picker's list. A warning raised again while it shows is shown once, for
-/// seven seconds from its last showing, and counts the times it came, rather
-/// than stacking a copy over the page each time. A control with focus that a
+/// picker's list. A warning raised again while it shows is shown once and
+/// counts the times it came, rather than stacking a copy over the page each
+/// time. A control with focus that a
 /// toast then arrives over is moved just clear of it, and one scrolled out of
 /// view is left where it is (ADR-0036 Amendment 27). The
 /// check is shown to find a control entirely covered, one kept outside the
@@ -218,14 +217,12 @@ public sealed class FocusObscuredDomTests
 
         // The views' own polls answer an unreachable service quietly; only an
         // action someone takes raises the warning, so these clicks are its only
-        // showings. A warning stays seven seconds from its last showing.
+        // showings.
         harness.Clients.Unreachable = true;
         var unreachable = page.Locator("#toasts .toast.warn").Filter(new() { HasText = "Service unreachable" });
-        var since = Stopwatch.StartNew();
         await sync.ClickAsync();
         await Expect(unreachable).ToHaveCountAsync(1);
         await Expect(sync).ToBeEnabledAsync();
-        await PauseUntilAsync(since, TimeSpan.FromSeconds(4));
         await sync.ClickAsync();
         await Expect(sync).ToBeEnabledAsync();
         await Expect(unreachable).ToHaveCountAsync(1);
@@ -234,9 +231,8 @@ public sealed class FocusObscuredDomTests
         await Expect(sync).ToBeEnabledAsync();
         await Expect(unreachable).ToContainTextAsync("(3 times)");
         await Expect(unreachable).ToHaveCountAsync(1);
-
-        await PauseUntilAsync(since, TimeSpan.FromSeconds(8.5));
-        Assert.AreEqual(1, await unreachable.CountAsync(), "the warning went with its first showing's time");
+        await Expect(unreachable.GetByRole(AriaRole.Button, new() { Name = "Dismiss" }))
+            .ToHaveAccessibleDescriptionAsync(new Regex(@"^Service unreachable.*\(3 times\)$"));
     }
 
     [TestMethod]
@@ -312,15 +308,6 @@ public sealed class FocusObscuredDomTests
         Assert.IsNotEmpty(rows, string.Join(Environment.NewLine, hidden));
         Assert.IsTrue(rows.All(line => line.StartsWith("Shift+Tab: hidden | behind div#probes > div#probe-box > div#probe-box-head |", StringComparison.Ordinal)), string.Join(Environment.NewLine, rows));
         Assert.HasCount(4 + rows.Count, hidden, string.Join(Environment.NewLine, hidden));
-    }
-
-    private static async Task PauseUntilAsync(Stopwatch since, TimeSpan when)
-    {
-        var left = when - since.Elapsed;
-        if (left > TimeSpan.Zero)
-        {
-            await Task.Delay(left);
-        }
     }
 
     private static async Task<IPage> OpenAsync(DomHarness harness, IBrowserContext context)
