@@ -5353,13 +5353,14 @@ function scheduleLivePreview() {
 // One list's rule editor, for a wizard step that holds that list alone: the
 // include rules are the sources step's selection filters, the exclude rules
 // the exclusions step. The summary's Exclusions dialog keeps both lists
-// behind one input and a chooser.
+// behind one input and a chooser. The sources step labels the field where it
+// can be seen, and a name of its own would hide the words a person sees.
 function ruleEditorHtml(list) {
   const include = list === "include";
   return `
     <div class="field-row">
       <input type="text" id="rule-new" class="mono" spellcheck="false" data-list="${list}"
-        aria-label="${include ? "New selection filter" : "New exclusion"}"
+        ${include ? "" : `aria-label="New exclusion"`}
         placeholder="${include ? "pattern, e.g.  *.docx   or   Projects/**" : "pattern, e.g.  *.iso   or   node_modules"}">
       <button type="button" class="btn small" data-action="rule-add-raw">${include ? "Add filter" : "Add exclusion"}</button>
     </div>
