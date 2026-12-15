@@ -7781,6 +7781,12 @@ function leaveRoomForOverlays() {
   for (const picker of document.querySelectorAll(".picker")) {
     picker.style.scrollPaddingTop = `${picker.querySelector(".picker-head")?.offsetHeight ?? 0}px`;
   }
+  // A toast or the banner arriving over the control that has focus would hide
+  // it until the keyboard next moves, so the page brings it clear of them. A
+  // control a person has scrolled out of view is left where they put it.
+  const focused = document.activeElement;
+  const box = focused?.getBoundingClientRect();
+  if (box && box.bottom > 0 && box.top < root.clientHeight) focused.scrollIntoView({ block: "nearest" });
 }
 
 /* ---------------------------------------------------------------- toast */

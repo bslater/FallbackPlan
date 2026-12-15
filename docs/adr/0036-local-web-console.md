@@ -2091,6 +2091,45 @@ page was already declared to be in English, and still is.
 page and does not retitle it. Nor is it the manual audit: NFR-UX-001 stays
 unmet until that is done.
 
+## Amendment 27 (2026-12) — a control with focus is moved clear of a toast that arrives over it
+
+[Amendment 6](#amendment-6-2026-12--what-the-keyboard-moves-to-is-never-hidden-behind-what-stays-over-the-page)
+left room for what stays over the page as focus is scrolled into view. That
+room is taken only when focus moves. A toast, or the banner saying the
+service stopped answering, that arrives while a control already has focus
+lands over it. The control then stays hidden until the keyboard next moves.
+
+**What found it.** The pull request for
+[Amendment 26](#amendment-26-2026-12--the-pages-title-says-which-screen-is-on-show)
+failed its own CI once, on `Web.DomTests/FocusObscuredDomTests`. With the
+banner shown, the configuration view's "Delete…" button was hidden behind the
+toasts. The service had stopped answering, so each request the view made came
+back as a warning, and one of those warnings arrived just as the Tab walk
+reached the button. Six runs here did not meet it; the CI runner did.
+
+**The change.** Whenever the top bar, the banner or the toasts change size,
+the page asks whether the control with focus is in the window. If it is, the
+page scrolls it into view as far as it must, inside the room it leaves for
+them. A control a person has scrolled out of view is left where they put it.
+
+The check now judges where focus lands once the page has drawn twice since
+focus moved, as a person would see it, so whatever the page does as it
+draws is in place.
+
+`Web.DomTests/FocusObscuredDomTests` holds it:
+
+- a control with focus, in the corner the toasts stand in and just above
+  the foot of the window, is moved just clear of a toast that then arrives,
+  and no further;
+- a control with focus scrolled out of view above the window, or below it
+  in a shorter window, stays out of view when a toast arrives.
+
+On the console as it stood, the first was hidden behind the toast in three
+runs of three.
+
+**What it is not.** It does not move a control a person has scrolled away
+from. Nor is it the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2123,3 +2162,4 @@ unmet until that is done.
 | 2026-12 | Accepted | Amendment 24: a password or passphrase field says whether it asks for one held or one being chosen, an account name says it is one, every autocomplete word is one a browser reads, and no field refuses a paste; the gate and the restore wizard ask for the passphrase as one held, held by `Web.DomTests/InputPurposeDomTests` |
 | 2026-12 | Accepted | Amendment 25: each control's accessible name holds the words it shows, its own text or its labels', and the new-set wizard's selection-filter field is named by its label, held by `Web.DomTests/LabelInNameDomTests` |
 | 2026-12 | Accepted | Amendment 26: the page's title names the view on show and the machine whose service answers, or the gate on show by its heading, and follows the screen as it changes, held by `Web.DomTests/PageTitleDomTests` |
+| 2026-12 | Accepted | Amendment 27: a control with focus that a toast or the banner arrives over is scrolled just clear of it, and one scrolled out of view is left where it is, held by `Web.DomTests/FocusObscuredDomTests` |

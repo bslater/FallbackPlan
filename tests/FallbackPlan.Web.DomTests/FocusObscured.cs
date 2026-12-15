@@ -12,7 +12,9 @@ namespace FallbackPlan.Web.DomTests;
 /// to where it started, and again by Shift and Tab, since each scrolls what it
 /// reaches into view from a different side. Wherever it lands, points spread
 /// over the part of the element inside the window are each asked what the
-/// browser would hit there. Focus is hidden if no point hits the element or
+/// browser would hit there, once the page has been drawn twice since focus
+/// moved, so whatever the page does as it draws is in place, as a person
+/// would see it. Focus is hidden if no point hits the element or
 /// anything inside it, whatever covers it and however much shows through.
 /// An element with no size, or one taken out of view by its own styles, is the
 /// focus-visible check's to report, not this one's.
@@ -34,7 +36,9 @@ internal static class FocusObscured
         """;
 
     private const string Focused =
-        "() => {\n" + PageColour.Functions +
+        "async () => {\n"
+        + "await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));\n"
+        + PageColour.Functions +
         """
           const walk = window.__obscuredWalk;
           const element = document.activeElement;
@@ -63,6 +67,13 @@ internal static class FocusObscured
           return `hidden | behind ${cover ? describe(cover) : "nothing the browser hits"} | ${where}`;
         }
         """;
+
+    /// <summary>
+    /// Whether the control that has focus now can be seen: "ok", or why not,
+    /// what covers it, and where it is.
+    /// </summary>
+    public static Task<string> WhereFocusIsAsync(IPage page) =>
+        page.EvaluateAsync<string>($"() => {{ window.__obscuredWalk = {{ visited: new Set(), last: null }}; return ({Focused})(); }}");
 
     /// <summary>
     /// Each place focus lands, moved by Tab and then by Shift and Tab from
