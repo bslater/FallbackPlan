@@ -1457,6 +1457,83 @@ banner shown while it is not were live already.
 
 NFR-UX-001 stays unmet until they are done.
 
+## Amendment 17 (2026-12) — what the console says as a person types or ticks is heard, once as it changes
+
+[Amendment 16](#amendment-16-2026-12--what-the-console-says-in-answer-to-an-action-is-heard) made the fourteenth rule and
+held it where the console refuses a person. It left out what the console
+says while a person is still typing or ticking, because each of those
+messages needs saying once as it changes, not again with every answer that
+changes nothing.
+
+**The rule.** The fourteenth rule now holds what the console says as a
+person types or ticks: each message lands in a live region the page had
+before. And a live region is written only when what it says changes. A
+screen reader announces each change inside a live region, so a region
+written again with the words it already holds says them again.
+
+`Web.DomTests/StatusMessages` now also counts the changes made inside each
+live region from the moment it takes note of the page. Its own test:
+
+- writes the same words into a status region twice, which it counts twice;
+- leaves another status region alone, which it counts as unchanged;
+- changes what no live region carries, which it counts nowhere.
+
+`Web.DomTests/StatusMessagesDomTests` holds the rule in two places.
+
+- **In the new-set wizard.**
+  - Ticking a folder says what is ticked and what a backup would capture.
+  - Choosing a destination the service refuses says why.
+  - At the last step, changing the schedule says the next runs, and ticking the volume snapshot says what each root would get. Each writes nothing else again.
+- **At set-up.**
+  - Typing the passphrase says what was found of it.
+  - Typing a confirmation that differs says so.
+  - A further letter, which changes neither, writes neither.
+  - The first account's password works the same way: its rules are said, then the mismatch, and a further letter writes nothing.
+
+**What it found.** None of these was in a live region:
+
+- a set's defects and warnings, under each section of a set's settings and
+  each step of the wizard;
+- the schedule's next runs;
+- the summary of what is ticked, and the preview of what a backup would
+  capture;
+- the report beside the volume snapshot's tick;
+- the findings under the set-up meter, and the line saying the two
+  passphrases do not match;
+- the rules under the first account's password.
+
+Some were also written again when nothing had changed:
+
+- the set-up steps wrote their findings, the mismatch line and the
+  account's rules at every keystroke in any field;
+- a set's defects, warnings, next runs and volume report were written at
+  every answer to the draft, whether they had changed or not.
+
+**The change.**
+
+- Each of these messages sits in a status region from the moment its
+  section, step or screen is drawn.
+- Each is written through one function, which writes a region only when
+  its words differ from what that function last wrote there.
+- The set-up step draws its meter apart from its findings, so the meter
+  can follow each keystroke while the findings are said only when they
+  change.
+- A refusal in answer to an action, under Amendment 16, is still written
+  afresh each time, since the same refusal twice is two answers.
+
+**What it is not.**
+
+- The summary of what is ticked and the live preview already change
+  whenever they are written. The summary is drawn again only when what is
+  ticked or the rules change, and the preview is asked only for a
+  selection it has not shown. So their tests hold only that each is heard.
+- The sign-in screen's refusal, which draws the whole screen again with
+  it, as the passphrase gate did before Amendment 16. That is the next
+  change.
+- The manual audit.
+
+NFR-UX-001 stays unmet until they are done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1479,3 +1556,4 @@ NFR-UX-001 stays unmet until they are done.
 | 2026-12 | Accepted | Amendment 14: a name or a path as long as the console may be given is shown whole, in a window 320 pixels wide and with its text spaced out at 320 and 1 280, held by `Web.DomTests/LongNamesDomTests`; what carries a name or path breaks it where it must, the selection tree, chips and the file a run is reading wrap rather than cut it short, and the caption under the overview's meter takes a line of its own, held by `Web.DomTests/ReflowDomTests` |
 | 2026-12 | Accepted | Amendment 15: a box that scrolls up and down shows at least three of its own lines, held by `Web.DomTests/TextSpacingDomTests` through the check every text-spacing test runs; the new-set wizard's note on what Create leaves scrolls with the step, which a window 320 by 640 with the text spaced out had left 4 pixels |
 | 2026-12 | Accepted | Amendment 16: a message the console writes in answer to an action, where focus does not go, lands in a live region the page had before it, and is written afresh when said again, held by `Web.DomTests/StatusMessagesDomTests`; a refusal of retention, of a snapshot's deletion and at the passphrase gate is said in an alert region that stands from the dialog's opening, and the gate no longer draws itself again to say one |
+| 2026-12 | Accepted | Amendment 17: what the console says as a person types or ticks lands in a live region the page had before, and a live region is written only when what it says changes, held by `Web.DomTests/StatusMessagesDomTests`; a set's defects and warnings, the next runs, the summary of what is ticked, the capture preview, the volume snapshot report, the set-up findings, the mismatch line and the first account's rules are status regions, written through one function that leaves a region alone when its words have not changed |

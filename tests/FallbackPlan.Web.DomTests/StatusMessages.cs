@@ -28,13 +28,46 @@ internal static class StatusMessages
         };
         """;
 
-    /// <summary>Takes note of every live region on the page as it stands.</summary>
+    /// <summary>
+    /// Takes note of every live region on the page as it stands, and from
+    /// here counts each change made inside a live region.
+    /// </summary>
     public static Task WatchAsync(IPage page) => page.EvaluateAsync(
         "() => {\n" + Live +
         """
           window.__liveBefore = new WeakSet([...document.querySelectorAll("*")].filter(live));
+          window.__liveWrites?.disconnect();
+          window.__liveWritten = new Map();
+          window.__liveWrites = new MutationObserver(changes => {
+            for (const change of changes) {
+              let node = change.target.nodeType === Node.ELEMENT_NODE ? change.target : change.target.parentElement;
+              for (; node; node = node.parentElement) {
+                if (!live(node)) continue;
+                window.__liveWritten.set(node, (window.__liveWritten.get(node) ?? 0) + 1);
+                break;
+              }
+            }
+          });
+          window.__liveWrites.observe(document.body, { childList: true, characterData: true, subtree: true });
         }
         """);
+
+    /// <summary>
+    /// How many changes were made since the last <see cref="WatchAsync"/>
+    /// inside the live region that carries the given message, or 0 where none
+    /// carries it. A screen reader announces each, so a region written again
+    /// with what it already said says it again.
+    /// </summary>
+    public static async Task<int> WritesAsync(ILocator message) =>
+        await message.EvaluateAsync<int>(
+            "message => {\n" + Live +
+            """
+              for (let node = message; node && node !== document.body; node = node.parentElement) {
+                if (live(node)) return window.__liveWritten?.get(node) ?? 0;
+              }
+              return 0;
+            }
+            """);
 
     /// <summary>
     /// Why the given message would not be announced, or null when it lands in
