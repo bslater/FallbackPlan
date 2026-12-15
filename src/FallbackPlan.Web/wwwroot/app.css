@@ -306,17 +306,20 @@ tr.rowlink:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpa
 /* ---------- warnings ---------- */
 
 .warnings { margin: 10px 0 0; padding: 0; list-style: none; }
+/* The sign hangs in the item's padding, so all that follows it, words and
+   markup alike, runs as one block of text. Laid out as a row, each piece of
+   markup took a column of its own, and the columns together could be wider
+   than the item (ADR-0036 Amendment 13). */
 .warnings li {
-  display: flex;
-  gap: 8px;
-  padding: 6px 10px;
+  position: relative;
+  padding: 6px 10px 6px calc(18px + 1.2em);
   margin-top: 6px;
   border-radius: var(--radius-s);
   background: var(--warn-soft);
   color: var(--warn);
   font-size: 13px;
 }
-.warnings li::before { content: "⚠"; flex: none; }
+.warnings li::before { content: "⚠"; position: absolute; left: 10px; }
 
 /* ---------- buttons & inputs ---------- */
 

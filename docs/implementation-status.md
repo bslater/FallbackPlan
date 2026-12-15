@@ -1801,8 +1801,12 @@ content a box around it cut off above or below: making a dialog, or the
 wizard's body, hide what does not fit instead of scrolling to it passed
 unseen. The check now counts as lost anything that reaches past the top or
 foot of the nearest box around it that hides its overflow, and finds both.
-The console lost nothing. The manual audit is not yet done, so NFR-UX-001 is
-not yet met.
+Drawn with DejaVu Sans, as CI's browser draws it, the dialog that makes a
+set write-only lost its warning's bold sentence past its edge at 320
+pixels: a warning's item was a row, and each piece of markup in it took a
+column of its own. A warning's sign now hangs in the item's padding and the
+rest runs as one block of text. The manual audit is not yet done, so
+NFR-UX-001 is not yet met.
 
 **And a long name or path is shown whole** ([Amendment 14](adr/0036-local-web-console.md#amendment-14-2026-12--a-long-name-or-path-is-shown-whole)).
 The console is laid out again with a set and a destination named with 64

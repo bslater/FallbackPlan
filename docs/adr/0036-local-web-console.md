@@ -1206,11 +1206,22 @@ The check is shown to find words in a box of their own cut off below, and
 above, by a box around them that hides them. It is shown to pass the same
 words in a box that scrolls them.
 
-**What it found.** Nothing: every dialog and every wizard step keeps all it
-shows at both sizes, with the spacing on. Two changes that would lose
-content went unseen until the check was widened: a dialog, or the wizard's
-body, that hides what does not fit rather than scrolling to it. Each is
-found now, and so is a dialog's title kept to one line.
+**What it found.** One loss, and only where the browser draws the console's
+words with a wider face. A warning's item was laid out as a row, so each
+piece of markup in it took a column of its own, and the columns together
+could be wider than the item. In the dialog that makes a set write-only, at
+320 pixels with the spacing on, the warning's bold sentence ended 26 pixels
+past the dialog's edge, and the dialog scrolled across by 5. CI's browser
+draws with DejaVu Sans and found it. The machine this was built on draws
+with a narrower face, and found nothing until that face was hidden from it.
+A warning's sign now hangs in the item's padding, and all that follows it,
+words and markup alike, runs as one block of text. With that, every dialog
+and every wizard step keeps all it shows at both sizes, in either face.
+
+Two changes that would lose content went unseen until the check was
+widened: a dialog, or the wizard's body, that hides what does not fit rather
+than scrolling to it. Each is found now, and so is a dialog's title kept to
+one line.
 
 **What it is not.**
 
@@ -1338,5 +1349,5 @@ NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 10: whatever a keyboard does in a dialog that stays open leaves focus inside it, held by `Web.DomTests/FocusInDialogDomTests`; an open dialog keeps a place of its own, and a dialog drawn again gives focus to the same control or to the new screen's first |
 | 2026-12 | Accepted | Amendment 11: Tab moves through the console in the order it reads, judged where each two controls part and held by `Web.DomTests/TabOrderDomTests` in every view, the dialogs and the new-set wizard at two widths; in a narrow window the top bar wraps in the markup's order, the tabs before the buttons |
 | 2026-12 | Accepted | Amendment 12: a screen opened over another, a set's section or the step that confirms a material edit, gives focus back to the control that opened it when it gives way, held by `Web.DomTests/FocusInDialogDomTests`; the confirm step takes focus as it opens, and focus is never given back to a hidden control |
-| 2026-12 | Accepted | Amendment 13: with the text spaced out, every dialog the views open and every step of the new-set wizard lose nothing at either size, held by `Web.DomTests/TextSpacingDomTests`; the check counts as lost what a box around it cuts off above or below |
+| 2026-12 | Accepted | Amendment 13: with the text spaced out, every dialog the views open and every step of the new-set wizard lose nothing at either size, held by `Web.DomTests/TextSpacingDomTests`; the check counts as lost what a box around it cuts off above or below; a warning's sign hangs in its padding, so its markup runs as one block of text and no longer pushes the write-only dialog across |
 | 2026-12 | Accepted | Amendment 14: a name or a path as long as the console may be given is shown whole, in a window 320 pixels wide and with its text spaced out at 320 and 1 280, held by `Web.DomTests/LongNamesDomTests`; what carries a name or path breaks it where it must, the selection tree, chips and the file a run is reading wrap rather than cut it short, and the caption under the overview's meter takes a line of its own, held by `Web.DomTests/ReflowDomTests` |
