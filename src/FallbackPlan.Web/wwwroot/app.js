@@ -6592,7 +6592,7 @@ function gateRender() {
     needs the passphrase the backup was set up with. It is checked here, in this console process, and goes no
     further; it is asked for again next time.</p>
     <label class="field" for="gate-passphrase">Passphrase</label>
-    <input type="password" id="gate-passphrase" autocomplete="off" aria-describedby="gate-said"${G.refused ? ` aria-invalid="true"` : ""}>
+    <input type="password" id="gate-passphrase" autocomplete="current-password" aria-describedby="gate-said"${G.refused ? ` aria-invalid="true"` : ""}>
     <div id="gate-said" role="alert">${gateSaidHtml()}</div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="close-dialog">Cancel</button>
@@ -6781,7 +6781,7 @@ function rstStep1() {
     <p class="dlg-sub">Enter the repository passphrase. It is checked by <b>this console process</b> against the
     key the service publishes for each backup set and sent nowhere — the service receives only a grant sealed to it.</p>
     <label class="field" for="rst-passphrase">Passphrase</label>
-    <input type="password" id="rst-passphrase" autocomplete="off" value="${esc(W.passphrase)}">
+    <input type="password" id="rst-passphrase" autocomplete="current-password" value="${esc(W.passphrase)}">
     ${W.gate === "wrong" ? `<ul class="warnings"><li>That passphrase does not open the repository.</li></ul>` : ""}
     ${W.gate === "unavailable" ? `
       <ul class="warnings"><li>The passphrase cannot be checked${W.gateDetail ? ` — ${esc(W.gateDetail)}` : ""}.

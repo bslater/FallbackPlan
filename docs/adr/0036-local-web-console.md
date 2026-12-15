@@ -1917,6 +1917,66 @@ each is hidden as the others are. A name a person gave is not judged
 apart from the rest, so the tests give none with a symbol in it. Nor is
 it the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 24 (2026-12) — a field that asks for an account name, a password or a passphrase says which
+
+The twentieth rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's identify input purpose (1.3.5) with
+accessible authentication (3.3.8). A field that asks a person for their
+account name or a secret of theirs says so in the words the HTML standard
+gives for filling a form, so that a browser or a password manager can fill
+it, or offer to keep what is chosen there. Then nobody has to recall a long
+passphrase and type it to get in. Whatever a person pastes, the field
+takes.
+
+`Web.DomTests/InputPurpose` reads each field shown:
+
+- a password field says `current-password` for one the person already
+  holds, or `new-password` for one they are choosing;
+- whatever `autocomplete` a field gives is one the standard names: `on`,
+  `off`, or a field's name with only the qualifiers the standard allows
+  before it;
+- a paste sent to the field is not cancelled.
+
+Which of the two a password field should say, and that an account name
+says `username`, is each screen's to state, and its test states it. The
+check's own test shows it finding a password field that says `off` and one
+that says nothing, a misspelt word, a contact qualifier on an account name,
+and a field that cancels a paste. It passes over the rest: a passkey's
+word, a section and a shipping qualifier, a typed confirmation that says
+`off`, and what is hidden.
+
+**What it found.** The backup's passphrase is asked for again in five
+places. Three of them said `current-password`: applying retention,
+deleting a snapshot and adopting an archive. The other two said `off`:
+the gate to a snapshot's file names, and the restore wizard's first step.
+There a password manager was told that nothing it holds belonged.
+No field cancels a paste.
+
+**The change.** Both say `current-password`, as the other three do. The
+passphrase is still checked in the console process, sent nowhere, and
+asked for again next time; a person may now let their password manager
+fill it there too.
+
+`Web.DomTests/InputPurposeDomTests` holds the rule:
+
+- the passphrase as one already held at the gate, at the restore
+  wizard's first step, to apply retention, to delete a snapshot and to
+  adopt an archive;
+- at sign-in, the account name as one and the password as one held;
+- at the first account's creation, the password as one being chosen;
+- at set-up, the passphrase and its confirmation, and the first account's
+  name, password and confirmation;
+- the passphrase of a set made write-only, as one being chosen;
+- and on each of those screens, and adding an object store, every field
+  read as above.
+
+**What it is not.** It does not decide what a field asks for that is not
+the person's. An object store's access key id and secret are the store's:
+the id says `off`, and the secret says `new-password`, which the rule
+takes as it stands. The word a typed confirmation asks for says `off`, as
+nothing should fill it. Nor is it the manual audit: NFR-UX-001 stays unmet
+until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1946,3 +2006,4 @@ it the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 21: a field the console refuses is marked so while the refusal stands, and is described by what the console says of it, held by `Web.DomTests/RefusedFieldsDomTests` |
 | 2026-12 | Accepted | Amendment 22: every column of buttons is headed for what it does, a table of labels and values heads each row with its label, and the snapshot browser heads its columns, held by `Web.DomTests/TablesDomTests` |
 | 2026-12 | Accepted | Amendment 23: a symbol the console draws that only decorates is hidden from assistive technology, one a style draws is silent, and one that carries meaning is an image named by the words it means, held by `Web.DomTests/GlyphsDomTests` |
+| 2026-12 | Accepted | Amendment 24: a password or passphrase field says whether it asks for one held or one being chosen, an account name says it is one, every autocomplete word is one a browser reads, and no field refuses a paste; the gate and the restore wizard ask for the passphrase as one held, held by `Web.DomTests/InputPurposeDomTests` |
