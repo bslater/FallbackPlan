@@ -1024,6 +1024,11 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 > wizard's steps and every dialog the views open are now checked with the
 > text spaced out.
 
+> **2026-12 ([Amendment 34](#amendment-34-2026-12--the-folder-picker-keeps-the-keyboards-place-and-says-when-it-is-open)).** The folder
+> picker's own actions, past the first screen of the dialog it sits in, are
+> now checked as well: opening a folder, going up, choosing one, and a
+> listing refused.
+
 ## Amendment 11 (2026-12) — Tab moves through the console in the order it reads
 
 [Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change) kept focus inside a dialog as its screens change. This
@@ -2576,6 +2581,79 @@ Closing it and opening it again starts afresh, and WCAG asks for no more
 than one process. Nor is this the manual audit: NFR-UX-001 stays unmet until
 that is done.
 
+## Amendment 34 (2026-12) — the folder picker keeps the keyboard's place and says when it is open
+
+The twenty-ninth rule of NFR-UX-001's automated audit covers the folder
+picker that a local destination's folder and a restore's target are chosen
+with. It draws on two parts of WCAG 2.2: focus order (2.4.3), and name,
+role, value (4.1.2).
+
+**What was found.** The picker opens beneath its Browse button, inside the
+dialog, and draws each folder's listing over the last one. Three things
+were wrong:
+
+- **Opening a folder.** Opening a folder from the keyboard replaced the
+  control that had focus, so focus fell to the page itself. The next Tab
+  started again at the dialog's first field.
+- **Choosing a folder.** Choosing shut the picker, taking the choose control
+  with it, and focus fell to the page in the same way.
+- **Browse.** Browse never said whether the picker beneath it was open, so a
+  screen reader heard nothing when it opened.
+
+[Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change)
+held focus inside a dialog as the dialog's own screens change. The picker
+redraws only its part of a screen, past the dialog's first step, so that
+rule never reached it.
+
+**What changed.**
+
+- Browse says whether the picker beneath it is open, and names the picker
+  it controls.
+- Opening a folder leaves focus on the first folder in it. In a folder with
+  no folders in it, focus goes to the way back up.
+- Going up leaves focus on the folder just come out of, so the person is
+  where they were.
+- Choosing a folder shuts the picker and leaves focus on the field it
+  filled.
+- A listing the service refuses shuts the picker and leaves focus on
+  Browse.
+- None of this takes focus from where a person put it. Focus moved
+  elsewhere while a listing was on its way is left there.
+
+**Held by** `Web.DomTests/FolderPickerDomTests`, which drives the picker
+from the keyboard in the dialog that adds a local destination. It checks:
+
+- Browse says the picker is shut, then open, then shut again once a folder
+  is chosen;
+- focus after opening a folder;
+- focus after opening a folder with no folders in it;
+- focus after going up from the second of two folders;
+- focus after choosing a folder;
+- focus after a listing is refused;
+- that focus put elsewhere is left there, both while a folder opens and
+  while a listing is refused.
+
+It walks the restore wizard's picker as well, checking that Browse says it
+is open and that choosing a folder leaves focus on the folder field.
+
+On the console before this change, eight of the nine tests fail. The
+ninth, focus put elsewhere while a folder opens, passes there only because
+the old picker never moved focus at all. It holds the new code to the same
+restraint.
+
+All twelve mutants of the change were killed. Each takes one of these out:
+
+- what either Browse says;
+- the picker being said to be open, or shut;
+- focus after opening, going up, finding no folders, choosing or a refusal;
+- leaving focus where it was put, for an opened folder or a refusal;
+- the note the picker keeps of the folder it shows.
+
+**What it is not.** The picker still has no control of its own that shuts
+it without choosing. Browse opens it again with what the field holds, and
+Tab leaves it. Nor is this the manual audit: NFR-UX-001 stays unmet until
+that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2615,3 +2693,4 @@ that is done.
 | 2026-12 | Accepted | Amendment 31: a toast stays until the person lets it go by a control of its own, named Dismiss and described by its words, and focus goes to the next toast or back where it was; while a dialog is open the toasts sit in it, where they can be reached, and the dialog leaves room for them, held by `Web.DomTests/ToastDomTests` |
 | 2026-12 | Accepted | Amendment 32: a link set among words is marked by more than its colour, by an underline, a line along its foot or a weight or slant its words lack, as drawn and not only under a pointer; nothing needed fixing, so the rule stands as a guard, held by `Web.DomTests/LinksInTextDomTests` |
 | 2026-12 | Accepted | Amendment 33: what a person entered in a process of several steps is there again when they come back to it; the restore wizard's Back keeps the step's set, copy, day, folder and choices as Continue does, and the backup the wizard was opened on names the set and day once, held by `Web.DomTests/RedundantEntryDomTests` |
+| 2026-12 | Accepted | Amendment 34: the folder picker's Browse says whether the picker beneath it is open, and opening a folder, going up, choosing one or a listing refused leaves focus where the person now is, never on the page and never taken from where they put it, held by `Web.DomTests/FolderPickerDomTests` |
