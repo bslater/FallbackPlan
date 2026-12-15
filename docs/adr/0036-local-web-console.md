@@ -1658,6 +1658,55 @@ value mark neither as a heading. Which of these 1.3.1 asks for is not
 settled here. Nor is the manual audit: NFR-UX-001 stays unmet until it is
 done.
 
+## Amendment 20 (2026-12) — where a person is in the console is said as well as shown
+
+The sixteenth rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's name, role, value (4.1.2) for one state: being
+the place a person is. The console draws a person's place in a list with a
+mark of its stylesheet:
+
+- the section on show, in the nav along the top;
+- the step a wizard is at, in the row of steps over it.
+
+A screen reader hears that place only from `aria-current`. So each item
+drawn as the place has to carry it, saying the kind of place it is (`page`
+for a section, `step` for a step), and no other item may.
+
+`Web.DomTests/CurrentPlace` reads each such list the console shows, and the
+class its stylesheet draws the place with. It judges only what is shown,
+and behind an open modal dialog nothing. Its own test shows it finding a
+place shown but not said, a place said as the wrong kind, and a place said
+but not shown. It passes over a list that says its place, and over one kept
+from assistive technology.
+
+**What it found.** Only the new-set wizard said its step. The nav drew the
+section on show and said nothing. The set-up ceremony and the restore
+wizard drew their step the same way and said nothing either. A person
+moving through the nav, or through the steps of either, heard every item
+alike.
+
+**The change.**
+
+- The section on show carries `aria-current="page"`. It is taken from every
+  other section as the view changes.
+- The step the set-up ceremony is at, and the step the restore wizard is at,
+  carry `aria-current="step"`, as the new-set wizard's already did.
+
+Nothing a person sees changes.
+
+`Web.DomTests/CurrentPlaceDomTests` holds the rule:
+
+- in the nav at every section;
+- in the set-up ceremony at each of its three steps;
+- in the new-set wizard at each of its six steps;
+- in the restore wizard at each of its six steps.
+
+At each it checks which item is said to be the place.
+
+**What it is not.** A step already passed is drawn in another colour, and
+it is not said. Its place before the current step says it. Nor is the
+manual audit: NFR-UX-001 stays unmet until it is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1683,3 +1732,4 @@ done.
 | 2026-12 | Accepted | Amendment 17: what the console says as a person types or ticks lands in a live region the page had before, and a live region is written only when what it says changes, held by `Web.DomTests/StatusMessagesDomTests`; a set's defects and warnings, the next runs, the summary of what is ticked, the capture preview, the volume snapshot report, the set-up findings, the mismatch line and the first account's rules are status regions, written through one function that leaves a region alone when its words have not changed |
 | 2026-12 | Accepted | Amendment 18: the sign-in screen is drawn once for what it asks and patched after, so its refusal lands in an alert region it was drawn with, is said again at each attempt and not as the service is asked again, and a password being typed is no longer wiped every thirty seconds, held by `Web.DomTests/StatusMessagesDomTests` and `Web.DomTests/SignInDomTests`; the set-up meter's bar, which filled the meter at any score once typing began, is drawn at its score, held by `Web.DomTests/SetupCeremonyDomTests` |
 | 2026-12 | Accepted | Amendment 19: each set of radio buttons the console shows is a group named by the words over it, or for what it chooses, and each label it shows labels a control, the titles of a dialog's parts being headings, held by `Web.DomTests/StructureDomTests` |
+| 2026-12 | Accepted | Amendment 20: the section on show says it is the page, and the step the set-up ceremony and the restore wizard are at says it is the step, as the new-set wizard's did, held by `Web.DomTests/CurrentPlaceDomTests` |
