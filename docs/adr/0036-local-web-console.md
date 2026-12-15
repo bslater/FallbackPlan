@@ -2044,6 +2044,53 @@ schedule's interval and time fields show "every" and "daily at" beside
 them, and are named for what they set. Nor is it the manual audit:
 NFR-UX-001 stays unmet until that is done.
 
+## Amendment 26 (2026-12) — the page's title says which screen is on show
+
+The twenty-second rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's page titled (2.4.2), with the language of the
+page (3.1.1). A tab, a window list and a screen reader arriving at the
+page all read its title first. Someone with the console open beside other
+work finds it by its title, and someone with more than one machine's
+console open tells them apart by it.
+
+**What it found.** The page was titled "FallbackPlan" whatever it showed:
+every view, sign-in, the first account's creation, each step of set-up,
+and the screen asking for the console's key. Nothing told one screen from
+another, or one machine's console from another's.
+
+**The change.** The page's title names the screen on show, then the
+product:
+
+- a view by its name, and the machine whose service answers once it has,
+  so the snapshots view of a console for "vault-host" is titled
+  "Snapshots — FallbackPlan on vault-host";
+- an address naming no view by the overview it shows;
+- sign-in, the first account's creation, each step of set-up and the
+  screen asking for the console's key by their own heading, with no
+  machine, as none has answered.
+
+The title follows the screen as it changes: a view chosen, the machine's
+answer arriving, a set-up step forward or back, signing in and out. The
+page was already declared to be in English, and still is.
+
+`Web.DomTests/PageTitleDomTests` holds the rule:
+
+- every view titled by its name and the machine, with only the machine's
+  first answer given, so the title follows the view chosen and not the
+  status the console asks for again every few seconds;
+- a view before the machine has answered, titled without it;
+- an address naming no view, titled as the overview;
+- sign-in, then the overview once signed in, then sign-in again after
+  signing out;
+- the first account's creation;
+- set-up's three steps, forward and back;
+- the console opened without its key;
+- the page's language.
+
+**What it is not.** A dialog opened over a view is part of that view's
+page and does not retitle it. Nor is it the manual audit: NFR-UX-001 stays
+unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2075,3 +2122,4 @@ NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 23: a symbol the console draws that only decorates is hidden from assistive technology, one a style draws is silent, and one that carries meaning is an image named by the words it means, held by `Web.DomTests/GlyphsDomTests` |
 | 2026-12 | Accepted | Amendment 24: a password or passphrase field says whether it asks for one held or one being chosen, an account name says it is one, every autocomplete word is one a browser reads, and no field refuses a paste; the gate and the restore wizard ask for the passphrase as one held, held by `Web.DomTests/InputPurposeDomTests` |
 | 2026-12 | Accepted | Amendment 25: each control's accessible name holds the words it shows, its own text or its labels', and the new-set wizard's selection-filter field is named by its label, held by `Web.DomTests/LabelInNameDomTests` |
+| 2026-12 | Accepted | Amendment 26: the page's title names the view on show and the machine whose service answers, or the gate on show by its heading, and follows the screen as it changes, held by `Web.DomTests/PageTitleDomTests` |
