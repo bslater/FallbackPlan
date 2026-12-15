@@ -398,10 +398,10 @@ input[type="text"]:focus, input[type="password"]:focus, select:focus, .btn:focus
 }
 
 /* The overview card's live-run row: the meter shares the line with its
-   caption instead of owning a block of its own. */
-.set-live { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; }
+   caption instead of owning a block of its own, and a window too narrow for
+   both gives the caption a line beneath it (ADR-0036 Amendment 14). */
+.set-live { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 2px; }
 .set-live .meter { flex: 1; margin: 0; }
-.set-live .detail { white-space: nowrap; }
 
 /* The set-settings summary: one row per setting — label, current value in
    prose, its own Change… — and the one confirm at the end. */
@@ -503,9 +503,9 @@ details.dest > summary::before { padding-top: 12px; }
 .dest-body b.warn { color: var(--warn); }
 
 .job-stats { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-/* The file being processed: one line, already middle-truncated in script —
-   the CSS clamp only catches narrow windows the character budget missed. */
-.job-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: 12px; }
+/* The file being processed, already middle-truncated in script; what a
+   narrow window still has no room for wraps rather than being cut off. */
+.job-file { font-size: 12px; }
 .job-stats b { color: var(--text); font-weight: 650; }
 
 /* ---------- notices ---------- */
@@ -630,12 +630,29 @@ input.num { width: 72px; padding: 5px 8px; border: 1px solid var(--field-border)
 .tree button.twist:hover { background: var(--neutral-soft); color: var(--text); }
 .tree .twist svg { width: 16px; height: 16px; fill: currentColor; }
 .tree .twist[aria-expanded="true"] svg { transform: rotate(90deg); }
-.tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-actions { margin-left: auto; display: none; gap: 4px; flex: none; }
 .tree-row:hover .tree-actions { display: inline-flex; }
 .tree .subtle { margin: 2px 0; }
 .tree .mark { flex: none; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 #sel-summary { margin-bottom: 10px; }
+
+/* A name or a path the console was given can run on with nowhere for a line
+   to break. Where one is shown, it breaks where it must rather than reach
+   past its box or be cut short (ADR-0036 Amendment 14). The rule is kept to
+   them: on everything, ordinary words would break mid-word wherever a narrow
+   grid squeezes them. */
+details.set > summary > b,
+.set-body > .sub,
+.dest-title > b,
+.card h3,
+.chip,
+.dest-choice > label b,
+.dialog h3,
+.dialog .dlg-sub,
+.dialog label.field,
+#sel-summary,
+.tree-name { overflow-wrap: anywhere; }
+.chip { white-space: normal; }
 
 /* The new-set wizard keeps one size from its first step to its last: the
    size its sources step takes with the folder tree at full height. Between

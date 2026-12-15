@@ -177,6 +177,28 @@ public sealed class ReflowDomTests
     }
 
     [TestMethod]
+    public async Task TheOverview_FitsAWindow320PixelsWide_WhileARunIsUnderWay()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = Service(NowMs);
+        await using var context = await BrowserSession.NewContextAsync(Width, Height);
+        var page = await OpenAsync(harness, context);
+        harness.Clients.Client.Emit(new JobProgress(
+            "job-1", JobState.Packing, FilesSeen: 90, FilesDone: 90, FilesReused: 0, FilesFailed: 0,
+            BytesSeen: 90, BytesStored: 90, TotalFiles: 100, TotalBytes: 100));
+        await Expect(page.Locator("#view-overview .set-live .detail")).ToContainTextAsync("90 of 100 files");
+
+        var unfit = await Reflow.UnfitAsync(page);
+        var row = await page.Locator("#view-overview .set-live").BoundingBoxAsync();
+        var meter = await page.Locator("#view-overview .set-live .meter").BoundingBoxAsync();
+
+        Assert.IsEmpty(unfit, string.Join(Environment.NewLine, unfit));
+        Assert.IsNotNull(row);
+        Assert.IsNotNull(meter);
+        Assert.IsGreaterThanOrEqualTo(row.Width / 2, meter.Width, "the meter keeps at least half its row, its caption giving way beneath it");
+    }
+
+    [TestMethod]
     public async Task TheFolderPicker_FitsAWindow320PixelsWide()
     {
         await using var harness = await DomHarness.StartAsync();

@@ -16,7 +16,9 @@ namespace FallbackPlan.Web.DomTests;
 /// the dialogs with the most words in them (ADR-0036 Amendment 9). Nor is
 /// anything cut off above or below by a box around it that hides what does
 /// not fit, in every dialog the views open and every step of the new-set
-/// wizard, at 1 280 and at 320 pixels wide (ADR-0036 Amendment 13).
+/// wizard, at 1 280 and at 320 pixels wide (ADR-0036 Amendment 13), and a
+/// box that scrolls up and down shows three of its own lines (ADR-0036
+/// Amendment 15).
 /// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
@@ -231,10 +233,14 @@ public sealed class TextSpacingDomTests
                 make("p", "probe-paragraph", {}, "a paragraph"),
                 // Words in a box of their own that a box around them cuts off
                 // below, or above, without letting them be scrolled to; and the
-                // same words in a box that scrolls them.
+                // same words in a box that scrolls them and shows three lines.
                 make("div", "probe-clips-below", { width: "100px", height: "30px", overflow: "hidden" }, ""),
                 make("div", "probe-clips-above", { width: "100px", height: "30px", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end" }, ""),
-                make("div", "probe-clips-scrolls", { width: "100px", height: "30px", overflow: "auto" }, ""));
+                make("div", "probe-clips-scrolls", { width: "100px", height: "80px", overflow: "auto" }, ""),
+                // Boxes that scroll their words but show fewer than three of
+                // their lines: one a little short, one too thin to count as shown.
+                make("div", "probe-squeezed", { width: "100px", height: "30px", overflow: "auto" }, words),
+                make("div", "probe-sliver", { width: "100px", height: "1px", overflow: "auto" }, words));
               probes.querySelector("#probe-scrolls").append(make("span", "", {}, words));
               probes.querySelector("#probe-holds-inline").append(make("span", "", {}, words));
               probes.querySelector("#probe-holds-block").append(make("div", "", { height: "40px" }, "fits"));
@@ -251,7 +257,7 @@ public sealed class TextSpacingDomTests
         var probes = found.Where(line => line.Contains("#probe", StringComparison.Ordinal)).ToList();
 
         CollectionAssert.AreEqual(new[] { 24.0, 1.92, 2.56, 32.0 }, spacing, "lines 1.5, letters 0.12, words 0.16 and paragraphs 2 times a 16px font");
-        Assert.HasCount(8, probes, string.Join(Environment.NewLine, found));
+        Assert.HasCount(10, probes, string.Join(Environment.NewLine, found));
         Assert.StartsWith("spills out of its box | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-spills |", StringComparison.Ordinal))));
         Assert.StartsWith("cut short | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-cut |", StringComparison.Ordinal))));
         Assert.StartsWith("scrolls across | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-scrolls", StringComparison.Ordinal))));
@@ -260,6 +266,8 @@ public sealed class TextSpacingDomTests
         Assert.StartsWith("spills out of its box | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-upward |", StringComparison.Ordinal))));
         Assert.StartsWith("cut off below | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-clipped-below |", StringComparison.Ordinal))));
         Assert.StartsWith("cut off above | ", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-clipped-above |", StringComparison.Ordinal))));
+        Assert.StartsWith("shows too little of what it scrolls | 30 high", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-squeezed", StringComparison.Ordinal))));
+        Assert.StartsWith("shows too little of what it scrolls | 1 high", Assert.ContainsSingle(probes.Where(line => line.Contains("#probe-sliver", StringComparison.Ordinal))));
 
         // Behind an open modal dialog, nothing is judged.
         await page.EvaluateAsync(
