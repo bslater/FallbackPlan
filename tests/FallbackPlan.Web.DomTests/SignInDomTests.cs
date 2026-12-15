@@ -12,6 +12,7 @@ namespace FallbackPlan.Web.DomTests;
 /// input is part of what is under test. A service's contract version is a
 /// number on each side of the point, so the console asks a service at 1.100
 /// to be signed in to as it asks one at 1.16 (ADR-0045, its 2026-12 amendment).
+/// Signing out draws the screen afresh, naming nobody (ADR-0036 Amendment 18).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -52,6 +53,51 @@ public sealed class SignInDomTests
         await Task.Delay(500);
         await Expect(page.Locator("#signin")).ToBeVisibleAsync();
         Assert.IsFalse(await page.EvaluateAsync<bool>("() => window.signInHidden"), "the sign-in screen went away and came back");
+    }
+
+    [TestMethod]
+    public async Task SigningOut_ShowsTheSignInScreenAfresh_NamingNobody()
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await using var harness = await DomHarness.StartAsync();
+        var signedIn = false;
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => signedIn
+                ? Wire.Describe("ready", signedInUser: "owner") with { ContractVersion = "1.100" }
+                : Wire.Describe("ready") with { ContractVersion = "1.100" },
+            LoginCommand => Login(),
+            LogoutCommand => Logout(),
+            _ when !signedIn => new ServiceError(ServiceErrorReason.Refused, "This connection has not signed in."),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Sign in");
+        await page.FillAsync("#signin-user", "owner");
+        await page.FillAsync("#signin-pass", "a local dev password");
+        await page.ClickAsync("#signin-go");
+        await Expect(page.Locator("#signed-in")).ToHaveTextAsync("owner");
+
+        // The screen the next person meets names nobody: it is drawn afresh,
+        // not kept from the last sign-in with the last person's name in it.
+        await page.ClickAsync("#sign-out");
+        await Expect(page.Locator("#signin")).ToBeVisibleAsync();
+        Assert.AreEqual("", await page.InputValueAsync("#signin-user"));
+
+        ServiceResult Login()
+        {
+            signedIn = true;
+            return new SessionResult("tok-1", "owner", "owner", now + 3_600_000, now + 28_800_000);
+        }
+
+        ServiceResult Logout()
+        {
+            signedIn = false;
+            return new AcknowledgedResult();
+        }
     }
 
     [TestMethod]

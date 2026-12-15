@@ -16,7 +16,9 @@ namespace FallbackPlan.Web.DomTests;
 /// screen reader hears the change, and the same refusal said again is
 /// written again (ADR-0036 Amendment 16). What it says as a person types or
 /// ticks is heard too, and a live region is written only when what it says
-/// changes (ADR-0036 Amendment 17).
+/// changes (ADR-0036 Amendment 17), and so is a refusal at sign-in, whose
+/// screen keeps what a person types as the service is asked again (ADR-0036
+/// Amendment 18).
 /// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
@@ -119,7 +121,7 @@ public sealed class StatusMessagesDomTests
         var why = await StatusMessages.UnannouncedAsync(said);
         Assert.IsNull(why, why);
 
-        await SaidAgainAsync(page, said, "#retention-apply-go");
+        await SaidAgainAsync(page, said, "#retention-apply-go", "does not open");
     }
 
     [TestMethod]
@@ -156,7 +158,7 @@ public sealed class StatusMessagesDomTests
         var why = await StatusMessages.UnannouncedAsync(said);
         Assert.IsNull(why, why);
 
-        await SaidAgainAsync(page, said, "#delete-snapshot-go");
+        await SaidAgainAsync(page, said, "#delete-snapshot-go", "does not open");
     }
 
     [TestMethod]
@@ -187,7 +189,7 @@ public sealed class StatusMessagesDomTests
 
         // The gate takes the passphrase afresh each time it is refused.
         await page.FillAsync("#gate-passphrase", "nor this one");
-        await SaidAgainAsync(page, said, "[data-action=\"gate-unlock\"]");
+        await SaidAgainAsync(page, said, "[data-action=\"gate-unlock\"]", "does not open");
     }
 
     [TestMethod]
@@ -423,16 +425,90 @@ public sealed class StatusMessagesDomTests
         Assert.AreEqual(0, await StatusMessages.WritesAsync(mismatch), "the rules did not change");
     }
 
+    [TestMethod]
+    public async Task SigningIn_WithAPasswordTheServiceRefuses_SaysSoWhereItIsHeard()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready") with { ContractVersion = "1.100" },
+            LoginCommand => new ServiceError(ServiceErrorReason.Refused, "That name and password open no account here."),
+            _ => new ServiceError(ServiceErrorReason.Refused, "This connection has not signed in."),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        await Expect(page.Locator("#signin")).ToBeVisibleAsync();
+
+        await page.FillAsync("#signin-user", "owner");
+        await page.FillAsync("#signin-pass", "not the password");
+        await StatusMessages.WatchAsync(page);
+        await page.ClickAsync("#signin-go");
+
+        var said = page.Locator("#signin .warn");
+        await Expect(said).ToContainTextAsync("open no account");
+        var why = await StatusMessages.UnannouncedAsync(said);
+        Assert.IsNull(why, why);
+
+        // The password is taken afresh, from the name on, as the screen drawn
+        // again used to take it.
+        Assert.AreEqual("", await page.InputValueAsync("#signin-pass"));
+        Assert.AreEqual("signin-user", await page.EvaluateAsync<string>("() => document.activeElement?.id"));
+
+        await page.FillAsync("#signin-pass", "nor this one");
+        await SaidAgainAsync(page, said, "#signin-go", "open no account");
+    }
+
+    [TestMethod]
+    public async Task SigningIn_AsTheServiceIsAskedAgain_ARefusalIsNotSaidAgain_AndWhatIsTypedStays()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready") with { ContractVersion = "1.100" },
+            LoginCommand => new ServiceError(ServiceErrorReason.Refused, "That name and password open no account here."),
+            _ => new ServiceError(ServiceErrorReason.Refused, "This connection has not signed in."),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.Clock.InstallAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        await Expect(page.Locator("#signin")).ToBeVisibleAsync();
+        await page.FillAsync("#signin-user", "owner");
+        await page.FillAsync("#signin-pass", "not the password");
+        await page.ClickAsync("#signin-go");
+        var said = page.Locator("#signin .warn");
+        await Expect(said).ToContainTextAsync("open no account");
+
+        // Signed out, the console asks the service again every thirty
+        // seconds and draws the sign-in screen from its answer. A person
+        // typing a password meanwhile keeps what they typed and where they
+        // typed it, and the refusal already said is not said again.
+        await page.FocusAsync("#signin-pass");
+        await page.Keyboard.TypeAsync("half");
+        await StatusMessages.WatchAsync(page);
+        var answered = page.WaitForResponseAsync(response =>
+            response.Url.EndsWith("/api/command", StringComparison.Ordinal)
+            && (response.Request.PostData?.Contains("describe_service", StringComparison.Ordinal) ?? false));
+        await page.Clock.RunForAsync(31_000);
+        await answered;
+        await Task.Delay(500);
+
+        Assert.AreEqual(0, await StatusMessages.WritesAsync(said), "the refusal standing was said again");
+        Assert.AreEqual("half", await page.InputValueAsync("#signin-pass"));
+        Assert.AreEqual("signin-pass", await page.EvaluateAsync<string>("() => document.activeElement?.id"));
+    }
+
     // The same refusal a second time is said a second time: written afresh
     // where it is heard, not left standing as it was.
-    private static async Task SaidAgainAsync(IPage page, ILocator said, string go)
+    private static async Task SaidAgainAsync(IPage page, ILocator said, string go, string words)
     {
         await said.EvaluateAsync("line => { line.dataset.heard = \"\"; }");
         await StatusMessages.WatchAsync(page);
         await page.ClickAsync(go);
 
-        var again = said.And(page.Locator("li:not([data-heard])"));
-        await Expect(again).ToContainTextAsync("does not open");
+        var again = said.And(page.Locator(":not([data-heard])"));
+        await Expect(again).ToContainTextAsync(words);
         var why = await StatusMessages.UnannouncedAsync(again);
         Assert.IsNull(why, why);
     }
