@@ -1707,6 +1707,71 @@ At each it checks which item is said to be the place.
 it is not said. Its place before the current step says it. Nor is the
 manual audit: NFR-UX-001 stays unmet until it is done.
 
+## Amendment 21 (2026-12) — a field the console refuses says so, and says why
+
+The seventeenth rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's error identification (3.3.1), with name,
+role, value (4.1.2) for one state: being refused. When the console refuses
+what was typed in a field, it writes why beside the field, and
+[Amendment 16](#amendment-16-2026-12--what-the-console-says-in-answer-to-an-action-is-heard)
+made those words heard as they arrive. A screen reader that later lands on
+the field hears neither that it was refused nor why. It hears both only
+when the field is marked `aria-invalid` and is described, through
+`aria-describedby`, by what was written.
+
+`Web.DomTests/FieldStates` reads the accessibility tree Chromium builds,
+which computes a field's description as a screen reader would hear it. It
+finds:
+
+- a field marked refused whose description is empty;
+- a field described by an element the page does not have.
+
+It judges only what is shown, and behind an open modal dialog nothing. Its
+own test shows it finding each. It passes over a field that says why, a
+field marked not refused, one hidden and one behind a modal.
+
+**What it found.** No field the console refuses was marked so, or described
+by what the console says of it:
+
+- the passphrase at the gate that opens a backup's names;
+- the passphrase that applies retention, and the one that deletes a
+  snapshot;
+- the name and password at sign-in, and at the first account's creation;
+- set-up's passphrase and its confirmation;
+- the first account's password and its confirmation, in set-up.
+
+**The change.**
+
+- Each of those fields is described by the slot written beside it: the
+  refusal, the passphrase's findings, the account's rules, or "These do not
+  match."
+- A field is marked refused while what was typed in it stands refused:
+  - a passphrase that opens nothing, at the gate, at retention and at a
+    deletion. A passphrase that could not be checked is not marked, nor one
+    the service then refused for another reason.
+  - the name and password at sign-in, together, when the service refuses
+    the pair. It says which pair it will not take, not which of the two.
+    A service that cannot be reached marks neither.
+  - a confirmation that differs from what it confirms, in set-up, until it
+    matches.
+- The mark is taken away at the next attempt, or as the confirmation comes
+  to match.
+
+Words that guide rather than refuse, the passphrase's findings and the
+account's rules as a person types, describe the field without marking it.
+
+`Web.DomTests/RefusedFieldsDomTests` holds the rule at each of those
+fields:
+
+- before a refusal, it is not marked;
+- refused, it is marked, and its description says why;
+- tried again and answered otherwise, it is no longer marked.
+
+**What it is not.** It is not a test of every path. If the gate's dialog is
+replaced while a passphrase is being checked, a refusal draws the gate
+again, and the mark is drawn with it; no test reaches that path. Nor is it
+the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1733,3 +1798,4 @@ manual audit: NFR-UX-001 stays unmet until it is done.
 | 2026-12 | Accepted | Amendment 18: the sign-in screen is drawn once for what it asks and patched after, so its refusal lands in an alert region it was drawn with, is said again at each attempt and not as the service is asked again, and a password being typed is no longer wiped every thirty seconds, held by `Web.DomTests/StatusMessagesDomTests` and `Web.DomTests/SignInDomTests`; the set-up meter's bar, which filled the meter at any score once typing began, is drawn at its score, held by `Web.DomTests/SetupCeremonyDomTests` |
 | 2026-12 | Accepted | Amendment 19: each set of radio buttons the console shows is a group named by the words over it, or for what it chooses, and each label it shows labels a control, the titles of a dialog's parts being headings, held by `Web.DomTests/StructureDomTests` |
 | 2026-12 | Accepted | Amendment 20: the section on show says it is the page, and the step the set-up ceremony and the restore wizard are at says it is the step, as the new-set wizard's did, held by `Web.DomTests/CurrentPlaceDomTests` |
+| 2026-12 | Accepted | Amendment 21: a field the console refuses is marked so while the refusal stands, and is described by what the console says of it, held by `Web.DomTests/RefusedFieldsDomTests` |
