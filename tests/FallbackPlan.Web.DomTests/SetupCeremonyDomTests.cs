@@ -233,6 +233,43 @@ public sealed class SetupCeremonyDomTests
     }
 
     [TestMethod]
+    public async Task SetupCeremony_TheMetersBar_ShowsTheScore_AsThePassphraseIsTyped()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Describe("setup_required"),
+            _ => new AcknowledgedResult(),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        await page.CheckAsync("#setup-ack");
+        await page.ClickAsync("[data-action=\"setup-begin\"]");
+
+        // The verdict patches the meter in place, without drawing the step
+        // again; the bar's width is the score's share of the meter, whichever
+        // drew it.
+        await page.FillAsync("#setup-pass", "short");
+        var bar = page.Locator("#setup-strength .meter > i");
+        await Expect(bar).ToBeVisibleAsync();
+
+        double[] measured = [];
+        for (var look = 0; look < 20; look++)
+        {
+            measured = await bar.EvaluateAsync<double[]>(
+                "bar => [bar.getBoundingClientRect().width, bar.parentElement.getBoundingClientRect().width, Number(bar.dataset.meterWidth)]");
+            if (Math.Abs(measured[0] - (measured[1] * measured[2] / 100)) <= 1) break;
+            await Task.Delay(100);
+        }
+
+        Assert.IsLessThan(100, measured[2], "a five-letter passphrase does not score full marks");
+        Assert.AreEqual(
+            measured[1] * measured[2] / 100, measured[0], 1,
+            $"the bar is {measured[0]} of the meter's {measured[1]} pixels for a score of {measured[2]}");
+    }
+
+    [TestMethod]
     public async Task UnfinishedCeremony_TypingThePassphrase_ArmsTheFinishWithoutStealingFocus()
     {
         await using var harness = await DomHarness.StartAsync();

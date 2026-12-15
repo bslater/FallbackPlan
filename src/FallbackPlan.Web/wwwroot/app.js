@@ -2533,11 +2533,13 @@ function renderSignIn() {
   // service reports users_required and BOTH gates would render.
   if (U) {
     host.hidden = true;
+    delete host.dataset.card;
     return;
   }
 
   if (!S.signInRequired) {
     host.hidden = true;
+    delete host.dataset.card;
     if (!S.setupRequired) appEl.hidden = false;
     SI = null;
     return;
@@ -2557,23 +2559,38 @@ function renderSignIn() {
        attributable to a person and lets one person be revoked without
        affecting anybody else.`;
 
-  host.innerHTML = `<div class="gate-card">
-    <h2>${esc(heading)}</h2>
-    <p class="muted">${blurb}</p>
-    <label>Account name<input type="text" id="signin-user" autocomplete="username" value="${esc(SI.user)}"></label>
-    <label>Password<input id="signin-pass" type="password"
-      autocomplete="${SI.first ? "new-password" : "current-password"}"></label>
-    ${SI.message ? `<p class="warn">${esc(SI.message)}</p>` : ""}
-    <button id="signin-go" ${SI.busy ? "disabled" : ""}>${SI.busy ? "Working…" : esc(heading)}</button>
-  </div>`;
+  // The card is drawn once for what it asks, and what changes as a person
+  // signs in is patched into it: a refusal lands in the alert region the
+  // card was drawn with, which a screen reader already knows, rather than
+  // arriving with a card drawn again around it (WCAG 4.1.3, ADR-0036
+  // Amendment 18).
+  if (host.dataset.card !== heading) {
+    host.innerHTML = `<div class="gate-card">
+      <h2>${esc(heading)}</h2>
+      <p class="muted">${blurb}</p>
+      <label>Account name<input type="text" id="signin-user" autocomplete="username" value="${esc(SI.user)}"></label>
+      <label>Password<input id="signin-pass" type="password"
+        autocomplete="${SI.first ? "new-password" : "current-password"}"></label>
+      <div id="signin-said" role="alert"></div>
+      <button id="signin-go"></button>
+    </div>`;
+    host.dataset.card = heading;
+    document.getElementById("signin-go")?.addEventListener("click", signInSubmit);
+    document.getElementById("signin-user")?.focus();
+  }
 
-  document.getElementById("signin-user")?.focus();
-  document.getElementById("signin-go")?.addEventListener("click", signInSubmit);
+  const go = document.getElementById("signin-go");
+  if (go) { go.disabled = SI.busy; go.textContent = SI.busy ? "Working…" : heading; }
+  const said = document.getElementById("signin-said");
+  if (said) say(said, SI.message ? `<p class="warn">${esc(SI.message)}</p>` : "");
 }
 
 async function signInSubmit() {
   const user = document.getElementById("signin-user")?.value ?? "";
-  const password = document.getElementById("signin-pass")?.value ?? "";
+  const field = document.getElementById("signin-pass");
+  const password = field?.value ?? "";
+  // A password is asked afresh at each attempt, never left in the field once sent.
+  if (field) field.value = "";
 
   SI.user = user;
   SI.busy = true;
@@ -2604,7 +2621,7 @@ async function signInSubmit() {
   } catch (failure) {
     SI.message = failure?.message ?? "The console could not reach the service.";
   } finally {
-    if (SI) { SI.busy = false; renderSignIn(); }
+    if (SI) { SI.busy = false; renderSignIn(); document.getElementById("signin-user")?.focus(); }
   }
 }
 
@@ -2671,11 +2688,6 @@ function setupRender() {
   </div>`;
   if (U.step === 2) setupApplyStrength();
   if (U.step === 3) setupApplyAccount();
-  // The strength bar's width cannot be an inline style attribute — the CSP
-  // (default-src 'self', no unsafe-inline) blocks those, which is how the
-  // meter came to render with no bar at all. A CSSOM assignment is permitted.
-  const bar = host.querySelector("[data-meter-width]");
-  if (bar) bar.style.width = `${bar.dataset.meterWidth}%`;
   if (U.step === 2) {
     const field = document.getElementById("setup-pass");
     field?.focus();
@@ -2776,7 +2788,15 @@ function setupBuildReady() {
 // operator has moved on and there is nothing to show.
 function setupApplyStrength() {
   const meter = document.getElementById("setup-meter");
-  if (meter) meter.innerHTML = setupMeterMarkup();
+  if (meter) {
+    meter.innerHTML = setupMeterMarkup();
+    // The bar's width cannot be an inline style attribute: the CSP
+    // (default-src 'self', no unsafe-inline) blocks those, and the bar, a
+    // block with no width of its own, then fills the meter at any score. A
+    // CSSOM assignment is permitted.
+    const bar = meter.querySelector("[data-meter-width]");
+    if (bar) bar.style.width = `${bar.dataset.meterWidth}%`;
+  }
   // What was found and whether the two match are said as they change, and
   // only then: each keystroke patches both (ADR-0036 Amendment 17).
   const found = document.getElementById("setup-found");

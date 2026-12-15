@@ -1534,6 +1534,54 @@ Some were also written again when nothing had changed:
 
 NFR-UX-001 stays unmet until they are done.
 
+## Amendment 18 (2026-12) — a refusal at sign-in is heard, and the screen keeps what a person types
+
+[Amendment 17](#amendment-17-2026-12--what-the-console-says-as-a-person-types-or-ticks-is-heard-once-as-it-changes) left one refusal for this change: the
+sign-in screen's.
+
+**What it found.** The sign-in screen drew itself again each time the
+console drew it. That happened after each attempt, and every thirty seconds
+while nobody is signed in, when the console asks the service again. So:
+
+- a refusal arrived with the screen drawn around it, in no live region a
+  screen reader already knew;
+- every thirty seconds, a password being typed was wiped and focus moved
+  back to the name.
+
+**The change.** The screen is drawn once for what it asks: signing in, or
+creating the first account. It is drawn afresh only when that changes or
+after the screen was put away. Everything else is patched into it:
+
+- a refusal lands in an alert region the screen was drawn with. It is
+  written through the function of Amendment 17, and each attempt empties
+  it, so every refusal is said, and one still standing is not said again
+  when the service is asked again;
+- the button says it is working while an attempt runs;
+- after an attempt, the password is emptied and focus goes to the name, as
+  the screen drawn again left them.
+
+A person who is typing when the service is asked again keeps what they
+typed and where they typed it.
+
+The tests that hold this:
+
+- `Web.DomTests/StatusMessagesDomTests` holds the refusal: it is heard, it
+  is said again at a second attempt, and it is not said again when the
+  service is asked again while a password half typed stays as it was;
+- `Web.DomTests/SignInDomTests` holds that signing out draws the screen
+  afresh, naming nobody.
+
+**Found beside it.** Once a person began typing, the set-up meter's bar
+filled the meter whatever the score, so only its colour told a weak
+passphrase from a strong one. The CSP permits the bar's width only as a
+value set after drawing. The patch that redraws the meter as a person types
+drew the bar without setting it, and the bar, a block with no width of its
+own, filled the meter. The patch now sets the width, held by
+`Web.DomTests/SetupCeremonyDomTests`.
+
+**What it is not.** The manual audit. NFR-UX-001 stays unmet until it is
+done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1557,3 +1605,4 @@ NFR-UX-001 stays unmet until they are done.
 | 2026-12 | Accepted | Amendment 15: a box that scrolls up and down shows at least three of its own lines, held by `Web.DomTests/TextSpacingDomTests` through the check every text-spacing test runs; the new-set wizard's note on what Create leaves scrolls with the step, which a window 320 by 640 with the text spaced out had left 4 pixels |
 | 2026-12 | Accepted | Amendment 16: a message the console writes in answer to an action, where focus does not go, lands in a live region the page had before it, and is written afresh when said again, held by `Web.DomTests/StatusMessagesDomTests`; a refusal of retention, of a snapshot's deletion and at the passphrase gate is said in an alert region that stands from the dialog's opening, and the gate no longer draws itself again to say one |
 | 2026-12 | Accepted | Amendment 17: what the console says as a person types or ticks lands in a live region the page had before, and a live region is written only when what it says changes, held by `Web.DomTests/StatusMessagesDomTests`; a set's defects and warnings, the next runs, the summary of what is ticked, the capture preview, the volume snapshot report, the set-up findings, the mismatch line and the first account's rules are status regions, written through one function that leaves a region alone when its words have not changed |
+| 2026-12 | Accepted | Amendment 18: the sign-in screen is drawn once for what it asks and patched after, so its refusal lands in an alert region it was drawn with, is said again at each attempt and not as the service is asked again, and a password being typed is no longer wiped every thirty seconds, held by `Web.DomTests/StatusMessagesDomTests` and `Web.DomTests/SignInDomTests`; the set-up meter's bar, which filled the meter at any score once typing began, is drawn at its score, held by `Web.DomTests/SetupCeremonyDomTests` |
