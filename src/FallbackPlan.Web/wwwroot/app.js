@@ -1484,7 +1484,7 @@ function drawSnapshots() {
     ${snapshots.length === 0
       ? `<div class="card empty mt"><span class="big">📸</span>No snapshots yet. The first backup creates one.</div>`
       : `<div class="card mt"><div class="table-wrap"><table class="data">
-          <thead><tr><th>Captured</th><th>Set</th><th class="num">Files</th><th>Capture</th><th>Destinations</th><th></th></tr></thead>
+          <thead><tr><th>Captured</th><th>Set</th><th class="num">Files</th><th>Capture</th><th>Destinations</th><th aria-label="Actions"></th></tr></thead>
           <tbody>${snapshots.map(s => `
             <tr>
               <td><b>${esc(fmtWhen(s.capturedAt))}</b><div class="detail mono">${esc(s.snapshotId.slice(0, 16))}…</div>
@@ -1917,8 +1917,8 @@ function drawDiagnostics() {
         <h3>📦 Where the records go</h3>
         ${d ? `
           <div class="table-wrap"><table class="data"><tbody>
-            <tr><td>Durable file</td><td>${d.durableSink ? `yes — ${esc(String(d.retainFiles))} kept, ${fmtBytes(d.maximumFileBytes)} each` : "no — the ring is all there is"}</td></tr>
-            <tr><td>Ring</td><td>${esc(String(d.ringCapacity))} records, sequences ${esc(String(d.oldestSequence))}–${esc(String(d.nextSequence))}</td></tr>
+            <tr><th scope="row">Durable file</th><td>${d.durableSink ? `yes — ${esc(String(d.retainFiles))} kept, ${fmtBytes(d.maximumFileBytes)} each` : "no — the ring is all there is"}</td></tr>
+            <tr><th scope="row">Ring</th><td>${esc(String(d.ringCapacity))} records, sequences ${esc(String(d.oldestSequence))}–${esc(String(d.nextSequence))}</td></tr>
           </tbody></table></div>
           <p class="sub">The service does not say where the file is: it exposes no filesystem access to clients, and a log reader is not where to make an exception.</p>`
         : `<p class="sub">Waiting for the service.</p>`}
@@ -2044,12 +2044,12 @@ function drawMaintenance() {
         <h3>ℹ️ This service</h3>
         ${S.desc ? `
           <div class="table-wrap"><table class="data"><tbody>
-            <tr><td>Machine</td><td><b>${esc(S.desc.machineName)}</b></td></tr>
-            <tr><td>Service version</td><td>${esc(S.desc.serviceVersion)}</td></tr>
-            <tr><td>Contract</td><td>${esc(S.desc.contractVersion)}</td></tr>
-            <tr><td>State directory</td><td class="mono">${esc(S.desc.stateDirectory)}</td></tr>
-            <tr><td>Remote binding</td><td>${S.desc.remoteBindingEnabled ? badge({ cls: "accent", icon: "◉" }, "enabled") : badge({ cls: "", icon: "○" }, "off (default)")}</td></tr>
-            <tr><td>Active jobs</td><td>${fmtCount(S.desc.activeJobs)}</td></tr>
+            <tr><th scope="row">Machine</th><td><b>${esc(S.desc.machineName)}</b></td></tr>
+            <tr><th scope="row">Service version</th><td>${esc(S.desc.serviceVersion)}</td></tr>
+            <tr><th scope="row">Contract</th><td>${esc(S.desc.contractVersion)}</td></tr>
+            <tr><th scope="row">State directory</th><td class="mono">${esc(S.desc.stateDirectory)}</td></tr>
+            <tr><th scope="row">Remote binding</th><td>${S.desc.remoteBindingEnabled ? badge({ cls: "accent", icon: "◉" }, "enabled") : badge({ cls: "", icon: "○" }, "off (default)")}</td></tr>
+            <tr><th scope="row">Active jobs</th><td>${fmtCount(S.desc.activeJobs)}</td></tr>
           </tbody></table></div>` : `<p class="sub">Waiting for the service to describe itself…</p>`}
         <div class="actions-row">
           <button type="button" class="btn small" data-action="show-config">View configuration</button>
@@ -2137,7 +2137,7 @@ function drawRestoreReceiptsCard() {
   } else {
     body = `
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>Ended</th><th>Run</th><th>Set</th><th>Outcome</th><th>Files</th><th>Written to</th><th></th></tr></thead>
+        <thead><tr><th>Ended</th><th>Run</th><th>Set</th><th>Outcome</th><th>Files</th><th>Written to</th><th aria-label="Actions"></th></tr></thead>
         <tbody>${S.restoreReceipts.map(row => row.problem ? `
           <tr>
             <td>—</td>
@@ -4322,7 +4322,7 @@ function drawConfigBody() {
         </span>
       </div>
       ${S.destinations.length ? `<div class="card"><div class="table-wrap"><table class="data">
-          <thead><tr><th>Name</th><th>Kind</th><th>Address</th><th>Failure domain</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Kind</th><th>Address</th><th>Failure domain</th><th aria-label="Actions"></th></tr></thead>
           <tbody>${destinations}</tbody></table></div></div>`
         : `<div class="card empty"><span class="big">📦</span>No destinations declared. A local folder is the quickest start; a paired peer survives losing this machine.</div>`}
     </div>
@@ -4332,7 +4332,7 @@ function drawConfigBody() {
     ${S.pairings.length ? `<div class="cfg-section">
       <div class="cfg-head"><h3>Pairings</h3></div>
       <div class="card"><div class="table-wrap"><table class="data">
-        <thead><tr><th>Fingerprint</th><th>Label</th><th>Role</th><th>Paired</th><th></th></tr></thead>
+        <thead><tr><th>Fingerprint</th><th>Label</th><th>Role</th><th>Paired</th><th aria-label="Actions"></th></tr></thead>
         <tbody>${pairings}</tbody></table></div></div>
     </div>` : ""}
 
@@ -4340,14 +4340,14 @@ function drawConfigBody() {
       <div class="cfg-head"><h3>Replicas stored here</h3></div>
       <p class="sub">What paired devices keep on this machine, and who may claim each back after losing theirs.</p>
       <div class="card"><div class="table-wrap"><table class="data">
-        <thead><tr><th>Repository</th><th>Belongs to</th><th>Reclaimable by</th><th></th></tr></thead>
+        <thead><tr><th>Repository</th><th>Belongs to</th><th>Reclaimable by</th><th aria-label="Actions"></th></tr></thead>
         <tbody>${attributions}</tbody></table></div></div>
     </div>` : ""}
 
     ${S.invites.length ? `<div class="cfg-section">
       <div class="cfg-head"><h3>Pairing invites</h3></div>
       <div class="card"><div class="table-wrap"><table class="data">
-        <thead><tr><th>Id</th><th>For</th><th>Role</th><th>State</th><th></th></tr></thead>
+        <thead><tr><th>Id</th><th>For</th><th>Role</th><th>State</th><th aria-label="Actions"></th></tr></thead>
         <tbody>${invites}</tbody></table></div></div>
     </div>` : ""}`;
 
@@ -5590,7 +5590,7 @@ function renderAdoptionPreview() {
     <span class="mono">${esc(preview.repositoryId.slice(0, 12))}…</span> recorded it; adopting takes it back as shown,
     and its next backup is incremental against this archive.${renamed} A folder that lives somewhere else on this
     machine can be re-pointed here — a backup refuses a folder that is not there.</p>
-    ${roots ? `<table class="table"><thead><tr><th>Folder</th><th>Path on this machine</th><th></th></tr></thead><tbody>${roots}</tbody></table>`
+    ${roots ? `<table class="table"><thead><tr><th>Folder</th><th>Path on this machine</th><th aria-label="Actions"></th></tr></thead><tbody>${roots}</tbody></table>`
             : `<p class="detail">The archive records no folders.</p>`}
     <pre class="report">${esc(shape.join("\n"))}</pre>
     <pre class="report">${esc((preview.lines ?? []).join("\n"))}</pre>
@@ -5942,7 +5942,7 @@ Object.assign(actions, {
         <p class="dlg-sub">Every archive this destination holds, read from its descriptor alone. Adopting one
         takes it back under its original ids with the passphrase it was written with; the next backup is
         then incremental, not a fresh copy.</p>
-        ${rows ? `<table class="table"><thead><tr><th>Archive</th><th>Written by</th><th>Snapshots</th><th>Owned by</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        ${rows ? `<table class="table"><thead><tr><th>Archive</th><th>Written by</th><th>Snapshots</th><th>Owned by</th><th aria-label="Actions"></th></tr></thead><tbody>${rows}</tbody></table>`
                : `<p class="detail">No archives here.</p>`}
         ${warnings ? `<ul class="warnings">${warnings}</ul>` : ""}
         <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">Close</button></div>`);
@@ -6680,7 +6680,8 @@ async function openBrowser(snapshotId, path) {
     </div>
     <div class="crumbs">${crumbs.join("")}</div>
     <div class="table-wrap"><table class="data">
-      <tbody>${(rows + deleted) || `<tr><td class="detail">This directory is empty.</td></tr>`}</tbody>
+      <thead><tr><th>Name</th><th>Modified</th><th class="num">Size</th><th aria-label="Actions"></th></tr></thead>
+      <tbody>${(rows + deleted) || `<tr><td class="detail" colspan="4">This directory is empty.</td></tr>`}</tbody>
     </table></div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="restore" data-snapshot="${esc(snapshotId)}" data-path="${esc(path)}">Restore this ${path ? "folder" : "snapshot"}…</button>

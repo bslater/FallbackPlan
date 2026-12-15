@@ -1772,6 +1772,59 @@ replaced while a passphrase is being checked, a refusal draws the gate
 again, and the mark is drawn with it; no test reaches that path. Nor is it
 the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 22 (2026-12) — a table says what each column and row holds
+
+The eighteenth rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's info and relationships (1.3.1) for tables.
+[Amendment 19](#amendment-19-2026-12--a-group-of-choices-is-named-and-a-label-labels-what-it-stands-over)
+left them aside. A screen reader moving through a table announces each
+cell with the headers over it and beside it. So a table with no header
+cells reads as a run of unrelated words, and a header cell with no name
+announces its column or its row as nothing.
+
+`Web.DomTests/Tables` finds:
+
+- a table shown with no header cells, read from the page;
+- a column or row header shown with no name, read from the accessibility
+  tree Chromium builds.
+
+A table marked as laid out rather than tabulated is not judged. Only what
+is shown is judged, and behind an open modal dialog nothing. Its own test
+shows it finding each, and passing over a table that says what it holds,
+one laid out, one hidden and one behind a modal.
+
+**What it found.**
+
+- Every column of buttons was headed by an empty cell: in the snapshots
+  listing, the restore receipts, the destinations, the pairings, the
+  replicas stored here, the pairing invites, a set's folders to adopt and
+  the backups at a destination.
+- The two tables of labels and values, what this service is and where its
+  records go, labelled each row with a plain cell.
+- The snapshot browser's listing had no header row at all.
+
+**The change.**
+
+- Each column of buttons is headed "Actions", a name the header carries
+  without showing it.
+- Each row of a table of labels and values is headed by its label. The
+  label is styled as it was, like the value beside it, not like a column's
+  header.
+- The snapshot browser heads its columns Name, Modified, Size and Actions.
+
+`Web.DomTests/TablesDomTests` holds the rule:
+
+- across every view and every dialog the views open, with the console
+  showing a pairing, an invite, a replica stored here, a restore receipt
+  and a backup found at a destination;
+- in the snapshot browser past its gate.
+
+It also checks each column of buttons by its name, each row by its label,
+and that a row's label looks like its value.
+
+**What it is not.** It does not reach the table of a set's folders to adopt, which is drawn only once the adoption ceremony has taken the passphrase; that table is headed as the others are. Nor is it the manual audit: NFR-UX-001 stays unmet
+until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1799,3 +1852,4 @@ the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 19: each set of radio buttons the console shows is a group named by the words over it, or for what it chooses, and each label it shows labels a control, the titles of a dialog's parts being headings, held by `Web.DomTests/StructureDomTests` |
 | 2026-12 | Accepted | Amendment 20: the section on show says it is the page, and the step the set-up ceremony and the restore wizard are at says it is the step, as the new-set wizard's did, held by `Web.DomTests/CurrentPlaceDomTests` |
 | 2026-12 | Accepted | Amendment 21: a field the console refuses is marked so while the refusal stands, and is described by what the console says of it, held by `Web.DomTests/RefusedFieldsDomTests` |
+| 2026-12 | Accepted | Amendment 22: every column of buttons is headed for what it does, a table of labels and values heads each row with its label, and the snapshot browser heads its columns, held by `Web.DomTests/TablesDomTests` |
