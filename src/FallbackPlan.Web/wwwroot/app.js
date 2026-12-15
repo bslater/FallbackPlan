@@ -6800,6 +6800,7 @@ function openRestoreWizard(prefill) {
     setName: null, destinationName: null,
     source: null,             // RestoreSourceOpenedResult
     date: new Date().toISOString().slice(0, 10),
+    dateShown: false,         // the date step has been on show, so its day is the person's
     snapshot: null,           // the resolved SnapshotDescriptor
     provenAt: null,           // the destination the snapshot was chosen as proven at (ADR-0199 Amendment 7)
     tree: new Map(),          // snapshot path ("" = root) -> DirectoryResult|null, plus open flags
@@ -7414,10 +7415,24 @@ async function rstGateCheck() {
   return W.gate === "verified";
 }
 
+// What the step on show holds, kept as it stands whichever way the person
+// leaves it, so a step come back to shows it again (ADR-0036 Amendment 33).
+function rstKeep() {
+  if (W.step === 2) {
+    W.setName = document.getElementById("rst-set")?.value ?? W.setName;
+    const chosen = document.querySelector("input[name=rst-src]:checked")?.value ?? "staging";
+    W.destinationName = chosen === "staging" ? null : chosen;
+  } else if (W.step === 3) {
+    W.date = document.getElementById("rst-date")?.value || W.date;
+  } else if (W.step === 5) {
+    W.target = document.querySelector("input[name=rst-target]:checked")?.value ?? "folder";
+    W.existing = document.querySelector("input[name=rst-existing]:checked")?.value ?? "rename";
+    W.output = document.getElementById("rst-output")?.value.trim() ?? "";
+  }
+}
+
 async function rstOpenSource() {
-  W.setName = document.getElementById("rst-set")?.value ?? W.setName;
-  const chosen = document.querySelector("input[name=rst-src]:checked")?.value ?? "staging";
-  W.destinationName = chosen === "staging" ? null : chosen;
+  rstKeep();
   W.sourceError = null;
 
   if (W.source) {
@@ -7475,7 +7490,7 @@ const rstActions = {
         return;
       }
       W.setName = W.resume.set;
-    } else if (W.prefill) {
+    } else if (W.prefill && W.setName === null) {
       const row = S.snapshots.find(candidate => candidate.snapshotId === W.prefill.snapshotId);
       const set = row ? W.sets.find(candidate => candidate.id === row.backupSetId) : null;
       W.setName = set?.name ?? W.sets[0].name;
@@ -7533,17 +7548,20 @@ const rstActions = {
       rstRender();
       return;
     }
-    if (W.prefill && W.source.snapshots.some(row => row.snapshotId === W.prefill.snapshotId)) {
+    // The backup the wizard was opened on names the day first shown; once
+    // shown, the day is the person's.
+    if (W.prefill && !W.dateShown && W.source.snapshots.some(row => row.snapshotId === W.prefill.snapshotId)) {
       W.date = new Date(Number(
         W.source.snapshots.find(row => row.snapshotId === W.prefill.snapshotId).capturedAt))
         .toISOString().slice(0, 10);
     }
+    W.dateShown = true;
     W.step = 3;
     rstRender();
   },
 
   continue3() {
-    W.date = document.getElementById("rst-date")?.value || W.date;
+    rstKeep();
     const resolved = rstResolveSnapshot();
     if (!resolved) { rstRender(); return; }
     if (W.snapshot?.snapshotId !== resolved.snapshotId) {
@@ -7567,9 +7585,7 @@ const rstActions = {
   },
 
   async continue5() {
-    W.target = document.querySelector("input[name=rst-target]:checked")?.value ?? "folder";
-    W.existing = document.querySelector("input[name=rst-existing]:checked")?.value ?? "rename";
-    W.output = document.getElementById("rst-output")?.value.trim() ?? "";
+    rstKeep();
     if (W.target === "folder" && !W.output) {
       toast("warn", "Choose an output folder — it is a path on the service's machine.");
       return;
@@ -7618,6 +7634,7 @@ Object.assign(actions, {
   },
 
   "rst-back"() {
+    rstKeep();
     // A resume chooses no date, files or target, so it goes back to its source.
     W.step = (W.resume || W.kept) && W.step === 6 ? 2 : Math.max(1, W.step - 1);
     W.result = null;

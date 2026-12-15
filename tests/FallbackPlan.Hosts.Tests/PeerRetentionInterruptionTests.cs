@@ -43,7 +43,11 @@ public sealed class PeerRetentionInterruptionTests : IDisposable
     private readonly string _destinationState =
         Path.Combine(Path.GetTempPath(), "fbp-peer-retention-cut", Guid.NewGuid().ToString("n"));
 
-    private readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(5));
+    // A hang guard, not a measure of speed: the set-up has this long, and so
+    // does each cut, since a slow runner's sum of cuts is no hang.
+    private static readonly TimeSpan Budget = TimeSpan.FromMinutes(5);
+
+    private readonly CancellationTokenSource _timeout = new(Budget);
 
     private const ulong PairedAt = 1_722_600_000_000;
 
@@ -88,6 +92,7 @@ public sealed class PeerRetentionInterruptionTests : IDisposable
 
         for (var cut = 1; cut <= asked.Count; cut++)
         {
+            _timeout.CancelAfter(Budget);
             var at = $"the spoke dying in front of delete {cut} of {asked.Count}, {asked[cut - 1]}";
             Directory.Delete(replicaPath, recursive: true);
             CopyDirectory(pristine, replicaPath);
