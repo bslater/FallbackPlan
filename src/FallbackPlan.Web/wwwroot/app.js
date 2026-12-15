@@ -1996,8 +1996,8 @@ function drawMaintenance() {
         <select id="vd-set"><option value="">Every set</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
         <label class="field" for="vd-dest">Destination</label>
         <select id="vd-dest"><option value="">Every destination</option>${destinationOptions.map(d => `<option>${esc(d)}</option>`).join("")}</select>
-        <label class="field">Depth</label>
-        <div class="radio-row">
+        <div class="field" id="vd-depth-said">Depth</div>
+        <div class="radio-row" role="radiogroup" aria-labelledby="vd-depth-said">
           <label><input type="radio" name="vd-depth" value="probe"> probe — reachable and writable, reads nothing</label>
           <label><input type="radio" name="vd-depth" value="sample" checked> sample — one bounded segment</label>
           <label><input type="radio" name="vd-depth" value="full"> full — every stored object</label>
@@ -4563,7 +4563,7 @@ function wizardStepHtml(key) {
 
     case "other":
       return `
-        <label class="field">Schedule</label>
+        <h4 class="field">Schedule</h4>
         ${setSectionHtml("schedule")}
         ${setSectionHtml("other")}`;
 
@@ -4636,7 +4636,7 @@ function setSectionHtml(key) {
       const every = /^every (\d+)([mhd])$/.exec(E.schedule ?? "") ?? [null, "12", "h"];
       const daily = /^daily at (.+)$/.exec(E.schedule ?? "")?.[1] ?? "02:30";
       return `
-        <div class="radio-row">
+        <div class="radio-row" role="group" aria-label="When to back up">
           <label><input type="radio" name="sched-mode" value="manual" ${scheduleMode === "manual" ? "checked" : ""}> manual only</label>
           <label><input type="radio" name="sched-mode" value="every" ${scheduleMode === "every" ? "checked" : ""}> every
             <input type="text" id="sched-n" class="num" aria-label="Back up every" value="${esc(every[1])}">
@@ -4706,11 +4706,11 @@ function setSectionHtml(key) {
 
     case "other":
       return `
-        <label class="field">Priority</label>
+        <h4 class="field">Priority</h4>
         <p class="subtle">Among waiting backups, a higher-priority set runs first. A backup you start by hand
         always outranks any priority.</p>
         <label class="mini">priority <input type="text" id="set-priority" class="num" value="${E.priority ?? ""}"></label>
-        <label class="field">Storage shape</label>
+        <h4 class="field">Storage shape</h4>
         <p class="subtle">Every set ships straight to its destinations — no staging copy on this machine: each
         backup writes into its reachable destinations as it runs, and this machine keeps only the catalogue. A
         local path or a paired peer is written as the backup runs. An S3-compatible store or an Azure Blob
@@ -4721,7 +4721,7 @@ function setSectionHtml(key) {
         A set whose only destinations are stores writes through them as each backup runs, each write a request. A backup waits when nothing it can write
         to is reachable. With only a peer to ship to, there is no second copy here to check its content against,
         so it is never reported as verified.</p>
-        <label class="field">Online-only files</label>
+        <h4 class="field">Online-only files</h4>
         <p class="subtle">A cloud provider can keep a file's content off this device until it is opened. Backups
         download such a file when it is new or changed, since the cloud copy is not a backup: a deletion, an
         overwrite or ransomware reaches it too. Ticked, backups download none. A file new or changed there is left
@@ -4729,7 +4729,7 @@ function setSectionHtml(key) {
         unchanged.</p>
         <label class="mini"><input type="checkbox" id="set-leave-online-only" ${E.leaveOnlineOnly ? "checked" : ""}>
           leave online-only files to their cloud provider</label>
-        <label class="field">Volume snapshot</label>
+        <h4 class="field">Volume snapshot</h4>
         <p class="subtle" data-volume-snapshot-help>Ticked, backups read this set's folders through a volume snapshot,
         so a file written during a backup is captured as one moment; this needs the snapshot helper running, and
         where none can be taken a backup reads the folders live and says why.</p>
@@ -4748,12 +4748,12 @@ function fullWalkHtml() {
   const every = /^every (\d+)([mhd])$/.exec(E.fullWalk ?? "") ?? [null, "7", "d"];
   const daily = /^daily at (.+)$/.exec(E.fullWalk ?? "")?.[1] ?? "02:00";
   return `
-    <label class="field">Full walk</label>
+    <h4 class="field" id="fw-said">Full walk</h4>
     <p class="subtle">Between full walks a backup looks only in the folders the change journal says changed.
     A full walk looks in every folder, to find a change the journal missed, and reads no unchanged file again.
     When it falls due, a set with a schedule starts a backup that walks in full, unless one has started since;
     a set backed up only by hand walks in full at its next backup.${mode === "custom" ? ` This set's is ${esc(E.fullWalk)}, kept unless you choose another.` : ""}</p>
-    <div class="radio-row">
+    <div class="radio-row" role="group" aria-labelledby="fw-said">
       <label><input type="radio" name="fw-mode" value="default" ${mode === "default" ? "checked" : ""}> weekly (the default)</label>
       <label><input type="radio" name="fw-mode" value="every" ${mode === "every" ? "checked" : ""}> every
         <input type="text" id="fw-n" class="num" aria-label="Walk in full every" value="${esc(every[1])}">
@@ -6128,8 +6128,8 @@ Object.assign(actions, {
       will be to this one. Read the code to the other operator over a call — it is spoken once, never sent.</p>
       <label class="field" for="inv-label">What to call them here</label>
       <input type="text" id="inv-label" spellcheck="false" placeholder="anna's laptop">
-      <label class="field">Their role</label>
-      <div class="radio-row">
+      <div class="field" id="inv-role-said">Their role</div>
+      <div class="radio-row" role="radiogroup" aria-labelledby="inv-role-said">
         <label><input type="radio" name="inv-role" value="stores-here" checked> they back up <b>to</b> this machine</label>
         <label><input type="radio" name="inv-role" value="stores-for-us"> this machine backs up <b>to them</b></label>
         <label><input type="radio" name="inv-role" value="both"> both ways</label>
@@ -6768,8 +6768,8 @@ function rstStep2() {
     <label class="field" for="rst-set">Backup set</label>
     <select id="rst-set" ${W.resume || W.kept ? "disabled" : ""}>${W.sets.map(set =>
       `<option ${set.name === W.setName ? "selected" : ""}>${esc(set.name)}</option>`).join("")}</select>
-    <label class="field">Source</label>
-    ${options.join("")}
+    <div class="field" id="rst-src-said">Source</div>
+    <div role="radiogroup" aria-labelledby="rst-src-said">${options.join("")}</div>
     ${W.sourceError ? `<ul class="warnings"><li>${esc(W.sourceError)}</li></ul>` : ""}
     ${rstNav("Open source")}`;
 }
@@ -6922,8 +6922,9 @@ function rstStep5() {
   const set = W.sets.find(candidate => candidate.name === W.setName);
   const roots = set ? rootsOf(set) : [];
   return `
-    <p class="dlg-sub">Where the files land — a path on the <b>service's</b> machine; content never crosses
+    <p class="dlg-sub"><span id="rst-target-said">Where the files land</span> — a path on the <b>service's</b> machine; content never crosses
     to this page.</p>
+    <div role="group" aria-labelledby="rst-target-said">
     <label class="radio-block"><input type="radio" name="rst-target" value="folder" ${W.target === "folder" ? "checked" : ""}>
       <b>A folder I choose</b></label>
     <div class="field-row rst-indent">
@@ -6936,8 +6937,9 @@ function rstStep5() {
       ${roots.length === 0 ? "disabled" : ""}>
       <b>The original location</b>
       <span class="detail">${roots.length ? roots.map(esc).join(", ") : "the set is no longer configured"}</span></label>
-    <label class="field">If a file already exists there</label>
-    <div class="radio-row">
+    </div>
+    <div class="field" id="rst-existing-said">If a file already exists there</div>
+    <div class="radio-row" role="radiogroup" aria-labelledby="rst-existing-said">
       <label><input type="radio" name="rst-existing" value="rename" ${W.existing === "rename" ? "checked" : ""}>
         keep both — the restored copy is written beside it as <span class="mono">name (restored ${esc(W.date)}).ext</span></label>
       <label><input type="radio" name="rst-existing" value="overwrite" ${W.existing === "overwrite" ? "checked" : ""}>
