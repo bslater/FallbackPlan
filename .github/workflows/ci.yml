@@ -484,7 +484,7 @@ jobs:
   dom-tests:
     name: Console DOM suite (Chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -494,7 +494,12 @@ jobs:
         run: dotnet restore FallbackPlan.slnx --locked-mode
       - name: Build the suite
         run: dotnet build tests/FallbackPlan.Web.DomTests -c Release --no-restore
+      # The install waits on Ubuntu's mirrors, which have taken fourteen
+      # minutes over a few megabytes. Each step has its own limit, so that a
+      # slow mirror fails the install by name and cannot spend the suite's
+      # time (ADR-0073 Amendment 1).
       - name: Install Chromium
+        timeout-minutes: 15
         run: |
           # Some runners come up with no Ubuntu archive among apt's sources,
           # and the browser's font packages are found nowhere else.
@@ -507,6 +512,7 @@ jobs:
           fi
           pwsh tests/FallbackPlan.Web.DomTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Run the suite
+        timeout-minutes: 20
         env:
           FALLBACKPLAN_DOM_TESTS: "1"
         run: dotnet test tests/FallbackPlan.Web.DomTests -c Release --no-build
