@@ -88,6 +88,25 @@ nowhere, which is a claim the checkers cannot see and a walk nobody can re-run.
 - **Running the suite on all three OSes.** Rejected as cost without coverage; revisit on the
   first browser-behaviour defect that is genuinely OS-specific.
 
+## Amendment 1 (2026-12) — the browser's install has its own time limit
+
+§3's dedicated job had one twenty-minute limit for everything it did. The
+install of Chromium and the system packages it needs waits on Ubuntu's
+package mirrors. Twice a slow mirror spent most of that limit, and the job
+was cancelled with no test failed: on PR #613 before any test ran, and on
+PR #640, where apt took fourteen minutes over a few megabytes and left the
+suite five. Each time, the same job on the same commit passed in the pull
+request's run; on PR #640 its install took under a minute and the suite
+twelve.
+
+The install and the suite now each have their own limit: fifteen minutes
+for the install, twenty for the suite, and forty for the job as a whole. A
+slow mirror now fails the install by name, or leaves the suite its full
+time; it can no longer cut the suite short. The suite took twelve minutes
+in those runs, so its twenty leave room for the tests still to come.
+
+This changes no test, and nothing the suite holds.
+
 ## Status history
 
 | Date | Status | Note |
@@ -95,3 +114,4 @@ nowhere, which is a claim the checkers cannot see and a walk nobody can re-run.
 | 2026-08 | Accepted | Written with the suite, after the setup-ceremony strandings showed the gap |
 | 2026-09 | Accepted | Renumbered from ADR-0049 in the merge that brought this line together with the branch, which had already assigned 0049 to a different decision. The decision itself is unchanged and arrives whole, with its suite. |
 | 2026-10 | Accepted | A fourth stranding, on the account step the ceremony gained after this was written. When the walk was re-homed onto the three-step ceremony it stopped once that step had rendered, so the Consequences' "end-of-ceremony dialog visible and the next screen live" had stopped being true. Create User then made the account, signed in as it, and threw on a trace line naming a variable the function never declared, leaving the step up and its button disabled. The walk reaches the end again, through Create User to a console signed in as the new account, and the harness's page-error recorder fails a walk with the page's own uncaught error instead of a timeout. The decision is unchanged. |
+| 2026-12 | Accepted | Amendment 1: the job installs the browser under a fifteen-minute limit of its own and runs the suite under twenty, within forty for the job, after a slow package mirror twice spent the job's single twenty-minute limit and cut the suite short |
