@@ -26,6 +26,7 @@ namespace FallbackPlan.Web.DomTests;
 /// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
+[BrowserCondition]
 public sealed class InputPurposeDomTests
 {
     private const string Held = "current-password";
