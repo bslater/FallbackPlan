@@ -4454,14 +4454,15 @@ function renderSetWizard() {
 
   // One size from the first step to the last, the steps and the buttons
   // fixed and only the step between them scrolling, so nothing moves as the
-  // walk goes on.
+  // walk goes on. What Create leaves scrolls with the step: held still
+  // beside it, the note and the steps could leave the step a sliver in a
+  // short window with its text spaced out (ADR-0036 Amendment 15).
   const rest = canCreate && !last ? wizardRest(index) : "";
   openDialog(`
     <div id="set-editor" data-section="${step.key}">
     <h3>New backup set</h3>
     <div class="rst-steps">${steps}</div>
-    <div class="wiz-body">${wizardStepHtml(step.key)}</div>
-    ${rest ? `<p class="subtle" id="wiz-rest">${esc(rest)}</p>` : ""}
+    <div class="wiz-body">${wizardStepHtml(step.key)}${rest ? `<p class="subtle" id="wiz-rest">${esc(rest)}</p>` : ""}</div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="set-cancel-all">Cancel</button>
       ${index > 0 ? `<button type="button" class="btn" data-action="wiz-back">‹ Back</button>` : ""}

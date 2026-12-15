@@ -859,6 +859,10 @@ and words reaching past either side or the top count as well as words
 reaching past the end. A box that scrolls its words is the reflow check's to
 judge.
 
+> **2026-12 ([Amendment 15](#amendment-15-2026-12--a-box-that-scrolls-shows-enough-of-itself-to-read)).** So long as it shows
+> three of its own lines: a box that scrolls up and down, holds more than it
+> shows and shows less than that is reported, whatever its height.
+
 `Web.DomTests/TextSpacingDomTests` lays out, with the spacing on:
 
 - every view, once its data has come, in a window 1 280 by 800 and in one
@@ -1218,6 +1222,13 @@ A warning's sign now hangs in the item's padding, and all that follows it,
 words and markup alike, runs as one block of text. With that, every dialog
 and every wizard step keeps all it shows at both sizes, in either face.
 
+> **2026-12 ([Amendment 15](#amendment-15-2026-12--a-box-that-scrolls-shows-enough-of-itself-to-read)).** Not every
+> step. From the destinations step on, in a window 320 by 640 with the
+> spacing on, the wizard left its step 4, 23 and 61 pixels between the row of
+> steps and the note on what Create leaves. All of it stayed within reach by
+> scrolling, which this check allowed. The note now scrolls with the step,
+> and a box that scrolls must show three of its own lines.
+
 Two changes that would lose content went unseen until the check was
 widened: a dialog, or the wizard's body, that hides what does not fit rather
 than scrolling to it. Each is found now, and so is a dialog's title kept to
@@ -1331,6 +1342,55 @@ and spaced out, but for the caption under the meter.
 
 NFR-UX-001 stays unmet until they are.
 
+## Amendment 15 (2026-12) — a box that scrolls shows enough of itself to read
+
+[Amendment 9](#amendment-9-2026-12--nothing-is-lost-when-text-is-given-more-room) left a box that scrolls its words to the reflow check, and
+[Amendment 13](#amendment-13-2026-12--nothing-is-lost-in-any-dialog-or-wizard-step-when-text-is-given-more-room) let a box that scrolls keep what it does not show. Both
+are right about reach: whatever such a box holds, a person can scroll to.
+Neither asked how much of it the box shows. A box squeezed by what is held
+still around it can keep all it holds in reach and show a sliver of it.
+
+**The rule.** A box that scrolls up and down shows at least three of its
+own lines. `Web.DomTests/TextSpacing`, the check every test of Amendments 9,
+13 and 14 runs, reports a box that holds more than it shows and shows less
+than that. It judges the box whatever its height, even one too thin to
+count as shown by the other checks. Its own test gives it:
+
+- a box that shows 30 pixels of 24-pixel lines, which it reports;
+- one that shows 1 pixel, which it also reports;
+- a box that scrolls and shows three lines, which it passes.
+
+**What it found.** The new-set wizard holds its heading, its row of steps
+and its buttons still, and scrolls only the step between them. From the
+destinations step on, a note saying what Create leaves stood still too,
+between the step and the buttons. In a window 320 by 640 with the text
+spaced out, the row of steps took 144 pixels and the note 169, which left
+the step:
+
+- 4 pixels at the destinations step;
+- 23 at the exclusions step;
+- 61 at the retention step.
+
+Three lines there are 68. It was so in both the face CI draws with and the
+build machine's.
+
+The long names of [Amendment 14](#amendment-14-2026-12--a-long-name-or-path-is-shown-whole) found it first. On CI, a destination's
+checkbox lay outside the 4 pixels and could not be clicked. Amendment 13's
+test passed only because its shorter name kept the checkbox inside them.
+
+**The change.** The note scrolls with the step, at its end. In a window 320
+by 640 with the text spaced out, every step from the sources step on now
+shows 202 pixels, or 184 at the last step in CI's face.
+
+**What it is not.**
+
+- a box that scrolls across, which the reflow check already judges;
+- a box held to a height that is too small without the spacing, which no
+  test has found;
+- the manual audit.
+
+NFR-UX-001 stays unmet until it is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1351,3 +1411,4 @@ NFR-UX-001 stays unmet until they are.
 | 2026-12 | Accepted | Amendment 12: a screen opened over another, a set's section or the step that confirms a material edit, gives focus back to the control that opened it when it gives way, held by `Web.DomTests/FocusInDialogDomTests`; the confirm step takes focus as it opens, and focus is never given back to a hidden control |
 | 2026-12 | Accepted | Amendment 13: with the text spaced out, every dialog the views open and every step of the new-set wizard lose nothing at either size, held by `Web.DomTests/TextSpacingDomTests`; the check counts as lost what a box around it cuts off above or below; a warning's sign hangs in its padding, so its markup runs as one block of text and no longer pushes the write-only dialog across |
 | 2026-12 | Accepted | Amendment 14: a name or a path as long as the console may be given is shown whole, in a window 320 pixels wide and with its text spaced out at 320 and 1 280, held by `Web.DomTests/LongNamesDomTests`; what carries a name or path breaks it where it must, the selection tree, chips and the file a run is reading wrap rather than cut it short, and the caption under the overview's meter takes a line of its own, held by `Web.DomTests/ReflowDomTests` |
+| 2026-12 | Accepted | Amendment 15: a box that scrolls up and down shows at least three of its own lines, held by `Web.DomTests/TextSpacingDomTests` through the check every text-spacing test runs; the new-set wizard's note on what Create leaves scrolls with the step, which a window 320 by 640 with the text spaced out had left 4 pixels |

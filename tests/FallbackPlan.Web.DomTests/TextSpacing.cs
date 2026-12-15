@@ -18,7 +18,9 @@ namespace FallbackPlan.Web.DomTests;
 /// fit. A box's words are those in it directly or through elements running
 /// inline, which have no box of their own to measure; a box inside it is
 /// judged by its own. A box that scrolls its overflow is left to the reflow
-/// check. Anything shown that fits its own box but reaches above or below a
+/// check, so long as it shows three of its own lines: one squeezed thinner
+/// by what is around it keeps everything in reach but shows too little to
+/// read. Anything shown that fits its own box but reaches above or below a
 /// box around it that hides what does not fit, rather than scrolling to it,
 /// is lost too.
 /// </remarks>
@@ -108,13 +110,44 @@ internal static class TextSpacing
         }
         """;
 
+    // A box that scrolls up and down keeps what it holds in reach however
+    // little of it shows. Squeezed by what is around it, it can show a
+    // sliver; it is judged by the room it gives its own lines, whether or not
+    // that leaves it big enough to count as shown.
+    private const string Squeezed =
+        "() => {\n" + PageColour.Functions +
+        """
+          const found = [];
+          const near = 1;
+          const modal = document.querySelector("dialog:modal");
+          for (const element of document.querySelectorAll("body *")) {
+            if (modal && !modal.contains(element)) continue;
+            if (!element.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true, opacityProperty: true })) continue;
+            if (element.getBoundingClientRect().width <= 1) continue;
+            const style = getComputedStyle(element);
+            if (style.overflowY !== "auto" && style.overflowY !== "scroll") continue;
+            if (element.scrollHeight <= element.clientHeight + near) continue;
+            const line = parseFloat(style.lineHeight) || 1.2 * parseFloat(style.fontSize);
+            if (element.clientHeight + near >= 3 * line) continue;
+            found.push(`shows too little of what it scrolls | ${element.clientHeight} high of ${element.scrollHeight}, three lines being ${Math.round(3 * line)} | ${describe(element)}`);
+          }
+          return found;
+        }
+        """;
+
     /// <summary>Gives the page's text the room the criterion asks it to bear.</summary>
     public static Task ApplyAsync(IPage page) => page.EvaluateAsync(Apply);
 
     /// <summary>
-    /// What the page loses as it stands: each place it does not fit its window
-    /// and each piece of text that does not fit its box.
+    /// What the page loses as it stands: each place it does not fit its window,
+    /// each piece of text that does not fit its box, and each box that scrolls
+    /// with too little of it showing to read.
     /// </summary>
     public static async Task<IReadOnlyList<string>> LostAsync(IPage page) =>
-        [.. await Reflow.UnfitAsync(page), .. await page.EvaluateAsync<string[]>(Overflowing), .. await page.EvaluateAsync<string[]>(Clipped)];
+    [
+        .. await Reflow.UnfitAsync(page),
+        .. await page.EvaluateAsync<string[]>(Overflowing),
+        .. await page.EvaluateAsync<string[]>(Clipped),
+        .. await page.EvaluateAsync<string[]>(Squeezed),
+    ];
 }
