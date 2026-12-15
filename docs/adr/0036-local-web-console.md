@@ -1582,6 +1582,82 @@ own, filled the meter. The patch now sets the width, held by
 **What it is not.** The manual audit. NFR-UX-001 stays unmet until it is
 done.
 
+## Amendment 19 (2026-12) — a group of choices is named, and a label labels what it stands over
+
+The fifteenth rule of [NFR-UX-001](../requirements/non-functional.md)'s
+automated audit is WCAG 2.2's info and relationships (1.3.1): what the
+console lays out for the eye as belonging together, it says belongs
+together. Two parts of it can be judged by a machine:
+
+- each radio button sits with the others of its name in a group, and the
+  group has a name: the words the console shows over the choices, or, where
+  it shows none, what they choose;
+- each label the console shows labels a control.
+
+A screen reader moving into a group of radio buttons says the group's name.
+Without one, "every 12 hours" is heard with nothing to say it is when to back
+up. A label is said with the control it labels, so one that labels nothing is
+heard, if at all, as words on their own.
+
+`Web.DomTests/Structure` reads the groups from the accessibility tree
+Chromium builds, which computes a group's name as a screen reader would hear
+it. It reads a label's control as the browser itself gives it. It judges only
+what is shown, and behind an open modal dialog nothing. Its own test shows it
+finding:
+
+- a radio button in no group;
+- one in a group with no name;
+- buttons of one name split between two groups;
+- a label of nothing, and a label pointing at no field.
+
+It also shows it passing over a group named by its legend, a label of the
+field it holds, and whatever an open modal dialog stands over.
+
+**What it found.** None of the console's seven sets of choices was a group:
+each was labelled buttons side by side or one under another, and ten labels
+labelled nothing.
+
+- Five named a set of choices: a verify's depth, a peer's role, a set's full
+  walk, and a restore's source and what to do where a file already exists.
+- Five titled a part of a dialog: the new-set wizard's last step titles its
+  schedule, and a set's settings title its priority, storage shape,
+  online-only files and volume snapshot.
+- When to back up and where a restore's files land had no words over them
+  that were theirs alone.
+
+**The change.**
+
+- Each set of choices is a group named by the words shown over it. A set of
+  choices with no such words is named for what it chooses: "When to back
+  up".
+- Where the group holds a field as well as the choices, as when to back up
+  holds the interval, the full walk holds its interval too, and where the
+  files land holds the folder, it is a group rather than a group of radio buttons
+  alone. Where the files land is named by the words that open its step.
+- The words that title a part of a dialog are a heading one level under the
+  dialog's title. The full walk's title is both: it heads its part and names
+  its choices.
+- Each is drawn as the label over a field was, so nothing a person sees
+  changes.
+
+`Web.DomTests/StructureDomTests` holds the rule:
+
+- in every view and every dialog the views open;
+- in each section of a set's settings, and every step of the new-set
+  wizard;
+- in the restore wizard's source and target steps.
+
+It also checks the names: that each group is found by the name it is heard
+by, and that the last step's titles are headings drawn as labels were.
+
+**What it is not.** Tables are not judged here. The console's tables with a
+row of headings leave the heading over a column of buttons empty, and
+nothing is shown over those columns for the eye either. The snapshot listing
+has no row of headings at all, and the two tables that pair a word with a
+value mark neither as a heading. Which of these 1.3.1 asks for is not
+settled here. Nor is the manual audit: NFR-UX-001 stays unmet until it is
+done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1606,3 +1682,4 @@ done.
 | 2026-12 | Accepted | Amendment 16: a message the console writes in answer to an action, where focus does not go, lands in a live region the page had before it, and is written afresh when said again, held by `Web.DomTests/StatusMessagesDomTests`; a refusal of retention, of a snapshot's deletion and at the passphrase gate is said in an alert region that stands from the dialog's opening, and the gate no longer draws itself again to say one |
 | 2026-12 | Accepted | Amendment 17: what the console says as a person types or ticks lands in a live region the page had before, and a live region is written only when what it says changes, held by `Web.DomTests/StatusMessagesDomTests`; a set's defects and warnings, the next runs, the summary of what is ticked, the capture preview, the volume snapshot report, the set-up findings, the mismatch line and the first account's rules are status regions, written through one function that leaves a region alone when its words have not changed |
 | 2026-12 | Accepted | Amendment 18: the sign-in screen is drawn once for what it asks and patched after, so its refusal lands in an alert region it was drawn with, is said again at each attempt and not as the service is asked again, and a password being typed is no longer wiped every thirty seconds, held by `Web.DomTests/StatusMessagesDomTests` and `Web.DomTests/SignInDomTests`; the set-up meter's bar, which filled the meter at any score once typing began, is drawn at its score, held by `Web.DomTests/SetupCeremonyDomTests` |
+| 2026-12 | Accepted | Amendment 19: each set of radio buttons the console shows is a group named by the words over it, or for what it chooses, and each label it shows labels a control, the titles of a dialog's parts being headings, held by `Web.DomTests/StructureDomTests` |
