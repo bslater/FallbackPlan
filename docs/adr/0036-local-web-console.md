@@ -2354,6 +2354,10 @@ NFR-UX-001 stays unmet until that is done.
 
 > **2026-12 ([Amendment 31](#amendment-31-2026-12--a-toast-stays-until-the-person-lets-it-go)).** That other time
 > limit is gone too: a toast stays until the person lets it go.
+>
+> **2026-12 ([Amendment 35](#amendment-35-2026-12--a-console-left-open-keeps-its-session-while-its-person-may-come-back)).** The
+> session is judged now: a page hidden renews it while its person may come
+> back, and stops twenty hours after their last key or click.
 
 ## Amendment 31 (2026-12) — a toast stays until the person lets it go
 
@@ -2654,6 +2658,63 @@ it without choosing. Browse opens it again with what the field holds, and
 Tab leaves it. Nor is this the manual audit: NFR-UX-001 stays unmet until
 that is done.
 
+## Amendment 35 (2026-12) — a console left open keeps its session while its person may come back
+
+The thirtieth rule of NFR-UX-001's automated audit is WCAG 2.2's timing
+adjustable (2.2.1) once more, for the time limit
+[Amendment 30](#amendment-30-2026-12--a-restore-source-stays-open-while-a-person-is-still-choosing) left open: the
+service's session. The service lets a session go that nothing has used for
+eight hours, and keeps none longer than seven days however much it is used
+(ADR-0045 §5).
+
+**What was found.** A page on show polls the service every few seconds, and
+every command the console relays renews the session it presents, so a
+session on show never idled out. A page hidden behind another tab asks for
+nothing it shows, and sent nothing at all. A person who left the console
+hidden for eight hours came back to the sign-in screen and had to sign in
+again before they could carry on. Amendment 30 noted this and did not judge
+it.
+
+**The change.** While the page is hidden and holds a session, it asks the
+service for its description in any hour in which it has sent nothing else.
+That renews the session, so it never goes eight hours unused. The asking
+stops twenty hours after the person's last key or click, the limit
+Amendment 30 counts for a restore source, and the session then lapses eight
+hours later. A page on show sends nothing more, since its polls already
+renew the session.
+
+**Held by** `Web.DomTests/SessionTimeLimitDomTests`. The page holds a
+session from its sign-in, and the tests note each request that presents it
+by the page's own clock, which they move on twenty minutes at a time:
+
+- with the page hidden for twelve hours, the session never goes eight hours
+  unused, the page polls for nothing, and it asks for the description no
+  more than once an hour;
+- with the person's last click fourteen hours after the page opened, and
+  likewise their last key, the session is still used twelve hours after
+  it, so it cannot lapse inside twenty, and is not used after twenty.
+
+The last press comes fourteen hours after the page opened, so a limit
+counted from the opening, which would end six hours after the press, fails.
+
+On the console as it stood, all three tests failed: hidden, the page sent
+nothing for the whole twelve hours. All ten mutants were killed:
+
+- no renewal;
+- renewal only while the page is on show;
+- renewal every nine hours;
+- no limit, or a limit of eight hours;
+- the limit counted from the page's opening;
+- only a click, or only a key, counted as the person's;
+- the page's other requests not noted, so that it asks every ten minutes;
+- renewal by a poll for what the page shows.
+
+**What it is not.** The service's limits are unchanged: eight hours unused,
+seven days in all, and the console sets neither. A computer asleep runs no
+page, so a session can still lapse while it sleeps. A page on show still
+keeps its session for as long as it is open, up to the seven days. Nor is
+this the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2694,3 +2755,4 @@ that is done.
 | 2026-12 | Accepted | Amendment 32: a link set among words is marked by more than its colour, by an underline, a line along its foot or a weight or slant its words lack, as drawn and not only under a pointer; nothing needed fixing, so the rule stands as a guard, held by `Web.DomTests/LinksInTextDomTests` |
 | 2026-12 | Accepted | Amendment 33: what a person entered in a process of several steps is there again when they come back to it; the restore wizard's Back keeps the step's set, copy, day, folder and choices as Continue does, and the backup the wizard was opened on names the set and day once, held by `Web.DomTests/RedundantEntryDomTests` |
 | 2026-12 | Accepted | Amendment 34: the folder picker's Browse says whether the picker beneath it is open, and opening a folder, going up, choosing one or a listing refused leaves focus where the person now is, never on the page and never taken from where they put it, held by `Web.DomTests/FolderPickerDomTests` |
+| 2026-12 | Accepted | Amendment 35: a page hidden behind another tab renews its session in any hour it has sent nothing else, so the service's eight hours unused do not sign out a person who stepped away, and stops twenty hours after their last key or click, held by `Web.DomTests/SessionTimeLimitDomTests` |

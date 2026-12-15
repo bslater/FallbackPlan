@@ -297,6 +297,7 @@ function badge(meta, label) {
 
 async function api(command, { signal } = {}) {
   let response;
+  if (session) sessionPresentedAt = Date.now();
   try {
     response = await fetch("/api/command", {
       method: "POST",
@@ -6727,14 +6728,30 @@ function setById(backupSetId) {
 // 2.2.1 asks no more, and a tab forgotten in the background would otherwise
 // hold a replica open for as long as its session lasts (ADR-0036 Amendment 30).
 const HELD_SOURCE_TOUCH_MS = 10 * 60 * 1000;
-const HELD_SOURCE_LIMIT_MS = 20 * 60 * 60 * 1000;
+const LEFT_ALONE_LIMIT_MS = 20 * 60 * 60 * 1000;
 let lastInput = Date.now();
 
 function touchHeldSources() {
-  if (Date.now() - lastInput >= HELD_SOURCE_LIMIT_MS) return;
+  if (Date.now() - lastInput >= LEFT_ALONE_LIMIT_MS) return;
   const snapshot = W?.source ? W.snapshot ?? W.source.snapshots?.[0] : null;
   if (snapshot) api({ command: "list_directory", snapshotId: snapshot.snapshotId, path: null, source: W.source.sourceId }).catch(() => {});
   if (B?.snapshot) api({ command: "list_directory", snapshotId: B.snapshot, path: null, source: B.source }).catch(() => {});
+}
+
+// The service lets a session go that nothing has used for eight hours
+// (ADR-0045 §5). A page on show uses its session with every poll, but one
+// hidden polls for nothing, so a person who stepped away came back to the
+// sign-in. A hidden page asks for the service's description, which renews the
+// session, in any hour it has sent nothing else, and stops at the same twenty
+// hours after the last key or press (ADR-0036 Amendment 35).
+const SESSION_RENEW_MS = 60 * 60 * 1000;
+let sessionPresentedAt = Date.now();
+
+function renewSession() {
+  if (!session || !document.hidden) return;
+  if (Date.now() - lastInput >= LEFT_ALONE_LIMIT_MS) return;
+  if (Date.now() - sessionPresentedAt < SESSION_RENEW_MS) return;
+  api({ command: "describe_service" }).catch(() => {});
 }
 
 async function openBrowser(snapshotId, path) {
@@ -8129,6 +8146,7 @@ function boot() {
     document.addEventListener(type, () => { lastInput = Date.now(); }, { capture: true, passive: true });
   }
   setInterval(touchHeldSources, HELD_SOURCE_TOUCH_MS);
+  setInterval(renewSession, HELD_SOURCE_TOUCH_MS);
   document.addEventListener("visibilitychange", applyVisibility);
 }
 
