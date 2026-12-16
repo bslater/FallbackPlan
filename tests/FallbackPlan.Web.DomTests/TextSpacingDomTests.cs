@@ -18,7 +18,8 @@ namespace FallbackPlan.Web.DomTests;
 /// not fit, in every dialog the views open and every step of the new-set
 /// wizard, at 1 280 and at 320 pixels wide (ADR-0036 Amendment 13), and a
 /// box that scrolls up and down shows three of its own lines (ADR-0036
-/// Amendment 15).
+/// Amendment 15). The restore wizard is walked too, at both widths, from its
+/// passphrase to its result (ADR-0036 Amendment 46).
 /// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
@@ -182,6 +183,25 @@ public sealed class TextSpacingDomTests
             }
         }
 
+        Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
+    }
+
+    [TestMethod]
+    [DataRow(1280, 800)]
+    [DataRow(320, 640)]
+    public async Task TheRestoreWizard_LosesNothing_AtEveryScreen_WithItsTextSpacedOut(int width, int height)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(Service(NowMs));
+        await using var context = await BrowserSession.NewContextAsync(width, height);
+        var page = await OpenAsync(harness, context);
+        await TextSpacing.ApplyAsync(page);
+
+        var lost = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+            lost.AddRange((await TextSpacing.LostAsync(page)).Select(found => $"{screen}: {found}")));
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
     }
 

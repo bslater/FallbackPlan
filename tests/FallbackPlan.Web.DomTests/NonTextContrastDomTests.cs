@@ -8,16 +8,17 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// The third rule of NFR-UX-001's automated audit, WCAG 2.2's non-text
-/// contrast (1.4.11) and focus visible (2.4.7): every field the console shows
-/// can be told from what is around it, by an edge or a fill that stands 3:1
-/// from it, and wherever a keyboard moves focus, what it lands on is shown and
-/// shows it has focus, by the browser's own ring or by an outline that stands
-/// 3:1 from what is around it (ADR-0036 Amendment 3). Each theme a person can
-/// reach is judged: light and dark as the system prefers them, and each again
-/// chosen by the console's own toggle. Each view is visited with something in
-/// it, and so is every step of the new-set wizard, an existing set's schedule
-/// and the passphrase a snapshot's listing asks for. The check is shown to
+/// The third rule of NFR-UX-001's automated audit, WCAG 2.2's non-text contrast
+/// (1.4.11) and focus visible (2.4.7): every field the console shows can be
+/// told from what is around it, by an edge or a fill that stands 3:1 from it,
+/// and wherever a keyboard moves focus, what it lands on is shown and shows it
+/// has focus, by the browser's own ring or by an outline that stands 3:1 from
+/// what is around it (ADR-0036 Amendment 3). Each theme a person can reach is
+/// judged: light and dark as the system prefers them, and each again chosen by
+/// the console's own toggle. Each view is visited with something in it, and so
+/// is every step of the new-set wizard, an existing set's schedule and the
+/// passphrase a snapshot's listing asks for, and so is the restore wizard from
+/// its passphrase to its result (ADR-0036 Amendment 46). The check is shown to
 /// find a field with a pale edge, focus with no outline, an outline that does
 /// not change, a pale one and focus on something not shown, wherever the walk
 /// begins, and to pass a field found by its fill or by its one strong edge, a
@@ -105,6 +106,25 @@ public sealed class NonTextContrastDomTests
             }
         }
 
+        Assert.IsEmpty(unseen, string.Join(Environment.NewLine, unseen));
+    }
+
+    [TestMethod]
+    [DataRow("light")]
+    [DataRow("dark")]
+    [DataRow("light by the toggle")]
+    [DataRow("dark by the toggle")]
+    public async Task TheRestoreWizard_ShowsItsFields_AndWhereFocusIs_AtEveryScreen(string theme)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(NowMs));
+        await using var context = await BrowserSession.NewContextAsync(SystemScheme(theme));
+        var page = await OpenAsync(harness, context, theme);
+
+        var unseen = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen => unseen.AddRange(await JudgeAsync(page, screen)));
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(unseen, string.Join(Environment.NewLine, unseen));
     }
 

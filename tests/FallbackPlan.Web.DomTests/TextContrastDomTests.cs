@@ -14,15 +14,16 @@ namespace FallbackPlan.Web.DomTests;
 /// 4.5:1, or 3:1 where it is large, measured from the colours the browser
 /// computed (ADR-0036 Amendment 2). It is judged in each theme a person can
 /// reach: light and dark as the system prefers them, and each again chosen by
-/// the console's own toggle, which sets the theme's colours a second way.
-/// Each view is visited with something in it, and so are the states that dim
-/// what they show: a notice already acknowledged, a file a snapshot no longer
-/// holds, a hidden folder in the folder picker, and a console whose service
-/// has stopped answering. So is a snapshot's listing inside a folder, whose
-/// path separates its names. The check is shown to find small and translucent
-/// text that falls short, to hold large text to 3:1, to pass over a disabled
-/// control and text still moving into place, and to say when a background is
-/// an image it cannot read. This does not establish NFR-UX-002.
+/// the console's own toggle, which sets the theme's colours a second way. Each
+/// view is visited with something in it, and so are the states that dim what
+/// they show: a notice already acknowledged, a file a snapshot no longer holds,
+/// a hidden folder in the folder picker, and a console whose service has
+/// stopped answering. So is a snapshot's listing inside a folder, whose path
+/// separates its names, and the restore wizard from its passphrase to its
+/// result (ADR-0036 Amendment 46). The check is shown to find small and
+/// translucent text that falls short, to hold large text to 3:1, to pass over a
+/// disabled control and text still moving into place, and to say when a
+/// background is an image it cannot read. This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -57,6 +58,26 @@ public sealed class TextContrastDomTests
             below.AddRange((await TextContrast.BelowAsync(page)).Select(found => $"{view}: {found}"));
         }
 
+        Assert.IsEmpty(below, string.Join(Environment.NewLine, below));
+    }
+
+    [TestMethod]
+    [DataRow("light")]
+    [DataRow("dark")]
+    [DataRow("light by the toggle")]
+    [DataRow("dark by the toggle")]
+    public async Task TheRestoreWizard_MeetsTheContrastItsTextNeeds_AtEveryScreen(string theme)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(NowMs));
+        await using var context = await BrowserSession.NewContextAsync(SystemScheme(theme));
+        var page = await OpenAsync(harness, context, theme);
+
+        var below = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+            below.AddRange((await TextContrast.BelowAsync(page)).Select(found => $"{screen}: {found}")));
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(below, string.Join(Environment.NewLine, below));
     }
 

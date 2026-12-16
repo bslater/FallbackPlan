@@ -11,9 +11,10 @@ namespace FallbackPlan.Web.DomTests;
 /// of its box, nothing but a table in a box of its own scrolls across, nothing
 /// is cut off by a box around it, and a box that scrolls up and down shows
 /// three of its own lines, in every view, every dialog the views open and
-/// every step of the new-set wizard. The enlarging is itself checked: every
-/// word the console shows is drawn at twice the size it was. This does not
-/// establish NFR-UX-002.
+/// every step of the new-set wizard, and the restore wizard from its
+/// passphrase to its result (ADR-0036 Amendment 46). The enlarging is itself
+/// checked: every word the console shows is drawn at twice the size it was.
+/// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -160,6 +161,23 @@ public sealed class TextResizeDomTests
             }
         }
 
+        Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
+    }
+
+    [TestMethod]
+    public async Task TheRestoreWizard_LosesNothing_AtEveryScreen_WithItsTextAtTwiceItsSize()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
+        await using var context = await BrowserSession.NewContextAsync(1280, 800);
+        var page = await TextSpacingDomTests.OpenAsync(harness, context);
+        await TextResize.ApplyAsync(page);
+
+        var lost = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+            lost.AddRange((await TextSpacing.LostAsync(page)).Select(found => $"{screen}: {found}")));
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
     }
 }

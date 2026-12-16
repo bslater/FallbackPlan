@@ -602,7 +602,7 @@ tr.gone td { color: var(--muted); }
 .dialog .dlg-sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 .dialog .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
-.plan-figures { display: flex; gap: 22px; margin: 14px 0; }
+.plan-figures { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 14px 0; }
 .plan-figures .fig b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
 .plan-figures .fig span { color: var(--muted); font-size: 12px; }
 
@@ -719,6 +719,10 @@ details.set > summary > b,
 #sel-summary .warnings { margin-top: 6px; }
 
 /* restore wizard */
+/* A name or path may have nowhere to break. break-word, not anywhere: with
+   anywhere a flex item, a button in the actions among them, would shrink by
+   breaking its own words. */
+#rst { overflow-wrap: break-word; }
 .rst-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
 .rst-step {
   font-size: 12px; padding: 2px 10px; border-radius: 999px;

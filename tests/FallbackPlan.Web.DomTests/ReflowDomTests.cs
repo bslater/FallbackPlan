@@ -12,7 +12,8 @@ namespace FallbackPlan.Web.DomTests;
 /// (1.4.10): in a window 320 CSS pixels wide, what 1 280 pixels shows at four
 /// times the size, nothing in the console needs scrolling across, apart from
 /// a table in a box of its own, and nothing is cut off at an edge (ADR-0036
-/// Amendment 7). This does not establish NFR-UX-002.
+/// Amendment 7). The restore wizard is walked from its passphrase to its
+/// result (ADR-0036 Amendment 46). This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -113,6 +114,22 @@ public sealed class ReflowDomTests
             }
         }
 
+        Assert.IsEmpty(unfit, string.Join(Environment.NewLine, unfit));
+    }
+
+    [TestMethod]
+    public async Task TheRestoreWizard_FitsAWindow320PixelsWide_AtEveryScreen()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(Service(NowMs));
+        await using var context = await BrowserSession.NewContextAsync(Width, Height);
+        var page = await OpenAsync(harness, context);
+
+        var unfit = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+            unfit.AddRange((await Reflow.UnfitAsync(page)).Select(found => $"{screen}: {found}")));
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(unfit, string.Join(Environment.NewLine, unfit));
     }
 

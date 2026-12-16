@@ -3170,6 +3170,10 @@ are the reflow rule's, which judges them with the text at its own size.
 The restore wizard's steps are not walked with the text enlarged. Nor is
 this the manual audit: NFR-UX-001 stays unmet until that is done.
 
+> **2026-12 ([Amendment 46](#amendment-46-2026-12--the-restore-wizard-is-walked-to-its-result)).** They are now: the rule walks the
+> restore wizard from its passphrase to its result, as do the text-spacing,
+> reflow, long-name, target-size and both contrast rules.
+
 ## Amendment 42 (2026-12) — a person can hold the console's figures still
 
 The thirty-seventh rule of NFR-UX-001's automated audit is WCAG 2.2's pause,
@@ -3444,6 +3448,10 @@ judged only as every report is. The restore wizard's steps past its first
 are still not walked, nor is a dialog opened from inside another. Nor is
 this the manual audit: NFR-UX-001 stays unmet until that is done.
 
+> **2026-12 ([Amendment 46](#amendment-46-2026-12--the-restore-wizard-is-walked-to-its-result)).** The rules that judge what is drawn
+> now walk the restore wizard to its result. Those that judge what is read
+> do not yet.
+
 ## Amendment 45 (2026-12) — the console's words are read in the order they are drawn
 
 WCAG 2.2's meaningful sequence (1.3.2) asks that where the order of what is
@@ -3555,6 +3563,87 @@ the order the rule calls forward. The restore wizard's steps past its
 first are still not walked. Nor is this the manual audit: NFR-UX-001 stays
 unmet until that is done.
 
+## Amendment 46 (2026-12) — the restore wizard is walked to its result
+
+Amendments 41, 43, 44 and 45 each named the same gap: the restore wizard's
+screens past its first are not walked. The wizard shows seven screens: the
+passphrase, the source, the date, the files, the target, the plan and the
+result. Six rules already walked it to its result: the step it is at,
+Back, the keyboard leaving it, focus and change, symbols, links among
+words and the words a control shows. The rules that judge what is drawn
+stopped at the passphrase.
+
+**What changes.** One walk, `Web.DomTests/RestoreWizardWalk`, takes the
+wizard from the snapshots view to its result, and hands each screen to the
+rule walking it. It leaves each screen as a person does:
+
+- at the files it opens a folder, and ticks a file in it and one beside it;
+- at the target it names where to restore to;
+- at the plan it ticks the acknowledgement the plan asks for and types the
+  word that confirms it.
+
+The service it walks against answers with a plan and a result that fill
+every part their screens can draw. The plan has files already in place,
+what it reads and from which other copy, the room it needs where it writes
+and to work in, a missing object, an archived file, a file opened to more
+accounts, an earlier version, a destination where the backup is not
+proven, conflicts and what will not come back. The result has a failure,
+files kept beside and moved aside, a file read around to another copy,
+what did not come back, files found in place and resumed, an earlier
+version and what was read.
+
+Seven rules now walk it:
+
+- text spacing, at 1 280 and 320 pixels wide (Amendment 13);
+- text at twice its size (Amendment 41);
+- reflow, at 320 pixels wide (Amendment 7);
+- a long name or path shown whole, at 320 pixels with the text spaced and
+  not, and at 1 280 spaced (Amendment 14);
+- room for a pointer to hit (Amendment 5);
+- the contrast of fields and of where focus is (Amendment 3);
+- the contrast of text (Amendment 2).
+
+The two contrast rules walk it in light and in dark, each chosen by the
+system and by the toggle.
+
+**What was found.** Two faults, both in the console's style sheet.
+
+- At 320 pixels wide, the plan's row of figures ran past the dialog's edge,
+  and so did the result's: the row did not wrap. It now wraps.
+- A name or path with nowhere to break ran past the dialog's edge, at every
+  width, in four of the wizard's screens: the copies offered as the source,
+  the summary of what is chosen, the original location offered as the
+  target, and on the plan the copies it reads, the room it needs and the
+  warning that a backup is not proven. The wizard now breaks such a word
+  where it would overflow. It does so with `break-word`, not `anywhere`, so
+  a button among the wizard's actions keeps its own words whole.
+
+**How it was shown to work.** Against the console before its fixes, five of
+the sixteen new cases failed (reflow, text spacing at 320 pixels and the
+three long-name cases) and eleven passed. With the fixes all sixteen pass.
+Both runs came out the same in Inter and in the fonts CI draws with. Nine
+mutants of the style sheet, each a fault a person would meet only past the
+wizard's first screen, were each killed by the new walks: the plan's figures
+held to one row (long names at 320 pixels, reflow, spacing at 320); a name
+or path in the wizard kept whole (long names in all three of its cases); the
+room a plan needs drawn faint (text contrast, light and light by the
+toggle); the word that confirms a restore typed in a field with no edge, and
+focus in the target field drawn without a ring (non-text contrast, all four
+themes); a folder's twist among the files too small to hit (target size);
+what the run read from other copies cut to one line (long names in all three
+of its cases, text at twice its size, spacing at 320); the warning that a
+backup is not proven kept on one line at 320 pixels (long names at 320,
+reflow, spacing at 320); and, in a dark system theme, the copies a plan
+reads from drawn dark (text contrast, dark). Run against the 169 earlier
+tests of the same sixteen classes, eight of the nine survived; only the
+twist was caught, by the file tree's own toggle test.
+
+**What it is not.** The rules that judge what is read still stop at the
+wizard's first screen: headings, reading order, tab order, names and groups
+of choices, and the focus ring a wizard's clip can cut. Nor are the
+screens a kept plan or a resume shows walked. Nor is this the manual
+audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3606,3 +3695,4 @@ unmet until that is done.
 | 2026-12 | Accepted | Amendment 43: the headings outline every dialog the views open, every step of the new-set wizard and every view filled with sets, snapshots and jobs: a dialog leads with its title at the third level, and no level is passed over; already true, now held by `Web.DomTests/HeadingOutlineDomTests` |
 | 2026-12 | Accepted | Amendment 44: the audit walks what the installation's owner sees. Eighteen rules' walks sign in as the owner, with a replica only a re-point moves, a claim waiting on the owner and the notice it raised, through `Web.DomTests/InstallationOwner`; seven view walks wait for the configuration view's second drawing. A notice with more than one control now fits 320 pixels |
 | 2026-12 | Accepted | Amendment 45: the console's words are read in the order they are drawn. The audit's thirty-ninth rule judges every run of words on show against the one before it, in the views, the dialogs and the new-set wizard at 1 280 and 320 pixels wide, through `Web.DomTests/ReadingOrder`. Nothing was found; the rule is a guard |
+| 2026-12 | Accepted | Amendment 46: the restore wizard is walked to its result by the rules that judge what is drawn: text spacing, text resize, reflow, long names, target size and both contrasts, through `Web.DomTests/RestoreWizardWalk`. The plan's and the result's figures now wrap at 320 pixels, and the wizard breaks a name or path with nowhere to break |
