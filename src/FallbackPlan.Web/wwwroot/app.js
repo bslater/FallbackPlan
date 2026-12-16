@@ -6300,7 +6300,7 @@ Object.assign(actions, {
           Expires ${esc(fmtWhen(result.expiresAt))}.
         </p>
         ${result.warning ? `<ul class="warnings"><li>${esc(result.warning)}</li></ul>` : ""}
-        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">Done</button></div>`);
+        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">Close</button></div>`);
       refreshConfigData();
     });
   },
@@ -6382,7 +6382,7 @@ Object.assign(actions, {
         <b>${esc(result.theirRole)}</b>${result.quotaBytes ? ` with a ${fmtBytes(result.quotaBytes)} quota` : ""}.</p>
         <p class="dlg-sub">To back up to them, add them as a destination and reference it from a set.</p>
         <div class="dlg-actions">
-          <button type="button" class="btn" data-action="close-dialog">Later</button>
+          <button type="button" class="btn" data-action="close-dialog">Close</button>
           <button type="button" class="btn primary" data-action="pair-add-dest"
                   data-label="${esc(result.label)}" data-fp="${esc(result.fingerprint)}"
                   data-endpoint="${esc(host)}:${port}">Add as destination</button>
@@ -6907,7 +6907,7 @@ function rstHeader() {
     </div>`;
 }
 
-function rstNav(continueLabel = "Continue", danger = false) {
+function rstNav(continueLabel = "Next ›", danger = false) {
   return `<div class="dlg-actions">
     <button type="button" class="btn" data-action="close-dialog">Cancel</button>
     ${W.step > 1 ? `<button type="button" class="btn" data-action="rst-back">‹ Back</button>` : ""}

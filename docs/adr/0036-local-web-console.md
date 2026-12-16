@@ -1038,6 +1038,9 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 > now checked as well: opening a folder, going up, choosing one, and a
 > listing refused.
 
+> **2026-12 ([Amendment 48](#amendment-48-2026-12--whatever-the-console-does-it-names-the-same-way-wherever-it-offers-it)).** The restore wizard's Continue is now
+> named Next ›, as the new-set wizard's is. It is the same control.
+
 ## Amendment 11 (2026-12) — Tab moves through the console in the order it reads
 
 [Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change) kept focus inside a dialog as its screens change. This
@@ -2602,6 +2605,9 @@ Closing it and opening it again starts afresh, and WCAG asks for no more
 than one process. Nor is this the manual audit: NFR-UX-001 stays unmet until
 that is done.
 
+> **2026-12 ([Amendment 48](#amendment-48-2026-12--whatever-the-console-does-it-names-the-same-way-wherever-it-offers-it)).** The restore wizard's Continue is now
+> named Next ›, as the new-set wizard's is. It is the same control.
+
 ## Amendment 34 (2026-12) — the folder picker keeps the keyboard's place and says when it is open
 
 The twenty-ninth rule of NFR-UX-001's automated audit covers the folder
@@ -3713,6 +3719,85 @@ walked. Whether the wizard's headings say what they head, and whether its
 order makes sense, are judgements left to the manual audit. Nor is this the
 manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 48 (2026-12) — whatever the console does, it names the same way wherever it offers it
+
+The coverage review left consistent identification (3.2.4) not yet judged:
+whether controls that do the same thing are named the same way across the
+console.
+
+**The rule.** The audit's fortieth rule reads the action each control
+carries and the name Chromium gives it, through
+`Web.DomTests/ConsistentIdentification`. Two controls of one action do one
+thing, so they are to be named alike. The rule walks 88 places, signed in
+as the installation's owner, and reads the 88 actions offered in them:
+
+- every view filled with sets, snapshots and jobs, and every dialog the
+  views open;
+- every screen one action inside a dialog moves to;
+- a backup's listing and one of its folders;
+- the dialogs that follow issuing an invite and making a pairing;
+- every step of both wizards, and both screens of the set-up.
+
+Some actions are named for what they do where they are offered. Each may
+take only the names the rule lists for it, and the list says why:
+
+- **Leaving a dialog.** Cancel where the dialog asks before it acts; Close
+  where it says what was done.
+- **Leaving the new-set wizard or a set's settings.** The wizard is
+  cancelled. The settings are closed until something in them is changed,
+  and then the change is discarded.
+- **Saving a destination.** A new one is declared; one that exists has its
+  changes saved.
+- **Adding a pattern rule.** A filter among a new set's sources, an
+  exclusion among its exclusions, and a rule in a set's settings, where a
+  list beside it says which.
+- **Restoring.** A row says Restore… beside the name of what the row holds.
+  The foot of a backup's listing says whether it restores the backup or the
+  folder on show.
+
+An action named for the one item it acts on keeps its name's form. That
+covers a folder expanded or collapsed, a step of the new-set wizard, a
+run's details and a place in a listing or a picker. Moving on and back a
+step is named one way in both wizards and the set-up, Next › and ‹ Back,
+though each has an action of its own for it.
+
+**What was found.** Three controls broke the rule.
+
+- The dialog that follows issuing an invite was left by Done, and the one
+  that follows a pairing by Later. Both say what was done, as the dialogs
+  left by Close do, and both are now Close.
+- The restore wizard moved on by Continue, where the new-set wizard moves
+  on by Next ›, though the two share ‹ Back. The restore wizard now moves on
+  by Next ›. Its source screen still says Open source, because moving on
+  there opens the source.
+
+**How it was shown to work.** Twelve faults were planted in turn in the
+console's script, and the new tests caught all twelve. They were the
+invite's and the pairing's reports left by Done and Later again; either
+wizard moving on by Continue; a destination's removal left by Dismiss; the
+set-up, and the restore wizard, moving back by another word; one Browse…
+named Choose…; a backup row's restore named Recover by an attribute; a
+folder's twist named Open; a set's settings adding a pattern; and the
+listing's foot recovering. The 513 earlier tests passed eleven of the
+twelve. The one they caught was the row named Recover by an attribute, which
+the label-in-name rule finds because the name no longer holds the words the
+control shows.
+
+**What it is not.** The rule holds each action to one name. It does not
+hold two actions that do alike to one name, unless it lists them together
+as it does the steps on and back. Two cases of that kind are left for the
+next pass:
+
+- a destination's and a set's removal are opened by Delete… and carried out
+  by Remove;
+- the control that asks to end a pairing says Unpair…, and the one that
+  ends it says End the pairing.
+
+Nor does it judge whether a name says what its control does, or one word
+used for two things, such as Cancel for leaving a dialog and for stopping a
+run. Those are left to the manual audit, and NFR-UX-001 stays unmet until
+that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3766,3 +3851,4 @@ manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 45: the console's words are read in the order they are drawn. The audit's thirty-ninth rule judges every run of words on show against the one before it, in the views, the dialogs and the new-set wizard at 1 280 and 320 pixels wide, through `Web.DomTests/ReadingOrder`. Nothing was found; the rule is a guard |
 | 2026-12 | Accepted | Amendment 46: the restore wizard is walked to its result by the rules that judge what is drawn: text spacing, text resize, reflow, long names, target size and both contrasts, through `Web.DomTests/RestoreWizardWalk`. The plan's and the result's figures now wrap at 320 pixels, and the wizard breaks a name or path with nowhere to break |
 | 2026-12 | Accepted | Amendment 47: the restore wizard is walked to its result by the rules that judge what is read: headings, reading order, tab order, names, groups of choices and the focus ring, through `Web.DomTests/RestoreWizardWalk`; the focus-ring check is `Web.DomTests/FocusRing`, shared with the new-set wizard. Each rule passed as the console stood |
+| 2026-12 | Accepted | Amendment 48: whatever the console does, it names the same way wherever it offers it. The audit's fortieth rule reads each control's action and accessible name across the views, dialogs, screens, listings and both wizards through `Web.DomTests/ConsistentIdentification`. The invite's and the pairing's reports were left by Done and Later, and are now left by Close; the restore wizard moved on by Continue, and now moves on by Next › as the new-set wizard does |
