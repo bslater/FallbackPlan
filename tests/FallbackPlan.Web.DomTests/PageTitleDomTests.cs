@@ -106,7 +106,7 @@ public sealed class PageTitleDomTests
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
 
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Sign in");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Sign in");
         await Expect(page).ToHaveTitleAsync("Sign in — FallbackPlan");
 
         await page.FillAsync("#signin-user", "owner");
@@ -145,7 +145,7 @@ public sealed class PageTitleDomTests
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
 
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Create the first account");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Create the first account");
         await Expect(page).ToHaveTitleAsync("Create the first account — FallbackPlan");
     }
 

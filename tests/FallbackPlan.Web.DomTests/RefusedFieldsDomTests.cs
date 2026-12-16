@@ -234,7 +234,7 @@ public sealed class RefusedFieldsDomTests
         await using var context = await BrowserSession.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Create the first account");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Create the first account");
 
         var field = page.Locator("#signin-pass");
         await RefusedAsync(page, field, "two digits", async () =>

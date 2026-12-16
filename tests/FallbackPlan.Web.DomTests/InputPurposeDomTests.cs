@@ -156,7 +156,7 @@ public sealed class InputPurposeDomTests
         await using var context = await BrowserSession.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Sign in");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Sign in");
 
         await Expect(page.Locator("#signin-user")).ToHaveAttributeAsync("autocomplete", "username");
         await Expect(page.Locator("#signin-pass")).ToHaveAttributeAsync("autocomplete", Held);
@@ -175,7 +175,7 @@ public sealed class InputPurposeDomTests
         await using var context = await BrowserSession.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Create the first account");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Create the first account");
 
         await Expect(page.Locator("#signin-user")).ToHaveAttributeAsync("autocomplete", "username");
         await Expect(page.Locator("#signin-pass")).ToHaveAttributeAsync("autocomplete", Chosen);

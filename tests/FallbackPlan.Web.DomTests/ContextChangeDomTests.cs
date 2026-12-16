@@ -288,7 +288,7 @@ public sealed class ContextChangeDomTests
         await using var context = await BrowserSession.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Sign in");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Sign in");
 
         var changed = await ContextChange.FindAsync(page);
         Assert.IsEmpty(changed, string.Join(Environment.NewLine, changed));

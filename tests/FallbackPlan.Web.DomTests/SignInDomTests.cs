@@ -75,7 +75,7 @@ public sealed class SignInDomTests
         await using var context = await BrowserSession.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Sign in");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Sign in");
         await page.FillAsync("#signin-user", "owner");
         await page.FillAsync("#signin-pass", "a local dev password");
         await page.ClickAsync("#signin-go");
@@ -132,7 +132,7 @@ public sealed class SignInDomTests
         // users_required shows the first-account variant of the gate. The
         // heading, specifically — the submit button repeats the same words,
         // so the bare text would match two elements.
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Create the first account");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Create the first account");
 
         await page.FillAsync("#signin-user", "owner");
         await page.FillAsync("#signin-pass", "a local dev password");

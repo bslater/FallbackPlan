@@ -152,8 +152,9 @@ public sealed class FocusAfterActionDomTests
         await Expect(verify).ToHaveClassAsync(new Regex(@"\bbusy\b"));
 
         // While the check runs, a click on words, which take no focus, is the
-        // person's own move away from the control.
-        var words = await page.Locator("#view-maintenance h2").BoundingBoxAsync();
+        // person's own move away from the control. The view's heading takes
+        // focus, from the link past the bar, so the words are the line under it.
+        var words = await page.Locator("#view-maintenance .view-sub").BoundingBoxAsync();
         Assert.IsNotNull(words);
         await page.Mouse.ClickAsync(words.X + 2, words.Y + (words.Height / 2));
         await Expect(verify).Not.ToHaveClassAsync(new Regex(@"\bbusy\b"), new() { Timeout = 10_000 });
