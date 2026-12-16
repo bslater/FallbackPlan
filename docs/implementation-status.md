@@ -2034,6 +2034,13 @@ or cancel control, or by a way back and then one, pressed with Enter.
 Nothing was changed (`Web.DomTests/NoKeyboardTrapDomTests`). The manual
 audit is not yet done, so NFR-UX-001 is not yet met.
 
+**Where the audit stands** ([WCAG coverage review](review/2026-12-wcag-coverage-review.md)).
+Of WCAG 2.2's 55 A and AA criteria, the automated audit holds 25 and part
+of 9 more. Nine are met by construction with no test to hold them, 8 do
+not apply, and 4 are not yet judged. What is left is mostly judgement about
+words, for the manual audit, and two structural gaps a rule could hold: a
+way past the bar, and text enlarged on its own.
+
 ### 0037 — the configuration lifecycle joins the contract
 
 Contract 1.7: set CRUD with retention and per-destination overrides riding the
