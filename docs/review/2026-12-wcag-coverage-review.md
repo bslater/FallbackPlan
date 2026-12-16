@@ -109,3 +109,5 @@ WCAG 2.2 has 56 criteria at levels A and AA. One of them, parsing (4.1.1), is ob
 **Not judged anywhere yet.** A run's figures update with every poll (2.2.2). WCAG counts content that updates of itself as moving unless the updating is essential. Whether a person should be able to hold a run's figures still is a decision, not a measurement.
 
 > **Since this review (2026-12):** [ADR-0036 Amendment 42](../adr/0036-local-web-console.md#amendment-42-2026-12--a-person-can-hold-the-consoles-figures-still) takes that decision (2.2.2): a person can hold the console's figures still. A button in the bar stops every poll and progress event from redrawing the page until it is let go.
+
+> **Since this review (2026-12):** [ADR-0036 Amendment 43](../adr/0036-local-web-console.md#amendment-43-2026-12--the-headings-outline-every-dialog-and-every-view-filled) walks the headings' outline (1.3.1) where Amendment 40 left it: every dialog the views open, every step of the new-set wizard and every view filled with sets, snapshots and jobs. Each already kept to it: a dialog leads with its title at the third level, and no level is passed over.
