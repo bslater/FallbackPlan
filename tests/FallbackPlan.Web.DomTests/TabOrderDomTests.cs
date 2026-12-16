@@ -9,16 +9,16 @@ namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
 /// The eleventh rule of NFR-UX-001's automated audit, WCAG 2.2's focus order
-/// (2.4.3): the keyboard moves through the console in the order it reads,
-/// left to right and down the page, in every view at 1 280 and at 320 pixels
-/// wide, through the dialogs and at every step of the new-set wizard, and no
-/// control is put ahead of that order (ADR-0036 Amendment 11). The check is
-/// shown to find a move up the page, a move back to the left along a line,
-/// even between controls in parts that draw no box, a group the layout lifts
-/// above and to the right of the controls before it and a control a tabindex
-/// puts ahead, and to pass a line, a line that wraps, a column beside
-/// another that begins higher than its foot and a control held inside
-/// another. This does not establish NFR-UX-002.
+/// (2.4.3): the keyboard moves through the console in the order it reads, left
+/// to right and down the page, in every view at 1 280 and at 320 pixels wide,
+/// through the dialogs, at every step of the new-set wizard and at every screen
+/// of the restore wizard to its result, and no control is put ahead of that
+/// order (ADR-0036 Amendments 11 and 47). The check is shown to find a move up
+/// the page, a move back to the left along a line, even between controls in
+/// parts that draw no box, a group the layout lifts above and to the right of
+/// the controls before it and a control a tabindex puts ahead, and to pass a
+/// line, a line that wraps, a column beside another that begins higher than its
+/// foot and a control held inside another. This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -155,6 +155,28 @@ public sealed class TabOrderDomTests
             }
         }
 
+        Assert.IsEmpty(backward, string.Join(Environment.NewLine, backward));
+    }
+
+    [TestMethod]
+    [DataRow(1280, 800)]
+    [DataRow(320, 640)]
+    public async Task TheRestoreWizard_TabsInTheOrderItReads_AtEveryScreen(int width, int height)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
+        await using var context = await BrowserSession.NewContextAsync(width, height);
+        var page = await TextSpacingDomTests.OpenAsync(harness, context);
+
+        var backward = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+        {
+            backward.AddRange((await TabOrder.AheadAsync(page)).Select(found => $"{screen}: {found}"));
+            var first = page.Locator("#dialog").Locator(Focusable).Filter(new() { Visible = true }).First;
+            backward.AddRange((await TabOrder.BackwardAsync(page, first)).Select(found => $"{screen}: {found}"));
+        });
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(backward, string.Join(Environment.NewLine, backward));
     }
 

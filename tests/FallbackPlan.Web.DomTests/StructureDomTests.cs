@@ -10,17 +10,17 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// The fifteenth rule of NFR-UX-001's automated audit, WCAG 2.2's info and
 /// relationships (1.3.1): each radio button the console shows sits with the
-/// others of its name in a group that is named, by the words the console
-/// shows above it where it shows any, and each label the console shows
-/// labels a control (ADR-0036 Amendment 19). The words that title a part of
-/// a dialog are a heading, not a label of nothing. Every view is visited,
-/// every dialog the views open, a set's settings, every step of the new-set
-/// wizard and the restore wizard's source and target steps. The check is
-/// shown to find a radio button in no group, one in a group with no name,
-/// buttons of one name split between groups and a label of nothing, and to
-/// pass over a group named by its legend, a label of what it holds and
-/// whatever an open modal dialog stands over.
-/// This does not establish NFR-UX-002.
+/// others of its name in a group that is named, by the words the console shows
+/// above it where it shows any, and each label the console shows labels a
+/// control (ADR-0036 Amendment 19). The words that title a part of a dialog are
+/// a heading, not a label of nothing. Every view is visited, every dialog the
+/// views open, a set's settings, every step of the new-set wizard and every
+/// screen of the restore wizard, from its passphrase to its result (ADR-0036
+/// Amendment 47). The check is shown to find a radio button in no group, one in
+/// a group with no name, buttons of one name split between groups and a label
+/// of nothing, and to pass over a group named by its legend, a label of what it
+/// holds and whatever an open modal dialog stands over. This does not establish
+/// NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -215,34 +215,36 @@ public sealed class StructureDomTests
     }
 
     [TestMethod]
-    public async Task TheRestoreWizard_GroupsItsChoices_AndLabelsWhatItLabels_AtItsSourceAndTarget()
+    public async Task TheRestoreWizard_GroupsItsChoices_AndLabelsWhatItLabels_AtEveryScreen()
     {
         await using var harness = await DomHarness.StartAsync();
-        harness.Clients.Client.Respond = Service(NowMs);
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
         await using var context = await BrowserSession.NewContextAsync();
-        var page = await OpenAsync(harness, context);
-        await ShowAsync(page, "snapshots");
-        await page.ClickAsync("#view-snapshots [data-action=\"restore\"] >> nth=0");
-        await page.FillAsync("#rst-passphrase", Wire.Passphrase);
-        await page.ClickAsync("[data-action=\"rst-continue\"]");
+        var page = await TextSpacingDomTests.OpenAsync(harness, context);
 
-        await Expect(page.Locator("#rst-set")).ToBeVisibleAsync();
-        var unsaid = new List<string>((await Structure.UnsaidAsync(page)).Select(found => $"source: {found}"));
-        await Expect(page.GetByRole(AriaRole.Radiogroup, new() { Name = "Source", Exact = true })
-            .GetByRole(AriaRole.Radio)).ToHaveCountAsync(2);
-        await page.ClickAsync("[data-action=\"rst-continue\"]");
-        await Expect(page.Locator("#rst-date")).ToBeVisibleAsync();
-        await page.ClickAsync("[data-action=\"rst-continue\"]");
-        await page.CheckAsync("input[data-rst-mark=\"notes.txt\"]");
-        await page.ClickAsync("[data-action=\"rst-continue\"]");
+        var unsaid = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+        {
+            unsaid.AddRange((await Structure.UnsaidAsync(page)).Select(found => $"{screen}: {found}"));
+            switch (screen)
+            {
+                case "source":
+                    await Expect(page.GetByRole(AriaRole.Radiogroup, new() { Name = "Source", Exact = true })
+                        .GetByRole(AriaRole.Radio)).ToHaveCountAsync(2);
+                    break;
+                case "target":
+                    await Expect(page.GetByRole(AriaRole.Group, new() { Name = "Where the files land", Exact = true })
+                        .GetByRole(AriaRole.Radio)).ToHaveCountAsync(2);
+                    await Expect(page.GetByRole(AriaRole.Radiogroup, new() { Name = "If a file already exists there", Exact = true })
+                        .GetByRole(AriaRole.Radio)).ToHaveCountAsync(2);
+                    break;
+                default:
+                    break;
+            }
+        });
 
-        await Expect(page.Locator("#rst-output")).ToBeVisibleAsync();
-        unsaid.AddRange((await Structure.UnsaidAsync(page)).Select(found => $"target: {found}"));
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(unsaid, string.Join(Environment.NewLine, unsaid));
-        await Expect(page.GetByRole(AriaRole.Group, new() { Name = "Where the files land", Exact = true })
-            .GetByRole(AriaRole.Radio)).ToHaveCountAsync(2);
-        await Expect(page.GetByRole(AriaRole.Radiogroup, new() { Name = "If a file already exists there", Exact = true })
-            .GetByRole(AriaRole.Radio)).ToHaveCountAsync(2);
     }
 
     [TestMethod]

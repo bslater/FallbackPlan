@@ -520,35 +520,7 @@ public sealed class NewSetWizardDomTests
         var reached = new List<string>();
         var clipped = new List<string>();
 
-        // Tab is what draws a keyboard's focus ring on every kind of
-        // control, and a dialog's Tab order cycles, so a walk stops once a
-        // control of this step comes round again.
-        async Task WalkAsync(string key)
-        {
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            for (var press = 0; press < 40; press++)
-            {
-                await page.Keyboard.PressAsync("Tab");
-                var ring = await page.EvaluateAsync<string?>(RingSpareScript);
-                if (ring is null)
-                {
-                    continue;
-                }
-
-                var (control, spare) = (ring[..ring.LastIndexOf('|')], double.Parse(
-                    ring[(ring.LastIndexOf('|') + 1)..], System.Globalization.CultureInfo.InvariantCulture));
-                if (!seen.Add(control))
-                {
-                    return;
-                }
-
-                reached.Add($"{key}: {control}");
-                if (spare < -0.5)
-                {
-                    clipped.Add($"{key}: {control} loses {-spare:0.#} px of its ring");
-                }
-            }
-        }
+        Task WalkAsync(string key) => FocusRing.WalkAsync(page, "#set-editor .wiz-body", key, reached, clipped);
 
         await Expect(step).ToHaveAttributeAsync("data-section", "name");
         await WalkAsync("name");
@@ -722,47 +694,6 @@ public sealed class NewSetWizardDomTests
         await add.ClickAsync();
         return page;
     }
-
-    /// <summary>
-    /// For the focused control, when it is in the wizard's step content: its
-    /// name, a bar, and the room its focus ring has inside every ancestor that
-    /// clips it, up to the step content, in pixels. Negative is how much of
-    /// the ring is cut away. Null when focus is anywhere else. A ring the
-    /// browser draws itself (<c>auto</c>) is taken as two pixels wide.
-    /// </summary>
-    private const string RingSpareScript =
-        """
-        () => {
-          const control = document.activeElement;
-          const body = document.querySelector("#set-editor .wiz-body");
-          if (!control || !body || !body.contains(control)) return null;
-          const style = getComputedStyle(control);
-          const width = style.outlineStyle === "none" ? 0
-            : style.outlineStyle === "auto" ? Math.max(2, parseFloat(style.outlineWidth) || 0)
-            : parseFloat(style.outlineWidth) || 0;
-          const reach = width === 0 ? 0 : width + (parseFloat(style.outlineOffset) || 0);
-          const box = control.getBoundingClientRect();
-          let spare = Number.MAX_VALUE;
-          for (let clip = control.parentElement; clip; clip = clip.parentElement) {
-            const clipStyle = getComputedStyle(clip);
-            if (clipStyle.overflowX !== "visible" || clipStyle.overflowY !== "visible") {
-              const outer = clip.getBoundingClientRect();
-              const left = outer.left + clip.clientLeft;
-              const top = outer.top + clip.clientTop;
-              spare = Math.min(
-                spare,
-                box.left - reach - left,
-                left + clip.clientWidth - (box.right + reach),
-                box.top - reach - top,
-                top + clip.clientHeight - (box.bottom + reach));
-            }
-            if (clip === body) break;
-          }
-          const name = control.id || control.dataset.action || control.dataset.destCheck
-            || control.dataset.markPath || control.name || control.outerHTML.slice(0, 60);
-          return `${name}|${spare}`;
-        }
-        """;
 
     /// <summary>What a colour token computes to on this page, in the form a computed colour takes.</summary>
     private static Task<string> ColourOfAsync(IPage page, string token) => page.EvaluateAsync<string>(
