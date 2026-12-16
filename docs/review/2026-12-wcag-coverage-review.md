@@ -100,4 +100,6 @@ WCAG 2.2 has 56 criteria at levels A and AA. One of them, parsing (4.1.1), is ob
 
 **That a test could pin.** The 9 criteria met by construction hold only while nothing changes them. A key handler that acts on a single letter, a drag, an orientation lock or an image of text would each go unseen. One test that lists the console's key handlers, its pointer listeners and its images would turn each of those into a rule.
 
+> **Since this review (2026-12):** [ADR-0036 Amendment 39](../adr/0036-local-web-console.md#amendment-39-2026-12--what-the-console-was-found-not-to-do-is-held) holds seven of the nine: character key shortcuts (2.1.4), pointer gestures (2.5.1), pointer cancellation (2.5.2), dragging movements (2.5.7), orientation (1.3.4), images of text (1.4.5) and consistent navigation (3.2.3). The table above is left as the review found it.
+
 **Not judged anywhere yet.** A run's figures update with every poll (2.2.2). WCAG counts content that updates of itself as moving unless the updating is essential. Whether a person should be able to hold a run's figures still is a decision, not a measurement.
