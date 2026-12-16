@@ -2840,6 +2840,64 @@ Whether a person should be able to hold those figures still is not judged
 here. Nor is this the manual audit: NFR-UX-001 stays unmet until that is
 done.
 
+## Amendment 38 (2026-12) — every dialog can be left from the keyboard
+
+The thirty-third rule of NFR-UX-001's automated audit is WCAG 2.2's no
+keyboard trap (2.1.2). A person who moves into a part of the page with the
+keyboard has to be able to move out of it with the keyboard.
+
+The console's one place that holds the keyboard is its dialog. The dialog is
+modal, so the page behind it cannot be reached while it is open. Escape does
+not close it either, by design: Escape would close the element without the
+dialog's own teardown. That teardown lets go of a set's draft, the restore
+wizard's source and an adoption's passphrase, and Escape would have left all
+three behind. So every screen the dialog shows has to offer its own way out.
+
+**What was found.** Every screen offers one. Nothing was changed.
+
+**The check.** A screen counts as left from the keyboard if one of these,
+pressed with Enter, closes the dialog without saving or running anything:
+
+- its close or cancel control;
+- its way back, followed by the close or cancel control on the screen it
+  leads back to.
+
+The control must be one the keyboard reaches: shown, enabled and in the tab
+order. A control that saves, applies, deletes or runs does not count, even
+though it closes the dialog.
+
+**Held by** `Web.DomTests/NoKeyboardTrapDomTests`, over 67 screens:
+
+- every dialog the views open, opened from the keyboard;
+- every screen one action in such a dialog moves to (54 screens with the
+  first);
+- each of the new-set wizard's six steps;
+- each of the restore wizard's six steps;
+- the step that confirms a set's edit.
+
+Each section of a set's settings is left in two presses: its Cancel, then the
+settings' Close. The confirm step is left the same way, by Back to editing
+and then Discard changes. Every other screen is left in one press.
+
+On the console as it stands, every screen can be left this way. All ten
+mutants were killed:
+
+- the restore wizard's steps without Cancel;
+- the new-set wizard's steps without Cancel;
+- a section of a set's settings without Cancel;
+- the confirm step without Back to editing;
+- the settings overview without Close;
+- the restore wizard's Cancel out of the tab order;
+- the delete-destination Cancel disabled;
+- Enter swallowed inside the dialog;
+- a close pressed from the keyboard ignored;
+- Cancel on a set's draft leaving the dialog open.
+
+**What it is not.** Only one action deep is crawled. The two wizards' later
+steps and the confirm step are walked on purpose, but a screen three actions
+from a view, outside those walks, is not reached. Nor is this the manual
+audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2883,3 +2941,4 @@ done.
 | 2026-12 | Accepted | Amendment 35: a page hidden behind another tab renews its session in any hour it has sent nothing else, so the service's eight hours unused do not sign out a person who stepped away, and stops twenty hours after their last key or click, held by `Web.DomTests/SessionTimeLimitDomTests` |
 | 2026-12 | Accepted | Amendment 36: what a pointer or focus shows takes room kept for it, covering and moving nothing, stays as the pointer moves onto it and stays until the pointer and focus have both left; the folder picker's choose button already kept to it, a dead rule for the selection tree's row actions is removed, and the style sheets are surveyed so that another such rule is held before it ships, held by `Web.DomTests/ContentOnHoverDomTests` |
 | 2026-12 | Accepted | Amendment 37: nothing the console draws of itself moves for more than five seconds; a meter for a run not yet counted, which slid for as long as the counting took, is drawn still and across its whole track, and no view drawn without a press carries a keyframe animation, held by `Web.DomTests/MotionDomTests` |
+| 2026-12 | Accepted | Amendment 38: every dialog the console opens, every screen one action in it moves to, every step of its two wizards and the step that confirms a set's edit can be left from the keyboard without saving or running anything, by its close or cancel control or by its way back and then that control; nothing was changed, held by `Web.DomTests/NoKeyboardTrapDomTests` |
