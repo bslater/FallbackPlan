@@ -394,9 +394,14 @@ input[type="text"]:focus, input[type="password"]:focus, select:focus, .btn:focus
   background: var(--accent);
   transition: width .5s;
 }
+/* A run not yet counted has no share done to show. Its bar is drawn still
+   and across the whole track, striped so it reads as no share at all: the
+   views are drawn again on every poll, and anything moving on them would
+   move for as long as the run counts, with no way to stop it (WCAG 2.2.2,
+   ADR-0036 Amendment 37). */
 .meter.indeterminate > i {
-  width: 30% !important;
-  animation: slide 1.4s ease-in-out infinite alternate;
+  width: 100% !important;
+  background: repeating-linear-gradient(135deg, var(--accent) 0 6px, transparent 6px 12px);
 }
 
 /* The overview card's live-run row: the meter shares the line with its
@@ -496,7 +501,6 @@ details.dest > summary::before { padding-top: 12px; }
 .set-ring .ring, .set-ring .ring svg { width: 30px; height: 30px; }
 .set-ring .ring-label { font-size: 9.5px; }
 .set-ring .ring-label i { font-size: 7px; }
-@keyframes slide { from { margin-left: 0; } to { margin-left: 70%; } }
 
 /* A drill that could not bring a file back is the loudest thing a
    destination row has to say, so it is coloured rather than left to read

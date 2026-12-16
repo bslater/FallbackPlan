@@ -2778,6 +2778,68 @@ code and styled by the same rules as the destination's, and only the
 destination's is driven. Nor is this the manual audit: NFR-UX-001 stays
 unmet until that is done.
 
+## Amendment 37 (2026-12) — nothing in the console moves of itself for more than five seconds
+
+The thirty-second rule of NFR-UX-001's automated audit is WCAG 2.2's pause,
+stop, hide (2.2.2). Something that moves of itself, for more than five
+seconds, beside the rest of the page draws the eye away from what a person
+is reading. A person who cannot keep their attention from it has to be able
+to stop it.
+
+**What was found.** While a run had not yet counted its files, the meter that
+stands for it slid a bar back and forth for as long as the counting took:
+
+- on the overview's set card;
+- on the set's live row beneath it;
+- on the jobs view's card for the run.
+
+A run counts its files from the moment it starts until its plan is made,
+which on a large set takes minutes. Nothing on the page stopped the bar. The
+views are drawn again on every poll, every three or five seconds. So a bar
+made to stop after a few swings would only have started again with the next
+drawing.
+
+**The change.** A meter for a run not yet counted is drawn still, across its
+whole track, in stripes of the accent colour. Drawn still it moves nothing,
+and drawn across in stripes it claims no share of the work done, as a bar a
+third across would. The words beside it still say what the run is doing:
+starting, or scanning for files with how many found.
+
+**The check.** `Web.DomTests/Motion` lists each animation on the page that
+is a keyframe animation, or a transition that runs for more than five
+seconds. A view the console draws without a press may carry neither, since
+a keyframe animation on it starts again with every drawing. A transition
+shorter than that is a change settling, not content moving.
+
+**Held by** `Web.DomTests/MotionDomTests`:
+
+- the overview with a run starting, before its first progress;
+- the overview with a run scanning for files;
+- the jobs view with a run scanning for files.
+
+In each, nothing on the page moves, and every meter for the run is drawn
+across its whole track.
+
+On the console as it stood, all three tests failed on the sliding bar. All
+seven mutants were killed:
+
+- the bar sliding for as long as the run counts;
+- the bar sliding three times, under five seconds, as each drawing starts;
+- only the set card's small meter sliding;
+- only the jobs view's meter sliding;
+- the bar drawn still a third across;
+- the live row pulsing;
+- the stripes marching along the bar.
+
+**What it is not.** The spinner on a button pressed while its command is
+answered starts from the person's own press, so it does not start of itself.
+It is not judged here, and it stops when the answer comes. What the views
+show of a run is updated as the run goes, with every poll. WCAG counts
+updating content under the same rule unless the updating is essential.
+Whether a person should be able to hold those figures still is not judged
+here. Nor is this the manual audit: NFR-UX-001 stays unmet until that is
+done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2820,3 +2882,4 @@ unmet until that is done.
 | 2026-12 | Accepted | Amendment 34: the folder picker's Browse says whether the picker beneath it is open, and opening a folder, going up, choosing one or a listing refused leaves focus where the person now is, never on the page and never taken from where they put it, held by `Web.DomTests/FolderPickerDomTests` |
 | 2026-12 | Accepted | Amendment 35: a page hidden behind another tab renews its session in any hour it has sent nothing else, so the service's eight hours unused do not sign out a person who stepped away, and stops twenty hours after their last key or click, held by `Web.DomTests/SessionTimeLimitDomTests` |
 | 2026-12 | Accepted | Amendment 36: what a pointer or focus shows takes room kept for it, covering and moving nothing, stays as the pointer moves onto it and stays until the pointer and focus have both left; the folder picker's choose button already kept to it, a dead rule for the selection tree's row actions is removed, and the style sheets are surveyed so that another such rule is held before it ships, held by `Web.DomTests/ContentOnHoverDomTests` |
+| 2026-12 | Accepted | Amendment 37: nothing the console draws of itself moves for more than five seconds; a meter for a run not yet counted, which slid for as long as the counting took, is drawn still and across its whole track, and no view drawn without a press carries a keyframe animation, held by `Web.DomTests/MotionDomTests` |
