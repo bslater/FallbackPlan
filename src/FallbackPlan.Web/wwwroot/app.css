@@ -120,6 +120,30 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 
 /* ---------- top bar ---------- */
 
+/* The keyboard's first stop on every view is a link past the bar to the
+   view on show (WCAG 2.4.1, ADR-0036 Amendment 40). Out of focus it keeps
+   its size just above the page, where nothing can hit it. With focus it
+   takes its place in the page's flow above the bar, so the bar moves down
+   for it rather than being covered by it. */
+.skip-link {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(-100%);
+  display: block;
+  padding: 8px 20px;
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.skip-link:focus {
+  position: static;
+  transform: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
 .topbar {
   position: sticky;
   top: 0;
@@ -135,7 +159,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .brand-mark { width: 22px; height: 22px; color: var(--accent); flex: none; }
-.brand-name { font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
+.brand-name { margin: 0; font: inherit; font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
 .machine { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; min-width: 0; }
@@ -209,6 +233,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
 
 .view > h2 { margin: 6px 0 4px; font-size: 20px; }
+.view > h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .view > .view-sub { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
 
 .grid { display: grid; gap: 16px; }

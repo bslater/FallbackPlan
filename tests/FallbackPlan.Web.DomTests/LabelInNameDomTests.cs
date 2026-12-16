@@ -254,7 +254,7 @@ public sealed class LabelInNameDomTests
         await using var context = await BrowserSession.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
-        await Expect(page.Locator("#signin h2")).ToHaveTextAsync("Sign in");
+        await Expect(page.Locator("#signin h1")).ToHaveTextAsync("Sign in");
 
         var misnamed = await LabelInName.MisnamedAsync(page);
         Assert.IsEmpty(misnamed, string.Join(Environment.NewLine, misnamed));

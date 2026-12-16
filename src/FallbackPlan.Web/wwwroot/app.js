@@ -841,13 +841,13 @@ function drawOverview() {
   const sets = S.status?.sets ?? [];
 
   if (!S.status) {
-    el.innerHTML = `<h2>Overview</h2><div class="card empty"><span class="big" aria-hidden="true">⏳</span>Waiting for the service's first answer…</div>`;
+    el.innerHTML = `<h2 tabindex="-1">Overview</h2><div class="card empty"><span class="big" aria-hidden="true">⏳</span>Waiting for the service's first answer…</div>`;
     return;
   }
 
   if (sets.length === 0) {
     el.innerHTML = `
-      <h2>Overview</h2>
+      <h2 tabindex="-1">Overview</h2>
       <p class="view-sub">Observed ${esc(rel(S.status.observedAt))} on ${esc(S.status.machineName)}${windowNote()}${limitsNote()}</p>
       <div class="card empty"><span class="big" aria-hidden="true">🗂</span>
         No backup sets are configured yet.<br>
@@ -864,7 +864,7 @@ function drawOverview() {
   }
 
   el.innerHTML = `
-    <h2>Overview</h2>
+    <h2 tabindex="-1">Overview</h2>
     <p class="view-sub">Per set, per destination — as the service derives it. Observed ${esc(rel(S.status.observedAt))}.${windowNote()}${limitsNote()}</p>
     <div class="set-stack">${sets.map(renderSetCard).join("")}</div>`;
 
@@ -1505,7 +1505,7 @@ function drawSnapshots() {
     </select>` : "";
 
   el.innerHTML = `
-    <h2>Snapshots</h2>
+    <h2 tabindex="-1">Snapshots</h2>
     <p class="view-sub">Every committed point in time. Restores write on the service's machine — content never streams to this page.</p>
     ${renderUnfinishedRuns()}
     <div class="actions-row">
@@ -1738,7 +1738,7 @@ function drawJobs() {
   const settled = [...S.jobs.filter(j => SETTLED.has(j.state))].reverse().slice(0, 50);
 
   el.innerHTML = `
-    <h2>Jobs</h2>
+    <h2 tabindex="-1">Jobs</h2>
     <p class="view-sub">Live progress streams from the service; the list below is its authoritative job record.</p>
     ${live.length ? `<div class="grid cols-2">${live.map(renderLiveJob).join("")}</div>` : ""}
     ${settled.length === 0 && live.length === 0
@@ -1850,7 +1850,7 @@ function drawNotices() {
   const notices = S.notices ?? [];
   const pending = notices.filter(notice => !notice.acknowledgedAt);
   el.innerHTML = `
-    <h2>Notices</h2>
+    <h2 tabindex="-1">Notices</h2>
     <p class="view-sub">Durable events awaiting a person — a peering ended, terms narrowed, a set reconfigured, a hold
     outstayed its deferral. Acknowledging says you have seen one; it stays on record.</p>
     <div class="actions-row">
@@ -1926,7 +1926,7 @@ function drawDiagnostics() {
   const categories = Object.entries(d?.categoryLevels ?? {});
 
   el.innerHTML = `
-    <h2>Diagnostics</h2>
+    <h2 tabindex="-1">Diagnostics</h2>
     <p class="view-sub">The engineer's view, not the operator's — anything you must act on is a notice, and a log line is never the fix for a missing one.</p>
     <div class="grid cols-2">
 
@@ -2017,7 +2017,7 @@ function drawMaintenance() {
   const destinationOptions = [...new Set(S.sets.flatMap(s => s.destinations ?? []))];
 
   el.innerHTML = `
-    <h2>Maintenance</h2>
+    <h2 tabindex="-1">Maintenance</h2>
     <p class="view-sub">Verification reads and reports; retention's apply is the one destructive act here, and it asks twice.</p>
     <div class="grid cols-2">
 
@@ -2621,7 +2621,7 @@ function drawSignIn() {
   // Amendment 18).
   if (host.dataset.card !== heading) {
     host.innerHTML = `<div class="gate-card">
-      <h2>${esc(heading)}</h2>
+      <h1>${esc(heading)}</h1>
       <p class="muted">${blurb}</p>
       <label>Account name<input type="text" id="signin-user" autocomplete="username" value="${esc(SI.user)}"
         aria-describedby="signin-said"></label>
@@ -3198,6 +3198,14 @@ const setupActions = {
 
 const actions = {
   "toast-dismiss"(el) { letToastGo(el.closest(".toast")); },
+
+  // The link past the bar names the page's main region, and an address
+  // naming no view shows the overview, so it is followed here and not by
+  // the browser: focus goes to the heading of the view on show.
+  "skip-to-view"(el, event) {
+    event.preventDefault();
+    document.querySelector(`#view-${S.view} > h2`)?.focus();
+  },
 
   async "set-log-level"(el) {
     await withBusy(el, async () => {
@@ -4208,7 +4216,7 @@ async function refreshRestoreReceipts() {
 function renderConfig() {
   const el = document.getElementById("view-config");
   el.innerHTML = `
-    <h2>Configuration</h2>
+    <h2 tabindex="-1">Configuration</h2>
     <p class="view-sub">Sets, destinations and pairings — edited through the service, validated before anything is saved.
        Removals never delete data, and they say so.</p>
     <div id="config-body"><div class="card empty"><span class="big" aria-hidden="true">⏳</span>Loading configuration…</div></div>`;
@@ -8015,7 +8023,7 @@ function boot() {
       else trace("click", `setup action ${el.dataset.action} ignored — no ceremony state`);
       return;
     }
-    actions[el.dataset.action]?.(el);
+    actions[el.dataset.action]?.(el, event);
   });
 
   document.addEventListener("input", event => {

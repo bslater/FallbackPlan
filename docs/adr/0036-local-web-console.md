@@ -2759,6 +2759,8 @@ listed.
   pointer stays, and again while focus stays in its row once the pointer
   has gone, with nothing animating it; it goes once both have left.
 
+> **Beside this, [Amendment 40](#amendment-40-2026-12--a-link-past-the-bar-and-one-first-level-heading) (2026-12):** the style sheets now hold a third such rule, for the link past the bar. It is drawn only while it has focus itself, and moves the bar down for it rather than taking room kept for it. It covers nothing, so it needs no way to put it away. What this amendment holds of anything shown beside what a pointer or focus is on is unchanged.
+
 On the console as it stood, the first failed on the dead rule and the
 other three passed. All eight mutants were killed:
 
@@ -2977,6 +2979,101 @@ that needs a modifier, such as Control with a letter, is not a character key
 shortcut and is not tried. Nor is this the manual audit: NFR-UX-001 stays
 unmet until that is done.
 
+## Amendment 40 (2026-12) — a link past the bar, and one first-level heading
+
+The thirty-fifth rule of NFR-UX-001's automated audit is WCAG 2.2's bypass
+blocks (2.4.1), with the headings of info and relationships (1.3.1). Every
+view repeats the bar: seven places, the account and the theme. Someone using
+only a keyboard pressed Tab up to nine times to get past it, on every view. The
+[WCAG coverage review](../review/2026-12-wcag-coverage-review.md) left this
+not yet judged. The console had landmarks, but no link past the bar and no
+first-level heading.
+
+**What was found.**
+
+- No view had a first-level heading. Each view's own heading was at the
+  second level, with nothing above it.
+- Signing in, and creating the first account, were headed at the second
+  level. The other screens shown before the console (its key, and each step
+  of set-up) were already headed at the first.
+- No heading anywhere was more than one level below the one before it.
+
+**What changed.**
+
+- **A link past the bar.** The first stop of the keyboard on every view is
+  a link, "Skip to the view". Out of focus it sits just above the page at
+  its full size, where nothing can hit it. With focus it takes its place
+  above the bar, which moves down for it. Following it puts focus on the
+  heading of the view on show. That heading now takes focus from a script,
+  but not from Tab. The next Tab is the view's own first control.
+
+  Its address names the page's main region. An address naming no view
+  shows the overview, so the console follows the link itself rather than
+  leaving it to the browser.
+- **One first-level heading.** The brand's name in the bar is the page's
+  first-level heading. Each view's heading sits under it at the second
+  level, and each card under that at the third. Signing in and creating the
+  first account are headed at the first level, like the other screens
+  shown before the console.
+
+**Beside Amendment 36.** Amendment 36 held that what a pointer or focus
+shows takes room kept for it, so that it moves nothing. The link past the
+bar is drawn only while it has focus itself, and it moves the bar down
+rather than taking kept room. WCAG's content on hover or focus (1.4.13) asks
+that shown content which covers something can be put away. This link covers
+nothing, so it needs no way to put it away. Amendment 36's rule still holds
+for anything shown beside what a pointer or focus is on. Its survey of the
+style sheets now lists the link's rule, so a fourth reveal still fails until
+a test holds it.
+
+**Held by** `Web.DomTests/BypassBlocksDomTests`, in four tests:
+
+- on every view, the first Tab reaches the link, named "Skip to the view".
+  Enter puts focus on the view's heading without changing the address. The
+  next Tab reaches the view's first control, not the bar;
+- at 1280 and at 320 pixels wide, the link is drawn only while it has
+  focus. It is then at least 24 pixels each way, inside the window, with
+  nothing drawn over it and the bar below it. Once focus leaves, the link
+  is gone and the bar is back at the top;
+- every view has one first-level heading, the brand's name, and its own
+  heading under it at the second level, with no level passed over;
+- the screen asking for the console's key, signing in, creating the first
+  account and each step of set-up have one first-level heading each, with
+  no level passed over.
+
+`Web.DomTests/ContentOnHoverDomTests` now expects the link's rule beside
+the folder picker's two. The tests that found the sign-in screen by its
+second-level heading now find it by its first.
+
+A view's heading takes focus from a script, so a click on it now leaves
+focus there too, with no ring drawn. `Web.DomTests/FocusAfterActionDomTests`
+moved focus away from a running check by clicking words that take no focus.
+It clicked the view's heading, and now clicks the line under it instead.
+
+All fourteen mutants were killed:
+
+- no link past the bar;
+- the link drawn over the bar;
+- the link always drawn;
+- following the link changing the address;
+- following the link focusing nothing;
+- the view headings unable to take focus;
+- the brand not a heading;
+- signing in headed at the second level;
+- the link named only "Skip";
+- the link too small to hit;
+- the link staying drawn while focus is in the bar;
+- the link after the bar;
+- the jobs view headed at the third level;
+- the link always going to the overview's heading.
+
+**What it is not.** The headings are judged on each view as it is drawn
+with nothing configured, and on the screens shown before the console. A
+dialog's headings, and a view filled with sets, snapshots and jobs, are not
+walked. Whether each heading says what it heads (2.4.6) is a judgement
+about words, left to the manual audit. NFR-UX-001 stays unmet until that
+audit is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3022,3 +3119,4 @@ unmet until that is done.
 | 2026-12 | Accepted | Amendment 37: nothing the console draws of itself moves for more than five seconds; a meter for a run not yet counted, which slid for as long as the counting took, is drawn still and across its whole track, and no view drawn without a press carries a keyframe animation, held by `Web.DomTests/MotionDomTests` |
 | 2026-12 | Accepted | Amendment 38: every dialog the console opens, every screen one action in it moves to, every step of its two wizards and the step that confirms a set's edit can be left from the keyboard without saving or running anything, by its close or cancel control or by its way back and then that control; nothing was changed, held by `Web.DomTests/NoKeyboardTrapDomTests` |
 | 2026-12 | Accepted | Amendment 39: seven criteria the WCAG coverage review found met by construction are held: no key pressed on its own does anything, a press acts on nothing until it is released, the page listens for no gesture, drag or motion, nothing locks or is laid out by orientation, nothing is drawn as an image, and the bar is the same on every view; nothing was changed, held by `Web.DomTests/ByConstructionDomTests` |
+| 2026-12 | Accepted | Amendment 40: the first Tab on every view reaches a link past the bar, drawn only while it has focus, moving the bar down for it rather than covering it, and putting focus on the view's heading; the brand's name is the page's one first-level heading, and signing in and creating the first account are headed at the first level; held by `Web.DomTests/BypassBlocksDomTests` |

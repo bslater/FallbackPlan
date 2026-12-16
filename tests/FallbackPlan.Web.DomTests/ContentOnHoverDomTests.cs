@@ -13,8 +13,10 @@ namespace FallbackPlan.Web.DomTests;
 /// moves onto it, and stays until the pointer and focus have both left
 /// (ADR-0036 Amendment 36). The folder picker's choose button, shown for the
 /// row under the pointer or holding focus, is the only thing the console's
-/// styles show that way, and the page's style sheets are surveyed so that
-/// another is held to the rule before it ships. A tooltip the browser draws
+/// styles show beside what a pointer or focus is on. The link past the bar is
+/// drawn only while it has focus itself, and moves the bar down rather than
+/// covering it (ADR-0036 Amendment 40). The page's style sheets are surveyed
+/// so that any other is held to the rule before it ships. A tooltip the browser draws
 /// for a title is the browser's own and outside the rule. This does not
 /// establish NFR-UX-002.
 /// </summary>
@@ -127,7 +129,7 @@ public sealed class ContentOnHoverDomTests
             await picker.ElementHandleAsync());
 
     [TestMethod]
-    public async Task TheConsolesStyles_ShowSomethingUnderAPointerOrFocus_OnlyInTheFolderPicker()
+    public async Task TheConsolesStyles_ShowSomethingUnderAPointerOrFocus_OnlyInTheFolderPicker_AndAsTheLinkPastTheBar()
     {
         await using var harness = await DomHarness.StartAsync();
         harness.Clients.Client.Respond = Service();
@@ -137,7 +139,7 @@ public sealed class ContentOnHoverDomTests
         var rules = await ContentOnHover.RevealingRulesAsync(page);
 
         CollectionAssert.AreEqual(
-            new[] { ".picker-row:hover .btn", ".picker-row:focus-within .btn" },
+            new[] { ".skip-link:focus", ".picker-row:hover .btn", ".picker-row:focus-within .btn" },
             rules.ToArray(),
             string.Join("\n", rules));
     }
