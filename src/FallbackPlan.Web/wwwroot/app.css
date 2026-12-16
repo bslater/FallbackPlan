@@ -215,6 +215,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
   cursor: pointer;
 }
 .icon-btn:hover { background: var(--panel-2); }
+.icon-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 
 /* ---------- stale banner ---------- */
 
@@ -849,11 +850,13 @@ button.rst-step:hover { border-color: var(--accent); }
 /* ---------- small screens ----------
    The top bar wraps here, so its height is the script's to measure
    (--bar-height), and a label's words wrap rather than push its field past
-   the window's edge. The bar's parts wrap in the order of the markup, the
-   order Tab takes through them (ADR-0036 Amendment 11). */
+   the window's edge. The bar's parts, and the controls at its end, wrap in
+   the order of the markup, the order Tab takes through them (ADR-0036
+   Amendment 11). */
 
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; gap: 10px; }
+  .top-actions { flex-wrap: wrap; }
   .machine { display: none; }
   .nav { flex-basis: 100%; }
   label.mini { white-space: normal; }

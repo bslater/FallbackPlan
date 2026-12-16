@@ -93,6 +93,7 @@ const S = {
   openDests: new Set(),     // "set|destination" boxes the person expanded on the overview
   openSets: new Set(),      // set rows the person expanded on the overview
   setsSeeded: false,        // whether the one-set default-open has been applied once
+  updatesHeld: false,       // whether a person holds the figures still: nothing fetched or sent of itself redraws the page
   view: "overview",
   snapshotFilter: "",
   destinations: [],         // DestinationDescriptor[]
@@ -401,7 +402,7 @@ function setConnected(up) {
   const was = S.connected;
   S.connected = up;
   if (up) S.lastContact = Date.now();
-  if (was !== up) { renderConn(); if (up && was === false) refreshAll(); }
+  if (was !== up) { renderConn(); if (up && was === false && !S.updatesHeld) refreshAll(); }
 }
 
 function renderConn() {
@@ -422,6 +423,7 @@ function renderConn() {
       : "No service has answered yet. Start it with `fallbackplan-agent run`, and this page will attach on its own.";
     document.body.classList.add("stale");
   }
+  if (S.updatesHeld) text.textContent = "updates held";
 }
 
 /* ---------------------------------------------------------------- refresh */
@@ -547,6 +549,7 @@ function connectEvents() {
     if (SETTLED.has(progress.state)) S.eta.delete(progress.jobId);
     else trackEta(progress);
     S.progress.set(progress.jobId, progress);
+    if (S.updatesHeld) return;
     if (S.view === "jobs") scheduleJobsRender();
     if (S.view === "overview") scheduleOverviewRender();
   };
@@ -571,7 +574,7 @@ function applyVisibility() {
     return;
   }
   if (!S.signInRequired && !S.setupRequired) connectEvents();
-  refreshAll();
+  if (!S.updatesHeld) refreshAll();
 }
 
 // Smoothed rates per job, fed by every progress event. The estimate runs on
@@ -3198,6 +3201,15 @@ const setupActions = {
 
 const actions = {
   "toast-dismiss"(el) { letToastGo(el.closest(".toast")); },
+
+  // Letting go asks for everything again at once, rather than leaving the
+  // figures as they were until each poll next comes round.
+  "hold-updates"(el) {
+    S.updatesHeld = !S.updatesHeld;
+    el.setAttribute("aria-pressed", String(S.updatesHeld));
+    renderConn();
+    if (!S.updatesHeld) refreshAll();
+  },
 
   // The link past the bar names the page's main region, and an address
   // naming no view shows the overview, so it is followed here and not by
@@ -8145,11 +8157,13 @@ function boot() {
   // answered without a session, and it is how the page notices the service
   // going away or its setup state changing while somebody is not signed in.
   const signedOut = () => S.signInRequired || S.setupRequired;
-  setInterval(() => { if (!document.hidden && !signedOut()) refreshStatus(); }, 5000);
-  setInterval(() => { if (!document.hidden && !signedOut()) refreshJobs(); }, 3000);
-  setInterval(() => { if (!document.hidden && !signedOut()) { refreshSets(); refreshSnapshots(); } }, 30000);
+  // Held figures stay as they are: a person who holds them still asked for
+  // nothing to change of itself (WCAG 2.2.2, ADR-0036 Amendment 42).
+  setInterval(() => { if (!document.hidden && !signedOut() && !S.updatesHeld) refreshStatus(); }, 5000);
+  setInterval(() => { if (!document.hidden && !signedOut() && !S.updatesHeld) refreshJobs(); }, 3000);
+  setInterval(() => { if (!document.hidden && !signedOut() && !S.updatesHeld) { refreshSets(); refreshSnapshots(); } }, 30000);
   setInterval(() => { if (!document.hidden && signedOut()) refreshDesc(); }, 30000);
-  setInterval(() => { if (!S.connected) renderConn(); }, 10000); // keep the age fresh
+  setInterval(() => { if (!S.connected && !S.updatesHeld) renderConn(); }, 10000); // keep the age fresh
   for (const type of ["keydown", "pointerdown"]) {
     document.addEventListener(type, () => { lastInput = Date.now(); }, { capture: true, passive: true });
   }
