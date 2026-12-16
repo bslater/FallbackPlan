@@ -1132,6 +1132,11 @@ Neither is the manual audit done. NFR-UX-001 stays unmet until they are.
 > wizard's steps and every dialog the views open are now checked with the
 > text spaced out.
 
+> **2026-12 ([Amendment 45](#amendment-45-2026-12--the-consoles-words-are-read-in-the-order-they-are-drawn)).** The words the keyboard never
+> reaches are now held to the same order: every run of words on show is
+> read in the order it is drawn, in the views, the dialogs and the
+> new-set wizard, at 1 280 and 320 pixels wide.
+
 ## Amendment 12 (2026-12) — a screen that gives way gives focus back to the control that opened it
 
 [Amendment 10](#amendment-10-2026-12--focus-inside-a-dialog-stays-inside-it-as-its-screens-change) kept focus inside a dialog as its screens change,
@@ -3439,6 +3444,117 @@ judged only as every report is. The restore wizard's steps past its first
 are still not walked, nor is a dialog opened from inside another. Nor is
 this the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 45 (2026-12) — the console's words are read in the order they are drawn
+
+WCAG 2.2's meaningful sequence (1.3.2) asks that where the order of what is
+shown carries meaning, the order it is read in is the same. A screen reader
+reads the page's words in the order the document holds them. A person
+looking reads them where the style sheet draws them. The tab-order rule
+(Amendment 11) holds the two together for what the keyboard reaches. The
+coverage review found nothing in the style sheet that moves what is drawn
+out of that order, but no test held it for the words the keyboard never
+reaches: a heading, a figure, a state, a notice's text.
+
+**The rule.** The audit's thirty-ninth rule reads every run of words on
+show, in the order the document holds them. It judges each run against the
+one before it as the tab-order rule judges each press of Tab: at the
+nearest element holding both, by where the part holding each is drawn. The
+second run reads forward when it begins to the right of where the first
+ends, or when more than half of its first line lies below that end.
+Otherwise it goes up, goes back to the left, or lands on what it left.
+
+- A part that wraps is judged from the last line the first run is drawn on
+  to the first line of the second, so words running on into the next line
+  read forward.
+- Judging at the parting lets a column beside another begin higher than the
+  other's foot.
+- Words positioned out of the part that holds them are judged where they
+  are drawn. The exception is a part between them that clips what
+  overflows, as a box that scrolls does: words scrolled past its foot are
+  judged where the box is.
+
+Some words are not judged:
+
+- words hidden from assistive technology;
+- words drawn above or to the left of the page, as the link past the bar
+  is until it has focus;
+- the words of a toast, which stand over whatever is on show and are heard
+  as they arrive (Amendment 16), so their place in the reading is when they
+  come;
+- the words in a select or a text area, which the browser draws.
+
+**Walked** in every view filled with sets, snapshots and jobs, in every
+dialog the views open and at every step of the new-set wizard. Each walk
+runs at 1 280 and at 320 pixels wide, as the installation's owner
+(Amendment 44).
+
+**What was found.** Nothing in the console: its words were already read in
+the order they are drawn, as the review expected. The rule is a guard.
+
+Two things were found in the check itself while it was written:
+
+- A part that draws no box of its own (`display: contents`) answers that it
+  is not visible, though its words are drawn. The check now asks the
+  nearest part that does draw a box.
+- The first version judged each run only by the box of the part holding
+  it, so words positioned out of that part were judged where the part was.
+  A mutant that lifted a ring's figure out of its ring survived that
+  version.
+
+Each now has a sample in the check's own test.
+
+**How the check was shown to work.** Its own test lays samples out beneath
+the views. It finds:
+
+- words the layout lifts above those before them;
+- a line laid out right to left, even with each run in a part that draws
+  no box;
+- words placed over those before them;
+- words positioned up out of the part that holds them.
+
+It passes:
+
+- words that run on into the next line;
+- a row, and a row that wraps;
+- a column beside another that begins higher than its foot;
+- a table, and blocks one under another;
+- words set straight into a part that draws no box;
+- words scrolled past the foot of a box that scrolls.
+
+It leaves out words hidden from assistive technology and words drawn
+above the page.
+
+**Held by** `Web.DomTests/ReadingOrderDomTests`, through
+`Web.DomTests/ReadingOrder`.
+
+Nine mutants were run, each a rule appended to the style sheet, and the
+rule killed all nine:
+
+- the connection's state drawn after the bar's buttons;
+- the jobs table's columns laid out right to left;
+- a ring's figure lifted above its ring;
+- a dialog's words lifted over its title;
+- the new-set wizard's steps still to come drawn before those done;
+- the wizard's title drawn beneath its step;
+- at 320 pixels only, who is signed in drawn before the connection, killed
+  by the walk at that width alone;
+- a notice's words drawn after its controls;
+- a chip in the settings placed over the words before it.
+
+Nine of the suites as they stood before this amendment were run against
+the same mutants: tab order, reflow, text spacing, text resize, long
+names, focus not hidden, headings, groups and labels, and tables. Eight
+of the nine mutants survived them all. The long-name rule killed the chip
+placed over the words before it, by what it did to a set's settings at
+320 pixels wide.
+
+**What it is not.** The rule judges where words are drawn against the
+order they are held in. Whether that order makes sense is a judgement for
+the manual audit, as is whether a person would read a table or a card in
+the order the rule calls forward. The restore wizard's steps past its
+first are still not walked. Nor is this the manual audit: NFR-UX-001 stays
+unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3489,3 +3605,4 @@ this the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 42: a person can hold the console's figures still. A button in the bar, Hold updates, stops every poll and progress event from redrawing the page until it is let go, and letting go asks for everything again at once; held by `Web.DomTests/HoldUpdatesDomTests` |
 | 2026-12 | Accepted | Amendment 43: the headings outline every dialog the views open, every step of the new-set wizard and every view filled with sets, snapshots and jobs: a dialog leads with its title at the third level, and no level is passed over; already true, now held by `Web.DomTests/HeadingOutlineDomTests` |
 | 2026-12 | Accepted | Amendment 44: the audit walks what the installation's owner sees. Eighteen rules' walks sign in as the owner, with a replica only a re-point moves, a claim waiting on the owner and the notice it raised, through `Web.DomTests/InstallationOwner`; seven view walks wait for the configuration view's second drawing. A notice with more than one control now fits 320 pixels |
+| 2026-12 | Accepted | Amendment 45: the console's words are read in the order they are drawn. The audit's thirty-ninth rule judges every run of words on show against the one before it, in the views, the dialogs and the new-set wizard at 1 280 and 320 pixels wide, through `Web.DomTests/ReadingOrder`. Nothing was found; the rule is a guard |
