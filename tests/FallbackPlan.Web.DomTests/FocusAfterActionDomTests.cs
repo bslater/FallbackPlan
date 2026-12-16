@@ -118,7 +118,9 @@ public sealed class FocusAfterActionDomTests
     {
         var acknowledged = new HashSet<string>();
         await using var harness = await DomHarness.StartAsync();
-        harness.Clients.Client.Respond = Service(NowMs, acknowledged);
+        // Its own two notices and nothing after them: the owner's claim would
+        // follow them and stand where the test needs none left.
+        harness.Clients.Client.Respond = Bare(NowMs, acknowledged);
         await using var context = await BrowserSession.NewContextAsync();
         var page = await OpenAsync(harness, context);
         await ShowAsync(page, "notices");
@@ -201,6 +203,10 @@ public sealed class FocusAfterActionDomTests
     }
 
     private static Func<ServiceCommand, ServiceResult> Service(
+        ulong now, HashSet<string> acknowledged, int liveJobs = 1, TimeSpan verifyTakes = default) =>
+        InstallationOwner.Sees(Bare(now, acknowledged, liveJobs, verifyTakes));
+
+    private static Func<ServiceCommand, ServiceResult> Bare(
         ulong now, HashSet<string> acknowledged, int liveJobs = 1, TimeSpan verifyTakes = default) =>
         command =>
         {

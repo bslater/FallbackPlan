@@ -374,7 +374,7 @@ public sealed class NoKeyboardTrapDomTests
     }
 
     private static Func<ServiceCommand, ServiceResult> Service(ulong now, IReadOnlyList<BackupSetDescriptor>? sets = null) =>
-        command => command switch
+        InstallationOwner.Sees(command => command switch
         {
             DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
             GetStatusCommand => new StatusResult(
@@ -432,5 +432,5 @@ public sealed class NoKeyboardTrapDomTests
                 NextSequence: 2,
                 Dropped: false),
             _ => new AcknowledgedResult(),
-        };
+        });
 }

@@ -748,6 +748,11 @@ done. NFR-UX-001 stays unmet until they are.
 > wrap as well. With the button that holds the figures still among them,
 > they no longer fit one line of a window 320 pixels wide.
 
+> **2026-12 ([Amendment 44](#amendment-44-2026-12--the-audit-walks-what-the-installations-owner-sees)).** A notice carrying more than one
+> control did not fit either, and no walk at that width had shown one until
+> the owner's claim was walked. A notice's controls now go beneath its words
+> where the row has no room for them beside.
+
 ## Amendment 8 (2026-12) — focus an action takes away is given back
 
 [Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide) asked whether the console fits a narrow window.
@@ -3320,6 +3325,120 @@ Whether each heading says what it heads (2.4.6) is a judgement about
 words, left to the manual audit. Nor is this the manual audit: NFR-UX-001
 stays unmet until that is done.
 
+> **2026-12 ([Amendment 44](#amendment-44-2026-12--the-audit-walks-what-the-installations-owner-sees)).** The text-spacing and text-resize
+> rules, and sixteen others, now walk as the installation's owner, with a
+> replica's claim and re-point to show, so the dialogs only an owner opens
+> are judged by them as well.
+
+## Amendment 44 (2026-12) — the audit walks what the installation's owner sees
+
+The console offers the installation's owner more than anyone else:
+
+- the control that restarts the service;
+- for a replica a paired device stores here that was recorded before its
+  owner published a claim key, the re-point that hands it to the owner's
+  rebuilt device;
+- for a replica a claim has moved, the acknowledgement of that claim,
+  offered from the replica's row and from the notice the claim raised.
+
+Eighteen of the audit's rules walk the views and the dialogs they open
+with a service that signs in with no role. None of those services held a
+replica a claim had moved, or one only a re-point can move. So none of
+those rules had judged these controls or their dialogs. Only the tables
+rule had shown the table of replicas they sit in. Every check the console makes of the role adds a
+control for the owner and takes none away, so walking as the owner walks
+everything any role is shown.
+
+**What changes.** One wrapper, `Web.DomTests/InstallationOwner`, shows a
+walk's service as the owner meets it. It adds the owner's role to the
+service's description. It adds two paired devices that store here, a
+replica recorded without a claim key, a replica whose claim waits on the
+owner, and the notice that claim raised. Everything else the walk's own
+service answers stands. The eighteen rules' walks now go through it:
+
+- names (Amendment 1), text contrast (2), the contrast of what is not
+  text (3), the keyboard's reach (4) and target size (5);
+- focus not hidden (6), reflow at 320 pixels (7), focus given back (8),
+  focus kept in a dialog (10) and tab order (11);
+- text spacing (9 and 13), long names (14) and text resize (41);
+- groups and labels (19), where a person is (20), tables (22), leaving a
+  dialog from the keyboard (38) and what is met by construction (39).
+
+The headings rule (Amendment 43) signed in as the owner already, with no
+replica to show. It now goes through the same wrapper.
+
+Seven of those walks judged the configuration view as soon as its first
+control showed: names, text contrast, the contrast of what is not text,
+the keyboard's reach, target size, focus not hidden and where a person is.
+The view draws a second time once the destinations, pairings, replicas
+and the service's own settings it asks for have come back, and the table
+of replicas is drawn only then. So with the owner's replicas to show,
+those walks could still judge the view before the table was there. Two of
+the first mutants run survived that way: the re-point button unnamed, and
+the re-point button out of the keyboard's reach. The seven now wait for
+the second drawing, as the reflow, tab-order and text-spacing walks
+already did.
+
+**What was found.** A notice carrying more than one control did not fit
+a window 320 pixels wide. The notice a claim raises carries "Acknowledge
+claim…" beside "Acknowledge", and the row held both beside its words. It
+was 356 pixels wide in a window of 320, and 405 with the text spaced
+out. Six tests failed on it, across the reflow, long-name and
+text-spacing rules. The notices that offer to retire staging, restore
+what is left or upgrade a format carry two controls as well, and no walk
+at that width had shown one either. A notice's row now wraps. Its words
+take at least 14em before its controls, so where the row has no room the
+controls go beneath the words.
+
+Two walks needed changes that are not the console's:
+
+- The walk of what is met by construction presses each control with the
+  pointer. A toast an earlier press raised stays until it is let go
+  (Amendment 31), and the replica rows put the re-point under it. The
+  walk now lets go of any toast still standing as it tidies between
+  presses, as a person would. A control the keyboard focuses is moved
+  clear of a toast, which Amendment 6 holds.
+- One test of focus given back acknowledges its own two notices until
+  none is left. It keeps its own service, without the owner's additions,
+  because the claim's notice would still be standing after them.
+
+**Held by** the eighteen rules' suites through
+`Web.DomTests/InstallationOwner`, and by the headings rule's.
+
+Twelve mutants were run, each against the rule that should catch it, and
+all twelve were killed:
+
+- the re-point button with no name (names);
+- the claim notice's button shrunk to 14 pixels against its neighbour
+  (target size);
+- the restart button's words faint on white (text contrast);
+- the re-point button out of the keyboard's reach (the keyboard's reach);
+- a notice's controls kept beside its words (reflow);
+- the re-point button first in the tab order (tab order);
+- the replica table's actions column with an unnamed header (tables);
+- the claim's dialog titled at the fourth level (headings);
+- the restart dialog's words clipped to two lines (text spacing);
+- the re-point dialog's choice wider than a phone (long names);
+- the re-point label labelling nothing (groups and labels);
+- the restart dialog's words made draggable (what is met by
+  construction).
+
+Against the suites as they stood before this amendment, ten of the eleven
+that apply there survived. The notice the fifth breaks is never shown
+there. The tables mutant was killed there too, by the replica the tables
+rule's own service holds.
+
+The mutants are written as rules in the style sheet. The console's policy
+allows no inline style, so four mutants first written as style attributes
+changed nothing. They are not counted.
+
+**What it is not.** The walks press what a view offers and judge the
+dialog that opens. They do not type the word a dialog asks for and press
+on, so the report a re-point or an acknowledgement answers with is
+judged only as every report is. The restore wizard's steps past its first
+are still not walked, nor is a dialog opened from inside another. Nor is
+this the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3369,3 +3488,4 @@ stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 41: with only its text at twice its size, the console loses nothing at 1280 pixels wide, in every view, every dialog the views open and every step of the new-set wizard; the bar's round buttons and the selection tree's marks, sized in pixels around a glyph, now grow with it; held by `Web.DomTests/TextResizeDomTests` |
 | 2026-12 | Accepted | Amendment 42: a person can hold the console's figures still. A button in the bar, Hold updates, stops every poll and progress event from redrawing the page until it is let go, and letting go asks for everything again at once; held by `Web.DomTests/HoldUpdatesDomTests` |
 | 2026-12 | Accepted | Amendment 43: the headings outline every dialog the views open, every step of the new-set wizard and every view filled with sets, snapshots and jobs: a dialog leads with its title at the third level, and no level is passed over; already true, now held by `Web.DomTests/HeadingOutlineDomTests` |
+| 2026-12 | Accepted | Amendment 44: the audit walks what the installation's owner sees. Eighteen rules' walks sign in as the owner, with a replica only a re-point moves, a claim waiting on the owner and the notice it raised, through `Web.DomTests/InstallationOwner`; seven view walks wait for the configuration view's second drawing. A notice with more than one control now fits 320 pixels |

@@ -547,15 +547,18 @@ details.dest > summary::before { padding-top: 12px; }
 
 /* ---------- notices ---------- */
 
+/* A notice can carry two or three controls; where the row has no room for
+   them beside its words they go beneath, as at 320 px (WCAG 1.4.10). */
 .notice {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 12px 14px;
   align-items: baseline;
 }
 .notice + .notice { border-top: 1px solid var(--border); }
 .notice::before { content: "📌" / ""; flex: none; }
-.notice .text { overflow-wrap: anywhere; flex: 1; }
+.notice .text { overflow-wrap: anywhere; flex: 1 1 14em; }
 .notice.done { color: var(--muted); }
 .notice.done::before { content: "✓" / ""; }
 .notice .btn { flex: none; }

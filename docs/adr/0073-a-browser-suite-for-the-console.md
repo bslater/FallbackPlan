@@ -107,6 +107,35 @@ in those runs, so its twenty leave room for the tests still to come.
 
 This changes no test, and nothing the suite holds.
 
+> **2026-12 ([Amendment 2](#amendment-2-2026-12--the-suites-limit-leaves-room-for-the-rules-it-gains)).**
+> The suite's limit is now thirty minutes, and the job's fifty: the suite
+> took twenty minutes once the audit's walks were made as the
+> installation's owner.
+
+## Amendment 2 (2026-12) — the suite's limit leaves room for the rules it gains
+
+Amendment 1 gave the suite twenty minutes, when it took twelve. The audit
+of the console has gained a rule at most changes since, and each rule
+walks every view and the dialogs they open. By ADR-0036 Amendment 43 the
+suite took seventeen to eighteen minutes on the job's runners: 17 m 30 s,
+18 m 15 s and 17 m 17 s on the last three changes to main.
+
+ADR-0036 Amendment 44 has eighteen of those walks sign in as the
+installation's owner, who is offered dialogs no one else is. The suite took
+19 m 16 s in one of that change's two runs and 20 m 3 s in the other. The
+second passed every one of its 482 tests and was still cut at the step's
+twenty minutes, so the job failed with no test failed.
+
+The suite now has thirty minutes, and the job fifty: the install's fifteen,
+the suite's thirty, and five for checking out, restoring and building. That
+leaves ten minutes above the longest run, for the rules still to come and
+for a slower runner. Amendment 1's reason stands: a slow mirror still fails
+the install by name and cannot spend the suite's time.
+
+This changes no test, and nothing the suite holds. When the suite next
+nears its limit, the walks' time is worth measuring before the limit is
+raised again.
+
 ## Status history
 
 | Date | Status | Note |
@@ -115,3 +144,4 @@ This changes no test, and nothing the suite holds.
 | 2026-09 | Accepted | Renumbered from ADR-0049 in the merge that brought this line together with the branch, which had already assigned 0049 to a different decision. The decision itself is unchanged and arrives whole, with its suite. |
 | 2026-10 | Accepted | A fourth stranding, on the account step the ceremony gained after this was written. When the walk was re-homed onto the three-step ceremony it stopped once that step had rendered, so the Consequences' "end-of-ceremony dialog visible and the next screen live" had stopped being true. Create User then made the account, signed in as it, and threw on a trace line naming a variable the function never declared, leaving the step up and its button disabled. The walk reaches the end again, through Create User to a console signed in as the new account, and the harness's page-error recorder fails a walk with the page's own uncaught error instead of a timeout. The decision is unchanged. |
 | 2026-12 | Accepted | Amendment 1: the job installs the browser under a fifteen-minute limit of its own and runs the suite under twenty, within forty for the job, after a slow package mirror twice spent the job's single twenty-minute limit and cut the suite short |
+| 2026-12 | Accepted | Amendment 2: the suite runs under thirty minutes and the job under fifty, after the walks made as the installation's owner took the suite from seventeen or eighteen minutes to twenty, and a run that passed every test was cut at the old limit |

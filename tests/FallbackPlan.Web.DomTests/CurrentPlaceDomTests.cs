@@ -242,6 +242,10 @@ public sealed class CurrentPlaceDomTests
         }
 
         await Expect(Controls(page, view)).ToBeVisibleAsync();
+        if (view == "config")
+        {
+            await Expect(page.Locator("#svc-cpu-limit")).ToBeVisibleAsync();
+        }
     }
 
     private static async Task<IPage> OpenAsync(DomHarness harness, IBrowserContext context, bool expectSet = true)
@@ -265,7 +269,7 @@ public sealed class CurrentPlaceDomTests
         page.Locator($"#view-{view}").Locator("button, a, input, select").Filter(new() { Visible = true }).First;
 
     private static Func<ServiceCommand, ServiceResult> Service(ulong now, IReadOnlyList<BackupSetDescriptor>? sets = null) =>
-        command => command switch
+        InstallationOwner.Sees(command => command switch
         {
             DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
             GetStatusCommand => new StatusResult(
@@ -323,5 +327,5 @@ public sealed class CurrentPlaceDomTests
                 NextSequence: 2,
                 Dropped: false),
             _ => new AcknowledgedResult(),
-        };
+        });
 }

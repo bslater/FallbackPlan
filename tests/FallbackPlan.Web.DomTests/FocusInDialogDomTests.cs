@@ -292,7 +292,7 @@ public sealed class FocusInDialogDomTests
 
     private static Func<ServiceCommand, ServiceResult> Service(
         ulong now, HashSet<string> acknowledged, int liveJobs = 1, TimeSpan verifyTakes = default) =>
-        command =>
+        InstallationOwner.Sees(command =>
         {
             switch (command)
             {
@@ -364,5 +364,5 @@ public sealed class FocusInDialogDomTests
                 default:
                     return new AcknowledgedResult();
             }
-        };
+        });
 }

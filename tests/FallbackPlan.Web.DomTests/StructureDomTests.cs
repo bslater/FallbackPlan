@@ -347,7 +347,7 @@ public sealed class StructureDomTests
         page.Locator($"#view-{view}").Locator("button, a, input, select").Filter(new() { Visible = true }).First;
 
     private static Func<ServiceCommand, ServiceResult> Service(ulong now, IReadOnlyList<BackupSetDescriptor>? sets = null) =>
-        command => command switch
+        InstallationOwner.Sees(command => command switch
         {
             DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
             GetStatusCommand => new StatusResult(
@@ -404,5 +404,5 @@ public sealed class StructureDomTests
                 NextSequence: 2,
                 Dropped: false),
             _ => new AcknowledgedResult(),
-        };
+        });
 }

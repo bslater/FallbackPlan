@@ -484,7 +484,7 @@ jobs:
   dom-tests:
     name: Console DOM suite (Chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -497,7 +497,9 @@ jobs:
       # The install waits on Ubuntu's mirrors, which have taken fourteen
       # minutes over a few megabytes. Each step has its own limit, so that a
       # slow mirror fails the install by name and cannot spend the suite's
-      # time (ADR-0073 Amendment 1).
+      # time (ADR-0073 Amendment 1). The suite grows with every rule the
+      # audit gains; its limit leaves room above the longest it has taken
+      # (Amendment 2).
       - name: Install Chromium
         timeout-minutes: 15
         run: |
@@ -512,7 +514,7 @@ jobs:
           fi
           pwsh tests/FallbackPlan.Web.DomTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Run the suite
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
           FALLBACKPLAN_DOM_TESTS: "1"
         run: dotnet test tests/FallbackPlan.Web.DomTests -c Release --no-build
