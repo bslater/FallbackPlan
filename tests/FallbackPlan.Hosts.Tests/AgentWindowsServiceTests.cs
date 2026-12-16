@@ -174,12 +174,13 @@ public sealed class AgentWindowsServiceTests : IDisposable
         _scheduled.Add(task);
         RunScheduler("/create", "/tn", task, "/tr", $"\"{script}\"", "/sc", "once", "/st", "23:59", "/ru", "SYSTEM", "/f");
         RunScheduler("/run", "/tn", task);
+        var code = string.Empty;
         await UntilAsync(
-            () => File.Exists(exitCode) && new FileInfo(exitCode).Length > 0, "the scheduled task never finished its verb");
+            () => (code = ReadOnceWritten(exitCode)).Length > 0, "the scheduled task never finished its verb");
 
         var output = await File.ReadAllTextAsync(printed);
         Assert.Contains("sc.exe create", output, StringComparison.Ordinal, $"install printed no registration: {output}");
-        Assert.AreEqual("0", (await File.ReadAllTextAsync(exitCode)).Trim(), output);
+        Assert.AreEqual("0", code.Trim(), output);
     }
 
     [TestMethod]
@@ -366,6 +367,27 @@ public sealed class AgentWindowsServiceTests : IDisposable
         var error = process.StandardError.ReadToEndAsync();
         Assert.IsTrue(process.WaitForExit(Wait), $"{info.FileName} did not finish");
         return (process.ExitCode, output.Result + error.Result);
+    }
+
+    /// <summary>
+    /// What a file holds once whoever wrote it has let it go, or nothing
+    /// while it is missing or still held for writing.
+    /// </summary>
+    /// <remarks>
+    /// cmd keeps its handle on a redirected file a moment after the bytes
+    /// land, and a read that shares the file only with other readers is
+    /// refused until it lets go.
+    /// </remarks>
+    private static string ReadOnceWritten(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+        }
+        catch (IOException)
+        {
+            return string.Empty;
+        }
     }
 
     private static async Task UntilAsync(Func<bool> condition, string because)

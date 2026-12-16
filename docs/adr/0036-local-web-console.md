@@ -2715,6 +2715,69 @@ page, so a session can still lapse while it sleeps. A page on show still
 keeps its session for as long as it is open, up to the seven days. Nor is
 this the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 36 (2026-12) — what a pointer or focus shows covers nothing and stays until both leave
+
+The thirty-first rule of NFR-UX-001's automated audit is WCAG 2.2's content
+on hover or focus (1.4.13). Something that appears when a pointer rests on a
+control, or when a control takes focus, can hide what a person was reading,
+can vanish as they move the pointer towards it, and can go before they have
+read it.
+
+**What was found.** The folder picker draws a choose button for the row
+under the pointer, or for the row holding focus, and for no other row. That
+is the only thing the console's own styles show this way, and it already
+kept to the rule:
+
+- it takes room the row keeps for it whether or not it is drawn, so it
+  covers nothing and moves nothing, and needs no way to put it away;
+- it stays drawn as the pointer moves from the folder's name onto it,
+  since the whole row brings it;
+- nothing hides it while the pointer or focus stays in the row.
+
+The style sheet also held a rule that drew a selection tree row's actions
+under the pointer. Nothing has drawn those actions since the set editor
+came to select folders across the whole machine (ADR-0040), so the rule
+was dead. It is removed, with the rule that hid them, so that every rule
+left is one a test holds. Otherwise this amendment is a guard.
+
+**The check.** `Web.DomTests/ContentOnHover` lists each rule in the page's
+style sheets that, under a pointer or focus, sets whether or where
+something is drawn, its size, what it holds or an animation. A rule that
+only recolours what is under the pointer shows nothing new and is not
+listed.
+
+**Held by** `Web.DomTests/ContentOnHoverDomTests`:
+
+- the console's style sheets show something under a pointer or focus only
+  in the folder picker, by its two rules, so that any other such rule fails
+  until a test holds it;
+- with the pointer on a folder's name, its choose button is drawn, nothing
+  in the picker has moved, and the button crosses nothing else drawn there;
+- moved in sixteen steps from the folder's name to the button, the pointer
+  never sees it go, and a press there chooses the folder;
+- with the page's clock moved on an hour, the button stays drawn while the
+  pointer stays, and again while focus stays in its row once the pointer
+  has gone, with nothing animating it; it goes once both have left.
+
+On the console as it stood, the first failed on the dead rule and the
+other three passed. All eight mutants were killed:
+
+- the button drawn only while the pointer is on the folder's name;
+- the button not drawn under a pointer;
+- the button drawn over the folder's name;
+- the button given room only once drawn;
+- the button put away by a timer while the pointer stays;
+- the button put away by an animation while the pointer stays;
+- the button not kept drawn for focus;
+- another rule that draws something under a pointer, elsewhere.
+
+**What it is not.** A tooltip a browser draws for a title is the browser's
+own and outside 1.4.13. Whether what a title says can be had another way
+is not judged here. The restore wizard's folder picker is drawn by the same
+code and styled by the same rules as the destination's, and only the
+destination's is driven. Nor is this the manual audit: NFR-UX-001 stays
+unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2756,3 +2819,4 @@ this the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 33: what a person entered in a process of several steps is there again when they come back to it; the restore wizard's Back keeps the step's set, copy, day, folder and choices as Continue does, and the backup the wizard was opened on names the set and day once, held by `Web.DomTests/RedundantEntryDomTests` |
 | 2026-12 | Accepted | Amendment 34: the folder picker's Browse says whether the picker beneath it is open, and opening a folder, going up, choosing one or a listing refused leaves focus where the person now is, never on the page and never taken from where they put it, held by `Web.DomTests/FolderPickerDomTests` |
 | 2026-12 | Accepted | Amendment 35: a page hidden behind another tab renews its session in any hour it has sent nothing else, so the service's eight hours unused do not sign out a person who stepped away, and stops twenty hours after their last key or click, held by `Web.DomTests/SessionTimeLimitDomTests` |
+| 2026-12 | Accepted | Amendment 36: what a pointer or focus shows takes room kept for it, covering and moving nothing, stays as the pointer moves onto it and stays until the pointer and focus have both left; the folder picker's choose button already kept to it, a dead rule for the selection tree's row actions is removed, and the style sheets are surveyed so that another such rule is held before it ships, held by `Web.DomTests/ContentOnHoverDomTests` |
