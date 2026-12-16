@@ -17,7 +17,8 @@ namespace FallbackPlan.Web.DomTests;
 /// and at 1 280 pixels wide: in every view, every dialog the views open, a
 /// set's settings section by section, the new-set wizard step by step, a
 /// snapshot's listing and the folder picker a folder deep (ADR-0036
-/// Amendment 14).
+/// Amendment 14), and the restore wizard from its passphrase to its result,
+/// through a folder and files named at length (ADR-0036 Amendment 46).
 /// This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
@@ -180,6 +181,28 @@ public sealed class LongNamesDomTests
             }
         }
 
+        Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
+    }
+
+    [TestMethod]
+    [DataRow(320, 640, false)]
+    [DataRow(320, 640, true)]
+    [DataRow(1280, 800, true)]
+    public async Task TheRestoreWizard_ShowsALongNameOrPathWhole_AtEveryScreen(int width, int height, bool spaced)
+    {
+        var tree = new RestoreWizardTree(Long, Long + ".pdf", Long + ".txt", Nested, DestinationName, "Second" + DestinationName);
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(Service(NowMs), tree);
+        await using var context = await BrowserSession.NewContextAsync(width, height);
+        var page = await OpenAsync(harness, context, spaced);
+
+        var lost = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(
+            page,
+            async screen => lost.AddRange((await TextSpacing.LostAsync(page)).Select(found => $"{screen}: {found}")),
+            tree);
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(lost, string.Join(Environment.NewLine, lost));
     }
 

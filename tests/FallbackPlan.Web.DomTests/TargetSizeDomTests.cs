@@ -10,13 +10,14 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// The fifth rule of NFR-UX-001's automated audit, WCAG 2.2's target size
 /// (2.5.8): everything in the console a pointer acts on is at least 24 by 24
-/// CSS pixels, or has room around it, so that a circle 24 pixels across
-/// centred on it touches no other target (ADR-0036 Amendment 5). Each view is
-/// judged with something in it, and so is every step of the new-set wizard, an
+/// CSS pixels, or has room around it, so that a circle 24 pixels across centred
+/// on it touches no other target (ADR-0036 Amendment 5). Each view is judged
+/// with something in it, and so is every step of the new-set wizard, an
 /// existing set's settings and schedule, the passphrase a snapshot's listing
-/// asks for, the listing and the path back up, and the folder picker. The
-/// check is shown to find a small target crowded by a large one and two small
-/// targets crowding each other, and to pass a target of the least size, a
+/// asks for, the listing and the path back up, the folder picker, and the
+/// restore wizard from its passphrase to its result (ADR-0036 Amendment 46).
+/// The check is shown to find a small target crowded by a large one and two
+/// small targets crowding each other, and to pass a target of the least size, a
 /// small one with room around it, a link in a sentence, a disabled control and
 /// one behind an open modal dialog. This does not establish NFR-UX-002.
 /// </summary>
@@ -92,6 +93,21 @@ public sealed class TargetSizeDomTests
             }
         }
 
+        Assert.IsEmpty(crowded, string.Join(Environment.NewLine, crowded));
+    }
+
+    [TestMethod]
+    public async Task TheRestoreWizard_GivesWhatAPointerActsOn_RoomToBeHit_AtEveryScreen()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(Service(NowMs));
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(harness, context);
+
+        var crowded = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen => crowded.AddRange(await JudgeAsync(page, screen)));
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(crowded, string.Join(Environment.NewLine, crowded));
     }
 
