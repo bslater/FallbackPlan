@@ -107,3 +107,5 @@ WCAG 2.2 has 56 criteria at levels A and AA. One of them, parsing (4.1.1), is ob
 > **Since this review (2026-12):** [ADR-0036 Amendment 41](../adr/0036-local-web-console.md#amendment-41-2026-12--nothing-is-lost-with-only-the-text-enlarged) lays the console out with only its text enlarged (1.4.4). At twice its size, two boxes sized in pixels around a glyph spilled; they now grow with it, and nothing else in any view, dialog or step of the new-set wizard was lost.
 
 **Not judged anywhere yet.** A run's figures update with every poll (2.2.2). WCAG counts content that updates of itself as moving unless the updating is essential. Whether a person should be able to hold a run's figures still is a decision, not a measurement.
+
+> **Since this review (2026-12):** [ADR-0036 Amendment 42](../adr/0036-local-web-console.md#amendment-42-2026-12--a-person-can-hold-the-consoles-figures-still) takes that decision (2.2.2): a person can hold the console's figures still. A button in the bar stops every poll and progress event from redrawing the page until it is let go.

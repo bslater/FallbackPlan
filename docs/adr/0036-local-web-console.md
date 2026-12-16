@@ -744,6 +744,10 @@ done. NFR-UX-001 stays unmet until they are.
 > window by moving them after the buttons in the bar's layout, while the
 > markup has them first. They now wrap in the markup's order.
 
+> **2026-12 ([Amendment 42](#amendment-42-2026-12--a-person-can-hold-the-consoles-figures-still)).** The controls at the bar's end now
+> wrap as well. With the button that holds the figures still among them,
+> they no longer fit one line of a window 320 pixels wide.
+
 ## Amendment 8 (2026-12) — focus an action takes away is given back
 
 [Amendment 7](#amendment-7-2026-12--the-console-fits-a-window-320-pixels-wide) asked whether the console fits a narrow window.
@@ -2842,6 +2846,8 @@ Whether a person should be able to hold those figures still is not judged
 here. Nor is this the manual audit: NFR-UX-001 stays unmet until that is
 done.
 
+> **Beside this, [Amendment 42](#amendment-42-2026-12--a-person-can-hold-the-consoles-figures-still) (2026-12):** a person can now hold those figures still. A button in the bar stops every poll and progress event from redrawing the page until it is let go. What this amendment holds of what moves is unchanged.
+
 ## Amendment 38 (2026-12) — every dialog can be left from the keyboard
 
 The thirty-third rule of NFR-UX-001's automated audit is WCAG 2.2's no
@@ -3150,6 +3156,108 @@ are the reflow rule's, which judges them with the text at its own size.
 The restore wizard's steps are not walked with the text enlarged. Nor is
 this the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 42 (2026-12) — a person can hold the console's figures still
+
+The thirty-seventh rule of NFR-UX-001's automated audit is WCAG 2.2's pause,
+stop, hide (2.2.2), for what updates of itself. Amendment 37 holds the part
+that moves: nothing slides or pulses for more than five seconds. What the
+views show is also updated of itself, as the service answers and as a run
+goes. WCAG counts that as moving too, unless the updating is essential. The
+[WCAG coverage review](../review/2026-12-wcag-coverage-review.md) left open
+whether a person should be able to hold those figures still.
+
+**The decision.** They should. The updating is not essential: a person
+reading a run's figures loses nothing if they stand still while they read,
+and can let them go when done. So the console gives a person a way to hold
+them, which is what 2.2.2 asks for.
+
+**What updates of itself.** The console:
+
+- asks the service for its status every five seconds and its jobs every
+  three;
+- asks for its sets and snapshots every thirty seconds;
+- draws each progress event a run sends, as it comes;
+- asks for everything again when its page is shown after being hidden, and
+  when the service answers after not answering;
+- while the service does not answer, redraws every ten seconds how long ago
+  it last did.
+
+**The change.** The bar holds a button, "Hold updates", beside the name of
+the person signed in. It says whether it is pressed. While pressed it is
+filled with the accent colour and its glyph takes the panel's, which stands
+out from the fill at 5.6 to 1 in the light theme and 6.5 to 1 in the dark.
+While it is pressed:
+
+- none of the polls asks;
+- a progress event is kept but not drawn;
+- a page shown again, or a service answering again, asks for nothing;
+- nothing redraws how long ago the service last answered;
+- the bar says "updates held" where it said whether the service is
+  reachable.
+
+Letting go asks for everything again at once, so the figures catch up
+without waiting for each poll to come round. What a person does while the
+figures are held still shows its result. A view moved to is drawn from what
+the console last had, and fetches what it fetches only when it is opened.
+A dialog opens and asks for what it needs.
+
+**What else changed.** On a window 720 pixels wide or less, the bar's tabs
+already wrap onto a line of their own (Amendment 7). The controls at the
+bar's end shared one line that did not wrap. With the hold among them,
+that line no longer fit a window 320 pixels wide: the theme button reached
+14 pixels past its edge, or 35 with the text spaced out. Nine of the
+reflow, text-spacing and long-name tests failed on it. Those controls now
+wrap too, in the order Tab takes through them.
+
+**Held by** `Web.DomTests/HoldUpdatesDomTests`, with the page's clock
+installed, so nothing happens of itself until the test moves the clock on:
+
+- on the jobs view, the count of jobs changes as the jobs poll comes round,
+  and the view changes as a progress event arrives. While held, a minute of
+  polls and an event change none of the count of jobs, the count of notices
+  and the view. Let go, all three change at once, without the clock moving;
+- on the snapshots view, the view changes as the thirty-second poll comes
+  round. While held, a minute changes nothing. Let go, it changes at once;
+- the hold is a button in the bar that Tab reaches. Space presses it and
+  says it is pressed, the bar then says the updates are held, and Space
+  again lets it go. Pressed, no text on the page falls below the contrast
+  it needs, in either theme;
+- while the figures are held, the configuration view and a set's settings
+  dialog still open.
+
+Written first, against the console as it stood, the tests failed for want of
+the button. Thirteen mutants were run, and all thirteen were killed:
+
+- the jobs poll redrawing while held;
+- the status poll redrawing while held;
+- the sets and snapshots poll redrawing while held;
+- a progress event drawn while held;
+- letting go waiting for each poll to come round;
+- the hold not saying it is pressed;
+- the bar not saying the updates are held;
+- no hold in the bar;
+- the hold named for its glyph;
+- the hold holding only once;
+- the pressed glyph drawn in the accent colour, on the accent;
+- a progress event never drawn;
+- the sets and snapshots poll never asking.
+
+The last two check the tests themselves: a test that cannot see the figures
+move cannot see them held still.
+
+As first written, the checks that a view had changed compared the text it
+draws with its text content. On a table the two never match, so those
+checks could not fail, and the snapshots test passed with letting go
+asking for nothing. They now compare drawn text with drawn text, and that
+mutant fails both tests that let go.
+
+**What it is not.** Three of the ways the console updates are held by the
+code but by no test: how long ago the service last answered, which is
+redrawn only while it does not answer; a page shown again; and a service
+answering again. The hold lasts as long as the page: a page loaded again
+starts with its figures moving. Nor is this the manual audit: NFR-UX-001
+stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3197,3 +3305,4 @@ this the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 39: seven criteria the WCAG coverage review found met by construction are held: no key pressed on its own does anything, a press acts on nothing until it is released, the page listens for no gesture, drag or motion, nothing locks or is laid out by orientation, nothing is drawn as an image, and the bar is the same on every view; nothing was changed, held by `Web.DomTests/ByConstructionDomTests` |
 | 2026-12 | Accepted | Amendment 40: the first Tab on every view reaches a link past the bar, drawn only while it has focus, moving the bar down for it rather than covering it, and putting focus on the view's heading; the brand's name is the page's one first-level heading, and signing in and creating the first account are headed at the first level; held by `Web.DomTests/BypassBlocksDomTests` |
 | 2026-12 | Accepted | Amendment 41: with only its text at twice its size, the console loses nothing at 1280 pixels wide, in every view, every dialog the views open and every step of the new-set wizard; the bar's round buttons and the selection tree's marks, sized in pixels around a glyph, now grow with it; held by `Web.DomTests/TextResizeDomTests` |
+| 2026-12 | Accepted | Amendment 42: a person can hold the console's figures still. A button in the bar, Hold updates, stops every poll and progress event from redrawing the page until it is let go, and letting go asks for everything again at once; held by `Web.DomTests/HoldUpdatesDomTests` |
