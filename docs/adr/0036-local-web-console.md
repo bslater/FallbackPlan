@@ -2898,6 +2898,85 @@ steps and the confirm step are walked on purpose, but a screen three actions
 from a view, outside those walks, is not reached. Nor is this the manual
 audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 39 (2026-12) — what the console was found not to do is held
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) found
+nine of WCAG 2.2's criteria met by construction. Nothing the console drew
+could fail them, but no test held them, so a change could have undone any of
+them unseen. The thirty-fourth rule of NFR-UX-001's automated audit holds
+seven of the nine:
+
+- **Character key shortcuts (2.1.4).** No key pressed on its own does
+  anything: not a letter, a digit or a mark, and not with focus on the page or
+  on the view's place in the bar.
+- **Pointer cancellation (2.5.2).** Pressing a pointer down on a control acts
+  on nothing. A press taken away before it is released is let go.
+- **Pointer gestures (2.5.1) and dragging movements (2.5.7).** The page
+  listens for no gesture, drag or motion, and nothing on it can be dragged.
+- **Orientation (1.3.4).** Nothing locks the screen's orientation, and no
+  rule lays the console out by it.
+- **Images of text (1.4.5).** Nothing is drawn as an image or painted as one,
+  and every drawing is hidden beside the words it stands for.
+- **Consistent navigation (3.2.3).** The bar is the same, and in the same
+  place, on every view.
+
+The other two are not tested here. Three flashes (2.3.1) is held already by
+Amendment 37's check that nothing moves of itself. Language of parts (3.1.2)
+rests on the console writing in English only. Nothing in the page can show
+that.
+
+**What was found.** Each of the seven holds. Nothing was changed.
+
+**The check.** The browser's own debugger lists every listener on the page:
+on the window, the document and every element. Only listeners whose handler
+is in the console's script are counted, since Playwright adds its own as it
+presses. The kinds counted must be among those already judged: click,
+change, input, key down, focus in, press down, hash change, visibility
+change, cancel and toggle. A new kind is a new way of acting on what a
+person does, and must be judged before it joins. Exactly two listeners hear
+a key go down:
+
+- Enter in the exclusion-rule field;
+- the clock of the last key or click.
+
+Exactly two hear a press go down:
+
+- letting go of the keyboard's place;
+- that same clock.
+
+**Held by** `Web.DomTests/ByConstructionDomTests`, in five tests:
+
+- the page's listeners, on every view and in every dialog the views open,
+  and nothing that can be dragged;
+- every letter, digit and mark, on every view, with focus on the page and on
+  the view's place in the bar: nothing opens, moves, changes or is sent to
+  the service;
+- a press on every control on every view, held down and then taken away
+  before release: nothing happens;
+- every element on every view and in every dialog, for an image or a painted
+  one, with the stylesheets and any orientation lock;
+- the bar on every view, against the overview's.
+
+All twelve mutants were killed:
+
+- a question mark that opens a dialog;
+- the existing key handler taking g to the overview;
+- a press that acts as it goes down;
+- the delegated click listening for the press going down instead;
+- a touch listener;
+- a place in the bar that can be dragged;
+- the views hidden in portrait;
+- the orientation locked to landscape;
+- the brand drawn as an image;
+- the brand name painting an image;
+- the brand mark read aloud;
+- the bar moved on the configuration view.
+
+**What it is not.** The key check presses each key on its own. A shortcut
+that needs a modifier, such as Control with a letter, is not a character key
+shortcut and is not tried. Nor is this the manual audit: NFR-UX-001 stays
+unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2942,3 +3021,4 @@ audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 36: what a pointer or focus shows takes room kept for it, covering and moving nothing, stays as the pointer moves onto it and stays until the pointer and focus have both left; the folder picker's choose button already kept to it, a dead rule for the selection tree's row actions is removed, and the style sheets are surveyed so that another such rule is held before it ships, held by `Web.DomTests/ContentOnHoverDomTests` |
 | 2026-12 | Accepted | Amendment 37: nothing the console draws of itself moves for more than five seconds; a meter for a run not yet counted, which slid for as long as the counting took, is drawn still and across its whole track, and no view drawn without a press carries a keyframe animation, held by `Web.DomTests/MotionDomTests` |
 | 2026-12 | Accepted | Amendment 38: every dialog the console opens, every screen one action in it moves to, every step of its two wizards and the step that confirms a set's edit can be left from the keyboard without saving or running anything, by its close or cancel control or by its way back and then that control; nothing was changed, held by `Web.DomTests/NoKeyboardTrapDomTests` |
+| 2026-12 | Accepted | Amendment 39: seven criteria the WCAG coverage review found met by construction are held: no key pressed on its own does anything, a press acts on nothing until it is released, the page listens for no gesture, drag or motion, nothing locks or is laid out by orientation, nothing is drawn as an image, and the bar is the same on every view; nothing was changed, held by `Web.DomTests/ByConstructionDomTests` |
