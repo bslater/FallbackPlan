@@ -199,12 +199,17 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .conn.ok .dot { background: var(--ok); }
 .conn.bad .dot { background: var(--bad); }
 
+/* An icon button's circle is sized in proportion to its glyph: 32 pixels
+   across at the glyph's 15, and growing with it when text is enlarged on
+   its own, rather than spilling out of a fixed circle (WCAG 1.4.4,
+   ADR-0036 Amendment 41). */
 .icon-btn {
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
-  width: 32px;
-  height: 32px;
+  width: calc(32em / 15);
+  height: calc(32em / 15);
+  padding: 0;
   border-radius: 50%;
   font-size: 15px;
   cursor: pointer;
@@ -566,7 +571,8 @@ tr.gone td { color: var(--muted); }
 .crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13px; margin-bottom: 10px; }
 .crumbs .sep { color: var(--muted); }
 
-.kind-ico { display: inline-block; width: 20px; }
+/* At least as wide as the glyph it holds, which grows with enlarged text. */
+.kind-ico { display: inline-block; min-width: 20px; }
 
 /* ---------- dialog ---------- */
 
