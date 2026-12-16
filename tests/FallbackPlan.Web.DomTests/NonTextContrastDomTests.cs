@@ -18,13 +18,15 @@ namespace FallbackPlan.Web.DomTests;
 /// the console's own toggle. Each view is visited with something in it, and so
 /// is every step of the new-set wizard, an existing set's schedule and the
 /// passphrase a snapshot's listing asks for, and so is the restore wizard from
-/// its passphrase to its result (ADR-0036 Amendment 46). The check is shown to
-/// find a field with a pale edge, focus with no outline, an outline that does
-/// not change, a pale one and focus on something not shown, wherever the walk
-/// begins, and to pass a field found by its fill or by its one strong edge, a
-/// disabled field, one behind an open modal dialog, the browser's own ring and
-/// an outline that stands out.
-/// This does not establish NFR-UX-002.
+/// its passphrase to its result (ADR-0036 Amendment 46). There, every control
+/// Tab reaches draws its whole focus ring, which neither the dialog nor any
+/// part inside it that clips what it holds cuts away, in a window the wizard
+/// fits and in one 600 pixels high (ADR-0036 Amendment 47). The check is shown
+/// to find a field with a pale edge, focus with no outline, an outline that
+/// does not change, a pale one and focus on something not shown, wherever the
+/// walk begins, and to pass a field found by its fill or by its one strong
+/// edge, a disabled field, one behind an open modal dialog, the browser's own
+/// ring and an outline that stands out. This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -126,6 +128,40 @@ public sealed class NonTextContrastDomTests
 
         CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(unseen, string.Join(Environment.NewLine, unseen));
+    }
+
+    [TestMethod]
+    [DataRow(1000, DisplayName = "a window the wizard fits")]
+    [DataRow(600, DisplayName = "a window short enough that the screens scroll")]
+    public async Task TheRestoreWizard_DrawsTheWholeFocusRing_OfEveryControlTheKeyboardReaches_AtEveryScreen(int windowHeight)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(NowMs));
+        await using var context = await BrowserSession.NewContextAsync(1280, windowHeight);
+        var page = await OpenAsync(harness, context, "light");
+
+        var reached = new List<string>();
+        var clipped = new List<string>();
+        var scrolled = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+        {
+            if (await page.Locator("#dialog").EvaluateAsync<bool>("dialog => dialog.scrollHeight > dialog.clientHeight + 1"))
+            {
+                scrolled.Add(screen);
+            }
+
+            await FocusRing.WalkAsync(page, "#dialog", screen, reached, clipped);
+        });
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
+        if (windowHeight < 1000)
+        {
+            Assert.Contains("plan", scrolled, "the short window did not make the plan scroll");
+        }
+
+        Assert.Contains("passphrase: rst-passphrase", reached, string.Join(Environment.NewLine, reached));
+        Assert.Contains("plan: rst-run-go", reached, string.Join(Environment.NewLine, reached));
+        Assert.IsEmpty(clipped, string.Join(Environment.NewLine, clipped));
     }
 
     [TestMethod]

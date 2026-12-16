@@ -7,14 +7,15 @@ namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
 /// The thirty-eighth rule of NFR-UX-001's automated audit, WCAG 2.2's info and
-/// relationships (1.3.1) for the outline the headings draw, where the link
-/// past the bar left it unwalked (ADR-0036 Amendment 43): in views filled
-/// with sets, snapshots and jobs, in every dialog the views open and at every
-/// step of the new-set wizard, signed in as the installation's owner. Every
-/// view has one first-level heading, its own heading at the second level,
-/// and no heading more than one level below the one before. Every dialog
-/// leads with its title at the third level, holds no heading above it and
-/// passes over no level beneath it. This does not establish NFR-UX-002.
+/// relationships (1.3.1) for the outline the headings draw, where the link past
+/// the bar left it unwalked (ADR-0036 Amendment 43): in views filled with sets,
+/// snapshots and jobs, in every dialog the views open, at every step of the
+/// new-set wizard and at every screen of the restore wizard to its result
+/// (ADR-0036 Amendment 47), signed in as the installation's owner. Every view
+/// has one first-level heading, its own heading at the second level, and no
+/// heading more than one level below the one before. Every dialog leads with
+/// its title at the third level, holds no heading above it and passes over no
+/// level beneath it. This does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -144,6 +145,22 @@ public sealed class HeadingOutlineDomTests
             }
         }
 
+        Assert.IsEmpty(found, string.Join(Environment.NewLine, found));
+    }
+
+    [TestMethod]
+    public async Task TheRestoreWizard_LeadsWithItsTitleAtTheThirdLevel_AndPassesOverNoLevel_AtEveryScreen()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await TextSpacingDomTests.OpenAsync(harness, context);
+
+        var found = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(
+            page, async screen => found.AddRange(Judged(screen, await HeadingsAsync(page, "#dialog"))));
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(found, string.Join(Environment.NewLine, found));
     }
 

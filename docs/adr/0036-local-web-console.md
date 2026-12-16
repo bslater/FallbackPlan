@@ -1674,6 +1674,9 @@ labelled nothing.
   wizard;
 - in the restore wizard's source and target steps.
 
+> **2026-12 ([Amendment 47](#amendment-47-2026-12--the-restore-wizard-is-read-to-its-result)).** And now in every screen of the
+> restore wizard, from its passphrase to its result.
+
 It also checks the names: that each group is found by the name it is heard
 by, and that the last step's titles are headings drawn as labels were.
 
@@ -3339,6 +3342,9 @@ stays unmet until that is done.
 > replica's claim and re-point to show, so the dialogs only an owner opens
 > are judged by them as well.
 
+> **2026-12 ([Amendment 47](#amendment-47-2026-12--the-restore-wizard-is-read-to-its-result)).** The rule now walks the restore
+> wizard's screens from its passphrase to its result.
+
 ## Amendment 44 (2026-12) — the audit walks what the installation's owner sees
 
 The console offers the installation's owner more than anyone else:
@@ -3563,6 +3569,9 @@ the order the rule calls forward. The restore wizard's steps past its
 first are still not walked. Nor is this the manual audit: NFR-UX-001 stays
 unmet until that is done.
 
+> **2026-12 ([Amendment 47](#amendment-47-2026-12--the-restore-wizard-is-read-to-its-result)).** They are now, at 1 280 and 320
+> pixels wide.
+
 ## Amendment 46 (2026-12) — the restore wizard is walked to its result
 
 Amendments 41, 43, 44 and 45 each named the same gap: the restore wizard's
@@ -3644,6 +3653,66 @@ of choices, and the focus ring a wizard's clip can cut. Nor are the
 screens a kept plan or a resume shows walked. Nor is this the manual
 audit: NFR-UX-001 stays unmet until that is done.
 
+> **2026-12 ([Amendment 47](#amendment-47-2026-12--the-restore-wizard-is-read-to-its-result)).** Those rules now walk it to its
+> result too.
+
+## Amendment 47 (2026-12) — the restore wizard is read to its result
+
+Amendment 46 took the rules that judge what is drawn through all seven of
+the restore wizard's screens, and named what it left: the rules that judge
+what is read still stopped at the wizard's first screen. Those are the
+headings, reading order, tab order, names, groups of choices, and the focus
+ring a part that clips can cut.
+
+**What changes.** The same walk, `Web.DomTests/RestoreWizardWalk`, now takes
+six more rules from the wizard's passphrase to its result. It is walked
+against the same plan and result, which fill every part their screens draw.
+
+- **Headings** (Amendment 43). Each screen leads with its title at the third
+  level and passes over no level.
+- **Reading order** (Amendment 45), at 1 280 and at 320 pixels wide.
+- **Tab order** (Amendment 11), at 1 280 and at 320 pixels wide. No tabindex
+  puts a control ahead of the page's order.
+- **Names** (Amendment 1). At every screen the dialog is named by its title,
+  and every control has a name.
+- **Groups and labels** (Amendment 19). This rule walked the source and the
+  target. It now walks every screen, and the source's and the target's
+  groups are still found by their names.
+- **The focus ring** (Amendment 3). Every control Tab reaches draws its whole
+  ring, in a window the wizard fits and in one 600 pixels high. The plan
+  and the result scroll in both. The ring is judged against every part
+  that clips it, up to and including the dialog itself, which scrolls and
+  so clips what it holds.
+
+The new-set wizard's focus-ring check moves to `Web.DomTests/FocusRing`, and
+both wizards share it. That wizard's ring is still judged to the edge of
+its step content. A Tab walk that has not come round again after sixty
+presses is now a finding; before, it ended at forty without one.
+
+**What was found.** Nothing. Each of the six rules passed at every screen of
+the console as it stood, so these are guards.
+
+**How it was shown to work.** Eleven faults were planted in turn in the
+console's stylesheet and script. The new walks caught ten. Headings caught a
+result title drawn two levels below the wizard's. Reading order, at 1 280
+pixels, caught the plan's and result's figures laid out right to left, and
+the result's figures lifted above its title. Tab order, at both widths,
+caught a tabindex on the target's Browse, and the target's field and Browse
+laid out right to left. Names caught a file's tick left unnamed, and the
+acknowledgement's box named by no label; names and groups both caught that
+label pointed at nothing. The focus ring, in both windows, caught the wizard
+drawn hard against the dialog's sides, and the file tree and each of its
+rows drawn hard against the tree's edge. The eleventh fault took away only
+the tree's own padding. It cut no ring, because each row keeps its own and
+the browser's ring reaches two pixels, so the walks were right to pass it.
+The 238 earlier tests of the 23 suites these rules belong to passed all
+eleven faults.
+
+**What it is not.** The screens a kept plan or a resume shows are not
+walked. Whether the wizard's headings say what they head, and whether its
+order makes sense, are judgements left to the manual audit. Nor is this the
+manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3696,3 +3765,4 @@ audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 44: the audit walks what the installation's owner sees. Eighteen rules' walks sign in as the owner, with a replica only a re-point moves, a claim waiting on the owner and the notice it raised, through `Web.DomTests/InstallationOwner`; seven view walks wait for the configuration view's second drawing. A notice with more than one control now fits 320 pixels |
 | 2026-12 | Accepted | Amendment 45: the console's words are read in the order they are drawn. The audit's thirty-ninth rule judges every run of words on show against the one before it, in the views, the dialogs and the new-set wizard at 1 280 and 320 pixels wide, through `Web.DomTests/ReadingOrder`. Nothing was found; the rule is a guard |
 | 2026-12 | Accepted | Amendment 46: the restore wizard is walked to its result by the rules that judge what is drawn: text spacing, text resize, reflow, long names, target size and both contrasts, through `Web.DomTests/RestoreWizardWalk`. The plan's and the result's figures now wrap at 320 pixels, and the wizard breaks a name or path with nowhere to break |
+| 2026-12 | Accepted | Amendment 47: the restore wizard is walked to its result by the rules that judge what is read: headings, reading order, tab order, names, groups of choices and the focus ring, through `Web.DomTests/RestoreWizardWalk`; the focus-ring check is `Web.DomTests/FocusRing`, shared with the new-set wizard. Each rule passed as the console stood |

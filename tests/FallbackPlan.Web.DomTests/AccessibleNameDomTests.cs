@@ -8,16 +8,17 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// The first rule of NFR-UX-001's automated audit, WCAG 2.2's name, role,
-/// value (4.1.2): every control the console shows, and every dialog it opens,
-/// has an accessible name, as the browser's own accessibility tree computes
-/// it (ADR-0036 Amendment 1). Each view is visited with something in it, and
-/// so is every step of the new-set wizard and an existing set's schedule. A
-/// dialog is named by its title. The check is shown to find an unnamed
-/// control of each kind the console has: a button, one disabled, a time
-/// field, a list and a dialog, and to pass over one kept from assistive
-/// technology. This does not establish NFR-UX-002, and is not the whole of
-/// NFR-UX-001: contrast, keyboard order and the manual audit stay open.
+/// The first rule of NFR-UX-001's automated audit, WCAG 2.2's name, role, value
+/// (4.1.2): every control the console shows, and every dialog it opens, has an
+/// accessible name, as the browser's own accessibility tree computes it
+/// (ADR-0036 Amendment 1). Each view is visited with something in it, and so is
+/// every step of the new-set wizard, every screen of the restore wizard to its
+/// result (ADR-0036 Amendment 47) and an existing set's schedule. A dialog is
+/// named by its title. The check is shown to find an unnamed control of each
+/// kind the console has: a button, one disabled, a time field, a list and a
+/// dialog, and to pass over one kept from assistive technology. This does not
+/// establish NFR-UX-002, and is not the whole of NFR-UX-001: contrast, keyboard
+/// order and the manual audit stay open.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -94,6 +95,28 @@ public sealed class AccessibleNameDomTests
             }
         }
 
+        Assert.IsEmpty(unnamed, string.Join(Environment.NewLine, unnamed));
+    }
+
+    [TestMethod]
+    public async Task TheRestoreWizard_IsNamedByItsTitle_AndNamesEveryControl_AtEveryScreen()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await TextSpacingDomTests.OpenAsync(harness, context);
+
+        var unnamed = new List<string>();
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+        {
+            var title = await page.Locator("#dialog-title").TextContentAsync();
+            Assert.IsFalse(string.IsNullOrWhiteSpace(title), $"{screen}: the dialog has no title");
+            await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveAccessibleNameAsync(
+                string.Join(' ', title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+            unnamed.AddRange((await AccessibilityTree.UnnamedAsync(page)).Select(found => $"{screen}: {found}"));
+        });
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
         Assert.IsEmpty(unnamed, string.Join(Environment.NewLine, unnamed));
     }
 

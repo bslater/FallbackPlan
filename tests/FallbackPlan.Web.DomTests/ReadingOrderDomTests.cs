@@ -5,22 +5,23 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// The thirty-ninth rule of NFR-UX-001's automated audit, WCAG 2.2's
-/// meaningful sequence (1.3.2): the console's words are read in the order
-/// they are drawn, left to right and down the page, in every view filled
-/// with sets, snapshots and jobs, in every dialog the views open and at every
-/// step of the new-set wizard, at 1 280 and at 320 pixels wide, signed in as
-/// the installation's owner (ADR-0036 Amendment 45). The tab-order rule holds
-/// this for what the keyboard reaches; this holds it for every word on show.
-/// The check is shown to find words the layout lifts above those before
-/// them, a line laid out right to left, even in parts that draw no box,
-/// words placed over those before them and words positioned up out of the
-/// part that holds them, and to pass words that run on into the next line, a
-/// row, a row that wraps, a column beside another that begins higher than
-/// its foot, a table, blocks one under another, words set straight into a
-/// part that draws no box and words scrolled past the foot of a box that
-/// scrolls, and to leave out words hidden from assistive technology and
-/// words drawn above the page. This does not establish NFR-UX-002.
+/// The thirty-ninth rule of NFR-UX-001's automated audit, WCAG 2.2's meaningful
+/// sequence (1.3.2): the console's words are read in the order they are drawn,
+/// left to right and down the page, in every view filled with sets, snapshots
+/// and jobs, in every dialog the views open, at every step of the new-set
+/// wizard and at every screen of the restore wizard to its result (ADR-0036
+/// Amendment 47), at 1 280 and at 320 pixels wide, signed in as the
+/// installation's owner (ADR-0036 Amendment 45). The tab-order rule holds this
+/// for what the keyboard reaches; this holds it for every word on show. The
+/// check is shown to find words the layout lifts above those before them, a
+/// line laid out right to left, even in parts that draw no box, words placed
+/// over those before them and words positioned up out of the part that holds
+/// them, and to pass words that run on into the next line, a row, a row that
+/// wraps, a column beside another that begins higher than its foot, a table,
+/// blocks one under another, words set straight into a part that draws no box
+/// and words scrolled past the foot of a box that scrolls, and to leave out
+/// words hidden from assistive technology and words drawn above the page. This
+/// does not establish NFR-UX-002.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -128,6 +129,30 @@ public sealed class ReadingOrderDomTests
             }
         }
 
+        Assert.IsEmpty(found, string.Join(Environment.NewLine, found));
+    }
+
+    [TestMethod]
+    [DataRow(1280, 800)]
+    [DataRow(320, 640)]
+    public async Task TheRestoreWizard_ReadsInTheOrderItIsDrawn_AtEveryScreen(int width, int height)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = RestoreWizardWalk.Answering(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
+        await using var context = await BrowserSession.NewContextAsync(width, height);
+        var page = await TextSpacingDomTests.OpenAsync(harness, context);
+
+        var found = new List<string>();
+        var runs = 0;
+        var judged = await RestoreWizardWalk.WalkAsync(page, async screen =>
+        {
+            var reading = await ReadingOrder.ReadAsync(page, "#dialog");
+            runs += reading.Runs;
+            found.AddRange(reading.Found.Select(read => $"{screen}: {read}"));
+        });
+
+        CollectionAssert.AreEqual(RestoreWizardWalk.Screens, judged.ToArray());
+        Assert.IsGreaterThan(100, runs, "the wizard drew too few words to judge");
         Assert.IsEmpty(found, string.Join(Environment.NewLine, found));
     }
 
