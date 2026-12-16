@@ -3080,6 +3080,10 @@ walked. Whether each heading says what it heads (2.4.6) is a judgement
 about words, left to the manual audit. NFR-UX-001 stays unmet until that
 audit is done.
 
+> **2026-12 ([Amendment 43](#amendment-43-2026-12--the-headings-outline-every-dialog-and-every-view-filled)).** A dialog's headings, every step of
+> the new-set wizard and the views filled with sets, snapshots and jobs are
+> now walked as well. They already kept to the outline.
+
 ## Amendment 41 (2026-12) — nothing is lost with only the text enlarged
 
 The thirty-sixth rule of NFR-UX-001's automated audit is WCAG 2.2's resize
@@ -3258,6 +3262,64 @@ answering again. The hold lasts as long as the page: a page loaded again
 starts with its figures moving. Nor is this the manual audit: NFR-UX-001
 stays unmet until that is done.
 
+## Amendment 43 (2026-12) — the headings outline every dialog and every view filled
+
+The thirty-eighth rule of NFR-UX-001's automated audit is WCAG 2.2's info
+and relationships (1.3.1), for the outline a page's headings draw.
+Amendment 40 judged each view as it is drawn with nothing configured, and
+each screen shown before the console. It left two things unwalked: a
+dialog's headings, and a view filled with sets, snapshots and jobs. This
+rule walks both, and every step of the new-set wizard.
+
+**The rule.**
+
+- A view, filled, has one first-level heading, the brand's. It opens with
+  its own heading at the second level, and no heading on it is more than
+  one level below the one before.
+- A dialog leads with its title, the heading it is named by, at the third
+  level: one under the view it was opened from. No heading in it is above
+  its title, and none is more than one level below the one before. The
+  titles of its parts sit at the fourth level (Amendment 19).
+
+**What was found.** Nothing. Every view, every dialog the views open and
+every step of the new-set wizard already kept to the rule. It holds the
+outline as the console grows.
+
+**Held by** `Web.DomTests/HeadingOutlineDomTests`. It uses the text-spacing
+rule's service, which answers with sets, snapshots, jobs and notices, and
+its way of opening each dialog a view holds. It signs in as the
+installation's owner, so the controls only an owner is offered are walked
+too:
+
+- every view, filled. The views between them draw more than ten headings
+  beneath their own, so there is an outline to judge;
+- every dialog the views open, more than ten of them;
+- every step of the new-set wizard.
+
+Eight mutants were run, and all eight were killed in the end:
+
+- a card heading at the fourth level;
+- the overview headed at the first level;
+- the jobs view headed at the third level;
+- a dialog titled at the second level;
+- a dialog titled at the fourth level;
+- the title of a dialog's part a level too deep;
+- the dialog's title not marked as its title;
+- the new-set wizard titled at the second level.
+
+The dialog titled at the fourth level, the one that restarts the service,
+survived as first written. The text-spacing rule's service signs in with
+no role, and only an owner is offered the restart. Signed in as the owner,
+the walk reaches it, and the mutant was killed.
+
+**What it is not.** The restore wizard's steps past its first are not
+walked, nor is a dialog opened from inside another. The text-spacing and
+text-resize rules (Amendments 13 and 41) still walk the dialogs signed in
+with no role, so the dialogs only an owner opens are not judged by them.
+Whether each heading says what it heads (2.4.6) is a judgement about
+words, left to the manual audit. Nor is this the manual audit: NFR-UX-001
+stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3306,3 +3368,4 @@ stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 40: the first Tab on every view reaches a link past the bar, drawn only while it has focus, moving the bar down for it rather than covering it, and putting focus on the view's heading; the brand's name is the page's one first-level heading, and signing in and creating the first account are headed at the first level; held by `Web.DomTests/BypassBlocksDomTests` |
 | 2026-12 | Accepted | Amendment 41: with only its text at twice its size, the console loses nothing at 1280 pixels wide, in every view, every dialog the views open and every step of the new-set wizard; the bar's round buttons and the selection tree's marks, sized in pixels around a glyph, now grow with it; held by `Web.DomTests/TextResizeDomTests` |
 | 2026-12 | Accepted | Amendment 42: a person can hold the console's figures still. A button in the bar, Hold updates, stops every poll and progress event from redrawing the page until it is let go, and letting go asks for everything again at once; held by `Web.DomTests/HoldUpdatesDomTests` |
+| 2026-12 | Accepted | Amendment 43: the headings outline every dialog the views open, every step of the new-set wizard and every view filled with sets, snapshots and jobs: a dialog leads with its title at the third level, and no level is passed over; already true, now held by `Web.DomTests/HeadingOutlineDomTests` |
