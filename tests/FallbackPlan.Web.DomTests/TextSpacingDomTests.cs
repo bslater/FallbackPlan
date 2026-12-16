@@ -25,9 +25,9 @@ namespace FallbackPlan.Web.DomTests;
 [BrowserCondition]
 public sealed class TextSpacingDomTests
 {
-    private static readonly string[] Views = ["overview", "snapshots", "jobs", "notices", "config", "maintenance", "diagnostics"];
+    internal static readonly string[] Views = ["overview", "snapshots", "jobs", "notices", "config", "maintenance", "diagnostics"];
 
-    private static ulong NowMs => (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    internal static ulong NowMs => (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     [TestMethod]
     [DataRow(1280, 800)]
@@ -286,7 +286,7 @@ public sealed class TextSpacingDomTests
     private const string Closers = "[data-action=\"close-dialog\"], [data-action=\"set-cancel-all\"]";
 
     /// <summary>Presses a view's control from the keyboard and answers whether a dialog opened.</summary>
-    private static async Task<bool> OpenFromAsync(IPage page, string view, int index)
+    internal static async Task<bool> OpenFromAsync(IPage page, string view, int index)
     {
         await CloseAsync(page);
         await ShowAsync(page, view);
@@ -302,7 +302,7 @@ public sealed class TextSpacingDomTests
         return await page.Locator("#dialog").IsVisibleAsync();
     }
 
-    private static async Task CloseAsync(IPage page)
+    internal static async Task CloseAsync(IPage page)
     {
         for (var attempt = 0; attempt < 3 && await page.Locator("#dialog").IsVisibleAsync(); attempt++)
         {
@@ -318,7 +318,7 @@ public sealed class TextSpacingDomTests
         }
     }
 
-    private static async Task ShowAsync(IPage page, string view)
+    internal static async Task ShowAsync(IPage page, string view)
     {
         if (await page.EvaluateAsync<string>("() => location.hash") != $"#{view}")
         {
@@ -339,7 +339,7 @@ public sealed class TextSpacingDomTests
         await page.WaitForTimeoutAsync(300);
     }
 
-    private static Task<string> NameAsync(ILocator control) =>
+    internal static Task<string> NameAsync(ILocator control) =>
         control.EvaluateAsync<string>(
             """
             element => element.tagName.toLowerCase()
@@ -347,7 +347,7 @@ public sealed class TextSpacingDomTests
                 .map(attribute => `[${attribute.name}="${attribute.value}"]`).join("")
             """);
 
-    private static async Task<IPage> OpenAsync(DomHarness harness, IBrowserContext context, bool expectSet = true)
+    internal static async Task<IPage> OpenAsync(DomHarness harness, IBrowserContext context, bool expectSet = true)
     {
         var page = await context.NewPageAsync();
         await page.GotoAsync(harness.TokenedUrl);
@@ -364,10 +364,10 @@ public sealed class TextSpacingDomTests
     }
 
     /// <summary>The first control a view shows, once it has rendered.</summary>
-    private static ILocator Controls(IPage page, string view) =>
+    internal static ILocator Controls(IPage page, string view) =>
         page.Locator($"#view-{view}").Locator("button, a, input, select").Filter(new() { Visible = true }).First;
 
-    private static Func<ServiceCommand, ServiceResult> Service(ulong now, IReadOnlyList<BackupSetDescriptor>? sets = null) =>
+    internal static Func<ServiceCommand, ServiceResult> Service(ulong now, IReadOnlyList<BackupSetDescriptor>? sets = null) =>
         command => command switch
         {
             DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),

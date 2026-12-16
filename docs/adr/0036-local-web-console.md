@@ -3074,6 +3074,82 @@ walked. Whether each heading says what it heads (2.4.6) is a judgement
 about words, left to the manual audit. NFR-UX-001 stays unmet until that
 audit is done.
 
+## Amendment 41 (2026-12) — nothing is lost with only the text enlarged
+
+The thirty-sixth rule of NFR-UX-001's automated audit is WCAG 2.2's resize
+text (1.4.4). Text can be enlarged to twice its size, without assistive
+technology, and nothing is lost. The reflow rule (Amendment 7) lays the
+console out narrow, which is what a browser's page zoom does. A browser
+set to enlarge only text is a different case: the text grows, but every
+box keeps its size. The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md)
+found that no rule laid the console out that way.
+
+**How the text is enlarged.** Chromium can only zoom the whole page, so the
+test enlarges the text itself:
+
+- every size the console's style sheets give in pixels is doubled, and
+  sizes given relative to those follow;
+- a form control whose size the console never sets keeps the browser's
+  own, which a browser enlarging text would double too, so it is given
+  twice that;
+- widths, heights, gaps and line heights given in pixels stay as they are.
+
+The enlarging is itself checked: on every view, every word the console
+shows is drawn at twice the size it was.
+
+**What was found.** Two boxes were sized in pixels around a glyph:
+
+- the bar's two round buttons, to sign out and to switch the theme, were
+  32 pixels across, and their glyphs spilled out of them;
+- the selection tree's folder and file marks sat in a box 20 pixels wide,
+  and spilled out of it.
+
+Every view, every dialog the views open and every step of the new-set
+wizard lost nothing else.
+
+**What changed.** The round buttons are sized in proportion to their glyph:
+still 32 pixels across at the glyph's 15, and growing with it. The tree's
+marks sit in a box at least 20 pixels wide, which grows to fit them. At
+the console's own text size nothing is drawn differently.
+
+**Held by** `Web.DomTests/TextResizeDomTests`, at 1280 pixels wide, with
+`Web.DomTests/TextResize` doing the enlarging and
+`Web.DomTests/TextSpacing` judging what is lost:
+
+- every word on every view is drawn at twice its size;
+- every view loses nothing;
+- every dialog the views open loses nothing;
+- every step of the new-set wizard loses nothing.
+
+Losing nothing means what the text-spacing rule (Amendments 9, 13 and 15)
+means: no text cut off or spilling out of its box, nothing but a table in
+a box of its own scrolling across, nothing cut off by a box around it, and
+a box that scrolls up and down showing three of its own lines.
+
+`Web.DomTests/TextSpacingDomTests` lends the new tests its service, its
+views and its way of opening and closing each dialog.
+
+Eight mutants were run, and all eight were killed in the end:
+
+- an icon button as a fixed circle;
+- a tree mark in a box of fixed width;
+- the bar a fixed height that hides what does not fit;
+- a card's heading on one line that hides what does not fit;
+- a dialog's title a fixed height that hides what does not fit;
+- a button a fixed height;
+- lines a fixed number of pixels apart;
+- a place in the bar a fixed height that hides what does not fit.
+
+Two survived as first written, because they lost nothing even at twice the
+size: a card heading capped at 420 pixels, and buttons 32 pixels high.
+Capped at 260 pixels and set 26 pixels high, they cut the doubled text short,
+and both were killed.
+
+**What it is not.** The rule judges 1280 pixels wide only. Narrower windows
+are the reflow rule's, which judges them with the text at its own size.
+The restore wizard's steps are not walked with the text enlarged. Nor is
+this the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3120,3 +3196,4 @@ audit is done.
 | 2026-12 | Accepted | Amendment 38: every dialog the console opens, every screen one action in it moves to, every step of its two wizards and the step that confirms a set's edit can be left from the keyboard without saving or running anything, by its close or cancel control or by its way back and then that control; nothing was changed, held by `Web.DomTests/NoKeyboardTrapDomTests` |
 | 2026-12 | Accepted | Amendment 39: seven criteria the WCAG coverage review found met by construction are held: no key pressed on its own does anything, a press acts on nothing until it is released, the page listens for no gesture, drag or motion, nothing locks or is laid out by orientation, nothing is drawn as an image, and the bar is the same on every view; nothing was changed, held by `Web.DomTests/ByConstructionDomTests` |
 | 2026-12 | Accepted | Amendment 40: the first Tab on every view reaches a link past the bar, drawn only while it has focus, moving the bar down for it rather than covering it, and putting focus on the view's heading; the brand's name is the page's one first-level heading, and signing in and creating the first account are headed at the first level; held by `Web.DomTests/BypassBlocksDomTests` |
+| 2026-12 | Accepted | Amendment 41: with only its text at twice its size, the console loses nothing at 1280 pixels wide, in every view, every dialog the views open and every step of the new-set wizard; the bar's round buttons and the selection tree's marks, sized in pixels around a glyph, now grow with it; held by `Web.DomTests/TextResizeDomTests` |
