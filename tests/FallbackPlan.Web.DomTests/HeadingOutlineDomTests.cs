@@ -1,5 +1,4 @@
 using System.Text.Json;
-using FallbackPlan.Api;
 using FallbackPlan.TestSupport;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -43,7 +42,7 @@ public sealed class HeadingOutlineDomTests
     public async Task EveryView_FilledWithSetsSnapshotsAndJobs_HasOneFirstLevelHeading_AndPassesOverNoLevel()
     {
         await using var harness = await DomHarness.StartAsync();
-        harness.Clients.Client.Respond = AsOwner(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
+        harness.Clients.Client.Respond = TextSpacingDomTests.Service(TextSpacingDomTests.NowMs);
         await using var context = await BrowserSession.NewContextAsync();
         var page = await TextSpacingDomTests.OpenAsync(harness, context);
 
@@ -77,7 +76,7 @@ public sealed class HeadingOutlineDomTests
     public async Task EveryDialogTheViewsOpen_LeadsWithItsTitleAtTheThirdLevel_AndPassesOverNoLevel()
     {
         await using var harness = await DomHarness.StartAsync();
-        harness.Clients.Client.Respond = AsOwner(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs));
+        harness.Clients.Client.Respond = TextSpacingDomTests.Service(TextSpacingDomTests.NowMs);
         await using var context = await BrowserSession.NewContextAsync();
         var page = await TextSpacingDomTests.OpenAsync(harness, context);
 
@@ -109,7 +108,7 @@ public sealed class HeadingOutlineDomTests
     public async Task TheNewSetWizard_LeadsWithItsTitleAtTheThirdLevel_AndPassesOverNoLevel_AtEveryStep()
     {
         await using var harness = await DomHarness.StartAsync();
-        harness.Clients.Client.Respond = AsOwner(TextSpacingDomTests.Service(TextSpacingDomTests.NowMs, sets: []));
+        harness.Clients.Client.Respond = TextSpacingDomTests.Service(TextSpacingDomTests.NowMs, sets: []);
         await using var context = await BrowserSession.NewContextAsync();
         var page = await TextSpacingDomTests.OpenAsync(harness, context, expectSet: false);
         await page.EvaluateAsync("location.hash = '#config'");
@@ -188,15 +187,6 @@ public sealed class HeadingOutlineDomTests
             }
         }
     }
-
-    /// <summary>
-    /// The text-spacing rule's service, signed in as the installation's owner
-    /// so that the controls only an owner is shown are walked as well.
-    /// </summary>
-    private static Func<ServiceCommand, ServiceResult> AsOwner(Func<ServiceCommand, ServiceResult> service) =>
-        command => command is DescribeServiceCommand
-            ? Wire.Describe("ready", signedInUser: "owner") with { SignedInRole = "Owner" }
-            : service(command);
 
     private static async Task<IReadOnlyList<Heading>> HeadingsAsync(IPage page, string? scope)
     {

@@ -50,6 +50,11 @@ public sealed class NonTextContrastDomTests
         {
             await page.EvaluateAsync($"location.hash = '#{view}'");
             await Expect(Controls(page, view)).ToBeVisibleAsync();
+            if (view == "config")
+            {
+                await Expect(page.Locator("#svc-cpu-limit")).ToBeVisibleAsync();
+            }
+
             unseen.AddRange(await JudgeAsync(page, view));
         }
 
@@ -287,7 +292,7 @@ public sealed class NonTextContrastDomTests
         page.Locator($"#view-{view}").Locator("button, a, input, select").Filter(new() { Visible = true }).First;
 
     private static Func<ServiceCommand, ServiceResult> Service(ulong now, IReadOnlyList<BackupSetDescriptor>? sets = null) =>
-        command => command switch
+        InstallationOwner.Sees(command => command switch
         {
             DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
             GetStatusCommand => new StatusResult(
@@ -329,5 +334,5 @@ public sealed class NonTextContrastDomTests
                 NextSequence: 2,
                 Dropped: false),
             _ => new AcknowledgedResult(),
-        };
+        });
 }

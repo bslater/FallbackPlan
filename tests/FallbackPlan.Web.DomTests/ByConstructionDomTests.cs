@@ -379,9 +379,19 @@ public sealed class ByConstructionDomTests
         return await page.Locator("#dialog").IsVisibleAsync();
     }
 
-    /// <summary>Closes whatever dialog is open, by script: the test's own tidying.</summary>
+    /// <summary>
+    /// Closes whatever dialog is open, by script, and lets go of any toast an
+    /// action left standing over the controls still to be pressed: the test's
+    /// own tidying.
+    /// </summary>
     private static async Task CloseAsync(IPage page)
     {
+        var standing = page.Locator("#toasts [data-action=\"toast-dismiss\"]");
+        for (var count = await standing.CountAsync(); count > 0; count--)
+        {
+            await standing.First.ClickAsync();
+        }
+
         if (await page.Locator("#dialog").IsVisibleAsync())
         {
             var closer = page.Locator("#dialog").Locator("[data-action=\"close-dialog\"], [data-action=\"set-cancel-all\"]").Filter(new() { Visible = true });
@@ -428,7 +438,7 @@ public sealed class ByConstructionDomTests
     }
 
     private static Func<ServiceCommand, ServiceResult> Service(ulong now, ConcurrentQueue<string> commands) =>
-        command =>
+        InstallationOwner.Sees(command =>
         {
             commands.Enqueue(command.GetType().Name);
             return command switch
@@ -473,5 +483,5 @@ public sealed class ByConstructionDomTests
                     Dropped: false),
                 _ => new AcknowledgedResult(),
             };
-        };
+        });
 }
