@@ -155,6 +155,13 @@ public sealed class ByConstructionDomTests
         await using var context = await BrowserSession.NewContextAsync();
         var page = await OpenAsync(harness, context);
 
+        // The pollers draw the jobs view again every three seconds and the
+        // overview every five, each control in a new element: one drawn again
+        // while it is scrolled to or pressed is no longer the one judged.
+        // Held, the page keeps every control where it is.
+        await page.ClickAsync("#hold-updates");
+        await Expect(page.Locator("#hold-updates")).ToHaveAttributeAsync("aria-pressed", "true");
+
         var acted = new List<string>();
         var pressed = 0;
         foreach (var view in Views)
