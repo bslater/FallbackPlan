@@ -2812,10 +2812,12 @@ function setupStep2() {
     <p>At least 16 characters, with an uppercase letter, two digits and a
     special character. Several unrelated words you will remember beat a short
     string of symbols you will not.</p>
+    <label class="setup-label" for="setup-pass">Passphrase</label>
     <input type="password" id="setup-pass" class="setup-field" autocomplete="new-password"
       spellcheck="false" placeholder="the passphrase for this installation"
       value="${esc(U.passphrase)}" data-action-input="setup-pass" aria-describedby="setup-found">
     <div id="setup-strength"><div id="setup-meter"></div><div id="setup-found" role="status"></div></div>
+    <label class="setup-label" for="setup-confirm">The same passphrase, again</label>
     <input type="password" id="setup-confirm" class="setup-field" autocomplete="new-password"
       spellcheck="false" placeholder="the same passphrase, again" value="${esc(U.confirmation)}"
       data-action-input="setup-confirm" aria-describedby="setup-match">
@@ -4280,15 +4282,17 @@ function serviceSettingsCard() {
       <div class="cfg-head"><h3>Service settings</h3></div>
       <div class="card">
         <div class="field-row wrap">
-          <label class="mini">background window <input type="text" id="svc-window"
+          <label class="mini">background window (two times, e.g. 22:00-06:00; blank = any hour) <input type="text" id="svc-window"
             value="${esc(s.backgroundWindow ?? "")}" placeholder="any hour — e.g. 22:00-06:00"></label>
-          <label class="mini">background read limit <input type="text" id="svc-read-limit"
+          <label class="mini">background read limit (a rate, e.g. 40 MiB/s; blank = unlimited) <input type="text" id="svc-read-limit"
             value="${esc(s.backgroundReadLimit ?? "")}" placeholder="unlimited — e.g. 40 MiB/s"></label>
-          <label class="mini">max concurrent backups <input type="text" id="svc-max-backups" class="num"
+          <label class="mini">max concurrent backups (a whole number; blank = 2) <input type="text" id="svc-max-backups" class="num"
             value="${esc(s.maxConcurrentBackups ?? "")}" placeholder="2"></label>
-          <label class="mini">background CPU limit, of this machine's processors <input type="text" id="svc-cpu-limit"
+          <label class="mini">background CPU limit, of this machine's processors (a percentage, e.g. 25%; blank = unlimited)
+            <input type="text" id="svc-cpu-limit"
             value="${esc(s.backgroundCpuLimit ?? "")}" placeholder="unlimited — e.g. 25%"></label>
-          <label class="mini">write-behind room, kept for stores beside a peer <input type="text" id="svc-write-behind-room"
+          <label class="mini">write-behind room, kept for stores beside a peer (a size, e.g. 256 MiB, or 0 B for none;
+            blank = 1 GiB) <input type="text" id="svc-write-behind-room"
             value="${esc(s.writeBehindRoom ?? "")}" placeholder="1 GiB — e.g. 256 MiB, or 0 B for none"></label>
         </div>
         ${waiting ? `<p class="sub">The pool runs ${esc(s.effectiveMaxConcurrentBackups)} until the service restarts.</p>` : ""}
@@ -4795,9 +4799,12 @@ function setSectionHtml(key) {
     case "exclusions":
       return `
         <p class="subtle">Pattern rules refine what the folders capture — filters, not folder picks.</p>
+        <label class="field" for="rule-new">New rule</label>
+        ${ruleFormHtml("exclude")}
         <div class="field-row">
-          <input type="text" id="rule-new" class="mono" spellcheck="false" placeholder="pattern rule, e.g.  *.iso   or   node_modules">
-          <select id="rule-list"><option value="exclude">exclude</option><option value="include">include</option></select>
+          <input type="text" id="rule-new" class="mono" spellcheck="false" aria-describedby="rule-form"
+            placeholder="pattern rule, e.g.  *.iso   or   node_modules">
+          <label class="mini">kind <select id="rule-list"><option value="exclude">exclude</option><option value="include">include</option></select></label>
           <button type="button" class="btn small" data-action="rule-add-raw">Add rule</button>
         </div>
         <div id="rule-chips"></div>
@@ -4836,7 +4843,7 @@ function setSectionHtml(key) {
         <h4 class="field">Priority</h4>
         <p class="subtle">Among waiting backups, a higher-priority set runs first. A backup you start by hand
         always outranks any priority.</p>
-        <label class="mini">priority <input type="text" id="set-priority" class="num" value="${E.priority ?? ""}"></label>
+        <label class="mini">priority (a whole number; higher goes first) <input type="text" id="set-priority" class="num" value="${E.priority ?? ""}"></label>
         <h4 class="field">Storage shape</h4>
         <p class="subtle">Every set ships straight to its destinations — no staging copy on this machine: each
         backup writes into its reachable destinations as it runs, and this machine keeps only the catalogue. A
@@ -5428,17 +5435,27 @@ function scheduleLivePreview() {
   }, 1200);
 }
 
+// What a rule takes, said beside the field rather than only in its
+// placeholder, which goes at the first key (WCAG 3.3.2, ADR-0036 Amendment 53).
+function ruleFormHtml(list) {
+  const example = list === "include" ? "Projects, or a pattern, such as *.docx or Projects/**"
+    : "node_modules, or a pattern, such as *.iso";
+  return `<p class="subtle" id="rule-form">A name, such as ${example}.</p>`;
+}
+
 // One list's rule editor, for a wizard step that holds that list alone: the
 // include rules are the sources step's selection filters, the exclude rules
 // the exclusions step. The summary's Exclusions dialog keeps both lists
-// behind one input and a chooser. The sources step labels the field where it
-// can be seen, and a name of its own would hide the words a person sees.
+// behind one input and a chooser. The sources step labels the include field
+// where it can be seen and the exclusions step's is labelled here; a name of
+// its own would hide the words a person sees.
 function ruleEditorHtml(list) {
   const include = list === "include";
   return `
+    ${include ? "" : `<label class="field" for="rule-new">New exclusion</label>`}
+    ${ruleFormHtml(list)}
     <div class="field-row">
-      <input type="text" id="rule-new" class="mono" spellcheck="false" data-list="${list}"
-        ${include ? "" : `aria-label="New exclusion"`}
+      <input type="text" id="rule-new" class="mono" spellcheck="false" data-list="${list}" aria-describedby="rule-form"
         placeholder="${include ? "pattern, e.g.  *.docx   or   Projects/**" : "pattern, e.g.  *.iso   or   node_modules"}">
       <button type="button" class="btn small" data-action="rule-add-raw">${include ? "Add filter" : "Add exclusion"}</button>
     </div>
@@ -6368,7 +6385,7 @@ Object.assign(actions, {
       <label class="field" for="pair-code">Invite code <span class="plain">— as the other operator read it</span></label>
       <input type="text" id="pair-code" class="mono" spellcheck="false" autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xx">
       <div class="field-row">
-        <span class="grow"><label class="field" for="pair-host">Their address</label>
+        <span class="grow"><label class="field" for="pair-host">Their address <span class="plain">— an IP address or host name</span></label>
         <input type="text" id="pair-host" class="mono" spellcheck="false" placeholder="203.0.113.7 or vault.example"></span>
         <span><label class="field" for="pair-port">Port</label>
         <input type="text" id="pair-port" class="num" value=""></span>
@@ -6502,9 +6519,9 @@ function s3Fields(destination) {
       <div class="field-row wrap">
         <label class="mini">bucket <input type="text" id="dest-bucket" class="mono" spellcheck="false"
           value="${esc(destination?.bucket ?? "")}"></label>
-        <label class="mini">region <input type="text" id="dest-region" class="mono" spellcheck="false"
+        <label class="mini">region (as the store names it, e.g. us-east-1) <input type="text" id="dest-region" class="mono" spellcheck="false"
           value="${esc(destination?.region ?? "")}" placeholder="us-east-1"></label>
-        <label class="mini">prefix <input type="text" id="dest-prefix" class="mono" spellcheck="false"
+        <label class="mini">prefix (blank = the whole bucket) <input type="text" id="dest-prefix" class="mono" spellcheck="false"
           value="${esc(destination?.prefix ?? "")}" placeholder="the bucket's top"></label>
         <label class="mini">addressing
           <select id="dest-addressing">${["path", "virtual-host"].map(option =>
@@ -6536,11 +6553,11 @@ function azureBlobFields(destination) {
           value="${esc(destination?.account ?? "")}"></label>
         <label class="mini">container <input type="text" id="dest-container" class="mono" spellcheck="false"
           value="${esc(destination?.container ?? "")}"></label>
-        <label class="mini">prefix <input type="text" id="dest-prefix" class="mono" spellcheck="false"
+        <label class="mini">prefix (blank = the whole container) <input type="text" id="dest-prefix" class="mono" spellcheck="false"
           value="${esc(destination?.prefix ?? "")}" placeholder="the container's top"></label>
       </div>
-      <label class="field" for="dest-endpoint">Endpoint <span class="plain">— only for an account the public service
-        does not host</span></label>
+      <label class="field" for="dest-endpoint">Endpoint <span class="plain">— a URL, https://…, only for an account the
+        public service does not host; blank = the public service</span></label>
       <input type="text" id="dest-endpoint" class="mono" spellcheck="false" value="${esc(destination?.endpoint ?? "")}"
         placeholder="the account at the public service">
       <p class="subtle" id="dest-key-held">${esc(heldText)}</p>
@@ -6589,18 +6606,23 @@ function openDestEditor(kind, destination) {
         <select id="dest-domain">${domains.map(domain =>
           `<option value="${domain}" ${domain === (destination?.failureDomain ?? "") ? "selected" : ""}>${domain || "derive by kind"}</option>`).join("")}
         </select></label>
-      <label class="mini">deep-verify every (days) <input type="text" id="dest-sweep" class="num"
+      <label class="mini">deep-verify every (days; blank = ${kind === "local-path" ? "the default" : "never"})
+        <input type="text" id="dest-sweep" class="num"
         value="${destination?.deepVerifyIntervalDays ?? ""}" placeholder="${kind === "local-path" ? "default" : "never"}"></label>
-      <label class="mini">priority <input type="text" id="dest-priority" class="num" value="${destination?.priority ?? ""}"></label>
-      <label class="mini">transfer limit <input type="text" id="dest-limit"
+      <label class="mini">priority (a whole number; higher goes first) <input type="text" id="dest-priority" class="num" value="${destination?.priority ?? ""}"></label>
+      <label class="mini">transfer limit (a rate, e.g. 2 MiB/s; blank = unlimited) <input type="text" id="dest-limit"
         value="${esc(destination?.transferLimit ?? "")}" placeholder="unlimited — e.g. 2 MiB/s"></label>
-      <label class="mini">drill every (days) <input type="text" id="dest-drill" class="num"
+      <label class="mini">drill every (days; blank = ${kind === "local-path" ? "the default" : "never"})
+        <input type="text" id="dest-drill" class="num"
         value="${esc(destination?.drillIntervalDays ?? "")}" placeholder="${kind === "local-path" ? "default" : "never"}"></label>
-      <label class="mini">new-backup blobs proven a pass <input type="text" id="dest-proof-share" class="num"
+      <label class="mini">new-backup blobs proven a pass (a whole number; blank = the default)
+        <input type="text" id="dest-proof-share" class="num"
         value="${esc(destination?.newBackupProofShare ?? "")}" placeholder="default"></label>
-      <label class="mini">keys sampled a pass <input type="text" id="dest-rotation-sample" class="num"
+      <label class="mini">keys sampled a pass (a whole number; blank = the default)
+        <input type="text" id="dest-rotation-sample" class="num"
         value="${esc(destination?.rotationSample ?? "")}" placeholder="default"></label>
-      <label class="mini">warn after days away <input type="text" id="dest-offline-days" class="num"
+      <label class="mini">warn after this many days away (blank = the default)
+        <input type="text" id="dest-offline-days" class="num"
         value="${esc(destination?.offlineWarningDays ?? "")}" placeholder="default"></label>
     </div>
     <p class="subtle">Among waiting transfers, the higher-priority destination ships first; a prioritised backup writes
@@ -7147,9 +7169,9 @@ function rstStep5() {
     to this page.</p>
     <div role="group" aria-labelledby="rst-target-said">
     <label class="radio-block"><input type="radio" name="rst-target" value="folder" ${W.target === "folder" ? "checked" : ""}>
-      <b>A folder I choose</b></label>
+      <b id="rst-folder-said">A folder I choose</b></label>
     <div class="field-row rst-indent">
-      <input type="text" id="rst-output" class="mono" value="${esc(W.output)}" spellcheck="false"
+      <input type="text" id="rst-output" class="mono" value="${esc(W.output)}" spellcheck="false" aria-labelledby="rst-folder-said"
              placeholder="/home/you/restore-${esc(W.date)}">
       <button type="button" class="btn" data-action="picker-browse" data-browser="rst-browser" data-input="rst-output"
               aria-expanded="false" aria-controls="rst-browser">Browse…</button>

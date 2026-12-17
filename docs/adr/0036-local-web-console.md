@@ -4162,6 +4162,114 @@ destination draft (a rule, a schedule, a destination's placement) is shown
 in the service's words, and this rule does not judge them. Nor is this the
 manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 53 (2026-12) — a field says what it takes in words on show
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) held
+labels or instructions (3.3.2) in part. A label labels its control
+([Amendment 19](#amendment-19-2026-12--a-group-of-choices-is-named-and-a-label-labels-what-it-stands-over)),
+and a field says what it asks for
+([Amendment 24](#amendment-24-2026-12--a-field-that-asks-for-an-account-name-a-password-or-a-passphrase-says-which)).
+Whether a field says what it takes, where a person could not guess it, was
+not judged.
+
+**The rule.** The audit's forty-fifth rule,
+`Web.DomTests/FieldInstructionsDomTests`, reads every field on show in every
+place `Web.DomTests/EveryPlace.cs` walks. It also reads the places that walk
+does not reach: sign-in, the first account's creation at sign-in and at
+set-up, a snapshot's removal, an archive's adoption, the timeline of two
+sets, and letting every unfinished restore and every kept receipt go.
+
+- Each field is named by words on show: a label that points at it or wraps
+  it, or the text its `aria-labelledby` names. A placeholder goes at the
+  first key, and a name only a screen reader hears is never seen, so
+  neither counts.
+- Each field is judged in `Web.DomTests/FieldForms.cs`. Either it takes a
+  form a person could not guess (two times, a rate, a size, a percentage, a
+  whole number, days, an address, a pattern), and its label or the line
+  that describes it says that form, and what blank means where blank means
+  something; or it is plain, and its label says all it takes.
+- A field judged neither way is a finding, so a field added later is judged
+  before it ships. So is a judgement no place showed.
+
+**What was found.** On the console as it stood, the walk found 127 faults
+in 88 places, 24 of them different:
+
+- Six fields were named by no words on show. Set-up's passphrase and its
+  confirmation, and the restore wizard's folder, had only a placeholder.
+  The set editor's new rule had only a placeholder, and its chooser of
+  list had nothing. The new-set wizard's exclusion had a name only a
+  screen reader heard.
+- Sixteen said their form, or what blank means, only in a placeholder or
+  not at all: the service's background window, read limit, pool size, CPU
+  limit and write-behind room; a destination's deep-verify and drill
+  cadences, transfer limit, proof share, key sample and days away; an
+  object store's region and prefix; a container's endpoint; a pairing's
+  address; and a selection filter.
+- The two priorities said neither that they take a whole number nor which
+  way goes first, which only the paragraph beside them said.
+
+The places past the walk were already right.
+
+**The change.** Each label now says it, in the form the invite dialog's
+"quota (GiB, blank = none)" already used:
+
+- "background window (two times, e.g. 22:00-06:00; blank = any hour)", and
+  the same for the read limit, the pool size, the CPU limit and the
+  write-behind room;
+- "transfer limit (a rate, e.g. 2 MiB/s; blank = unlimited)";
+- "deep-verify every (days; blank = never)" for a peer or a store, and
+  "blank = the default" for a local path, and the same for the drill;
+- "(a whole number; blank = the default)" for the proof share and the key
+  sample, and "warn after this many days away (blank = the default)";
+- "priority (a whole number; higher goes first)", for a set and for a
+  destination;
+- "region (as the store names it, e.g. us-east-1)", "prefix (blank = the
+  whole bucket)" and "the whole container";
+- a container's endpoint is "a URL, https://…", and blank is the public
+  service;
+- a pairing's address is "an IP address or host name".
+
+A rule's field is labelled: "New rule" in the set editor, with its chooser
+labelled "kind", and "New exclusion" in the new-set wizard. A line under
+the label, which the field names as its description, says what a rule
+takes: a name, such as `node_modules`, or a pattern, such as `*.iso`, and
+`Projects` or `*.docx` for a selection filter. Set-up's two passphrase fields
+are labelled "Passphrase" and "The same passphrase, again". The restore
+wizard's folder is named by the choice it belongs to, "A folder I choose".
+The placeholders stay, as examples.
+
+A small label's words now wrap at any width, as they already did below
+720 pixels, so a longer label does not push its field past its card or
+its dialog.
+
+**How it was shown to work.** On the console as it stood, the walk's test
+failed with the 127 faults above. The check's own test, and the test of the
+places past the walk, passed.
+
+Twenty-six faults were planted in turn, in the console's script and its
+style sheet, and the new tests caught twenty-five of them:
+
+- each of the eighteen labels saying its form, or what blank means, as it
+  did before;
+- each of the six fields named by no words on show again;
+- the line saying what a rule takes left out, its field still pointing at
+  it.
+
+The last of these also passed all 544 earlier tests. Most of the others put
+back what the console showed before, which those tests passed.
+
+The twenty-sixth, a small label that never wraps, is layout, not words. The
+new tests pass over it, but 24 runs of 16 earlier tests catch it: at 320
+pixels, with the text spaced out or at twice its size, and with long names.
+With the longer labels, a label that never wraps pushes its field past its
+card or dialog.
+
+**What it is not.** The rule holds that a form and the meaning of blank are
+said, by the patterns `Web.DomTests/FieldForms.cs` holds each field to;
+whether the words chosen are the clearest is left for the manual audit. Nor
+is this the manual audit: NFR-UX-001 stays unmet until
+that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4221,3 +4329,4 @@ manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendments 41 and 50 noted: with the suite's classes run side by side (ADR-0032 Amendment 5), the text-enlarging check no longer gives an element drawn between its two measurings a mark already given, held by `Web.DomTests/TextResizeTests`, and the walk of every place reads the diagnostics view once the service has said where its log's records go, which lists one more use of a sensory word |
 | 2026-12 | Accepted | Amendment 51: every view is reached two ways, from the bar and from its own address. The audit's forty-third rule, `Web.DomTests/MultipleWaysDomTests`, opens every view from its address, from its address before signing in, by reloading it, and by stepping back and forward through the views visited; each time the view named is the one on show, said so in the bar and titled by name. A guard: the console already did all four |
 | 2026-12 | Accepted | Amendment 52: a refused field says what to enter instead. The audit's forty-fourth rule, `Web.DomTests/ErrorSuggestionDomTests`, holds the passphrase refused at the gate, at retention and at a deletion to say which passphrase it takes, set-up's confirmations to say to type the same in both fields, a password that is the passphrase to say to choose another, and each thing found against a passphrase to say what to change; nine refusals that said only what was wrong now say it |
+| 2026-12 | Accepted | Amendment 53: a field says what it takes in words on show. The audit's forty-fifth rule, `Web.DomTests/FieldInstructionsDomTests`, holds every field to be named by words on show, not a placeholder or a name only a screen reader hears, and each field `Web.DomTests/FieldForms.cs` judges to take a form to say that form, and what blank means, in its label or the line that describes it; six fields were named by no words on show and eighteen said their form only in a placeholder or not at all, and now each says it |
