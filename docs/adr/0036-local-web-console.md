@@ -4437,6 +4437,75 @@ say nothing alone, and not like another going elsewhere; whether the words
 chosen say where it goes well is left for the manual audit. Nor is this the
 manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 56 (2026-12) — a heading says what it heads, and a label tells its field apart
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) held
+headings and labels (2.4.6) in part. A label labels its control
+([Amendment 19](#amendment-19-2026-12--a-group-of-choices-is-named-and-a-label-labels-what-it-stands-over)),
+a field says what it asks for
+([Amendment 24](#amendment-24-2026-12--a-field-that-asks-for-an-account-name-a-password-or-a-passphrase-says-which)),
+and the headings outline each view and dialog
+([Amendment 43](#amendment-43-2026-12--the-headings-outline-every-dialog-and-every-view-filled)).
+Whether a heading says what it heads, and whether a field's label tells it
+from the fields around it, was not judged.
+
+**The rule.** The audit's forty-eighth rule,
+`Web.DomTests/HeadingsAndLabelsDomTests`, reads every heading and every
+field on show in every place `Web.DomTests/EveryPlace.cs` walks, from the
+accessibility tree the browser builds. A person who moves from heading to
+heading, or from field to field, hears each name with little around it: the
+group, dialog, region or table row that holds it, and for a heading the
+heading above it. `Web.DomTests/HeadingsAndLabels.cs` holds that:
+
+- every heading is named by words, and not by words that say nothing
+  alone, such as "Details", "Information" or "Other";
+- every heading heads something: something is shown between it and the
+  next heading at its level or above;
+- no two headings at one level beneath the same heading, in the same
+  holder, are named alike;
+- no field is named by words that say nothing alone, such as "Value" or
+  "Input";
+- no two fields, whatever kind each is, are named alike with no group,
+  dialog, region or row named apart around them to tell them apart.
+
+**What was found.** Three faults, in two places:
+
+- The Maintenance view's "Verify a destination" and "Sync destinations"
+  cards each ask for a set and a destination, in fields named "Set" and
+  "Destination". Nothing around them told the two cards' fields apart: a
+  person moving through the fields heard "Set" twice and "Destination"
+  twice. Each of the view's four action cards is now a group named by its
+  heading, so each field is heard with the name of the card that holds it.
+- The restore wizard's field for the folder a person chooses was named by
+  the choice beside it, "A folder I choose", so the choice and the field
+  sounded alike. It now has a label of its own on show, "The folder's
+  path".
+
+**How it was shown to work.** The check's own test plants a heading named
+by no words, a heading named "Details", a heading with nothing beneath it,
+two headings named alike beneath one, two fields named alike in one region,
+a text field named like the choice beside it and a field named "Value", and
+finds each. It passes over headings named alike beneath different headings,
+fields named alike in groups named apart, a hidden heading and all that is
+behind an open modal dialog. Eight faults were
+planted in turn and the new tests caught all eight: the Maintenance cards
+held in no group, the sync card's group named by the card beside it, the
+folder's path named as the choice beside it and then named "Value", a
+heading named "Details" and then by its sign alone, a heading with nothing
+beneath it, and two headings named alike beneath one. The 554 earlier tests
+caught three, through the rule that a heading is named by its words, and
+passed the other five: both faults of the Maintenance cards, both of the
+folder's path, and the heading with nothing beneath it.
+
+**What it is not.** The rule holds that headings and labels are named, not
+by words that say nothing alone, and are told apart where they sit; whether
+the words chosen say it well is left for the manual audit. Buttons are
+judged by the rules for naming an action the same way wherever it is
+offered ([Amendment 48](#amendment-48-2026-12--whatever-the-console-does-it-names-the-same-way-wherever-it-offers-it))
+and for where a link goes
+([Amendment 55](#amendment-55-2026-12--a-link-says-where-it-goes)). Nor is
+this the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4499,3 +4568,4 @@ manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 53: a field says what it takes in words on show. The audit's forty-fifth rule, `Web.DomTests/FieldInstructionsDomTests`, holds every field to be named by words on show, not a placeholder or a name only a screen reader hears, and each field `Web.DomTests/FieldForms.cs` judges to take a form to say that form, and what blank means, in its label or the line that describes it; six fields were named by no words on show and eighteen said their form only in a placeholder or not at all, and now each says it |
 | 2026-12 | Accepted | Amendment 54: a state told by colour is also told in words. The audit's forty-sixth rule, `Web.DomTests/ColourStateDomTests`, holds whatever the console draws in a state colour to tell that state by words a person sees and a screen reader speaks, as its family in `Web.DomTests/StateColours.cs` says, and every rule of the stylesheet that draws in a state colour to belong to a family; a step done in each wizard, the passphrase's strength, a draft's defect and its warning, an exclusion and the connection's dot while updates are held were told by colour alone, and now each is told in words |
 | 2026-12 | Accepted | Amendment 55: a link says where it goes. The audit's forty-seventh rule, `Web.DomTests/LinkPurposeDomTests`, holds every link, and every button drawn as a link, to be named by words that say where it goes, judged by `Web.DomTests/LinkPurpose.cs`, and no two named alike in the same words around them to go to different places; a guard: every link the console shows already said where it goes |
+| 2026-12 | Accepted | Amendment 56: a heading says what it heads, and a label tells its field apart. The audit's forty-eighth rule, `Web.DomTests/HeadingsAndLabelsDomTests`, holds every heading to be named by words that say something alone, to head something and not to be named like another beneath the same heading, and every field to be told apart from fields named alike, judged by `Web.DomTests/HeadingsAndLabels.cs`; the Maintenance view's action cards became groups named by their headings, and the restore wizard's folder field gained a label of its own |
