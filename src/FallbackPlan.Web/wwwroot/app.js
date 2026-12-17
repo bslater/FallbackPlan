@@ -379,11 +379,15 @@ class ConsoleError extends Error {
 }
 
 // A command whose ServiceError should surface as a toast rather than a throw.
-async function run(command, { okToast, errToast, signal } = {}) {
+// `refused` hears the reason too, for a place that says it where the person
+// is: a toast is drawn at the window's foot and read last, so no place can
+// point at it (WCAG 1.3.3, ADR-0036 Amendment 50).
+async function run(command, { okToast, errToast, signal, refused } = {}) {
   try {
     const result = await api(command, { signal });
     if (result.result === "error") {
       toast("bad", `${errToast ?? "The service refused"}: ${result.message}`);
+      refused?.(result.message);
       return null;
     }
     if (okToast) toast("ok", okToast);
@@ -392,6 +396,7 @@ async function run(command, { okToast, errToast, signal } = {}) {
     if (error.kind === "aborted") return null; // superseded on purpose; nothing to tell anyone
     if (error.kind === "unreachable") toast("warn", `Service unreachable — ${error.message}`);
     else if (error.kind !== "token") toast("bad", error.message);
+    refused?.(error.message);
     return null;
   }
 }
@@ -1655,7 +1660,7 @@ function daysField(id, what) {
 // The console process reads the file with the reader the command line uses,
 // and holds a plan made now to it with the same comparison, so a file and a
 // change read the same from either client.
-async function keptPlanPost(endpoint, body) {
+async function keptPlanPost(endpoint, body, refused) {
   let response;
   try {
     response = await fetch(endpoint, {
@@ -1667,11 +1672,13 @@ async function keptPlanPost(endpoint, body) {
     });
   } catch {
     toast("warn", "The console process stopped answering.");
+    refused?.("The console process stopped answering.");
     return null;
   }
   const answer = await safeJson(response);
   if (!response.ok || answer?.result === "error") {
     toast("bad", answer?.message ?? "The kept plan could not be read.");
+    refused?.(answer?.message ?? "The kept plan could not be read.");
     return null;
   }
   return answer;
@@ -2461,7 +2468,7 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
       + "included — future backups skip them, and retention will eventually age their old versions out.");
   }
   if (previewError) {
-    warnings.push(`The source could not be compared (${previewError}), so the consequences below are unknown. `
+    warnings.push(`The source could not be compared (${previewError}), so what it would change is unknown. `
       + "Apply only if you expected that — for example, a drive that is not mounted yet.");
   }
 
@@ -2503,7 +2510,7 @@ async function applySetUpsert(payload, { material = false } = {}) {
     reportDialog(`Backup set '${savedName}' saved`, result.lines,
       material
         ? "A backup under the new settings has been queued; Jobs shows it."
-        : "What the service did with the save is listed above.");
+        : "What the service did with the save is listed below.");
     refreshConfigData(); refreshStatus();
   } else if (result) {
     toast("ok", E.isNew ? `Backup set '${payload.name}' created.` : `Backup set '${payload.name}' saved.`);
@@ -3733,14 +3740,18 @@ const actions = {
         }
         return;
       }
+      let why = null;
       const opened = await run(
         { command: "open_restore_source", setName: G.set.name, envelope: grant },
-        { errToast: "The backup would not open" });
+        { errToast: "The backup would not open", refused: reason => { why = reason; } });
       if (!G) {
         if (opened?.result === "restore_source") run({ command: "close_restore_source", sourceId: opened.sourceId });
         return;
       }
-      if (opened?.result !== "restore_source") { gateSay("The backup would not open — see the message above."); return; }
+      if (opened?.result !== "restore_source") {
+        gateSay(why ? `The backup would not open: ${why}` : "The backup would not open.");
+        return;
+      }
       const pending = G;
       G = null;
       pending.resolve(opened.sourceId);
@@ -7224,7 +7235,7 @@ function rstStep6() {
     if (!W.held) {
       return `
         <p class="dlg-sub">${W.heldFailed
-          ? "The plan was not made again — see the message above. Nothing can be run without it."
+          ? `The plan was not made again, and nothing can be run without it: ${esc(W.heldFailed)}`
           : "Planning the kept run again, to hold it to the plan…"}</p>
         ${actions("")}`;
     }
@@ -7515,14 +7526,15 @@ async function rstOpenSource() {
     return false;
   }
 
+  let why = null;
   const result = await run({
     command: "open_restore_source",
     setName: W.setName,
     destinationName: W.destinationName,
     envelope: grant,
-  }, { errToast: "The source would not open" });
+  }, { errToast: "The source would not open", refused: reason => { why = reason; } });
   if (result?.result !== "restore_source") {
-    W.sourceError = "The source did not open — see the message above.";
+    W.sourceError = why ? `The source would not open: ${why}` : "The source would not open.";
     return false;
   }
 
@@ -7583,10 +7595,12 @@ const rstActions = {
       W.held = null;
       W.heldFailed = false;
       rstRender();
-      const held = await keptPlanPost("/api/restore-plan-held", { text: W.kept.text, source: W.source.sourceId });
+      let why = "";
+      const held = await keptPlanPost(
+        "/api/restore-plan-held", { text: W.kept.text, source: W.source.sourceId }, reason => { why = reason; });
       if (!W || W.step !== 6) return;
       if (held) W.held = held;
-      else W.heldFailed = true;
+      else W.heldFailed = why || "no reason was given";
       rstRender();
       return;
     }

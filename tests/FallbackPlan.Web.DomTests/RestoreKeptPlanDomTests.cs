@@ -31,10 +31,16 @@ public sealed class RestoreKeptPlanDomTests
 
     private static readonly RestorePlanResult KeptPlan = new(2, 42, []);
 
-    private static byte[] KeptFile(PlanRestoreCommand? run = null) => Encoding.UTF8.GetBytes(
+    /// <summary>A kept plan's file, of <paramref name="run"/> or the kept run, as either client writes it.</summary>
+    internal static byte[] KeptFile(PlanRestoreCommand? run = null) => Encoding.UTF8.GetBytes(
         RestorePlanFile.Serialize(run ?? KeptRun, KeptPlan, DateTimeOffset.UtcNow.AddHours(-2)));
 
-    private static Func<ServiceCommand, ServiceResult> Fakes(
+    /// <summary>
+    /// The service a kept plan runs against: one snapshot of the plan's own
+    /// set, a source that holds <paramref name="held"/>, and a plan made now
+    /// of <paramref name="planNow"/>, the kept plan's own when none is given.
+    /// </summary>
+    internal static Func<ServiceCommand, ServiceResult> Fakes(
         RestorePlanResult? planNow = null, IReadOnlyList<SnapshotDescriptor>? held = null) =>
         command => command switch
         {
@@ -174,7 +180,11 @@ public sealed class RestoreKeptPlanDomTests
         Assert.IsEmpty(harness.Clients.Client.Received.OfType<RunRestoreCommand>());
     }
 
-    private static async Task WalkToTheKeptPlanAsync(IPage page, DomHarness harness, byte[] file)
+    /// <summary>
+    /// Chooses <paramref name="file"/>, gives the passphrase and opens a
+    /// source of the plan's own set, so the kept plan is held to one made now.
+    /// </summary>
+    internal static async Task WalkToTheKeptPlanAsync(IPage page, DomHarness harness, byte[] file)
     {
         await page.GotoAsync($"{harness.TokenedUrl}#snapshots");
         await ChooseAsync(page, file);
