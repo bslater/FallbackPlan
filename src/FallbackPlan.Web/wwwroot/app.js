@@ -414,8 +414,10 @@ function renderConn() {
   const conn = document.getElementById("conn");
   const text = document.getElementById("conn-text");
   const banner = document.getElementById("stale-banner");
-  conn.classList.toggle("ok", S.connected === true);
-  conn.classList.toggle("bad", S.connected === false);
+  // Held, the dot shows no state: what it would show is as of the hold, and
+  // the words beside it say only that updates are held.
+  conn.classList.toggle("ok", S.connected === true && !S.updatesHeld);
+  conn.classList.toggle("bad", S.connected === false && !S.updatesHeld);
   if (S.connected) {
     text.textContent = "service reachable";
     banner.hidden = true;
@@ -2758,7 +2760,7 @@ function setupRender() {
   keepPlace("setup", () => {
     host.innerHTML = `<div class="gate-card setup-card">
       <div class="rst-steps">${SETUP_STEPS.map((label, index) =>
-        `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}"${index + 1 === U.step ? ` aria-current="step"` : ""}>${esc(label)}</span>`).join("")}</div>
+        `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}"${index + 1 === U.step ? ` aria-current="step"` : ""}>${esc(label)}${index + 1 < U.step ? ` ${said("✓", "done")}` : ""}</span>`).join("")}</div>
       ${body}
     </div>`;
   });
@@ -2840,9 +2842,17 @@ function setupMeterMarkup() {
     : "";
 }
 
+// The band the meter's colour shows, in words: the colour alone would leave
+// a person who cannot tell it apart, or who hears the console, with only the
+// bar's length (ADR-0036 Amendment 54).
+const STRENGTH_BANDS = { too_short: "too short", weak: "weak", fair: "fair", strong: "strong" };
+
 function setupFindingsMarkup() {
   const meter = U?.strength;
-  return meter ? `<ul class="setup-findings">${meter.findings.map(line => `<li>${esc(line)}</li>`).join("")}</ul>` : "";
+  return meter
+    ? `<p class="setup-band">Strength: ${esc(STRENGTH_BANDS[meter.band] ?? meter.band)} — ${meter.acceptable ? "accepted" : "refused"}.</p>`
+      + `<ul class="setup-findings">${meter.findings.map(line => `<li>${esc(line)}</li>`).join("")}</ul>`
+    : "";
 }
 
 function setupMismatched() {
@@ -4626,9 +4636,10 @@ function renderSetWizard() {
   const steps = NEW_SET_STEPS.map((candidate, at) => {
     const label = `${at + 1}. ${candidate.label}${candidate.optional ? " (optional)" : ""}`;
     const state = at === index ? "now" : at < index ? "done" : "";
+    const done = state === "done" ? ` ${said("✓", "done")}` : "";
     return at !== index && at <= E.reached
-      ? `<button type="button" class="rst-step ${state}" data-action="wiz-goto" data-step="${at}">${esc(label)}</button>`
-      : `<span class="rst-step ${state}"${at === index ? ` aria-current="step"` : ""}>${esc(label)}</span>`;
+      ? `<button type="button" class="rst-step ${state}" data-action="wiz-goto" data-step="${at}">${esc(label)}${done}</button>`
+      : `<span class="rst-step ${state}"${at === index ? ` aria-current="step"` : ""}>${esc(label)}${done}</span>`;
   }).join("");
 
   // One size from the first step to the last, the steps and the buttons
@@ -5468,7 +5479,7 @@ function renderRuleChips() {
   const only = host.dataset.list; // a wizard step shows its own list alone
   const chip = (rule, list) => `
     <span class="chip removable ${list === "exclude" ? "warn" : "accent"}">
-      ${list === "exclude" ? "− " : "＋ "}${esc(rule)}
+      ${list === "exclude" ? said("−", "exclude") : said("＋", "include")} ${esc(rule)}
       <button type="button" class="chip-x" data-action="rule-remove" data-rule="${esc(rule)}" data-list="${list}" aria-label="Remove rule">×</button>
     </span>`;
   const empty = only === "include" ? "No filters — everything in the ticked folders is captured."
@@ -5535,8 +5546,8 @@ async function validateDraftNow() {
     // first backup rather than after it.
     say(defects, (result.defects.length || result.warnings?.length)
       ? `<ul class="warnings">`
-          + result.defects.map(defect => `<li>${esc(defect)}</li>`).join("")
-          + (result.warnings ?? []).map(warning => `<li class="advisory">${esc(warning)}</li>`).join("")
+          + result.defects.map(defect => `<li><b>To fix:</b> ${esc(defect)}</li>`).join("")
+          + (result.warnings ?? []).map(warning => `<li class="advisory"><b>Worth knowing:</b> ${esc(warning)}</li>`).join("")
           + `</ul>`
       : "");
   }
@@ -6944,7 +6955,7 @@ const RST_STEPS = ["Unlock", "Source", "Date", "Files", "Target", "Restore"];
 function rstHeader() {
   return `<h3>Restore</h3>
     <div class="rst-steps">${RST_STEPS.map((name, index) => `
-      <span class="rst-step ${index + 1 === W.step ? "now" : index + 1 < W.step ? "done" : ""}"${index + 1 === W.step ? ` aria-current="step"` : ""}>${index + 1}. ${name}</span>`).join("")}
+      <span class="rst-step ${index + 1 === W.step ? "now" : index + 1 < W.step ? "done" : ""}"${index + 1 === W.step ? ` aria-current="step"` : ""}>${index + 1}. ${name}${index + 1 < W.step ? ` ${said("✓", "done")}` : ""}</span>`).join("")}
     </div>`;
 }
 

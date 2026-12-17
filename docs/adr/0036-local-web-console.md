@@ -4270,6 +4270,117 @@ whether the words chosen are the clearest is left for the manual audit. Nor
 is this the manual audit: NFR-UX-001 stays unmet until
 that is done.
 
+## Amendment 54 (2026-12) — a state told by colour is also told in words
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) held
+use of colour (1.4.1) in part. A link among words is marked by more than its
+colour
+([Amendment 32](#amendment-32-2026-12--a-link-among-words-is-marked-by-more-than-its-colour)),
+and a symbol that carries meaning says it in words
+([Amendment 23](#amendment-23-2026-12--a-symbol-that-only-decorates-is-hidden-and-one-that-carries-meaning-says-it-in-words)).
+Colour on a state's dot, chip or meter was not judged beyond that.
+
+**The rule.** The audit's forty-sixth rule,
+`Web.DomTests/ColourStateDomTests`, reads everything drawn in one of the
+console's four state colours: ok, warn, serious and bad, and the soft form
+of each that a background takes. It reads every place
+`Web.DomTests/EveryPlace.cs` walks, and the places that walk does not reach:
+the passphrase's strength at set-up; a draft with a defect, a warning, an
+exclusion and a root read live; a destination whose drill failed and whose
+sweep stopped; the count of notices; updates held; a service gone; and a
+log holding a record at warning, with records dropped and a change of level
+refused.
+
+- Every rule of the stylesheet that draws in a state colour belongs to a
+  family in `Web.DomTests/StateColours.cs`, and every rule a family names
+  draws in one. A rule that draws in a state colour and no family names is a
+  finding, so a colour added later is judged before it ships.
+- A family says where its state is told besides its colour, in the element
+  or in the one that holds it, and in what words. A step done says "done";
+  the passphrase's strength says its band and whether it is accepted; a
+  draft's defect says "To fix" and its warning "Worth knowing"; an exclusion
+  says "exclude"; the connection's dot is told by "reachable" or
+  "unreachable" beside it. A badge, a toast, a warning and the rest are told
+  by their own words.
+- Those words are what a person sees and a screen reader speaks. Text hidden
+  from assistive technology does not count, and a symbol given words counts
+  by its words, so a mark drawn and named is both seen and heard.
+- An element drawn in a state colour that no family judges is a finding, and
+  so is a family no place showed.
+
+**What was found.** On the console as it stood, the walk found 36 faults in
+88 places, the places past it 19 more, and the stylesheet three:
+
+- In each of the three wizards (set-up, a new set and a restore), a step done
+  differed from a step to come only by its green text. Nothing drawn or said
+  told that it was done.
+- The colour of the passphrase's meter was all that told whether the
+  passphrase would be accepted: red for too short or weak, amber for fair,
+  green for strong. The bar's length showed its score, and what was found of
+  the passphrase was said, but neither its band nor whether it passed.
+- A draft's defect, which refuses the save, and its warning, which does not,
+  stood in one list drawn alike. The stylesheet's note that "the colour says
+  so before the wording does" was not so: both were drawn in the warning
+  colour.
+- An exclusion was told from an inclusion by its colour and a minus sign,
+  which a screen reader read as "minus".
+- With updates held, the connection's dot kept the colour of the last
+  connection while the words beside it said only "updates held".
+- The line saying records were dropped had a rule drawing it in the warning
+  colour, but a card's subtitle rule outranked it, so the rule drew nothing.
+
+**The change.**
+
+- A step done carries a check mark that a screen reader hears as "done", in
+  all three wizards. The green stays, repeating it.
+- Beneath the meter the strength is said in words, "Strength: fair —
+  accepted.", with what was found of the passphrase, and it is heard as it
+  changes
+  ([Amendment 17](#amendment-17-2026-12--what-the-console-says-as-a-person-types-or-ticks-is-heard-once-as-it-changes)).
+- A draft's defect begins "To fix:" and its warning "Worth knowing:". The
+  rule that claimed a colour of its own for a warning is gone.
+- An exclusion's sign is heard as "exclude", and an inclusion's as
+  "include".
+- While updates are held
+  ([Amendment 42](#amendment-42-2026-12--a-person-can-hold-the-consoles-figures-still)),
+  the dot is drawn in no state colour; when they are let go it shows the
+  connection again.
+- The dropped-records line is drawn in the warning colour, as its rule
+  meant, beside its words.
+
+**How it was shown to work.** On the console as it stood, the walk's test,
+the test of the places past it and the stylesheet's test failed with the
+faults above; the check's own test passed.
+
+Thirteen faults were planted in turn, in the console's script and its
+stylesheet, and the new tests caught all thirteen:
+
+- a step done with no mark, in each of the three wizards;
+- a step done marked, but its mark named by no words;
+- a step done marked, but its mark hidden from a screen reader;
+- a draft's defect, and then its warning, not saying which it is;
+- the strength not said, and then said without whether it is accepted;
+- an exclusion told by its colour and a bare sign;
+- the dot keeping its state while updates are held;
+- the dropped-records line's rule outranked again;
+- the step on show drawn in a state colour, which no family judges.
+
+Nine of these put back what the console showed before, which the earlier
+tests passed. All 547 earlier tests also passed three of the other four:
+the hidden mark, the strength without its verdict, and the step on show in
+a state colour. One earlier test, the symbol rule's walk of the new-set
+wizard
+([Amendment 23](#amendment-23-2026-12--a-symbol-that-only-decorates-is-hidden-and-one-that-carries-meaning-says-it-in-words)),
+caught the mark named by no words.
+
+**What it is not.** The rule holds that a state drawn in colour is told by
+the words its family names; whether those words tell it well is left for
+the manual audit. It judges the four state colours. The accent colour, which
+marks what is chosen or where a person is, is told by other rules: where a
+person is, by
+[Amendment 20](#amendment-20-2026-12--where-a-person-is-in-the-console-is-said-as-well-as-shown). Nor is this
+the manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4330,3 +4441,4 @@ that is done.
 | 2026-12 | Accepted | Amendment 51: every view is reached two ways, from the bar and from its own address. The audit's forty-third rule, `Web.DomTests/MultipleWaysDomTests`, opens every view from its address, from its address before signing in, by reloading it, and by stepping back and forward through the views visited; each time the view named is the one on show, said so in the bar and titled by name. A guard: the console already did all four |
 | 2026-12 | Accepted | Amendment 52: a refused field says what to enter instead. The audit's forty-fourth rule, `Web.DomTests/ErrorSuggestionDomTests`, holds the passphrase refused at the gate, at retention and at a deletion to say which passphrase it takes, set-up's confirmations to say to type the same in both fields, a password that is the passphrase to say to choose another, and each thing found against a passphrase to say what to change; nine refusals that said only what was wrong now say it |
 | 2026-12 | Accepted | Amendment 53: a field says what it takes in words on show. The audit's forty-fifth rule, `Web.DomTests/FieldInstructionsDomTests`, holds every field to be named by words on show, not a placeholder or a name only a screen reader hears, and each field `Web.DomTests/FieldForms.cs` judges to take a form to say that form, and what blank means, in its label or the line that describes it; six fields were named by no words on show and eighteen said their form only in a placeholder or not at all, and now each says it |
+| 2026-12 | Accepted | Amendment 54: a state told by colour is also told in words. The audit's forty-sixth rule, `Web.DomTests/ColourStateDomTests`, holds whatever the console draws in a state colour to tell that state by words a person sees and a screen reader speaks, as its family in `Web.DomTests/StateColours.cs` says, and every rule of the stylesheet that draws in a state colour to belong to a family; a step done in each wizard, the passphrase's strength, a draft's defect and its warning, an exclusion and the connection's dot while updates are held were told by colour alone, and now each is told in words |
