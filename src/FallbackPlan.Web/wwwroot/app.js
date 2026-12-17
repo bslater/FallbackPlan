@@ -2033,8 +2033,8 @@ function drawMaintenance() {
     <p class="view-sub">Verification reads and reports; retention's apply is the one destructive act here, and it asks twice.</p>
     <div class="grid cols-2">
 
-      <div class="card">
-        <h3>${ico("🔍")} Verify every set's backups</h3>
+      <div class="card" role="group" aria-labelledby="mt-verify-said">
+        <h3 id="mt-verify-said">${ico("🔍")} Verify every set's backups</h3>
         <p class="sub">Re-reads each set's stored blobs against their seals, where its destinations keep them.</p>
         <label class="field" for="verify-level">Depth</label>
         <select id="verify-level">
@@ -2048,8 +2048,8 @@ function drawMaintenance() {
         </div>
       </div>
 
-      <div class="card">
-        <h3>${ico("🎯")} Verify a destination</h3>
+      <div class="card" role="group" aria-labelledby="mt-verify-destination-said">
+        <h3 id="mt-verify-destination-said">${ico("🎯")} Verify a destination</h3>
         <p class="sub">Asks what a destination can still be trusted for (FR-VER-002).</p>
         <label class="field" for="vd-set">Set</label>
         <select id="vd-set"><option value="">Every set</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
@@ -2064,8 +2064,8 @@ function drawMaintenance() {
         <div class="actions-row"><button type="button" class="btn" data-action="verify-destination">Run</button></div>
       </div>
 
-      <div class="card">
-        <h3>${ico("⇄")} Sync destinations</h3>
+      <div class="card" role="group" aria-labelledby="mt-sync-said">
+        <h3 id="mt-sync-said">${ico("⇄")} Sync destinations</h3>
         <p class="sub">Converges declared destinations now, outside the schedule.</p>
         <label class="field" for="sync-set">Set</label>
         <select id="sync-set"><option value="">Every set</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
@@ -2074,8 +2074,8 @@ function drawMaintenance() {
         <div class="actions-row"><button type="button" class="btn" data-action="sync-explicit">Sync now</button></div>
       </div>
 
-      <div class="card">
-        <h3>${ico("🗓")} Retention</h3>
+      <div class="card" role="group" aria-labelledby="mt-retention-said">
+        <h3 id="mt-retention-said">${ico("🗓")} Retention</h3>
         <p class="sub">The dry run is always produced; apply tombstones the condemned and sweeps the grace-expired (FR-GC-005).</p>
         <div class="actions-row">
           <button type="button" class="btn" data-action="retention-dry">Dry run</button>
@@ -7180,9 +7180,10 @@ function rstStep5() {
     to this page.</p>
     <div role="group" aria-labelledby="rst-target-said">
     <label class="radio-block"><input type="radio" name="rst-target" value="folder" ${W.target === "folder" ? "checked" : ""}>
-      <b id="rst-folder-said">A folder I choose</b></label>
+      <b>A folder I choose</b></label>
+    <label class="field rst-indent" for="rst-output">The folder's path</label>
     <div class="field-row rst-indent">
-      <input type="text" id="rst-output" class="mono" value="${esc(W.output)}" spellcheck="false" aria-labelledby="rst-folder-said"
+      <input type="text" id="rst-output" class="mono" value="${esc(W.output)}" spellcheck="false"
              placeholder="/home/you/restore-${esc(W.date)}">
       <button type="button" class="btn" data-action="picker-browse" data-browser="rst-browser" data-input="rst-output"
               aria-expanded="false" aria-controls="rst-browser">Browse…</button>
