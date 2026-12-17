@@ -46,7 +46,7 @@ public sealed class ErrorPreventionDomTests
             () => document.getElementById("main").insertAdjacentHTML("beforeend",
               `<section id="probe">
                  <button type="button" id="probe-loses" class="btn small" data-action="cfg-delete-dest-go" data-name="vault">Remove now</button>
-                 <button type="button" id="probe-asks" class="btn small" data-action="cfg-delete-dest" data-name="vault">Delete…</button>
+                 <button type="button" id="probe-asks" class="btn small" data-action="cfg-delete-dest" data-name="vault">Remove…</button>
                </section>`)
             """);
 
