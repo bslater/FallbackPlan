@@ -96,7 +96,7 @@ public sealed class LocalServiceClient : IFallbackPlanClient
             if (!acknowledgement.Accepted)
             {
                 throw new ServiceConnectionException(
-                    acknowledgement.Message ?? "The service refused the connection without saying why.");
+                    acknowledgement.Message ?? Strings.LocalServiceClient_RefusedWithoutReason);
             }
 
             if (!ContractVersion.TryParse(acknowledgement.ContractVersion, out var serviceVersion))

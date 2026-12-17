@@ -565,4 +565,19 @@
   <data name="FormatUpgradeRecordCodec_WriterIdentityExactlyBytes" xml:space="preserve">
     <value>A format-upgrade record carries a {0}-byte writer identity; 16 bytes are required (11 §5).</value>
   </data>
+  <data name="CompressionThreshold_NotPermille" xml:space="preserve">
+    <value>The threshold is a permille value, 0–1000 (specification 10 §3).</value>
+  </data>
+  <data name="ZstdSegmentCodec_LevelNotPermitted" xml:space="preserve">
+    <value>zstd levels 1-19 are permitted; levels above 19 are not (specification 10 §4).</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_FormatNotWritten" xml:space="preserve">
+    <value>Only format {0} to {1} descriptors are written; format 1 is withdrawn.</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_SealingKeyLength" xml:space="preserve">
+    <value>A format-{0} descriptor carries exactly a 32-byte sealing public key (ADR-0042).</value>
+  </data>
+  <data name="RecordAad_FormatBindsOrdinal" xml:space="preserve">
+    <value>Format {0} records bind their ordinal; only format {1} and later omit it (specification 04 §4).</value>
+  </data>
 </root>

@@ -196,15 +196,15 @@ public static class RepositoryDescriptorCodec
         if (!FormatVersions.IsReadable(descriptor.FormatVersion))
         {
             throw new ArgumentException(
-                $"Only format {FormatVersions.SealedDataPlane} to {FormatLimits.LatestFormatVersion} descriptors are "
-                + "written; format 1 is withdrawn.",
+                Strings.FormatRepositoryDescriptorCodec_FormatNotWritten(
+                    FormatVersions.SealedDataPlane, FormatLimits.LatestFormatVersion),
                 nameof(descriptor));
         }
 
         if (descriptor.SealingPublicKey.Length != 32)
         {
             throw new ArgumentException(
-                $"A format-{descriptor.FormatVersion} descriptor carries exactly a 32-byte sealing public key (ADR-0042).",
+                Strings.FormatRepositoryDescriptorCodec_SealingKeyLength(descriptor.FormatVersion),
                 nameof(descriptor));
         }
 

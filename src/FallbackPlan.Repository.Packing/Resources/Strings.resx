@@ -196,4 +196,7 @@
   <data name="BlobWriter_RelocatedProfileUnsupported" xml:space="preserve">
     <value>The relocated record names a compression or encryption profile this writer does not implement; refused, not guessed (specification 00 §3).</value>
   </data>
+  <data name="SealedRecordKey_AadLength" xml:space="preserve">
+    <value>A sealed record key's AAD is exactly {0} bytes.</value>
+  </data>
 </root>

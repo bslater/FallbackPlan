@@ -1,6 +1,7 @@
 using Bodu;
 using System.Numerics;
 using FallbackPlan.Domain;
+using FallbackPlan.Repository.Segmentation.Resources;
 
 namespace FallbackPlan.Repository.Segmentation;
 
@@ -40,7 +41,7 @@ public static class FixedSegmentation
 
         if (index < 0 || index >= SegmentCount(fileLength, segmentSize))
         {
-            throw new ArgumentOutOfRangeException(nameof(index), index, "The index does not name a segment of the file.");
+            throw new ArgumentOutOfRangeException(nameof(index), index, Strings.FixedSegmentation_IndexOutsideFile);
         }
 
         var offset = index * segmentSize.Bytes;
@@ -68,7 +69,7 @@ public static class FixedSegmentation
         {
             throw new ArgumentOutOfRangeException(
                 nameof(segmentSize),
-                "The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2).");
+                Strings.FixedSegmentation_SegmentSizeUnset);
         }
     }
 }

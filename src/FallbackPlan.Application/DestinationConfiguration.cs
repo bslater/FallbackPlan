@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FallbackPlan.Application.Resources;
 using FallbackPlan.Domain;
 
 namespace FallbackPlan.Application;
@@ -678,7 +679,7 @@ internal sealed class SetDestinationReferenceConverter : JsonConverter<SetDestin
 
         if (reader.TokenType != JsonTokenType.StartObject)
         {
-            throw new JsonException("A destination reference is a name or an object with 'ref'.");
+            throw new JsonException(Strings.SetDestinationReferenceConverter_NameOrObject);
         }
 
         string? name = null;
@@ -700,12 +701,12 @@ internal sealed class SetDestinationReferenceConverter : JsonConverter<SetDestin
                     priority = reader.GetInt32();
                     break;
                 default:
-                    throw new JsonException($"A destination reference has no field '{property}'.");
+                    throw new JsonException(Strings.FormatSetDestinationReferenceConverter_NoSuchField(property));
             }
         }
 
         return name is null
-            ? throw new JsonException("A destination reference names no 'ref'.")
+            ? throw new JsonException(Strings.SetDestinationReferenceConverter_NamesNoRef)
             : new SetDestinationReference { Ref = name, Retention = retention, Priority = priority };
     }
 

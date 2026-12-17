@@ -1369,4 +1369,47 @@ internal static class Strings
     /// </summary>
     internal static string FormatFormatUpgradeRecordCodec_WriterIdentityExactlyBytes(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, FormatUpgradeRecordCodec_WriterIdentityExactlyBytes, arg0);
+
+    /// <summary>
+    /// The threshold is a permille value, 0–1000 (specification 10 §3).
+    /// </summary>
+    internal static string CompressionThreshold_NotPermille => Get(nameof(CompressionThreshold_NotPermille));
+
+    /// <summary>
+    /// zstd levels 1-19 are permitted; levels above 19 are not (specification 10 §4).
+    /// </summary>
+    internal static string ZstdSegmentCodec_LevelNotPermitted => Get(nameof(ZstdSegmentCodec_LevelNotPermitted));
+
+    /// <summary>
+    /// Only format {0} to {1} descriptors are written; format 1 is withdrawn.
+    /// </summary>
+    private static string RepositoryDescriptorCodec_FormatNotWritten => Get(nameof(RepositoryDescriptorCodec_FormatNotWritten));
+
+    /// <summary>
+    /// Only format {0} to {1} descriptors are written; format 1 is withdrawn.
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_FormatNotWritten(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_FormatNotWritten, arg0, arg1);
+
+    /// <summary>
+    /// A format-{0} descriptor carries exactly a 32-byte sealing public key (ADR-0042).
+    /// </summary>
+    private static string RepositoryDescriptorCodec_SealingKeyLength => Get(nameof(RepositoryDescriptorCodec_SealingKeyLength));
+
+    /// <summary>
+    /// A format-{0} descriptor carries exactly a 32-byte sealing public key (ADR-0042).
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_SealingKeyLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_SealingKeyLength, arg0);
+
+    /// <summary>
+    /// Format {0} records bind their ordinal; only format {1} and later omit it (specification 04 §4).
+    /// </summary>
+    private static string RecordAad_FormatBindsOrdinal => Get(nameof(RecordAad_FormatBindsOrdinal));
+
+    /// <summary>
+    /// Format {0} records bind their ordinal; only format {1} and later omit it (specification 04 §4).
+    /// </summary>
+    internal static string FormatRecordAad_FormatBindsOrdinal(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecordAad_FormatBindsOrdinal, arg0, arg1);
 }

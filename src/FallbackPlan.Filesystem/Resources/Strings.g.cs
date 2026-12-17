@@ -26,4 +26,48 @@ internal static class Strings
     /// the volume this root is on could not be identified; captures will be live
     /// </summary>
     internal static string VolumeDescription_NotIdentified => Get(nameof(VolumeDescription_NotIdentified));
+
+    /// <summary>
+    /// root '{0}' carries no label; a multi-root scan names every root
+    /// </summary>
+    private static string MultiRootScan_RootCarriesNoLabel => Get(nameof(MultiRootScan_RootCarriesNoLabel));
+
+    /// <summary>
+    /// root '{0}' carries no label; a multi-root scan names every root
+    /// </summary>
+    internal static string FormatMultiRootScan_RootCarriesNoLabel(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MultiRootScan_RootCarriesNoLabel, arg0);
+
+    /// <summary>
+    /// two roots share the label '{0}'
+    /// </summary>
+    private static string MultiRootScan_TwoRootsShareLabel => Get(nameof(MultiRootScan_TwoRootsShareLabel));
+
+    /// <summary>
+    /// two roots share the label '{0}'
+    /// </summary>
+    internal static string FormatMultiRootScan_TwoRootsShareLabel(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MultiRootScan_TwoRootsShareLabel, arg0);
+
+    /// <summary>
+    /// root '{0}' names a consistency method no volume snapshot gives
+    /// </summary>
+    private static string VolumeSnapshotSet_NoSuchConsistencyMethod => Get(nameof(VolumeSnapshotSet_NoSuchConsistencyMethod));
+
+    /// <summary>
+    /// root '{0}' names a consistency method no volume snapshot gives
+    /// </summary>
+    internal static string FormatVolumeSnapshotSet_NoSuchConsistencyMethod(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VolumeSnapshotSet_NoSuchConsistencyMethod, arg0);
+
+    /// <summary>
+    /// root '{0}' claims a volume snapshot and is read where it is declared
+    /// </summary>
+    private static string VolumeSnapshotSet_RootClaimsVolumeSnapshot => Get(nameof(VolumeSnapshotSet_RootClaimsVolumeSnapshot));
+
+    /// <summary>
+    /// root '{0}' claims a volume snapshot and is read where it is declared
+    /// </summary>
+    internal static string FormatVolumeSnapshotSet_RootClaimsVolumeSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VolumeSnapshotSet_RootClaimsVolumeSnapshot, arg0);
 }

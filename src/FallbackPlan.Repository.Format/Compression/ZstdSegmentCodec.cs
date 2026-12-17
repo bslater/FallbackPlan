@@ -68,7 +68,7 @@ public sealed class ZstdSegmentCodec : IDisposable
             throw new ArgumentOutOfRangeException(
                 nameof(level),
                 level,
-                "zstd levels 1-19 are permitted; levels above 19 are not (specification 10 §4).");
+                Strings.ZstdSegmentCodec_LevelNotPermitted);
         }
 
         if (maximumSegmentBytes <= 0)

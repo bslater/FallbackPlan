@@ -70,14 +70,16 @@ public sealed class VolumeSnapshotSet : IAsyncDisposable
             if (!Enum.IsDefined(capture.Method))
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(roots), capture.Method, $"root '{capture.Root.Path}' names a consistency method no volume snapshot gives");
+                    nameof(roots),
+                    capture.Method,
+                    Strings.FormatVolumeSnapshotSet_NoSuchConsistencyMethod(capture.Root.Path));
             }
 
             if (capture.Method != ConsistencyMethod.Live
                 && string.Equals(capture.Root.ReadPath, capture.Root.Path, StringComparison.Ordinal))
             {
                 throw new ArgumentException(
-                    $"root '{capture.Root.Path}' claims a volume snapshot and is read where it is declared", nameof(roots));
+                    Strings.FormatVolumeSnapshotSet_RootClaimsVolumeSnapshot(capture.Root.Path), nameof(roots));
             }
         }
 

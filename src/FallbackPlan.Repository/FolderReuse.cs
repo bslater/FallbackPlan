@@ -1,6 +1,7 @@
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Format.Manifests;
+using FallbackPlan.Repository.Resources;
 
 namespace FallbackPlan.Repository;
 
@@ -170,7 +171,7 @@ internal sealed class FolderReuse : IDisposable
     {
         var (treeId, offset, continuations) = _reused.TryGetValue(path, out var found)
             ? found
-            : throw new InvalidOperationException($"The walk passed over '{path}', which this run did not reuse.");
+            : throw new InvalidOperationException(Strings.FormatFolderReuse_WalkPassedOverRun(path));
         Reused++;
         return (treeId, continuations, _spool!.Read(offset));
     }

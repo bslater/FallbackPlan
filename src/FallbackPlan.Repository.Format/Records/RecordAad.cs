@@ -57,8 +57,7 @@ public static class RecordAad
         if (!FormatVersions.HasRelocatableRecords(formatVersion))
         {
             throw new ArgumentException(
-                $"Format {formatVersion} records bind their ordinal; only format {FormatVersions.RelocatableRecords} "
-                + "and later omit it (specification 04 §4).",
+                Strings.FormatRecordAad_FormatBindsOrdinal(formatVersion, FormatVersions.RelocatableRecords),
                 nameof(formatVersion));
         }
 

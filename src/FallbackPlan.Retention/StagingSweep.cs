@@ -8,6 +8,7 @@ using FallbackPlan.Repository.Format.Descriptor;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Retention.Resources;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Retention;
@@ -151,7 +152,7 @@ public static class StagingSweep
         {
             // A vetoed plan tombstones nothing: the vetoes say the object
             // graph cannot be trusted to name garbage.
-            throw new InvalidOperationException("A vetoed collection plan authorises no tombstones.");
+            throw new InvalidOperationException(Strings.StagingSweep_VetoedPlanAuthorisesNothing);
         }
 
         var eligible = currentPublicationSequence + 1;
@@ -711,7 +712,7 @@ public static class StagingSweep
         if (granted is null)
         {
             throw new InvalidOperationException(
-                "A tombstone needs the reclaim authority, which only a grant supplies for this run (ADR-0055 §6).");
+                Strings.StagingSweep_TombstoneNeedsReclaimAuthority);
         }
 
         var seed = granted.SeedFor(generation);

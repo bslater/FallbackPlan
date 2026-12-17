@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.ServiceProcess;
+using FallbackPlan.SnapshotHelper.Resources;
 using Microsoft.Extensions.Logging;
 
 namespace FallbackPlan.SnapshotHelper;
@@ -87,7 +88,7 @@ internal sealed class SnapshotHelperService : ServiceBase
             ExitCode = ExitCodeOf(_run);
             _refusedAtStart = true;
             throw new InvalidOperationException(
-                $"The snapshot helper refused to start, with exit code {ExitCode}; its log says why.");
+                Strings.FormatSnapshotHelperService_RefusedToStart(ExitCode));
         }
 
         _run.ContinueWith(EndedOnItsOwn, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);

@@ -71,15 +71,26 @@ internal static class Strings
     internal static string FrameCodec_PeerClosedMidFrame => Get(nameof(FrameCodec_PeerClosedMidFrame));
 
     /// <summary>
-    /// The socket fallback directory '{0}' is not safe to use: {1}. Remove it and retry — repairing it would mean trusting whoever prepared it.
+    /// The socket fallback directory '{0}' is not safe to use: it is a symbolic link. Remove it and retry — repairing it would mean trusting whoever prepared it.
     /// </summary>
-    private static string LocalEndpoint_FallbackDirectoryUnsafe => Get(nameof(LocalEndpoint_FallbackDirectoryUnsafe));
+    private static string LocalEndpoint_FallbackDirectoryIsLink => Get(nameof(LocalEndpoint_FallbackDirectoryIsLink));
 
     /// <summary>
-    /// The socket fallback directory '{0}' is not safe to use: {1}. Remove it and retry — repairing it would mean trusting whoever prepared it.
+    /// The socket fallback directory '{0}' is not safe to use: it is a symbolic link. Remove it and retry — repairing it would mean trusting whoever prepared it.
     /// </summary>
-    internal static string FormatLocalEndpoint_FallbackDirectoryUnsafe(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, LocalEndpoint_FallbackDirectoryUnsafe, arg0, arg1);
+    internal static string FormatLocalEndpoint_FallbackDirectoryIsLink(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LocalEndpoint_FallbackDirectoryIsLink, arg0);
+
+    /// <summary>
+    /// The socket fallback directory '{0}' is not safe to use: its permissions admit other users. Remove it and retry — repairing it would mean trusting whoever prepared it.
+    /// </summary>
+    private static string LocalEndpoint_FallbackDirectoryAdmitsOthers => Get(nameof(LocalEndpoint_FallbackDirectoryAdmitsOthers));
+
+    /// <summary>
+    /// The socket fallback directory '{0}' is not safe to use: its permissions admit other users. Remove it and retry — repairing it would mean trusting whoever prepared it.
+    /// </summary>
+    internal static string FormatLocalEndpoint_FallbackDirectoryAdmitsOthers(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LocalEndpoint_FallbackDirectoryAdmitsOthers, arg0);
 
     /// <summary>
     /// The socket path '{0}' is {1} bytes, and the platform accepts at most {2}. Choose a shorter state directory — this limit is the operating system's, not this program's.
@@ -156,4 +167,47 @@ internal static class Strings
     /// The service sent a frame that is not a response.
     /// </summary>
     internal static string LocalServiceClient_ServiceSentFrameNotResponse => Get(nameof(LocalServiceClient_ServiceSentFrameNotResponse));
+
+    /// <summary>
+    /// it is not JSON: {0}
+    /// </summary>
+    private static string RestorePlanFile_NotJSON => Get(nameof(RestorePlanFile_NotJSON));
+
+    /// <summary>
+    /// it is not JSON: {0}
+    /// </summary>
+    internal static string FormatRestorePlanFile_NotJSON(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_NotJSON, arg0);
+
+    /// <summary>
+    /// it is not a kept restore plan: it says it is '{0}'
+    /// </summary>
+    private static string RestorePlanFile_NotKeptRestorePlan => Get(nameof(RestorePlanFile_NotKeptRestorePlan));
+
+    /// <summary>
+    /// it is not a kept restore plan: it says it is '{0}'
+    /// </summary>
+    internal static string FormatRestorePlanFile_NotKeptRestorePlan(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_NotKeptRestorePlan, arg0);
+
+    /// <summary>
+    /// it is a kept restore plan of version {0}, and this build reads versions 1 to {1}
+    /// </summary>
+    private static string RestorePlanFile_VersionNotRead => Get(nameof(RestorePlanFile_VersionNotRead));
+
+    /// <summary>
+    /// it is a kept restore plan of version {0}, and this build reads versions 1 to {1}
+    /// </summary>
+    internal static string FormatRestorePlanFile_VersionNotRead(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_VersionNotRead, arg0, arg1);
+
+    /// <summary>
+    /// it is a kept restore plan with no plan or no snapshot in it
+    /// </summary>
+    internal static string RestorePlanFile_NoPlanOrSnapshot => Get(nameof(RestorePlanFile_NoPlanOrSnapshot));
+
+    /// <summary>
+    /// The service refused the connection without saying why.
+    /// </summary>
+    internal static string LocalServiceClient_RefusedWithoutReason => Get(nameof(LocalServiceClient_RefusedWithoutReason));
 }

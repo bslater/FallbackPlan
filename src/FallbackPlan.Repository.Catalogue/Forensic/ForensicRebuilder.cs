@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Catalogue.Resources;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Format.Records;
@@ -279,7 +280,7 @@ public sealed class ForensicRebuilder : IDisposable
     private byte[] DeriveClassKey(BlobClass blobClass, KeyGeneration generation) =>
         blobClass == BlobClass.Metadata
             ? _credential.DeriveMetadataKey(generation)
-            : throw new InvalidOperationException("A repository holds no data class key (specification 03 §9.2).");
+            : throw new InvalidOperationException(Strings.ForensicRebuilder_RepositoryHoldsNoData);
 
     /// <summary>Runs the scan into <paramref name="target"/>.</summary>
     public async ValueTask<ForensicReport> RebuildAsync(

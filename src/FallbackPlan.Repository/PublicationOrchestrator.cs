@@ -9,6 +9,7 @@ using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Index.Journal;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Repository.Resources;
 using FallbackPlan.Storage.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -193,8 +194,7 @@ public sealed partial class PublicationOrchestrator
             && !policy.AcknowledgesUnverifiedDedupRisk)
         {
             throw new ArgumentException(
-                "The repository-unverified trust domain requires the explicit acknowledgement that a "
-                + "faulty or hostile writer can corrupt other devices' backups (FR-DED-004).",
+                Strings.PublicationOrchestrator_UnverifiedNeedsAcknowledgement,
                 nameof(policy));
         }
 
@@ -207,9 +207,7 @@ public sealed partial class PublicationOrchestrator
         if (policy.DedupTrustDomain == DedupTrustDomain.Repository)
         {
             throw new ArgumentException(
-                "The repository trust domain verifies other writers' segments by reading their content, "
-                + "which a writer cannot do (ADR-0042). Use the device domain — the default — or "
-                + "repository-unverified with its acknowledgement.",
+                Strings.PublicationOrchestrator_RepositoryDomainUnavailable,
                 nameof(policy));
         }
 

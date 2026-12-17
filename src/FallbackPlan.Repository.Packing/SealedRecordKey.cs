@@ -2,6 +2,7 @@ using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Packing.Resources;
 
 namespace FallbackPlan.Repository.Packing;
 
@@ -33,7 +34,7 @@ public static class SealedRecordKey
     {
         if (destination.Length != AadLength)
         {
-            throw new ArgumentException($"A sealed record key's AAD is exactly {AadLength} bytes.", nameof(destination));
+            throw new ArgumentException(Strings.FormatSealedRecordKey_AadLength(AadLength), nameof(destination));
         }
 
         repositoryId.CopyTo(destination[..RepositoryId.Size]);

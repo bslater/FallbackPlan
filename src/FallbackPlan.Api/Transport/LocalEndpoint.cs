@@ -121,14 +121,13 @@ public static partial class LocalEndpoint
         if (info.LinkTarget is not null)
         {
             throw new IOException(
-                Strings.FormatLocalEndpoint_FallbackDirectoryUnsafe(directory, "it is a symbolic link"));
+                Strings.FormatLocalEndpoint_FallbackDirectoryIsLink(directory));
         }
 
         if (info.UnixFileMode != OwnerOnly)
         {
             throw new IOException(
-                Strings.FormatLocalEndpoint_FallbackDirectoryUnsafe(
-                    directory, "its permissions admit other users"));
+                Strings.FormatLocalEndpoint_FallbackDirectoryAdmitsOthers(directory));
         }
 
         return directory;

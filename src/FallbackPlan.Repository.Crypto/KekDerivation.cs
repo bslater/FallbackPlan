@@ -52,9 +52,8 @@ public static class KekDerivation
         if (mode == KdfValidationMode.CreateRepository && !findings.IsValid)
         {
             throw new ArgumentException(
-                "KDF parameters below the creation minimums: " +
-                string.Join(", ", findings.Defects.Select(defect => defect.Name)) +
-                " (specification 03 §2).",
+                Strings.FormatKekDerivation_ParametersBelowMinimums(
+                    string.Join(", ", findings.Defects.Select(defect => defect.Name))),
                 nameof(parameters));
         }
 

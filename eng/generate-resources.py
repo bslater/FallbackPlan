@@ -2,7 +2,8 @@
 """Generate the strongly-typed accessor for each assembly's Strings.resx.
 
 Every user-facing exception message in FallbackPlan lives in a resx so it can
-be translated (NFR-USE-004). Reaching one through `ResourceManager.GetString`
+be translated (NFR-UX-002); ArchitectureTests/ExceptionMessageTests refuses one
+written in the code. Reaching one through `ResourceManager.GetString`
 by name would put the key in a string literal, which is the same problem one
 layer down: a typo compiles and fails at throw time, in front of the user,
 in the situation the message exists to explain. So each resx gets a generated

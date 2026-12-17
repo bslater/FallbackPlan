@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using FallbackPlan.Api.Resources;
 using FallbackPlan.Api.Transport;
 
 namespace FallbackPlan.Api;
@@ -67,24 +68,22 @@ public static class RestorePlanFile
         }
         catch (JsonException exception)
         {
-            throw new InvalidDataException($"it is not JSON: {exception.Message}", exception);
+            throw new InvalidDataException(Strings.FormatRestorePlanFile_NotJSON(exception.Message), exception);
         }
 
         if (document is null || !string.Equals(document.Kind, Kind, StringComparison.Ordinal))
         {
-            throw new InvalidDataException($"it is not a kept restore plan: it says it is '{document?.Kind}'");
+            throw new InvalidDataException(Strings.FormatRestorePlanFile_NotKeptRestorePlan(document?.Kind));
         }
 
         if (document.Version is < 1 or > Version)
         {
-            throw new InvalidDataException(string.Create(
-                CultureInfo.InvariantCulture,
-                $"it is a kept restore plan of version {document.Version}, and this build reads versions 1 to {Version}"));
+            throw new InvalidDataException(Strings.FormatRestorePlanFile_VersionNotRead(document.Version, Version));
         }
 
         if (document.Plan is null || string.IsNullOrEmpty(document.SnapshotId))
         {
-            throw new InvalidDataException("it is a kept restore plan with no plan or no snapshot in it");
+            throw new InvalidDataException(Strings.RestorePlanFile_NoPlanOrSnapshot);
         }
 
         return new Kept(

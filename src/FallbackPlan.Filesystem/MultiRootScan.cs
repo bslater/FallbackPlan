@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Bodu;
 using FallbackPlan.Domain;
+using FallbackPlan.Filesystem.Resources;
 using FallbackPlan.Repository.Format.Manifests;
 
 namespace FallbackPlan.Filesystem;
@@ -57,7 +58,7 @@ public static class MultiRootScan
         var ordered = roots
             .Select(root => (Root: root, LabelBytes: Encoding.UTF8.GetBytes(
                 root.Label ?? throw new ArgumentException(
-                    $"root '{root.Path}' carries no label; a multi-root scan names every root", nameof(roots)))))
+                    Strings.FormatMultiRootScan_RootCarriesNoLabel(root.Path), nameof(roots)))))
             .OrderBy(pair => pair.LabelBytes, RawByteOrder.Instance)
             .ToList();
 
@@ -66,7 +67,7 @@ public static class MultiRootScan
             if (ordered[i - 1].LabelBytes.AsSpan().SequenceEqual(ordered[i].LabelBytes))
             {
                 throw new ArgumentException(
-                    $"two roots share the label '{ordered[i].Root.Label}'", nameof(roots));
+                    Strings.FormatMultiRootScan_TwoRootsShareLabel(ordered[i].Root.Label), nameof(roots));
             }
         }
 

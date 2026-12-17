@@ -58,4 +58,16 @@
   <data name="VolumeDescription_NotIdentified" xml:space="preserve">
     <value>the volume this root is on could not be identified; captures will be live</value>
   </data>
+  <data name="MultiRootScan_RootCarriesNoLabel" xml:space="preserve">
+    <value>root '{0}' carries no label; a multi-root scan names every root</value>
+  </data>
+  <data name="MultiRootScan_TwoRootsShareLabel" xml:space="preserve">
+    <value>two roots share the label '{0}'</value>
+  </data>
+  <data name="VolumeSnapshotSet_NoSuchConsistencyMethod" xml:space="preserve">
+    <value>root '{0}' names a consistency method no volume snapshot gives</value>
+  </data>
+  <data name="VolumeSnapshotSet_RootClaimsVolumeSnapshot" xml:space="preserve">
+    <value>root '{0}' claims a volume snapshot and is read where it is declared</value>
+  </data>
 </root>

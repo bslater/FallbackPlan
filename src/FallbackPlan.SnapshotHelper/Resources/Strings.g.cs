@@ -915,4 +915,15 @@ internal static class Strings
     /// </summary>
     internal static string FormatSystemPrograms_Links(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, SystemPrograms_Links, arg0, arg1);
+
+    /// <summary>
+    /// The snapshot helper refused to start, with exit code {0}; its log says why.
+    /// </summary>
+    private static string SnapshotHelperService_RefusedToStart => Get(nameof(SnapshotHelperService_RefusedToStart));
+
+    /// <summary>
+    /// The snapshot helper refused to start, with exit code {0}; its log says why.
+    /// </summary>
+    internal static string FormatSnapshotHelperService_RefusedToStart(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotHelperService_RefusedToStart, arg0);
 }

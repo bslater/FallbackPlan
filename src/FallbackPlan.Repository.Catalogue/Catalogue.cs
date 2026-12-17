@@ -6,6 +6,7 @@ using FallbackPlan.Repository.Index;
 using System.Diagnostics;
 using System.Text;
 using FallbackPlan.Domain.Diagnostics;
+using FallbackPlan.Repository.Catalogue.Resources;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -546,7 +547,7 @@ public sealed class Catalogue : IDisposable
         ThrowHelper.ThrowIfNull(deltas);
         if (_batch is not null)
         {
-            throw new InvalidOperationException("A forensic ledger is written outside any batch.");
+            throw new InvalidOperationException(Strings.Catalogue_LedgerOutsideBatch);
         }
 
         using var transaction = _connection.BeginTransaction();
@@ -626,7 +627,7 @@ public sealed class Catalogue : IDisposable
         ArgumentOutOfRangeException.ThrowIfLessThan(perCommit, 1);
         if (_batch is not null)
         {
-            throw new InvalidOperationException("What a forensic scan kept is copied outside any batch.");
+            throw new InvalidOperationException(Strings.Catalogue_ScanCopyOutsideBatch);
         }
 
         using var command = CreateCommand();
@@ -712,7 +713,7 @@ public sealed class Catalogue : IDisposable
         ArgumentOutOfRangeException.ThrowIfLessThan(perCommit, 1);
         if (_batch is not null)
         {
-            throw new InvalidOperationException("What a forensic walk kept is written outside any batch.");
+            throw new InvalidOperationException(Strings.Catalogue_WalkWriteOutsideBatch);
         }
 
         var written = 0L;
@@ -3220,7 +3221,7 @@ public sealed class Catalogue : IDisposable
     {
         if (_batch is not null)
         {
-            throw new InvalidOperationException("A batch is already open on this catalogue.");
+            throw new InvalidOperationException(Strings.Catalogue_BatchAlreadyOpen);
         }
 
         _batch = _connection.BeginTransaction();

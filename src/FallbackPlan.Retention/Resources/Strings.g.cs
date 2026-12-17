@@ -54,4 +54,14 @@ internal static class Strings
     /// </summary>
     internal static string FormatSnapshotDeletion_RequestNotHeld(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, SnapshotDeletion_RequestNotHeld, arg0);
+
+    /// <summary>
+    /// A vetoed collection plan authorises no tombstones.
+    /// </summary>
+    internal static string StagingSweep_VetoedPlanAuthorisesNothing => Get(nameof(StagingSweep_VetoedPlanAuthorisesNothing));
+
+    /// <summary>
+    /// A tombstone needs the reclaim authority, which only a grant supplies for this run (ADR-0055 §6).
+    /// </summary>
+    internal static string StagingSweep_TombstoneNeedsReclaimAuthority => Get(nameof(StagingSweep_TombstoneNeedsReclaimAuthority));
 }

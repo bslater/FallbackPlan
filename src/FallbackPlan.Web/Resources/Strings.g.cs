@@ -44,6 +44,31 @@ internal static class Strings
     internal static string WebConsoleHost_HostNotLoopback => Get(nameof(WebConsoleHost_HostNotLoopback));
 
     /// <summary>
+    /// The request body was not a command this contract knows: only plan_restore is kept as a file
+    /// </summary>
+    internal static string WebConsoleHost_OnlyPlanRestoreKept => Get(nameof(WebConsoleHost_OnlyPlanRestoreKept));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: a passphrase is required
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseRequired => Get(nameof(WebConsoleHost_PassphraseRequired));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: a destination name, a repository id and a passphrase are required
+    /// </summary>
+    internal static string WebConsoleHost_AdoptionFieldsRequired => Get(nameof(WebConsoleHost_AdoptionFieldsRequired));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: a set name and a passphrase are required
+    /// </summary>
+    internal static string WebConsoleHost_SetAndPassphraseRequired => Get(nameof(WebConsoleHost_SetAndPassphraseRequired));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: a set, at least one snapshot and the passphrase are required
+    /// </summary>
+    internal static string WebConsoleHost_DeletionFieldsRequired => Get(nameof(WebConsoleHost_DeletionFieldsRequired));
+
+    /// <summary>
     /// The request body was not a command this contract knows: {0}
     /// </summary>
     private static string WebConsoleHost_MalformedCommand => Get(nameof(WebConsoleHost_MalformedCommand));

@@ -64,4 +64,10 @@
   <data name="SnapshotDeletion_RequestNotHeld" xml:space="preserve">
     <value>The store did not keep the deletion request for snapshot {0}; nothing will delete it until the request is made again.</value>
   </data>
+  <data name="StagingSweep_VetoedPlanAuthorisesNothing" xml:space="preserve">
+    <value>A vetoed collection plan authorises no tombstones.</value>
+  </data>
+  <data name="StagingSweep_TombstoneNeedsReclaimAuthority" xml:space="preserve">
+    <value>A tombstone needs the reclaim authority, which only a grant supplies for this run (ADR-0055 §6).</value>
+  </data>
 </root>

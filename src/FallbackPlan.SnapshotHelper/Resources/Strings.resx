@@ -307,4 +307,7 @@
   <data name="SystemPrograms_Links" xml:space="preserve">
     <value>{0} leads through more than {1} links</value>
   </data>
+  <data name="SnapshotHelperService_RefusedToStart" xml:space="preserve">
+    <value>The snapshot helper refused to start, with exit code {0}; its log says why.</value>
+  </data>
 </root>

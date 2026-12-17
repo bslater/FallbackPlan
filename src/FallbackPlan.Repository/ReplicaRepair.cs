@@ -1,5 +1,6 @@
 using Bodu;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Resources;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Repository;
@@ -383,6 +384,6 @@ public static class ReplicaRepair
         var read = await store.OpenReadAsync(key, range: null, cancellationToken).ConfigureAwait(false);
         return read.Outcome == OpenReadOutcome.Found && read.Content is { } content
             ? content
-            : throw new IOException($"'{key.Value}' could not be read back from where it was proven");
+            : throw new IOException(Strings.FormatReplicaRepair_CouldNotReadBack(key.Value));
     }
 }
