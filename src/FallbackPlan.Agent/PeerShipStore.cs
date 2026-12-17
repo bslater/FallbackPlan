@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
 using FallbackPlan.Storage.Abstractions;
@@ -170,7 +171,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
 
         if (!PeerAddress.TryResolve(runtime, destination, out var resolved, out var refusal))
         {
-            throw new IOException(refusal ?? $"Destination '{destination.Name}' has no dialable address.");
+            throw new IOException(refusal ?? Strings.FormatPeerShipStore_NoDialableAddress(destination.Name));
         }
 
         var (grants, grant, host, port) = resolved!;
@@ -361,8 +362,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
             if ((long)ack.Count < sent)
             {
                 throw new IOException(
-                    $"Peer destination '{_destination.Name}' acknowledged committing {ack.Count} object(s) "
-                    + $"of the {sent} this run sent it.");
+                    Strings.FormatPeerShipStore_AcknowledgedFewer(_destination.Name, ack.Count, sent));
             }
 
             // The acknowledgement carries the peer's signed statement of what
@@ -512,13 +512,13 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
         if (_faulted)
         {
             throw new IOException(
-                $"Peer destination '{_destination.Name}' failed earlier in this run; its session is no longer usable.");
+                Strings.FormatPeerShipStore_FailedEarlier(_destination.Name));
         }
 
         if (_closed)
         {
             throw new IOException(
-                $"Peer destination '{_destination.Name}' has already been told this run is complete.");
+                Strings.FormatPeerShipStore_AlreadyComplete(_destination.Name));
         }
     }
 
@@ -572,7 +572,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.TermsRefused,
-                    $"The quota is exhausted: {left} byte(s) of it are left and the next object declares {length}.");
+                    Strings.FormatPeerShipStore_QuotaExhausted(left, length));
             }
 
             await PeerFrame.WriteAsync(
@@ -597,8 +597,7 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
                 // by how much is the difference between a diagnosable fault and
                 // a hang.
                 throw new IOException(
-                    $"Object {key.Value} was announced to peer destination '{_destination.Name}' as {length} "
-                    + $"bytes and delivered {offset}.");
+                    Strings.FormatPeerShipStore_DeliveredOtherLength(key.Value, _destination.Name, length, offset));
             }
 
             if (_headroom is { } before)

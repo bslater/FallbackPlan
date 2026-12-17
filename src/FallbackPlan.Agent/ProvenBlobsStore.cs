@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain;
 
 namespace FallbackPlan.Agent;
@@ -54,7 +55,7 @@ internal sealed class ProvenBlobsStore(string stateDirectory)
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (var name in root.GetProperty("names").EnumerateArray())
             {
-                names.Add(name.GetString() ?? throw new FormatException("a kept name is null"));
+                names.Add(name.GetString() ?? throw new FormatException(Strings.ProvenBlobsStore_KeptNameNull));
             }
 
             return names;
@@ -107,7 +108,7 @@ internal sealed class ProvenBlobsStore(string stateDirectory)
         ThrowHelper.ThrowIfNullOrWhiteSpace(destination);
         if (setId.Length != 32 || !setId.All(Uri.IsHexDigit))
         {
-            throw new ArgumentException($"A set id is 32 hex characters; '{setId}' is not one.", nameof(setId));
+            throw new ArgumentException(Strings.FormatProvenBlobsStore_SetIdNotHex(setId), nameof(setId));
         }
 
         var file = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(destination)))[..32];

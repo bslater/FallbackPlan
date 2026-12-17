@@ -2,6 +2,7 @@ using FallbackPlan.Domain;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Repository;
@@ -56,16 +57,14 @@ public sealed class GrantRecipient : IDisposable
             catch (FormatException)
             {
                 throw new ClientStateException(
-                    $"The envelope recipient key at '{path}' is not readable hex — restore the state "
-                    + "directory, or delete the file to mint a fresh keypair and re-provision (ADR-0042).");
+                    Strings.FormatGrantRecipient_KeyNotHex(path));
             }
 
             if (scalar.Length != 32)
             {
                 CryptographicOperations.ZeroMemory(scalar);
                 throw new ClientStateException(
-                    $"The envelope recipient key at '{path}' is {scalar.Length} bytes, not 32 — restore the "
-                    + "state directory, or delete the file to mint a fresh keypair and re-provision (ADR-0042).");
+                    Strings.FormatGrantRecipient_KeyLength(path, scalar.Length));
             }
         }
         else
@@ -160,8 +159,7 @@ public sealed class WriteCredentialStore(string stateDirectory)
             // the passphrase path and mask the loss. The remedy is the same
             // as any state loss: adopt again with the passphrase (ADR-0042 §10).
             throw new RepositoryOpenException(
-                $"The stored write credential for set '{setId}' at '{path}' is damaged — adopt the set "
-                + "again with the passphrase (ADR-0042).");
+                Strings.FormatWriteCredentialStore_Damaged(setId, path));
         }
         finally
         {
@@ -252,7 +250,7 @@ public sealed class InstallationProvisioning : IDisposable
         if (kdfSalt.Length != KekDerivation.SaltLength)
         {
             throw new ArgumentException(
-                $"An installation KDF salt is exactly {KekDerivation.SaltLength} bytes; got {kdfSalt.Length}.",
+                Strings.FormatInstallationProvisioning_SaltLength(KekDerivation.SaltLength, kdfSalt.Length),
                 nameof(kdfSalt));
         }
 
@@ -309,8 +307,7 @@ public sealed class InstallationProvisioning : IDisposable
             || bytes.Length != 8 + credentialLength + KekDerivation.SaltLength + 4 + 4 + 1)
         {
             throw new ArgumentException(
-                $"A serialised installation provisioning is a magic, a write credential, a "
-                + $"{KekDerivation.SaltLength}-byte salt and three KDF fields.", nameof(bytes));
+                Strings.FormatInstallationProvisioning_Malformed(KekDerivation.SaltLength), nameof(bytes));
         }
 
         var offset = 8 + credentialLength;
@@ -389,8 +386,7 @@ public sealed class InstallationCredentialStore(string stateDirectory)
             // written under the old one would become unopenable by the
             // passphrase that made it.
             throw new RepositoryOpenException(
-                $"The installation write credential at '{path}' is damaged — restore the state directory, "
-                + "or adopt each set again with the passphrase (ADR-0044, ADR-0042 §10).");
+                Strings.FormatInstallationCredentialStore_Damaged(path));
         }
         finally
         {

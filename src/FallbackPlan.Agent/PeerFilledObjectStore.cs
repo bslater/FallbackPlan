@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 using FallbackPlan.Storage.Abstractions;
 
@@ -101,12 +102,12 @@ internal sealed class PeerFilledObjectStore(IObjectStore archive, IObjectStore p
         Func<CancellationToken, ValueTask<Stream>> openContent,
         PutConditions conditions,
         CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A sync's source is read, never written.");
+        throw new NotSupportedException(Strings.PeerFilledObjectStore_SourceNotWritten);
 
     /// <inheritdoc />
     public ValueTask<DeleteResult> DeleteAsync(
         ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A sync's source is read, never written.");
+        throw new NotSupportedException(Strings.PeerFilledObjectStore_SourceNotWritten);
 
     private async IAsyncEnumerable<ObjectEntry> PeerListAsync(
         ObjectPrefix blobs, ListOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)

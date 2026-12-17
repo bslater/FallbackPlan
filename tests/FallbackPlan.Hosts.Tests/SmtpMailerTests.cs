@@ -113,6 +113,27 @@ public sealed class SmtpMailerTests : IDisposable
     }
 
     [TestMethod]
+    public async Task AServerRefusingAtItsGreeting_IsSaidToHaveRefused_InItsWords()
+    {
+        await using var server = FakeSmtpServer.Start(greeting: "554 5.3.2 Not accepting mail now");
+
+        var refusal = await Assert.ThrowsExactlyAsync<EmailNotSentException>(() => SendAsync(server, Email(server)));
+
+        Assert.AreEqual("'localhost' refused greeting: 554 5.3.2 Not accepting mail now", refusal.Message);
+        Assert.IsEmpty(server.Messages);
+    }
+
+    [TestMethod]
+    public async Task AMessageTheServerRefuses_IsSaidToBeRefused_InItsWords()
+    {
+        await using var server = FakeSmtpServer.Start(queuedReply: "554 5.6.0 Message rejected");
+
+        var refusal = await Assert.ThrowsExactlyAsync<EmailNotSentException>(() => SendAsync(server, Email(server)));
+
+        Assert.AreEqual("'localhost' refused the message: 554 5.6.0 Message rejected", refusal.Message);
+    }
+
+    [TestMethod]
     public async Task APasswordVariableThatIsNotSet_IsNamed_AndNothingIsConnected()
     {
         await using var server = FakeSmtpServer.Start();

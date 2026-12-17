@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
@@ -47,7 +48,7 @@ internal static class RetrievalResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.FeatureUnsupported,
-                    $"The requested repository format capability {open.FormatCapability} is not implemented.");
+                    Strings.FormatRetrievalResponder_FormatNotImplemented(open.FormatCapability));
             }
 
             // An all-zero id opens the OWNER INVENTORY (07 §3.5): listings
@@ -67,7 +68,7 @@ internal static class RetrievalResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.TermsRefused,
-                    "No replica of that repository is retrievable under this pairing.");
+                    Strings.RetrievalResponder_NothingRetrievable);
             }
 
             var replica = new LocalFileSystemObjectStore(replicaPath);
@@ -100,7 +101,7 @@ internal static class RetrievalResponder
                         {
                             throw new PeerProtocolException(
                                 PeerRefusalReason.FeatureUnsupported,
-                                "A Merkle challenge arrived without the chunk-possession feature in effect.");
+                                Strings.RetrievalResponder_PossessionNotNegotiated);
                         }
 
                         await ServeMerkleChallengeAsync(
@@ -111,7 +112,7 @@ internal static class RetrievalResponder
                     default:
                         throw new PeerProtocolException(
                             PeerRefusalReason.Malformed,
-                            $"A {frame.Value.Type} is not part of an open retrieval session (07 §3).");
+                            Strings.FormatRetrievalResponder_NotInRetrieval(frame.Value.Type));
                 }
             }
         }
@@ -143,7 +144,7 @@ internal static class RetrievalResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"A {frame.Value.Type} is not part of an owner-inventory session (07 §3.5).");
+                    Strings.FormatRetrievalResponder_NotInOwnerInventory(frame.Value.Type));
             }
 
             _ = RetrieveList.Read(frame.Value.Body);
@@ -164,7 +165,7 @@ internal static class RetrievalResponder
         if (!ObjectPrefix.TryParse(request.Prefix, out var prefix))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "The listing prefix would never name a stored object.");
+                PeerRefusalReason.Malformed, Strings.RetrievalResponder_PrefixNamesNothing);
         }
 
         var keys = new List<string>(capacity: 128);
@@ -196,7 +197,7 @@ internal static class RetrievalResponder
         if (!ObjectKey.TryParse(request.Key, out var key))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "The read names something that is not an object key.");
+                PeerRefusalReason.Malformed, Strings.RetrievalResponder_ReadNotAnObjectKey);
         }
 
         var metadata = await replica.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);
@@ -270,13 +271,13 @@ internal static class RetrievalResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "A Merkle challenge names a repository other than the one this session opened.");
+                Strings.RetrievalResponder_ChallengeNamesAnotherRepository);
         }
 
         if (!ObjectKey.TryParse(request.Key, out var key))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "The challenge names something that is not an object key.");
+                PeerRefusalReason.Malformed, Strings.RetrievalResponder_ChallengeNotAnObjectKey);
         }
 
         // The lifecycle namespaces are off limits to a challenge for the
@@ -286,7 +287,7 @@ internal static class RetrievalResponder
             || request.Key.StartsWith("leases/", StringComparison.Ordinal))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A Merkle challenge may not name a lifecycle object.");
+                PeerRefusalReason.Malformed, Strings.RetrievalResponder_LifecycleObjectChallenged);
         }
 
         var metadata = await replica.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);

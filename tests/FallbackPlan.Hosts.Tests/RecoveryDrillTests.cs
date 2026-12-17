@@ -328,7 +328,7 @@ public sealed class RecoveryDrillTests : IDisposable
         Assert.AreEqual((ulong)at.ToUnixTimeMilliseconds(), record.DrilledAt);
         Assert.IsNotNull(record.DrillFailure);
         Assert.Contains("did not complete", record.DrillFailure, StringComparison.Ordinal);
-        Assert.Contains("restoring", record.DrillFailure, StringComparison.Ordinal);
+        Assert.Contains("restoring a sampled file was cancelled", record.DrillFailure, StringComparison.Ordinal);
         Assert.ContainsSingle(DrillNotices(runtime));
     }
 
@@ -369,7 +369,7 @@ public sealed class RecoveryDrillTests : IDisposable
         var failure = Pair(runtime).DrillFailure;
         Assert.IsNotNull(failure);
         Assert.Contains("did not complete", failure, StringComparison.Ordinal);
-        Assert.Contains("listing", failure, StringComparison.Ordinal);
+        Assert.Contains("listing the snapshot was cancelled", failure, StringComparison.Ordinal);
         Assert.ContainsSingle(DrillNotices(runtime));
     }
 

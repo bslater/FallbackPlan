@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 
@@ -578,12 +579,12 @@ internal static class RecoveryDrillJob
     /// the service is stopping.
     /// </remarks>
     /// <param name="error">The refusal to inspect.</param>
-    /// <param name="step">What the drill was doing, for the record of a drill that did not complete.</param>
-    private static void ThrowIfCancelled(ServiceError error, string step)
+    /// <param name="cancelled">What the drill was doing when it was cancelled, for the record of a drill that did not complete.</param>
+    private static void ThrowIfCancelled(ServiceError error, string cancelled)
     {
         if (error.Reason == ServiceErrorReason.Cancelled)
         {
-            throw new OperationCanceledException($"{step} was cancelled");
+            throw new OperationCanceledException(cancelled);
         }
     }
 
@@ -606,7 +607,7 @@ internal static class RecoveryDrillJob
             new OpenRestoreSourceCommand(set.Name, destinationName), cancellationToken).ConfigureAwait(false);
         if (opened is ServiceError openFailure)
         {
-            ThrowIfCancelled(openFailure, "opening the replica");
+            ThrowIfCancelled(openFailure, Strings.RecoveryDrillJob_OpeningCancelled);
             return new DrillOutcome(0, 0, $"the replica would not open: {openFailure.Message}");
         }
 
@@ -702,7 +703,7 @@ internal static class RecoveryDrillJob
             switch (restored)
             {
                 case ServiceError error:
-                    ThrowIfCancelled(error, "restoring a sampled file");
+                    ThrowIfCancelled(error, Strings.RecoveryDrillJob_RestoringCancelled);
                     return Failed($"a sampled file would not restore: {Unnamed(error.Message, path)}", path);
 
                 // The whole-file hash is checked inside the restore, after
@@ -958,7 +959,7 @@ internal static class RecoveryDrillJob
         switch (planned)
         {
             case ServiceError error:
-                ThrowIfCancelled(error, "planning a sampled file");
+                ThrowIfCancelled(error, Strings.RecoveryDrillJob_PlanningCancelled);
                 return (null, Failed($"a sampled file would not plan: {Unnamed(error.Message, path)}", path));
 
             case RestorePlanResult { MissingObjects.Count: 0 } plan:
@@ -1104,7 +1105,11 @@ internal static class RecoveryDrillJob
                 // snapshot for having nothing it could sample.
                 if (listed is ServiceError listFailure)
                 {
-                    ThrowIfCancelled(listFailure, path.Length == 0 ? "listing the snapshot" : "listing a folder of it");
+                    ThrowIfCancelled(
+                        listFailure,
+                        path.Length == 0
+                            ? Strings.RecoveryDrillJob_ListingSnapshotCancelled
+                            : Strings.RecoveryDrillJob_ListingFolderCancelled);
                 }
 
                 if (listed is not DirectoryResult directory || directory.Entries.Count == 0)

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 using FallbackPlan.Storage.Abstractions;
 
@@ -168,7 +169,7 @@ internal sealed class PeerRetrievalObjectStore(IRetrievalSession client) : IObje
         Func<CancellationToken, ValueTask<Stream>> openContent,
         PutConditions conditions,
         CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A peer replica is read-only over the retrieval session (07 §1).");
+        throw new NotSupportedException(Strings.PeerRetrievalObjectStore_ReadOnly);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -217,5 +218,5 @@ internal sealed class PeerRetrievalObjectStore(IRetrievalSession client) : IObje
     /// <inheritdoc/>
     public ValueTask<DeleteResult> DeleteAsync(
         ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A peer replica is read-only over the retrieval session (07 §1).");
+        throw new NotSupportedException(Strings.PeerRetrievalObjectStore_ReadOnly);
 }

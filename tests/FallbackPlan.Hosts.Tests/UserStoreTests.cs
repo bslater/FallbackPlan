@@ -365,6 +365,25 @@ public sealed class UserStoreTests : IDisposable
     }
 
     [TestMethod]
+    public void Open_AnAccountFileOfAnotherSchema_SaysWhichItIs_OrThatItStatesNone()
+    {
+        var path = Path.Combine(_root, "users.json");
+        Directory.CreateDirectory(_root);
+
+        File.WriteAllText(path, """{ "schema_version": 7, "users": [] }""");
+        var other = Assert.ThrowsExactly<InvalidDataException>(Open);
+        File.WriteAllText(path, "null");
+        var none = Assert.ThrowsExactly<InvalidDataException>(Open);
+
+        Assert.AreEqual(
+            $"The account file at '{path}' is schema version 7; this service speaks {UserStore.CurrentSchemaVersion}.",
+            other.Message);
+        Assert.AreEqual(
+            $"The account file at '{path}' states no schema version; this service speaks {UserStore.CurrentSchemaVersion}.",
+            none.Message);
+    }
+
+    [TestMethod]
     public void Open_AnUnknownRole_ReadsAsTheNarrowestOneRatherThanTheOwner()
     {
         // A file written by a later version that knows roles this one does not

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
@@ -1231,7 +1232,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
 
                     throw key.Value.StartsWith("index/delta/", StringComparison.Ordinal)
                         ? new RetiredDeltaException()
-                        : new IOException($"Object {key.Value} listed but could not be read to copy.");
+                        : new IOException(Strings.FormatServiceRuntime_ListedUnreadable(key.Value));
                 },
                 Storage.Abstractions.PutConditions.IfNotExists,
                 cancellationToken).ConfigureAwait(false);
@@ -1368,8 +1369,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             // would write records this archive's passphrase can never read
             // back, so it is refused by name and adoption is the remedy.
             throw new RepositoryOpenException(
-                $"Set '{setId}' has a write-only archive derived from a different passphrase than "
-                + "this installation's — adopt the set with that passphrase (ADR-0042 §10).");
+                Strings.FormatServiceRuntime_OtherPassphrase(setId));
         }
 
         return await RepositoryLifecycle.OpenAsync(
@@ -1430,8 +1430,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
                                 store, credential, cancellationToken, LoggerFor(typeof(RepositoryLifecycle)))
                             .ConfigureAwait(false)
                         : throw new RepositoryOpenException(
-                            $"Set '{setId}' is provisioned write-only but its metadata store is missing — "
-                            + "adopt it again with the passphrase (ADR-0042 §10).");
+                            Strings.FormatServiceRuntime_MetadataStoreMissing(setId));
                 }
             }
             else if (await OpenFromInstallationAsync(setId, store, descriptorExists, createIfMissing, cancellationToken)
@@ -1447,8 +1446,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 // remedies are the two ceremonies that leave a credential
                 // behind, named here rather than guessed at.
                 throw new RepositoryOpenException(
-                    $"Set '{setId}' is not provisioned and this installation has not run first-run setup; run "
-                    + "setup to give this installation its passphrase, or provision the set (ADR-0044, ADR-0042 §10).");
+                    Strings.FormatServiceRuntime_NotProvisioned(setId));
             }
 
             // A repository below the latest format this build writes can be
@@ -1807,7 +1805,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
         ThrowHelper.ThrowIfNullOrWhiteSpace(setId);
 
         var archive = await ExistingArchiveAsync(setId, cancellationToken).ConfigureAwait(false)
-            ?? throw new RepositoryOpenException($"Set '{setId}' holds no archive to upgrade.");
+            ?? throw new RepositoryOpenException(Strings.FormatServiceRuntime_NoArchiveToUpgrade(setId));
         var from = archive.Repository.EffectiveFormatVersion;
 
         var store = new LocalFileSystemObjectStore(SetMetadataPath(setId), LoggerFor<LocalFileSystemObjectStore>());

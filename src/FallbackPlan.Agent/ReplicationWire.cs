@@ -1,4 +1,5 @@
 using System.Formats.Cbor;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 
 namespace FallbackPlan.Agent;
@@ -19,14 +20,14 @@ internal static class ReplicationWire
     {
         var frame = await PeerFrame.ReadAsync(stream, cancellationToken).ConfigureAwait(false)
             ?? throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "The peer closed part-way through the replication exchange.");
+                PeerRefusalReason.Malformed, Strings.ReplicationWire_ClosedMidExchange);
 
         var (type, body) = frame;
 
         if (type == PeerMessageType.SessionRefuse)
         {
             var refusal = SessionRefuse.Read(body);
-            throw new PeerProtocolException(refusal.Reason, $"The peer refused: {refusal.Text}")
+            throw new PeerProtocolException(refusal.Reason, Strings.FormatReplicationWire_PeerRefused(refusal.Text))
             {
                 ReceivedFromPeer = true,
             };
@@ -35,13 +36,13 @@ internal static class ReplicationWire
         if (!Enum.IsDefined(type))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.MessageUnknown, $"The peer sent an unrecognised message type {(ushort)type}.");
+                PeerRefusalReason.MessageUnknown, Strings.FormatReplicationWire_UnrecognisedMessageType((ushort)type));
         }
 
         if (!PeerAuthenticator.Permits(PeerSessionState.Open, type))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"A {type} is not permitted once a session is open.");
+                PeerRefusalReason.Malformed, Strings.FormatReplicationWire_NotPermittedOnceOpen(type));
         }
 
         return (type, body);
@@ -55,7 +56,7 @@ internal static class ReplicationWire
         if (type != expected)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"Expected a {expected}; the peer sent a {type}.");
+                PeerRefusalReason.Malformed, Strings.FormatReplicationWire_UnexpectedMessage(expected, type));
         }
 
         return read(body);

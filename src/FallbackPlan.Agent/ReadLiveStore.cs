@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain;
 
 namespace FallbackPlan.Agent;
@@ -29,7 +30,7 @@ internal sealed class ReadLiveStore(string stateDirectory)
         {
             using var document = JsonDocument.Parse(AtomicFile.ReadAllText(path));
             var reasons = document.RootElement.GetProperty("reasons").EnumerateArray()
-                .Select(reason => reason.GetString() ?? throw new FormatException("a reason that is not text"))
+                .Select(reason => reason.GetString() ?? throw new FormatException(Strings.ReadLiveStore_ReasonNotText))
                 .ToList();
             return reasons.Count > 0 ? reasons : null;
         }
@@ -79,7 +80,7 @@ internal sealed class ReadLiveStore(string stateDirectory)
         ThrowHelper.ThrowIfNullOrWhiteSpace(setId);
         if (setId.Length != 32 || !setId.All(Uri.IsHexDigit))
         {
-            throw new ArgumentException($"A set id is 32 hex characters; '{setId}' is not one.", nameof(setId));
+            throw new ArgumentException(Strings.FormatReadLiveStore_SetIdNotHex(setId), nameof(setId));
         }
 
         return Path.Combine(Root, $"{setId.ToLowerInvariant()}.json");

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 using FallbackPlan.Storage.AzureBlob;
@@ -50,7 +51,7 @@ public sealed class DestinationCredentialStore(string stateDirectory)
         if (destinationId.Length != 32 || !destinationId.All(Uri.IsHexDigit))
         {
             throw new ArgumentException(
-                $"A destination id is 32 hex characters; '{destinationId}' is not one.", nameof(destinationId));
+                Strings.FormatDestinationCredentialStore_DestinationIdNotHex(destinationId), nameof(destinationId));
         }
 
         return Path.Combine(Root, $"{destinationId.ToLowerInvariant()}.json");
@@ -198,8 +199,7 @@ public sealed class DestinationCredentialStore(string stateDirectory)
             // "none stored" would send the person to store one they already
             // stored, and never say the file went bad.
             throw new ClientStateException(
-                $"The credential stored for destination {destinationId} at '{path}' is damaged — store it again "
-                + "(ADR-0091, ADR-0093).");
+                Strings.FormatDestinationCredentialStore_CredentialDamaged(destinationId, path));
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 using FallbackPlan.Repository.Format.Lifecycle;
 using FallbackPlan.Storage.Abstractions;
@@ -133,7 +134,7 @@ internal static class ReplicationResponder
             var first = preread
                 ?? await PeerFrame.ReadAsync(stream, cancellationToken).ConfigureAwait(false)
                 ?? throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "The peer closed before sending a replication offer.");
+                    PeerRefusalReason.Malformed, Strings.ReplicationResponder_ClosedBeforeOffer);
             if (first.Type == PeerMessageType.PeeringTermination)
             {
                 return new Outcome(string.Empty, 0, PeeringTermination.Read(first.Body));
@@ -143,7 +144,7 @@ internal static class ReplicationResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"Expected a replication offer; the peer sent a {first.Type}.");
+                    Strings.FormatReplicationResponder_ExpectedOffer(first.Type));
             }
 
             var offer = ReplicationOffer.Read(first.Body);
@@ -152,13 +153,13 @@ internal static class ReplicationResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.FeatureUnsupported,
-                    $"The offered repository format capability {offer.FormatCapability} is not implemented.");
+                    Strings.FormatReplicationResponder_FormatNotImplemented(offer.FormatCapability));
             }
 
             if (!string.Equals(offer.Scope, "all", StringComparison.Ordinal))
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"The scope '{offer.Scope}' is not one this build understands.");
+                    PeerRefusalReason.Malformed, Strings.FormatReplicationResponder_ScopeUnknown(offer.Scope));
             }
 
             var repositoryIdHex = Convert.ToHexStringLower(offer.RepositoryId.Span);
@@ -184,7 +185,7 @@ internal static class ReplicationResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.TermsRefused,
-                    $"Repository {repositoryIdHex} is already stored here for another peer.");
+                    Strings.FormatReplicationResponder_StoredForAnotherPeer(repositoryIdHex));
             }
 
             var replicaPath = Path.Combine(replicasRoot, repositoryIdHex);
@@ -351,7 +352,7 @@ internal static class ReplicationResponder
                         // probe (02 §6).
                         throw new PeerProtocolException(
                             PeerRefusalReason.FeatureUnsupported,
-                            "A retention instruction arrived without the retention-instruction feature in effect.");
+                            Strings.ReplicationResponder_RetentionNotNegotiated);
                     }
 
                     retention = await ServeRetentionAsync(
@@ -366,7 +367,7 @@ internal static class ReplicationResponder
                     {
                         throw new PeerProtocolException(
                             PeerRefusalReason.FeatureUnsupported,
-                            "A verification challenge arrived without the destination-verification feature in effect.");
+                            Strings.ReplicationResponder_VerificationNotNegotiated);
                     }
 
                     await ServeChallengeAsync(replica, offeredRepositoryId, frame.Value.Body, stream, cancellationToken)
@@ -377,7 +378,7 @@ internal static class ReplicationResponder
                 default:
                     throw new PeerProtocolException(
                         PeerRefusalReason.Malformed,
-                        $"A {frame.Value.Type} is not permitted after the replication acknowledgement.");
+                        Strings.FormatReplicationResponder_NotPermittedAfterAcknowledgement(frame.Value.Type));
             }
         }
     }
@@ -402,7 +403,7 @@ internal static class ReplicationResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "A verification challenge names a repository other than the one this session replicated.");
+                Strings.ReplicationResponder_ChallengeNamesAnotherRepository);
         }
 
         if (challenge.Key.StartsWith("tombstones/", StringComparison.Ordinal)
@@ -410,7 +411,7 @@ internal static class ReplicationResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A verification challenge may not name '{challenge.Key}' — lifecycle keys never replicate (04 §4.1).");
+                Strings.FormatReplicationResponder_LifecycleKeyChallenged(challenge.Key));
         }
 
         // The exact challenged range, or null for every honest inability
@@ -504,9 +505,7 @@ internal static class ReplicationResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.TermsRefused,
-                "A retention instruction arrived unsigned for a repository whose reclaim public key this replica "
-                + "recorded — it deletes only on that key's authority, and no session may ask it to stop "
-                + "(06 §3).");
+                Strings.ReplicationResponder_InstructionUnsigned);
         }
 
         byte[] publicKey;
@@ -518,7 +517,7 @@ internal static class ReplicationResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.TermsRefused,
-                "This replica's recorded reclaim public key is unreadable, so no instruction can be proven (06 §3).");
+                Strings.ReplicationResponder_ReclaimKeyUnreadable);
         }
 
         if (!Repository.Crypto.RepositorySigner.VerifyWithPublicKey(
@@ -526,11 +525,7 @@ internal static class ReplicationResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.TermsRefused,
-                "A retention instruction's signature does not verify against this replica's recorded reclaim "
-                + "public key for this session — it was not authorised by the repository's reclaim authority, "
-                + "or it was authorised for a different session and recorded. A commander too old to bind its "
-                + "signature to the session (the session-bound-retention feature) is refused here until it is "
-                + "upgraded; its backups are unaffected (06 §3).");
+                Strings.ReplicationResponder_InstructionSignatureInvalid);
         }
     }
 
@@ -586,9 +581,7 @@ internal static class ReplicationResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.TermsRefused,
-                $"Replica {repositoryIdHex} was claimed, and this destination's operator has not yet "
-                + "acknowledged the claim, so it deletes nothing from it (06 §3); ask them to acknowledge it. "
-                + "Nothing was deleted, and pushing to it is unaffected.");
+                Strings.FormatReplicationResponder_ClaimNotAcknowledged(repositoryIdHex));
         }
 
         var page = RetentionOffer.Read(firstBody);
@@ -598,7 +591,7 @@ internal static class ReplicationResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    "A retention page names a repository other than the one this session replicated.");
+                    Strings.ReplicationResponder_PageNamesAnotherRepository);
             }
 
             RequireReclaimSignature(page, repositoryIdHex, owners, sessionBinding);
@@ -612,7 +605,7 @@ internal static class ReplicationResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"A retention instruction may not run to more than {DeletionReceipt.MaximumPages} pages.");
+                    Strings.FormatReplicationResponder_TooManyPages(DeletionReceipt.MaximumPages));
             }
 
             pageDigests.Add(SHA256.HashData(page.EncodeForSigning(sessionBinding.Span)));
@@ -626,7 +619,7 @@ internal static class ReplicationResponder
                 {
                     throw new PeerProtocolException(
                         PeerRefusalReason.TermsRefused,
-                        $"A retention instruction may not name '{key}' — identity and lifecycle keys are never deletable by instruction (06 §3).");
+                        Strings.FormatReplicationResponder_UndeletableKey(key));
                 }
 
                 drops.Add(key);
@@ -655,8 +648,7 @@ internal static class ReplicationResponder
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.TermsRefused,
-                $"The instruction would leave {remaining} snapshot(s); this grant's retention floor is "
-                + $"{peer.Terms.RetentionFloorGenerations} (06 §3).");
+                Strings.FormatReplicationResponder_BelowRetentionFloor(remaining, peer.Terms.RetentionFloorGenerations));
         }
 
         var deleted = new List<string>();
@@ -808,7 +800,7 @@ internal static class ReplicationResponder
                         if (current is not null)
                         {
                             throw new PeerProtocolException(
-                                PeerRefusalReason.Malformed, "Replication completed with an object still unfinished.");
+                                PeerRefusalReason.Malformed, Strings.ReplicationResponder_CompletedWithObjectOpen);
                         }
 
                         return new Received(committed, keys, bytes);
@@ -817,7 +809,7 @@ internal static class ReplicationResponder
                         if (current is not null)
                         {
                             throw new PeerProtocolException(
-                                PeerRefusalReason.Malformed, "A new object began before the previous one finished.");
+                                PeerRefusalReason.Malformed, Strings.ReplicationResponder_ObjectBeganEarly);
                         }
 
                         var header = ReplicationObject.Read(body);
@@ -835,8 +827,7 @@ internal static class ReplicationResponder
                         {
                             throw new PeerProtocolException(
                                 PeerRefusalReason.TermsRefused,
-                                $"The quota of {quota} bytes is exhausted: {usage} bytes are stored"
-                                + $" and the next object declares {header.Length}.");
+                                Strings.FormatReplicationResponder_QuotaExhausted(quota, usage, header.Length));
                         }
 
                         try
@@ -849,8 +840,7 @@ internal static class ReplicationResponder
                             {
                                 throw new PeerProtocolException(
                                     PeerRefusalReason.Malformed,
-                                    $"An object resumed at {header.ResumeOffset} without "
-                                    + $"'{PeerSessionNegotiation.PartialObjectResumeFeature}' in force.");
+                                    Strings.FormatReplicationResponder_ResumeNotNegotiated(header.ResumeOffset, PeerSessionNegotiation.PartialObjectResumeFeature));
                             }
 
                             current = new Incoming(
@@ -884,7 +874,7 @@ internal static class ReplicationResponder
                         if (current is null)
                         {
                             throw new PeerProtocolException(
-                                PeerRefusalReason.Malformed, "A chunk arrived with no object to append it to.");
+                                PeerRefusalReason.Malformed, Strings.ReplicationResponder_ChunkWithoutObject);
                         }
 
                         try
@@ -914,7 +904,7 @@ internal static class ReplicationResponder
 
                     default:
                         throw new PeerProtocolException(
-                            PeerRefusalReason.Malformed, $"A {type} is not part of the replication payload here.");
+                            PeerRefusalReason.Malformed, Strings.FormatReplicationResponder_NotInPayload(type));
                 }
             }
         }
@@ -1009,14 +999,14 @@ internal static class ReplicationResponder
             if (chunk.Offset != _received)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"A chunk at offset {chunk.Offset} arrived; {_received} was expected.");
+                    PeerRefusalReason.Malformed, Strings.FormatIncoming_ChunkOutOfOrder(chunk.Offset, _received));
             }
 
             var next = _received + (ulong)chunk.Bytes.Length;
             if (next > _length)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "An object's bytes overran the length it declared.");
+                    PeerRefusalReason.Malformed, Strings.Incoming_OverranLength);
             }
 
             await _spool.WriteAsync(chunk.Bytes, cancellationToken).ConfigureAwait(false);
@@ -1028,7 +1018,7 @@ internal static class ReplicationResponder
             if (!ObjectKey.TryParse(_key, out var objectKey))
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"'{_key}' is not a valid object key.");
+                    PeerRefusalReason.Malformed, Strings.FormatIncoming_InvalidObjectKey(_key));
             }
 
             await _spool.FlushAsync(cancellationToken).ConfigureAwait(false);

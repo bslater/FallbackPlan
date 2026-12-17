@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using System.Net;
 using System.Net.Sockets;
 using FallbackPlan.Api;
@@ -246,7 +247,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
 
         if (_services is not null)
         {
-            throw new InvalidOperationException("The remote listener is already serving.");
+            throw new InvalidOperationException(Strings.RemoteServiceListener_AlreadyServing);
         }
 
         _services = services;
@@ -479,8 +480,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                 {
                     var wrongShape = new PeerProtocolException(
                         PeerRefusalReason.Malformed,
-                        "A claim opens with ReplicationClaimOpen and follows the destination's parameters (03 §6); "
-                        + "a claim sent first has nothing to be derived against.");
+                        Strings.RemoteServiceListener_ClaimMustOpenFirst);
                     await ReplicationWire.TryRefuseAsync(session.Stream, wrongShape).ConfigureAwait(false);
                     throw wrongShape;
                 }
@@ -501,9 +501,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                         // be left guessing at the worst possible moment.
                         var unsupported = new PeerProtocolException(
                             PeerRefusalReason.FeatureUnsupported,
-                            "This destination does not offer the replica-claim feature, so a replica here cannot "
-                            + "be claimed by a rebuilt machine (03 §6). Update it, and the claim will be "
-                            + "accepted — the replica itself is untouched either way.");
+                            Strings.RemoteServiceListener_ClaimNotOffered);
                         await ReplicationWire.TryRefuseAsync(session.Stream, unsupported).ConfigureAwait(false);
                         throw unsupported;
                     }
@@ -529,7 +527,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                     {
                         var unsupported = new PeerProtocolException(
                             PeerRefusalReason.FeatureUnsupported,
-                            "A repair arrived without the replica-repair feature in effect.");
+                            Strings.RemoteServiceListener_RepairNotNegotiated);
                         await ReplicationWire.TryRefuseAsync(session.Stream, unsupported).ConfigureAwait(false);
                         throw unsupported;
                     }

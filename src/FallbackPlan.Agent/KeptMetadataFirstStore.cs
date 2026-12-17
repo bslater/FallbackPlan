@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Agent;
@@ -48,7 +49,7 @@ internal sealed class KeptMetadataFirstStore(IObjectStore archive, IObjectStore 
         Func<CancellationToken, ValueTask<Stream>> openContent,
         PutConditions conditions,
         CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A view for reading records writes nothing (ADR-0232 §3).");
+        throw new NotSupportedException(Strings.KeptMetadataFirstStore_ViewWritesNothing);
 
     /// <inheritdoc />
     public IAsyncEnumerable<ObjectEntry> ListAsync(
@@ -58,5 +59,5 @@ internal sealed class KeptMetadataFirstStore(IObjectStore archive, IObjectStore 
     /// <inheritdoc />
     public ValueTask<DeleteResult> DeleteAsync(
         ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A view for reading records deletes nothing (ADR-0232 §3).");
+        throw new NotSupportedException(Strings.KeptMetadataFirstStore_ViewDeletesNothing);
 }

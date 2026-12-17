@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Catalogue;
@@ -692,8 +693,7 @@ public sealed partial class ServiceCommandHandler
         }
 
         throw new RepositoryOpenException(
-            $"Set '{set.Name}' holds no write credential this service can open its archive with — run "
-            + "first-run setup, or provision the set (ADR-0044, ADR-0042 §10).");
+            Strings.FormatServiceCommandHandler_NoWriteCredential(set.Name));
     }
 
     /// <summary>

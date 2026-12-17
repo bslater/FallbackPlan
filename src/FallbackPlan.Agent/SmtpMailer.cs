@@ -4,6 +4,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Text;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -88,7 +89,7 @@ internal static class SmtpMailer
             if (string.IsNullOrEmpty(password))
             {
                 throw new EmailNotSentException(
-                    $"The environment variable '{email.PasswordEnv}', which holds the password for '{user}', is not set.");
+                    Strings.FormatSmtpMailer_PasswordUnset(email.PasswordEnv, user));
             }
         }
 
@@ -102,22 +103,21 @@ internal static class SmtpMailer
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             throw new EmailNotSentException(
-                $"'{where}' did not take the message within {Deadline.TotalSeconds.ToString(CultureInfo.InvariantCulture)} seconds.");
+                Strings.FormatSmtpMailer_TimedOut(where, Deadline.TotalSeconds.ToString(CultureInfo.InvariantCulture)));
         }
         catch (SocketException exception)
         {
-            throw new EmailNotSentException($"'{where}' could not be reached: {exception.Message}", exception);
+            throw new EmailNotSentException(Strings.FormatSmtpMailer_Unreachable(where, exception.Message), exception);
         }
         catch (AuthenticationException exception)
         {
             throw new EmailNotSentException(
-                $"The TLS connection to '{where}' was not made: {exception.Message} The server's certificate must "
-                + "be one this machine trusts, naming the server.",
+                Strings.FormatSmtpMailer_TlsFailed(where, exception.Message),
                 exception);
         }
         catch (IOException exception)
         {
-            throw new EmailNotSentException($"The connection to '{where}' failed: {exception.Message}", exception);
+            throw new EmailNotSentException(Strings.FormatSmtpMailer_ConnectionFailed(where, exception.Message), exception);
         }
     }
 
@@ -141,7 +141,7 @@ internal static class SmtpMailer
         await using (stream.ConfigureAwait(false))
         {
             var session = new Session(stream, email.Server);
-            await session.ExpectAsync(220, "greeting", cancellationToken).ConfigureAwait(false);
+            await session.ExpectAsync(220, Strings.FormatSession_GreetingRefused, cancellationToken).ConfigureAwait(false);
             var capabilities = await session.CommandAsync($"EHLO {greeting}", 250, cancellationToken).ConfigureAwait(false);
 
             if (email.EffectiveSecurity == EmailSecurity.StartTls)
@@ -149,8 +149,7 @@ internal static class SmtpMailer
                 if (!capabilities.Offers("STARTTLS"))
                 {
                     throw new EmailNotSentException(
-                        $"'{email.Server}' does not offer STARTTLS, and mail is never sent in clear. Name a server "
-                        + "that does, or one that takes TLS from the first byte with \"security\": \"tls\".");
+                        Strings.FormatSmtpMailer_NoStartTls(email.Server));
                 }
 
                 await session.CommandAsync("STARTTLS", 220, cancellationToken).ConfigureAwait(false);
@@ -171,13 +170,13 @@ internal static class SmtpMailer
                 if (accepted.Code is not (250 or 251))
                 {
                     throw new EmailNotSentException(
-                        $"'{email.Server}' refused the recipient '{recipient}': {accepted.Text}");
+                        Strings.FormatSmtpMailer_RecipientRefused(email.Server, recipient, accepted.Text));
                 }
             }
 
             await session.CommandAsync("DATA", 354, cancellationToken).ConfigureAwait(false);
             await session.WriteMessageAsync(Compose(email, message, DateTimeOffset.UtcNow), cancellationToken).ConfigureAwait(false);
-            await session.ExpectAsync(250, "the message", cancellationToken).ConfigureAwait(false);
+            await session.ExpectAsync(250, Strings.FormatSession_MessageRefused, cancellationToken).ConfigureAwait(false);
 
             // The message is the server's now; a goodbye that goes wrong takes nothing from that.
             try
@@ -217,12 +216,12 @@ internal static class SmtpMailer
         else
         {
             throw new EmailNotSentException(
-                $"'{session.Server}' offers no way of signing in this build makes (PLAIN or LOGIN) over TLS.");
+                Strings.FormatSmtpMailer_NoSignInMethod(session.Server));
         }
 
         if (answer.Code != 235)
         {
-            throw new EmailNotSentException($"'{session.Server}' refused the sign-in as '{user}': {answer.Text}");
+            throw new EmailNotSentException(Strings.FormatSmtpMailer_SignInRefused(session.Server, user, answer.Text));
         }
     }
 
@@ -356,7 +355,7 @@ internal static class SmtpMailer
             var reply = await SendAsync(command, cancellationToken).ConfigureAwait(false);
             if (reply.Code != expected)
             {
-                throw new EmailNotSentException($"'{server}' refused {Verb(command)}: {reply.Text}");
+                throw new EmailNotSentException(Strings.FormatSession_CommandRefused(server, Verb(command), reply.Text));
             }
 
             return reply;
@@ -369,12 +368,12 @@ internal static class SmtpMailer
             return await ReadReplyAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        public async Task ExpectAsync(int expected, string what, CancellationToken cancellationToken)
+        public async Task ExpectAsync(int expected, Func<string, string, string> refusal, CancellationToken cancellationToken)
         {
             var reply = await ReadReplyAsync(cancellationToken).ConfigureAwait(false);
             if (reply.Code != expected)
             {
-                throw new EmailNotSentException($"'{server}' refused {what}: {reply.Text}");
+                throw new EmailNotSentException(refusal(server, reply.Text));
             }
         }
 
@@ -407,10 +406,10 @@ internal static class SmtpMailer
             while (true)
             {
                 var line = await ReadLineAsync(cancellationToken).ConfigureAwait(false)
-                    ?? throw new EmailNotSentException($"'{server}' closed the connection without answering.");
+                    ?? throw new EmailNotSentException(Strings.FormatSession_ClosedWithoutAnswer(server));
                 if (line.Length < 3 || !int.TryParse(line.AsSpan(0, 3), NumberStyles.None, CultureInfo.InvariantCulture, out var code))
                 {
-                    throw new EmailNotSentException($"'{server}' answered with something that is not SMTP: '{line}'.");
+                    throw new EmailNotSentException(Strings.FormatSession_NotSmtp(server, line));
                 }
 
                 lines.Add(line.Length > 4 ? line[4..] : string.Empty);
@@ -440,7 +439,7 @@ internal static class SmtpMailer
                 // far past it is a server that will never end its line.
                 if (line.Count > 4096)
                 {
-                    throw new EmailNotSentException($"'{server}' sent a reply line longer than SMTP allows.");
+                    throw new EmailNotSentException(Strings.FormatSession_ReplyLineTooLong(server));
                 }
 
                 line.Add(_one[0]);
