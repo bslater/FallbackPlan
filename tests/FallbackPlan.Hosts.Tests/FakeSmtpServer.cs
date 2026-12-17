@@ -23,12 +23,15 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     private int _connections;
     private bool _refusingMail;
 
-    private FakeSmtpServer(bool tlsFromTheStart, bool offerStartTls, string authReply, string? refusedRecipient)
+    private FakeSmtpServer(
+        bool tlsFromTheStart, bool offerStartTls, string authReply, string? refusedRecipient, string greeting, string queuedReply)
     {
         TlsFromTheStart = tlsFromTheStart;
         OfferStartTls = offerStartTls;
         AuthReply = authReply;
         RefusedRecipient = refusedRecipient;
+        Greeting = greeting;
+        QueuedReply = queuedReply;
         Certificate = EphemeralTlsCertificate.Create(DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1));
         _listener.Start();
         _accepting = AcceptAsync();
@@ -45,6 +48,12 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     public string AuthReply { get; }
 
     public string? RefusedRecipient { get; }
+
+    /// <summary>The line the server opens a connection with.</summary>
+    public string Greeting { get; }
+
+    /// <summary>The reply to a message's closing dot.</summary>
+    public string QueuedReply { get; }
 
     public IReadOnlyList<(string Command, bool Secure)> Commands
     {
@@ -86,8 +95,10 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
         bool tlsFromTheStart = false,
         bool offerStartTls = true,
         string authReply = "235 2.7.0 Authentication successful",
-        string? refusedRecipient = null) =>
-        new(tlsFromTheStart, offerStartTls, authReply, refusedRecipient);
+        string? refusedRecipient = null,
+        string greeting = "220 fake.example.org ESMTP ready",
+        string queuedReply = "250 2.0.0 Ok: queued") =>
+        new(tlsFromTheStart, offerStartTls, authReply, refusedRecipient, greeting, queuedReply);
 
     public async ValueTask DisposeAsync()
     {
@@ -137,7 +148,7 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
         }
 
         var reader = new LineReader(stream);
-        await WriteAsync(stream, "220 fake.example.org ESMTP ready");
+        await WriteAsync(stream, Greeting);
         while (await reader.ReadLineAsync(_stop.Token) is { } line)
         {
             Record(line, secure);
@@ -195,7 +206,7 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
                         _messages.Add(message.ToString());
                     }
 
-                    await WriteAsync(stream, "250 2.0.0 Ok: queued");
+                    await WriteAsync(stream, QueuedReply);
                     break;
                 case "QUIT":
                     await WriteAsync(stream, "221 2.0.0 Bye");

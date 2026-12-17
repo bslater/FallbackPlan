@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.Versioning;
 using System.ServiceProcess;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain;
 
 namespace FallbackPlan.Agent;
@@ -93,7 +94,7 @@ internal sealed class WindowsServiceHost : ServiceBase
             ExitCode = ExitCodeOf(_run);
             _refusedAtStart = true;
             throw new InvalidOperationException(
-                $"The agent refused to start, with exit code {ExitCode}; its log says why.");
+                Strings.FormatWindowsServiceHost_AgentRefusedToStart(ExitCode));
         }
 
         _run.ContinueWith(EndedOnItsOwn, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);

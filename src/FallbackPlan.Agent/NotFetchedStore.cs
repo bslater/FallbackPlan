@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Domain;
 using FallbackPlan.Repository;
@@ -39,8 +40,8 @@ internal sealed class NotFetchedStore(string stateDirectory)
                 root.GetProperty("files").GetInt64(),
                 root.GetProperty("keptEarlier").GetInt64(),
                 root.GetProperty("since").GetUInt64(),
-                root.GetProperty("path").GetString() ?? throw new FormatException("no path"),
-                root.GetProperty("reason").GetString() ?? throw new FormatException("no reason"),
+                root.GetProperty("path").GetString() ?? throw new FormatException(Strings.NotFetchedStore_NoPath),
+                root.GetProperty("reason").GetString() ?? throw new FormatException(Strings.NotFetchedStore_NoReason),
                 root.TryGetProperty("folders", out var folders) ? folders.GetInt64() : null,
                 root.TryGetProperty("foldersKeptEarlier", out var foldersKept) ? foldersKept.GetInt64() : null,
                 root.TryGetProperty("listing", out var listing) ? listing.GetBoolean() : null);
@@ -136,7 +137,7 @@ internal sealed class NotFetchedStore(string stateDirectory)
         ThrowHelper.ThrowIfNullOrWhiteSpace(setId);
         if (setId.Length != 32 || !setId.All(Uri.IsHexDigit))
         {
-            throw new ArgumentException($"A set id is 32 hex characters; '{setId}' is not one.", nameof(setId));
+            throw new ArgumentException(Strings.FormatNotFetchedStore_SetIdNotHex(setId), nameof(setId));
         }
 
         return Path.Combine(Root, $"{setId.ToLowerInvariant()}.json");

@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -226,18 +227,15 @@ public sealed class UserStore
                 // installation that has accounts as one that has none, and the
                 // first person to arrive would become its owner.
                 throw new InvalidDataException(
-                    $"The account file at '{path}' does not parse: {exception.Message}. "
-                    + "Restore the state directory rather than deleting it — an installation with no "
-                    + "accounts admits the next caller as its owner (ADR-0045 §6).",
+                    Strings.FormatUserStore_AccountFileUnreadable(path, exception.Message),
                     exception);
             }
 
             if (model is null || model.SchemaVersion != CurrentSchemaVersion)
             {
-                throw new InvalidDataException(
-                    $"The account file at '{path}' is schema version "
-                    + $"{model?.SchemaVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "absent"}; "
-                    + $"this service speaks {CurrentSchemaVersion}.");
+                throw new InvalidDataException(model is null
+                    ? Strings.FormatUserStore_SchemaVersionAbsent(path, CurrentSchemaVersion)
+                    : Strings.FormatUserStore_SchemaVersionOther(path, model.SchemaVersion, CurrentSchemaVersion));
             }
 
             users.AddRange(model.Users);

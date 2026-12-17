@@ -30,13 +30,11 @@ namespace FallbackPlan.ArchitectureTests;
 public sealed class ExceptionMessageTests
 {
     /// <summary>
-    /// The projects whose exception messages are still written inline, and
-    /// how many each writes.
+    /// The projects allowed to write exception messages inline while they are
+    /// moved, each with the exact number it writes. Empty: every project is
+    /// held to none.
     /// </summary>
-    private static readonly Dictionary<string, int> StillToMove = new(StringComparer.Ordinal)
-    {
-        ["FallbackPlan.Agent"] = 126,
-    };
+    private static readonly Dictionary<string, int> StillToMove = new(StringComparer.Ordinal);
 
     [TestMethod]
     public void EveryExceptionMessage_IsAResource_BesideTheCountsStillToMove()

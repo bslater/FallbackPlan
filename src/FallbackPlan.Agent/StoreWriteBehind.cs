@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading.Channels;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Storage.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -182,6 +183,6 @@ internal sealed class StoreWriteBehind : IDisposable
             }
         }
 
-        throw new IOException($"Blob {key.Value} is at none of the run's local paths, nor kept here, to be sent on from.");
+        throw new IOException(Strings.FormatStoreWriteBehind_BlobNowhere(key.Value));
     }
 }

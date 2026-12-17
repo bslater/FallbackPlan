@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.Local;
@@ -182,7 +183,7 @@ internal static class PartialSpool
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"A transfer resumes at {resumeOffset}; only {file.Length} bytes are staged.");
+                    Strings.FormatPartialSpool_ResumesPastStaged(resumeOffset, file.Length));
             }
 
             file.SetLength((long)resumeOffset);

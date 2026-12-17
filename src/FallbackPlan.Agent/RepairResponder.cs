@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
@@ -67,7 +68,7 @@ internal static class RepairResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.TermsRefused,
-                    "No replica of that repository is repairable under this pairing.");
+                    Strings.RepairResponder_NothingRepairable);
             }
 
             var replica = new LocalFileSystemObjectStore(replicaPath);
@@ -90,14 +91,14 @@ internal static class RepairResponder
                 if (frame.Value.Type != PeerMessageType.RepairOffer)
                 {
                     throw new PeerProtocolException(
-                        PeerRefusalReason.Malformed, $"A {frame.Value.Type} is not part of a repair session (08 §2).");
+                        PeerRefusalReason.Malformed, Strings.FormatRepairResponder_NotInRepairSession(frame.Value.Type));
                 }
 
                 offer = RepairOffer.Read(frame.Value.Body);
                 if (!offer.RepositoryId.Span.SequenceEqual(first.RepositoryId.Span))
                 {
                     throw new PeerProtocolException(
-                        PeerRefusalReason.Malformed, "A repair session's offers name one repository (08 §2).");
+                        PeerRefusalReason.Malformed, Strings.RepairResponder_OneRepositoryPerSession);
                 }
             }
         }
@@ -123,7 +124,7 @@ internal static class RepairResponder
         if (!ObjectKey.TryParse(offer.Key, out var key) || !offer.Key.StartsWith("blobs/", StringComparison.Ordinal))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"A repair names a blob, and '{offer.Key}' is not one (08 §3.1).");
+                PeerRefusalReason.Malformed, Strings.FormatRepairResponder_NotABlob(offer.Key));
         }
 
         var (verdict, locator) = await JudgeCopyAsync(replica, key, offer.Length, cancellationToken)
@@ -142,7 +143,7 @@ internal static class RepairResponder
             || header.Length != offer.Length || header.ResumeOffset != 0)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A replacement is the whole object that was offered (08 §3.3).");
+                PeerRefusalReason.Malformed, Strings.RepairResponder_ReplacementNotWhole);
         }
 
         var staged = Path.Combine(spoolRoot, "repair", Guid.NewGuid().ToString("n"));
@@ -156,7 +157,7 @@ internal static class RepairResponder
             catch (Exception storage) when (storage is IOException or UnauthorizedAccessException)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.StorageExhausted, $"The destination cannot store: {storage.Message}", storage);
+                    PeerRefusalReason.StorageExhausted, Strings.FormatRepairResponder_CannotStore(storage.Message), storage);
             }
 
             BlobLocatorCheck.Result replacement;
@@ -192,7 +193,7 @@ internal static class RepairResponder
             catch (Exception storage) when (storage is IOException or UnauthorizedAccessException)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.StorageExhausted, $"The destination cannot store: {storage.Message}", storage);
+                    PeerRefusalReason.StorageExhausted, Strings.FormatRepairResponder_CannotStore(storage.Message), storage);
             }
 
             await PeerFrame.WriteAsync(
@@ -256,8 +257,7 @@ internal static class RepairResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"A replacement chunk at {chunk.Offset} of {chunk.Bytes.Length} byte(s) does not continue "
-                    + $"the {received} of {length} received.");
+                    Strings.FormatRepairResponder_ChunkDoesNotContinue(chunk.Offset, chunk.Bytes.Length, received, length));
             }
 
             await spool.WriteAsync(chunk.Bytes, cancellationToken).ConfigureAwait(false);

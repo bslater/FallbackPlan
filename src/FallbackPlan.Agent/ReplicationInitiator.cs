@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
 using FallbackPlan.Replication;
@@ -418,7 +419,7 @@ internal static class ReplicationInitiator
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"The destination acknowledged committing {ack.Count} object(s) of the {sent} sent.");
+                    Strings.FormatReplicationInitiator_AcknowledgedFewer(ack.Count, sent));
             }
 
             // The receipt is held against the push before the exchange goes
@@ -963,7 +964,7 @@ internal static class ReplicationInitiator
             // just listed must still read; treating the impossible as a fault is
             // honest rather than silently shipping a short object.
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"Object {entry.Key.Value} listed but could not be read to send.");
+                PeerRefusalReason.Malformed, Strings.FormatReplicationInitiator_ListedUnreadable(entry.Key.Value));
         }
 
         await PeerFrame.WriteAsync(

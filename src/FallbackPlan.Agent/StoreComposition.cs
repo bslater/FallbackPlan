@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Storage.AzureBlob;
@@ -116,7 +117,7 @@ internal static class StoreComposition
 
             default:
                 throw new ArgumentException(
-                    $"Destination '{destination.Name}' is not an object store.", nameof(destination));
+                    Strings.FormatStoreComposition_NotAnObjectStore(destination.Name), nameof(destination));
         }
     }
 

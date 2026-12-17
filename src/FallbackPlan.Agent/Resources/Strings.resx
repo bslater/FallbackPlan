@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Translatable messages for FallbackPlan.Agent.
+
+  Every entry is a message a person may read when something fails. Keys are
+  <Type>_<Subject>: the type that raises it, then what it says. The neutral
+  text here is the English original — a translated resx sits beside it as
+  Strings.<culture>.resx and is picked up by satellite assembly.
+
+  Placeholders are positional ({0}, {1}) rather than named, because a
+  translator may need to reorder them and a composite format string is the
+  only form that allows it.
+
+  Generated accessor: Strings.g.cs (eng/generate-resources.py).
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a2c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a2c561934e089</value>
+  </resheader>
+  <data name="ChangeHints_SeveralFoldersNeedLabels" xml:space="preserve">
+    <value>A set of several folders names each by its label.</value>
+  </data>
+  <data name="JournalPlaceStore_NoSnapshot" xml:space="preserve">
+    <value>no snapshot</value>
+  </data>
+  <data name="JournalPlaceStore_NoRoot" xml:space="preserve">
+    <value>no root</value>
+  </data>
+  <data name="JournalPlaceStore_NoVolume" xml:space="preserve">
+    <value>no volume</value>
+  </data>
+  <data name="JournalPlaceStore_SetIdNotHex" xml:space="preserve">
+    <value>A set id is 32 hex characters; '{0}' is not one.</value>
+  </data>
+  <data name="ClaimResponder_SessionHasNoIdentifier" xml:space="preserve">
+    <value>A claim is bound to the session it is made in, and this session has no identifier (03 §6).</value>
+  </data>
+  <data name="ClaimResponder_NothingClaimable" xml:space="preserve">
+    <value>No replica here is claimable under that key.</value>
+  </data>
+  <data name="DestinationCredentialStore_DestinationIdNotHex" xml:space="preserve">
+    <value>A destination id is 32 hex characters; '{0}' is not one.</value>
+  </data>
+  <data name="DestinationCredentialStore_CredentialDamaged" xml:space="preserve">
+    <value>The credential stored for destination {0} at '{1}' is damaged — store it again (ADR-0091, ADR-0093).</value>
+  </data>
+  <data name="DestinationShipSink_NoReachableDestination" xml:space="preserve">
+    <value>Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again.{1}</value>
+  </data>
+  <data name="DestinationShipSink_EveryDestinationFailed" xml:space="preserve">
+    <value>Every destination of set '{0}' failed mid-run; nothing remains to write to.</value>
+  </data>
+  <data name="DestinationShipSink_NowhereToWrite" xml:space="preserve">
+    <value>Set '{0}' has no reachable destination to write '{1}' to.</value>
+  </data>
+  <data name="DestinationShipSink_LastDestinationFailed" xml:space="preserve">
+    <value>The last destination ('{0}') failed: {1}</value>
+  </data>
+  <data name="DestinationShipSink_ObjectMissing" xml:space="preserve">
+    <value>Object {0} is missing from the metadata store.</value>
+  </data>
+  <data name="KeptMetadataFirstStore_ViewWritesNothing" xml:space="preserve">
+    <value>A view for reading records writes nothing (ADR-0232 §3).</value>
+  </data>
+  <data name="KeptMetadataFirstStore_ViewDeletesNothing" xml:space="preserve">
+    <value>A view for reading records deletes nothing (ADR-0232 §3).</value>
+  </data>
+  <data name="NotFetchedStore_NoPath" xml:space="preserve">
+    <value>no path</value>
+  </data>
+  <data name="NotFetchedStore_NoReason" xml:space="preserve">
+    <value>no reason</value>
+  </data>
+  <data name="NotFetchedStore_SetIdNotHex" xml:space="preserve">
+    <value>A set id is 32 hex characters; '{0}' is not one.</value>
+  </data>
+  <data name="PartialSpool_ResumesPastStaged" xml:space="preserve">
+    <value>A transfer resumes at {0}; only {1} bytes are staged.</value>
+  </data>
+  <data name="PeerFilledObjectStore_SourceNotWritten" xml:space="preserve">
+    <value>A sync's source is read, never written.</value>
+  </data>
+  <data name="PeerRepairClient_NoDialableAddress" xml:space="preserve">
+    <value>Destination '{0}' has no dialable address.</value>
+  </data>
+  <data name="PeerRepairClient_EndedEarly" xml:space="preserve">
+    <value>'{0}' ended at {1} of the {2} bytes offered</value>
+  </data>
+  <data name="PeerRepairClient_VerdictNamesAnother" xml:space="preserve">
+    <value>A repair verdict names '{0}'; '{1}' was offered.</value>
+  </data>
+  <data name="PeerRepairClient_VerdictNotAnAnswer" xml:space="preserve">
+    <value>A repair verdict of {0} does not answer what was asked (08 §4.2).</value>
+  </data>
+  <data name="PeerRetrievalClient_NoDialableAddress" xml:space="preserve">
+    <value>Destination '{0}' has no dialable address.</value>
+  </data>
+  <data name="PeerRetrievalObjectStore_ReadOnly" xml:space="preserve">
+    <value>A peer replica is read-only over the retrieval session (07 §1).</value>
+  </data>
+  <data name="PeerShipStore_NoDialableAddress" xml:space="preserve">
+    <value>Destination '{0}' has no dialable address.</value>
+  </data>
+  <data name="PeerShipStore_AcknowledgedFewer" xml:space="preserve">
+    <value>Peer destination '{0}' acknowledged committing {1} object(s) of the {2} this run sent it.</value>
+  </data>
+  <data name="PeerShipStore_FailedEarlier" xml:space="preserve">
+    <value>Peer destination '{0}' failed earlier in this run; its session is no longer usable.</value>
+  </data>
+  <data name="PeerShipStore_AlreadyComplete" xml:space="preserve">
+    <value>Peer destination '{0}' has already been told this run is complete.</value>
+  </data>
+  <data name="PeerShipStore_QuotaExhausted" xml:space="preserve">
+    <value>The quota is exhausted: {0} byte(s) of it are left and the next object declares {1}.</value>
+  </data>
+  <data name="PeerShipStore_DeliveredOtherLength" xml:space="preserve">
+    <value>Object {0} was announced to peer destination '{1}' as {2} bytes and delivered {3}.</value>
+  </data>
+  <data name="ProvenBlobsStore_KeptNameNull" xml:space="preserve">
+    <value>a kept name is null</value>
+  </data>
+  <data name="ProvenBlobsStore_SetIdNotHex" xml:space="preserve">
+    <value>A set id is 32 hex characters; '{0}' is not one.</value>
+  </data>
+  <data name="ReadLiveStore_ReasonNotText" xml:space="preserve">
+    <value>a reason that is not text</value>
+  </data>
+  <data name="ReadLiveStore_SetIdNotHex" xml:space="preserve">
+    <value>A set id is 32 hex characters; '{0}' is not one.</value>
+  </data>
+  <data name="RemoteServiceListener_AlreadyServing" xml:space="preserve">
+    <value>The remote listener is already serving.</value>
+  </data>
+  <data name="RemoteServiceListener_ClaimMustOpenFirst" xml:space="preserve">
+    <value>A claim opens with ReplicationClaimOpen and follows the destination's parameters (03 §6); a claim sent first has nothing to be derived against.</value>
+  </data>
+  <data name="RemoteServiceListener_ClaimNotOffered" xml:space="preserve">
+    <value>This destination does not offer the replica-claim feature, so a replica here cannot be claimed by a rebuilt machine (03 §6). Update it, and the claim will be accepted — the replica itself is untouched either way.</value>
+  </data>
+  <data name="RemoteServiceListener_RepairNotNegotiated" xml:space="preserve">
+    <value>A repair arrived without the replica-repair feature in effect.</value>
+  </data>
+  <data name="RepairResponder_NothingRepairable" xml:space="preserve">
+    <value>No replica of that repository is repairable under this pairing.</value>
+  </data>
+  <data name="RepairResponder_NotInRepairSession" xml:space="preserve">
+    <value>A {0} is not part of a repair session (08 §2).</value>
+  </data>
+  <data name="RepairResponder_OneRepositoryPerSession" xml:space="preserve">
+    <value>A repair session's offers name one repository (08 §2).</value>
+  </data>
+  <data name="RepairResponder_NotABlob" xml:space="preserve">
+    <value>A repair names a blob, and '{0}' is not one (08 §3.1).</value>
+  </data>
+  <data name="RepairResponder_ReplacementNotWhole" xml:space="preserve">
+    <value>A replacement is the whole object that was offered (08 §3.3).</value>
+  </data>
+  <data name="RepairResponder_CannotStore" xml:space="preserve">
+    <value>The destination cannot store: {0}</value>
+  </data>
+  <data name="RepairResponder_ChunkDoesNotContinue" xml:space="preserve">
+    <value>A replacement chunk at {0} of {1} byte(s) does not continue the {2} of {3} received.</value>
+  </data>
+  <data name="ReplicationInitiator_AcknowledgedFewer" xml:space="preserve">
+    <value>The destination acknowledged committing {0} object(s) of the {1} sent.</value>
+  </data>
+  <data name="ReplicationInitiator_ListedUnreadable" xml:space="preserve">
+    <value>Object {0} listed but could not be read to send.</value>
+  </data>
+  <data name="ReplicationResponder_ClosedBeforeOffer" xml:space="preserve">
+    <value>The peer closed before sending a replication offer.</value>
+  </data>
+  <data name="ReplicationResponder_ExpectedOffer" xml:space="preserve">
+    <value>Expected a replication offer; the peer sent a {0}.</value>
+  </data>
+  <data name="ReplicationResponder_FormatNotImplemented" xml:space="preserve">
+    <value>The offered repository format capability {0} is not implemented.</value>
+  </data>
+  <data name="ReplicationResponder_ScopeUnknown" xml:space="preserve">
+    <value>The scope '{0}' is not one this build understands.</value>
+  </data>
+  <data name="ReplicationResponder_StoredForAnotherPeer" xml:space="preserve">
+    <value>Repository {0} is already stored here for another peer.</value>
+  </data>
+  <data name="ReplicationResponder_RetentionNotNegotiated" xml:space="preserve">
+    <value>A retention instruction arrived without the retention-instruction feature in effect.</value>
+  </data>
+  <data name="ReplicationResponder_VerificationNotNegotiated" xml:space="preserve">
+    <value>A verification challenge arrived without the destination-verification feature in effect.</value>
+  </data>
+  <data name="ReplicationResponder_NotPermittedAfterAcknowledgement" xml:space="preserve">
+    <value>A {0} is not permitted after the replication acknowledgement.</value>
+  </data>
+  <data name="ReplicationResponder_ChallengeNamesAnotherRepository" xml:space="preserve">
+    <value>A verification challenge names a repository other than the one this session replicated.</value>
+  </data>
+  <data name="ReplicationResponder_LifecycleKeyChallenged" xml:space="preserve">
+    <value>A verification challenge may not name '{0}' — lifecycle keys never replicate (04 §4.1).</value>
+  </data>
+  <data name="ReplicationResponder_InstructionUnsigned" xml:space="preserve">
+    <value>A retention instruction arrived unsigned for a repository whose reclaim public key this replica recorded — it deletes only on that key's authority, and no session may ask it to stop (06 §3).</value>
+  </data>
+  <data name="ReplicationResponder_ReclaimKeyUnreadable" xml:space="preserve">
+    <value>This replica's recorded reclaim public key is unreadable, so no instruction can be proven (06 §3).</value>
+  </data>
+  <data name="ReplicationResponder_InstructionSignatureInvalid" xml:space="preserve">
+    <value>A retention instruction's signature does not verify against this replica's recorded reclaim public key for this session — it was not authorised by the repository's reclaim authority, or it was authorised for a different session and recorded. A commander too old to bind its signature to the session (the session-bound-retention feature) is refused here until it is upgraded; its backups are unaffected (06 §3).</value>
+  </data>
+  <data name="ReplicationResponder_ClaimNotAcknowledged" xml:space="preserve">
+    <value>Replica {0} was claimed, and this destination's operator has not yet acknowledged the claim, so it deletes nothing from it (06 §3); ask them to acknowledge it. Nothing was deleted, and pushing to it is unaffected.</value>
+  </data>
+  <data name="ReplicationResponder_PageNamesAnotherRepository" xml:space="preserve">
+    <value>A retention page names a repository other than the one this session replicated.</value>
+  </data>
+  <data name="ReplicationResponder_TooManyPages" xml:space="preserve">
+    <value>A retention instruction may not run to more than {0} pages.</value>
+  </data>
+  <data name="ReplicationResponder_UndeletableKey" xml:space="preserve">
+    <value>A retention instruction may not name '{0}' — identity and lifecycle keys are never deletable by instruction (06 §3).</value>
+  </data>
+  <data name="ReplicationResponder_BelowRetentionFloor" xml:space="preserve">
+    <value>The instruction would leave {0} snapshot(s); this grant's retention floor is {1} (06 §3).</value>
+  </data>
+  <data name="ReplicationResponder_CompletedWithObjectOpen" xml:space="preserve">
+    <value>Replication completed with an object still unfinished.</value>
+  </data>
+  <data name="ReplicationResponder_ObjectBeganEarly" xml:space="preserve">
+    <value>A new object began before the previous one finished.</value>
+  </data>
+  <data name="ReplicationResponder_QuotaExhausted" xml:space="preserve">
+    <value>The quota of {0} bytes is exhausted: {1} bytes are stored and the next object declares {2}.</value>
+  </data>
+  <data name="ReplicationResponder_ResumeNotNegotiated" xml:space="preserve">
+    <value>An object resumed at {0} without '{1}' in force.</value>
+  </data>
+  <data name="ReplicationResponder_ChunkWithoutObject" xml:space="preserve">
+    <value>A chunk arrived with no object to append it to.</value>
+  </data>
+  <data name="ReplicationResponder_NotInPayload" xml:space="preserve">
+    <value>A {0} is not part of the replication payload here.</value>
+  </data>
+  <data name="Incoming_ChunkOutOfOrder" xml:space="preserve">
+    <value>A chunk at offset {0} arrived; {1} was expected.</value>
+  </data>
+  <data name="Incoming_OverranLength" xml:space="preserve">
+    <value>An object's bytes overran the length it declared.</value>
+  </data>
+  <data name="Incoming_InvalidObjectKey" xml:space="preserve">
+    <value>'{0}' is not a valid object key.</value>
+  </data>
+  <data name="ReplicationWire_ClosedMidExchange" xml:space="preserve">
+    <value>The peer closed part-way through the replication exchange.</value>
+  </data>
+  <data name="ReplicationWire_PeerRefused" xml:space="preserve">
+    <value>The peer refused: {0}</value>
+  </data>
+  <data name="ReplicationWire_UnrecognisedMessageType" xml:space="preserve">
+    <value>The peer sent an unrecognised message type {0}.</value>
+  </data>
+  <data name="ReplicationWire_NotPermittedOnceOpen" xml:space="preserve">
+    <value>A {0} is not permitted once a session is open.</value>
+  </data>
+  <data name="ReplicationWire_UnexpectedMessage" xml:space="preserve">
+    <value>Expected a {0}; the peer sent a {1}.</value>
+  </data>
+  <data name="RetrievalResponder_FormatNotImplemented" xml:space="preserve">
+    <value>The requested repository format capability {0} is not implemented.</value>
+  </data>
+  <data name="RetrievalResponder_NothingRetrievable" xml:space="preserve">
+    <value>No replica of that repository is retrievable under this pairing.</value>
+  </data>
+  <data name="RetrievalResponder_PossessionNotNegotiated" xml:space="preserve">
+    <value>A Merkle challenge arrived without the chunk-possession feature in effect.</value>
+  </data>
+  <data name="RetrievalResponder_NotInRetrieval" xml:space="preserve">
+    <value>A {0} is not part of an open retrieval session (07 §3).</value>
+  </data>
+  <data name="RetrievalResponder_NotInOwnerInventory" xml:space="preserve">
+    <value>A {0} is not part of an owner-inventory session (07 §3.5).</value>
+  </data>
+  <data name="RetrievalResponder_PrefixNamesNothing" xml:space="preserve">
+    <value>The listing prefix would never name a stored object.</value>
+  </data>
+  <data name="RetrievalResponder_ReadNotAnObjectKey" xml:space="preserve">
+    <value>The read names something that is not an object key.</value>
+  </data>
+  <data name="RetrievalResponder_ChallengeNamesAnotherRepository" xml:space="preserve">
+    <value>A Merkle challenge names a repository other than the one this session opened.</value>
+  </data>
+  <data name="RetrievalResponder_ChallengeNotAnObjectKey" xml:space="preserve">
+    <value>The challenge names something that is not an object key.</value>
+  </data>
+  <data name="RetrievalResponder_LifecycleObjectChallenged" xml:space="preserve">
+    <value>A Merkle challenge may not name a lifecycle object.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoWriteCredential" xml:space="preserve">
+    <value>Set '{0}' holds no write credential this service can open its archive with — run first-run setup, or provision the set (ADR-0044, ADR-0042 §10).</value>
+  </data>
+  <data name="ServiceRuntime_ListedUnreadable" xml:space="preserve">
+    <value>Object {0} listed but could not be read to copy.</value>
+  </data>
+  <data name="ServiceRuntime_OtherPassphrase" xml:space="preserve">
+    <value>Set '{0}' has a write-only archive derived from a different passphrase than this installation's — adopt the set with that passphrase (ADR-0042 §10).</value>
+  </data>
+  <data name="ServiceRuntime_MetadataStoreMissing" xml:space="preserve">
+    <value>Set '{0}' is provisioned write-only but its metadata store is missing — adopt it again with the passphrase (ADR-0042 §10).</value>
+  </data>
+  <data name="ServiceRuntime_NotProvisioned" xml:space="preserve">
+    <value>Set '{0}' is not provisioned and this installation has not run first-run setup; run setup to give this installation its passphrase, or provision the set (ADR-0044, ADR-0042 §10).</value>
+  </data>
+  <data name="ServiceRuntime_NoArchiveToUpgrade" xml:space="preserve">
+    <value>Set '{0}' holds no archive to upgrade.</value>
+  </data>
+  <data name="SmtpMailer_PasswordUnset" xml:space="preserve">
+    <value>The environment variable '{0}', which holds the password for '{1}', is not set.</value>
+  </data>
+  <data name="SmtpMailer_TimedOut" xml:space="preserve">
+    <value>'{0}' did not take the message within {1} seconds.</value>
+  </data>
+  <data name="SmtpMailer_Unreachable" xml:space="preserve">
+    <value>'{0}' could not be reached: {1}</value>
+  </data>
+  <data name="SmtpMailer_TlsFailed" xml:space="preserve">
+    <value>The TLS connection to '{0}' was not made: {1} The server's certificate must be one this machine trusts, naming the server.</value>
+  </data>
+  <data name="SmtpMailer_ConnectionFailed" xml:space="preserve">
+    <value>The connection to '{0}' failed: {1}</value>
+  </data>
+  <data name="SmtpMailer_NoStartTls" xml:space="preserve">
+    <value>'{0}' does not offer STARTTLS, and mail is never sent in clear. Name a server that does, or one that takes TLS from the first byte with "security": "tls".</value>
+  </data>
+  <data name="SmtpMailer_RecipientRefused" xml:space="preserve">
+    <value>'{0}' refused the recipient '{1}': {2}</value>
+  </data>
+  <data name="SmtpMailer_NoSignInMethod" xml:space="preserve">
+    <value>'{0}' offers no way of signing in this build makes (PLAIN or LOGIN) over TLS.</value>
+  </data>
+  <data name="SmtpMailer_SignInRefused" xml:space="preserve">
+    <value>'{0}' refused the sign-in as '{1}': {2}</value>
+  </data>
+  <data name="Session_CommandRefused" xml:space="preserve">
+    <value>'{0}' refused {1}: {2}</value>
+  </data>
+  <data name="Session_ClosedWithoutAnswer" xml:space="preserve">
+    <value>'{0}' closed the connection without answering.</value>
+  </data>
+  <data name="Session_NotSmtp" xml:space="preserve">
+    <value>'{0}' answered with something that is not SMTP: '{1}'.</value>
+  </data>
+  <data name="Session_ReplyLineTooLong" xml:space="preserve">
+    <value>'{0}' sent a reply line longer than SMTP allows.</value>
+  </data>
+  <data name="StoreComposition_NotAnObjectStore" xml:space="preserve">
+    <value>Destination '{0}' is not an object store.</value>
+  </data>
+  <data name="StoreWriteBehind_BlobNowhere" xml:space="preserve">
+    <value>Blob {0} is at none of the run's local paths, nor kept here, to be sent on from.</value>
+  </data>
+  <data name="UserStore_AccountFileUnreadable" xml:space="preserve">
+    <value>The account file at '{0}' does not parse: {1}. Restore the state directory rather than deleting it — an installation with no accounts admits the next caller as its owner (ADR-0045 §6).</value>
+  </data>
+  <data name="WindowsServiceHost_AgentRefusedToStart" xml:space="preserve">
+    <value>The agent refused to start, with exit code {0}; its log says why.</value>
+  </data>
+  <data name="GrantRecipient_KeyNotHex" xml:space="preserve">
+    <value>The envelope recipient key at '{0}' is not readable hex — restore the state directory, or delete the file to mint a fresh keypair and re-provision (ADR-0042).</value>
+  </data>
+  <data name="GrantRecipient_KeyLength" xml:space="preserve">
+    <value>The envelope recipient key at '{0}' is {1} bytes, not 32 — restore the state directory, or delete the file to mint a fresh keypair and re-provision (ADR-0042).</value>
+  </data>
+  <data name="WriteCredentialStore_Damaged" xml:space="preserve">
+    <value>The stored write credential for set '{0}' at '{1}' is damaged — adopt the set again with the passphrase (ADR-0042).</value>
+  </data>
+  <data name="InstallationProvisioning_SaltLength" xml:space="preserve">
+    <value>An installation KDF salt is exactly {0} bytes; got {1}.</value>
+  </data>
+  <data name="InstallationProvisioning_Malformed" xml:space="preserve">
+    <value>A serialised installation provisioning is a magic, a write credential, a {0}-byte salt and three KDF fields.</value>
+  </data>
+  <data name="InstallationCredentialStore_Damaged" xml:space="preserve">
+    <value>The installation write credential at '{0}' is damaged — restore the state directory, or adopt each set again with the passphrase (ADR-0044, ADR-0042 §10).</value>
+  </data>
+  <data name="RecoveryDrillJob_OpeningCancelled" xml:space="preserve">
+    <value>opening the replica was cancelled</value>
+  </data>
+  <data name="RecoveryDrillJob_RestoringCancelled" xml:space="preserve">
+    <value>restoring a sampled file was cancelled</value>
+  </data>
+  <data name="RecoveryDrillJob_PlanningCancelled" xml:space="preserve">
+    <value>planning a sampled file was cancelled</value>
+  </data>
+  <data name="RecoveryDrillJob_ListingSnapshotCancelled" xml:space="preserve">
+    <value>listing the snapshot was cancelled</value>
+  </data>
+  <data name="RecoveryDrillJob_ListingFolderCancelled" xml:space="preserve">
+    <value>listing a folder of it was cancelled</value>
+  </data>
+  <data name="Session_GreetingRefused" xml:space="preserve">
+    <value>'{0}' refused greeting: {1}</value>
+  </data>
+  <data name="Session_MessageRefused" xml:space="preserve">
+    <value>'{0}' refused the message: {1}</value>
+  </data>
+  <data name="UserStore_SchemaVersionAbsent" xml:space="preserve">
+    <value>The account file at '{0}' states no schema version; this service speaks {1}.</value>
+  </data>
+  <data name="UserStore_SchemaVersionOther" xml:space="preserve">
+    <value>The account file at '{0}' is schema version {1}; this service speaks {2}.</value>
+  </data>
+</root>

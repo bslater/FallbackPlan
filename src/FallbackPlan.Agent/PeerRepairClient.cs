@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
 
@@ -54,7 +55,7 @@ internal sealed class PeerRepairClient : IAsyncDisposable
 
         if (!PeerAddress.TryResolve(runtime, destination, out var resolved, out var refusal))
         {
-            throw new IOException(refusal ?? $"Destination '{destination.Name}' has no dialable address.");
+            throw new IOException(refusal ?? Strings.FormatPeerRepairClient_NoDialableAddress(destination.Name));
         }
 
         var (grants, grant, host, port) = resolved!;
@@ -126,7 +127,7 @@ internal sealed class PeerRepairClient : IAsyncDisposable
                 .ConfigureAwait(false);
             if (got == 0)
             {
-                throw new IOException($"'{key}' ended at {offset} of the {length} bytes offered");
+                throw new IOException(Strings.FormatPeerRepairClient_EndedEarly(key, offset, length));
             }
 
             await PeerFrame.WriteAsync(_stream, new ReplicationChunk(offset, buffer.AsMemory(0, got)), cancellationToken)
@@ -160,13 +161,13 @@ internal sealed class PeerRepairClient : IAsyncDisposable
         if (!string.Equals(verdict.Key, key, StringComparison.Ordinal))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"A repair verdict names '{verdict.Key}'; '{key}' was offered.");
+                PeerRefusalReason.Malformed, Strings.FormatPeerRepairClient_VerdictNamesAnother(verdict.Key, key));
         }
 
         if (!admitted(verdict.Verdict))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"A repair verdict of {verdict.Verdict} does not answer what was asked (08 §4.2).");
+                PeerRefusalReason.Malformed, Strings.FormatPeerRepairClient_VerdictNotAnAnswer(verdict.Verdict));
         }
 
         return verdict.Verdict;

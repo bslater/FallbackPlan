@@ -94,6 +94,22 @@ That is the shape [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-c
 
 **What remains.** Agent's 126. Agent has no resx yet. After that come the fragments that Amendments 1 and 2 list, and then the pseudo-localised run.
 
+## Amendment 4 (2026-12) — the agent's messages are resources
+
+The agent's 126 inline messages moved to its first resx, which now holds 130 entries. A sentence raised from several places became one entry, and three fragments became nine sentences. `ArchitectureTests/ExceptionMessageTests` now names no project: an exception message written in the code anywhere under `src` fails it. The counts it keeps for a project still moving its messages are empty.
+
+**Three more fragments made whole**, of the shape [Amendment 3](#amendment-3-2026-12--the-peer-protocols-messages-are-resources) fixed:
+
+- The recovery drill named what it was doing ("opening the replica", "listing a folder of it" and three more) and added "was cancelled". Each of the five steps now has its own clause.
+- The mail sender named what the server refused ("greeting", "the message"). It now raises one sentence for each.
+- The account store filled the word "absent" into a schema version's hole. A file that states no version now has a sentence of its own.
+
+**What remains, and why this record stays Partly built.**
+
+- **The service's answers.** The agent gives a client 215 refusals, each the text of a service error, that are written in the code. A person reads each one in the CLI or the console, so this record's decision covers them. They are not exceptions, so this test does not read them. They are the next work.
+- **Fragments still to fix:** the ones [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list, and the record a drill keeps when it did not complete, whose "the drill did not complete:" is written in the code.
+- **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
+
 ## Status history
 
 | Date | Status | Note |
@@ -102,3 +118,4 @@ That is the shape [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-c
 | 2026-12 | Accepted | Amendment 1: a message written in the code, or words filled into a message's hole, fails `ArchitectureTests/ExceptionMessageTests`; 54 messages moved and ten holes given whole messages, and Agent, Cli and Protocol held to counts that only fall |
 | 2026-12 | Accepted | Amendment 2: the command line's 76 messages moved, and Cli is no longer named in `ArchitectureTests/ExceptionMessageTests` |
 | 2026-12 | Accepted | Amendment 3: the peer protocol's 112 messages moved, three helpers that built a refusal around a caller's phrase given whole sentences, and Protocol is no longer named in `ArchitectureTests/ExceptionMessageTests` |
+| 2026-12 | Accepted | Amendment 4: the agent's 126 messages moved to its first resx, three more fragments given whole sentences, and `ArchitectureTests/ExceptionMessageTests` names no project; the service's 215 inline answers remain |

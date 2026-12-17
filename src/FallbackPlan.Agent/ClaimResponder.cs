@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Protocol;
 using FallbackPlan.Repository;
@@ -96,7 +97,7 @@ internal static class ClaimResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.TermsRefused,
-                    "A claim is bound to the session it is made in, and this session has no identifier (03 §6).");
+                    Strings.ClaimResponder_SessionHasNoIdentifier);
             }
 
             var parameters = await ParametersAsync(replicasRoot, owners, cancellationToken).ConfigureAwait(false);
@@ -130,7 +131,7 @@ internal static class ClaimResponder
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.TermsRefused,
-                    "No replica here is claimable under that key.");
+                    Strings.ClaimResponder_NothingClaimable);
             }
 
             // Every claim that moves a replica raises a notice (07 §5.9): the

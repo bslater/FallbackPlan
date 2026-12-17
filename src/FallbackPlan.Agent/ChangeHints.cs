@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 using FallbackPlan.Filesystem;
@@ -282,7 +283,7 @@ internal static class ChangeHints
         }
 
         var label = roots.First(root => string.Equals(root.Path, folder.Root, StringComparison.Ordinal)).Label
-            ?? throw new ArgumentException("A set of several folders names each by its label.", nameof(roots));
+            ?? throw new ArgumentException(Strings.ChangeHints_SeveralFoldersNeedLabels, nameof(roots));
         return folder.Path.Length == 0 ? label : label + "/" + folder.Path;
     }
 }
@@ -311,12 +312,12 @@ internal sealed class JournalPlaceStore(string stateDirectory)
             using var document = JsonDocument.Parse(AtomicFile.ReadAllText(path));
             var root = document.RootElement;
             return new KeptJournalPlaces(
-                root.GetProperty("snapshot").GetString() ?? throw new FormatException("no snapshot"),
+                root.GetProperty("snapshot").GetString() ?? throw new FormatException(Strings.JournalPlaceStore_NoSnapshot),
                 root.GetProperty("lastFullWalk").GetUInt64(),
                 [.. root.GetProperty("places").EnumerateArray().Select(static place => (
-                    place.GetProperty("root").GetString() ?? throw new FormatException("no root"),
+                    place.GetProperty("root").GetString() ?? throw new FormatException(Strings.JournalPlaceStore_NoRoot),
                     new JournalPosition(
-                        place.GetProperty("volume").GetString() ?? throw new FormatException("no volume"),
+                        place.GetProperty("volume").GetString() ?? throw new FormatException(Strings.JournalPlaceStore_NoVolume),
                         place.GetProperty("journal").GetUInt64(),
                         place.GetProperty("usn").GetInt64())))])
             {
@@ -400,7 +401,7 @@ internal sealed class JournalPlaceStore(string stateDirectory)
         ThrowHelper.ThrowIfNullOrWhiteSpace(setId);
         if (setId.Length != 32 || !setId.All(Uri.IsHexDigit))
         {
-            throw new ArgumentException($"A set id is 32 hex characters; '{setId}' is not one.", nameof(setId));
+            throw new ArgumentException(Strings.FormatJournalPlaceStore_SetIdNotHex(setId), nameof(setId));
         }
 
         return Path.Combine(Root, $"{setId.ToLowerInvariant()}.json");

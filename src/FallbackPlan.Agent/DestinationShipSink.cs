@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Diagnostics;
@@ -433,10 +434,7 @@ public sealed class DestinationShipSink : IObjectStore
                 .Concat(skipped.Select(skip => $"'{skip.Item1}': {skip.Item3}"))
                 .ToList();
             throw new NoDestinationReachableException(
-                $"Backup set '{set.Name}' has no reachable destination to write to — a set keeps no copy of its "
-                + "backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. "
-                + "Reconnect a destination and run again."
-                + (tried.Count > 0 ? " " + string.Join("; ", tried) + "." : string.Empty),
+                Strings.FormatDestinationShipSink_NoReachableDestination(set.Name, (tried.Count > 0 ? " " + string.Join("; ", tried) + "." : string.Empty)),
                 tried);
         }
 
@@ -843,8 +841,8 @@ public sealed class DestinationShipSink : IObjectStore
             // failure already threw); outside a run it is a blob write with
             // nowhere at all to land.
             throw new IOException(runActive
-                ? $"Every destination of set '{_setId}' failed mid-run; nothing remains to write to."
-                : $"Set '{_setId}' has no reachable destination to write '{key.Value}' to.");
+                ? Strings.FormatDestinationShipSink_EveryDestinationFailed(_setId)
+                : Strings.FormatDestinationShipSink_NowhereToWrite(_setId, key.Value));
         }
 
         // The first copy lands at the highest-priority destination before the
@@ -1263,7 +1261,7 @@ public sealed class DestinationShipSink : IObjectStore
             if (!anyLeft)
             {
                 throw new IOException(
-                    $"The last destination ('{target.Name}') failed: {exception.Message}", exception);
+                    Strings.FormatDestinationShipSink_LastDestinationFailed(target.Name, exception.Message), exception);
             }
 
             return PutOutcome.PreconditionFailed;
@@ -1328,7 +1326,7 @@ public sealed class DestinationShipSink : IObjectStore
                 var read = await _metadata.OpenReadAsync(key, range: null, token).ConfigureAwait(false);
                 return read.Outcome == OpenReadOutcome.Found && read.Content is not null
                     ? read.Content
-                    : throw new IOException($"Object {key.Value} is missing from the metadata store.");
+                    : throw new IOException(Strings.FormatDestinationShipSink_ObjectMissing(key.Value));
             },
             PutConditions.IfNotExists,
             cancellationToken).ConfigureAwait(false);

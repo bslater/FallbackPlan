@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
 
@@ -70,7 +71,7 @@ internal sealed class PeerRetrievalClient : IRetrievalSession, IAsyncDisposable
 
         if (!PeerAddress.TryResolve(runtime, destination, out var resolved, out var refusal))
         {
-            throw new IOException(refusal ?? $"Destination '{destination.Name}' has no dialable address.");
+            throw new IOException(refusal ?? Strings.FormatPeerRetrievalClient_NoDialableAddress(destination.Name));
         }
 
         var (grants, grant, host, port) = resolved!;
