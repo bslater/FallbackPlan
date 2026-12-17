@@ -728,4 +728,600 @@ internal static class Strings
     /// --limit takes at least 1.
     /// </summary>
     internal static string CliApplication_LimitTakesAtLeastOne => Get(nameof(CliApplication_LimitTakesAtLeastOne));
+
+    /// <summary>
+    /// --repo is required.
+    /// </summary>
+    internal static string CliApplication_RepoRequired => Get(nameof(CliApplication_RepoRequired));
+
+    /// <summary>
+    /// --passphrase-env is required.
+    /// </summary>
+    internal static string CliApplication_PassphraseEnvRequired => Get(nameof(CliApplication_PassphraseEnvRequired));
+
+    /// <summary>
+    /// --connect and --direct cannot be combined; --connect already names where the work runs.
+    /// </summary>
+    internal static string CliApplication_ConnectWithDirect => Get(nameof(CliApplication_ConnectWithDirect));
+
+    /// <summary>
+    /// '{0}' is not host:port.
+    /// </summary>
+    private static string CliApplication_NotHostPort => Get(nameof(CliApplication_NotHostPort));
+
+    /// <summary>
+    /// '{0}' is not host:port.
+    /// </summary>
+    internal static string FormatCliApplication_NotHostPort(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NotHostPort, arg0);
+
+    /// <summary>
+    /// --connect requires --state (the console's peer identity and pairings).
+    /// </summary>
+    internal static string CliApplication_ConnectRequiresState => Get(nameof(CliApplication_ConnectRequiresState));
+
+    /// <summary>
+    /// --connect requires --fingerprint (the pinned service to expect).
+    /// </summary>
+    internal static string CliApplication_ConnectRequiresFingerprint => Get(nameof(CliApplication_ConnectRequiresFingerprint));
+
+    /// <summary>
+    /// the service answered with {0}.
+    /// </summary>
+    private static string CliApplication_ServiceAnswered => Get(nameof(CliApplication_ServiceAnswered));
+
+    /// <summary>
+    /// the service answered with {0}.
+    /// </summary>
+    internal static string FormatCliApplication_ServiceAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ServiceAnswered, arg0);
+
+    /// <summary>
+    /// no service is listening for '{0}'. Start one (`fallbackplan-agent`), or name --repo to read the repository directly.
+    /// </summary>
+    private static string CliApplication_NoServiceListeningStart => Get(nameof(CliApplication_NoServiceListeningStart));
+
+    /// <summary>
+    /// no service is listening for '{0}'. Start one (`fallbackplan-agent`), or name --repo to read the repository directly.
+    /// </summary>
+    internal static string FormatCliApplication_NoServiceListeningStart(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoServiceListeningStart, arg0);
+
+    /// <summary>
+    /// no peer with fingerprint '{0}' is pinned in this state directory. Pair with the peer first.
+    /// </summary>
+    private static string CliApplication_NoPeerFingerprintPinned => Get(nameof(CliApplication_NoPeerFingerprintPinned));
+
+    /// <summary>
+    /// no peer with fingerprint '{0}' is pinned in this state directory. Pair with the peer first.
+    /// </summary>
+    internal static string FormatCliApplication_NoPeerFingerprintPinned(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoPeerFingerprintPinned, arg0);
+
+    /// <summary>
+    /// no peer is pinned to store for this machine. Pair with the peer first, then claim.
+    /// </summary>
+    internal static string CliApplication_NoPeerPinnedStore => Get(nameof(CliApplication_NoPeerPinnedStore));
+
+    /// <summary>
+    /// {0} peers are pinned to store for this machine; name one with --fingerprint.
+    /// </summary>
+    private static string CliApplication_PeersPinnedStoreMachine => Get(nameof(CliApplication_PeersPinnedStoreMachine));
+
+    /// <summary>
+    /// {0} peers are pinned to store for this machine; name one with --fingerprint.
+    /// </summary>
+    internal static string FormatCliApplication_PeersPinnedStoreMachine(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PeersPinnedStoreMachine, arg0);
+
+    /// <summary>
+    /// The creation settings are invalid: {0}
+    /// </summary>
+    private static string CliApplication_CreationSettingsInvalid => Get(nameof(CliApplication_CreationSettingsInvalid));
+
+    /// <summary>
+    /// The creation settings are invalid: {0}
+    /// </summary>
+    internal static string FormatCliApplication_CreationSettingsInvalid(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_CreationSettingsInvalid, arg0);
+
+    /// <summary>
+    /// A repository's passphrase can never change, and if it is lost the backup is unrecoverable — there is no reset and no export. Re-run with --acknowledge-loss to accept this (ADR-0042).
+    /// </summary>
+    internal static string CliApplication_PassphraseNeverChanges => Get(nameof(CliApplication_PassphraseNeverChanges));
+
+    /// <summary>
+    /// --changes and --failures describe one run: name the job id (see `jobs` for the listing).
+    /// </summary>
+    internal static string CliApplication_ChangesNeedJobId => Get(nameof(CliApplication_ChangesNeedJobId));
+
+    /// <summary>
+    /// No job '{0}' is in the journal.
+    /// </summary>
+    private static string CliApplication_NoJobJournal => Get(nameof(CliApplication_NoJobJournal));
+
+    /// <summary>
+    /// No job '{0}' is in the journal.
+    /// </summary>
+    internal static string FormatCliApplication_NoJobJournal(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoJobJournal, arg0);
+
+    /// <summary>
+    /// No job '{0}' is in the journal. `jobs` lists the ids.
+    /// </summary>
+    private static string CliApplication_NoJobJournalJobs => Get(nameof(CliApplication_NoJobJournalJobs));
+
+    /// <summary>
+    /// No job '{0}' is in the journal. `jobs` lists the ids.
+    /// </summary>
+    internal static string FormatCliApplication_NoJobJournalJobs(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoJobJournalJobs, arg0);
+
+    /// <summary>
+    /// {0} Sessions are held by the running service, so there is nobody to sign in to until one is up.
+    /// </summary>
+    private static string CliApplication_SessionsHeldRunningService => Get(nameof(CliApplication_SessionsHeldRunningService));
+
+    /// <summary>
+    /// {0} Sessions are held by the running service, so there is nobody to sign in to until one is up.
+    /// </summary>
+    internal static string FormatCliApplication_SessionsHeldRunningService(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SessionsHeldRunningService, arg0);
+
+    /// <summary>
+    /// the environment variable '{0}' is not set. The password is passed by name, never on the command line (FR-USR-006).
+    /// </summary>
+    private static string CliApplication_EnvironmentVariableNotSet => Get(nameof(CliApplication_EnvironmentVariableNotSet));
+
+    /// <summary>
+    /// the environment variable '{0}' is not set. The password is passed by name, never on the command line (FR-USR-006).
+    /// </summary>
+    internal static string FormatCliApplication_EnvironmentVariableNotSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_EnvironmentVariableNotSet, arg0);
+
+    /// <summary>
+    /// no destination named '{0}' is declared.
+    /// </summary>
+    private static string CliApplication_NoDestinationNamedDeclared => Get(nameof(CliApplication_NoDestinationNamedDeclared));
+
+    /// <summary>
+    /// no destination named '{0}' is declared.
+    /// </summary>
+    internal static string FormatCliApplication_NoDestinationNamedDeclared(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoDestinationNamedDeclared, arg0);
+
+    /// <summary>
+    /// name the secret to store: --secret-env with --access-key-id for an s3 destination, or --account-key-env or --sas-env for an azure-blob one.
+    /// </summary>
+    internal static string CliApplication_NameSecretStoreSecret => Get(nameof(CliApplication_NameSecretStoreSecret));
+
+    /// <summary>
+    /// --secret-env needs --access-key-id: the key id the store knows the key by.
+    /// </summary>
+    internal static string CliApplication_SecretEnvNeedsAccess => Get(nameof(CliApplication_SecretEnvNeedsAccess));
+
+    /// <summary>
+    /// --access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.
+    /// </summary>
+    private static string CliApplication_AccessKeyIdGoes => Get(nameof(CliApplication_AccessKeyIdGoes));
+
+    /// <summary>
+    /// --access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.
+    /// </summary>
+    internal static string FormatCliApplication_AccessKeyIdGoes(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AccessKeyIdGoes, arg0, arg1);
+
+    /// <summary>
+    /// the service does not publish a recipient key to seal to; run first-run setup first.
+    /// </summary>
+    internal static string CliApplication_ServiceDoesNotPublish => Get(nameof(CliApplication_ServiceDoesNotPublish));
+
+    /// <summary>
+    /// --role '{0}' is not stores-here, stores-for-us, or both.
+    /// </summary>
+    private static string CliApplication_RoleNotStoresStores => Get(nameof(CliApplication_RoleNotStoresStores));
+
+    /// <summary>
+    /// --role '{0}' is not stores-here, stores-for-us, or both.
+    /// </summary>
+    internal static string FormatCliApplication_RoleNotStoresStores(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_RoleNotStoresStores, arg0);
+
+    /// <summary>
+    /// the peer holds no replica that can be claimed: no attribution there carries a claim key. A replica recorded before this installation published one is the destination operator's to re-point (ADR-0053 §3: `fallbackplan-agent reattribute` there).
+    /// </summary>
+    internal static string CliApplication_PeerHoldsNoReplica => Get(nameof(CliApplication_PeerHoldsNoReplica));
+
+    /// <summary>
+    /// the peer closed the connection without answering.
+    /// </summary>
+    internal static string CliApplication_PeerClosedConnectionWithout => Get(nameof(CliApplication_PeerClosedConnectionWithout));
+
+    /// <summary>
+    /// the peer refused the claim: {0}
+    /// </summary>
+    private static string CliApplication_PeerRefusedClaim => Get(nameof(CliApplication_PeerRefusedClaim));
+
+    /// <summary>
+    /// the peer refused the claim: {0}
+    /// </summary>
+    internal static string FormatCliApplication_PeerRefusedClaim(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PeerRefusedClaim, arg0);
+
+    /// <summary>
+    /// the peer answered a claim with a {0}.
+    /// </summary>
+    private static string CliApplication_PeerAnsweredClaim => Get(nameof(CliApplication_PeerAnsweredClaim));
+
+    /// <summary>
+    /// the peer answered a claim with a {0}.
+    /// </summary>
+    internal static string FormatCliApplication_PeerAnsweredClaim(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PeerAnsweredClaim, arg0);
+
+    /// <summary>
+    /// no service is listening for '{0}'. Start one (`fallbackplan-agent`): discovering and adopting a destination's archives is the service's to do.
+    /// </summary>
+    private static string CliApplication_NoServiceListeningStartOne => Get(nameof(CliApplication_NoServiceListeningStartOne));
+
+    /// <summary>
+    /// no service is listening for '{0}'. Start one (`fallbackplan-agent`): discovering and adopting a destination's archives is the service's to do.
+    /// </summary>
+    internal static string FormatCliApplication_NoServiceListeningStartOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoServiceListeningStartOne, arg0);
+
+    /// <summary>
+    /// no state directory at '{0}' — nothing has been filed there.
+    /// </summary>
+    private static string CliApplication_NoStateDirectoryNothing => Get(nameof(CliApplication_NoStateDirectoryNothing));
+
+    /// <summary>
+    /// no state directory at '{0}' — nothing has been filed there.
+    /// </summary>
+    internal static string FormatCliApplication_NoStateDirectoryNothing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoStateDirectoryNothing, arg0);
+
+    /// <summary>
+    /// --kind takes '{0}' or '{1}', not '{2}'.
+    /// </summary>
+    private static string CliApplication_KindTakesNot => Get(nameof(CliApplication_KindTakesNot));
+
+    /// <summary>
+    /// --kind takes '{0}' or '{1}', not '{2}'.
+    /// </summary>
+    internal static string FormatCliApplication_KindTakesNot(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_KindTakesNot, arg0, arg1, arg2);
+
+    /// <summary>
+    /// --repository takes the repository id as 32 hex digits.
+    /// </summary>
+    internal static string CliApplication_RepositoryIdNotHex => Get(nameof(CliApplication_RepositoryIdNotHex));
+
+    /// <summary>
+    /// --limit must be at least 1.
+    /// </summary>
+    internal static string CliApplication_LimitMustLeast => Get(nameof(CliApplication_LimitMustLeast));
+
+    /// <summary>
+    /// '{0}' is not a repository id: thirty-two hex characters, as `discover --destination {1}` lists them.
+    /// </summary>
+    private static string CliApplication_NotRepositoryId => Get(nameof(CliApplication_NotRepositoryId));
+
+    /// <summary>
+    /// '{0}' is not a repository id: thirty-two hex characters, as `discover --destination {1}` lists them.
+    /// </summary>
+    internal static string FormatCliApplication_NotRepositoryId(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NotRepositoryId, arg0, arg1);
+
+    /// <summary>
+    /// name --passphrase-env &lt;VAR&gt;, the environment variable holding the passphrase this backup was written with. It is derived here, on this machine, and never sent.
+    /// </summary>
+    internal static string CliApplication_NamePassphraseEnv => Get(nameof(CliApplication_NamePassphraseEnv));
+
+    /// <summary>
+    /// the service does not publish a grant-recipient key; run first-run setup first.
+    /// </summary>
+    internal static string CliApplication_ServiceDoesNotPublishGrant => Get(nameof(CliApplication_ServiceDoesNotPublishGrant));
+
+    /// <summary>
+    /// destination '{0}' holds no archive '{1}'; run `discover --destination {0}` and pick one it lists.
+    /// </summary>
+    private static string CliApplication_DestinationHoldsNoArchive => Get(nameof(CliApplication_DestinationHoldsNoArchive));
+
+    /// <summary>
+    /// destination '{0}' holds no archive '{1}'; run `discover --destination {0}` and pick one it lists.
+    /// </summary>
+    internal static string FormatCliApplication_DestinationHoldsNoArchive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DestinationHoldsNoArchive, arg0, arg1);
+
+    /// <summary>
+    /// the passphrase does not reproduce this archive's credential — it is not the passphrase this backup was written with. Nothing was sent.
+    /// </summary>
+    internal static string CliApplication_PassphraseDoesNotReproduce => Get(nameof(CliApplication_PassphraseDoesNotReproduce));
+
+    /// <summary>
+    /// logs reads a running service, so it needs to know which one: pass --state &lt;dir&gt; for the service on this machine, or --connect &lt;host:port&gt; --fingerprint &lt;fp&gt; for a paired one. There is no --direct mode — the records are in the service's memory, not in the repository.
+    /// </summary>
+    internal static string CliApplication_LogsReadsRunningService => Get(nameof(CliApplication_LogsReadsRunningService));
+
+    /// <summary>
+    /// {0} Logs are held by the running service, so there is nothing to read until one is up.
+    /// </summary>
+    private static string CliApplication_LogsHeldRunningService => Get(nameof(CliApplication_LogsHeldRunningService));
+
+    /// <summary>
+    /// {0} Logs are held by the running service, so there is nothing to read until one is up.
+    /// </summary>
+    internal static string FormatCliApplication_LogsHeldRunningService(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_LogsHeldRunningService, arg0);
+
+    /// <summary>
+    /// '{0}' already exists. diagnostics-export writes a new file and leaves that one alone; name another.
+    /// </summary>
+    private static string CliApplication_AlreadyExistsDiagnosticsExport => Get(nameof(CliApplication_AlreadyExistsDiagnosticsExport));
+
+    /// <summary>
+    /// '{0}' already exists. diagnostics-export writes a new file and leaves that one alone; name another.
+    /// </summary>
+    internal static string FormatCliApplication_AlreadyExistsDiagnosticsExport(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AlreadyExistsDiagnosticsExport, arg0);
+
+    /// <summary>
+    /// diagnostics-export asks a running service for its bundle, so it needs to know which one: pass --state &lt;dir&gt; for the service on this machine, or --connect &lt;host:port&gt; --fingerprint &lt;fp&gt; for a paired one.
+    /// </summary>
+    internal static string CliApplication_DiagnosticsExportAsksRunning => Get(nameof(CliApplication_DiagnosticsExportAsksRunning));
+
+    /// <summary>
+    /// {0} The bundle is built by the running service, so there is nothing to export until one is up.
+    /// </summary>
+    private static string CliApplication_BundleBuiltRunningService => Get(nameof(CliApplication_BundleBuiltRunningService));
+
+    /// <summary>
+    /// {0} The bundle is built by the running service, so there is nothing to export until one is up.
+    /// </summary>
+    internal static string FormatCliApplication_BundleBuiltRunningService(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_BundleBuiltRunningService, arg0);
+
+    /// <summary>
+    /// {0}: no backup set here answers to that name.
+    /// </summary>
+    private static string GrantedSources_NoBackupSetAnswers => Get(nameof(GrantedSources_NoBackupSetAnswers));
+
+    /// <summary>
+    /// {0}: no backup set here answers to that name.
+    /// </summary>
+    internal static string FormatGrantedSources_NoBackupSetAnswers(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_NoBackupSetAnswers, arg0);
+
+    /// <summary>
+    /// no configured set's archive holds snapshot '{0}'.
+    /// </summary>
+    private static string GrantedSources_NoConfiguredSetsArchive => Get(nameof(GrantedSources_NoConfiguredSetsArchive));
+
+    /// <summary>
+    /// no configured set's archive holds snapshot '{0}'.
+    /// </summary>
+    internal static string FormatGrantedSources_NoConfiguredSetsArchive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_NoConfiguredSetsArchive, arg0);
+
+    /// <summary>
+    /// destination '{0}' holds no snapshot '{1}' of a set the passphrase opens.
+    /// </summary>
+    private static string GrantedSources_DestinationHoldsNoSnapshot => Get(nameof(GrantedSources_DestinationHoldsNoSnapshot));
+
+    /// <summary>
+    /// destination '{0}' holds no snapshot '{1}' of a set the passphrase opens.
+    /// </summary>
+    internal static string FormatGrantedSources_DestinationHoldsNoSnapshot(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_DestinationHoldsNoSnapshot, arg0, arg1);
+
+    /// <summary>
+    /// {0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    private static string GrantedSources_NamesFilesBackupHolds => Get(nameof(GrantedSources_NamesFilesBackupHolds));
+
+    /// <summary>
+    /// {0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string FormatGrantedSources_NamesFilesBackupHolds(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_NamesFilesBackupHolds, arg0);
+
+    /// <summary>
+    /// the service publishes no grant-recipient key to seal a restore grant to — finish its setup first (ADR-0044).
+    /// </summary>
+    internal static string GrantedSources_ServicePublishesNoGrant => Get(nameof(GrantedSources_ServicePublishesNoGrant));
+
+    /// <summary>
+    /// {0} from '{1}': {2}
+    /// </summary>
+    private static string GrantedSources_RefusedAtDestination => Get(nameof(GrantedSources_RefusedAtDestination));
+
+    /// <summary>
+    /// {0} from '{1}': {2}
+    /// </summary>
+    internal static string FormatGrantedSources_RefusedAtDestination(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_RefusedAtDestination, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the passphrase does not reproduce this installation's credential — nothing was sent.
+    /// </summary>
+    internal static string GrantedSources_PassphraseDoesNotReproduce => Get(nameof(GrantedSources_PassphraseDoesNotReproduce));
+
+    /// <summary>
+    /// the service answered with {0}.
+    /// </summary>
+    private static string GrantedSources_ServiceAnswered => Get(nameof(GrantedSources_ServiceAnswered));
+
+    /// <summary>
+    /// the service answered with {0}.
+    /// </summary>
+    internal static string FormatGrantedSources_ServiceAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_ServiceAnswered, arg0);
+
+    /// <summary>
+    /// no service is listening for '{0}'. Start one (`fallbackplan-agent`), or name --repo to work on a repository directly.
+    /// </summary>
+    private static string OperationGateway_NoServiceListeningStart => Get(nameof(OperationGateway_NoServiceListeningStart));
+
+    /// <summary>
+    /// no service is listening for '{0}'. Start one (`fallbackplan-agent`), or name --repo to work on a repository directly.
+    /// </summary>
+    internal static string FormatOperationGateway_NoServiceListeningStart(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_NoServiceListeningStart, arg0);
+
+    /// <summary>
+    /// No notice '{0}' is on record.
+    /// </summary>
+    private static string ServiceGateway_NoNoticeRecord => Get(nameof(ServiceGateway_NoNoticeRecord));
+
+    /// <summary>
+    /// No notice '{0}' is on record.
+    /// </summary>
+    internal static string FormatServiceGateway_NoNoticeRecord(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_NoNoticeRecord, arg0);
+
+    /// <summary>
+    /// no backup set '{0}' is configured here.
+    /// </summary>
+    private static string ServiceGateway_NoBackupSetConfigured => Get(nameof(ServiceGateway_NoBackupSetConfigured));
+
+    /// <summary>
+    /// no backup set '{0}' is configured here.
+    /// </summary>
+    internal static string FormatServiceGateway_NoBackupSetConfigured(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_NoBackupSetConfigured, arg0);
+
+    /// <summary>
+    /// the passphrase does not open set '{0}' — it was made under another one; nothing was sent.
+    /// </summary>
+    private static string ServiceGateway_PassphraseDoesNotOpen => Get(nameof(ServiceGateway_PassphraseDoesNotOpen));
+
+    /// <summary>
+    /// the passphrase does not open set '{0}' — it was made under another one; nothing was sent.
+    /// </summary>
+    internal static string FormatServiceGateway_PassphraseDoesNotOpen(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_PassphraseDoesNotOpen, arg0);
+
+    /// <summary>
+    /// applying retention authorises a deletion, and this service holds the key that publishes and not the key that deletes: name --passphrase-env &lt;VAR&gt; so the reclaim grant can be derived here (ADR-0055).
+    /// </summary>
+    internal static string ServiceGateway_ApplyingRetentionAuthorisesDeletion => Get(nameof(ServiceGateway_ApplyingRetentionAuthorisesDeletion));
+
+    /// <summary>
+    /// the passphrase does not reproduce this installation's credential — nothing was sent.
+    /// </summary>
+    internal static string ServiceGateway_PassphraseDoesNotReproduce => Get(nameof(ServiceGateway_PassphraseDoesNotReproduce));
+
+    /// <summary>
+    /// could not reach the paired service at {0}:{1}: {2}
+    /// </summary>
+    private static string RemotePeer_CouldNotReachPaired => Get(nameof(RemotePeer_CouldNotReachPaired));
+
+    /// <summary>
+    /// could not reach the paired service at {0}:{1}: {2}
+    /// </summary>
+    internal static string FormatRemotePeer_CouldNotReachPaired(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RemotePeer_CouldNotReachPaired, arg0, arg1, arg2);
+
+    /// <summary>
+    /// no pairing matches fingerprint '{0}'.
+    /// </summary>
+    private static string RemotePeer_NoPairingMatchesFingerprint => Get(nameof(RemotePeer_NoPairingMatchesFingerprint));
+
+    /// <summary>
+    /// no pairing matches fingerprint '{0}'.
+    /// </summary>
+    internal static string FormatRemotePeer_NoPairingMatchesFingerprint(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RemotePeer_NoPairingMatchesFingerprint, arg0);
+
+    /// <summary>
+    /// The service answered a request that was not outstanding.
+    /// </summary>
+    internal static string RemoteServiceClient_AnswerNotOutstanding => Get(nameof(RemoteServiceClient_AnswerNotOutstanding));
+
+    /// <summary>
+    /// The service closed the connection without answering.
+    /// </summary>
+    internal static string RemoteServiceClient_ClosedWithoutAnswer => Get(nameof(RemoteServiceClient_ClosedWithoutAnswer));
+
+    /// <summary>
+    /// The service sent a frame that was not a response.
+    /// </summary>
+    internal static string RemoteServiceClient_FrameNotResponse => Get(nameof(RemoteServiceClient_FrameNotResponse));
+
+    /// <summary>
+    /// The service refused the connection: {0} — {1}
+    /// </summary>
+    private static string RemoteServiceClient_ServiceRefusedConnection => Get(nameof(RemoteServiceClient_ServiceRefusedConnection));
+
+    /// <summary>
+    /// The service refused the connection: {0} — {1}
+    /// </summary>
+    internal static string FormatRemoteServiceClient_ServiceRefusedConnection(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceClient_ServiceRefusedConnection, arg0, arg1);
+
+    /// <summary>
+    /// The service did not answer the command-contract hello.
+    /// </summary>
+    internal static string RemoteServiceClient_ServiceDidNotAnswer => Get(nameof(RemoteServiceClient_ServiceDidNotAnswer));
+
+    /// <summary>
+    /// The service refused the connection without saying why.
+    /// </summary>
+    internal static string RemoteServiceClient_RefusedWithoutReason => Get(nameof(RemoteServiceClient_RefusedWithoutReason));
+
+    /// <summary>
+    /// The service reported contract version '{0}', which is not a version.
+    /// </summary>
+    private static string RemoteServiceClient_ContractVersionUnreadable => Get(nameof(RemoteServiceClient_ContractVersionUnreadable));
+
+    /// <summary>
+    /// The service reported contract version '{0}', which is not a version.
+    /// </summary>
+    internal static string FormatRemoteServiceClient_ContractVersionUnreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceClient_ContractVersionUnreadable, arg0);
+
+    /// <summary>
+    /// the service answered with {0}.
+    /// </summary>
+    private static string RestoreReceiptReport_ServiceAnswered => Get(nameof(RestoreReceiptReport_ServiceAnswered));
+
+    /// <summary>
+    /// the service answered with {0}.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ServiceAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ServiceAnswered, arg0);
+
+    /// <summary>
+    /// name one secret per call; {0} were given together.
+    /// </summary>
+    private static string CliApplication_OneSecretPerCall => Get(nameof(CliApplication_OneSecretPerCall));
+
+    /// <summary>
+    /// name one secret per call; {0} were given together.
+    /// </summary>
+    internal static string FormatCliApplication_OneSecretPerCall(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_OneSecretPerCall, arg0);
+
+    /// <summary>
+    /// the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.
+    /// </summary>
+    private static string CliApplication_SecretUnsetFromProvider => Get(nameof(CliApplication_SecretUnsetFromProvider));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.
+    /// </summary>
+    internal static string FormatCliApplication_SecretUnsetFromProvider(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromProvider, arg0, arg1);
+
+    /// <summary>
+    /// the environment variable '{0}' holds no {1}; set it to the one the storage account issued.
+    /// </summary>
+    private static string CliApplication_SecretUnsetFromAccount => Get(nameof(CliApplication_SecretUnsetFromAccount));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no {1}; set it to the one the storage account issued.
+    /// </summary>
+    internal static string FormatCliApplication_SecretUnsetFromAccount(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromAccount, arg0, arg1);
 }

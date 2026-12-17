@@ -1,6 +1,7 @@
 using Bodu;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Cli.Resources;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Protocol;
 using System.Net.Sockets;
@@ -119,9 +120,9 @@ public sealed class RemoteServiceClient : IFallbackPlanClient
             var result = frame switch
             {
                 ResponseFrame response when response.Id == id => response.Result,
-                ResponseFrame => throw new ServiceConnectionException("The service answered a request that was not outstanding."),
-                null => throw new ServiceConnectionException("The service closed the connection without answering."),
-                _ => throw new ServiceConnectionException("The service sent a frame that was not a response."),
+                ResponseFrame => throw new ServiceConnectionException(Strings.RemoteServiceClient_AnswerNotOutstanding),
+                null => throw new ServiceConnectionException(Strings.RemoteServiceClient_ClosedWithoutAnswer),
+                _ => throw new ServiceConnectionException(Strings.RemoteServiceClient_FrameNotResponse),
             };
 
             // Remembered for the watch, which takes its own connection and
@@ -297,7 +298,7 @@ public sealed class RemoteServiceClient : IFallbackPlanClient
         {
             await connection.DisposeAsync().ConfigureAwait(false);
             throw new ServiceConnectionException(
-                $"The service refused the connection: {refusal.Reason} — {refusal.Message}", refusal);
+                Strings.FormatRemoteServiceClient_ServiceRefusedConnection(refusal.Reason, refusal.Message), refusal);
         }
         catch
         {
@@ -316,19 +317,19 @@ public sealed class RemoteServiceClient : IFallbackPlanClient
         if (await FrameCodec.ReadAsync(stream, cancellationToken).ConfigureAwait(false)
             is not HelloAcknowledgementFrame acknowledgement)
         {
-            throw new ServiceConnectionException("The service did not answer the command-contract hello.");
+            throw new ServiceConnectionException(Strings.RemoteServiceClient_ServiceDidNotAnswer);
         }
 
         if (!acknowledgement.Accepted)
         {
             throw new ServiceConnectionException(
-                acknowledgement.Message ?? "The service refused the connection without saying why.");
+                acknowledgement.Message ?? Strings.RemoteServiceClient_RefusedWithoutReason);
         }
 
         if (!ContractVersion.TryParse(acknowledgement.ContractVersion, out var serviceVersion))
         {
             throw new ServiceConnectionException(
-                $"The service reported contract version '{acknowledgement.ContractVersion}', which is not a version.");
+                Strings.FormatRemoteServiceClient_ContractVersionUnreadable(acknowledgement.ContractVersion));
         }
 
         return serviceVersion;

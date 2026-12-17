@@ -70,9 +70,18 @@ The reading masks comments and literals before it reads brackets, and reads an i
 
 **What remains.** Cli's 76, Protocol's 112 and Agent's 126, each a slice that lowers its count to zero; then the helpers' fragments; then the pseudo-localised run.
 
+## Amendment 2 (2026-12) — the command line's messages are resources
+
+The command line's 76 inline messages moved to its resx. Most of them are what a person reads after `error:` when a verb refuses: an option missing, a host that is not host:port, a service that is not listening. Where one sentence was raised from several places, as "the service answered with {0}." was seven times in one class, it became one entry, so the CLI's resx gained 70 entries. Two refusals that had been built from pieces became whole sentences: one secret per call, and an unset secret's two endings, one for each kind of store. `ArchitectureTests/ExceptionMessageTests` no longer names Cli. A message written inline there now fails like anywhere else.
+
+**Seen while moving them.** `GrantedSources` takes what a caller is opening as a phrase of English ("A comparison", "A notice's files", "Run {0}'s receipt") and builds three of its refusals around it. That is a fragment passed as a value, the same shape as `ClientConfiguration.LabelDefect`, and [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) already says the reading cannot see it. It stays on that list. So does the `error:` prefix the command line writes before each refusal.
+
+**What remains.** Protocol's 112 and Agent's 126.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-08 | Accepted | 328 messages moved across sixteen assemblies; `eng/generate-resources.py --check` added to CI |
 | 2026-12 | Accepted | Amendment 1: a message written in the code, or words filled into a message's hole, fails `ArchitectureTests/ExceptionMessageTests`; 54 messages moved and ten holes given whole messages, and Agent, Cli and Protocol held to counts that only fall |
+| 2026-12 | Accepted | Amendment 2: the command line's 76 messages moved, and Cli is no longer named in `ArchitectureTests/ExceptionMessageTests` |

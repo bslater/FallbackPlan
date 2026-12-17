@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Cli.Resources;
 using FallbackPlan.Protocol;
 using ProtocolIdentity = FallbackPlan.Protocol.PeerIdentity;
 
@@ -84,7 +85,7 @@ internal static class RemotePeer
                 // service closes first — as a dropped connection; both mean the
                 // same thing to the operator.
                 throw new CliFailureException(
-                    $"could not reach the paired service at {host}:{port}: {exception.Message}", exception);
+                    Strings.FormatRemotePeer_CouldNotReachPaired(host, port, exception.Message), exception);
             }
         }
         catch
@@ -107,6 +108,6 @@ internal static class RemotePeer
             }
         }
 
-        throw new CliFailureException($"no pairing matches fingerprint '{fingerprint}'.");
+        throw new CliFailureException(Strings.FormatRemotePeer_NoPairingMatchesFingerprint(fingerprint));
     }
 }

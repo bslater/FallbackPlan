@@ -470,7 +470,8 @@ internal static class RestoreReceiptReport
         {
             ServiceError error => throw new CliFailureException(error.Message),
             TResult expected => expected,
-            _ => throw new CliFailureException($"the service answered with {result.GetType().Name}."),
+            _ => throw new CliFailureException(
+                Strings.FormatRestoreReceiptReport_ServiceAnswered(result.GetType().Name)),
         };
     }
 
