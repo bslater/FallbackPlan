@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -240,7 +241,7 @@ public static class PairingCeremony
             if (type != PeerMessageType.PairConfirm)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"Expected a pairing confirmation; the peer sent a {type}.");
+                    PeerRefusalReason.Malformed, Strings.FormatPairingCeremony_ExpectedConfirmation(type));
             }
 
             var theirConfirm = PairConfirm.Read(body);
@@ -331,7 +332,7 @@ public static class PairingCeremony
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"Expected a pairing acceptance; the peer sent a {acceptFrame.Value.Type}.");
+                    Strings.FormatPairingCeremony_ExpectedAcceptance(acceptFrame.Value.Type));
             }
 
             var accept = PairAccept.Read(acceptFrame.Value.Body);
@@ -363,7 +364,7 @@ public static class PairingCeremony
             if (type != PeerMessageType.PairConfirm)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"Expected a pairing confirmation; the peer sent a {type}.");
+                    PeerRefusalReason.Malformed, Strings.FormatPairingCeremony_ExpectedConfirmation(type));
             }
 
             var theirConfirm = PairConfirm.Read(body);
@@ -495,7 +496,7 @@ public static class PairingCeremony
             if (type != PeerMessageType.PairConfirm)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"Expected a pairing confirmation; the peer sent a {type}.");
+                    PeerRefusalReason.Malformed, Strings.FormatPairingCeremony_ExpectedConfirmation(type));
             }
 
             var theirConfirm = PairConfirm.Read(body);
@@ -584,7 +585,7 @@ public static class PairingCeremony
         if (type != expected)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"Expected a {expected}; the peer sent a {type}.");
+                PeerRefusalReason.Malformed, Strings.FormatPairingCeremony_UnexpectedMessage(expected, type));
         }
 
         return read(body);

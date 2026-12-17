@@ -475,6 +475,24 @@ public sealed class PeerSessionNegotiationTests
     }
 
     [TestMethod]
+    public void FeatureNegotiation_ARefusal_SaysWhichSideLacksTheFeature()
+    {
+        // Two sentences rather than one with the side filled in, so that a
+        // translation words each its own way (ADR-0031).
+        var theyLack = Assert.ThrowsExactly<PeerProtocolException>(
+            () => PeerSessionNegotiation.SelectFeatures(
+                Hello(1, 1, offered: ["a"], required: ["b"]),
+                Hello(1, 1, offered: ["a"])));
+        var weLack = Assert.ThrowsExactly<PeerProtocolException>(
+            () => PeerSessionNegotiation.SelectFeatures(
+                Hello(1, 1, offered: ["a"]),
+                Hello(1, 1, offered: ["a"], required: ["z"])));
+
+        Assert.AreEqual("The peer does not offer the required feature 'b'.", theyLack.Message);
+        Assert.AreEqual("This device does not offer the required feature 'z'.", weLack.Message);
+    }
+
+    [TestMethod]
     public void FeatureNegotiation_RequiredFeatureIsOfferedByBoth_AcceptsTheSession()
     {
         var effect = PeerSessionNegotiation.SelectFeatures(

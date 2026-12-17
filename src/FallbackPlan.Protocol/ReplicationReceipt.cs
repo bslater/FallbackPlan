@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -80,7 +81,7 @@ public sealed record ReplicationReceipt(
             || Committed.Any(key => key.Length == 0 || Encoding.UTF8.GetByteCount(key) > ReplicationInventory.MaximumKeyBytes))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A replication receipt violates a 03 §3.5 width or bound.");
+                PeerRefusalReason.Malformed, Strings.ReplicationReceipt_WidthOrBound);
         }
 
         var length = SigningLabel.Length + SessionIdLength + ReplicationOffer.RepositoryIdLength + PublicKeyLength
@@ -174,7 +175,7 @@ public sealed record ReplicationReceipt(
         catch (ArgumentOutOfRangeException exception)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A replication receipt ends before its fields do.", exception);
+                PeerRefusalReason.Malformed, Strings.ReplicationReceipt_Truncated, exception);
         }
     }
 

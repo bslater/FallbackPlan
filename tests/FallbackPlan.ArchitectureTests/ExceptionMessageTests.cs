@@ -36,7 +36,6 @@ public sealed class ExceptionMessageTests
     private static readonly Dictionary<string, int> StillToMove = new(StringComparer.Ordinal)
     {
         ["FallbackPlan.Agent"] = 126,
-        ["FallbackPlan.Protocol"] = 112,
     };
 
     [TestMethod]

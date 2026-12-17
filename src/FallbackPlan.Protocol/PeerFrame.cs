@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 using System.Buffers.Binary;
 using System.Formats.Cbor;
 
@@ -331,14 +332,14 @@ public static class PeerFrame
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"The peer declared a frame of {declared} bytes, over the {MaximumPayloadBytes}-byte limit.");
+                Strings.FormatPeerFrame_DeclaredFrameOverLimit(declared, MaximumPayloadBytes));
         }
 
         var payload = new byte[declared];
         if (!await ReadExactlyAsync(stream, payload, cancellationToken).ConfigureAwait(false))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "The peer closed the connection part-way through a frame.");
+                PeerRefusalReason.Malformed, Strings.PeerFrame_ClosedMidFrame);
         }
 
         return Decode(payload);
@@ -364,7 +365,7 @@ public static class PeerFrame
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A frame of {payload.Length} bytes exceeds the {MaximumPayloadBytes}-byte limit.");
+                Strings.FormatPeerFrame_FrameOverLimit(payload.Length, MaximumPayloadBytes));
         }
 
         return payload;
@@ -386,7 +387,7 @@ public static class PeerFrame
             if (reader.ReadInt32() != MessageTypeKey)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "A frame's first map key is not the message type.");
+                    PeerRefusalReason.Malformed, Strings.PeerFrame_FirstKeyNotMessageType);
             }
 
             return ((PeerMessageType)reader.ReadUInt32(), reader);
@@ -397,12 +398,12 @@ public static class PeerFrame
             // leniently: two encodings of one message is exactly the ambiguity
             // canonical encoding exists to remove.
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A frame's body is not canonical CBOR.", exception);
+                PeerRefusalReason.Malformed, Strings.PeerFrame_FrameBodyNotCanonical, exception);
         }
         catch (InvalidOperationException exception)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A frame's body does not have the shape this protocol defines.", exception);
+                PeerRefusalReason.Malformed, Strings.PeerFrame_FrameBodyMalformed, exception);
         }
     }
 

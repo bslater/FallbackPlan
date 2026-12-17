@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bodu;
 using FallbackPlan.Domain;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -206,8 +207,7 @@ public sealed class PairingInviteStore
         catch (JsonException exception)
         {
             throw new ClientStateException(
-                $"'{path}' does not parse as a pending-invite store: {exception.Message}. "
-                + "Remove it to start empty — pending invites are re-issuable, unlike grants.");
+                Strings.FormatPairingInviteStore_Unreadable(path, exception.Message));
         }
     }
 
@@ -233,7 +233,7 @@ public sealed class PairingInviteStore
             if (_invites.Count(candidate => candidate.IsPending(nowUnixMilliseconds)) >= MaximumInvites)
             {
                 throw new ClientStateException(
-                    $"There are already {MaximumInvites} pending invites; revoke some before issuing more.");
+                    Strings.FormatPairingInviteStore_TooManyPending(MaximumInvites));
             }
 
             // Issuing is also the tidy point: an invite that expired or was

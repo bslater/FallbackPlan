@@ -78,6 +78,22 @@ The command line's 76 inline messages moved to its resx. Most of them are what a
 
 **What remains.** Protocol's 112 and Agent's 126.
 
+## Amendment 3 (2026-12) — the peer protocol's messages are resources
+
+The peer protocol's 112 inline messages moved to its resx. Most are the refusals a session sends when a peer's message is malformed, too large or out of turn, such as "A retrieve-read is not the shape 07 §3.4 defines." The rest are the refusals of pairing, of the grant and invite stores, and of the receipts. Where one sentence was raised from several places it became one entry, so Protocol's resx went from 17 entries to 128.
+
+**Three fragments made whole.** Three helpers took a phrase of English from their caller and built a refusal around it:
+
+- negotiation named the side that lacks a required feature ("The peer does not offer", "This device does not offer");
+- a claim's reader named the kind of entry of the wrong width ("claim public key", "signature");
+- the claim parameters' reader named the Argon2id cost outside its cap ("memory", "iterations", "parallelism").
+
+That is the shape [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) says the reading cannot see. It was fixed here rather than listed. Each helper now takes the refusal it raises, and each caller passes a whole sentence of its own, seven in all. Tests in `Protocol.Tests` hold each sentence word for word, so swapping two of them fails a test even though the reading would not notice.
+
+`ArchitectureTests/ExceptionMessageTests` no longer names Protocol. A message written inline there now fails like anywhere else.
+
+**What remains.** Agent's 126. Agent has no resx yet. After that come the fragments that Amendments 1 and 2 list, and then the pseudo-localised run.
+
 ## Status history
 
 | Date | Status | Note |
@@ -85,3 +101,4 @@ The command line's 76 inline messages moved to its resx. Most of them are what a
 | 2026-08 | Accepted | 328 messages moved across sixteen assemblies; `eng/generate-resources.py --check` added to CI |
 | 2026-12 | Accepted | Amendment 1: a message written in the code, or words filled into a message's hole, fails `ArchitectureTests/ExceptionMessageTests`; 54 messages moved and ten holes given whole messages, and Agent, Cli and Protocol held to counts that only fall |
 | 2026-12 | Accepted | Amendment 2: the command line's 76 messages moved, and Cli is no longer named in `ArchitectureTests/ExceptionMessageTests` |
+| 2026-12 | Accepted | Amendment 3: the peer protocol's 112 messages moved, three helpers that built a refusal around a caller's phrase given whole sentences, and Protocol is no longer named in `ArchitectureTests/ExceptionMessageTests` |

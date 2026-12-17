@@ -202,4 +202,913 @@ internal static class Strings
     /// </summary>
     internal static string FormatSessionBinding_ChannelBindingBytesGot(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, SessionBinding_ChannelBindingBytesGot, arg0, arg1);
+
+    /// <summary>
+    /// A deletion receipt violates a 06 §4.2 width or bound.
+    /// </summary>
+    internal static string DeletionReceipt_WidthOrBound => Get(nameof(DeletionReceipt_WidthOrBound));
+
+    /// <summary>
+    /// A deletion receipt ends before its fields do.
+    /// </summary>
+    internal static string DeletionReceipt_Truncated => Get(nameof(DeletionReceipt_Truncated));
+
+    /// <summary>
+    /// Expected a pairing confirmation; the peer sent a {0}.
+    /// </summary>
+    private static string PairingCeremony_ExpectedConfirmation => Get(nameof(PairingCeremony_ExpectedConfirmation));
+
+    /// <summary>
+    /// Expected a pairing confirmation; the peer sent a {0}.
+    /// </summary>
+    internal static string FormatPairingCeremony_ExpectedConfirmation(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PairingCeremony_ExpectedConfirmation, arg0);
+
+    /// <summary>
+    /// Expected a pairing acceptance; the peer sent a {0}.
+    /// </summary>
+    private static string PairingCeremony_ExpectedAcceptance => Get(nameof(PairingCeremony_ExpectedAcceptance));
+
+    /// <summary>
+    /// Expected a pairing acceptance; the peer sent a {0}.
+    /// </summary>
+    internal static string FormatPairingCeremony_ExpectedAcceptance(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PairingCeremony_ExpectedAcceptance, arg0);
+
+    /// <summary>
+    /// Expected a {0}; the peer sent a {1}.
+    /// </summary>
+    private static string PairingCeremony_UnexpectedMessage => Get(nameof(PairingCeremony_UnexpectedMessage));
+
+    /// <summary>
+    /// Expected a {0}; the peer sent a {1}.
+    /// </summary>
+    internal static string FormatPairingCeremony_UnexpectedMessage(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PairingCeremony_UnexpectedMessage, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' does not parse as a pending-invite store: {1}. Remove it to start empty — pending invites are re-issuable, unlike grants.
+    /// </summary>
+    private static string PairingInviteStore_Unreadable => Get(nameof(PairingInviteStore_Unreadable));
+
+    /// <summary>
+    /// '{0}' does not parse as a pending-invite store: {1}. Remove it to start empty — pending invites are re-issuable, unlike grants.
+    /// </summary>
+    internal static string FormatPairingInviteStore_Unreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PairingInviteStore_Unreadable, arg0, arg1);
+
+    /// <summary>
+    /// There are already {0} pending invites; revoke some before issuing more.
+    /// </summary>
+    private static string PairingInviteStore_TooManyPending => Get(nameof(PairingInviteStore_TooManyPending));
+
+    /// <summary>
+    /// There are already {0} pending invites; revoke some before issuing more.
+    /// </summary>
+    internal static string FormatPairingInviteStore_TooManyPending(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PairingInviteStore_TooManyPending, arg0);
+
+    /// <summary>
+    /// A pairing confirmation is {0} bytes.
+    /// </summary>
+    private static string PairConfirm_ConfirmationLength => Get(nameof(PairConfirm_ConfirmationLength));
+
+    /// <summary>
+    /// A pairing confirmation is {0} bytes.
+    /// </summary>
+    internal static string FormatPairConfirm_ConfirmationLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PairConfirm_ConfirmationLength, arg0);
+
+    /// <summary>
+    /// An invite proof is {0} bytes.
+    /// </summary>
+    private static string PairConfirm_InviteProofLength => Get(nameof(PairConfirm_InviteProofLength));
+
+    /// <summary>
+    /// An invite proof is {0} bytes.
+    /// </summary>
+    internal static string FormatPairConfirm_InviteProofLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PairConfirm_InviteProofLength, arg0);
+
+    /// <summary>
+    /// A peer label exceeds {0} bytes.
+    /// </summary>
+    private static string PairingCbor_PeerLabelTooLong => Get(nameof(PairingCbor_PeerLabelTooLong));
+
+    /// <summary>
+    /// A peer label exceeds {0} bytes.
+    /// </summary>
+    internal static string FormatPairingCbor_PeerLabelTooLong(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PairingCbor_PeerLabelTooLong, arg0);
+
+    /// <summary>
+    /// An invite identifier is {0} bytes.
+    /// </summary>
+    private static string PairingCbor_InviteIdLength => Get(nameof(PairingCbor_InviteIdLength));
+
+    /// <summary>
+    /// An invite identifier is {0} bytes.
+    /// </summary>
+    internal static string FormatPairingCbor_InviteIdLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PairingCbor_InviteIdLength, arg0);
+
+    /// <summary>
+    /// The pairing message declares no storage role — the peer runs a build from before roles were negotiated; update it and pair again.
+    /// </summary>
+    internal static string PairingCbor_NoStorageRole => Get(nameof(PairingCbor_NoStorageRole));
+
+    /// <summary>
+    /// A pairing message is not the shape 01 §2.2 defines.
+    /// </summary>
+    internal static string PairingCbor_PairingMessageMalformed => Get(nameof(PairingCbor_PairingMessageMalformed));
+
+    /// <summary>
+    /// Peer {0} was expected; {1} answered.
+    /// </summary>
+    private static string PeerAuthenticator_AnotherPeerAnswered => Get(nameof(PeerAuthenticator_AnotherPeerAnswered));
+
+    /// <summary>
+    /// Peer {0} was expected; {1} answered.
+    /// </summary>
+    internal static string FormatPeerAuthenticator_AnotherPeerAnswered(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerAuthenticator_AnotherPeerAnswered, arg0, arg1);
+
+    /// <summary>
+    /// The pairing with peer {0} was ended.
+    /// </summary>
+    private static string PeerAuthenticator_PairingEnded => Get(nameof(PeerAuthenticator_PairingEnded));
+
+    /// <summary>
+    /// The pairing with peer {0} was ended.
+    /// </summary>
+    internal static string FormatPeerAuthenticator_PairingEnded(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerAuthenticator_PairingEnded, arg0);
+
+    /// <summary>
+    /// No grant exists for peer {0}.
+    /// </summary>
+    private static string PeerAuthenticator_NoGrant => Get(nameof(PeerAuthenticator_NoGrant));
+
+    /// <summary>
+    /// No grant exists for peer {0}.
+    /// </summary>
+    internal static string FormatPeerAuthenticator_NoGrant(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerAuthenticator_NoGrant, arg0);
+
+    /// <summary>
+    /// A proof arrived before the claim it proves.
+    /// </summary>
+    internal static string PeerAuthenticator_ProofBeforeClaim => Get(nameof(PeerAuthenticator_ProofBeforeClaim));
+
+    /// <summary>
+    /// Peer {0} did not prove possession of the identity it presented.
+    /// </summary>
+    private static string PeerAuthenticator_PossessionNotProved => Get(nameof(PeerAuthenticator_PossessionNotProved));
+
+    /// <summary>
+    /// Peer {0} did not prove possession of the identity it presented.
+    /// </summary>
+    internal static string FormatPeerAuthenticator_PossessionNotProved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerAuthenticator_PossessionNotProved, arg0);
+
+    /// <summary>
+    /// This step is not permitted in the {0} state.
+    /// </summary>
+    private static string PeerAuthenticator_StepNotPermitted => Get(nameof(PeerAuthenticator_StepNotPermitted));
+
+    /// <summary>
+    /// This step is not permitted in the {0} state.
+    /// </summary>
+    internal static string FormatPeerAuthenticator_StepNotPermitted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerAuthenticator_StepNotPermitted, arg0);
+
+    /// <summary>
+    /// The peer declared a frame of {0} bytes, over the {1}-byte limit.
+    /// </summary>
+    private static string PeerFrame_DeclaredFrameOverLimit => Get(nameof(PeerFrame_DeclaredFrameOverLimit));
+
+    /// <summary>
+    /// The peer declared a frame of {0} bytes, over the {1}-byte limit.
+    /// </summary>
+    internal static string FormatPeerFrame_DeclaredFrameOverLimit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerFrame_DeclaredFrameOverLimit, arg0, arg1);
+
+    /// <summary>
+    /// The peer closed the connection part-way through a frame.
+    /// </summary>
+    internal static string PeerFrame_ClosedMidFrame => Get(nameof(PeerFrame_ClosedMidFrame));
+
+    /// <summary>
+    /// A frame of {0} bytes exceeds the {1}-byte limit.
+    /// </summary>
+    private static string PeerFrame_FrameOverLimit => Get(nameof(PeerFrame_FrameOverLimit));
+
+    /// <summary>
+    /// A frame of {0} bytes exceeds the {1}-byte limit.
+    /// </summary>
+    internal static string FormatPeerFrame_FrameOverLimit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerFrame_FrameOverLimit, arg0, arg1);
+
+    /// <summary>
+    /// A frame's first map key is not the message type.
+    /// </summary>
+    internal static string PeerFrame_FirstKeyNotMessageType => Get(nameof(PeerFrame_FirstKeyNotMessageType));
+
+    /// <summary>
+    /// A frame's body is not canonical CBOR.
+    /// </summary>
+    internal static string PeerFrame_FrameBodyNotCanonical => Get(nameof(PeerFrame_FrameBodyNotCanonical));
+
+    /// <summary>
+    /// A frame's body does not have the shape this protocol defines.
+    /// </summary>
+    internal static string PeerFrame_FrameBodyMalformed => Get(nameof(PeerFrame_FrameBodyMalformed));
+
+    /// <summary>
+    /// A repair offer is not the shape 08 §4.1 defines.
+    /// </summary>
+    internal static string RepairOffer_Malformed => Get(nameof(RepairOffer_Malformed));
+
+    /// <summary>
+    /// A repair verdict is not the shape 08 §4.2 defines.
+    /// </summary>
+    internal static string RepairVerdict_Malformed => Get(nameof(RepairVerdict_Malformed));
+
+    /// <summary>
+    /// A repair verdict carries a code 08 §4.2 does not define ({0}).
+    /// </summary>
+    private static string RepairVerdict_UnknownCode => Get(nameof(RepairVerdict_UnknownCode));
+
+    /// <summary>
+    /// A repair verdict carries a code 08 §4.2 does not define ({0}).
+    /// </summary>
+    internal static string FormatRepairVerdict_UnknownCode(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepairVerdict_UnknownCode, arg0);
+
+    /// <summary>
+    /// An offer is not the shape 03 §3.1 defines.
+    /// </summary>
+    internal static string ReplicationOffer_Malformed => Get(nameof(ReplicationOffer_Malformed));
+
+    /// <summary>
+    /// An offer's reclaim public key is not 32 bytes (03 §3.1).
+    /// </summary>
+    internal static string ReplicationOffer_ReclaimKeyLength => Get(nameof(ReplicationOffer_ReclaimKeyLength));
+
+    /// <summary>
+    /// An offer's claim public key is not 32 bytes (03 §3.1).
+    /// </summary>
+    internal static string ReplicationOffer_ClaimKeyLength => Get(nameof(ReplicationOffer_ClaimKeyLength));
+
+    /// <summary>
+    /// An inventory page of {0} keys exceeds the limit of {1}.
+    /// </summary>
+    private static string ReplicationInventory_TooManyKeys => Get(nameof(ReplicationInventory_TooManyKeys));
+
+    /// <summary>
+    /// An inventory page of {0} keys exceeds the limit of {1}.
+    /// </summary>
+    internal static string FormatReplicationInventory_TooManyKeys(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationInventory_TooManyKeys, arg0, arg1);
+
+    /// <summary>
+    /// An inventory page carried no key array.
+    /// </summary>
+    internal static string ReplicationInventory_NoKeyArray => Get(nameof(ReplicationInventory_NoKeyArray));
+
+    /// <summary>
+    /// An inventory page declared more than the {0} keys this protocol permits.
+    /// </summary>
+    private static string ReplicationInventory_DeclaredTooManyKeys => Get(nameof(ReplicationInventory_DeclaredTooManyKeys));
+
+    /// <summary>
+    /// An inventory page declared more than the {0} keys this protocol permits.
+    /// </summary>
+    internal static string FormatReplicationInventory_DeclaredTooManyKeys(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationInventory_DeclaredTooManyKeys, arg0);
+
+    /// <summary>
+    /// An inventory key is empty or over the length limit.
+    /// </summary>
+    internal static string ReplicationInventory_KeyLengthOutOfRange => Get(nameof(ReplicationInventory_KeyLengthOutOfRange));
+
+    /// <summary>
+    /// An object header names no key, or one over the length limit.
+    /// </summary>
+    internal static string ReplicationObject_KeyLengthOutOfRange => Get(nameof(ReplicationObject_KeyLengthOutOfRange));
+
+    /// <summary>
+    /// An object header resumes at {0}, past the {1} bytes it declares.
+    /// </summary>
+    private static string ReplicationObject_ResumesPastLength => Get(nameof(ReplicationObject_ResumesPastLength));
+
+    /// <summary>
+    /// An object header resumes at {0}, past the {1} bytes it declares.
+    /// </summary>
+    internal static string FormatReplicationObject_ResumesPastLength(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationObject_ResumesPastLength, arg0, arg1);
+
+    /// <summary>
+    /// A chunk of {0} bytes exceeds the limit of {1}.
+    /// </summary>
+    private static string ReplicationChunk_OverLimit => Get(nameof(ReplicationChunk_OverLimit));
+
+    /// <summary>
+    /// A chunk of {0} bytes exceeds the limit of {1}.
+    /// </summary>
+    internal static string FormatReplicationChunk_OverLimit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationChunk_OverLimit, arg0, arg1);
+
+    /// <summary>
+    /// A chunk carried no bytes, or more than the limit.
+    /// </summary>
+    internal static string ReplicationChunk_LengthOutOfRange => Get(nameof(ReplicationChunk_LengthOutOfRange));
+
+    /// <summary>
+    /// A partial declaration's three arrays are not the same length.
+    /// </summary>
+    internal static string ReplicationPartial_ArrayLengthsDiffer => Get(nameof(ReplicationPartial_ArrayLengthsDiffer));
+
+    /// <summary>
+    /// A partial declaration carried {0} key(s), {1} length(s) and {2} digest(s).
+    /// </summary>
+    private static string ReplicationPartial_ArrayCounts => Get(nameof(ReplicationPartial_ArrayCounts));
+
+    /// <summary>
+    /// A partial declaration carried {0} key(s), {1} length(s) and {2} digest(s).
+    /// </summary>
+    internal static string FormatReplicationPartial_ArrayCounts(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationPartial_ArrayCounts, arg0, arg1, arg2);
+
+    /// <summary>
+    /// A partial declaration carried more than the {0} entries this protocol permits.
+    /// </summary>
+    private static string ReplicationPartial_TooManyEntries => Get(nameof(ReplicationPartial_TooManyEntries));
+
+    /// <summary>
+    /// A partial declaration carried more than the {0} entries this protocol permits.
+    /// </summary>
+    internal static string FormatReplicationPartial_TooManyEntries(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationPartial_TooManyEntries, arg0);
+
+    /// <summary>
+    /// A partial declaration names an empty or over-long key.
+    /// </summary>
+    internal static string ReplicationPartial_KeyLengthOutOfRange => Get(nameof(ReplicationPartial_KeyLengthOutOfRange));
+
+    /// <summary>
+    /// A partial declaration's digest is {0} bytes; {1} were expected.
+    /// </summary>
+    private static string ReplicationPartial_DigestLength => Get(nameof(ReplicationPartial_DigestLength));
+
+    /// <summary>
+    /// A partial declaration's digest is {0} bytes; {1} were expected.
+    /// </summary>
+    internal static string FormatReplicationPartial_DigestLength(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationPartial_DigestLength, arg0, arg1);
+
+    /// <summary>
+    /// A replication acknowledgement's receipt and its 64-byte signature travel together (03 §3.4).
+    /// </summary>
+    internal static string ReplicationAck_ReceiptWithoutSignature => Get(nameof(ReplicationAck_ReceiptWithoutSignature));
+
+    /// <summary>
+    /// A retention offer's repository identifier is 16 bytes.
+    /// </summary>
+    internal static string RetentionOffer_RepositoryIdLength => Get(nameof(RetentionOffer_RepositoryIdLength));
+
+    /// <summary>
+    /// A retention page of {0} keys exceeds the limit of {1}.
+    /// </summary>
+    private static string RetentionOffer_TooManyKeys => Get(nameof(RetentionOffer_TooManyKeys));
+
+    /// <summary>
+    /// A retention page of {0} keys exceeds the limit of {1}.
+    /// </summary>
+    internal static string FormatRetentionOffer_TooManyKeys(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionOffer_TooManyKeys, arg0, arg1);
+
+    /// <summary>
+    /// A retention page omits its repository identifier or key array.
+    /// </summary>
+    internal static string RetentionOffer_RepositoryOrKeysMissing => Get(nameof(RetentionOffer_RepositoryOrKeysMissing));
+
+    /// <summary>
+    /// A retention page's signature is not 64 bytes (06 §4.1).
+    /// </summary>
+    internal static string RetentionOffer_SignatureLength => Get(nameof(RetentionOffer_SignatureLength));
+
+    /// <summary>
+    /// A retention page declared more than the {0} keys this protocol permits.
+    /// </summary>
+    private static string RetentionOffer_DeclaredTooManyKeys => Get(nameof(RetentionOffer_DeclaredTooManyKeys));
+
+    /// <summary>
+    /// A retention page declared more than the {0} keys this protocol permits.
+    /// </summary>
+    internal static string FormatRetentionOffer_DeclaredTooManyKeys(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionOffer_DeclaredTooManyKeys, arg0);
+
+    /// <summary>
+    /// A retention key is empty or over the length limit.
+    /// </summary>
+    internal static string RetentionOffer_KeyLengthOutOfRange => Get(nameof(RetentionOffer_KeyLengthOutOfRange));
+
+    /// <summary>
+    /// A retention acknowledgement's receipt and its 64-byte signature travel together (06 §4.2).
+    /// </summary>
+    internal static string RetentionAck_ReceiptWithoutSignature => Get(nameof(RetentionAck_ReceiptWithoutSignature));
+
+    /// <summary>
+    /// A verification challenge violates a 04 §4.1 width or bound.
+    /// </summary>
+    internal static string VerificationChallenge_WidthOrBound => Get(nameof(VerificationChallenge_WidthOrBound));
+
+    /// <summary>
+    /// A verification proof is 32 bytes.
+    /// </summary>
+    internal static string VerificationProof_Length => Get(nameof(VerificationProof_Length));
+
+    /// <summary>
+    /// A verification proof's status and payload disagree (04 §4.2).
+    /// </summary>
+    internal static string VerificationProof_StatusPayloadDisagree => Get(nameof(VerificationProof_StatusPayloadDisagree));
+
+    /// <summary>
+    /// A claim-parameters answer's four arrays are not the same length.
+    /// </summary>
+    internal static string ReplicationClaimParameters_ArrayLengthsDiffer => Get(nameof(ReplicationClaimParameters_ArrayLengthsDiffer));
+
+    /// <summary>
+    /// A claim-parameters answer carried {0} salt(s), {1} memory value(s), {2} iteration count(s) and {3} parallelism value(s).
+    /// </summary>
+    private static string ReplicationClaimParameters_ArrayCounts => Get(nameof(ReplicationClaimParameters_ArrayCounts));
+
+    /// <summary>
+    /// A claim-parameters answer carried {0} salt(s), {1} memory value(s), {2} iteration count(s) and {3} parallelism value(s).
+    /// </summary>
+    internal static string FormatReplicationClaimParameters_ArrayCounts(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaimParameters_ArrayCounts, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// A claim-parameters answer is not sorted by salt, or repeats one.
+    /// </summary>
+    internal static string ReplicationClaimParameters_SaltsNotSorted => Get(nameof(ReplicationClaimParameters_SaltsNotSorted));
+
+    /// <summary>
+    /// A claim-parameters answer carried more than the {0} entries this protocol permits.
+    /// </summary>
+    private static string ReplicationClaimParameters_TooManyEntries => Get(nameof(ReplicationClaimParameters_TooManyEntries));
+
+    /// <summary>
+    /// A claim-parameters answer carried more than the {0} entries this protocol permits.
+    /// </summary>
+    internal static string FormatReplicationClaimParameters_TooManyEntries(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaimParameters_TooManyEntries, arg0);
+
+    /// <summary>
+    /// A claim-parameters answer named a salt that is not 16 bytes.
+    /// </summary>
+    internal static string ReplicationClaimParameters_SaltLength => Get(nameof(ReplicationClaimParameters_SaltLength));
+
+    /// <summary>
+    /// A claim's two arrays are not the same length.
+    /// </summary>
+    internal static string ReplicationClaim_ArrayLengthsDiffer => Get(nameof(ReplicationClaim_ArrayLengthsDiffer));
+
+    /// <summary>
+    /// A claim carried {0} key(s) and {1} signature(s); it needs at least one of each, matched.
+    /// </summary>
+    private static string ReplicationClaim_KeysAndSignaturesUnmatched => Get(nameof(ReplicationClaim_KeysAndSignaturesUnmatched));
+
+    /// <summary>
+    /// A claim carried {0} key(s) and {1} signature(s); it needs at least one of each, matched.
+    /// </summary>
+    internal static string FormatReplicationClaim_KeysAndSignaturesUnmatched(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaim_KeysAndSignaturesUnmatched, arg0, arg1);
+
+    /// <summary>
+    /// A claim carried more than the {0} entries this protocol permits.
+    /// </summary>
+    private static string ReplicationClaim_TooManyEntries => Get(nameof(ReplicationClaim_TooManyEntries));
+
+    /// <summary>
+    /// A claim carried more than the {0} entries this protocol permits.
+    /// </summary>
+    internal static string FormatReplicationClaim_TooManyEntries(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaim_TooManyEntries, arg0);
+
+    /// <summary>
+    /// An acceptance carried more than the {0} entries this protocol permits.
+    /// </summary>
+    private static string ReplicationClaimAccepted_TooManyEntries => Get(nameof(ReplicationClaimAccepted_TooManyEntries));
+
+    /// <summary>
+    /// An acceptance carried more than the {0} entries this protocol permits.
+    /// </summary>
+    internal static string FormatReplicationClaimAccepted_TooManyEntries(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaimAccepted_TooManyEntries, arg0);
+
+    /// <summary>
+    /// An acceptance named a repository that is not 16 bytes.
+    /// </summary>
+    internal static string ReplicationClaimAccepted_RepositoryIdLength => Get(nameof(ReplicationClaimAccepted_RepositoryIdLength));
+
+    /// <summary>
+    /// A retrieve-open is not the shape 07 §3.1 defines.
+    /// </summary>
+    internal static string RetrieveOpen_Malformed => Get(nameof(RetrieveOpen_Malformed));
+
+    /// <summary>
+    /// A retrieve-list is not the shape 07 §3.3 defines.
+    /// </summary>
+    internal static string RetrieveList_Malformed => Get(nameof(RetrieveList_Malformed));
+
+    /// <summary>
+    /// A listing page of {0} keys and {1} lengths violates 07 §3.3.
+    /// </summary>
+    private static string RetrieveListPage_KeysAndLengthsUnmatched => Get(nameof(RetrieveListPage_KeysAndLengthsUnmatched));
+
+    /// <summary>
+    /// A listing page of {0} keys and {1} lengths violates 07 §3.3.
+    /// </summary>
+    internal static string FormatRetrieveListPage_KeysAndLengthsUnmatched(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RetrieveListPage_KeysAndLengthsUnmatched, arg0, arg1);
+
+    /// <summary>
+    /// A listing page is not the shape 07 §3.3 defines.
+    /// </summary>
+    internal static string RetrieveListPage_Malformed => Get(nameof(RetrieveListPage_Malformed));
+
+    /// <summary>
+    /// A read of {0} bytes exceeds the chunk limit of {1}.
+    /// </summary>
+    private static string RetrieveRead_OverChunkLimit => Get(nameof(RetrieveRead_OverChunkLimit));
+
+    /// <summary>
+    /// A read of {0} bytes exceeds the chunk limit of {1}.
+    /// </summary>
+    internal static string FormatRetrieveRead_OverChunkLimit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RetrieveRead_OverChunkLimit, arg0, arg1);
+
+    /// <summary>
+    /// A retrieve-read is not the shape 07 §3.4 defines.
+    /// </summary>
+    internal static string RetrieveRead_Malformed => Get(nameof(RetrieveRead_Malformed));
+
+    /// <summary>
+    /// A data frame of {0} bytes exceeds the chunk limit of {1}.
+    /// </summary>
+    private static string RetrieveData_OverChunkLimit => Get(nameof(RetrieveData_OverChunkLimit));
+
+    /// <summary>
+    /// A data frame of {0} bytes exceeds the chunk limit of {1}.
+    /// </summary>
+    internal static string FormatRetrieveData_OverChunkLimit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RetrieveData_OverChunkLimit, arg0, arg1);
+
+    /// <summary>
+    /// A retrieve-data is not the shape 07 §3.4 defines.
+    /// </summary>
+    internal static string RetrieveData_Malformed => Get(nameof(RetrieveData_Malformed));
+
+    /// <summary>
+    /// A challenged key exceeds the {0}-byte limit.
+    /// </summary>
+    private static string MerkleChallenge_KeyOverLimit => Get(nameof(MerkleChallenge_KeyOverLimit));
+
+    /// <summary>
+    /// A challenged key exceeds the {0}-byte limit.
+    /// </summary>
+    internal static string FormatMerkleChallenge_KeyOverLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MerkleChallenge_KeyOverLimit, arg0);
+
+    /// <summary>
+    /// A repository identifier is 16 bytes.
+    /// </summary>
+    internal static string MerkleChallenge_RepositoryIdLength => Get(nameof(MerkleChallenge_RepositoryIdLength));
+
+    /// <summary>
+    /// A Merkle challenge is not the shape 07 §3.6 defines.
+    /// </summary>
+    internal static string MerkleChallenge_Malformed => Get(nameof(MerkleChallenge_Malformed));
+
+    /// <summary>
+    /// A Merkle proof carries {0} leaf byte(s) and {1} step(s), outside the 1..{2} and 0..{3} this protocol permits.
+    /// </summary>
+    private static string MerkleProof_LeafOrStepsOutOfRange => Get(nameof(MerkleProof_LeafOrStepsOutOfRange));
+
+    /// <summary>
+    /// A Merkle proof carries {0} leaf byte(s) and {1} step(s), outside the 1..{2} and 0..{3} this protocol permits.
+    /// </summary>
+    internal static string FormatMerkleProof_LeafOrStepsOutOfRange(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, MerkleProof_LeafOrStepsOutOfRange, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// A Merkle path step is {0} bytes; 07 §3.6 defines {1}.
+    /// </summary>
+    private static string MerkleProof_StepLength => Get(nameof(MerkleProof_StepLength));
+
+    /// <summary>
+    /// A Merkle path step is {0} bytes; 07 §3.6 defines {1}.
+    /// </summary>
+    internal static string FormatMerkleProof_StepLength(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, MerkleProof_StepLength, arg0, arg1);
+
+    /// <summary>
+    /// A Merkle path carried more than the {0} steps this protocol permits.
+    /// </summary>
+    private static string MerkleProof_TooManySteps => Get(nameof(MerkleProof_TooManySteps));
+
+    /// <summary>
+    /// A Merkle path carried more than the {0} steps this protocol permits.
+    /// </summary>
+    internal static string FormatMerkleProof_TooManySteps(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MerkleProof_TooManySteps, arg0);
+
+    /// <summary>
+    /// A Merkle proof's status and payload disagree (07 §3.6).
+    /// </summary>
+    internal static string MerkleProof_StatusPayloadDisagree => Get(nameof(MerkleProof_StatusPayloadDisagree));
+
+    /// <summary>
+    /// The peer closed before sending the expected {0}.
+    /// </summary>
+    private static string PeerSessionDriver_ClosedBeforeExpected => Get(nameof(PeerSessionDriver_ClosedBeforeExpected));
+
+    /// <summary>
+    /// The peer closed before sending the expected {0}.
+    /// </summary>
+    internal static string FormatPeerSessionDriver_ClosedBeforeExpected(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionDriver_ClosedBeforeExpected, arg0);
+
+    /// <summary>
+    /// The peer refused: {0}
+    /// </summary>
+    private static string PeerSessionDriver_PeerRefused => Get(nameof(PeerSessionDriver_PeerRefused));
+
+    /// <summary>
+    /// The peer refused: {0}
+    /// </summary>
+    internal static string FormatPeerSessionDriver_PeerRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionDriver_PeerRefused, arg0);
+
+    /// <summary>
+    /// The peer sent an unrecognised message type {0}.
+    /// </summary>
+    private static string PeerSessionDriver_UnrecognisedMessageType => Get(nameof(PeerSessionDriver_UnrecognisedMessageType));
+
+    /// <summary>
+    /// The peer sent an unrecognised message type {0}.
+    /// </summary>
+    internal static string FormatPeerSessionDriver_UnrecognisedMessageType(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionDriver_UnrecognisedMessageType, arg0);
+
+    /// <summary>
+    /// A {0} is not permitted in the {1} state.
+    /// </summary>
+    private static string PeerSessionDriver_NotPermittedState => Get(nameof(PeerSessionDriver_NotPermittedState));
+
+    /// <summary>
+    /// A {0} is not permitted in the {1} state.
+    /// </summary>
+    internal static string FormatPeerSessionDriver_NotPermittedState(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionDriver_NotPermittedState, arg0, arg1);
+
+    /// <summary>
+    /// Expected a {0}; the peer sent a {1}.
+    /// </summary>
+    private static string PeerSessionDriver_UnexpectedMessage => Get(nameof(PeerSessionDriver_UnexpectedMessage));
+
+    /// <summary>
+    /// Expected a {0}; the peer sent a {1}.
+    /// </summary>
+    internal static string FormatPeerSessionDriver_UnexpectedMessage(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionDriver_UnexpectedMessage, arg0, arg1);
+
+    /// <summary>
+    /// An authentication message is not the shape 02 §3.1 defines.
+    /// </summary>
+    internal static string SessionAuth_Malformed => Get(nameof(SessionAuth_Malformed));
+
+    /// <summary>
+    /// An authentication proof is {0} bytes.
+    /// </summary>
+    private static string SessionAuthProof_Length => Get(nameof(SessionAuthProof_Length));
+
+    /// <summary>
+    /// An authentication proof is {0} bytes.
+    /// </summary>
+    internal static string FormatSessionAuthProof_Length(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SessionAuthProof_Length, arg0);
+
+    /// <summary>
+    /// A hello declared the version range {0}–{1}, which is not a range.
+    /// </summary>
+    private static string SessionHello_VersionRangeInverted => Get(nameof(SessionHello_VersionRangeInverted));
+
+    /// <summary>
+    /// A hello declared the version range {0}–{1}, which is not a range.
+    /// </summary>
+    internal static string FormatSessionHello_VersionRangeInverted(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SessionHello_VersionRangeInverted, arg0, arg1);
+
+    /// <summary>
+    /// A hello of {0} features exceeds the limit of {1}.
+    /// </summary>
+    private static string SessionHello_TooManyFeatures => Get(nameof(SessionHello_TooManyFeatures));
+
+    /// <summary>
+    /// A hello of {0} features exceeds the limit of {1}.
+    /// </summary>
+    internal static string FormatSessionHello_TooManyFeatures(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SessionHello_TooManyFeatures, arg0, arg1);
+
+    /// <summary>
+    /// A hello declared more than the {0} features this protocol permits.
+    /// </summary>
+    private static string SessionHello_DeclaredTooManyFeatures => Get(nameof(SessionHello_DeclaredTooManyFeatures));
+
+    /// <summary>
+    /// A hello declared more than the {0} features this protocol permits.
+    /// </summary>
+    internal static string FormatSessionHello_DeclaredTooManyFeatures(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SessionHello_DeclaredTooManyFeatures, arg0);
+
+    /// <summary>
+    /// A feature identifier is empty.
+    /// </summary>
+    internal static string SessionHello_FeatureEmpty => Get(nameof(SessionHello_FeatureEmpty));
+
+    /// <summary>
+    /// A feature identifier is not lower-case ASCII.
+    /// </summary>
+    internal static string SessionHello_FeatureNotLowerAscii => Get(nameof(SessionHello_FeatureNotLowerAscii));
+
+    /// <summary>
+    /// An acceptance declared too many features.
+    /// </summary>
+    internal static string SessionAccept_TooManyFeatures => Get(nameof(SessionAccept_TooManyFeatures));
+
+    /// <summary>
+    /// A refusal's text exceeds {0} bytes.
+    /// </summary>
+    private static string SessionRefuse_TextTooLong => Get(nameof(SessionRefuse_TextTooLong));
+
+    /// <summary>
+    /// A refusal's text exceeds {0} bytes.
+    /// </summary>
+    internal static string FormatSessionRefuse_TextTooLong(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SessionRefuse_TextTooLong, arg0);
+
+    /// <summary>
+    /// A message body is not canonical CBOR.
+    /// </summary>
+    internal static string PeerCbor_BodyNotCanonical => Get(nameof(PeerCbor_BodyNotCanonical));
+
+    /// <summary>
+    /// A message body does not have the shape this protocol defines.
+    /// </summary>
+    internal static string PeerCbor_BodyMalformed => Get(nameof(PeerCbor_BodyMalformed));
+
+    /// <summary>
+    /// The value {0} does not fit the u8 this field is.
+    /// </summary>
+    private static string PeerCbor_ValueOverU8 => Get(nameof(PeerCbor_ValueOverU8));
+
+    /// <summary>
+    /// The value {0} does not fit the u8 this field is.
+    /// </summary>
+    internal static string FormatPeerCbor_ValueOverU8(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerCbor_ValueOverU8, arg0);
+
+    /// <summary>
+    /// The value {0} does not fit the u16 this field is.
+    /// </summary>
+    private static string PeerCbor_ValueOverU16 => Get(nameof(PeerCbor_ValueOverU16));
+
+    /// <summary>
+    /// The value {0} does not fit the u16 this field is.
+    /// </summary>
+    internal static string FormatPeerCbor_ValueOverU16(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerCbor_ValueOverU16, arg0);
+
+    /// <summary>
+    /// A termination reason exceeds {0} bytes.
+    /// </summary>
+    private static string PeeringTermination_ReasonTooLong => Get(nameof(PeeringTermination_ReasonTooLong));
+
+    /// <summary>
+    /// A termination reason exceeds {0} bytes.
+    /// </summary>
+    internal static string FormatPeeringTermination_ReasonTooLong(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeeringTermination_ReasonTooLong, arg0);
+
+    /// <summary>
+    /// This device speaks protocol versions {0}–{1} and was offered {2}–{3}.
+    /// </summary>
+    private static string PeerSessionNegotiation_NoCommonVersion => Get(nameof(PeerSessionNegotiation_NoCommonVersion));
+
+    /// <summary>
+    /// This device speaks protocol versions {0}–{1} and was offered {2}–{3}.
+    /// </summary>
+    internal static string FormatPeerSessionNegotiation_NoCommonVersion(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionNegotiation_NoCommonVersion, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The peer presented no certificate to bind to.
+    /// </summary>
+    internal static string PeerTlsConnection_NoCertificate => Get(nameof(PeerTlsConnection_NoCertificate));
+
+    /// <summary>
+    /// The proof is over exactly the challenged range.
+    /// </summary>
+    internal static string RangeChallenge_BytesNotChallengedLength => Get(nameof(RangeChallenge_BytesNotChallengedLength));
+
+    /// <summary>
+    /// A replication receipt violates a 03 §3.5 width or bound.
+    /// </summary>
+    internal static string ReplicationReceipt_WidthOrBound => Get(nameof(ReplicationReceipt_WidthOrBound));
+
+    /// <summary>
+    /// A replication receipt ends before its fields do.
+    /// </summary>
+    internal static string ReplicationReceipt_Truncated => Get(nameof(ReplicationReceipt_Truncated));
+
+    /// <summary>
+    /// The peer does not offer the required feature '{0}'.
+    /// </summary>
+    private static string PeerSessionNegotiation_PeerLacksRequiredFeature => Get(nameof(PeerSessionNegotiation_PeerLacksRequiredFeature));
+
+    /// <summary>
+    /// The peer does not offer the required feature '{0}'.
+    /// </summary>
+    internal static string FormatPeerSessionNegotiation_PeerLacksRequiredFeature(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionNegotiation_PeerLacksRequiredFeature, arg0);
+
+    /// <summary>
+    /// This device does not offer the required feature '{0}'.
+    /// </summary>
+    private static string PeerSessionNegotiation_DeviceLacksRequiredFeature => Get(nameof(PeerSessionNegotiation_DeviceLacksRequiredFeature));
+
+    /// <summary>
+    /// This device does not offer the required feature '{0}'.
+    /// </summary>
+    internal static string FormatPeerSessionNegotiation_DeviceLacksRequiredFeature(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerSessionNegotiation_DeviceLacksRequiredFeature, arg0);
+
+    /// <summary>
+    /// A claim carried a claim public key that is not {0} bytes.
+    /// </summary>
+    private static string ReplicationClaim_ClaimPublicKeyLength => Get(nameof(ReplicationClaim_ClaimPublicKeyLength));
+
+    /// <summary>
+    /// A claim carried a claim public key that is not {0} bytes.
+    /// </summary>
+    internal static string FormatReplicationClaim_ClaimPublicKeyLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaim_ClaimPublicKeyLength, arg0);
+
+    /// <summary>
+    /// A claim carried a signature that is not {0} bytes.
+    /// </summary>
+    private static string ReplicationClaim_SignatureLength => Get(nameof(ReplicationClaim_SignatureLength));
+
+    /// <summary>
+    /// A claim carried a signature that is not {0} bytes.
+    /// </summary>
+    internal static string FormatReplicationClaim_SignatureLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaim_SignatureLength, arg0);
+
+    /// <summary>
+    /// A claim-parameters answer names Argon2id memory of {0}, outside 1–{1}.
+    /// </summary>
+    private static string ReplicationClaimParameters_MemoryOutOfRange => Get(nameof(ReplicationClaimParameters_MemoryOutOfRange));
+
+    /// <summary>
+    /// A claim-parameters answer names Argon2id memory of {0}, outside 1–{1}.
+    /// </summary>
+    internal static string FormatReplicationClaimParameters_MemoryOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaimParameters_MemoryOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// A claim-parameters answer names Argon2id iterations of {0}, outside 1–{1}.
+    /// </summary>
+    private static string ReplicationClaimParameters_IterationsOutOfRange => Get(nameof(ReplicationClaimParameters_IterationsOutOfRange));
+
+    /// <summary>
+    /// A claim-parameters answer names Argon2id iterations of {0}, outside 1–{1}.
+    /// </summary>
+    internal static string FormatReplicationClaimParameters_IterationsOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaimParameters_IterationsOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// A claim-parameters answer names Argon2id parallelism of {0}, outside 1–{1}.
+    /// </summary>
+    private static string ReplicationClaimParameters_ParallelismOutOfRange => Get(nameof(ReplicationClaimParameters_ParallelismOutOfRange));
+
+    /// <summary>
+    /// A claim-parameters answer names Argon2id parallelism of {0}, outside 1–{1}.
+    /// </summary>
+    internal static string FormatReplicationClaimParameters_ParallelismOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationClaimParameters_ParallelismOutOfRange, arg0, arg1);
 }

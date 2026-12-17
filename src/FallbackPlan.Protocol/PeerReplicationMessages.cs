@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 using System.Formats.Cbor;
 using System.Buffers.Binary;
 using System.Text;
@@ -134,7 +135,7 @@ public sealed record ReplicationOffer(
             || scope is null || Encoding.UTF8.GetByteCount(scope) > MaximumScopeBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "An offer is not the shape 03 §3.1 defines.");
+                PeerRefusalReason.Malformed, Strings.ReplicationOffer_Malformed);
         }
 
         // A key of the wrong width is malformed rather than ignored: a
@@ -145,7 +146,7 @@ public sealed record ReplicationOffer(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "An offer's reclaim public key is not 32 bytes (03 §3.1).");
+                Strings.ReplicationOffer_ReclaimKeyLength);
         }
 
         // And the same for the claim key: a destination that dropped a
@@ -155,7 +156,7 @@ public sealed record ReplicationOffer(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "An offer's claim public key is not 32 bytes (03 §3.1).");
+                Strings.ReplicationOffer_ClaimKeyLength);
         }
 
         return new ReplicationOffer(
@@ -228,7 +229,7 @@ public sealed record ReplicationInventory(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"An inventory page of {Keys.Count} keys exceeds the limit of {MaximumKeys}.");
+                Strings.FormatReplicationInventory_TooManyKeys(Keys.Count, MaximumKeys));
         }
 
         writer.WriteInt32(1);
@@ -286,7 +287,7 @@ public sealed record ReplicationInventory(
         if (keys is null)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "An inventory page carried no key array.");
+                PeerRefusalReason.Malformed, Strings.ReplicationInventory_NoKeyArray);
         }
 
         return new ReplicationInventory(keys, more, headroom);
@@ -299,7 +300,7 @@ public sealed record ReplicationInventory(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"An inventory page declared more than the {MaximumKeys} keys this protocol permits.");
+                Strings.FormatReplicationInventory_DeclaredTooManyKeys(MaximumKeys));
         }
 
         var keys = new List<string>(length.Value);
@@ -309,7 +310,7 @@ public sealed record ReplicationInventory(
             if (objectKey.Length == 0 || Encoding.UTF8.GetByteCount(objectKey) > MaximumKeyBytes)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "An inventory key is empty or over the length limit.");
+                    PeerRefusalReason.Malformed, Strings.ReplicationInventory_KeyLengthOutOfRange);
             }
 
             keys.Add(objectKey);
@@ -417,7 +418,7 @@ public sealed record ReplicationObject(string Key, ulong Length, ulong ResumeOff
             || Encoding.UTF8.GetByteCount(objectKey) > ReplicationInventory.MaximumKeyBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "An object header names no key, or one over the length limit.");
+                PeerRefusalReason.Malformed, Strings.ReplicationObject_KeyLengthOutOfRange);
         }
 
         // A resume point outside the object is not a transfer this destination
@@ -427,7 +428,7 @@ public sealed record ReplicationObject(string Key, ulong Length, ulong ResumeOff
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"An object header resumes at {resumeOffset}, past the {length} bytes it declares.");
+                Strings.FormatReplicationObject_ResumesPastLength(resumeOffset, length));
         }
 
         return new ReplicationObject(objectKey, length, resumeOffset);
@@ -459,7 +460,7 @@ public sealed record ReplicationChunk(ulong Offset, ReadOnlyMemory<byte> Bytes) 
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A chunk of {Bytes.Length} bytes exceeds the limit of {MaximumBytes}.");
+                Strings.FormatReplicationChunk_OverLimit(Bytes.Length, MaximumBytes));
         }
 
         writer.WriteInt32(1);
@@ -498,7 +499,7 @@ public sealed record ReplicationChunk(ulong Offset, ReadOnlyMemory<byte> Bytes) 
         if (bytes is null || bytes.Length > MaximumBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A chunk carried no bytes, or more than the limit.");
+                PeerRefusalReason.Malformed, Strings.ReplicationChunk_LengthOutOfRange);
         }
 
         return new ReplicationChunk(offset, bytes);
@@ -567,7 +568,7 @@ public sealed record ReplicationPartial(
         if (Keys.Count != StagedLengths.Count || Keys.Count != Digests.Count)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A partial declaration's three arrays are not the same length.");
+                PeerRefusalReason.Malformed, Strings.ReplicationPartial_ArrayLengthsDiffer);
         }
 
         writer.WriteInt32(1);
@@ -641,8 +642,7 @@ public sealed record ReplicationPartial(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A partial declaration carried {keys.Count} key(s), {staged.Count} length(s) "
-                + $"and {digests.Count} digest(s).");
+                Strings.FormatReplicationPartial_ArrayCounts(keys.Count, staged.Count, digests.Count));
         }
 
         return new ReplicationPartial(keys, staged, digests);
@@ -655,7 +655,7 @@ public sealed record ReplicationPartial(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A partial declaration carried more than the {MaximumEntries} entries this protocol permits.");
+                Strings.FormatReplicationPartial_TooManyEntries(MaximumEntries));
         }
 
         return length.Value;
@@ -671,7 +671,7 @@ public sealed record ReplicationPartial(
             if (key.Length == 0 || Encoding.UTF8.GetByteCount(key) > ReplicationInventory.MaximumKeyBytes)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "A partial declaration names an empty or over-long key.");
+                    PeerRefusalReason.Malformed, Strings.ReplicationPartial_KeyLengthOutOfRange);
             }
 
             keys.Add(key);
@@ -710,7 +710,7 @@ public sealed record ReplicationPartial(
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"A partial declaration's digest is {digest.Length} bytes; {DigestLength} were expected.");
+                    Strings.FormatReplicationPartial_DigestLength(digest.Length, DigestLength));
             }
 
             digests.Add(digest);
@@ -858,7 +858,7 @@ public sealed record ReplicationAck(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "A replication acknowledgement's receipt and its 64-byte signature travel together (03 §3.4).");
+                Strings.ReplicationAck_ReceiptWithoutSignature);
         }
 
         _ = ReplicationReceipt.Parse(receipt.Span);
@@ -984,14 +984,14 @@ public sealed record RetentionOffer(
         if (RepositoryId.Length != ReplicationOffer.RepositoryIdLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A retention offer's repository identifier is 16 bytes.");
+                PeerRefusalReason.Malformed, Strings.RetentionOffer_RepositoryIdLength);
         }
 
         if (Keys.Count > MaximumKeys)
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A retention page of {Keys.Count} keys exceeds the limit of {MaximumKeys}.");
+                Strings.FormatRetentionOffer_TooManyKeys(Keys.Count, MaximumKeys));
         }
 
         writer.WriteInt32(1);
@@ -1052,7 +1052,7 @@ public sealed record RetentionOffer(
         if (repositoryId is null || repositoryId.Length != ReplicationOffer.RepositoryIdLength || keys is null)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A retention page omits its repository identifier or key array.");
+                PeerRefusalReason.Malformed, Strings.RetentionOffer_RepositoryOrKeysMissing);
         }
 
         // A signature of the wrong width is malformed rather than ignored: a
@@ -1061,7 +1061,7 @@ public sealed record RetentionOffer(
         if (signature is { } carried && carried.Length != SignatureLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A retention page's signature is not 64 bytes (06 §4.1).");
+                PeerRefusalReason.Malformed, Strings.RetentionOffer_SignatureLength);
         }
 
         return new RetentionOffer(repositoryId, keys, more, signature ?? ReadOnlyMemory<byte>.Empty);
@@ -1074,7 +1074,7 @@ public sealed record RetentionOffer(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A retention page declared more than the {MaximumKeys} keys this protocol permits.");
+                Strings.FormatRetentionOffer_DeclaredTooManyKeys(MaximumKeys));
         }
 
         var keys = new List<string>(length.Value);
@@ -1084,7 +1084,7 @@ public sealed record RetentionOffer(
             if (objectKey.Length == 0 || Encoding.UTF8.GetByteCount(objectKey) > ReplicationInventory.MaximumKeyBytes)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "A retention key is empty or over the length limit.");
+                    PeerRefusalReason.Malformed, Strings.RetentionOffer_KeyLengthOutOfRange);
             }
 
             keys.Add(objectKey);
@@ -1192,7 +1192,7 @@ public sealed record RetentionAck(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "A retention acknowledgement's receipt and its 64-byte signature travel together (06 §4.2).");
+                Strings.RetentionAck_ReceiptWithoutSignature);
         }
 
         _ = DeletionReceipt.Parse(receipt.Span);
@@ -1257,7 +1257,7 @@ public sealed record VerificationChallenge(
             || string.IsNullOrEmpty(Key))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A verification challenge violates a 04 §4.1 width or bound.");
+                PeerRefusalReason.Malformed, Strings.VerificationChallenge_WidthOrBound);
         }
 
         writer.WriteInt32(1);
@@ -1324,7 +1324,7 @@ public sealed record VerificationChallenge(
             || challengeKey is null || challengeKey.Length != ChallengeKeyLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A verification challenge violates a 04 §4.1 width or bound.");
+                PeerRefusalReason.Malformed, Strings.VerificationChallenge_WidthOrBound);
         }
 
         return new VerificationChallenge(repositoryId, key, offset, length, nonce, challengeKey);
@@ -1370,7 +1370,7 @@ public sealed record VerificationProof(bool Held, ReadOnlyMemory<byte> Proof) : 
         if (Held && Proof.Length != ProofLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A verification proof is 32 bytes.");
+                PeerRefusalReason.Malformed, Strings.VerificationProof_Length);
         }
 
         writer.WriteInt32(1);
@@ -1415,7 +1415,7 @@ public sealed record VerificationProof(bool Held, ReadOnlyMemory<byte> Proof) : 
             1 when proof is null => new VerificationProof(false, ReadOnlyMemory<byte>.Empty),
             _ => throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "A verification proof's status and payload disagree (04 §4.2)."),
+                Strings.VerificationProof_StatusPayloadDisagree),
         };
     }
 
@@ -1525,7 +1525,7 @@ public sealed record ReplicationClaimParameters(
         if (Salts.Count != MemoryKiB.Count || Salts.Count != Iterations.Count || Salts.Count != Parallelism.Count)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A claim-parameters answer's four arrays are not the same length.");
+                PeerRefusalReason.Malformed, Strings.ReplicationClaimParameters_ArrayLengthsDiffer);
         }
 
         writer.WriteInt32(1);
@@ -1585,13 +1585,23 @@ public sealed record ReplicationClaimParameters(
                     salts = ReadSalts(reader);
                     break;
                 case 2:
-                    memory = ReadBounded(reader, MaximumMemoryKiB, "memory");
+                    memory = ReadBounded(
+                        reader,
+                        MaximumMemoryKiB,
+                        static value => Strings.FormatReplicationClaimParameters_MemoryOutOfRange(value, MaximumMemoryKiB));
                     break;
                 case 3:
-                    iterations = ReadBounded(reader, MaximumIterations, "iterations");
+                    iterations = ReadBounded(
+                        reader,
+                        MaximumIterations,
+                        static value => Strings.FormatReplicationClaimParameters_IterationsOutOfRange(value, MaximumIterations));
                     break;
                 case 4:
-                    parallelism = [.. ReadBounded(reader, MaximumParallelism, "parallelism").Select(value => (byte)value)];
+                    parallelism = [.. ReadBounded(
+                            reader,
+                            MaximumParallelism,
+                            static value => Strings.FormatReplicationClaimParameters_ParallelismOutOfRange(value, MaximumParallelism))
+                        .Select(value => (byte)value)];
                     break;
                 default:
                     reader.SkipValue();
@@ -1608,8 +1618,7 @@ public sealed record ReplicationClaimParameters(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A claim-parameters answer carried {salts.Count} salt(s), {memory.Count} memory value(s), "
-                + $"{iterations.Count} iteration count(s) and {parallelism.Count} parallelism value(s).");
+                Strings.FormatReplicationClaimParameters_ArrayCounts(salts.Count, memory.Count, iterations.Count, parallelism.Count));
         }
 
         // Sorted by salt is part of the shape, not a courtesy: an unsorted
@@ -1620,7 +1629,7 @@ public sealed record ReplicationClaimParameters(
             if (salts[index - 1].Span.SequenceCompareTo(salts[index].Span) >= 0)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "A claim-parameters answer is not sorted by salt, or repeats one.");
+                    PeerRefusalReason.Malformed, Strings.ReplicationClaimParameters_SaltsNotSorted);
             }
         }
 
@@ -1634,7 +1643,7 @@ public sealed record ReplicationClaimParameters(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A claim-parameters answer carried more than the {MaximumEntries} entries this protocol permits.");
+                Strings.FormatReplicationClaimParameters_TooManyEntries(MaximumEntries));
         }
 
         return length.Value;
@@ -1650,7 +1659,7 @@ public sealed record ReplicationClaimParameters(
             if (salt.Length != SaltLength)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "A claim-parameters answer named a salt that is not 16 bytes.");
+                    PeerRefusalReason.Malformed, Strings.ReplicationClaimParameters_SaltLength);
             }
 
             salts.Add(salt);
@@ -1660,7 +1669,7 @@ public sealed record ReplicationClaimParameters(
         return salts;
     }
 
-    private static List<uint> ReadBounded(CborReader reader, uint maximum, string what)
+    private static List<uint> ReadBounded(CborReader reader, uint maximum, Func<uint, string> refusal)
     {
         var count = ArrayLength(reader);
         var values = new List<uint>(count);
@@ -1677,7 +1686,7 @@ public sealed record ReplicationClaimParameters(
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"A claim-parameters answer names Argon2id {what} of {value}, outside 1–{maximum}.");
+                    refusal(value));
             }
 
             values.Add(value);
@@ -1810,7 +1819,7 @@ public sealed record ReplicationClaim(
         if (ClaimPublicKeys.Count != Signatures.Count)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A claim's two arrays are not the same length.");
+                PeerRefusalReason.Malformed, Strings.ReplicationClaim_ArrayLengthsDiffer);
         }
 
         writer.WriteInt32(1);
@@ -1847,10 +1856,16 @@ public sealed record ReplicationClaim(
             switch (entry)
             {
                 case 1:
-                    keys = ReadFixed(reader, ClaimPublicKeyLength, "claim public key");
+                    keys = ReadFixed(
+                        reader,
+                        ClaimPublicKeyLength,
+                        static () => Strings.FormatReplicationClaim_ClaimPublicKeyLength(ClaimPublicKeyLength));
                     break;
                 case 2:
-                    signatures = ReadFixed(reader, SignatureLength, "signature");
+                    signatures = ReadFixed(
+                        reader,
+                        SignatureLength,
+                        static () => Strings.FormatReplicationClaim_SignatureLength(SignatureLength));
                     break;
                 default:
                     reader.SkipValue();
@@ -1867,20 +1882,20 @@ public sealed record ReplicationClaim(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A claim carried {keys.Count} key(s) and {signatures.Count} signature(s); it needs at least one of each, matched.");
+                Strings.FormatReplicationClaim_KeysAndSignaturesUnmatched(keys.Count, signatures.Count));
         }
 
         return new ReplicationClaim(keys, signatures);
     }
 
-    private static List<ReadOnlyMemory<byte>> ReadFixed(CborReader reader, int length, string what)
+    private static List<ReadOnlyMemory<byte>> ReadFixed(CborReader reader, int length, Func<string> refusal)
     {
         var count = reader.ReadStartArray();
         if (count is null || count > MaximumEntries)
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A claim carried more than the {MaximumEntries} entries this protocol permits.");
+                Strings.FormatReplicationClaim_TooManyEntries(MaximumEntries));
         }
 
         var values = new List<ReadOnlyMemory<byte>>(count.Value);
@@ -1890,7 +1905,7 @@ public sealed record ReplicationClaim(
             if (value.Length != length)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"A claim carried a {what} that is not {length} bytes.");
+                    PeerRefusalReason.Malformed, refusal());
             }
 
             values.Add(value);
@@ -1976,7 +1991,7 @@ public sealed record ReplicationClaimAccepted(
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"An acceptance carried more than the {MaximumEntries} entries this protocol permits.");
+                    Strings.FormatReplicationClaimAccepted_TooManyEntries(MaximumEntries));
             }
 
             ids = new List<ReadOnlyMemory<byte>>(length.Value);
@@ -1986,7 +2001,7 @@ public sealed record ReplicationClaimAccepted(
                 if (id.Length != ReplicationOffer.RepositoryIdLength)
                 {
                     throw new PeerProtocolException(
-                        PeerRefusalReason.Malformed, "An acceptance named a repository that is not 16 bytes.");
+                        PeerRefusalReason.Malformed, Strings.ReplicationClaimAccepted_RepositoryIdLength);
                 }
 
                 ids.Add(id);

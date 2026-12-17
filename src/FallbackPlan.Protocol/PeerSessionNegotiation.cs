@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -217,8 +218,8 @@ public static class PeerSessionNegotiation
             // question this refusal exists to answer.
             throw new PeerProtocolException(
                 PeerRefusalReason.VersionUnsupported,
-                $"This device speaks protocol versions {ours.MinimumVersion}–{ours.MaximumVersion} "
-                + $"and was offered {theirs.MinimumVersion}–{theirs.MaximumVersion}.");
+                Strings.FormatPeerSessionNegotiation_NoCommonVersion(
+                    ours.MinimumVersion, ours.MaximumVersion, theirs.MinimumVersion, theirs.MaximumVersion));
         }
 
         return (ushort)highest;
@@ -237,12 +238,12 @@ public static class PeerSessionNegotiation
         var weOffer = new HashSet<string>(ours.FeaturesOffered, StringComparer.Ordinal);
         var theyOffer = new HashSet<string>(theirs.FeaturesOffered, StringComparer.Ordinal);
 
-        RequireAll(ours.FeaturesRequired, theyOffer, "The peer does not offer");
+        RequireAll(ours.FeaturesRequired, theyOffer, Strings.FormatPeerSessionNegotiation_PeerLacksRequiredFeature);
 
         // Their requirements are checked here too, though they will check them
         // themselves. Refusing before opening a session we know they will refuse
         // costs one message and saves a half-open state 02 §8 says must not exist.
-        RequireAll(theirs.FeaturesRequired, weOffer, "This device does not offer");
+        RequireAll(theirs.FeaturesRequired, weOffer, Strings.FormatPeerSessionNegotiation_DeviceLacksRequiredFeature);
 
         // Sorted, because both sides compute this independently and a set with
         // no defined order is a set the two sides can disagree about while both
@@ -252,14 +253,14 @@ public static class PeerSessionNegotiation
         return effective;
     }
 
-    private static void RequireAll(IReadOnlyList<string> required, HashSet<string> offered, string complaint)
+    private static void RequireAll(IReadOnlyList<string> required, HashSet<string> offered, Func<string, string> refusal)
     {
         foreach (var feature in required)
         {
             if (!offered.Contains(feature))
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.FeatureUnsupported, $"{complaint} the required feature '{feature}'.");
+                    PeerRefusalReason.FeatureUnsupported, refusal(feature));
             }
         }
     }

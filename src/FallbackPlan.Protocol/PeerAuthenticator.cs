@@ -1,5 +1,6 @@
 using Bodu;
 using FallbackPlan.Domain.Diagnostics;
+using FallbackPlan.Protocol.Resources;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -131,7 +132,7 @@ public sealed class PeerAuthenticator
             Log.IdentityChanged(_log, LogId.Fingerprint(_expected.Fingerprint));
             throw new PeerProtocolException(
                 PeerRefusalReason.IdentityChanged,
-                $"Peer {_expected.Fingerprint} was expected; {theirs.Identity.Fingerprint} answered.");
+                Strings.FormatPeerAuthenticator_AnotherPeerAnswered(_expected.Fingerprint, theirs.Identity.Fingerprint));
         }
 
         var grant = _grants.Find(theirs.Identity);
@@ -143,8 +144,8 @@ public sealed class PeerAuthenticator
             throw new PeerProtocolException(
                 revoked ? PeerRefusalReason.Revoked : PeerRefusalReason.NotPaired,
                 revoked
-                    ? $"The pairing with peer {theirs.Identity.Fingerprint} was ended."
-                    : $"No grant exists for peer {theirs.Identity.Fingerprint}.");
+                    ? Strings.FormatPeerAuthenticator_PairingEnded(theirs.Identity.Fingerprint)
+                    : Strings.FormatPeerAuthenticator_NoGrant(theirs.Identity.Fingerprint));
         }
 
         var role = grant.Role.ToString();
@@ -172,7 +173,7 @@ public sealed class PeerAuthenticator
         if (_theirs is null || Peer is null)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A proof arrived before the claim it proves.");
+                PeerRefusalReason.Malformed, Strings.PeerAuthenticator_ProofBeforeClaim);
         }
 
         var (initiator, responder) = Contributions(_theirs);
@@ -186,7 +187,7 @@ public sealed class PeerAuthenticator
             // for a stranger is reconnaissance (02 §8).
             throw new PeerProtocolException(
                 PeerRefusalReason.AuthenticationFailed,
-                $"Peer {_theirs.Identity.Fingerprint} did not prove possession of the identity it presented.");
+                Strings.FormatPeerAuthenticator_PossessionNotProved(_theirs.Identity.Fingerprint));
         }
 
         SessionId = SessionBinding.SessionId(initiator, responder);
@@ -281,7 +282,7 @@ public sealed class PeerAuthenticator
         if (State != state)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"This step is not permitted in the {State} state.");
+                PeerRefusalReason.Malformed, Strings.FormatPeerAuthenticator_StepNotPermitted(State));
         }
     }
 }

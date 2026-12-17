@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 using System.Formats.Cbor;
 using System.Text;
 
@@ -98,7 +99,7 @@ public sealed record RepairOffer(ReadOnlyMemory<byte> RepositoryId, string Key, 
             || length is null)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A repair offer is not the shape 08 §4.1 defines.");
+                PeerRefusalReason.Malformed, Strings.RepairOffer_Malformed);
         }
 
         return new RepairOffer(repositoryId, objectKey, length.Value);
@@ -170,7 +171,7 @@ public sealed record RepairVerdict(string Key, RepairVerdictCode Verdict) : IPee
             || Encoding.UTF8.GetByteCount(objectKey) > ReplicationInventory.MaximumKeyBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A repair verdict is not the shape 08 §4.2 defines.");
+                PeerRefusalReason.Malformed, Strings.RepairVerdict_Malformed);
         }
 
         // A verdict decides whether a blob crosses. One this build does not
@@ -178,7 +179,7 @@ public sealed record RepairVerdict(string Key, RepairVerdictCode Verdict) : IPee
         if (verdict is not { } code || code > ushort.MaxValue || !Enum.IsDefined((RepairVerdictCode)code))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"A repair verdict carries a code 08 §4.2 does not define ({verdict}).");
+                PeerRefusalReason.Malformed, Strings.FormatRepairVerdict_UnknownCode(verdict));
         }
 
         return new RepairVerdict(objectKey, (RepairVerdictCode)code);

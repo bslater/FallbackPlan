@@ -312,7 +312,7 @@ public static class PeerSessionDriver
         var frame = preread
             ?? await PeerFrame.ReadAsync(stream, cancellationToken).ConfigureAwait(false)
             ?? throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"The peer closed before sending the expected {expected}.");
+                PeerRefusalReason.Malformed, Strings.FormatPeerSessionDriver_ClosedBeforeExpected(expected));
 
         var (type, body) = frame;
 
@@ -321,7 +321,7 @@ public static class PeerSessionDriver
             // The peer refused us. Surface its reason as our failure rather
             // than mislabelling it — this side did not violate anything.
             var refusal = SessionRefuse.Read(body);
-            throw new PeerProtocolException(refusal.Reason, $"The peer refused: {refusal.Text}")
+            throw new PeerProtocolException(refusal.Reason, Strings.FormatPeerSessionDriver_PeerRefused(refusal.Text))
             {
                 ReceivedFromPeer = true,
             };
@@ -330,19 +330,19 @@ public static class PeerSessionDriver
         if (!Enum.IsDefined(type))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.MessageUnknown, $"The peer sent an unrecognised message type {(ushort)type}.");
+                PeerRefusalReason.MessageUnknown, Strings.FormatPeerSessionDriver_UnrecognisedMessageType((ushort)type));
         }
 
         if (!authenticator.Permits(type))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"A {type} is not permitted in the {authenticator.State} state.");
+                PeerRefusalReason.Malformed, Strings.FormatPeerSessionDriver_NotPermittedState(type, authenticator.State));
         }
 
         if (type != expected)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"Expected a {expected}; the peer sent a {type}.");
+                PeerRefusalReason.Malformed, Strings.FormatPeerSessionDriver_UnexpectedMessage(expected, type));
         }
 
         return read(body);
