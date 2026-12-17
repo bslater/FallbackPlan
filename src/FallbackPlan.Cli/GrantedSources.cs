@@ -1,5 +1,6 @@
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Cli.Resources;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Repository.Crypto;
 
@@ -36,7 +37,7 @@ internal static class GrantedSources
     {
         var opened = await OpenFirstAsync(
             client, passphraseEnvironmentVariable, what, wanted, _ => true, cancellationToken).ConfigureAwait(false);
-        return opened ?? throw new CliFailureException($"{what}: no backup set here answers to that name.");
+        return opened ?? throw new CliFailureException(Strings.FormatGrantedSources_NoBackupSetAnswers(what));
     }
 
     /// <summary>
@@ -73,8 +74,8 @@ internal static class GrantedSources
                 candidate => string.Equals(candidate.SnapshotId, snapshotId, StringComparison.OrdinalIgnoreCase)),
             cancellationToken, destination).ConfigureAwait(false);
         return opened ?? throw new CliFailureException(destination is null
-            ? $"no configured set's archive holds snapshot '{snapshotId}'."
-            : $"destination '{destination}' holds no snapshot '{snapshotId}' of a set the passphrase opens.");
+            ? Strings.FormatGrantedSources_NoConfiguredSetsArchive(snapshotId)
+            : Strings.FormatGrantedSources_DestinationHoldsNoSnapshot(destination, snapshotId));
     }
 
     /// <summary>Closes a source, best effort: the service's idle sweep reclaims one this never reaches.</summary>
@@ -104,8 +105,7 @@ internal static class GrantedSources
         if (passphraseEnvironmentVariable is null)
         {
             throw new CliFailureException(
-                $"{what} names the files a backup holds, so it needs the passphrase: name --passphrase-env <VAR>, "
-                + "the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).");
+                Strings.FormatGrantedSources_NamesFilesBackupHolds(what));
         }
 
         var description = await AskAsync<ServiceDescriptionResult>(
@@ -113,8 +113,7 @@ internal static class GrantedSources
         if (description.RestoreGrantRecipient is not { Length: > 0 } recipientHex)
         {
             throw new CliFailureException(
-                "the service publishes no grant-recipient key to seal a restore grant to — finish its setup first "
-                + "(ADR-0044).");
+                Strings.GrantedSources_ServicePublishesNoGrant);
         }
 
         var sets = await AskAsync<BackupSetsResult>(client, new ListBackupSetsCommand(), cancellationToken)
@@ -163,7 +162,8 @@ internal static class GrantedSources
             // service's words, not a set passed over in silence.
             if (destination is not null && answer is ServiceError refused)
             {
-                throw new CliFailureException($"{what} from '{destination}': {refused.Message}");
+                throw new CliFailureException(
+                    Strings.FormatGrantedSources_RefusedAtDestination(what, destination, refused.Message));
             }
 
             if (answer is not RestoreSourceOpenedResult opened)
@@ -182,7 +182,7 @@ internal static class GrantedSources
         if (derivedAny && !openedAny)
         {
             throw new CliFailureException(
-                "the passphrase does not reproduce this installation's credential — nothing was sent.");
+                Strings.GrantedSources_PassphraseDoesNotReproduce);
         }
 
         return null;
@@ -208,7 +208,7 @@ internal static class GrantedSources
         {
             ServiceError error => throw new CliFailureException(error.Message),
             TResult expected => expected,
-            _ => throw new CliFailureException($"the service answered with {result.GetType().Name}."),
+            _ => throw new CliFailureException(Strings.FormatGrantedSources_ServiceAnswered(result.GetType().Name)),
         };
     }
 }

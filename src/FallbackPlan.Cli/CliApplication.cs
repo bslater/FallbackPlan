@@ -177,10 +177,10 @@ public static class CliApplication
         // absent on the remote one.
         string Repo(ParseResult parse) => parse.GetValue(repoOption) is { Length: > 0 } value
             ? value
-            : throw new CliFailureException("--repo is required.");
+            : throw new CliFailureException(Strings.CliApplication_RepoRequired);
         string PassphraseEnv(ParseResult parse) => parse.GetValue(passphraseEnvOption) is { Length: > 0 } value
             ? value
-            : throw new CliFailureException("--passphrase-env is required.");
+            : throw new CliFailureException(Strings.CliApplication_PassphraseEnvRequired);
 
         // Resolves the remote target when --connect is given, or null for the
         // local path. Refuses the combinations that cannot mean anything: mixing
@@ -198,20 +198,20 @@ public static class CliApplication
             if (direct)
             {
                 throw new CliFailureException(
-                    "--connect and --direct cannot be combined; --connect already names where the work runs.");
+                    Strings.CliApplication_ConnectWithDirect);
             }
 
             if (!TryParseEndpoint(connect, out var host, out var port))
             {
-                throw new CliFailureException($"'{connect}' is not host:port.");
+                throw new CliFailureException(Strings.FormatCliApplication_NotHostPort(connect));
             }
 
             var consoleState = parse.GetValue(state ?? stateOption)
                 ?? throw new CliFailureException(
-                    "--connect requires --state (the console's peer identity and pairings).");
+                    Strings.CliApplication_ConnectRequiresState);
             var fingerprint = parse.GetValue(fingerprintOption)
                 ?? throw new CliFailureException(
-                    "--connect requires --fingerprint (the pinned service to expect).");
+                    Strings.CliApplication_ConnectRequiresFingerprint);
 
             return (host, port, consoleState, fingerprint);
         }
@@ -236,7 +236,7 @@ public static class CliApplication
             {
                 TResult expected => expected,
                 ServiceError error => throw new CliFailureException(error.Message),
-                _ => throw new CliFailureException($"the service answered with {result.GetType().Name}."),
+                _ => throw new CliFailureException(Strings.FormatCliApplication_ServiceAnswered(result.GetType().Name)),
             };
         }
 
@@ -261,8 +261,7 @@ public static class CliApplication
             catch (ServiceConnectionException)
             {
                 throw new CliFailureException(
-                    $"no service is listening for '{state}'. Start one (`fallbackplan-agent`), or name --repo "
-                    + "to read the repository directly.");
+                    Strings.FormatCliApplication_NoServiceListeningStart(state));
             }
 
             await using (client.ConfigureAwait(false))
@@ -277,7 +276,8 @@ public static class CliApplication
                     // asks for ServiceResult, which a refusal also is.
                     ServiceError serviceError => throw new CliFailureException(serviceError.Message),
                     TResult expected => expected,
-                    _ => throw new CliFailureException($"the service answered with {result.GetType().Name}."),
+                    _ => throw new CliFailureException(
+                        Strings.FormatCliApplication_ServiceAnswered(result.GetType().Name)),
                 };
             }
         }
@@ -312,8 +312,7 @@ public static class CliApplication
             catch (ServiceConnectionException)
             {
                 throw new CliFailureException(
-                    $"no service is listening for '{state}'. Start one (`fallbackplan-agent`), or name --repo "
-                    + "to read the repository directly.");
+                    Strings.FormatCliApplication_NoServiceListeningStart(state));
             }
 
             await using (client.ConfigureAwait(false))
@@ -470,8 +469,7 @@ public static class CliApplication
                         grant.Identity.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase))
                     ?.Identity
                     ?? throw new CliFailureException(
-                        $"no peer with fingerprint '{fingerprint}' is pinned in this state directory. "
-                        + "Pair with the peer first.");
+                        Strings.FormatCliApplication_NoPeerFingerprintPinned(fingerprint));
             }
 
             var candidates = grants.Grants
@@ -482,9 +480,9 @@ public static class CliApplication
             {
                 1 => candidates[0].Identity,
                 0 => throw new CliFailureException(
-                    "no peer is pinned to store for this machine. Pair with the peer first, then claim."),
+                    Strings.CliApplication_NoPeerPinnedStore),
                 _ => throw new CliFailureException(
-                    $"{candidates.Count} peers are pinned to store for this machine; name one with --fingerprint."),
+                    Strings.FormatCliApplication_PeersPinnedStoreMachine(candidates.Count)),
             };
         }
         static bool TryParseEndpoint(string target, out string host, out int port)
@@ -577,8 +575,8 @@ public static class CliApplication
                 if (!validation.IsValid)
                 {
                     throw new CliFailureException(
-                        "The creation settings are invalid: "
-                        + string.Join(", ", validation.Defects.Select(defect => defect.Message)));
+                        Strings.FormatCliApplication_CreationSettingsInvalid(
+                            string.Join(", ", validation.Defects.Select(defect => defect.Message))));
                 }
 
                 // The loss acknowledgement is the ceremony, not a speed bump
@@ -589,9 +587,7 @@ public static class CliApplication
                 if (!parse.GetValue(acknowledgeLossOption))
                 {
                     throw new CliFailureException(
-                        "A repository's passphrase can never change, and if it is lost the backup is "
-                        + "unrecoverable — there is no reset and no export. Re-run with --acknowledge-loss "
-                        + "to accept this (ADR-0042).");
+                        Strings.CliApplication_PassphraseNeverChanges);
                 }
 
                 var (created, authority) = await RepositoryLifecycle.CreateFromPassphraseAsync(
@@ -1417,7 +1413,7 @@ public static class CliApplication
                 if ((wantChanges || wantFailures) && jobId is null)
                 {
                     throw new CliFailureException(
-                        "--changes and --failures describe one run: name the job id (see `jobs` for the listing).");
+                        Strings.CliApplication_ChangesNeedJobId);
                 }
 
                 if (wantChanges || wantFailures)
@@ -1432,7 +1428,7 @@ public static class CliApplication
                             var journal = await AskAsync<JobsResult>(
                                 client, new ListJobsCommand(ActiveOnly: false), cancellationToken).ConfigureAwait(false);
                             var run = journal.Jobs.FirstOrDefault(row => row.Id == jobId)
-                                ?? throw new CliFailureException($"No job '{jobId}' is in the journal.");
+                                ?? throw new CliFailureException(Strings.FormatCliApplication_NoJobJournal(jobId));
                             var source = await GrantedSources.OpenAsync(
                                 client, parse.GetValue(passphraseEnvOption), what,
                                 set => set.Id == run.BackupSetId, cancellationToken).ConfigureAwait(false);
@@ -1521,7 +1517,7 @@ public static class CliApplication
 
                     if (result.Jobs.FirstOrDefault(job => job.Id == jobId) is not { } row)
                     {
-                        throw new CliFailureException($"No job '{jobId}' is in the journal. `jobs` lists the ids.");
+                        throw new CliFailureException(Strings.FormatCliApplication_NoJobJournalJobs(jobId));
                     }
 
                     // The run's report, in the direct-mode backup report's
@@ -2246,8 +2242,7 @@ public static class CliApplication
             catch (ServiceConnectionException unreachable)
             {
                 throw new CliFailureException(
-                    $"{unreachable.Message} Sessions are held by the running service, so there is nobody "
-                    + "to sign in to until one is up.",
+                    Strings.FormatCliApplication_SessionsHeldRunningService(unreachable.Message),
                     unreachable);
             }
         }
@@ -2291,8 +2286,7 @@ public static class CliApplication
                 if (Environment.GetEnvironmentVariable(variable) is not { Length: > 0 } password)
                 {
                     throw new CliFailureException(
-                        $"the environment variable '{variable}' is not set. The password is passed by name, "
-                        + "never on the command line (FR-USR-006).");
+                        Strings.FormatCliApplication_EnvironmentVariableNotSet(variable));
                 }
 
                 var client = await ConnectForSessionAsync(state, cancellationToken).ConfigureAwait(false);
@@ -2314,7 +2308,7 @@ public static class CliApplication
 
                         default:
                             throw new CliFailureException(
-                                $"the service answered with {answered.GetType().Name}.");
+                                Strings.FormatCliApplication_ServiceAnswered(answered.GetType().Name));
                     }
                 }
             }));
@@ -2401,7 +2395,7 @@ public static class CliApplication
 
                         case var answered:
                             throw new CliFailureException(
-                                $"the service answered with {answered.GetType().Name}.");
+                                Strings.FormatCliApplication_ServiceAnswered(answered.GetType().Name));
                     }
                 }
             }));
@@ -2568,7 +2562,7 @@ public static class CliApplication
                     state, new ListDestinationsCommand(), cancellationToken).ConfigureAwait(false);
                 var destination = listed.Destinations.FirstOrDefault(candidate =>
                         string.Equals(candidate.Name, name, StringComparison.Ordinal))
-                    ?? throw new CliFailureException($"no destination named '{name}' is declared.");
+                    ?? throw new CliFailureException(Strings.FormatCliApplication_NoDestinationNamedDeclared(name));
 
                 if (transferLimit is null && drillDays is null && proofShare is null && rotationSample is null
                     && offlineDays is null)
@@ -2684,29 +2678,28 @@ public static class CliApplication
                 if (named.Count != 1)
                 {
                     throw new CliFailureException(named.Count == 0
-                        ? "name the secret to store: --secret-env with --access-key-id for an s3 destination, or "
-                            + "--account-key-env or --sas-env for an azure-blob one."
-                        : $"name one secret per call; {string.Join(", ", named.Select(secret => secret.Option))} "
-                            + "were given together.");
+                        ? Strings.CliApplication_NameSecretStoreSecret
+                        : Strings.FormatCliApplication_OneSecretPerCall(
+                            string.Join(", ", named.Select(secret => secret.Option))));
                 }
 
                 var (option, variable, kind, noun) = named[0];
                 if (kind is null && string.IsNullOrWhiteSpace(accessKeyId))
                 {
-                    throw new CliFailureException("--secret-env needs --access-key-id: the key id the store knows the key by.");
+                    throw new CliFailureException(Strings.CliApplication_SecretEnvNeedsAccess);
                 }
 
                 if (kind is not null && accessKeyId is not null)
                 {
                     throw new CliFailureException(
-                        $"--access-key-id goes with --secret-env only; an {noun} ({option}) is stored without one.");
+                        Strings.FormatCliApplication_AccessKeyIdGoes(noun, option));
                 }
 
                 if (Environment.GetEnvironmentVariable(variable!) is not { Length: > 0 } secret)
                 {
-                    throw new CliFailureException(
-                        $"the environment variable '{variable}' holds no {noun}; set it to the one "
-                        + (kind is null ? "the provider issued for this key id." : "the storage account issued."));
+                    throw new CliFailureException(kind is null
+                        ? Strings.FormatCliApplication_SecretUnsetFromProvider(variable, noun)
+                        : Strings.FormatCliApplication_SecretUnsetFromAccount(variable, noun));
                 }
 
                 var description = await QueryLocalServiceAsync<ServiceDescriptionResult>(
@@ -2714,7 +2707,7 @@ public static class CliApplication
                 if (description.RestoreGrantRecipient is not { Length: > 0 } recipientHex)
                 {
                     throw new CliFailureException(
-                        "the service does not publish a recipient key to seal to; run first-run setup first.");
+                        Strings.CliApplication_ServiceDoesNotPublish);
                 }
 
                 string envelope;
@@ -2781,7 +2774,7 @@ public static class CliApplication
                 var target = parse.GetValue(connectArgument)!;
                 if (!TryParseEndpoint(target, out var host, out var port))
                 {
-                    throw new CliFailureException($"'{target}' is not host:port.");
+                    throw new CliFailureException(Strings.FormatCliApplication_NotHostPort(target));
                 }
 
                 var state = parse.GetValue(stateArgOption)!;
@@ -2789,7 +2782,7 @@ public static class CliApplication
                 if (!PeerRoles.TryParse(parse.GetValue(roleOption), out var role))
                 {
                     throw new CliFailureException(
-                        $"--role '{parse.GetValue(roleOption)}' is not stores-here, stores-for-us, or both.");
+                        Strings.FormatCliApplication_RoleNotStoresStores(parse.GetValue(roleOption)));
                 }
 
                 using var keypair = PeerKeypairStore.Open(state);
@@ -2864,7 +2857,7 @@ public static class CliApplication
                 var target = parse.GetValue(connectArgument)!;
                 if (!TryParseEndpoint(target, out var host, out var port))
                 {
-                    throw new CliFailureException($"'{target}' is not host:port.");
+                    throw new CliFailureException(Strings.FormatCliApplication_NotHostPort(target));
                 }
 
                 var state = parse.GetValue(stateArgOption)!;
@@ -2893,9 +2886,7 @@ public static class CliApplication
                 if (parameters.Salts.Count == 0)
                 {
                     throw new CliFailureException(
-                        "the peer holds no replica that can be claimed: no attribution there carries a claim key. "
-                        + "A replica recorded before this installation published one is the destination "
-                        + "operator's to re-point (ADR-0053 §3: `fallbackplan-agent reattribute` there).");
+                        Strings.CliApplication_PeerHoldsNoReplica);
                 }
 
                 // Phase two: one claim per served derivation. Argon2id runs
@@ -2957,7 +2948,7 @@ public static class CliApplication
                     CancellationToken cancellationToken)
                 {
                     var answer = await PeerFrame.ReadAsync(stream, cancellationToken).ConfigureAwait(false)
-                        ?? throw new CliFailureException("the peer closed the connection without answering.");
+                        ?? throw new CliFailureException(Strings.CliApplication_PeerClosedConnectionWithout);
 
                     if (answer.Type == PeerMessageType.SessionRefuse)
                     {
@@ -2968,12 +2959,12 @@ public static class CliApplication
                         // machine can tell the two apart — or that this
                         // destination is too old to offer the ceremony.
                         throw new CliFailureException(
-                            $"the peer refused the claim: {SessionRefuse.Read(answer.Body).Text}");
+                            Strings.FormatCliApplication_PeerRefusedClaim(SessionRefuse.Read(answer.Body).Text));
                     }
 
                     if (answer.Type != expected)
                     {
-                        throw new CliFailureException($"the peer answered a claim with a {answer.Type}.");
+                        throw new CliFailureException(Strings.FormatCliApplication_PeerAnsweredClaim(answer.Type));
                     }
 
                     return read(answer.Body);
@@ -3010,8 +3001,7 @@ public static class CliApplication
             catch (ServiceConnectionException)
             {
                 throw new CliFailureException(
-                    $"no service is listening for '{state}'. Start one (`fallbackplan-agent`): discovering and "
-                    + "adopting a destination's archives is the service's to do.");
+                    Strings.FormatCliApplication_NoServiceListeningStartOne(state));
             }
 
             await using (client.ConfigureAwait(false))
@@ -3031,7 +3021,7 @@ public static class CliApplication
             {
                 TResult expected => expected,
                 ServiceError serviceError => throw new CliFailureException(serviceError.Message),
-                _ => throw new CliFailureException($"the service answered with {result.GetType().Name}."),
+                _ => throw new CliFailureException(Strings.FormatCliApplication_ServiceAnswered(result.GetType().Name)),
             };
         }
 
@@ -3080,14 +3070,15 @@ public static class CliApplication
                 var state = parse.GetValue(receiptsStateOption)!;
                 if (!Directory.Exists(state))
                 {
-                    throw new CliFailureException($"no state directory at '{state}' — nothing has been filed there.");
+                    throw new CliFailureException(Strings.FormatCliApplication_NoStateDirectoryNothing(state));
                 }
 
                 var kind = parse.GetValue(receiptsKindOption);
                 if (kind is not null && kind is not (DeletionReceiptStore.Kind or ReplicationReceiptStore.Kind))
                 {
                     throw new CliFailureException(
-                        $"--kind takes '{DeletionReceiptStore.Kind}' or '{ReplicationReceiptStore.Kind}', not '{kind}'.");
+                        Strings.FormatCliApplication_KindTakesNot(
+                            DeletionReceiptStore.Kind, ReplicationReceiptStore.Kind, kind));
                 }
 
                 string? repositoryIdHex = null;
@@ -3095,7 +3086,7 @@ public static class CliApplication
                 {
                     if (!DeletionReceiptReport.TryParseRepositoryId(repository, out var parsed))
                     {
-                        throw new CliFailureException("--repository takes the repository id as 32 hex digits.");
+                        throw new CliFailureException(Strings.CliApplication_RepositoryIdNotHex);
                     }
 
                     repositoryIdHex = parsed;
@@ -3104,7 +3095,7 @@ public static class CliApplication
                 var limit = parse.GetValue(receiptsLimitOption);
                 if (limit is <= 0)
                 {
-                    throw new CliFailureException("--limit must be at least 1.");
+                    throw new CliFailureException(Strings.CliApplication_LimitMustLeast);
                 }
 
                 // No limit reads everything, which is what an operator
@@ -3475,15 +3466,13 @@ public static class CliApplication
                 if (repositoryId.Length != 32 || !repositoryId.All(Uri.IsHexDigit))
                 {
                     throw new CliFailureException(
-                        $"'{repositoryId}' is not a repository id: thirty-two hex characters, as `discover --destination "
-                        + $"{destination}` lists them.");
+                        Strings.FormatCliApplication_NotRepositoryId(repositoryId, destination));
                 }
 
                 if (parse.GetValue(passphraseEnvOption) is not { Length: > 0 } passphraseVariable)
                 {
                     throw new CliFailureException(
-                        "name --passphrase-env <VAR>, the environment variable holding the passphrase this backup was "
-                        + "written with. It is derived here, on this machine, and never sent.");
+                        Strings.CliApplication_NamePassphraseEnv);
                 }
 
                 return WithServiceClientAsync(parse, async client =>
@@ -3492,7 +3481,7 @@ public static class CliApplication
                         client, new DescribeServiceCommand(), cancellationToken).ConfigureAwait(false);
                     if (description.RestoreGrantRecipient is not { Length: > 0 } recipientHex)
                     {
-                        throw new CliFailureException("the service does not publish a grant-recipient key; run first-run setup first.");
+                        throw new CliFailureException(Strings.CliApplication_ServiceDoesNotPublishGrant);
                     }
 
                     // The facts to derive against come from the service's own
@@ -3502,8 +3491,7 @@ public static class CliApplication
                     var archive = listing.Archives.FirstOrDefault(candidate =>
                         string.Equals(candidate.RepositoryId, repositoryId, StringComparison.OrdinalIgnoreCase))
                         ?? throw new CliFailureException(
-                            $"destination '{destination}' holds no archive '{repositoryId}'; run `discover --destination "
-                            + $"{destination}` and pick one it lists.");
+                            Strings.FormatCliApplication_DestinationHoldsNoArchive(destination, repositoryId));
 
                     string envelope;
                     using (var passphrase = CliSession.ReadPassphrase(passphraseVariable))
@@ -3519,8 +3507,7 @@ public static class CliApplication
                         if (!authority.Credential.SealingPublicKey.SequenceEqual(Convert.FromHexString(archive.SealingPublicKey)))
                         {
                             throw new CliFailureException(
-                                "the passphrase does not reproduce this archive's credential — it is not the passphrase "
-                                + "this backup was written with. Nothing was sent.");
+                                Strings.CliApplication_PassphraseDoesNotReproduce);
                         }
 
                         envelope = Convert.ToHexStringLower(
@@ -3648,9 +3635,7 @@ public static class CliApplication
                 if (remote is null && state is not { Length: > 0 })
                 {
                     throw new CliFailureException(
-                        "logs reads a running service, so it needs to know which one: pass --state <dir> for the "
-                        + "service on this machine, or --connect <host:port> --fingerprint <fp> for a paired one. "
-                        + "There is no --direct mode — the records are in the service's memory, not in the repository.");
+                        Strings.CliApplication_LogsReadsRunningService);
                 }
 
                 var level = parse.GetValue(levelFilterOption);
@@ -3682,8 +3667,7 @@ public static class CliApplication
                         // in this process instead"; this verb has no such
                         // fallback, so it has to say what it found.
                         throw new CliFailureException(
-                            $"{unreachable.Message} Logs are held by the running service, so there is nothing "
-                            + "to read until one is up.",
+                            Strings.FormatCliApplication_LogsHeldRunningService(unreachable.Message),
                             unreachable);
                     }
 
@@ -3694,7 +3678,7 @@ public static class CliApplication
                             LogRecordsResult page => page,
                             ServiceError failure => throw new CliFailureException(failure.Message),
                             var other => throw new CliFailureException(
-                                $"the service answered with {other.GetType().Name}."),
+                                Strings.FormatCliApplication_ServiceAnswered(other.GetType().Name)),
                         };
                     }
                 }
@@ -3753,8 +3737,7 @@ public static class CliApplication
                 if (File.Exists(file) || Directory.Exists(file))
                 {
                     throw new CliFailureException(
-                        $"'{file}' already exists. diagnostics-export writes a new file and leaves that one alone; "
-                        + "name another.");
+                        Strings.FormatCliApplication_AlreadyExistsDiagnosticsExport(file));
                 }
 
                 var remote = ResolveRemote(parse, direct: false);
@@ -3762,9 +3745,7 @@ public static class CliApplication
                 if (remote is null && state is not { Length: > 0 })
                 {
                     throw new CliFailureException(
-                        "diagnostics-export asks a running service for its bundle, so it needs to know which one: "
-                        + "pass --state <dir> for the service on this machine, or --connect <host:port> "
-                        + "--fingerprint <fp> for a paired one.");
+                        Strings.CliApplication_DiagnosticsExportAsksRunning);
                 }
 
                 var includePaths = parse.GetValue(includePathsOption);
@@ -3798,8 +3779,7 @@ public static class CliApplication
                     catch (ServiceConnectionException unreachable)
                     {
                         throw new CliFailureException(
-                            $"{unreachable.Message} The bundle is built by the running service, so there is "
-                            + "nothing to export until one is up.",
+                            Strings.FormatCliApplication_BundleBuiltRunningService(unreachable.Message),
                             unreachable);
                     }
 
@@ -3810,7 +3790,7 @@ public static class CliApplication
                             DiagnosticBundleResult built => built,
                             ServiceError failure => throw new CliFailureException(failure.Message),
                             var other => throw new CliFailureException(
-                                $"the service answered with {other.GetType().Name}."),
+                                Strings.FormatCliApplication_ServiceAnswered(other.GetType().Name)),
                         };
                     }
                 }

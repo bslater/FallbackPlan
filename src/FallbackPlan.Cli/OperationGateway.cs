@@ -517,8 +517,7 @@ public static class OperationGateway
         catch (ServiceConnectionException)
         {
             throw new CliFailureException(
-                $"no service is listening for '{state}'. Start one (`fallbackplan-agent`), or name --repo to "
-                + "work on a repository directly.");
+                Strings.FormatOperationGateway_NoServiceListeningStart(state));
         }
 
         try
@@ -1026,7 +1025,7 @@ internal sealed class ServiceGateway(
         var listed = await SendAsync<NoticesResult>(
             new ListNoticesCommand(IncludeAcknowledged: true), "the notices", cancellationToken).ConfigureAwait(false);
         var notice = listed.Notices.FirstOrDefault(candidate => string.Equals(candidate.Id, noticeId, StringComparison.Ordinal))
-            ?? throw new CliFailureException($"No notice '{noticeId}' is on record.");
+            ?? throw new CliFailureException(Strings.FormatServiceGateway_NoNoticeRecord(noticeId));
 
         // A notice that left nothing out needs no passphrase to say so.
         if (notice is not { NamesWithheld: > 0, SetId: { } setId })
@@ -1168,7 +1167,7 @@ internal sealed class ServiceGateway(
         var set = sets.Sets.FirstOrDefault(candidate =>
                 string.Equals(candidate.Name, setName, StringComparison.Ordinal)
                 || string.Equals(candidate.Id, setName, StringComparison.OrdinalIgnoreCase))
-            ?? throw new CliFailureException($"no backup set '{setName}' is configured here.");
+            ?? throw new CliFailureException(Strings.FormatServiceGateway_NoBackupSetConfigured(setName));
 
         // The grant is derived here, where the passphrase is, as an applied
         // retention pass derives its own (ADR-0055 §6).
@@ -1177,7 +1176,7 @@ internal sealed class ServiceGateway(
         {
             grant = grants.GetValueOrDefault(set.Id)
                 ?? throw new CliFailureException(
-                    $"the passphrase does not open set '{set.Name}' — it was made under another one; nothing was sent.");
+                    Strings.FormatServiceGateway_PassphraseDoesNotOpen(set.Name));
         }
 
         var result = await SendAsync<DeleteSnapshotsResult>(
@@ -1251,9 +1250,7 @@ internal sealed class ServiceGateway(
         if (passphraseEnvironmentVariable is null)
         {
             throw new CliFailureException(
-                "applying retention authorises a deletion, and this service holds the key that publishes and "
-                + "not the key that deletes: name --passphrase-env <VAR> so the reclaim grant can be derived "
-                + "here (ADR-0055).");
+                Strings.ServiceGateway_ApplyingRetentionAuthorisesDeletion);
         }
 
         var recipient = Convert.FromHexString(recipientHex);
@@ -1282,7 +1279,7 @@ internal sealed class ServiceGateway(
         return grants.Count > 0
             ? grants
             : throw new CliFailureException(
-                "the passphrase does not reproduce this installation's credential — nothing was sent.");
+                Strings.ServiceGateway_PassphraseDoesNotReproduce);
     }
 
     /// <inheritdoc/>

@@ -310,4 +310,214 @@
   <data name="CliApplication_LimitTakesAtLeastOne" xml:space="preserve">
     <value>--limit takes at least 1.</value>
   </data>
+  <data name="CliApplication_RepoRequired" xml:space="preserve">
+    <value>--repo is required.</value>
+  </data>
+  <data name="CliApplication_PassphraseEnvRequired" xml:space="preserve">
+    <value>--passphrase-env is required.</value>
+  </data>
+  <data name="CliApplication_ConnectWithDirect" xml:space="preserve">
+    <value>--connect and --direct cannot be combined; --connect already names where the work runs.</value>
+  </data>
+  <data name="CliApplication_NotHostPort" xml:space="preserve">
+    <value>'{0}' is not host:port.</value>
+  </data>
+  <data name="CliApplication_ConnectRequiresState" xml:space="preserve">
+    <value>--connect requires --state (the console's peer identity and pairings).</value>
+  </data>
+  <data name="CliApplication_ConnectRequiresFingerprint" xml:space="preserve">
+    <value>--connect requires --fingerprint (the pinned service to expect).</value>
+  </data>
+  <data name="CliApplication_ServiceAnswered" xml:space="preserve">
+    <value>the service answered with {0}.</value>
+  </data>
+  <data name="CliApplication_NoServiceListeningStart" xml:space="preserve">
+    <value>no service is listening for '{0}'. Start one (`fallbackplan-agent`), or name --repo to read the repository directly.</value>
+  </data>
+  <data name="CliApplication_NoPeerFingerprintPinned" xml:space="preserve">
+    <value>no peer with fingerprint '{0}' is pinned in this state directory. Pair with the peer first.</value>
+  </data>
+  <data name="CliApplication_NoPeerPinnedStore" xml:space="preserve">
+    <value>no peer is pinned to store for this machine. Pair with the peer first, then claim.</value>
+  </data>
+  <data name="CliApplication_PeersPinnedStoreMachine" xml:space="preserve">
+    <value>{0} peers are pinned to store for this machine; name one with --fingerprint.</value>
+  </data>
+  <data name="CliApplication_CreationSettingsInvalid" xml:space="preserve">
+    <value>The creation settings are invalid: {0}</value>
+  </data>
+  <data name="CliApplication_PassphraseNeverChanges" xml:space="preserve">
+    <value>A repository's passphrase can never change, and if it is lost the backup is unrecoverable — there is no reset and no export. Re-run with --acknowledge-loss to accept this (ADR-0042).</value>
+  </data>
+  <data name="CliApplication_ChangesNeedJobId" xml:space="preserve">
+    <value>--changes and --failures describe one run: name the job id (see `jobs` for the listing).</value>
+  </data>
+  <data name="CliApplication_NoJobJournal" xml:space="preserve">
+    <value>No job '{0}' is in the journal.</value>
+  </data>
+  <data name="CliApplication_NoJobJournalJobs" xml:space="preserve">
+    <value>No job '{0}' is in the journal. `jobs` lists the ids.</value>
+  </data>
+  <data name="CliApplication_SessionsHeldRunningService" xml:space="preserve">
+    <value>{0} Sessions are held by the running service, so there is nobody to sign in to until one is up.</value>
+  </data>
+  <data name="CliApplication_EnvironmentVariableNotSet" xml:space="preserve">
+    <value>the environment variable '{0}' is not set. The password is passed by name, never on the command line (FR-USR-006).</value>
+  </data>
+  <data name="CliApplication_NoDestinationNamedDeclared" xml:space="preserve">
+    <value>no destination named '{0}' is declared.</value>
+  </data>
+  <data name="CliApplication_NameSecretStoreSecret" xml:space="preserve">
+    <value>name the secret to store: --secret-env with --access-key-id for an s3 destination, or --account-key-env or --sas-env for an azure-blob one.</value>
+  </data>
+  <data name="CliApplication_SecretEnvNeedsAccess" xml:space="preserve">
+    <value>--secret-env needs --access-key-id: the key id the store knows the key by.</value>
+  </data>
+  <data name="CliApplication_AccessKeyIdGoes" xml:space="preserve">
+    <value>--access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.</value>
+  </data>
+  <data name="CliApplication_ServiceDoesNotPublish" xml:space="preserve">
+    <value>the service does not publish a recipient key to seal to; run first-run setup first.</value>
+  </data>
+  <data name="CliApplication_RoleNotStoresStores" xml:space="preserve">
+    <value>--role '{0}' is not stores-here, stores-for-us, or both.</value>
+  </data>
+  <data name="CliApplication_PeerHoldsNoReplica" xml:space="preserve">
+    <value>the peer holds no replica that can be claimed: no attribution there carries a claim key. A replica recorded before this installation published one is the destination operator's to re-point (ADR-0053 §3: `fallbackplan-agent reattribute` there).</value>
+  </data>
+  <data name="CliApplication_PeerClosedConnectionWithout" xml:space="preserve">
+    <value>the peer closed the connection without answering.</value>
+  </data>
+  <data name="CliApplication_PeerRefusedClaim" xml:space="preserve">
+    <value>the peer refused the claim: {0}</value>
+  </data>
+  <data name="CliApplication_PeerAnsweredClaim" xml:space="preserve">
+    <value>the peer answered a claim with a {0}.</value>
+  </data>
+  <data name="CliApplication_NoServiceListeningStartOne" xml:space="preserve">
+    <value>no service is listening for '{0}'. Start one (`fallbackplan-agent`): discovering and adopting a destination's archives is the service's to do.</value>
+  </data>
+  <data name="CliApplication_NoStateDirectoryNothing" xml:space="preserve">
+    <value>no state directory at '{0}' — nothing has been filed there.</value>
+  </data>
+  <data name="CliApplication_KindTakesNot" xml:space="preserve">
+    <value>--kind takes '{0}' or '{1}', not '{2}'.</value>
+  </data>
+  <data name="CliApplication_RepositoryIdNotHex" xml:space="preserve">
+    <value>--repository takes the repository id as 32 hex digits.</value>
+  </data>
+  <data name="CliApplication_LimitMustLeast" xml:space="preserve">
+    <value>--limit must be at least 1.</value>
+  </data>
+  <data name="CliApplication_NotRepositoryId" xml:space="preserve">
+    <value>'{0}' is not a repository id: thirty-two hex characters, as `discover --destination {1}` lists them.</value>
+  </data>
+  <data name="CliApplication_NamePassphraseEnv" xml:space="preserve">
+    <value>name --passphrase-env &lt;VAR&gt;, the environment variable holding the passphrase this backup was written with. It is derived here, on this machine, and never sent.</value>
+  </data>
+  <data name="CliApplication_ServiceDoesNotPublishGrant" xml:space="preserve">
+    <value>the service does not publish a grant-recipient key; run first-run setup first.</value>
+  </data>
+  <data name="CliApplication_DestinationHoldsNoArchive" xml:space="preserve">
+    <value>destination '{0}' holds no archive '{1}'; run `discover --destination {0}` and pick one it lists.</value>
+  </data>
+  <data name="CliApplication_PassphraseDoesNotReproduce" xml:space="preserve">
+    <value>the passphrase does not reproduce this archive's credential — it is not the passphrase this backup was written with. Nothing was sent.</value>
+  </data>
+  <data name="CliApplication_LogsReadsRunningService" xml:space="preserve">
+    <value>logs reads a running service, so it needs to know which one: pass --state &lt;dir&gt; for the service on this machine, or --connect &lt;host:port&gt; --fingerprint &lt;fp&gt; for a paired one. There is no --direct mode — the records are in the service's memory, not in the repository.</value>
+  </data>
+  <data name="CliApplication_LogsHeldRunningService" xml:space="preserve">
+    <value>{0} Logs are held by the running service, so there is nothing to read until one is up.</value>
+  </data>
+  <data name="CliApplication_AlreadyExistsDiagnosticsExport" xml:space="preserve">
+    <value>'{0}' already exists. diagnostics-export writes a new file and leaves that one alone; name another.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsExportAsksRunning" xml:space="preserve">
+    <value>diagnostics-export asks a running service for its bundle, so it needs to know which one: pass --state &lt;dir&gt; for the service on this machine, or --connect &lt;host:port&gt; --fingerprint &lt;fp&gt; for a paired one.</value>
+  </data>
+  <data name="CliApplication_BundleBuiltRunningService" xml:space="preserve">
+    <value>{0} The bundle is built by the running service, so there is nothing to export until one is up.</value>
+  </data>
+  <data name="GrantedSources_NoBackupSetAnswers" xml:space="preserve">
+    <value>{0}: no backup set here answers to that name.</value>
+  </data>
+  <data name="GrantedSources_NoConfiguredSetsArchive" xml:space="preserve">
+    <value>no configured set's archive holds snapshot '{0}'.</value>
+  </data>
+  <data name="GrantedSources_DestinationHoldsNoSnapshot" xml:space="preserve">
+    <value>destination '{0}' holds no snapshot '{1}' of a set the passphrase opens.</value>
+  </data>
+  <data name="GrantedSources_NamesFilesBackupHolds" xml:space="preserve">
+    <value>{0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_ServicePublishesNoGrant" xml:space="preserve">
+    <value>the service publishes no grant-recipient key to seal a restore grant to — finish its setup first (ADR-0044).</value>
+  </data>
+  <data name="GrantedSources_RefusedAtDestination" xml:space="preserve">
+    <value>{0} from '{1}': {2}</value>
+  </data>
+  <data name="GrantedSources_PassphraseDoesNotReproduce" xml:space="preserve">
+    <value>the passphrase does not reproduce this installation's credential — nothing was sent.</value>
+  </data>
+  <data name="GrantedSources_ServiceAnswered" xml:space="preserve">
+    <value>the service answered with {0}.</value>
+  </data>
+  <data name="OperationGateway_NoServiceListeningStart" xml:space="preserve">
+    <value>no service is listening for '{0}'. Start one (`fallbackplan-agent`), or name --repo to work on a repository directly.</value>
+  </data>
+  <data name="ServiceGateway_NoNoticeRecord" xml:space="preserve">
+    <value>No notice '{0}' is on record.</value>
+  </data>
+  <data name="ServiceGateway_NoBackupSetConfigured" xml:space="preserve">
+    <value>no backup set '{0}' is configured here.</value>
+  </data>
+  <data name="ServiceGateway_PassphraseDoesNotOpen" xml:space="preserve">
+    <value>the passphrase does not open set '{0}' — it was made under another one; nothing was sent.</value>
+  </data>
+  <data name="ServiceGateway_ApplyingRetentionAuthorisesDeletion" xml:space="preserve">
+    <value>applying retention authorises a deletion, and this service holds the key that publishes and not the key that deletes: name --passphrase-env &lt;VAR&gt; so the reclaim grant can be derived here (ADR-0055).</value>
+  </data>
+  <data name="ServiceGateway_PassphraseDoesNotReproduce" xml:space="preserve">
+    <value>the passphrase does not reproduce this installation's credential — nothing was sent.</value>
+  </data>
+  <data name="RemotePeer_CouldNotReachPaired" xml:space="preserve">
+    <value>could not reach the paired service at {0}:{1}: {2}</value>
+  </data>
+  <data name="RemotePeer_NoPairingMatchesFingerprint" xml:space="preserve">
+    <value>no pairing matches fingerprint '{0}'.</value>
+  </data>
+  <data name="RemoteServiceClient_AnswerNotOutstanding" xml:space="preserve">
+    <value>The service answered a request that was not outstanding.</value>
+  </data>
+  <data name="RemoteServiceClient_ClosedWithoutAnswer" xml:space="preserve">
+    <value>The service closed the connection without answering.</value>
+  </data>
+  <data name="RemoteServiceClient_FrameNotResponse" xml:space="preserve">
+    <value>The service sent a frame that was not a response.</value>
+  </data>
+  <data name="RemoteServiceClient_ServiceRefusedConnection" xml:space="preserve">
+    <value>The service refused the connection: {0} — {1}</value>
+  </data>
+  <data name="RemoteServiceClient_ServiceDidNotAnswer" xml:space="preserve">
+    <value>The service did not answer the command-contract hello.</value>
+  </data>
+  <data name="RemoteServiceClient_RefusedWithoutReason" xml:space="preserve">
+    <value>The service refused the connection without saying why.</value>
+  </data>
+  <data name="RemoteServiceClient_ContractVersionUnreadable" xml:space="preserve">
+    <value>The service reported contract version '{0}', which is not a version.</value>
+  </data>
+  <data name="RestoreReceiptReport_ServiceAnswered" xml:space="preserve">
+    <value>the service answered with {0}.</value>
+  </data>
+  <data name="CliApplication_OneSecretPerCall" xml:space="preserve">
+    <value>name one secret per call; {0} were given together.</value>
+  </data>
+  <data name="CliApplication_SecretUnsetFromProvider" xml:space="preserve">
+    <value>the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.</value>
+  </data>
+  <data name="CliApplication_SecretUnsetFromAccount" xml:space="preserve">
+    <value>the environment variable '{0}' holds no {1}; set it to the one the storage account issued.</value>
+  </data>
 </root>
