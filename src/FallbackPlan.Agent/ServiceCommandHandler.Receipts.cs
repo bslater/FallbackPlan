@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Protocol;
 
@@ -34,7 +35,7 @@ public sealed partial class ServiceCommandHandler
             default:
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"'{command.Kind}' is not a receipt kind ({DeletionReceiptStore.Kind} | {ReplicationReceiptStore.Kind}).");
+                    Strings.FormatServiceCommandHandler_NotReceiptKind(command.Kind, DeletionReceiptStore.Kind, ReplicationReceiptStore.Kind));
         }
 
         string? repositoryIdHex = null;
@@ -42,12 +43,12 @@ public sealed partial class ServiceCommandHandler
             && !DeletionReceiptReport.TryParseRepositoryId(command.Repository, out repositoryIdHex))
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "repository takes the repository id as 32 hex digits.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_RepositoryArgumentMalformed);
         }
 
         if (command.Limit is <= 0)
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "limit must be at least 1 when given.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_LimitAtLeastOne);
         }
 
         var state = runtime.Options.StateDirectory;

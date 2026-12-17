@@ -86,15 +86,15 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, DestinationCredentialStore_CredentialDamaged, arg0, arg1);
 
     /// <summary>
-    /// Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again.{1}
+    /// Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again.
     /// </summary>
     private static string DestinationShipSink_NoReachableDestination => Get(nameof(DestinationShipSink_NoReachableDestination));
 
     /// <summary>
-    /// Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again.{1}
+    /// Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again.
     /// </summary>
-    internal static string FormatDestinationShipSink_NoReachableDestination(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, DestinationShipSink_NoReachableDestination, arg0, arg1);
+    internal static string FormatDestinationShipSink_NoReachableDestination(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationShipSink_NoReachableDestination, arg0);
 
     /// <summary>
     /// Every destination of set '{0}' failed mid-run; nothing remains to write to.
@@ -1175,4 +1175,1822 @@ internal static class Strings
     /// </summary>
     internal static string FormatUserStore_SchemaVersionOther(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, UserStore_SchemaVersionOther, arg0, arg1, arg2);
+
+    /// <summary>
+    /// This connection has not signed in. Log in first — `fallbackplan login`, or the console's sign-in screen — then retry (FR-USR-001).
+    /// </summary>
+    internal static string AuthenticatingService_NotSignedIn => Get(nameof(AuthenticatingService_NotSignedIn));
+
+    /// <summary>
+    /// The installation has no accounts yet, so nobody owns a restart. Finish setup — the first account is the owner — and restart as that account.
+    /// </summary>
+    internal static string AuthenticatingService_NoOwnerToRestart => Get(nameof(AuthenticatingService_NoOwnerToRestart));
+
+    /// <summary>
+    /// The installation has no accounts yet, so nobody owns the replicas stored here. Finish setup — the first account is the owner — and re-point the replica as that account.
+    /// </summary>
+    internal static string AuthenticatingService_NoOwnerToRepointReplica => Get(nameof(AuthenticatingService_NoOwnerToRepointReplica));
+
+    /// <summary>
+    /// The installation has no accounts yet, so nobody owns the replicas stored here. Finish setup — the first account is the owner — and acknowledge the claim as that account.
+    /// </summary>
+    internal static string AuthenticatingService_NoOwnerToAcknowledgeClaim => Get(nameof(AuthenticatingService_NoOwnerToAcknowledgeClaim));
+
+    /// <summary>
+    /// That account name and password were not accepted.
+    /// </summary>
+    internal static string AuthenticatingService_SignInNotAccepted => Get(nameof(AuthenticatingService_SignInNotAccepted));
+
+    /// <summary>
+    /// That session is not current — it expired, was signed out, or did not survive a service restart. Log in again (ADR-0045 §5).
+    /// </summary>
+    internal static string AuthenticatingService_SessionNotCurrent => Get(nameof(AuthenticatingService_SessionNotCurrent));
+
+    /// <summary>
+    /// No account is signed in to change the password of.
+    /// </summary>
+    internal static string AuthenticatingService_NoAccountToChangePassword => Get(nameof(AuthenticatingService_NoAccountToChangePassword));
+
+    /// <summary>
+    /// Not an account command.
+    /// </summary>
+    internal static string AuthenticatingService_NotAccountCommand => Get(nameof(AuthenticatingService_NotAccountCommand));
+
+    /// <summary>
+    /// Pass the replica's repository id: the 32-character hex name of its directory under the state directory's `replicas` — list_replica_attributions (or `pairings`) shows them.
+    /// </summary>
+    internal static string ReplicaReattribution_RepositoryIdNeeded => Get(nameof(ReplicaReattribution_RepositoryIdNeeded));
+
+    /// <summary>
+    /// No replica of repository {0} is attributed here.
+    /// </summary>
+    private static string ReplicaReattribution_NoReplicaRepositoryAttributed => Get(nameof(ReplicaReattribution_NoReplicaRepositoryAttributed));
+
+    /// <summary>
+    /// No replica of repository {0} is attributed here.
+    /// </summary>
+    internal static string FormatReplicaReattribution_NoReplicaRepositoryAttributed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_NoReplicaRepositoryAttributed, arg0);
+
+    /// <summary>
+    /// Pass the fingerprint of the paired device the replica now belongs to.
+    /// </summary>
+    internal static string ReplicaReattribution_FingerprintNeeded => Get(nameof(ReplicaReattribution_FingerprintNeeded));
+
+    /// <summary>
+    /// No pairing matches '{0}' — pair the device here first, as one that stores here, and then re-point the replica at it.
+    /// </summary>
+    private static string ReplicaReattribution_NoPairingMatches => Get(nameof(ReplicaReattribution_NoPairingMatches));
+
+    /// <summary>
+    /// No pairing matches '{0}' — pair the device here first, as one that stores here, and then re-point the replica at it.
+    /// </summary>
+    internal static string FormatReplicaReattribution_NoPairingMatches(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_NoPairingMatches, arg0);
+
+    /// <summary>
+    /// '{0}' matches {1} pairings; give more of the fingerprint.
+    /// </summary>
+    private static string ReplicaReattribution_FingerprintMatchesSeveral => Get(nameof(ReplicaReattribution_FingerprintMatchesSeveral));
+
+    /// <summary>
+    /// '{0}' matches {1} pairings; give more of the fingerprint.
+    /// </summary>
+    internal static string FormatReplicaReattribution_FingerprintMatchesSeveral(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_FingerprintMatchesSeveral, arg0, arg1);
+
+    /// <summary>
+    /// {0} ({1}) is paired as a destination this machine stores at, not as a device that stores here — a replica can only belong to a peer that stores here.
+    /// </summary>
+    private static string ReplicaReattribution_PairedAsDestination => Get(nameof(ReplicaReattribution_PairedAsDestination));
+
+    /// <summary>
+    /// {0} ({1}) is paired as a destination this machine stores at, not as a device that stores here — a replica can only belong to a peer that stores here.
+    /// </summary>
+    internal static string FormatReplicaReattribution_PairedAsDestination(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_PairedAsDestination, arg0, arg1);
+
+    /// <summary>
+    /// Replica {0} carries its owner's claim key, so its owner can claim it with the passphrase (peer-protocol 03 §6). The operator's override exists only for a replica recorded before the key was published, and is refused for this one.
+    /// </summary>
+    private static string ReplicaReattribution_ReplicaClaimableByOwner => Get(nameof(ReplicaReattribution_ReplicaClaimableByOwner));
+
+    /// <summary>
+    /// Replica {0} carries its owner's claim key, so its owner can claim it with the passphrase (peer-protocol 03 §6). The operator's override exists only for a replica recorded before the key was published, and is refused for this one.
+    /// </summary>
+    internal static string FormatReplicaReattribution_ReplicaClaimableByOwner(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_ReplicaClaimableByOwner, arg0);
+
+    /// <summary>
+    /// Peer '{0}' refused the retrieval: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_PeerRefusedRetrieval => Get(nameof(ServiceCommandHandler_PeerRefusedRetrieval));
+
+    /// <summary>
+    /// Peer '{0}' refused the retrieval: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerRefusedRetrieval(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerRefusedRetrieval, arg0, arg1);
+
+    /// <summary>
+    /// Peer '{0}' is not reachable: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_PeerNotReachable => Get(nameof(ServiceCommandHandler_PeerNotReachable));
+
+    /// <summary>
+    /// Peer '{0}' is not reachable: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerNotReachable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerNotReachable, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' is not reachable: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationNotReachable => Get(nameof(ServiceCommandHandler_DestinationNotReachable));
+
+    /// <summary>
+    /// Destination '{0}' is not reachable: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationNotReachable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationNotReachable, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' is not available: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationNotAvailable => Get(nameof(ServiceCommandHandler_DestinationNotAvailable));
+
+    /// <summary>
+    /// Destination '{0}' is not available: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationNotAvailable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationNotAvailable, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' refused the read: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationRefusedRead => Get(nameof(ServiceCommandHandler_DestinationRefusedRead));
+
+    /// <summary>
+    /// Destination '{0}' refused the read: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationRefusedRead(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationRefusedRead, arg0, arg1);
+
+    /// <summary>
+    /// An adoption is confirmed against its preview (FR-DR-009): send preview_adoption first, show what the archive recorded, then adopt_archive with the confirmation it answered.
+    /// </summary>
+    internal static string ServiceCommandHandler_AdoptionNeedsPreview => Get(nameof(ServiceCommandHandler_AdoptionNeedsPreview));
+
+    /// <summary>
+    /// A repository id is thirty-two hex characters.
+    /// </summary>
+    internal static string ServiceCommandHandler_RepositoryIdMalformed => Get(nameof(ServiceCommandHandler_RepositoryIdMalformed));
+
+    /// <summary>
+    /// Destination '{0}' holds no archive '{1}' — run discovery and pick one it lists.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationHoldsNoArchive => Get(nameof(ServiceCommandHandler_DestinationHoldsNoArchive));
+
+    /// <summary>
+    /// Destination '{0}' holds no archive '{1}' — run discovery and pick one it lists.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationHoldsNoArchive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationHoldsNoArchive, arg0, arg1);
+
+    /// <summary>
+    /// Peer '{0}' holds no replica '{1}' attributed to this machine — claim it first (ADR-0053), then run discovery and pick one it lists.
+    /// </summary>
+    private static string ServiceCommandHandler_PeerHoldsNoReplica => Get(nameof(ServiceCommandHandler_PeerHoldsNoReplica));
+
+    /// <summary>
+    /// Peer '{0}' holds no replica '{1}' attributed to this machine — claim it first (ADR-0053), then run discovery and pick one it lists.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerHoldsNoReplica(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerHoldsNoReplica, arg0, arg1);
+
+    /// <summary>
+    /// The provisioning envelope is not hex.
+    /// </summary>
+    internal static string ServiceCommandHandler_ProvisioningEnvelopeNotHex => Get(nameof(ServiceCommandHandler_ProvisioningEnvelopeNotHex));
+
+    /// <summary>
+    /// The provisioning envelope does not open — it was sealed to a different service's recipient key.
+    /// </summary>
+    internal static string ServiceCommandHandler_ProvisioningEnvelopeDoesNotOpen => Get(nameof(ServiceCommandHandler_ProvisioningEnvelopeDoesNotOpen));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' has a descriptor that does not read: {2}
+    /// </summary>
+    private static string ServiceCommandHandler_ArchiveDescriptorUnreadable => Get(nameof(ServiceCommandHandler_ArchiveDescriptorUnreadable));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' has a descriptor that does not read: {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ArchiveDescriptorUnreadable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ArchiveDescriptorUnreadable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The directory '{0}' at destination '{1}' holds a repository whose descriptor names a different id ({2}) — it was moved or renamed by hand.
+    /// </summary>
+    private static string ServiceCommandHandler_DirectoryHoldsOtherRepository => Get(nameof(ServiceCommandHandler_DirectoryHoldsOtherRepository));
+
+    /// <summary>
+    /// The directory '{0}' at destination '{1}' holds a repository whose descriptor names a different id ({2}) — it was moved or renamed by hand.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DirectoryHoldsOtherRepository(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DirectoryHoldsOtherRepository, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The derived sealing public key does not match this repository's descriptor — the passphrase it was derived from is not this repository's.
+    /// </summary>
+    internal static string ServiceCommandHandler_DerivedKeyDoesNotMatch => Get(nameof(ServiceCommandHandler_DerivedKeyDoesNotMatch));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' would not open: {2}
+    /// </summary>
+    private static string ServiceCommandHandler_ArchiveWouldNotOpen => Get(nameof(ServiceCommandHandler_ArchiveWouldNotOpen));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' would not open: {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ArchiveWouldNotOpen(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ArchiveWouldNotOpen, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' has changed since it was previewed — preview it again, and confirm what it shows now (FR-DR-009).
+    /// </summary>
+    private static string ServiceCommandHandler_ArchiveChangedSincePreview => Get(nameof(ServiceCommandHandler_ArchiveChangedSincePreview));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' has changed since it was previewed — preview it again, and confirm what it shows now (FR-DR-009).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ArchiveChangedSincePreview(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ArchiveChangedSincePreview, arg0, arg1);
+
+    /// <summary>
+    /// This archive holds no snapshot, so it records no shape — give the set a name and at least one root.
+    /// </summary>
+    internal static string ServiceCommandHandler_ArchiveHoldsNoSnapshot => Get(nameof(ServiceCommandHandler_ArchiveHoldsNoSnapshot));
+
+    /// <summary>
+    /// This archive records no set name — give the set a name.
+    /// </summary>
+    internal static string ServiceCommandHandler_ArchiveRecordsNoSet => Get(nameof(ServiceCommandHandler_ArchiveRecordsNoSet));
+
+    /// <summary>
+    /// This archive records no root folders — give the set at least one root.
+    /// </summary>
+    internal static string ServiceCommandHandler_ArchiveRecordsNoRoot => Get(nameof(ServiceCommandHandler_ArchiveRecordsNoRoot));
+
+    /// <summary>
+    /// A backup set named '{0}' already exists — give the adopted set another name.
+    /// </summary>
+    private static string ServiceCommandHandler_AdoptedSetNameTaken => Get(nameof(ServiceCommandHandler_AdoptedSetNameTaken));
+
+    /// <summary>
+    /// A backup set named '{0}' already exists — give the adopted set another name.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AdoptedSetNameTaken(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AdoptedSetNameTaken, arg0);
+
+    /// <summary>
+    /// No destination named '{0}' is declared.
+    /// </summary>
+    private static string ServiceCommandHandler_NoDestinationNamed => Get(nameof(ServiceCommandHandler_NoDestinationNamed));
+
+    /// <summary>
+    /// No destination named '{0}' is declared.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoDestinationNamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoDestinationNamed, arg0);
+
+    /// <summary>
+    /// Destination '{0}' cannot be read: {1}.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationCannotRead => Get(nameof(ServiceCommandHandler_DestinationCannotRead));
+
+    /// <summary>
+    /// Destination '{0}' cannot be read: {1}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationCannotRead(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationCannotRead, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' is of a kind this service cannot read archives from.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationKindNotReadable => Get(nameof(ServiceCommandHandler_DestinationKindNotReadable));
+
+    /// <summary>
+    /// Destination '{0}' is of a kind this service cannot read archives from.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationKindNotReadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationKindNotReadable, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is not reachable at '{1}'.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationNotReachableAt => Get(nameof(ServiceCommandHandler_DestinationNotReachableAt));
+
+    /// <summary>
+    /// Destination '{0}' is not reachable at '{1}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationNotReachableAt(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationNotReachableAt, arg0, arg1);
+
+    /// <summary>
+    /// No backup set named '{0}' is configured.
+    /// </summary>
+    private static string ServiceCommandHandler_NoBackupSetNamed => Get(nameof(ServiceCommandHandler_NoBackupSetNamed));
+
+    /// <summary>
+    /// No backup set named '{0}' is configured.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoBackupSetNamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoBackupSetNamed, arg0);
+
+    /// <summary>
+    /// Backup set '{0}' has job {1} in progress; cancel it first.
+    /// </summary>
+    private static string ServiceCommandHandler_SetHasJobInProgress => Get(nameof(ServiceCommandHandler_SetHasJobInProgress));
+
+    /// <summary>
+    /// Backup set '{0}' has job {1} in progress; cancel it first.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetHasJobInProgress(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetHasJobInProgress, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not a destination kind ({1}).
+    /// </summary>
+    private static string ServiceCommandHandler_NotDestinationKind => Get(nameof(ServiceCommandHandler_NotDestinationKind));
+
+    /// <summary>
+    /// '{0}' is not a destination kind ({1}).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotDestinationKind(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotDestinationKind, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not a failure domain ({1}).
+    /// </summary>
+    private static string ServiceCommandHandler_NotFailureDomain => Get(nameof(ServiceCommandHandler_NotFailureDomain));
+
+    /// <summary>
+    /// '{0}' is not a failure domain ({1}).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotFailureDomain(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotFailureDomain, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}': '{1}' is not a bucket addressing (path | virtual-host).
+    /// </summary>
+    private static string ServiceCommandHandler_NotBucketAddressing => Get(nameof(ServiceCommandHandler_NotBucketAddressing));
+
+    /// <summary>
+    /// Destination '{0}': '{1}' is not a bucket addressing (path | virtual-host).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotBucketAddressing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotBucketAddressing, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}': transfer_limit {1}
+    /// </summary>
+    private static string ServiceCommandHandler_TransferLimitDefect => Get(nameof(ServiceCommandHandler_TransferLimitDefect));
+
+    /// <summary>
+    /// Destination '{0}': transfer_limit {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_TransferLimitDefect(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_TransferLimitDefect, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}': drill_interval_days must be a positive number of days, or 0 to remove the cadence; {1} is neither.
+    /// </summary>
+    private static string ServiceCommandHandler_DrillIntervalDaysInvalid => Get(nameof(ServiceCommandHandler_DrillIntervalDaysInvalid));
+
+    /// <summary>
+    /// Destination '{0}': drill_interval_days must be a positive number of days, or 0 to remove the cadence; {1} is neither.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DrillIntervalDaysInvalid(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DrillIntervalDaysInvalid, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}': new_backup_proof_share must be a positive number of blobs, or 0 to take the default again; {1} is neither.
+    /// </summary>
+    private static string ServiceCommandHandler_NewBackupProofShareInvalid => Get(nameof(ServiceCommandHandler_NewBackupProofShareInvalid));
+
+    /// <summary>
+    /// Destination '{0}': new_backup_proof_share must be a positive number of blobs, or 0 to take the default again; {1} is neither.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NewBackupProofShareInvalid(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NewBackupProofShareInvalid, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}': rotation_sample must be a positive number of keys, or 0 to take the default again; {1} is neither.
+    /// </summary>
+    private static string ServiceCommandHandler_RotationSampleInvalid => Get(nameof(ServiceCommandHandler_RotationSampleInvalid));
+
+    /// <summary>
+    /// Destination '{0}': rotation_sample must be a positive number of keys, or 0 to take the default again; {1} is neither.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RotationSampleInvalid(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RotationSampleInvalid, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}': offline_warning_days must be a positive number of days, or 0 to take the default again; {1} is neither.
+    /// </summary>
+    private static string ServiceCommandHandler_OfflineWarningDaysInvalid => Get(nameof(ServiceCommandHandler_OfflineWarningDaysInvalid));
+
+    /// <summary>
+    /// Destination '{0}': offline_warning_days must be a positive number of days, or 0 to take the default again; {1} is neither.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_OfflineWarningDaysInvalid(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_OfflineWarningDaysInvalid, arg0, arg1);
+
+    /// <summary>
+    /// background_window: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_BackgroundWindow => Get(nameof(ServiceCommandHandler_BackgroundWindow));
+
+    /// <summary>
+    /// background_window: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackgroundWindow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackgroundWindow, arg0);
+
+    /// <summary>
+    /// background_read_limit: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_BackgroundReadLimit => Get(nameof(ServiceCommandHandler_BackgroundReadLimit));
+
+    /// <summary>
+    /// background_read_limit: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackgroundReadLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackgroundReadLimit, arg0);
+
+    /// <summary>
+    /// background_cpu_limit: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_BackgroundCpuLimit => Get(nameof(ServiceCommandHandler_BackgroundCpuLimit));
+
+    /// <summary>
+    /// background_cpu_limit: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackgroundCpuLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackgroundCpuLimit, arg0);
+
+    /// <summary>
+    /// write_behind_room: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_WriteBehindRoom => Get(nameof(ServiceCommandHandler_WriteBehindRoom));
+
+    /// <summary>
+    /// write_behind_room: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_WriteBehindRoom(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_WriteBehindRoom, arg0);
+
+    /// <summary>
+    /// max_concurrent_backups: the backup pool takes 1 to 5, or 0 to return to the default (ADR-0047); {0} is neither.
+    /// </summary>
+    private static string ServiceCommandHandler_MaxConcurrentBackupsOutOfRange => Get(nameof(ServiceCommandHandler_MaxConcurrentBackupsOutOfRange));
+
+    /// <summary>
+    /// max_concurrent_backups: the backup pool takes 1 to 5, or 0 to return to the default (ADR-0047); {0} is neither.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_MaxConcurrentBackupsOutOfRange(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_MaxConcurrentBackupsOutOfRange, arg0);
+
+    /// <summary>
+    /// Backup set '{0}' has a run in progress — the format cannot change under a live run. Cancel it or let it finish, then upgrade again.
+    /// </summary>
+    private static string ServiceCommandHandler_SetHasRunInProgress => Get(nameof(ServiceCommandHandler_SetHasRunInProgress));
+
+    /// <summary>
+    /// Backup set '{0}' has a run in progress — the format cannot change under a live run. Cancel it or let it finish, then upgrade again.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetHasRunInProgress(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetHasRunInProgress, arg0);
+
+    /// <summary>
+    /// Backup set '{0}' holds no archive yet, so there is nothing to upgrade — a set this build creates is born at format version {1}. Back it up once.
+    /// </summary>
+    private static string ServiceCommandHandler_NoArchiveToUpgrade => Get(nameof(ServiceCommandHandler_NoArchiveToUpgrade));
+
+    /// <summary>
+    /// Backup set '{0}' holds no archive yet, so there is nothing to upgrade — a set this build creates is born at format version {1}. Back it up once.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoArchiveToUpgrade(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoArchiveToUpgrade, arg0, arg1);
+
+    /// <summary>
+    /// Backup set '{0}' already writes repository format version {1}; this build moves a set to {2}, so there is nothing to move it to.
+    /// </summary>
+    private static string ServiceCommandHandler_SetAlreadyAtFormat => Get(nameof(ServiceCommandHandler_SetAlreadyAtFormat));
+
+    /// <summary>
+    /// Backup set '{0}' already writes repository format version {1}; this build moves a set to {2}, so there is nothing to move it to.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetAlreadyAtFormat(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetAlreadyAtFormat, arg0, arg1, arg2);
+
+    /// <summary>
+    /// '{0}' is not a directory on this machine.
+    /// </summary>
+    private static string ServiceCommandHandler_NotADirectory => Get(nameof(ServiceCommandHandler_NotADirectory));
+
+    /// <summary>
+    /// '{0}' is not a directory on this machine.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotADirectory(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotADirectory, arg0);
+
+    /// <summary>
+    /// No backup set is configured.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoBackupSetConfigured => Get(nameof(ServiceCommandHandler_NoBackupSetConfigured));
+
+    /// <summary>
+    /// root '{0}' does not exist
+    /// </summary>
+    private static string ServiceCommandHandler_RootDoesNotExist => Get(nameof(ServiceCommandHandler_RootDoesNotExist));
+
+    /// <summary>
+    /// root '{0}' does not exist
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RootDoesNotExist(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RootDoesNotExist, arg0);
+
+    /// <summary>
+    /// No backup set '{0}' has an archive here, so it holds no snapshot to delete.
+    /// </summary>
+    private static string ServiceCommandHandler_NoArchiveToDeleteFrom => Get(nameof(ServiceCommandHandler_NoArchiveToDeleteFrom));
+
+    /// <summary>
+    /// No backup set '{0}' has an archive here, so it holds no snapshot to delete.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoArchiveToDeleteFrom(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoArchiveToDeleteFrom, arg0);
+
+    /// <summary>
+    /// Name at least one snapshot to delete.
+    /// </summary>
+    internal static string ServiceCommandHandler_NameASnapshot => Get(nameof(ServiceCommandHandler_NameASnapshot));
+
+    /// <summary>
+    /// Set '{0}': this installation's credential predates the reclaim key's public half, which a deletion needs so that every pass can honour it (ADR-0055 §5). Re-provision the installation and ask again; nothing was requested.
+    /// </summary>
+    private static string ServiceCommandHandler_CredentialPredatesReclaimKey => Get(nameof(ServiceCommandHandler_CredentialPredatesReclaimKey));
+
+    /// <summary>
+    /// Set '{0}': this installation's credential predates the reclaim key's public half, which a deletion needs so that every pass can honour it (ADR-0055 §5). Re-provision the installation and ask again; nothing was requested.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CredentialPredatesReclaimKey(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CredentialPredatesReclaimKey, arg0);
+
+    /// <summary>
+    /// Set '{0}' has a sync in flight; ask again when it finishes. Nothing was requested.
+    /// </summary>
+    private static string ServiceCommandHandler_SetSyncInFlight => Get(nameof(ServiceCommandHandler_SetSyncInFlight));
+
+    /// <summary>
+    /// Set '{0}' has a sync in flight; ask again when it finishes. Nothing was requested.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetSyncInFlight(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetSyncInFlight, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is a {1} destination, which signs no requests: only an s3 or azure-blob destination holds a credential.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationSignsNoRequests => Get(nameof(ServiceCommandHandler_DestinationSignsNoRequests));
+
+    /// <summary>
+    /// Destination '{0}' is a {1} destination, which signs no requests: only an s3 or azure-blob destination holds a credential.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationSignsNoRequests(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationSignsNoRequests, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not a credential kind ({1}, {2}, {3}).
+    /// </summary>
+    private static string ServiceCommandHandler_NotCredentialKind => Get(nameof(ServiceCommandHandler_NotCredentialKind));
+
+    /// <summary>
+    /// '{0}' is not a credential kind ({1}, {2}, {3}).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotCredentialKind(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotCredentialKind, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Destination '{0}' is an azure-blob destination, which takes an account key ({1}) or a shared access signature ({2}); an {3} is a credential of another API.
+    /// </summary>
+    private static string ServiceCommandHandler_AzureBlobCredentialKind => Get(nameof(ServiceCommandHandler_AzureBlobCredentialKind));
+
+    /// <summary>
+    /// Destination '{0}' is an azure-blob destination, which takes an account key ({1}) or a shared access signature ({2}); an {3} is a credential of another API.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AzureBlobCredentialKind(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AzureBlobCredentialKind, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Destination '{0}' is an s3 destination, which takes an access key ({1}); a {2} is a credential of another API.
+    /// </summary>
+    private static string ServiceCommandHandler_S3CredentialKind => Get(nameof(ServiceCommandHandler_S3CredentialKind));
+
+    /// <summary>
+    /// Destination '{0}' is an s3 destination, which takes an access key ({1}); a {2} is a credential of another API.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_S3CredentialKind(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_S3CredentialKind, arg0, arg1, arg2);
+
+    /// <summary>
+    /// An access key id is 1 to {0} characters with no spaces or control characters in it.
+    /// </summary>
+    private static string ServiceCommandHandler_AccessKeyIdMalformed => Get(nameof(ServiceCommandHandler_AccessKeyIdMalformed));
+
+    /// <summary>
+    /// An access key id is 1 to {0} characters with no spaces or control characters in it.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AccessKeyIdMalformed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AccessKeyIdMalformed, arg0);
+
+    /// <summary>
+    /// The access-key envelope does not open — it was sealed to a different service's recipient key, or for a destination or key id other than '{0}' and {1}.
+    /// </summary>
+    private static string ServiceCommandHandler_AccessKeyEnvelopeDoesNotOpen => Get(nameof(ServiceCommandHandler_AccessKeyEnvelopeDoesNotOpen));
+
+    /// <summary>
+    /// The access-key envelope does not open — it was sealed to a different service's recipient key, or for a destination or key id other than '{0}' and {1}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AccessKeyEnvelopeDoesNotOpen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AccessKeyEnvelopeDoesNotOpen, arg0, arg1);
+
+    /// <summary>
+    /// The {0} envelope is not hex.
+    /// </summary>
+    private static string ServiceCommandHandler_EnvelopeNotHex => Get(nameof(ServiceCommandHandler_EnvelopeNotHex));
+
+    /// <summary>
+    /// The {0} envelope is not hex.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_EnvelopeNotHex(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_EnvelopeNotHex, arg0);
+
+    /// <summary>
+    /// This service was started without a logging composition, so it has no diagnostics to report.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoLoggingForDiagnostics => Get(nameof(ServiceCommandHandler_NoLoggingForDiagnostics));
+
+    /// <summary>
+    /// Changing a log level is a local decision — a paired console may read this service's log but not decide what goes into it (ADR-0028 §6).
+    /// </summary>
+    internal static string ServiceCommandHandler_LogLevelIsLocalDecision => Get(nameof(ServiceCommandHandler_LogLevelIsLocalDecision));
+
+    /// <summary>
+    /// This service was started without a logging composition, so there is no level to change.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoLoggingForLevel => Get(nameof(ServiceCommandHandler_NoLoggingForLevel));
+
+    /// <summary>
+    /// '{0}' is not a log level — the levels are {1}.
+    /// </summary>
+    private static string ServiceCommandHandler_NotALogLevel => Get(nameof(ServiceCommandHandler_NotALogLevel));
+
+    /// <summary>
+    /// '{0}' is not a log level — the levels are {1}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotALogLevel(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotALogLevel, arg0, arg1);
+
+    /// <summary>
+    /// This service was started without a logging composition, so it holds no log to read.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoLoggingForLog => Get(nameof(ServiceCommandHandler_NoLoggingForLog));
+
+    /// <summary>
+    /// A diagnostic bundle with plaintext paths is built for the machine that holds the files, not for a paired console, which reads this service's log redacted (ADR-0043 §6). Ask for the bundle without paths, or export it with paths on this machine.
+    /// </summary>
+    internal static string ServiceCommandHandler_PlaintextBundleIsLocal => Get(nameof(ServiceCommandHandler_PlaintextBundleIsLocal));
+
+    /// <summary>
+    /// '{0}' is not a storage role (stores-here | stores-for-us | both).
+    /// </summary>
+    private static string ServiceCommandHandler_NotAStorageRole => Get(nameof(ServiceCommandHandler_NotAStorageRole));
+
+    /// <summary>
+    /// '{0}' is not a storage role (stores-here | stores-for-us | both).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotAStorageRole(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotAStorageRole, arg0);
+
+    /// <summary>
+    /// A quota bounds what the peer stores here; it does not apply to role 'stores-for-us'.
+    /// </summary>
+    internal static string ServiceCommandHandler_QuotaNotForStoresForUs => Get(nameof(ServiceCommandHandler_QuotaNotForStoresForUs));
+
+    /// <summary>
+    /// An invite lives between 1 minute and {0} minutes; {1} is outside that.
+    /// </summary>
+    private static string ServiceCommandHandler_InviteLifetimeOutOfRange => Get(nameof(ServiceCommandHandler_InviteLifetimeOutOfRange));
+
+    /// <summary>
+    /// An invite lives between 1 minute and {0} minutes; {1} is outside that.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_InviteLifetimeOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_InviteLifetimeOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// An invite names the peer it will admit; pass a label.
+    /// </summary>
+    internal static string ServiceCommandHandler_InviteNeedsLabel => Get(nameof(ServiceCommandHandler_InviteNeedsLabel));
+
+    /// <summary>
+    /// No invite '{0}' is held here.
+    /// </summary>
+    private static string ServiceCommandHandler_NoInviteHeld => Get(nameof(ServiceCommandHandler_NoInviteHeld));
+
+    /// <summary>
+    /// No invite '{0}' is held here.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoInviteHeld(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoInviteHeld, arg0);
+
+    /// <summary>
+    /// Pass the remote service's host and port.
+    /// </summary>
+    internal static string ServiceCommandHandler_HostAndPortNeeded => Get(nameof(ServiceCommandHandler_HostAndPortNeeded));
+
+    /// <summary>
+    /// The pairing did not complete.
+    /// </summary>
+    internal static string ServiceCommandHandler_PairingDidNotComplete => Get(nameof(ServiceCommandHandler_PairingDidNotComplete));
+
+    /// <summary>
+    /// The remote service refused the pairing: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_RemoteServiceRefusedPairing => Get(nameof(ServiceCommandHandler_RemoteServiceRefusedPairing));
+
+    /// <summary>
+    /// The remote service refused the pairing: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RemoteServiceRefusedPairing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RemoteServiceRefusedPairing, arg0);
+
+    /// <summary>
+    /// Could not reach {0}:{1} — {2}
+    /// </summary>
+    private static string ServiceCommandHandler_CouldNotReach => Get(nameof(ServiceCommandHandler_CouldNotReach));
+
+    /// <summary>
+    /// Could not reach {0}:{1} — {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CouldNotReach(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CouldNotReach, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The pairing failed: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_PairingFailed => Get(nameof(ServiceCommandHandler_PairingFailed));
+
+    /// <summary>
+    /// The pairing failed: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PairingFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PairingFailed, arg0);
+
+    /// <summary>
+    /// Pass the pairing's fingerprint.
+    /// </summary>
+    internal static string ServiceCommandHandler_FingerprintNeeded => Get(nameof(ServiceCommandHandler_FingerprintNeeded));
+
+    /// <summary>
+    /// No pairing matches '{0}'.
+    /// </summary>
+    private static string ServiceCommandHandler_NoPairingMatches => Get(nameof(ServiceCommandHandler_NoPairingMatches));
+
+    /// <summary>
+    /// No pairing matches '{0}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoPairingMatches(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoPairingMatches, arg0);
+
+    /// <summary>
+    /// '{0}' matches {1} pairings; give more of the fingerprint.
+    /// </summary>
+    private static string ServiceCommandHandler_FingerprintMatchesSeveral => Get(nameof(ServiceCommandHandler_FingerprintMatchesSeveral));
+
+    /// <summary>
+    /// '{0}' matches {1} pairings; give more of the fingerprint.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_FingerprintMatchesSeveral(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_FingerprintMatchesSeveral, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not a receipt kind ({1} | {2}).
+    /// </summary>
+    private static string ServiceCommandHandler_NotReceiptKind => Get(nameof(ServiceCommandHandler_NotReceiptKind));
+
+    /// <summary>
+    /// '{0}' is not a receipt kind ({1} | {2}).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotReceiptKind(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotReceiptKind, arg0, arg1, arg2);
+
+    /// <summary>
+    /// repository takes the repository id as 32 hex digits.
+    /// </summary>
+    internal static string ServiceCommandHandler_RepositoryArgumentMalformed => Get(nameof(ServiceCommandHandler_RepositoryArgumentMalformed));
+
+    /// <summary>
+    /// limit must be at least 1 when given.
+    /// </summary>
+    internal static string ServiceCommandHandler_LimitAtLeastOne => Get(nameof(ServiceCommandHandler_LimitAtLeastOne));
+
+    /// <summary>
+    /// This restore source has expired — unlock it again.
+    /// </summary>
+    internal static string ServiceCommandHandler_RestoreSourceExpired => Get(nameof(ServiceCommandHandler_RestoreSourceExpired));
+
+    /// <summary>
+    /// This restore source was unlocked by another session, and serves only that one — unlock it again with the passphrase (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_RestoreSourceOfAnotherSession => Get(nameof(ServiceCommandHandler_RestoreSourceOfAnotherSession));
+
+    /// <summary>
+    /// This restore source unlocks set '{0}', not set '{1}': each set answers to its own passphrase, so open a source of that set (FR-WOR-007).
+    /// </summary>
+    private static string ServiceCommandHandler_RestoreSourceOfAnotherSet => Get(nameof(ServiceCommandHandler_RestoreSourceOfAnotherSet));
+
+    /// <summary>
+    /// This restore source unlocks set '{0}', not set '{1}': each set answers to its own passphrase, so open a source of that set (FR-WOR-007).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RestoreSourceOfAnotherSet(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RestoreSourceOfAnotherSet, arg0, arg1);
+
+    /// <summary>
+    /// No set's archive holds snapshot {0}.
+    /// </summary>
+    private static string ServiceCommandHandler_NoSetHoldsSnapshot => Get(nameof(ServiceCommandHandler_NoSetHoldsSnapshot));
+
+    /// <summary>
+    /// No set's archive holds snapshot {0}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoSetHoldsSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoSetHoldsSnapshot, arg0);
+
+    /// <summary>
+    /// Backup set '{0}' has never backed up — its metadata store does not exist.
+    /// </summary>
+    private static string ServiceCommandHandler_SetNeverBackedUp => Get(nameof(ServiceCommandHandler_SetNeverBackedUp));
+
+    /// <summary>
+    /// Backup set '{0}' has never backed up — its metadata store does not exist.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetNeverBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetNeverBackedUp, arg0);
+
+    /// <summary>
+    /// Destination '{0}' ({1}) cannot serve restores.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationCannotServeRestores => Get(nameof(ServiceCommandHandler_DestinationCannotServeRestores));
+
+    /// <summary>
+    /// Destination '{0}' ({1}) cannot serve restores.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationCannotServeRestores(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationCannotServeRestores, arg0, arg1);
+
+    /// <summary>
+    /// The restore-grant envelope is not hex.
+    /// </summary>
+    internal static string ServiceCommandHandler_RestoreGrantEnvelopeNotHex => Get(nameof(ServiceCommandHandler_RestoreGrantEnvelopeNotHex));
+
+    /// <summary>
+    /// The restore-grant envelope does not open — it was sealed to a different service's recipient key.
+    /// </summary>
+    internal static string ServiceCommandHandler_RestoreGrantEnvelopeDoesNotOpen => Get(nameof(ServiceCommandHandler_RestoreGrantEnvelopeDoesNotOpen));
+
+    /// <summary>
+    /// The granted key does not reproduce this repository's sealing public key — the passphrase it was derived from is not this repository's.
+    /// </summary>
+    internal static string ServiceCommandHandler_GrantedKeyDoesNotMatch => Get(nameof(ServiceCommandHandler_GrantedKeyDoesNotMatch));
+
+    /// <summary>
+    /// Set '{0}' holds no write credential on this service — run first-run setup, or provision the set (ADR-0044, ADR-0042 §10).
+    /// </summary>
+    private static string ServiceCommandHandler_SetHoldsNoWriteCredential => Get(nameof(ServiceCommandHandler_SetHoldsNoWriteCredential));
+
+    /// <summary>
+    /// Set '{0}' holds no write credential on this service — run first-run setup, or provision the set (ADR-0044, ADR-0042 §10).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetHoldsNoWriteCredential(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetHoldsNoWriteCredential, arg0);
+
+    /// <summary>
+    /// First-run setup runs on the service's own machine. Open the console there, or use `fallbackplan-agent setup` (ADR-0044 §5).
+    /// </summary>
+    internal static string ServiceCommandHandler_SetupIsLocal => Get(nameof(ServiceCommandHandler_SetupIsLocal));
+
+    /// <summary>
+    /// The setup envelope is not hex.
+    /// </summary>
+    internal static string ServiceCommandHandler_SetupEnvelopeNotHex => Get(nameof(ServiceCommandHandler_SetupEnvelopeNotHex));
+
+    /// <summary>
+    /// The setup envelope does not open — it was sealed to a different service's recipient key.
+    /// </summary>
+    internal static string ServiceCommandHandler_SetupEnvelopeDoesNotOpen => Get(nameof(ServiceCommandHandler_SetupEnvelopeDoesNotOpen));
+
+    /// <summary>
+    /// The setup envelope does not carry a usable derivation.
+    /// </summary>
+    internal static string ServiceCommandHandler_SetupEnvelopeNoDerivation => Get(nameof(ServiceCommandHandler_SetupEnvelopeNoDerivation));
+
+    /// <summary>
+    /// Set '{0}' has a repository whose descriptor does not read: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_SetDescriptorUnreadable => Get(nameof(ServiceCommandHandler_SetDescriptorUnreadable));
+
+    /// <summary>
+    /// Set '{0}' has a repository whose descriptor does not read: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetDescriptorUnreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetDescriptorUnreadable, arg0, arg1);
+
+    /// <summary>
+    /// The reclaim-grant envelope is not hex.
+    /// </summary>
+    internal static string ServiceCommandHandler_ReclaimGrantEnvelopeNotHex => Get(nameof(ServiceCommandHandler_ReclaimGrantEnvelopeNotHex));
+
+    /// <summary>
+    /// The reclaim-grant envelope does not open — it was sealed to a different service's recipient key.
+    /// </summary>
+    internal static string ServiceCommandHandler_ReclaimGrantEnvelopeDoesNotOpen => Get(nameof(ServiceCommandHandler_ReclaimGrantEnvelopeDoesNotOpen));
+
+    /// <summary>
+    /// The reclaim-grant envelope did not carry a reclaim sub-root of the expected length.
+    /// </summary>
+    internal static string ServiceCommandHandler_ReclaimGrantEnvelopeWrongLength => Get(nameof(ServiceCommandHandler_ReclaimGrantEnvelopeWrongLength));
+
+    /// <summary>
+    /// The reclaim grant for set '{0}' is not its authority — it was derived from another passphrase, or under another set's salt. Nothing was applied.
+    /// </summary>
+    private static string ServiceCommandHandler_ReclaimGrantNotTheSets => Get(nameof(ServiceCommandHandler_ReclaimGrantNotTheSets));
+
+    /// <summary>
+    /// The reclaim grant for set '{0}' is not its authority — it was derived from another passphrase, or under another set's salt. Nothing was applied.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ReclaimGrantNotTheSets(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ReclaimGrantNotTheSets, arg0);
+
+    /// <summary>
+    /// The operation was cancelled.
+    /// </summary>
+    internal static string ServiceCommandHandler_OperationCancelled => Get(nameof(ServiceCommandHandler_OperationCancelled));
+
+    /// <summary>
+    /// Unknown command '{0}'.
+    /// </summary>
+    private static string ServiceCommandHandler_UnknownCommand => Get(nameof(ServiceCommandHandler_UnknownCommand));
+
+    /// <summary>
+    /// Unknown command '{0}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_UnknownCommand(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_UnknownCommand, arg0);
+
+    /// <summary>
+    /// Restarting the service is a local decision — a paired console may watch this service but not cut it off from the machine that owns it (ADR-0028 §6).
+    /// </summary>
+    internal static string ServiceCommandHandler_RestartIsLocalDecision => Get(nameof(ServiceCommandHandler_RestartIsLocalDecision));
+
+    /// <summary>
+    /// This service has no host to recycle it — a --once run, or a directly hosted handler. Restart the process the way it was started.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoHostToRestart => Get(nameof(ServiceCommandHandler_NoHostToRestart));
+
+    /// <summary>
+    /// '{0}' is not a verify level (locator | digest | records).
+    /// </summary>
+    private static string ServiceCommandHandler_NotAVerifyLevel => Get(nameof(ServiceCommandHandler_NotAVerifyLevel));
+
+    /// <summary>
+    /// '{0}' is not a verify level (locator | digest | records).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotAVerifyLevel(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotAVerifyLevel, arg0);
+
+    /// <summary>
+    /// '{0}' is not a hex snapshot identifier.
+    /// </summary>
+    private static string ServiceCommandHandler_NotHexSnapshotIdentifier => Get(nameof(ServiceCommandHandler_NotHexSnapshotIdentifier));
+
+    /// <summary>
+    /// '{0}' is not a hex snapshot identifier.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotHexSnapshotIdentifier(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotHexSnapshotIdentifier, arg0);
+
+    /// <summary>
+    /// No run {0} landed in '{1}', so there is nothing there to resume. Restore without naming a run to begin one.
+    /// </summary>
+    private static string ServiceCommandHandler_NoRunLandedThere => Get(nameof(ServiceCommandHandler_NoRunLandedThere));
+
+    /// <summary>
+    /// No run {0} landed in '{1}', so there is nothing there to resume. Restore without naming a run to begin one.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoRunLandedThere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoRunLandedThere, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not a restore target (folder | original).
+    /// </summary>
+    private static string ServiceCommandHandler_NotRestoreTargetFolder => Get(nameof(ServiceCommandHandler_NotRestoreTargetFolder));
+
+    /// <summary>
+    /// '{0}' is not a restore target (folder | original).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotRestoreTargetFolder(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotRestoreTargetFolder, arg0);
+
+    /// <summary>
+    /// A restore needs an output directory.
+    /// </summary>
+    internal static string ServiceCommandHandler_RestoreNeedsOutputDirectory => Get(nameof(ServiceCommandHandler_RestoreNeedsOutputDirectory));
+
+    /// <summary>
+    /// '{0}' is not an existing-file policy (rename | overwrite).
+    /// </summary>
+    private static string ServiceCommandHandler_NotExistingFilePolicy => Get(nameof(ServiceCommandHandler_NotExistingFilePolicy));
+
+    /// <summary>
+    /// '{0}' is not an existing-file policy (rename | overwrite).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotExistingFilePolicy(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotExistingFilePolicy, arg0);
+
+    /// <summary>
+    /// The catalogue knows nothing under snapshot {0}.
+    /// </summary>
+    private static string ServiceCommandHandler_CatalogueKnowsNothingUnder => Get(nameof(ServiceCommandHandler_CatalogueKnowsNothingUnder));
+
+    /// <summary>
+    /// The catalogue knows nothing under snapshot {0}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CatalogueKnowsNothingUnder(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CatalogueKnowsNothingUnder, arg0);
+
+    /// <summary>
+    /// {0} Nothing was written. Restore them into a folder that gives no more than they had, or restore anyway, acknowledging the wider access.
+    /// </summary>
+    private static string ServiceCommandHandler_WiderAccessNothingWritten => Get(nameof(ServiceCommandHandler_WiderAccessNothingWritten));
+
+    /// <summary>
+    /// {0} Nothing was written. Restore them into a folder that gives no more than they had, or restore anyway, acknowledging the wider access.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_WiderAccessNothingWritten(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_WiderAccessNothingWritten, arg0);
+
+    /// <summary>
+    /// {0} Nothing was written. Free some space or choose another folder, or restore anyway, ignoring free space: a volume that compresses what it stores can hold more than this estimate.
+    /// </summary>
+    private static string ServiceCommandHandler_NoSpaceNothingWritten => Get(nameof(ServiceCommandHandler_NoSpaceNothingWritten));
+
+    /// <summary>
+    /// {0} Nothing was written. Free some space or choose another folder, or restore anyway, ignoring free space: a volume that compresses what it stores can hold more than this estimate.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoSpaceNothingWritten(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoSpaceNothingWritten, arg0);
+
+    /// <summary>
+    /// No restore run {0} is left unfinished: a run that finished, or was let go, is named no more. A run left by a service before it named its runs is resumed by its folder's name with `restore --resume`.
+    /// </summary>
+    private static string ServiceCommandHandler_NoRunToResume => Get(nameof(ServiceCommandHandler_NoRunToResume));
+
+    /// <summary>
+    /// No restore run {0} is left unfinished: a run that finished, or was let go, is named no more. A run left by a service before it named its runs is resumed by its folder's name with `restore --resume`.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoRunToResume(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoRunToResume, arg0);
+
+    /// <summary>
+    /// No restore run {0} is left unfinished: a run that finished, or was let go, is named no more, so there is no resume of it to plan.
+    /// </summary>
+    private static string ServiceCommandHandler_NoRunToPlanResumeOf => Get(nameof(ServiceCommandHandler_NoRunToPlanResumeOf));
+
+    /// <summary>
+    /// No restore run {0} is left unfinished: a run that finished, or was let go, is named no more, so there is no resume of it to plan.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoRunToPlanResumeOf(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoRunToPlanResumeOf, arg0);
+
+    /// <summary>
+    /// Run {0} has no receipt kept here.
+    /// </summary>
+    private static string ServiceCommandHandler_RunHasNoReceipt => Get(nameof(ServiceCommandHandler_RunHasNoReceipt));
+
+    /// <summary>
+    /// Run {0} has no receipt kept here.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RunHasNoReceipt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RunHasNoReceipt, arg0);
+
+    /// <summary>
+    /// Run {0}'s receipt does not read: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_ReceiptUnreadable => Get(nameof(ServiceCommandHandler_ReceiptUnreadable));
+
+    /// <summary>
+    /// Run {0}'s receipt does not read: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ReceiptUnreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ReceiptUnreadable, arg0, arg1);
+
+    /// <summary>
+    /// Run {0}'s receipt records no set, so no passphrase here shows its files. Read it on the service's machine with restore-receipts --run {0}.
+    /// </summary>
+    private static string ServiceCommandHandler_ReceiptRecordsNoSet => Get(nameof(ServiceCommandHandler_ReceiptRecordsNoSet));
+
+    /// <summary>
+    /// Run {0}'s receipt records no set, so no passphrase here shows its files. Read it on the service's machine with restore-receipts --run {0}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ReceiptRecordsNoSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ReceiptRecordsNoSet, arg0);
+
+    /// <summary>
+    /// No restore run {0} is left unfinished: it finished, was let go, or is still under way.
+    /// </summary>
+    private static string ServiceCommandHandler_NoRunToLetGo => Get(nameof(ServiceCommandHandler_NoRunToLetGo));
+
+    /// <summary>
+    /// No restore run {0} is left unfinished: it finished, was let go, or is still under way.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoRunToLetGo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoRunToLetGo, arg0);
+
+    /// <summary>
+    /// No restore receipt of run {0} is kept by the service.
+    /// </summary>
+    private static string ServiceCommandHandler_NoReceiptOfRun => Get(nameof(ServiceCommandHandler_NoReceiptOfRun));
+
+    /// <summary>
+    /// No restore receipt of run {0} is kept by the service.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoReceiptOfRun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoReceiptOfRun, arg0);
+
+    /// <summary>
+    /// '{0}' names no run: a run is named by the sixteen lowercase hex digits of the folder it landed in.
+    /// </summary>
+    private static string ServiceCommandHandler_NamesNoRun => Get(nameof(ServiceCommandHandler_NamesNoRun));
+
+    /// <summary>
+    /// '{0}' names no run: a run is named by the sixteen lowercase hex digits of the folder it landed in.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NamesNoRun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NamesNoRun, arg0);
+
+    /// <summary>
+    /// This snapshot's set is no longer configured — restore to a chosen folder instead.
+    /// </summary>
+    internal static string ServiceCommandHandler_SnapshotSetGone => Get(nameof(ServiceCommandHandler_SnapshotSetGone));
+
+    /// <summary>
+    /// '{0}' is not one of the set's root labels any more — restore to a chosen folder instead.
+    /// </summary>
+    private static string ServiceCommandHandler_NotASetRootLabel => Get(nameof(ServiceCommandHandler_NotASetRootLabel));
+
+    /// <summary>
+    /// '{0}' is not one of the set's root labels any more — restore to a chosen folder instead.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotASetRootLabel(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotASetRootLabel, arg0);
+
+    /// <summary>
+    /// A backup set needs at least one root folder.
+    /// </summary>
+    internal static string ServiceCommandHandler_SetNeedsRoot => Get(nameof(ServiceCommandHandler_SetNeedsRoot));
+
+    /// <summary>
+    /// No set stages: a backup set ships straight to its destinations, keeping no staging copy of its backups on this machine (ADR-0233). Save it without asking for a staging archive.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoSetStages => Get(nameof(ServiceCommandHandler_NoSetStages));
+
+    /// <summary>
+    /// A direct-ship set needs at least one local-path, peer or object-store destination — a capture with nowhere to ship has nothing it can promise (ADR-0046).
+    /// </summary>
+    internal static string ServiceCommandHandler_DirectShipSetNeedsDestination => Get(nameof(ServiceCommandHandler_DirectShipSetNeedsDestination));
+
+    /// <summary>
+    /// No backup set declares a destination.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoSetDeclaresDestination => Get(nameof(ServiceCommandHandler_NoSetDeclaresDestination));
+
+    /// <summary>
+    /// No matching set declares destination '{0}'.
+    /// </summary>
+    private static string ServiceCommandHandler_NoSetDeclaresThatDestination => Get(nameof(ServiceCommandHandler_NoSetDeclaresThatDestination));
+
+    /// <summary>
+    /// No matching set declares destination '{0}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoSetDeclaresThatDestination(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoSetDeclaresThatDestination, arg0);
+
+    /// <summary>
+    /// No job '{0}' is queued or running. A finished job cannot be cancelled.
+    /// </summary>
+    private static string ServiceCommandHandler_NoJobToCancel => Get(nameof(ServiceCommandHandler_NoJobToCancel));
+
+    /// <summary>
+    /// No job '{0}' is queued or running. A finished job cannot be cancelled.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoJobToCancel(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoJobToCancel, arg0);
+
+    /// <summary>
+    /// No job '{0}' is in the journal.
+    /// </summary>
+    private static string ServiceCommandHandler_NoJobNamed => Get(nameof(ServiceCommandHandler_NoJobNamed));
+
+    /// <summary>
+    /// No job '{0}' is in the journal.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoJobNamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoJobNamed, arg0);
+
+    /// <summary>
+    /// Job '{0}' committed no snapshot — a {1} run has nothing in the repository to report.
+    /// </summary>
+    private static string ServiceCommandHandler_JobCommittedNoSnapshot => Get(nameof(ServiceCommandHandler_JobCommittedNoSnapshot));
+
+    /// <summary>
+    /// Job '{0}' committed no snapshot — a {1} run has nothing in the repository to report.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_JobCommittedNoSnapshot(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_JobCommittedNoSnapshot, arg0, arg1);
+
+    /// <summary>
+    /// Job '{0}' names '{1}', which is not a snapshot identifier.
+    /// </summary>
+    private static string ServiceCommandHandler_JobSnapshotNotHex => Get(nameof(ServiceCommandHandler_JobSnapshotNotHex));
+
+    /// <summary>
+    /// Job '{0}' names '{1}', which is not a snapshot identifier.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_JobSnapshotNotHex(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_JobSnapshotNotHex, arg0, arg1);
+
+    /// <summary>
+    /// No archive holds snapshot '{0}' — its set may have been deleted since the run.
+    /// </summary>
+    private static string ServiceCommandHandler_NoArchiveHoldsSnapshot => Get(nameof(ServiceCommandHandler_NoArchiveHoldsSnapshot));
+
+    /// <summary>
+    /// No archive holds snapshot '{0}' — its set may have been deleted since the run.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoArchiveHoldsSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoArchiveHoldsSnapshot, arg0);
+
+    /// <summary>
+    /// The catalogue no longer knows snapshot '{0}'.
+    /// </summary>
+    private static string ServiceCommandHandler_CatalogueNoLongerKnows => Get(nameof(ServiceCommandHandler_CatalogueNoLongerKnows));
+
+    /// <summary>
+    /// The catalogue no longer knows snapshot '{0}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CatalogueNoLongerKnows(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CatalogueNoLongerKnows, arg0);
+
+    /// <summary>
+    /// Snapshot '{0}' would not read back ({1}) — run `check`.
+    /// </summary>
+    private static string ServiceCommandHandler_SnapshotUnreadable => Get(nameof(ServiceCommandHandler_SnapshotUnreadable));
+
+    /// <summary>
+    /// Snapshot '{0}' would not read back ({1}) — run `check`.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SnapshotUnreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SnapshotUnreadable, arg0, arg1);
+
+    /// <summary>
+    /// The error manifest of snapshot '{0}' would not read back ({1}) — run `check`.
+    /// </summary>
+    private static string ServiceCommandHandler_ErrorManifestUnreadable => Get(nameof(ServiceCommandHandler_ErrorManifestUnreadable));
+
+    /// <summary>
+    /// The error manifest of snapshot '{0}' would not read back ({1}) — run `check`.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ErrorManifestUnreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ErrorManifestUnreadable, arg0, arg1);
+
+    /// <summary>
+    /// Snapshot '{0}' carries a manifest that does not validate: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_SnapshotManifestInvalid => Get(nameof(ServiceCommandHandler_SnapshotManifestInvalid));
+
+    /// <summary>
+    /// Snapshot '{0}' carries a manifest that does not validate: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SnapshotManifestInvalid(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SnapshotManifestInvalid, arg0, arg1);
+
+    /// <summary>
+    /// No snapshot '{0}' exists.
+    /// </summary>
+    private static string ServiceCommandHandler_NoSnapshotExists => Get(nameof(ServiceCommandHandler_NoSnapshotExists));
+
+    /// <summary>
+    /// No snapshot '{0}' exists.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoSnapshotExists(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoSnapshotExists, arg0);
+
+    /// <summary>
+    /// No notice '{0}' is on record.
+    /// </summary>
+    private static string ServiceCommandHandler_NoNoticeNamed => Get(nameof(ServiceCommandHandler_NoNoticeNamed));
+
+    /// <summary>
+    /// No notice '{0}' is on record.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoNoticeNamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoNoticeNamed, arg0);
+
+    /// <summary>
+    /// No unacknowledged notice '{0}' exists.
+    /// </summary>
+    private static string ServiceCommandHandler_NoUnacknowledgedNoticeExists => Get(nameof(ServiceCommandHandler_NoUnacknowledgedNoticeExists));
+
+    /// <summary>
+    /// No unacknowledged notice '{0}' exists.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NoUnacknowledgedNoticeExists(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NoUnacknowledgedNoticeExists, arg0);
+
+    /// <summary>
+    /// Backup set '{0}' holds no staging archive to retire.
+    /// </summary>
+    private static string StagingRetirement_NoStagingArchive => Get(nameof(StagingRetirement_NoStagingArchive));
+
+    /// <summary>
+    /// Backup set '{0}' holds no staging archive to retire.
+    /// </summary>
+    internal static string FormatStagingRetirement_NoStagingArchive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_NoStagingArchive, arg0);
+
+    /// <summary>
+    /// Backup set '{0}' has no archive open to compare against.
+    /// </summary>
+    private static string StagingRetirement_NoArchiveToCompare => Get(nameof(StagingRetirement_NoArchiveToCompare));
+
+    /// <summary>
+    /// Backup set '{0}' has no archive open to compare against.
+    /// </summary>
+    internal static string FormatStagingRetirement_NoArchiveToCompare(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_NoArchiveToCompare, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is a peer, and what a peer holds is known only to a push to it; the service's next pass retires this archive once its push has brought every destination in sync (ADR-0233).
+    /// </summary>
+    private static string StagingRetirement_DestinationIsPeer => Get(nameof(StagingRetirement_DestinationIsPeer));
+
+    /// <summary>
+    /// Destination '{0}' is a peer, and what a peer holds is known only to a push to it; the service's next pass retires this archive once its push has brought every destination in sync (ADR-0233).
+    /// </summary>
+    internal static string FormatStagingRetirement_DestinationIsPeer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_DestinationIsPeer, arg0);
+
+    /// <summary>
+    /// Destination '{0}': {1}
+    /// </summary>
+    private static string StagingRetirement_DestinationCannotOpen => Get(nameof(StagingRetirement_DestinationCannotOpen));
+
+    /// <summary>
+    /// Destination '{0}': {1}
+    /// </summary>
+    internal static string FormatStagingRetirement_DestinationCannotOpen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_DestinationCannotOpen, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' at '{1}' is not reachable; retirement needs every destination present to prove nothing would be lost.
+    /// </summary>
+    private static string StagingRetirement_DestinationNotReachableAt => Get(nameof(StagingRetirement_DestinationNotReachableAt));
+
+    /// <summary>
+    /// Destination '{0}' at '{1}' is not reachable; retirement needs every destination present to prove nothing would be lost.
+    /// </summary>
+    internal static string FormatStagingRetirement_DestinationNotReachableAt(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_DestinationNotReachableAt, arg0, arg1);
+
+    /// <summary>
+    /// {0} snapshot object(s) will not decode, so what the staging archive still owes cannot be established; run the verify verb before retiring.
+    /// </summary>
+    private static string StagingRetirement_SnapshotsUndecodable => Get(nameof(StagingRetirement_SnapshotsUndecodable));
+
+    /// <summary>
+    /// {0} snapshot object(s) will not decode, so what the staging archive still owes cannot be established; run the verify verb before retiring.
+    /// </summary>
+    internal static string FormatStagingRetirement_SnapshotsUndecodable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_SnapshotsUndecodable, arg0);
+
+    /// <summary>
+    /// {0} manifest(s) in the live history would not read, so nothing here can prove the archive is safe to delete; run the verify verb before retiring.
+    /// </summary>
+    private static string StagingRetirement_ManifestsUnreadable => Get(nameof(StagingRetirement_ManifestsUnreadable));
+
+    /// <summary>
+    /// {0} manifest(s) in the live history would not read, so nothing here can prove the archive is safe to delete; run the verify verb before retiring.
+    /// </summary>
+    internal static string FormatStagingRetirement_ManifestsUnreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_ManifestsUnreadable, arg0);
+
+    /// <summary>
+    /// {0} metadata object(s) — {1} — are held by the staging archive alone and never reached this set's metadata store; the flip's migration did not complete, and retiring now would delete the only copy.
+    /// </summary>
+    private static string StagingRetirement_MetadataHeldByStagingAlone => Get(nameof(StagingRetirement_MetadataHeldByStagingAlone));
+
+    /// <summary>
+    /// {0} metadata object(s) — {1} — are held by the staging archive alone and never reached this set's metadata store; the flip's migration did not complete, and retiring now would delete the only copy.
+    /// </summary>
+    internal static string FormatStagingRetirement_MetadataHeldByStagingAlone(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_MetadataHeldByStagingAlone, arg0, arg1);
+
+    /// <summary>
+    /// {0} blob(s) the live history still needs — {1} — have reached no destination; run a scheduler pass (or the sync verb) to finish seeding, then retire again.
+    /// </summary>
+    private static string StagingRetirement_BlobsReachedNoDestination => Get(nameof(StagingRetirement_BlobsReachedNoDestination));
+
+    /// <summary>
+    /// {0} blob(s) the live history still needs — {1} — have reached no destination; run a scheduler pass (or the sync verb) to finish seeding, then retire again.
+    /// </summary>
+    internal static string FormatStagingRetirement_BlobsReachedNoDestination(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_BlobsReachedNoDestination, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' is not reachable ({1}); retirement needs every destination present to prove nothing would be lost.
+    /// </summary>
+    private static string StagingRetirement_DestinationNotReachable => Get(nameof(StagingRetirement_DestinationNotReachable));
+
+    /// <summary>
+    /// Destination '{0}' is not reachable ({1}); retirement needs every destination present to prove nothing would be lost.
+    /// </summary>
+    internal static string FormatStagingRetirement_DestinationNotReachable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_DestinationNotReachable, arg0, arg1);
+
+    /// <summary>
+    /// Set '{0}' ({1}) is already configured against a different archive — delete that set first if this archive is the one to keep.
+    /// </summary>
+    private static string ServiceCommandHandler_SetConfiguredAgainstAnotherArchive => Get(nameof(ServiceCommandHandler_SetConfiguredAgainstAnotherArchive));
+
+    /// <summary>
+    /// Set '{0}' ({1}) is already configured against a different archive — delete that set first if this archive is the one to keep.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetConfiguredAgainstAnotherArchive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetConfiguredAgainstAnotherArchive, arg0, arg1);
+
+    /// <summary>
+    /// Set '{0}' ({1}) is already configured against a different archive ({2}) — delete that set first if this archive is the one to keep.
+    /// </summary>
+    private static string ServiceCommandHandler_SetConfiguredAgainstArchive => Get(nameof(ServiceCommandHandler_SetConfiguredAgainstArchive));
+
+    /// <summary>
+    /// Set '{0}' ({1}) is already configured against a different archive ({2}) — delete that set first if this archive is the one to keep.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetConfiguredAgainstArchive(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetConfiguredAgainstArchive, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' would put it on a drive that could not be established, as for a network share or a virtual disk — a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).
+    /// </summary>
+    private static string ServiceCommandHandler_MoveOntoUnnamedDrive => Get(nameof(ServiceCommandHandler_MoveOntoUnnamedDrive));
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' would put it on a drive that could not be established, as for a network share or a virtual disk — a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_MoveOntoUnnamedDrive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_MoveOntoUnnamedDrive, arg0, arg1);
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' would put it on the same physical drive as root '{2}' of backup set '{3}' — a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_MoveOntoRootsDrive => Get(nameof(ServiceCommandHandler_MoveOntoRootsDrive));
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' would put it on the same physical drive as root '{2}' of backup set '{3}' — a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_MoveOntoRootsDrive(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_MoveOntoRootsDrive, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' would put it on the same volume as root '{2}' of backup set '{3}' — a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_MoveOntoRootsVolume => Get(nameof(ServiceCommandHandler_MoveOntoRootsVolume));
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' would put it on the same volume as root '{2}' of backup set '{3}' — a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_MoveOntoRootsVolume(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_MoveOntoRootsVolume, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Destination '{0}' is referenced by backup set(s) {1}; remove it from them first.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationStillReferenced => Get(nameof(ServiceCommandHandler_DestinationStillReferenced));
+
+    /// <summary>
+    /// Destination '{0}' is referenced by backup set(s) {1}; remove it from them first.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationStillReferenced(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationStillReferenced, arg0, arg1);
+
+    /// <summary>
+    /// roots do not exist: '{0}'
+    /// </summary>
+    private static string ServiceCommandHandler_RootsDoNotExist => Get(nameof(ServiceCommandHandler_RootsDoNotExist));
+
+    /// <summary>
+    /// roots do not exist: '{0}'
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RootsDoNotExist(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RootsDoNotExist, arg0);
+
+    /// <summary>
+    /// Set '{0}' holds no snapshot {1}, so nothing was requested.
+    /// </summary>
+    private static string ServiceCommandHandler_SetHoldsNoSuchSnapshot => Get(nameof(ServiceCommandHandler_SetHoldsNoSuchSnapshot));
+
+    /// <summary>
+    /// Set '{0}' holds no snapshot {1}, so nothing was requested.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetHoldsNoSuchSnapshot(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetHoldsNoSuchSnapshot, arg0, arg1);
+
+    /// <summary>
+    /// The shared access signature for destination '{0}' expired at {1} UTC, so the store would refuse everything sent under it — issue one that has not, and store that.
+    /// </summary>
+    private static string ServiceCommandHandler_SignatureExpired => Get(nameof(ServiceCommandHandler_SignatureExpired));
+
+    /// <summary>
+    /// The shared access signature for destination '{0}' expired at {1} UTC, so the store would refuse everything sent under it — issue one that has not, and store that.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SignatureExpired(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SignatureExpired, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' still points at this peer — delete the destination first, or sets that reference it would sync into a revoked grant.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationStillPointsAtPeer => Get(nameof(ServiceCommandHandler_DestinationStillPointsAtPeer));
+
+    /// <summary>
+    /// Destination '{0}' still points at this peer — delete the destination first, or sets that reference it would sync into a revoked grant.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationStillPointsAtPeer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationStillPointsAtPeer, arg0);
+
+    /// <summary>
+    /// The catalogue knows nothing under snapshot {0} at '{1}'.
+    /// </summary>
+    private static string ServiceCommandHandler_CatalogueKnowsNothingAt => Get(nameof(ServiceCommandHandler_CatalogueKnowsNothingAt));
+
+    /// <summary>
+    /// The catalogue knows nothing under snapshot {0} at '{1}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CatalogueKnowsNothingAt(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CatalogueKnowsNothingAt, arg0, arg1);
+
+    /// <summary>
+    /// Only the owner may restart the service (FR-USR-004). The owner is the installation's first account.
+    /// </summary>
+    internal static string AuthenticatingService_OnlyOwnerMayRestart => Get(nameof(AuthenticatingService_OnlyOwnerMayRestart));
+
+    /// <summary>
+    /// Only the owner may re-point a replica stored here (FR-USR-004). The owner is the installation's first account.
+    /// </summary>
+    internal static string AuthenticatingService_OnlyOwnerMayRepointReplica => Get(nameof(AuthenticatingService_OnlyOwnerMayRepointReplica));
+
+    /// <summary>
+    /// Only the owner may acknowledge a claim on a replica stored here (FR-USR-004). The owner is the installation's first account.
+    /// </summary>
+    internal static string AuthenticatingService_OnlyOwnerMayAcknowledgeClaim => Get(nameof(AuthenticatingService_OnlyOwnerMayAcknowledgeClaim));
+
+    /// <summary>
+    /// Only the owner may create accounts (FR-USR-004). The owner is the installation's first account.
+    /// </summary>
+    internal static string AuthenticatingService_OnlyOwnerMayCreateAccounts => Get(nameof(AuthenticatingService_OnlyOwnerMayCreateAccounts));
+
+    /// <summary>
+    /// Only the owner may remove accounts (FR-USR-004). The owner is the installation's first account.
+    /// </summary>
+    internal static string AuthenticatingService_OnlyOwnerMayRemoveAccounts => Get(nameof(AuthenticatingService_OnlyOwnerMayRemoveAccounts));
+
+    /// <summary>
+    /// Only a local caller may see which replicas this service stores and for whom — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.
+    /// </summary>
+    internal static string ServiceCommandHandler_OnlyLocalCallerMaySeeReplicas => Get(nameof(ServiceCommandHandler_OnlyLocalCallerMaySeeReplicas));
+
+    /// <summary>
+    /// Only a local caller may re-point a replica this service stores — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.
+    /// </summary>
+    internal static string ServiceCommandHandler_OnlyLocalCallerMayRepointReplica => Get(nameof(ServiceCommandHandler_OnlyLocalCallerMayRepointReplica));
+
+    /// <summary>
+    /// Only a local caller may acknowledge a claim on a replica this service stores — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.
+    /// </summary>
+    internal static string ServiceCommandHandler_OnlyLocalCallerMayAcknowledgeClaim => Get(nameof(ServiceCommandHandler_OnlyLocalCallerMayAcknowledgeClaim));
+
+    /// <summary>
+    /// A comparison names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_ComparisonNeedsPassphrase => Get(nameof(ServiceCommandHandler_ComparisonNeedsPassphrase));
+
+    /// <summary>
+    /// Planning a restore names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_PlanningNeedsPassphrase => Get(nameof(ServiceCommandHandler_PlanningNeedsPassphrase));
+
+    /// <summary>
+    /// A restore names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_RestoreNeedsPassphrase => Get(nameof(ServiceCommandHandler_RestoreNeedsPassphrase));
+
+    /// <summary>
+    /// Run {0}'s receipt names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    private static string ServiceCommandHandler_ReceiptNeedsPassphrase => Get(nameof(ServiceCommandHandler_ReceiptNeedsPassphrase));
+
+    /// <summary>
+    /// Run {0}'s receipt names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ReceiptNeedsPassphrase(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ReceiptNeedsPassphrase, arg0);
+
+    /// <summary>
+    /// A run's changes name the files a backup holds, so they need the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_ChangesNeedPassphrase => Get(nameof(ServiceCommandHandler_ChangesNeedPassphrase));
+
+    /// <summary>
+    /// A run's failures name the files a backup holds, so they need the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_FailuresNeedPassphrase => Get(nameof(ServiceCommandHandler_FailuresNeedPassphrase));
+
+    /// <summary>
+    /// Opening a backup to browse or restore names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_OpeningNeedsPassphrase => Get(nameof(ServiceCommandHandler_OpeningNeedsPassphrase));
+
+    /// <summary>
+    /// An access key id goes with an access key only; a shared access signature is stored without one.
+    /// </summary>
+    internal static string ServiceCommandHandler_AccessKeyIdNotWithSignature => Get(nameof(ServiceCommandHandler_AccessKeyIdNotWithSignature));
+
+    /// <summary>
+    /// An access key id goes with an access key only; an account key is stored without one.
+    /// </summary>
+    internal static string ServiceCommandHandler_AccessKeyIdNotWithAccountKey => Get(nameof(ServiceCommandHandler_AccessKeyIdNotWithAccountKey));
+
+    /// <summary>
+    /// The shared access signature envelope does not open — it was sealed to a different service's recipient key, for a destination other than '{0}', or as another kind of credential.
+    /// </summary>
+    private static string ServiceCommandHandler_SignatureEnvelopeDoesNotOpen => Get(nameof(ServiceCommandHandler_SignatureEnvelopeDoesNotOpen));
+
+    /// <summary>
+    /// The shared access signature envelope does not open — it was sealed to a different service's recipient key, for a destination other than '{0}', or as another kind of credential.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SignatureEnvelopeDoesNotOpen(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SignatureEnvelopeDoesNotOpen, arg0);
+
+    /// <summary>
+    /// The account key envelope does not open — it was sealed to a different service's recipient key, for a destination other than '{0}', or as another kind of credential.
+    /// </summary>
+    private static string ServiceCommandHandler_AccountKeyEnvelopeDoesNotOpen => Get(nameof(ServiceCommandHandler_AccountKeyEnvelopeDoesNotOpen));
+
+    /// <summary>
+    /// The account key envelope does not open — it was sealed to a different service's recipient key, for a destination other than '{0}', or as another kind of credential.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AccountKeyEnvelopeDoesNotOpen(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AccountKeyEnvelopeDoesNotOpen, arg0);
+
+    /// <summary>
+    /// Set '{0}': that would leave the set no complete snapshot to restore from, so nothing was requested. A set keeps at least one; delete the others, or take a new backup first.
+    /// </summary>
+    private static string ServiceCommandHandler_SetWouldLeaveNoCompleteSnapshot => Get(nameof(ServiceCommandHandler_SetWouldLeaveNoCompleteSnapshot));
+
+    /// <summary>
+    /// Set '{0}': that would leave the set no complete snapshot to restore from, so nothing was requested. A set keeps at least one; delete the others, or take a new backup first.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetWouldLeaveNoCompleteSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetWouldLeaveNoCompleteSnapshot, arg0);
+
+    /// <summary>
+    /// Set '{0}': that would leave the set no snapshot to restore from, so nothing was requested. A set keeps at least one; delete the others, or take a new backup first.
+    /// </summary>
+    private static string ServiceCommandHandler_SetWouldLeaveNoSnapshot => Get(nameof(ServiceCommandHandler_SetWouldLeaveNoSnapshot));
+
+    /// <summary>
+    /// Set '{0}': that would leave the set no snapshot to restore from, so nothing was requested. A set keeps at least one; delete the others, or take a new backup first.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetWouldLeaveNoSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetWouldLeaveNoSnapshot, arg0);
+
+    /// <summary>
+    /// Set '{0}': deleting snapshots needs a reclaim grant: this service holds the key that publishes and not the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to this service's recipient key, and send it with the command.
+    /// </summary>
+    private static string ServiceCommandHandler_DeletingNeedsReclaimGrant => Get(nameof(ServiceCommandHandler_DeletingNeedsReclaimGrant));
+
+    /// <summary>
+    /// Set '{0}': deleting snapshots needs a reclaim grant: this service holds the key that publishes and not the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to this service's recipient key, and send it with the command.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DeletingNeedsReclaimGrant(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DeletingNeedsReclaimGrant, arg0);
+
+    /// <summary>
+    /// Set '{0}': applying retention needs a reclaim grant: this service holds the key that publishes and not the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to this service's recipient key, and send it with the command.
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionNeedsReclaimGrant => Get(nameof(ServiceCommandHandler_RetentionNeedsReclaimGrant));
+
+    /// <summary>
+    /// Set '{0}': applying retention needs a reclaim grant: this service holds the key that publishes and not the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to this service's recipient key, and send it with the command.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionNeedsReclaimGrant(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionNeedsReclaimGrant, arg0);
+
+    /// <summary>
+    /// {0}.
+    /// </summary>
+    private static string ServiceCommandHandler_StoreNotOpened => Get(nameof(ServiceCommandHandler_StoreNotOpened));
+
+    /// <summary>
+    /// {0}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_StoreNotOpened(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_StoreNotOpened, arg0);
+
+    /// <summary>
+    /// Destination '{0}' holds no readable replica of set '{1}'.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationHoldsNoReadableReplica => Get(nameof(ServiceCommandHandler_DestinationHoldsNoReadableReplica));
+
+    /// <summary>
+    /// Destination '{0}' holds no readable replica of set '{1}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationHoldsNoReadableReplica(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationHoldsNoReadableReplica, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' holds no readable replica of set '{1}' ({2}).
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationHoldsNoReadableReplicaSaying => Get(nameof(ServiceCommandHandler_DestinationHoldsNoReadableReplicaSaying));
+
+    /// <summary>
+    /// Destination '{0}' holds no readable replica of set '{1}' ({2}).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationHoldsNoReadableReplicaSaying(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationHoldsNoReadableReplicaSaying, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Peer '{0}' holds no readable replica of set '{1}'.
+    /// </summary>
+    private static string ServiceCommandHandler_PeerHoldsNoReadableReplica => Get(nameof(ServiceCommandHandler_PeerHoldsNoReadableReplica));
+
+    /// <summary>
+    /// Peer '{0}' holds no readable replica of set '{1}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerHoldsNoReadableReplica(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerHoldsNoReadableReplica, arg0, arg1);
+
+    /// <summary>
+    /// Peer '{0}' holds no readable replica of set '{1}' ({2}).
+    /// </summary>
+    private static string ServiceCommandHandler_PeerHoldsNoReadableReplicaSaying => Get(nameof(ServiceCommandHandler_PeerHoldsNoReadableReplicaSaying));
+
+    /// <summary>
+    /// Peer '{0}' holds no readable replica of set '{1}' ({2}).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerHoldsNoReadableReplicaSaying(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerHoldsNoReadableReplicaSaying, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again. {1}.
+    /// </summary>
+    private static string DestinationShipSink_NoReachableDestinationOfThese => Get(nameof(DestinationShipSink_NoReachableDestinationOfThese));
+
+    /// <summary>
+    /// Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again. {1}.
+    /// </summary>
+    internal static string FormatDestinationShipSink_NoReachableDestinationOfThese(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationShipSink_NoReachableDestinationOfThese, arg0, arg1);
+
+    /// <summary>
+    /// Listing a snapshot names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_ListingNeedsPassphrase => Get(nameof(ServiceCommandHandler_ListingNeedsPassphrase));
+
+    /// <summary>
+    /// Showing a notice's files names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
+    /// </summary>
+    internal static string ServiceCommandHandler_NoticeFilesNeedPassphrase => Get(nameof(ServiceCommandHandler_NoticeFilesNeedPassphrase));
 }

@@ -340,8 +340,9 @@ public sealed class AuthenticationGateTests : IDisposable
             new DeleteUserCommand("ben"), CancellationToken.None);
 
         Assert.AreEqual(ServiceErrorReason.Refused, refusedCreate.Reason);
-        Assert.Contains("owner", refusedCreate.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.AreEqual("Only the owner may create accounts (FR-USR-004). The owner is the installation's first account.", refusedCreate.Message);
         Assert.AreEqual(ServiceErrorReason.Refused, refusedDelete.Reason);
+        Assert.AreEqual("Only the owner may remove accounts (FR-USR-004). The owner is the installation's first account.", refusedDelete.Message);
     }
 
     [TestMethod]
@@ -362,7 +363,7 @@ public sealed class AuthenticationGateTests : IDisposable
         var refused = (ServiceError)await operatorConnection.ExecuteAsync(
             new RestartServiceCommand(), CancellationToken.None);
         Assert.AreEqual(ServiceErrorReason.Refused, refused.Reason);
-        Assert.Contains("owner", refused.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.AreEqual("Only the owner may restart the service (FR-USR-004). The owner is the installation's first account.", refused.Message);
 
         // The owner's restart passes the gate to the inner service.
         var before = _inner.Executed;

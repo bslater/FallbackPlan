@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using System.Diagnostics;
 using System.Globalization;
 using FallbackPlan.Api;
@@ -152,7 +153,7 @@ public sealed partial class ServiceCommandHandler(
         }
         catch (OperationCanceledException)
         {
-            return new ServiceError(ServiceErrorReason.Cancelled, "The operation was cancelled.");
+            return new ServiceError(ServiceErrorReason.Cancelled, Strings.ServiceCommandHandler_OperationCancelled);
         }
     }
 
@@ -207,7 +208,7 @@ public sealed partial class ServiceCommandHandler(
             // stopped. Answering it is not optional: the completion below is
             // signalled by the job running, so a caller left waiting on work
             // the queue will never take waits for ever.
-            return new ServiceError(ServiceErrorReason.Cancelled, "The operation was cancelled.");
+            return new ServiceError(ServiceErrorReason.Cancelled, Strings.ServiceCommandHandler_OperationCancelled);
         }
 
         // A caller that gives up releases the lane rather than leaving it held
@@ -256,7 +257,7 @@ public sealed partial class ServiceCommandHandler(
             // stopped. Answering it is not optional: the completion below is
             // signalled by the job running, so a caller left waiting on work
             // the queue will never take waits for ever.
-            return new ServiceError(ServiceErrorReason.Cancelled, "The operation was cancelled.");
+            return new ServiceError(ServiceErrorReason.Cancelled, Strings.ServiceCommandHandler_OperationCancelled);
         }
 
         using var registration = cancellationToken.Register(() => runtime.Queue.Cancel(jobId));
@@ -680,7 +681,7 @@ public sealed partial class ServiceCommandHandler(
         RestartServiceCommand => RestartService(),
 
         // The read paths are handled before this dispatch, on the reader lane.
-        _ => new ServiceError(ServiceErrorReason.InvalidArgument, $"Unknown command '{command.GetType().Name}'."),
+        _ => new ServiceError(ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_UnknownCommand(command.GetType().Name)),
     };
 
     private ServiceResult RestartService()
@@ -692,16 +693,14 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "Restarting the service is a local decision — a paired console may watch this service "
-                + "but not cut it off from the machine that owns it (ADR-0028 §6).");
+                Strings.ServiceCommandHandler_RestartIsLocalDecision);
         }
 
         if (requestRestart is null)
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "This service has no host to recycle it — a --once run, or a directly hosted handler. "
-                + "Restart the process the way it was started.");
+                Strings.ServiceCommandHandler_NoHostToRestart);
         }
 
         // Acknowledge FIRST: the reply must reach the wire before the host
@@ -747,7 +746,7 @@ public sealed partial class ServiceCommandHandler(
             "records" => (VerifyLevel.EveryRecord, "records", null),
             _ => (default, string.Empty, new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{text}' is not a verify level (locator | digest | records).")),
+                Strings.FormatServiceCommandHandler_NotAVerifyLevel(text))),
         };
 
         return error is null;
@@ -765,7 +764,7 @@ public sealed partial class ServiceCommandHandler(
         catch (FormatException)
         {
             snapshotId = [];
-            error = new ServiceError(ServiceErrorReason.InvalidArgument, $"'{text}' is not a hex snapshot identifier.");
+            error = new ServiceError(ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_NotHexSnapshotIdentifier(text));
             return false;
         }
     }
@@ -808,7 +807,7 @@ public sealed partial class ServiceCommandHandler(
             return NamesNoRun(named);
         }
 
-        if (RefuseUnproved(command.Source, command.SessionId, setId: null, "Planning a restore") is { } unproved)
+        if (RefuseUnproved(command.Source, command.SessionId, setId: null, Strings.ServiceCommandHandler_PlanningNeedsPassphrase) is { } unproved)
         {
             return unproved;
         }
@@ -835,8 +834,9 @@ public sealed partial class ServiceCommandHandler(
             {
                 return new ServiceError(
                     ServiceErrorReason.NotFound,
-                    $"The catalogue knows nothing under snapshot {command.SnapshotId}"
-                    + $"{(command.Path is { Length: > 0 } path ? $" at '{path}'" : string.Empty)}.");
+                    command.Path is { Length: > 0 } path
+                        ? Strings.FormatServiceCommandHandler_CatalogueKnowsNothingAt(command.SnapshotId, path)
+                        : Strings.FormatServiceCommandHandler_CatalogueKnowsNothingUnder(command.SnapshotId));
             }
 
             // Measured only against where the run would write, which a
@@ -1054,8 +1054,7 @@ public sealed partial class ServiceCommandHandler(
             .FirstOrDefault(folder => !Directory.Exists(folder)) is { } absent
             ? new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No run {run} landed in '{absent}', so there is nothing there to resume. Restore without "
-                + "naming a run to begin one.")
+                Strings.FormatServiceCommandHandler_NoRunLandedThere(run, absent))
             : null;
 
     /// <summary>
@@ -1080,12 +1079,12 @@ public sealed partial class ServiceCommandHandler(
         if (target is not (null or "folder" or "original"))
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, $"'{target}' is not a restore target (folder | original).");
+                ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_NotRestoreTargetFolder(target));
         }
 
         if (!toOriginal && string.IsNullOrWhiteSpace(outputDirectory))
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "A restore needs an output directory.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_RestoreNeedsOutputDirectory);
         }
 
         switch (existing)
@@ -1101,7 +1100,7 @@ public sealed partial class ServiceCommandHandler(
             default:
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"'{existing}' is not an existing-file policy (rename | overwrite).");
+                    Strings.FormatServiceCommandHandler_NotExistingFilePolicy(existing));
         }
     }
 
@@ -1184,7 +1183,7 @@ public sealed partial class ServiceCommandHandler(
             return NamesNoRun(named);
         }
 
-        if (RefuseUnproved(command.Source, command.SessionId, setId: null, "A restore") is { } unproved)
+        if (RefuseUnproved(command.Source, command.SessionId, setId: null, Strings.ServiceCommandHandler_RestoreNeedsPassphrase) is { } unproved)
         {
             return unproved;
         }
@@ -1210,7 +1209,7 @@ public sealed partial class ServiceCommandHandler(
             {
                 return new ServiceError(
                     ServiceErrorReason.NotFound,
-                    $"The catalogue knows nothing under snapshot {command.SnapshotId}.");
+                    Strings.FormatServiceCommandHandler_CatalogueKnowsNothingUnder(command.SnapshotId));
             }
 
             // The original-location mapping is resolved BEFORE anything is
@@ -1295,8 +1294,7 @@ public sealed partial class ServiceCommandHandler(
             {
                 return new ServiceError(
                     ServiceErrorReason.Refused,
-                    $"{wider.Describe()} Nothing was written. Restore them into a folder that gives no more than they had, "
-                    + "or restore anyway, acknowledging the wider access.");
+                    Strings.FormatServiceCommandHandler_WiderAccessNothingWritten(wider.Describe()));
             }
 
             // Whether the whole run fits, before its first slice writes a byte
@@ -1315,8 +1313,7 @@ public sealed partial class ServiceCommandHandler(
             {
                 return new ServiceError(
                     ServiceErrorReason.Refused,
-                    $"{space.Refusal()} Nothing was written. Free some space or choose another folder, or restore "
-                    + "anyway, ignoring free space: a volume that compresses what it stores can hold more than this estimate.");
+                    Strings.FormatServiceCommandHandler_NoSpaceNothingWritten(space.Refusal()));
             }
 
             // Which files it restores as a version backed up before, as its
@@ -1526,9 +1523,7 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No restore run {command.Run} is left unfinished: a run that finished, or was let go, is named no "
-                + "more. A run left by a service before it named its runs is resumed by its folder's name with "
-                + "`restore --resume`.");
+                Strings.FormatServiceCommandHandler_NoRunToResume(command.Run));
         }
 
         return await RunRestoreAsync(
@@ -1558,8 +1553,7 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No restore run {command.Run} is left unfinished: a run that finished, or was let go, is named no "
-                + "more, so there is no resume of it to plan.");
+                Strings.FormatServiceCommandHandler_NoRunToPlanResumeOf(command.Run));
         }
 
         return await PlanRestoreAsync(
@@ -1590,7 +1584,7 @@ public sealed partial class ServiceCommandHandler(
     {
         if (command.Limit is <= 0)
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "limit must be at least 1 when given.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_LimitAtLeastOne);
         }
 
         var kept = RestoreReceipt.ReadKept(runtime.ReceiptsRoot);
@@ -1635,18 +1629,18 @@ public sealed partial class ServiceCommandHandler(
 
         if (command.Limit is <= 0)
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "limit must be at least 1 when given.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_LimitAtLeastOne);
         }
 
         if (RestoreReceipt.ReadKept(runtime.ReceiptsRoot, command.Run) is not { } kept)
         {
-            return new ServiceError(ServiceErrorReason.NotFound, $"Run {command.Run} has no receipt kept here.");
+            return new ServiceError(ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_RunHasNoReceipt(command.Run));
         }
 
         if (kept.Receipt is not { } receipt)
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, $"Run {command.Run}'s receipt does not read: {kept.Problem}");
+                ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_ReceiptUnreadable(command.Run, kept.Problem));
         }
 
         // Checked against the identity the run recorded, not the name: a name
@@ -1655,11 +1649,12 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Run {command.Run}'s receipt records no set, so no passphrase here shows its files. Read it on the "
-                + $"service's machine with restore-receipts --run {command.Run}.");
+                Strings.FormatServiceCommandHandler_ReceiptRecordsNoSet(command.Run));
         }
 
-        if (RefuseUnproved(command.Source, command.SessionId, receipt.SetId, $"Run {command.Run}'s receipt") is { } refused)
+        if (RefuseUnproved(
+                command.Source, command.SessionId, receipt.SetId, Strings.FormatServiceCommandHandler_ReceiptNeedsPassphrase(command.Run))
+            is { } refused)
         {
             return refused;
         }
@@ -1687,7 +1682,7 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No restore run {command.Run} is left unfinished: it finished, was let go, or is still under way.");
+                Strings.FormatServiceCommandHandler_NoRunToLetGo(command.Run));
         }
 
         UnfinishedRestoreNotice.Resolve(runtime, command.Run, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -1709,13 +1704,13 @@ public sealed partial class ServiceCommandHandler(
 
         return RestoreReceipt.LetGo(runtime.ReceiptsRoot, command.Run)
             ? new AcknowledgedResult()
-            : new ServiceError(ServiceErrorReason.NotFound, $"No restore receipt of run {command.Run} is kept by the service.");
+            : new ServiceError(ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoReceiptOfRun(command.Run));
     }
 
     private static ServiceError NamesNoRun(string named) =>
         new(
             ServiceErrorReason.InvalidArgument,
-            $"'{named}' names no run: a run is named by the sixteen lowercase hex digits of the folder it landed in.");
+            Strings.FormatServiceCommandHandler_NamesNoRun(named));
 
     /// <summary>Whether <paramref name="name"/> is a run's: sixteen lowercase hex digits, as every run is named.</summary>
     private static bool IsRunId(string name) => RestoreReceipt.IsRunName(name);
@@ -1739,7 +1734,7 @@ public sealed partial class ServiceCommandHandler(
         {
             return (null, new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "This snapshot's set is no longer configured — restore to a chosen folder instead."));
+                Strings.ServiceCommandHandler_SnapshotSetGone));
         }
 
         var slices = RestoreOriginalLocation.Slice(
@@ -1747,7 +1742,7 @@ public sealed partial class ServiceCommandHandler(
         return slices is null
             ? (null, new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{unmapped}' is not one of the set's root labels any more — restore to a chosen folder instead."))
+                Strings.FormatServiceCommandHandler_NotASetRootLabel(unmapped)))
             : (slices, null);
     }
 
@@ -1945,7 +1940,7 @@ public sealed partial class ServiceCommandHandler(
         if (requestedRoots.Count == 0)
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "A backup set needs at least one root folder.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_SetNeedsRoot);
         }
 
         var resolvedRoots = ClientConfiguration.DeriveLabels(requestedRoots);
@@ -1964,8 +1959,7 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "No set stages: a backup set ships straight to its destinations, keeping no staging copy of its "
-                + "backups on this machine (ADR-0233). Save it without asking for a staging archive.");
+                Strings.ServiceCommandHandler_NoSetStages);
         }
 
         if (!command.Set.Destinations.Any(name =>
@@ -1973,8 +1967,7 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "A direct-ship set needs at least one local-path, peer or object-store destination — a capture with "
-                + "nowhere to ship has nothing it can promise (ADR-0046).");
+                Strings.ServiceCommandHandler_DirectShipSetNeedsDestination);
         }
 
         // The 1↔N transitions change the rule coordinate system (ADR-0040):
@@ -2469,8 +2462,8 @@ public sealed partial class ServiceCommandHandler(
             return new ServiceError(
                 ServiceErrorReason.NotFound,
                 command.SetName is null
-                    ? "No backup set is configured."
-                    : $"No backup set named '{command.SetName}' is configured.");
+                    ? Strings.ServiceCommandHandler_NoBackupSetConfigured
+                    : Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.SetName));
         }
 
         // A user-initiated run outranks scheduled work already waiting
@@ -2527,13 +2520,13 @@ public sealed partial class ServiceCommandHandler(
         else
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.BackupSetName}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.BackupSetName));
         }
 
         if (command.DestinationName is not null && configuration.FindDestination(command.DestinationName) is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No destination named '{command.DestinationName}' is declared.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoDestinationNamed(command.DestinationName));
         }
 
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -2667,8 +2660,8 @@ public sealed partial class ServiceCommandHandler(
             return new ServiceError(
                 ServiceErrorReason.NotFound,
                 command.DestinationName is null
-                    ? "No backup set declares a destination."
-                    : $"No matching set declares destination '{command.DestinationName}'.");
+                    ? Strings.ServiceCommandHandler_NoSetDeclaresDestination
+                    : Strings.FormatServiceCommandHandler_NoSetDeclaresThatDestination(command.DestinationName));
         }
 
         return new VerifyDestinationResult(lines, damaged);
@@ -2699,13 +2692,13 @@ public sealed partial class ServiceCommandHandler(
         else
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.BackupSetName}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.BackupSetName));
         }
 
         if (command.DestinationName is not null && configuration.FindDestination(command.DestinationName) is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No destination named '{command.DestinationName}' is declared.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoDestinationNamed(command.DestinationName));
         }
 
         // Local time for the same reason as the run verb: the offset serves
@@ -2731,8 +2724,8 @@ public sealed partial class ServiceCommandHandler(
             return new ServiceError(
                 ServiceErrorReason.NotFound,
                 command.DestinationName is null
-                    ? "No backup set declares a destination."
-                    : $"No matching set declares destination '{command.DestinationName}'.");
+                    ? Strings.ServiceCommandHandler_NoSetDeclaresDestination
+                    : Strings.FormatServiceCommandHandler_NoSetDeclaresThatDestination(command.DestinationName));
         }
 
         foreach (var (set, destination, wait) in pairs)
@@ -2808,13 +2801,13 @@ public sealed partial class ServiceCommandHandler(
         else
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.BackupSetName}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.BackupSetName));
         }
 
         if (command.DestinationName is not null && configuration.FindDestination(command.DestinationName) is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No destination named '{command.DestinationName}' is declared.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoDestinationNamed(command.DestinationName));
         }
 
         var lines = new List<string>();
@@ -2851,7 +2844,7 @@ public sealed partial class ServiceCommandHandler(
                 {
                     // The service is stopping: the drill states nothing, and
                     // neither may its answer.
-                    return new ServiceError(ServiceErrorReason.Cancelled, "The operation was cancelled.");
+                    return new ServiceError(ServiceErrorReason.Cancelled, Strings.ServiceCommandHandler_OperationCancelled);
                 }
 
                 if (outcome.Failure is not null)
@@ -2868,8 +2861,8 @@ public sealed partial class ServiceCommandHandler(
             return new ServiceError(
                 ServiceErrorReason.NotFound,
                 command.DestinationName is null
-                    ? "No backup set declares a destination."
-                    : $"No matching set declares destination '{command.DestinationName}'.");
+                    ? Strings.ServiceCommandHandler_NoSetDeclaresDestination
+                    : Strings.FormatServiceCommandHandler_NoSetDeclaresThatDestination(command.DestinationName));
         }
 
         return new DrillResult(lines, failed, notDrilled);
@@ -2910,7 +2903,7 @@ public sealed partial class ServiceCommandHandler(
 
         return new ServiceError(
             ServiceErrorReason.NotFound,
-            $"No job '{command.JobId}' is queued or running. A finished job cannot be cancelled.");
+            Strings.FormatServiceCommandHandler_NoJobToCancel(command.JobId));
     }
 
     private JobsResult ListJobs(ListJobsCommand command)
@@ -2954,14 +2947,14 @@ public sealed partial class ServiceCommandHandler(
         if (job is null)
         {
             return (null, null, null, new ServiceError(
-                ServiceErrorReason.NotFound, $"No job '{jobId}' is in the journal."));
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoJobNamed(jobId)));
         }
 
         if (job.SnapshotId is null)
         {
             return (job, null, null, new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Job '{jobId}' committed no snapshot — a {job.State} run has nothing in the repository to report."));
+                Strings.FormatServiceCommandHandler_JobCommittedNoSnapshot(jobId, job.State)));
         }
 
         byte[] snapshotId;
@@ -2972,7 +2965,7 @@ public sealed partial class ServiceCommandHandler(
         catch (FormatException)
         {
             return (job, null, null, new ServiceError(
-                ServiceErrorReason.NotFound, $"Job '{jobId}' names '{job.SnapshotId}', which is not a snapshot identifier."));
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_JobSnapshotNotHex(jobId, job.SnapshotId)));
         }
 
         var (context, _) = await ResolveRestoreContextAsync(
@@ -2980,7 +2973,7 @@ public sealed partial class ServiceCommandHandler(
         return context is null
             ? (job, snapshotId, null, new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No archive holds snapshot '{job.SnapshotId}' — its set may have been deleted since the run."))
+                Strings.FormatServiceCommandHandler_NoArchiveHoldsSnapshot(job.SnapshotId)))
             : (job, snapshotId, context, null);
     }
 
@@ -3022,7 +3015,7 @@ public sealed partial class ServiceCommandHandler(
             return error;
         }
 
-        if (RefuseUnproved(command.Source, command.SessionId, job!.BackupSetId, "A run's changes") is { } unproved)
+        if (RefuseUnproved(command.Source, command.SessionId, job!.BackupSetId, Strings.ServiceCommandHandler_ChangesNeedPassphrase) is { } unproved)
         {
             return unproved;
         }
@@ -3036,7 +3029,7 @@ public sealed partial class ServiceCommandHandler(
         if (current is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"The catalogue no longer knows snapshot '{job!.SnapshotId}'.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_CatalogueNoLongerKnows(job!.SnapshotId));
         }
 
         // The predecessor is the next same-set row after this one —
@@ -3121,7 +3114,7 @@ public sealed partial class ServiceCommandHandler(
             return error;
         }
 
-        if (RefuseUnproved(command.Source, command.SessionId, job!.BackupSetId, "A run's failures") is { } unproved)
+        if (RefuseUnproved(command.Source, command.SessionId, job!.BackupSetId, Strings.ServiceCommandHandler_FailuresNeedPassphrase) is { } unproved)
         {
             return unproved;
         }
@@ -3138,7 +3131,7 @@ public sealed partial class ServiceCommandHandler(
             if (current is null)
             {
                 return new ServiceError(
-                    ServiceErrorReason.NotFound, $"The catalogue no longer knows snapshot '{job.SnapshotId}'.");
+                    ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_CatalogueNoLongerKnows(job.SnapshotId));
             }
 
             recordId = current.ObjectId;
@@ -3152,7 +3145,7 @@ public sealed partial class ServiceCommandHandler(
         {
             return new ServiceError(
                 ServiceErrorReason.Failed,
-                $"Snapshot '{job.SnapshotId}' would not read back ({manifestRead.Outcome}) — run `check`.");
+                Strings.FormatServiceCommandHandler_SnapshotUnreadable(job.SnapshotId, manifestRead.Outcome));
         }
 
         try
@@ -3168,7 +3161,7 @@ public sealed partial class ServiceCommandHandler(
             {
                 return new ServiceError(
                     ServiceErrorReason.Failed,
-                    $"The error manifest of snapshot '{job.SnapshotId}' would not read back ({errorRead.Outcome}) — run `check`.");
+                    Strings.FormatServiceCommandHandler_ErrorManifestUnreadable(job.SnapshotId, errorRead.Outcome));
             }
 
             var manifest = Repository.Format.Manifests.ErrorManifestCodec.Decode(errorRead.Plaintext);
@@ -3189,7 +3182,7 @@ public sealed partial class ServiceCommandHandler(
             // rethrown across the wire as a stack trace.
             return new ServiceError(
                 ServiceErrorReason.Failed,
-                $"Snapshot '{job.SnapshotId}' carries a manifest that does not validate: {exception.Message}");
+                Strings.FormatServiceCommandHandler_SnapshotManifestInvalid(job.SnapshotId, exception.Message));
         }
     }
 
@@ -3364,10 +3357,10 @@ public sealed partial class ServiceCommandHandler(
         catch (FormatException)
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, $"'{command.SnapshotId}' is not a hex snapshot identifier.");
+                ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_NotHexSnapshotIdentifier(command.SnapshotId));
         }
 
-        if (RefuseUnproved(command.Source, command.SessionId, setId: null, "Listing a snapshot") is { } unproved)
+        if (RefuseUnproved(command.Source, command.SessionId, setId: null, Strings.ServiceCommandHandler_ListingNeedsPassphrase) is { } unproved)
         {
             return unproved;
         }
@@ -3377,7 +3370,7 @@ public sealed partial class ServiceCommandHandler(
         if (context is null)
         {
             return command.Source is null
-                ? new ServiceError(ServiceErrorReason.NotFound, $"No snapshot '{command.SnapshotId}' exists.")
+                ? new ServiceError(ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoSnapshotExists(command.SnapshotId))
                 : contextError!;
         }
 
@@ -3489,7 +3482,7 @@ public sealed partial class ServiceCommandHandler(
         if (runtime.Notices.Notices.FirstOrDefault(notice =>
                 string.Equals(notice.Id, command.NoticeId, StringComparison.Ordinal)) is not { } notice)
         {
-            return new ServiceError(ServiceErrorReason.NotFound, $"No notice '{command.NoticeId}' is on record.");
+            return new ServiceError(ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoNoticeNamed(command.NoticeId));
         }
 
         if (notice is not { Names: { Count: > 0 } names, SetId: { } setId })
@@ -3497,7 +3490,7 @@ public sealed partial class ServiceCommandHandler(
             return new NoticeNamesResult([]);
         }
 
-        return RefuseUnproved(command.Source, command.SessionId, setId, "Showing a notice's files") is { } unproved
+        return RefuseUnproved(command.Source, command.SessionId, setId, Strings.ServiceCommandHandler_NoticeFilesNeedPassphrase) is { } unproved
             ? unproved
             : new NoticeNamesResult(names);
     }
@@ -3506,7 +3499,7 @@ public sealed partial class ServiceCommandHandler(
     private ServiceResult AcknowledgeNotice(AcknowledgeNoticeCommand command) =>
         runtime.Notices.Acknowledge(command.Id, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
             ? new AcknowledgedResult()
-            : new ServiceError(ServiceErrorReason.NotFound, $"No unacknowledged notice '{command.Id}' exists.");
+            : new ServiceError(ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoUnacknowledgedNoticeExists(command.Id));
 
     private async ValueTask<ServiceResult> GetStatusAsync(CancellationToken cancellationToken)
     {

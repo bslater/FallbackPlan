@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Repository.Format.Descriptor;
 using FallbackPlan.Repository.Index.Journal;
@@ -48,13 +49,13 @@ public sealed partial class ServiceCommandHandler
                 string.Equals(set.Id, command.SetId, StringComparison.OrdinalIgnoreCase));
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No backup set '{configured?.Name ?? command.SetId}' has an archive here, so it holds no snapshot to delete.");
+                Strings.FormatServiceCommandHandler_NoArchiveToDeleteFrom(configured?.Name ?? command.SetId));
         }
 
         var (set, archive) = match;
         if (command.SnapshotIds is not { Count: > 0 })
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "Name at least one snapshot to delete.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_NameASnapshot);
         }
 
         var survey = await StagingMark.SurveyAsync(archive.Store, archive.Repository, cancellationToken)
@@ -79,7 +80,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"Set '{set.Name}' holds no snapshot {string.Join(", ", unknown)}, so nothing was requested.");
+                Strings.FormatServiceCommandHandler_SetHoldsNoSuchSnapshot(set.Name, string.Join(", ", unknown)));
         }
 
         // The one rule a person cannot override: a set keeps something to
@@ -87,11 +88,11 @@ public sealed partial class ServiceCommandHandler
         var facts = survey.Snapshots.Select(snapshot => snapshot.Fact).ToList();
         if (SnapshotDeletion.WouldLeaveNothing(facts, [.. named.Select(snapshot => snapshot.Fact.SnapshotId)]))
         {
-            var kind = facts.Any(fact => fact.IsComplete && fact.DeletionRequest is null) ? "complete snapshot" : "snapshot";
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Set '{set.Name}': that would leave the set no {kind} to restore from, so nothing was "
-                + "requested. A set keeps at least one; delete the others, or take a new backup first.");
+                facts.Any(fact => fact.IsComplete && fact.DeletionRequest is null)
+                    ? Strings.FormatServiceCommandHandler_SetWouldLeaveNoCompleteSnapshot(set.Name)
+                    : Strings.FormatServiceCommandHandler_SetWouldLeaveNoSnapshot(set.Name));
         }
 
         if (!command.Apply)
@@ -109,7 +110,8 @@ public sealed partial class ServiceCommandHandler
         }
 
         var (grant, _, refusal) = await OpenReclaimGrantAsync(
-            set, archive, apply: true, command.ReclaimGrant, reclaimGrants: null, "deleting snapshots", cancellationToken)
+            set, archive, apply: true, command.ReclaimGrant, reclaimGrants: null,
+            Strings.FormatServiceCommandHandler_DeletingNeedsReclaimGrant, cancellationToken)
             .ConfigureAwait(false);
         if (refusal is not null)
         {
@@ -127,9 +129,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.Refused,
-                    $"Set '{set.Name}': this installation's credential predates the reclaim key's public half, which "
-                    + "a deletion needs so that every pass can honour it (ADR-0055 §5). Re-provision the installation "
-                    + "and ask again; nothing was requested.");
+                    Strings.FormatServiceCommandHandler_CredentialPredatesReclaimKey(set.Name));
             }
 
             // The set gate, as retention takes it: a sync mid-flight and a
@@ -140,7 +140,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.Refused,
-                    $"Set '{set.Name}' has a sync in flight; ask again when it finishes. Nothing was requested.");
+                    Strings.FormatServiceCommandHandler_SetSyncInFlight(set.Name));
             }
 
             try

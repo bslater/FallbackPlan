@@ -840,7 +840,8 @@ internal static class ReplicationResponder
                             {
                                 throw new PeerProtocolException(
                                     PeerRefusalReason.Malformed,
-                                    Strings.FormatReplicationResponder_ResumeNotNegotiated(header.ResumeOffset, PeerSessionNegotiation.PartialObjectResumeFeature));
+                                    Strings.FormatReplicationResponder_ResumeNotNegotiated(
+                                        header.ResumeOffset, PeerSessionNegotiation.PartialObjectResumeFeature));
                             }
 
                             current = new Incoming(

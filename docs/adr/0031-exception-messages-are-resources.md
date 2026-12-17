@@ -110,6 +110,36 @@ The agent's 126 inline messages moved to its first resx, which now holds 130 ent
 - **Fragments still to fix:** the ones [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list, and the record a drill keeps when it did not complete, whose "the drill did not complete:" is written in the code.
 - **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
 
+## Amendment 5 (2026-12) — the service's answers are resources
+
+**What was found.** A command the service refuses comes back as a `ServiceError`, and the CLI prints its text and the console shows it, word for word. [Amendment 4](#amendment-4-2026-12--the-agents-messages-are-resources) left these answers as the next work. They are not exceptions, so `ArchitectureTests/ExceptionMessageTests` never read them. Read the way that test reads an exception, the agent wrote 226 of them in the code. Amendment 4 put the number at 215; the reading also counts the four written as a target-typed `new(ServiceErrorReason…)`, and a few the first count missed.
+
+**Decision.** `ArchitectureTests/ServiceAnswerTests` holds the answers to the same rule as the exceptions. A literal at the top of a `ServiceError`'s arguments, or of a `new(` whose first argument is a `ServiceErrorReason`, fails it. The reading and the counts are shared with the exception test. The test names no project: every answer has moved.
+
+**What moved.** The 226 answers moved to the agent's resx, which now holds 334 entries. A sentence given from several places is one entry. Eight answers held a literal inside a hole or were assembled through `string.Create`; each was written by hand as one sentence, or two where a condition chose a clause.
+
+**Fragments made whole.** Nine places built an answer around a phrase of English and are fixed here, as [Amendment 3](#amendment-3-2026-12--the-peer-protocols-messages-are-resources) fixed the protocol's:
+
+- The account service's owner-only refusal took what was asked ("restart the service", "create accounts" and three more). It is now five sentences.
+- The pairing commands' local-only refusal took a verb phrase. It is now three sentences.
+- The passphrase gate took the subject of its refusal ("A comparison", "Planning a restore", "A run's changes" and six more). It is now nine sentences, and the two plural subjects take a plural verb.
+- The reclaim-grant refusal took the work that needed one, "deleting snapshots" or "applying retention". It is now two sentences.
+- An Azure credential's two refusals took the kind of credential, and one of them read "an shared access signature". They are now four sentences.
+- The refusal to leave a set nothing to restore from took "complete snapshot" or "snapshot". It is now two sentences.
+- Two answers that a destination or a peer holds no readable replica appended the warnings in parentheses through a hole. They are now four sentences.
+- Moving a local destination onto a drive its set's roots share composed what it would be put on and why that is refused. It is now three sentences, one for each finding.
+- Seen while moving them: the agent's refusal to capture with nowhere to ship, an exception's message from [Amendment 4](#amendment-4-2026-12--the-agents-messages-are-resources), appended the destinations it tried through a hole. It is now two sentences.
+
+Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new sentences word for word.
+
+**What remains, and why this record stays Partly built.**
+
+- **Text the agent composes in a helper that returns it.** The placement refusals built from a conflict and its reason, the restore's refusals over free space and wider access, a store's reason for not opening, and the defects the configuration reports are written in the code and filled into a translated answer's hole. Neither reading can see a string that a method returns.
+- **The rest of what the service says.** The lines of a successful answer, the notices and the warnings it raises, and the mail it sends are text a person reads that is neither an exception nor an answer.
+- **The command line's own fragments.** Its access-key-id refusal takes the kind of credential as a phrase, as the agent's did.
+- **Fragments still to fix:** the ones [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list, and the record a drill keeps when it did not complete.
+- **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
+
 ## Status history
 
 | Date | Status | Note |
@@ -119,3 +149,4 @@ The agent's 126 inline messages moved to its first resx, which now holds 130 ent
 | 2026-12 | Accepted | Amendment 2: the command line's 76 messages moved, and Cli is no longer named in `ArchitectureTests/ExceptionMessageTests` |
 | 2026-12 | Accepted | Amendment 3: the peer protocol's 112 messages moved, three helpers that built a refusal around a caller's phrase given whole sentences, and Protocol is no longer named in `ArchitectureTests/ExceptionMessageTests` |
 | 2026-12 | Accepted | Amendment 4: the agent's 126 messages moved to its first resx, three more fragments given whole sentences, and `ArchitectureTests/ExceptionMessageTests` names no project; the service's 215 inline answers remain |
+| 2026-12 | Accepted | Amendment 5: the service's 226 answers moved to the agent's resx and held by `ArchitectureTests/ServiceAnswerTests`, nine fragments given whole sentences; text composed in helpers, a successful answer's lines and the notices remain |

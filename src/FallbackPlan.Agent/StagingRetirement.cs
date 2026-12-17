@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Diagnostics;
@@ -35,7 +36,7 @@ internal static class StagingRetirement
         if (!File.Exists(Path.Combine(stagingPath, Repository.RepositoryLifecycle.DescriptorKey.Value)))
         {
             return (new ServiceError(
-                ServiceErrorReason.Refused, $"Backup set '{set.Name}' holds no staging archive to retire."), 0L);
+                ServiceErrorReason.Refused, Strings.FormatStagingRetirement_NoStagingArchive(set.Name)), 0L);
         }
 
         // The archive names the repository id every replica directory is
@@ -45,7 +46,7 @@ internal static class StagingRetirement
         if (archive is null)
         {
             return (new ServiceError(
-                ServiceErrorReason.Refused, $"Backup set '{set.Name}' has no archive open to compare against."), 0L);
+                ServiceErrorReason.Refused, Strings.FormatStagingRetirement_NoArchiveToCompare(set.Name)), 0L);
         }
 
         // The union of what the destinations hold. Reachability is required
@@ -64,9 +65,7 @@ internal static class StagingRetirement
                 {
                     return (new ServiceError(
                         ServiceErrorReason.Refused,
-                        $"Destination '{declared.Name}' is a peer, and what a peer holds is known only to a push "
-                        + "to it; the service's next pass retires this archive once its push has brought every "
-                        + "destination in sync (ADR-0233)."), 0L);
+                        Strings.FormatStagingRetirement_DestinationIsPeer(declared.Name)), 0L);
                 }
 
                 union.UnionWith(held);
@@ -93,15 +92,14 @@ internal static class StagingRetirement
             if (destination.AddressDefect is { } defect)
             {
                 return (new ServiceError(
-                    ServiceErrorReason.Refused, $"Destination '{destination.Name}': {defect}"), 0L);
+                    ServiceErrorReason.Refused, Strings.FormatStagingRetirement_DestinationCannotOpen(destination.Name, defect)), 0L);
             }
 
             if (!Directory.Exists(destination.Path))
             {
                 return (new ServiceError(
                     ServiceErrorReason.Refused,
-                    $"Destination '{destination.Name}' at '{destination.Path}' is not reachable; retirement "
-                    + "needs every destination present to prove nothing would be lost."), 0L);
+                    Strings.FormatStagingRetirement_DestinationNotReachableAt(destination.Name, destination.Path)), 0L);
             }
 
             var replica = new Storage.Local.LocalFileSystemObjectStore(
@@ -132,8 +130,7 @@ internal static class StagingRetirement
         {
             return (new ServiceError(
                 ServiceErrorReason.Refused,
-                $"{survey.Undecodable.Count} snapshot object(s) will not decode, so what the staging archive "
-                + "still owes cannot be established; run the verify verb before retiring."), 0L);
+                Strings.FormatStagingRetirement_SnapshotsUndecodable(survey.Undecodable.Count)), 0L);
         }
 
         using var reader = new Repository.RepositoryReader(
@@ -146,8 +143,7 @@ internal static class StagingRetirement
         {
             return (new ServiceError(
                 ServiceErrorReason.Refused,
-                $"{unwalkable.Count} manifest(s) in the live history would not read, so nothing here can "
-                + "prove the archive is safe to delete; run the verify verb before retiring."), 0L);
+                Strings.FormatStagingRetirement_ManifestsUnreadable(unwalkable.Count)), 0L);
         }
 
         var needed = reader.Blobs
@@ -234,17 +230,14 @@ internal static class StagingRetirement
         {
             return (new ServiceError(
                 ServiceErrorReason.Refused,
-                $"{unmigrated.Count} metadata object(s) — {Sample(unmigrated)} — are held by the staging "
-                + "archive alone and never reached this set's metadata store; the flip's migration did not "
-                + "complete, and retiring now would delete the only copy."), 0L);
+                Strings.FormatStagingRetirement_MetadataHeldByStagingAlone(unmigrated.Count, Sample(unmigrated))), 0L);
         }
 
         if (missing.Count > 0)
         {
             return (new ServiceError(
                 ServiceErrorReason.Refused,
-                $"{missing.Count} blob(s) the live history still needs — {Sample(missing)} — have reached no "
-                + "destination; run a scheduler pass (or the sync verb) to finish seeding, then retire again."), 0L);
+                Strings.FormatStagingRetirement_BlobsReachedNoDestination(missing.Count, Sample(missing))), 0L);
         }
 
         try
@@ -340,12 +333,13 @@ internal static class StagingRetirement
         }
         catch (Domain.ClientStateException damaged)
         {
-            return new ServiceError(ServiceErrorReason.Refused, $"Destination '{destination.Name}': {damaged.Message}");
+            return new ServiceError(
+                ServiceErrorReason.Refused, Strings.FormatStagingRetirement_DestinationCannotOpen(destination.Name, damaged.Message));
         }
 
         if (store is null)
         {
-            return new ServiceError(ServiceErrorReason.Refused, $"Destination '{destination.Name}': {cannotOpen}");
+            return new ServiceError(ServiceErrorReason.Refused, Strings.FormatStagingRetirement_DestinationCannotOpen(destination.Name, cannotOpen));
         }
 
         try
@@ -361,8 +355,7 @@ internal static class StagingRetirement
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Destination '{destination.Name}' is not reachable ({unavailable.Message}); retirement needs "
-                + "every destination present to prove nothing would be lost.");
+                Strings.FormatStagingRetirement_DestinationNotReachable(destination.Name, unavailable.Message));
         }
 
         return null;

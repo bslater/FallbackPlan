@@ -3,8 +3,9 @@ using System.Text.RegularExpressions;
 namespace FallbackPlan.ArchitectureTests;
 
 /// <summary>
-/// Where a C# source file writes an exception's message in words of its own,
-/// and where it fills a message's hole with words, read from the text.
+/// Where a C# source file writes an exception's message or a service's
+/// answer in words of its own, and where it fills a message's hole with
+/// words, read from the text.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,6 +21,11 @@ namespace FallbackPlan.ArchitectureTests;
 /// <c>string.Concat</c> or <c>string.Create</c>, which only assemble what is
 /// given them. A literal inside any other call is that call's argument — a
 /// format specifier, a separator, a name — and is not the message.
+/// </para>
+/// <para>
+/// A service's answer is read the same way: the arguments of a
+/// <c>new ServiceError(</c>, or of a <c>new(</c> whose first argument is a
+/// <c>ServiceErrorReason</c>, are the text a client shows a person.
 /// </para>
 /// <para>
 /// A hole is filled with words when a literal passed to a generated
@@ -39,7 +45,9 @@ internal static partial class MessageSites
         int Constructions,
         int FormatCalls,
         IReadOnlyList<int> InlineMessageLines,
-        IReadOnlyList<int> WordsInHoleLines);
+        IReadOnlyList<int> WordsInHoleLines,
+        int Answers,
+        IReadOnlyList<int> InlineAnswerLines);
 
     /// <summary>Reads <paramref name="source"/> for both rules.</summary>
     public static Reading Read(string source)
@@ -57,6 +65,17 @@ internal static partial class MessageSites
             }
         }
 
+        var answers = 0;
+        var inlineAnswers = new List<int>();
+        foreach (Match answer in AnswerConstruction().Matches(masked))
+        {
+            answers++;
+            if (LiteralAtTop(masked, answer.Index + answer.Length - 1))
+            {
+                inlineAnswers.Add(LineOf(source, answer.Index));
+            }
+        }
+
         var formatCalls = 0;
         var words = new List<int>();
         foreach (Match call in FormatCall().Matches(masked))
@@ -71,11 +90,56 @@ internal static partial class MessageSites
             }
         }
 
-        return new Reading(constructions, formatCalls, inline, words);
+        return new Reading(constructions, formatCalls, inline, words, answers, inlineAnswers);
+    }
+
+    /// <summary>
+    /// What the inline sites found say against the counts stated: none in a
+    /// project not stated, and exactly the count in one that is.
+    /// </summary>
+    /// <param name="inline">Each project's inline sites, as file and line.</param>
+    /// <param name="stated">The count each project still moving is allowed.</param>
+    /// <param name="noun">What a site writes, as the findings name it.</param>
+    public static List<string> Judge(
+        IReadOnlyDictionary<string, List<string>> inline, IReadOnlyDictionary<string, int> stated, string noun)
+    {
+        var findings = new List<string>();
+        foreach (var (project, sites) in inline)
+        {
+            if (!stated.TryGetValue(project, out var count))
+            {
+                findings.Add(
+                    $"{project} writes {sites.Count} {noun}(s) inline; move each to its "
+                    + $"Resources/Strings.resx: {string.Join(", ", sites)}");
+            }
+            else if (sites.Count != count)
+            {
+                findings.Add(
+                    $"{project} writes {sites.Count} {noun}(s) inline where {count} are stated: "
+                    + (sites.Count > count
+                        ? "move the ones added to its Resources/Strings.resx"
+                        : $"state {sites.Count} now that the others have moved"));
+            }
+        }
+
+        foreach (var (project, count) in stated)
+        {
+            if (!inline.ContainsKey(project))
+            {
+                findings.Add($"{project} writes no {noun} inline where {count} are stated: remove its count");
+            }
+        }
+
+        return findings;
     }
 
     [GeneratedRegex(@"\bnew\s+(?:global::)?(?:[A-Za-z_]\w*\.)*[A-Za-z_]\w*Exception\s*\(")]
     private static partial Regex ExceptionConstruction();
+
+    [GeneratedRegex(
+        @"\bnew\s+(?:global::)?(?:[A-Za-z_]\w*\.)*ServiceError\s*\("
+        + @"|\bnew\s*\((?=\s*(?:global::)?(?:[A-Za-z_]\w*\.)*ServiceErrorReason\.)")]
+    private static partial Regex AnswerConstruction();
 
     [GeneratedRegex(@"\bStrings\.Format\w+\s*\(")]
     private static partial Regex FormatCall();

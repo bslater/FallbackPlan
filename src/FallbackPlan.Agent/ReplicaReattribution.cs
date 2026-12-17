@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
@@ -58,8 +59,7 @@ internal static class ReplicaReattribution
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "Pass the replica's repository id: the 32-character hex name of its directory under the state "
-                + "directory's `replicas` — list_replica_attributions (or `pairings`) shows them.");
+                Strings.ReplicaReattribution_RepositoryIdNeeded);
         }
 
         var id = repositoryId!.ToLowerInvariant();
@@ -67,13 +67,13 @@ internal static class ReplicaReattribution
         if (owner is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No replica of repository {id} is attributed here.");
+                ServiceErrorReason.NotFound, Strings.FormatReplicaReattribution_NoReplicaRepositoryAttributed(id));
         }
 
         if (string.IsNullOrWhiteSpace(fingerprintPrefix))
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "Pass the fingerprint of the paired device the replica now belongs to.");
+                ServiceErrorReason.InvalidArgument, Strings.ReplicaReattribution_FingerprintNeeded);
         }
 
         var (grant, matchCount) = PeerUnpairing.Resolve(grants, fingerprintPrefix);
@@ -81,23 +81,21 @@ internal static class ReplicaReattribution
         {
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"No pairing matches '{fingerprintPrefix}' — pair the device here first, as one that stores here, "
-                + "and then re-point the replica at it.");
+                Strings.FormatReplicaReattribution_NoPairingMatches(fingerprintPrefix));
         }
 
         if (grant is null)
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{fingerprintPrefix}' matches {matchCount} pairings; give more of the fingerprint.");
+                Strings.FormatReplicaReattribution_FingerprintMatchesSeveral(fingerprintPrefix, matchCount));
         }
 
         if (grant.Role == PeerRole.StoresForUs)
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"{grant.Label} ({grant.Identity.Fingerprint}) is paired as a destination this machine stores at, "
-                + "not as a device that stores here — a replica can only belong to a peer that stores here.");
+                Strings.FormatReplicaReattribution_PairedAsDestination(grant.Label, grant.Identity.Fingerprint));
         }
 
         // The whole point of the override is the replica the passphrase
@@ -109,9 +107,7 @@ internal static class ReplicaReattribution
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Replica {id} carries its owner's claim key, so its owner can claim it with the passphrase "
-                + "(peer-protocol 03 §6). The operator's override exists only for a replica recorded before "
-                + "the key was published, and is refused for this one.");
+                Strings.FormatReplicaReattribution_ReplicaClaimableByOwner(id));
         }
 
         if (string.Equals(owner.Fingerprint, grant.Identity.Fingerprint, StringComparison.Ordinal))
@@ -124,7 +120,7 @@ internal static class ReplicaReattribution
         if (!owners.Reattribute(id, grant.Identity.Fingerprint))
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No replica of repository {id} is attributed here.");
+                ServiceErrorReason.NotFound, Strings.FormatReplicaReattribution_NoReplicaRepositoryAttributed(id));
         }
 
         // On the record and never auto-resolved: an attribution moved by
@@ -167,8 +163,7 @@ internal static class ReplicaReattribution
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "Pass the replica's repository id: the 32-character hex name of its directory under the state "
-                + "directory's `replicas` — list_replica_attributions (or `pairings`) shows them.");
+                Strings.ReplicaReattribution_RepositoryIdNeeded);
         }
 
         var id = repositoryId!.ToLowerInvariant();
@@ -176,7 +171,7 @@ internal static class ReplicaReattribution
         if (owner is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No replica of repository {id} is attributed here.");
+                ServiceErrorReason.NotFound, Strings.FormatReplicaReattribution_NoReplicaRepositoryAttributed(id));
         }
 
         var claimant = Describe(grants, owner.Fingerprint);

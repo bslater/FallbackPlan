@@ -434,7 +434,9 @@ public sealed class DestinationShipSink : IObjectStore
                 .Concat(skipped.Select(skip => $"'{skip.Item1}': {skip.Item3}"))
                 .ToList();
             throw new NoDestinationReachableException(
-                Strings.FormatDestinationShipSink_NoReachableDestination(set.Name, (tried.Count > 0 ? " " + string.Join("; ", tried) + "." : string.Empty)),
+                tried.Count > 0
+                    ? Strings.FormatDestinationShipSink_NoReachableDestinationOfThese(set.Name, string.Join("; ", tried))
+                    : Strings.FormatDestinationShipSink_NoReachableDestination(set.Name),
                 tried);
         }
 

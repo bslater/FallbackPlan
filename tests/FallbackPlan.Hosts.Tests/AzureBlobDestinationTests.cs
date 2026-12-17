@@ -535,9 +535,16 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         Refused(
             await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", null, key, "password"), Timeout),
             ServiceErrorReason.InvalidArgument);
-        Refused(
-            await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", "FBPKEYID0001", key, "shared-key"), Timeout),
-            ServiceErrorReason.InvalidArgument);
+        Assert.AreEqual(
+            "An access key id goes with an access key only; an account key is stored without one.",
+            Refused(
+                await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", "FBPKEYID0001", key, "shared-key"), Timeout),
+                ServiceErrorReason.InvalidArgument).Message);
+        Assert.AreEqual(
+            "An access key id goes with an access key only; a shared access signature is stored without one.",
+            Refused(
+                await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", "FBPKEYID0001", key, "sas"), Timeout),
+                ServiceErrorReason.InvalidArgument).Message);
         Refused(
             await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", null, "not hex", "shared-key"), Timeout),
             ServiceErrorReason.InvalidArgument);
@@ -545,14 +552,14 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
         // Sealed for another destination, or as the other kind: either way it
         // does not open, and the refusal does not say which.
         var elsewhere = Convert.ToHexStringLower(WriteOnlyProvisioning.SealAccountKey(recipient, "offsite", Azure.AccountKey));
-        Assert.Contains(
-            "does not open",
-            Refused(await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", null, elsewhere, "shared-key"), Timeout), ServiceErrorReason.InvalidArgument).Message,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "does not open",
-            Refused(await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", null, key, "sas"), Timeout), ServiceErrorReason.InvalidArgument).Message,
-            StringComparison.Ordinal);
+        const string NotOpened = " envelope does not open — it was sealed to a different service's recipient key, for a "
+            + "destination other than 'cloud', or as another kind of credential.";
+        Assert.AreEqual(
+            "The account key" + NotOpened,
+            Refused(await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", null, elsewhere, "shared-key"), Timeout), ServiceErrorReason.InvalidArgument).Message);
+        Assert.AreEqual(
+            "The shared access signature" + NotOpened,
+            Refused(await handler.ExecuteAsync(new SetDestinationCredentialsCommand("cloud", null, key, "sas"), Timeout), ServiceErrorReason.InvalidArgument).Message);
 
         // Opened, and still not a credential the store could take.
         Refused(

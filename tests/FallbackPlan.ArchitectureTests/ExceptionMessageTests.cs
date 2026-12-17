@@ -60,7 +60,7 @@ public sealed class ExceptionMessageTests
         // A scan that found no constructions proves nothing about them.
         Assert.IsGreaterThan(1_000, constructions, "the scan read too few exception constructions to say anything");
 
-        var findings = Judge(inline, StillToMove);
+        var findings = MessageSites.Judge(inline, StillToMove, "exception message");
         Assert.IsEmpty(findings, string.Join(Environment.NewLine, findings));
     }
 
@@ -82,7 +82,7 @@ public sealed class ExceptionMessageTests
             ["Unstated"] = ["d.cs:7"],
         };
 
-        var findings = Judge(inline, stated);
+        var findings = MessageSites.Judge(inline, stated, "exception message");
 
         var all = string.Join(Environment.NewLine, findings);
         Assert.HasCount(4, findings, all);
@@ -90,43 +90,6 @@ public sealed class ExceptionMessageTests
         Assert.Contains("Fallen writes 1 exception message(s) inline where 3 are stated: state 1", all, StringComparison.Ordinal);
         Assert.Contains("Unstated writes 1 exception message(s) inline; move each to its Resources/Strings.resx: d.cs:7", all, StringComparison.Ordinal);
         Assert.Contains("Emptied writes no exception message inline where 1 are stated: remove its count", all, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// What the inline messages found say against the counts stated: none in
-    /// a project not stated, and exactly the count in one that is.
-    /// </summary>
-    private static List<string> Judge(
-        IReadOnlyDictionary<string, List<string>> inline, Dictionary<string, int> stated)
-    {
-        var findings = new List<string>();
-        foreach (var (project, sites) in inline)
-        {
-            if (!stated.TryGetValue(project, out var count))
-            {
-                findings.Add(
-                    $"{project} writes {sites.Count} exception message(s) inline; move each to its "
-                    + $"Resources/Strings.resx: {string.Join(", ", sites)}");
-            }
-            else if (sites.Count != count)
-            {
-                findings.Add(
-                    $"{project} writes {sites.Count} exception message(s) inline where {count} are stated: "
-                    + (sites.Count > count
-                        ? "move the ones added to its Resources/Strings.resx"
-                        : $"state {sites.Count} now that the others have moved"));
-            }
-        }
-
-        foreach (var (project, count) in stated)
-        {
-            if (!inline.ContainsKey(project))
-            {
-                findings.Add($"{project} writes no exception message inline where {count} are stated: remove its count");
-            }
-        }
-
-        return findings;
     }
 
     [TestMethod]
@@ -226,7 +189,7 @@ public sealed class ExceptionMessageTests
         Assert.AreEqual(7, reading.FormatCalls);
     }
 
-    private static IEnumerable<(string Project, string Relative, string Source)> SourceFiles(string root)
+    internal static IEnumerable<(string Project, string Relative, string Source)> SourceFiles(string root)
     {
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
         {

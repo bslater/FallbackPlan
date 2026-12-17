@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
@@ -79,12 +80,12 @@ public sealed partial class ServiceCommandHandler
             catch (Protocol.PeerProtocolException refused)
             {
                 return new ServiceError(
-                    ServiceErrorReason.Failed, $"Peer '{destination.Name}' refused the retrieval: {refused.Message}");
+                    ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_PeerRefusedRetrieval(destination.Name, refused.Message));
             }
             catch (Exception unreachable) when (unreachable is IOException or System.Net.Sockets.SocketException)
             {
                 return new ServiceError(
-                    ServiceErrorReason.Unavailable, $"Peer '{destination.Name}' is not reachable: {unreachable.Message}");
+                    ServiceErrorReason.Unavailable, Strings.FormatServiceCommandHandler_PeerNotReachable(destination.Name, unreachable.Message));
             }
 
             return new ArchivesDiscoveredResult(destination.Name, archives, warnings);
@@ -114,18 +115,18 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.Unavailable,
-                    $"Destination '{destination.Name}' is not reachable: {unreachable.Message}");
+                    Strings.FormatServiceCommandHandler_DestinationNotReachable(destination.Name, unreachable.Message));
             }
             catch (StoreUnavailableException unavailable)
             {
                 return new ServiceError(
                     ServiceErrorReason.Unavailable,
-                    $"Destination '{destination.Name}' is not available: {unavailable.Message}");
+                    Strings.FormatServiceCommandHandler_DestinationNotAvailable(destination.Name, unavailable.Message));
             }
             catch (Exception refused) when (refused is IOException or ClientStateException)
             {
                 return new ServiceError(
-                    ServiceErrorReason.Failed, $"Destination '{destination.Name}' refused the read: {refused.Message}");
+                    ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_DestinationRefusedRead(destination.Name, refused.Message));
             }
 
             return new ArchivesDiscoveredResult(destination.Name, archives, warnings);
@@ -221,8 +222,7 @@ public sealed partial class ServiceCommandHandler
                         // previews learns why and has nothing to undo.
                         ? new ServiceError(
                             ServiceErrorReason.Refused,
-                            "An adoption is confirmed against its preview (FR-DR-009): send preview_adoption first, "
-                            + "show what the archive recorded, then adopt_archive with the confirmation it answered.")
+                            Strings.ServiceCommandHandler_AdoptionNeedsPreview)
                         : null,
             (destination, replicaStore, repository, credential) => AdoptOpenedArchiveAsync(
                 command, destination, replicaStore, repository, credential, cancellationToken),
@@ -270,7 +270,7 @@ public sealed partial class ServiceCommandHandler
         if (repositoryId.Length != 32 || !repositoryId.All(Uri.IsHexDigit))
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "A repository id is thirty-two hex characters.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_RepositoryIdMalformed);
         }
 
         var repositoryIdHex = repositoryId.ToLowerInvariant();
@@ -279,7 +279,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"Destination '{destination.Name}' holds no archive '{repositoryIdHex}' — run discovery and pick one it lists.");
+                Strings.FormatServiceCommandHandler_DestinationHoldsNoArchive(destination.Name, repositoryIdHex));
         }
 
         IPrefixedObjectStore? storeReplica = null;
@@ -296,25 +296,25 @@ public sealed partial class ServiceCommandHandler
                 {
                     return new ServiceError(
                         ServiceErrorReason.NotFound,
-                        $"Destination '{destination.Name}' holds no archive '{repositoryIdHex}' — run discovery and pick one it lists.");
+                        Strings.FormatServiceCommandHandler_DestinationHoldsNoArchive(destination.Name, repositoryIdHex));
                 }
             }
             catch (StoreUnreachableException unreachable)
             {
                 return new ServiceError(
                     ServiceErrorReason.Unavailable,
-                    $"Destination '{destination.Name}' is not reachable: {unreachable.Message}");
+                    Strings.FormatServiceCommandHandler_DestinationNotReachable(destination.Name, unreachable.Message));
             }
             catch (StoreUnavailableException unavailable)
             {
                 return new ServiceError(
                     ServiceErrorReason.Unavailable,
-                    $"Destination '{destination.Name}' is not available: {unavailable.Message}");
+                    Strings.FormatServiceCommandHandler_DestinationNotAvailable(destination.Name, unavailable.Message));
             }
             catch (Exception refused) when (refused is IOException or ClientStateException)
             {
                 return new ServiceError(
-                    ServiceErrorReason.Failed, $"Destination '{destination.Name}' refused the read: {refused.Message}");
+                    ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_DestinationRefusedRead(destination.Name, refused.Message));
             }
         }
 
@@ -331,19 +331,18 @@ public sealed partial class ServiceCommandHandler
                 {
                     return new ServiceError(
                         ServiceErrorReason.NotFound,
-                        $"Peer '{destination.Name}' holds no replica '{repositoryIdHex}' attributed to this machine — "
-                        + "claim it first (ADR-0053), then run discovery and pick one it lists.");
+                        Strings.FormatServiceCommandHandler_PeerHoldsNoReplica(destination.Name, repositoryIdHex));
                 }
             }
             catch (Protocol.PeerProtocolException refused)
             {
                 return new ServiceError(
-                    ServiceErrorReason.Failed, $"Peer '{destination.Name}' refused the retrieval: {refused.Message}");
+                    ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_PeerRefusedRetrieval(destination.Name, refused.Message));
             }
             catch (Exception unreachable) when (unreachable is IOException or System.Net.Sockets.SocketException)
             {
                 return new ServiceError(
-                    ServiceErrorReason.Unavailable, $"Peer '{destination.Name}' is not reachable: {unreachable.Message}");
+                    ServiceErrorReason.Unavailable, Strings.FormatServiceCommandHandler_PeerNotReachable(destination.Name, unreachable.Message));
             }
         }
 
@@ -359,7 +358,7 @@ public sealed partial class ServiceCommandHandler
         }
         catch (FormatException)
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "The provisioning envelope is not hex.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_ProvisioningEnvelopeNotHex);
         }
 
         RepositoryWriteCredential credential;
@@ -374,7 +373,7 @@ public sealed partial class ServiceCommandHandler
             // is this verb's crash to report.
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "The provisioning envelope does not open — it was sealed to a different service's recipient key.");
+                Strings.ServiceCommandHandler_ProvisioningEnvelopeDoesNotOpen);
         }
 
         using (credential)
@@ -393,13 +392,13 @@ public sealed partial class ServiceCommandHandler
                 {
                     return new ServiceError(
                         ServiceErrorReason.Unavailable,
-                        $"Destination '{destination.Name}' is not reachable: {unreachable.Message}");
+                        Strings.FormatServiceCommandHandler_DestinationNotReachable(destination.Name, unreachable.Message));
                 }
                 catch (StoreUnavailableException unavailable)
                 {
                     return new ServiceError(
                         ServiceErrorReason.Unavailable,
-                        $"Destination '{destination.Name}' is not available: {unavailable.Message}");
+                        Strings.FormatServiceCommandHandler_DestinationNotAvailable(destination.Name, unavailable.Message));
                 }
             }
 
@@ -422,12 +421,12 @@ public sealed partial class ServiceCommandHandler
                 catch (Protocol.PeerProtocolException refused)
                 {
                     return new ServiceError(
-                        ServiceErrorReason.Failed, $"Peer '{destination.Name}' refused the retrieval: {refused.Message}");
+                        ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_PeerRefusedRetrieval(destination.Name, refused.Message));
                 }
                 catch (Exception unreachable) when (unreachable is IOException or System.Net.Sockets.SocketException)
                 {
                     return new ServiceError(
-                        ServiceErrorReason.Unavailable, $"Peer '{destination.Name}' is not reachable: {unreachable.Message}");
+                        ServiceErrorReason.Unavailable, Strings.FormatServiceCommandHandler_PeerNotReachable(destination.Name, unreachable.Message));
                 }
             }
 
@@ -463,15 +462,14 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.Failed,
-                    $"Archive '{repositoryIdHex}' at destination '{destination.Name}' has a descriptor that does not read: {damaged.Message}");
+                    Strings.FormatServiceCommandHandler_ArchiveDescriptorUnreadable(repositoryIdHex, destination.Name, damaged.Message));
             }
 
             if (!string.Equals(descriptor.RepositoryId.ToString(), repositoryIdHex, StringComparison.Ordinal))
             {
                 return new ServiceError(
                     ServiceErrorReason.Failed,
-                    $"The directory '{repositoryIdHex}' at destination '{destination.Name}' holds a repository whose "
-                    + $"descriptor names a different id ({descriptor.RepositoryId}) — it was moved or renamed by hand.");
+                    Strings.FormatServiceCommandHandler_DirectoryHoldsOtherRepository(repositoryIdHex, destination.Name, descriptor.RepositoryId));
             }
 
             // The proof, and the last line before anything can be written:
@@ -481,8 +479,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    "The derived sealing public key does not match this repository's descriptor — the "
-                    + "passphrase it was derived from is not this repository's.");
+                    Strings.ServiceCommandHandler_DerivedKeyDoesNotMatch);
             }
 
             OpenedRepository repository;
@@ -501,7 +498,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.Failed,
-                    $"Archive '{repositoryIdHex}' at destination '{destination.Name}' would not open: {exception.Message}");
+                    Strings.FormatServiceCommandHandler_ArchiveWouldNotOpen(repositoryIdHex, destination.Name, exception.Message));
             }
 
             using (repository)
@@ -554,8 +551,7 @@ public sealed partial class ServiceCommandHandler
             DiscardUnownedCatalogue(cataloguePath, repositoryIdHex);
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Archive '{repositoryIdHex}' at destination '{destination.Name}' has changed since it was previewed — "
-                + "preview it again, and confirm what it shows now (FR-DR-009).");
+                Strings.FormatServiceCommandHandler_ArchiveChangedSincePreview(repositoryIdHex, destination.Name));
         }
 
         // What the set is declared as: the archive's record, overridden
@@ -568,8 +564,8 @@ public sealed partial class ServiceCommandHandler
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
                 shape.Policy is null
-                    ? "This archive holds no snapshot, so it records no shape — give the set a name and at least one root."
-                    : "This archive records no set name — give the set a name.");
+                    ? Strings.ServiceCommandHandler_ArchiveHoldsNoSnapshot
+                    : Strings.ServiceCommandHandler_ArchiveRecordsNoSet);
         }
 
         IReadOnlyList<BackupRootConfiguration> requestedRoots =
@@ -580,7 +576,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "This archive records no root folders — give the set at least one root.");
+                Strings.ServiceCommandHandler_ArchiveRecordsNoRoot);
         }
 
         var schedule = command.Schedule ?? shape.Policy?.Schedule;
@@ -618,9 +614,9 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.Refused,
-                    $"Set '{existing.Name}' ({setId}) is already configured against a different archive"
-                    + $"{(existingRepository is null ? string.Empty : $" ({existingRepository})")} — delete that set "
-                    + "first if this archive is the one to keep.");
+                    existingRepository is null
+                        ? Strings.FormatServiceCommandHandler_SetConfiguredAgainstAnotherArchive(existing.Name, setId)
+                        : Strings.FormatServiceCommandHandler_SetConfiguredAgainstArchive(existing.Name, setId, existingRepository));
             }
 
             return await AcknowledgeAdoptedAsync(
@@ -632,7 +628,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"A backup set named '{name}' already exists — give the adopted set another name.");
+                Strings.FormatServiceCommandHandler_AdoptedSetNameTaken(name));
         }
 
         IReadOnlyList<BackupRootConfiguration> resolvedRoots;
@@ -1247,7 +1243,7 @@ public sealed partial class ServiceCommandHandler
 
         if (destination is null)
         {
-            return (null, new ServiceError(ServiceErrorReason.NotFound, $"No destination named '{name}' is declared."));
+            return (null, new ServiceError(ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoDestinationNamed(name)));
         }
 
         if (destination.Kind == DestinationKind.Peer)
@@ -1264,13 +1260,13 @@ public sealed partial class ServiceCommandHandler
             if (destination.AddressDefect is { } defect)
             {
                 return (null, new ServiceError(
-                    ServiceErrorReason.Failed, $"Destination '{name}' cannot be read: {defect}."));
+                    ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_DestinationCannotRead(name, defect)));
             }
 
             try
             {
                 return StoreComposition.OpenObjectStore(runtime, destination, repositoryIdHex: null, out var cannotOpen) is null
-                    ? (null, new ServiceError(ServiceErrorReason.Failed, cannotOpen + "."))
+                    ? (null, new ServiceError(ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_StoreNotOpened(cannotOpen)))
                     : (destination, null);
             }
             catch (ClientStateException damaged)
@@ -1283,14 +1279,14 @@ public sealed partial class ServiceCommandHandler
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Destination '{name}' is of a kind this service cannot read archives from."));
+                Strings.FormatServiceCommandHandler_DestinationKindNotReadable(name)));
         }
 
         if (string.IsNullOrWhiteSpace(destination.Path) || !Directory.Exists(destination.Path))
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Unavailable,
-                $"Destination '{name}' is not reachable at '{destination.Path}'."));
+                Strings.FormatServiceCommandHandler_DestinationNotReachableAt(name, destination.Path)));
         }
 
         return (destination, null);

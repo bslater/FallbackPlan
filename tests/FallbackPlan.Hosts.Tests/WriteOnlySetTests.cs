@@ -657,7 +657,11 @@ public sealed class WriteOnlySetTests : IDisposable
         var applied = await handler.ExecuteAsync(new RetentionCommand(Apply: true), _timeout.Token);
         Assert.IsInstanceOfType<ServiceError>(applied, out var refusal);
         Assert.AreEqual(ServiceErrorReason.Refused, refusal.Reason);
-        Assert.Contains("reclaim grant", refusal.Message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "Set 'docs': applying retention needs a reclaim grant: this service holds the key that publishes and not "
+            + "the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to this "
+            + "service's recipient key, and send it with the command.",
+            refusal.Message);
     }
 
     [TestMethod]
