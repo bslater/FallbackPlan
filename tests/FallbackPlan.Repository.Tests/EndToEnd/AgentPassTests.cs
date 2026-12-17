@@ -314,6 +314,7 @@ public sealed class AgentPassTests : IDisposable
         var failed = Assert.ContainsSingle(first.Sets);
         Assert.AreEqual("failed", failed.Outcome);
         Assert.Contains("no reachable destination", failed.Detail!, StringComparison.Ordinal);
+        Assert.Contains("Reconnect a destination and run again. 'vault': ", failed.Detail!, StringComparison.Ordinal);
 
         // No set keeps a staging archive (ADR-0233), so the refusal names no
         // such thing: what it says is that nothing of the set's backups stays

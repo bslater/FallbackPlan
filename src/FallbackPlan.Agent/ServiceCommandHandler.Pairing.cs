@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain;
 using System.Net.Sockets;
 using FallbackPlan.Api;
@@ -26,7 +27,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{command.Role}' is not a storage role (stores-here | stores-for-us | both).");
+                Strings.FormatServiceCommandHandler_NotAStorageRole(command.Role));
         }
 
         if (command.QuotaBytes is > 0 && role == PeerRole.StoresForUs)
@@ -36,7 +37,7 @@ public sealed partial class ServiceCommandHandler
             // us — accepting it would record a ceiling nobody enforces.
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "A quota bounds what the peer stores here; it does not apply to role 'stores-for-us'.");
+                Strings.ServiceCommandHandler_QuotaNotForStoresForUs);
         }
 
         var timeToLive = command.TimeToLiveMinutes ?? DefaultInviteTimeToLiveMinutes;
@@ -44,14 +45,13 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"An invite lives between 1 minute and {MaximumInviteTimeToLiveMinutes} minutes; "
-                + $"{timeToLive} is outside that.");
+                Strings.FormatServiceCommandHandler_InviteLifetimeOutOfRange(MaximumInviteTimeToLiveMinutes, timeToLive));
         }
 
         if (string.IsNullOrWhiteSpace(command.Label))
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "An invite names the peer it will admit; pass a label.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_InviteNeedsLabel);
         }
 
         var invites = PairingInviteStore.Open(runtime.Options.StateDirectory);
@@ -90,7 +90,7 @@ public sealed partial class ServiceCommandHandler
         PairingInviteStore.Open(runtime.Options.StateDirectory).Revoke(command.InviteId)
             ? new AcknowledgedResult()
             : new ServiceError(
-                ServiceErrorReason.NotFound, $"No invite '{command.InviteId}' is held here.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoInviteHeld(command.InviteId));
 
     private async ValueTask<ServiceResult> PairWithInviteAsync(
         PairWithInviteCommand command, CancellationToken cancellationToken)
@@ -103,7 +103,7 @@ public sealed partial class ServiceCommandHandler
         if (string.IsNullOrWhiteSpace(command.Host) || command.Port is < 1 or > 65535)
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "Pass the remote service's host and port.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_HostAndPortNeeded);
         }
 
         using var keypair = PeerKeypairStore.Open(runtime.Options.StateDirectory);
@@ -128,8 +128,8 @@ public sealed partial class ServiceCommandHandler
                         ? ServiceErrorReason.Refused
                         : ServiceErrorReason.Failed,
                     refusal is null
-                        ? "The pairing did not complete."
-                        : $"The remote service refused the pairing: {refusal.Text}");
+                        ? Strings.ServiceCommandHandler_PairingDidNotComplete
+                        : Strings.FormatServiceCommandHandler_RemoteServiceRefusedPairing(refusal.Text));
             }
 
             // The command's label is what THIS operator calls the peer; the
@@ -152,12 +152,12 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Unavailable,
-                $"Could not reach {command.Host}:{command.Port} — {exception.Message}");
+                Strings.FormatServiceCommandHandler_CouldNotReach(command.Host, command.Port, exception.Message));
         }
         catch (PeerProtocolException exception)
         {
             return new ServiceError(
-                ServiceErrorReason.Failed, $"The pairing failed: {exception.Message}");
+                ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_PairingFailed(exception.Message));
         }
     }
 
@@ -176,21 +176,21 @@ public sealed partial class ServiceCommandHandler
     {
         if (string.IsNullOrWhiteSpace(command.Fingerprint))
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "Pass the pairing's fingerprint.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_FingerprintNeeded);
         }
 
         var grants = PeerGrantStore.Open(runtime.Options.StateDirectory);
         var (grant, matchCount) = PeerUnpairing.Resolve(grants, command.Fingerprint);
         if (matchCount == 0)
         {
-            return new ServiceError(ServiceErrorReason.NotFound, $"No pairing matches '{command.Fingerprint}'.");
+            return new ServiceError(ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoPairingMatches(command.Fingerprint));
         }
 
         if (grant is null)
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{command.Fingerprint}' matches {matchCount} pairings; give more of the fingerprint.");
+                Strings.FormatServiceCommandHandler_FingerprintMatchesSeveral(command.Fingerprint, matchCount));
         }
 
         // A revocation must not silently break what sets sync to: while a
@@ -217,8 +217,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Destination '{string.Join("', '", referencing)}' still points at this peer — delete the "
-                + "destination first, or sets that reference it would sync into a revoked grant.");
+                Strings.FormatServiceCommandHandler_DestinationStillPointsAtPeer(string.Join("', '", referencing)));
         }
 
         var lines = new List<string>();
@@ -258,7 +257,7 @@ public sealed partial class ServiceCommandHandler
     /// <summary>The operator's view of the replicas stored here (contract 1.31; ADR-0053 §3).</summary>
     private ServiceResult ListReplicaAttributions() =>
         Scope == CallerScope.Remote
-            ? NotARemoteDecision("see which replicas this service stores and for whom")
+            ? NotARemoteDecision(Strings.ServiceCommandHandler_OnlyLocalCallerMaySeeReplicas)
             : ReplicaReattribution.List(runtime.ReplicaOwners, PeerGrantStore.Open(runtime.Options.StateDirectory));
 
     /// <summary>
@@ -268,7 +267,7 @@ public sealed partial class ServiceCommandHandler
     /// </summary>
     private ServiceResult ReattributeReplica(ReattributeReplicaCommand command) =>
         Scope == CallerScope.Remote
-            ? NotARemoteDecision("re-point a replica this service stores")
+            ? NotARemoteDecision(Strings.ServiceCommandHandler_OnlyLocalCallerMayRepointReplica)
             : ReplicaReattribution.Apply(
                 runtime.ReplicaOwners,
                 PeerGrantStore.Open(runtime.Options.StateDirectory),
@@ -284,7 +283,7 @@ public sealed partial class ServiceCommandHandler
     /// </summary>
     private ServiceResult AcknowledgeReplicaClaim(AcknowledgeReplicaClaimCommand command) =>
         Scope == CallerScope.Remote
-            ? NotARemoteDecision("acknowledge a claim on a replica this service stores")
+            ? NotARemoteDecision(Strings.ServiceCommandHandler_OnlyLocalCallerMayAcknowledgeClaim)
             : ReplicaReattribution.AcknowledgeClaim(
                 runtime.ReplicaOwners,
                 PeerGrantStore.Open(runtime.Options.StateDirectory),
@@ -298,8 +297,5 @@ public sealed partial class ServiceCommandHandler
     /// out what it holds for others — the same line restart_service draws
     /// (ADR-0028 §6).
     /// </summary>
-    private static ServiceError NotARemoteDecision(string verb) => new(
-        ServiceErrorReason.Refused,
-        $"Only a local caller may {verb} — whose replica this machine holds is its own operator's decision "
-        + "(ADR-0053 §3), not a paired console's.");
+    private static ServiceError NotARemoteDecision(string refusal) => new(ServiceErrorReason.Refused, refusal);
 }

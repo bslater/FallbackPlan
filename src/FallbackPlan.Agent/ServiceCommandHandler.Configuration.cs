@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
@@ -30,7 +31,7 @@ public sealed partial class ServiceCommandHandler
         if (set is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.Name}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.Name));
         }
 
         // A set with work in flight is not deletable out from under it: the
@@ -46,7 +47,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Backup set '{command.Name}' has job {running.Id} in progress; cancel it first.");
+                Strings.FormatServiceCommandHandler_SetHasJobInProgress(command.Name, running.Id));
         }
 
         var sets = configuration.BackupSets
@@ -130,7 +131,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{command.Destination.Kind}' is not a destination kind ({KindVocabulary}).");
+                Strings.FormatServiceCommandHandler_NotDestinationKind(command.Destination.Kind, KindVocabulary));
         }
 
         FailureDomain? domain = null;
@@ -140,7 +141,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"'{declaredDomain}' is not a failure domain ({DomainVocabulary}).");
+                    Strings.FormatServiceCommandHandler_NotFailureDomain(declaredDomain, DomainVocabulary));
             }
 
             domain = parsed;
@@ -150,8 +151,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"Destination '{command.Destination.Name}': '{command.Destination.Addressing}' is not a bucket "
-                + "addressing (path | virtual-host).");
+                Strings.FormatServiceCommandHandler_NotBucketAddressing(command.Destination.Name, command.Destination.Addressing));
         }
 
         var configuration = runtime.Configuration;
@@ -180,7 +180,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"Destination '{command.Destination.Name}': transfer_limit {limitDefect}");
+                    Strings.FormatServiceCommandHandler_TransferLimitDefect(command.Destination.Name, limitDefect));
             }
         }
 
@@ -191,8 +191,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"Destination '{command.Destination.Name}': drill_interval_days must be a positive number of "
-                    + $"days, or 0 to remove the cadence; {drillDays} is neither.");
+                    Strings.FormatServiceCommandHandler_DrillIntervalDaysInvalid(command.Destination.Name, drillDays));
             }
 
             drillIntervalDays = drillDays == 0 ? null : drillDays;
@@ -205,8 +204,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"Destination '{command.Destination.Name}': new_backup_proof_share must be a positive number of "
-                    + $"blobs, or 0 to take the default again; {share} is neither.");
+                    Strings.FormatServiceCommandHandler_NewBackupProofShareInvalid(command.Destination.Name, share));
             }
 
             proofShare = share == 0 ? null : share;
@@ -219,8 +217,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"Destination '{command.Destination.Name}': rotation_sample must be a positive number of "
-                    + $"keys, or 0 to take the default again; {sample} is neither.");
+                    Strings.FormatServiceCommandHandler_RotationSampleInvalid(command.Destination.Name, sample));
             }
 
             rotationSample = sample == 0 ? null : sample;
@@ -233,8 +230,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    $"Destination '{command.Destination.Name}': offline_warning_days must be a positive number of "
-                    + $"days, or 0 to take the default again; {days} is neither.");
+                    Strings.FormatServiceCommandHandler_OfflineWarningDaysInvalid(command.Destination.Name, days));
             }
 
             offlineWarningDays = days == 0 ? null : days;
@@ -326,9 +322,14 @@ public sealed partial class ServiceCommandHandler
                     {
                         return new ServiceError(
                             ServiceErrorReason.InvalidArgument,
-                            $"Moving '{existing.Name}' to '{path}' would put it on {onto} — "
-                            + $"{PlacementReason(conflict.Finding)} "
-                            + $"({(conflict.Finding == PlacementFinding.DisksNotEstablished ? "ADR-0233" : "ADR-0051")}).");
+                            conflict.Finding switch
+                            {
+                                PlacementFinding.DisksNotEstablished =>
+                                    Strings.FormatServiceCommandHandler_MoveOntoUnnamedDrive(existing.Name, path),
+                                PlacementFinding.SamePhysicalDisk =>
+                                    Strings.FormatServiceCommandHandler_MoveOntoRootsDrive(existing.Name, path, conflict.Root, set.Name),
+                                _ => Strings.FormatServiceCommandHandler_MoveOntoRootsVolume(existing.Name, path, conflict.Root, set.Name),
+                            });
                     }
 
                     allowed.Add(AllowedOnlyInDebug($"Moving '{existing.Name}' to '{path}' puts it on {onto}", conflict.Finding));
@@ -415,7 +416,7 @@ public sealed partial class ServiceCommandHandler
         {
             if (!BackgroundWindow.TryParse(windowText, out var parsedWindow, out var windowDefect))
             {
-                return new ServiceError(ServiceErrorReason.InvalidArgument, $"background_window: {windowDefect}");
+                return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_BackgroundWindow(windowDefect));
             }
 
             window = parsedWindow!.Text;
@@ -426,7 +427,7 @@ public sealed partial class ServiceCommandHandler
         {
             if (!ByteRate.TryParse(rateText, out var rate, out var rateDefect))
             {
-                return new ServiceError(ServiceErrorReason.InvalidArgument, $"background_read_limit: {rateDefect}");
+                return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_BackgroundReadLimit(rateDefect));
             }
 
             readLimit = rate!.Text;
@@ -437,7 +438,7 @@ public sealed partial class ServiceCommandHandler
         {
             if (!CpuShare.TryParse(shareText, out var share, out var shareDefect))
             {
-                return new ServiceError(ServiceErrorReason.InvalidArgument, $"background_cpu_limit: {shareDefect}");
+                return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_BackgroundCpuLimit(shareDefect));
             }
 
             cpuLimit = share!.Text;
@@ -448,7 +449,7 @@ public sealed partial class ServiceCommandHandler
         {
             if (!ByteSize.TryParse(roomText, out var size, out var roomDefect))
             {
-                return new ServiceError(ServiceErrorReason.InvalidArgument, $"write_behind_room: {roomDefect}");
+                return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_WriteBehindRoom(roomDefect));
             }
 
             room = size!.Text;
@@ -458,8 +459,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"max_concurrent_backups: the backup pool takes 1 to 5, or 0 to return to the default "
-                + $"(ADR-0047); {requestedWidth} is neither.");
+                Strings.FormatServiceCommandHandler_MaxConcurrentBackupsOutOfRange(requestedWidth));
         }
 
         var configuration = runtime.Configuration;
@@ -539,7 +539,7 @@ public sealed partial class ServiceCommandHandler
         if (destination is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No destination named '{command.Name}' is declared.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoDestinationNamed(command.Name));
         }
 
         // Never cascade: silently editing sets to unblock a delete would make
@@ -553,8 +553,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Destination '{command.Name}' is referenced by backup set(s) {string.Join(", ", referencing)}; "
-                + "remove it from them first.");
+                Strings.FormatServiceCommandHandler_DestinationStillReferenced(command.Name, string.Join(", ", referencing)));
         }
 
         var destinations = configuration.Destinations
@@ -634,7 +633,7 @@ public sealed partial class ServiceCommandHandler
         if (set is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.SetName}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.SetName));
         }
 
         // The eviction below swaps the archive handle out beneath whoever
@@ -644,16 +643,14 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Backup set '{set.Name}' has a run in progress — the format cannot change under a live run. "
-                + "Cancel it or let it finish, then upgrade again.");
+                Strings.FormatServiceCommandHandler_SetHasRunInProgress(set.Name));
         }
 
         if (await runtime.ExistingArchiveAsync(set.Id, cancellationToken).ConfigureAwait(false) is not { } archive)
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Backup set '{set.Name}' holds no archive yet, so there is nothing to upgrade — a set this "
-                + $"build creates is born at format version {FormatLimits.FormatVersion}. Back it up once.");
+                Strings.FormatServiceCommandHandler_NoArchiveToUpgrade(set.Name, FormatLimits.FormatVersion));
         }
 
         var effective = archive.Repository.EffectiveFormatVersion;
@@ -662,8 +659,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                $"Backup set '{set.Name}' already writes repository format version {effective}; this build "
-                + $"moves a set to {FormatLimits.FormatVersion}, so there is nothing to move it to.");
+                Strings.FormatServiceCommandHandler_SetAlreadyAtFormat(set.Name, effective, FormatLimits.FormatVersion));
         }
 
         ushort from;
@@ -709,7 +705,7 @@ public sealed partial class ServiceCommandHandler
         if (set is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.SetName}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.SetName));
         }
 
         var (refusal, discarded) = await StagingRetirement.RetireAsync(runtime, configuration, set, null, cancellationToken)
@@ -748,7 +744,7 @@ public sealed partial class ServiceCommandHandler
         if (!Directory.Exists(path))
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"'{path}' is not a directory on this machine.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NotADirectory(path));
         }
 
         List<FolderDescriptor> folders = [];
@@ -865,8 +861,8 @@ public sealed partial class ServiceCommandHandler
             return new ServiceError(
                 ServiceErrorReason.NotFound,
                 command.SetName is null
-                    ? "No backup set is configured."
-                    : $"No backup set named '{command.SetName}' is configured.");
+                    ? Strings.ServiceCommandHandler_NoBackupSetConfigured
+                    : Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.SetName));
         }
 
         var includes = command.IncludeRules ?? set?.IncludeRules ?? [];
@@ -885,8 +881,8 @@ public sealed partial class ServiceCommandHandler
             return new ServiceError(
                 ServiceErrorReason.NotFound,
                 missing.Count == 1
-                    ? $"root '{missing[0]}' does not exist"
-                    : $"roots do not exist: '{string.Join("', '", missing)}'");
+                    ? Strings.FormatServiceCommandHandler_RootDoesNotExist(missing[0])
+                    : Strings.FormatServiceCommandHandler_RootsDoNotExist(string.Join("', '", missing)));
         }
 
         // A deleted file, and one the rules stop capturing, is named by the
@@ -896,7 +892,9 @@ public sealed partial class ServiceCommandHandler
         var unlocked = !NamesNeedThePassphrase;
         if (command.Source is not null)
         {
-            if (RefuseUnproved(command.Source, command.SessionId, set?.Id ?? string.Empty, "A comparison") is { } unproved)
+            if (RefuseUnproved(
+                    command.Source, command.SessionId, set?.Id ?? string.Empty, Strings.ServiceCommandHandler_ComparisonNeedsPassphrase)
+                is { } unproved)
             {
                 return unproved;
             }

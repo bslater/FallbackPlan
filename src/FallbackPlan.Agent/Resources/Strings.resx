@@ -83,7 +83,7 @@
     <value>The credential stored for destination {0} at '{1}' is damaged — store it again (ADR-0091, ADR-0093).</value>
   </data>
   <data name="DestinationShipSink_NoReachableDestination" xml:space="preserve">
-    <value>Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again.{1}</value>
+    <value>Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again.</value>
   </data>
   <data name="DestinationShipSink_EveryDestinationFailed" xml:space="preserve">
     <value>Every destination of set '{0}' failed mid-run; nothing remains to write to.</value>
@@ -444,5 +444,617 @@
   </data>
   <data name="UserStore_SchemaVersionOther" xml:space="preserve">
     <value>The account file at '{0}' is schema version {1}; this service speaks {2}.</value>
+  </data>
+  <data name="AuthenticatingService_NotSignedIn" xml:space="preserve">
+    <value>This connection has not signed in. Log in first — `fallbackplan login`, or the console's sign-in screen — then retry (FR-USR-001).</value>
+  </data>
+  <data name="AuthenticatingService_NoOwnerToRestart" xml:space="preserve">
+    <value>The installation has no accounts yet, so nobody owns a restart. Finish setup — the first account is the owner — and restart as that account.</value>
+  </data>
+  <data name="AuthenticatingService_NoOwnerToRepointReplica" xml:space="preserve">
+    <value>The installation has no accounts yet, so nobody owns the replicas stored here. Finish setup — the first account is the owner — and re-point the replica as that account.</value>
+  </data>
+  <data name="AuthenticatingService_NoOwnerToAcknowledgeClaim" xml:space="preserve">
+    <value>The installation has no accounts yet, so nobody owns the replicas stored here. Finish setup — the first account is the owner — and acknowledge the claim as that account.</value>
+  </data>
+  <data name="AuthenticatingService_SignInNotAccepted" xml:space="preserve">
+    <value>That account name and password were not accepted.</value>
+  </data>
+  <data name="AuthenticatingService_SessionNotCurrent" xml:space="preserve">
+    <value>That session is not current — it expired, was signed out, or did not survive a service restart. Log in again (ADR-0045 §5).</value>
+  </data>
+  <data name="AuthenticatingService_NoAccountToChangePassword" xml:space="preserve">
+    <value>No account is signed in to change the password of.</value>
+  </data>
+  <data name="AuthenticatingService_NotAccountCommand" xml:space="preserve">
+    <value>Not an account command.</value>
+  </data>
+  <data name="ReplicaReattribution_RepositoryIdNeeded" xml:space="preserve">
+    <value>Pass the replica's repository id: the 32-character hex name of its directory under the state directory's `replicas` — list_replica_attributions (or `pairings`) shows them.</value>
+  </data>
+  <data name="ReplicaReattribution_NoReplicaRepositoryAttributed" xml:space="preserve">
+    <value>No replica of repository {0} is attributed here.</value>
+  </data>
+  <data name="ReplicaReattribution_FingerprintNeeded" xml:space="preserve">
+    <value>Pass the fingerprint of the paired device the replica now belongs to.</value>
+  </data>
+  <data name="ReplicaReattribution_NoPairingMatches" xml:space="preserve">
+    <value>No pairing matches '{0}' — pair the device here first, as one that stores here, and then re-point the replica at it.</value>
+  </data>
+  <data name="ReplicaReattribution_FingerprintMatchesSeveral" xml:space="preserve">
+    <value>'{0}' matches {1} pairings; give more of the fingerprint.</value>
+  </data>
+  <data name="ReplicaReattribution_PairedAsDestination" xml:space="preserve">
+    <value>{0} ({1}) is paired as a destination this machine stores at, not as a device that stores here — a replica can only belong to a peer that stores here.</value>
+  </data>
+  <data name="ReplicaReattribution_ReplicaClaimableByOwner" xml:space="preserve">
+    <value>Replica {0} carries its owner's claim key, so its owner can claim it with the passphrase (peer-protocol 03 §6). The operator's override exists only for a replica recorded before the key was published, and is refused for this one.</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerRefusedRetrieval" xml:space="preserve">
+    <value>Peer '{0}' refused the retrieval: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerNotReachable" xml:space="preserve">
+    <value>Peer '{0}' is not reachable: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationNotReachable" xml:space="preserve">
+    <value>Destination '{0}' is not reachable: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationNotAvailable" xml:space="preserve">
+    <value>Destination '{0}' is not available: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationRefusedRead" xml:space="preserve">
+    <value>Destination '{0}' refused the read: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptionNeedsPreview" xml:space="preserve">
+    <value>An adoption is confirmed against its preview (FR-DR-009): send preview_adoption first, show what the archive recorded, then adopt_archive with the confirmation it answered.</value>
+  </data>
+  <data name="ServiceCommandHandler_RepositoryIdMalformed" xml:space="preserve">
+    <value>A repository id is thirty-two hex characters.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationHoldsNoArchive" xml:space="preserve">
+    <value>Destination '{0}' holds no archive '{1}' — run discovery and pick one it lists.</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerHoldsNoReplica" xml:space="preserve">
+    <value>Peer '{0}' holds no replica '{1}' attributed to this machine — claim it first (ADR-0053), then run discovery and pick one it lists.</value>
+  </data>
+  <data name="ServiceCommandHandler_ProvisioningEnvelopeNotHex" xml:space="preserve">
+    <value>The provisioning envelope is not hex.</value>
+  </data>
+  <data name="ServiceCommandHandler_ProvisioningEnvelopeDoesNotOpen" xml:space="preserve">
+    <value>The provisioning envelope does not open — it was sealed to a different service's recipient key.</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveDescriptorUnreadable" xml:space="preserve">
+    <value>Archive '{0}' at destination '{1}' has a descriptor that does not read: {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_DirectoryHoldsOtherRepository" xml:space="preserve">
+    <value>The directory '{0}' at destination '{1}' holds a repository whose descriptor names a different id ({2}) — it was moved or renamed by hand.</value>
+  </data>
+  <data name="ServiceCommandHandler_DerivedKeyDoesNotMatch" xml:space="preserve">
+    <value>The derived sealing public key does not match this repository's descriptor — the passphrase it was derived from is not this repository's.</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveWouldNotOpen" xml:space="preserve">
+    <value>Archive '{0}' at destination '{1}' would not open: {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveChangedSincePreview" xml:space="preserve">
+    <value>Archive '{0}' at destination '{1}' has changed since it was previewed — preview it again, and confirm what it shows now (FR-DR-009).</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveHoldsNoSnapshot" xml:space="preserve">
+    <value>This archive holds no snapshot, so it records no shape — give the set a name and at least one root.</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveRecordsNoSet" xml:space="preserve">
+    <value>This archive records no set name — give the set a name.</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveRecordsNoRoot" xml:space="preserve">
+    <value>This archive records no root folders — give the set at least one root.</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptedSetNameTaken" xml:space="preserve">
+    <value>A backup set named '{0}' already exists — give the adopted set another name.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoDestinationNamed" xml:space="preserve">
+    <value>No destination named '{0}' is declared.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationCannotRead" xml:space="preserve">
+    <value>Destination '{0}' cannot be read: {1}.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationKindNotReadable" xml:space="preserve">
+    <value>Destination '{0}' is of a kind this service cannot read archives from.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationNotReachableAt" xml:space="preserve">
+    <value>Destination '{0}' is not reachable at '{1}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoBackupSetNamed" xml:space="preserve">
+    <value>No backup set named '{0}' is configured.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetHasJobInProgress" xml:space="preserve">
+    <value>Backup set '{0}' has job {1} in progress; cancel it first.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotDestinationKind" xml:space="preserve">
+    <value>'{0}' is not a destination kind ({1}).</value>
+  </data>
+  <data name="ServiceCommandHandler_NotFailureDomain" xml:space="preserve">
+    <value>'{0}' is not a failure domain ({1}).</value>
+  </data>
+  <data name="ServiceCommandHandler_NotBucketAddressing" xml:space="preserve">
+    <value>Destination '{0}': '{1}' is not a bucket addressing (path | virtual-host).</value>
+  </data>
+  <data name="ServiceCommandHandler_TransferLimitDefect" xml:space="preserve">
+    <value>Destination '{0}': transfer_limit {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_DrillIntervalDaysInvalid" xml:space="preserve">
+    <value>Destination '{0}': drill_interval_days must be a positive number of days, or 0 to remove the cadence; {1} is neither.</value>
+  </data>
+  <data name="ServiceCommandHandler_NewBackupProofShareInvalid" xml:space="preserve">
+    <value>Destination '{0}': new_backup_proof_share must be a positive number of blobs, or 0 to take the default again; {1} is neither.</value>
+  </data>
+  <data name="ServiceCommandHandler_RotationSampleInvalid" xml:space="preserve">
+    <value>Destination '{0}': rotation_sample must be a positive number of keys, or 0 to take the default again; {1} is neither.</value>
+  </data>
+  <data name="ServiceCommandHandler_OfflineWarningDaysInvalid" xml:space="preserve">
+    <value>Destination '{0}': offline_warning_days must be a positive number of days, or 0 to take the default again; {1} is neither.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundWindow" xml:space="preserve">
+    <value>background_window: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundReadLimit" xml:space="preserve">
+    <value>background_read_limit: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundCpuLimit" xml:space="preserve">
+    <value>background_cpu_limit: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_WriteBehindRoom" xml:space="preserve">
+    <value>write_behind_room: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_MaxConcurrentBackupsOutOfRange" xml:space="preserve">
+    <value>max_concurrent_backups: the backup pool takes 1 to 5, or 0 to return to the default (ADR-0047); {0} is neither.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetHasRunInProgress" xml:space="preserve">
+    <value>Backup set '{0}' has a run in progress — the format cannot change under a live run. Cancel it or let it finish, then upgrade again.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoArchiveToUpgrade" xml:space="preserve">
+    <value>Backup set '{0}' holds no archive yet, so there is nothing to upgrade — a set this build creates is born at format version {1}. Back it up once.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetAlreadyAtFormat" xml:space="preserve">
+    <value>Backup set '{0}' already writes repository format version {1}; this build moves a set to {2}, so there is nothing to move it to.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotADirectory" xml:space="preserve">
+    <value>'{0}' is not a directory on this machine.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoBackupSetConfigured" xml:space="preserve">
+    <value>No backup set is configured.</value>
+  </data>
+  <data name="ServiceCommandHandler_RootDoesNotExist" xml:space="preserve">
+    <value>root '{0}' does not exist</value>
+  </data>
+  <data name="ServiceCommandHandler_NoArchiveToDeleteFrom" xml:space="preserve">
+    <value>No backup set '{0}' has an archive here, so it holds no snapshot to delete.</value>
+  </data>
+  <data name="ServiceCommandHandler_NameASnapshot" xml:space="preserve">
+    <value>Name at least one snapshot to delete.</value>
+  </data>
+  <data name="ServiceCommandHandler_CredentialPredatesReclaimKey" xml:space="preserve">
+    <value>Set '{0}': this installation's credential predates the reclaim key's public half, which a deletion needs so that every pass can honour it (ADR-0055 §5). Re-provision the installation and ask again; nothing was requested.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetSyncInFlight" xml:space="preserve">
+    <value>Set '{0}' has a sync in flight; ask again when it finishes. Nothing was requested.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationSignsNoRequests" xml:space="preserve">
+    <value>Destination '{0}' is a {1} destination, which signs no requests: only an s3 or azure-blob destination holds a credential.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotCredentialKind" xml:space="preserve">
+    <value>'{0}' is not a credential kind ({1}, {2}, {3}).</value>
+  </data>
+  <data name="ServiceCommandHandler_AzureBlobCredentialKind" xml:space="preserve">
+    <value>Destination '{0}' is an azure-blob destination, which takes an account key ({1}) or a shared access signature ({2}); an {3} is a credential of another API.</value>
+  </data>
+  <data name="ServiceCommandHandler_S3CredentialKind" xml:space="preserve">
+    <value>Destination '{0}' is an s3 destination, which takes an access key ({1}); a {2} is a credential of another API.</value>
+  </data>
+  <data name="ServiceCommandHandler_AccessKeyIdMalformed" xml:space="preserve">
+    <value>An access key id is 1 to {0} characters with no spaces or control characters in it.</value>
+  </data>
+  <data name="ServiceCommandHandler_AccessKeyEnvelopeDoesNotOpen" xml:space="preserve">
+    <value>The access-key envelope does not open — it was sealed to a different service's recipient key, or for a destination or key id other than '{0}' and {1}.</value>
+  </data>
+  <data name="ServiceCommandHandler_EnvelopeNotHex" xml:space="preserve">
+    <value>The {0} envelope is not hex.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoLoggingForDiagnostics" xml:space="preserve">
+    <value>This service was started without a logging composition, so it has no diagnostics to report.</value>
+  </data>
+  <data name="ServiceCommandHandler_LogLevelIsLocalDecision" xml:space="preserve">
+    <value>Changing a log level is a local decision — a paired console may read this service's log but not decide what goes into it (ADR-0028 §6).</value>
+  </data>
+  <data name="ServiceCommandHandler_NoLoggingForLevel" xml:space="preserve">
+    <value>This service was started without a logging composition, so there is no level to change.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotALogLevel" xml:space="preserve">
+    <value>'{0}' is not a log level — the levels are {1}.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoLoggingForLog" xml:space="preserve">
+    <value>This service was started without a logging composition, so it holds no log to read.</value>
+  </data>
+  <data name="ServiceCommandHandler_PlaintextBundleIsLocal" xml:space="preserve">
+    <value>A diagnostic bundle with plaintext paths is built for the machine that holds the files, not for a paired console, which reads this service's log redacted (ADR-0043 §6). Ask for the bundle without paths, or export it with paths on this machine.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotAStorageRole" xml:space="preserve">
+    <value>'{0}' is not a storage role (stores-here | stores-for-us | both).</value>
+  </data>
+  <data name="ServiceCommandHandler_QuotaNotForStoresForUs" xml:space="preserve">
+    <value>A quota bounds what the peer stores here; it does not apply to role 'stores-for-us'.</value>
+  </data>
+  <data name="ServiceCommandHandler_InviteLifetimeOutOfRange" xml:space="preserve">
+    <value>An invite lives between 1 minute and {0} minutes; {1} is outside that.</value>
+  </data>
+  <data name="ServiceCommandHandler_InviteNeedsLabel" xml:space="preserve">
+    <value>An invite names the peer it will admit; pass a label.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoInviteHeld" xml:space="preserve">
+    <value>No invite '{0}' is held here.</value>
+  </data>
+  <data name="ServiceCommandHandler_HostAndPortNeeded" xml:space="preserve">
+    <value>Pass the remote service's host and port.</value>
+  </data>
+  <data name="ServiceCommandHandler_PairingDidNotComplete" xml:space="preserve">
+    <value>The pairing did not complete.</value>
+  </data>
+  <data name="ServiceCommandHandler_RemoteServiceRefusedPairing" xml:space="preserve">
+    <value>The remote service refused the pairing: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_CouldNotReach" xml:space="preserve">
+    <value>Could not reach {0}:{1} — {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_PairingFailed" xml:space="preserve">
+    <value>The pairing failed: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_FingerprintNeeded" xml:space="preserve">
+    <value>Pass the pairing's fingerprint.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoPairingMatches" xml:space="preserve">
+    <value>No pairing matches '{0}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_FingerprintMatchesSeveral" xml:space="preserve">
+    <value>'{0}' matches {1} pairings; give more of the fingerprint.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotReceiptKind" xml:space="preserve">
+    <value>'{0}' is not a receipt kind ({1} | {2}).</value>
+  </data>
+  <data name="ServiceCommandHandler_RepositoryArgumentMalformed" xml:space="preserve">
+    <value>repository takes the repository id as 32 hex digits.</value>
+  </data>
+  <data name="ServiceCommandHandler_LimitAtLeastOne" xml:space="preserve">
+    <value>limit must be at least 1 when given.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreSourceExpired" xml:space="preserve">
+    <value>This restore source has expired — unlock it again.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreSourceOfAnotherSession" xml:space="preserve">
+    <value>This restore source was unlocked by another session, and serves only that one — unlock it again with the passphrase (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreSourceOfAnotherSet" xml:space="preserve">
+    <value>This restore source unlocks set '{0}', not set '{1}': each set answers to its own passphrase, so open a source of that set (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_NoSetHoldsSnapshot" xml:space="preserve">
+    <value>No set's archive holds snapshot {0}.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetNeverBackedUp" xml:space="preserve">
+    <value>Backup set '{0}' has never backed up — its metadata store does not exist.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationCannotServeRestores" xml:space="preserve">
+    <value>Destination '{0}' ({1}) cannot serve restores.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreGrantEnvelopeNotHex" xml:space="preserve">
+    <value>The restore-grant envelope is not hex.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreGrantEnvelopeDoesNotOpen" xml:space="preserve">
+    <value>The restore-grant envelope does not open — it was sealed to a different service's recipient key.</value>
+  </data>
+  <data name="ServiceCommandHandler_GrantedKeyDoesNotMatch" xml:space="preserve">
+    <value>The granted key does not reproduce this repository's sealing public key — the passphrase it was derived from is not this repository's.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetHoldsNoWriteCredential" xml:space="preserve">
+    <value>Set '{0}' holds no write credential on this service — run first-run setup, or provision the set (ADR-0044, ADR-0042 §10).</value>
+  </data>
+  <data name="ServiceCommandHandler_SetupIsLocal" xml:space="preserve">
+    <value>First-run setup runs on the service's own machine. Open the console there, or use `fallbackplan-agent setup` (ADR-0044 §5).</value>
+  </data>
+  <data name="ServiceCommandHandler_SetupEnvelopeNotHex" xml:space="preserve">
+    <value>The setup envelope is not hex.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetupEnvelopeDoesNotOpen" xml:space="preserve">
+    <value>The setup envelope does not open — it was sealed to a different service's recipient key.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetupEnvelopeNoDerivation" xml:space="preserve">
+    <value>The setup envelope does not carry a usable derivation.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetDescriptorUnreadable" xml:space="preserve">
+    <value>Set '{0}' has a repository whose descriptor does not read: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_ReclaimGrantEnvelopeNotHex" xml:space="preserve">
+    <value>The reclaim-grant envelope is not hex.</value>
+  </data>
+  <data name="ServiceCommandHandler_ReclaimGrantEnvelopeDoesNotOpen" xml:space="preserve">
+    <value>The reclaim-grant envelope does not open — it was sealed to a different service's recipient key.</value>
+  </data>
+  <data name="ServiceCommandHandler_ReclaimGrantEnvelopeWrongLength" xml:space="preserve">
+    <value>The reclaim-grant envelope did not carry a reclaim sub-root of the expected length.</value>
+  </data>
+  <data name="ServiceCommandHandler_ReclaimGrantNotTheSets" xml:space="preserve">
+    <value>The reclaim grant for set '{0}' is not its authority — it was derived from another passphrase, or under another set's salt. Nothing was applied.</value>
+  </data>
+  <data name="ServiceCommandHandler_OperationCancelled" xml:space="preserve">
+    <value>The operation was cancelled.</value>
+  </data>
+  <data name="ServiceCommandHandler_UnknownCommand" xml:space="preserve">
+    <value>Unknown command '{0}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestartIsLocalDecision" xml:space="preserve">
+    <value>Restarting the service is a local decision — a paired console may watch this service but not cut it off from the machine that owns it (ADR-0028 §6).</value>
+  </data>
+  <data name="ServiceCommandHandler_NoHostToRestart" xml:space="preserve">
+    <value>This service has no host to recycle it — a --once run, or a directly hosted handler. Restart the process the way it was started.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotAVerifyLevel" xml:space="preserve">
+    <value>'{0}' is not a verify level (locator | digest | records).</value>
+  </data>
+  <data name="ServiceCommandHandler_NotHexSnapshotIdentifier" xml:space="preserve">
+    <value>'{0}' is not a hex snapshot identifier.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoRunLandedThere" xml:space="preserve">
+    <value>No run {0} landed in '{1}', so there is nothing there to resume. Restore without naming a run to begin one.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotRestoreTargetFolder" xml:space="preserve">
+    <value>'{0}' is not a restore target (folder | original).</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreNeedsOutputDirectory" xml:space="preserve">
+    <value>A restore needs an output directory.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotExistingFilePolicy" xml:space="preserve">
+    <value>'{0}' is not an existing-file policy (rename | overwrite).</value>
+  </data>
+  <data name="ServiceCommandHandler_CatalogueKnowsNothingUnder" xml:space="preserve">
+    <value>The catalogue knows nothing under snapshot {0}.</value>
+  </data>
+  <data name="ServiceCommandHandler_WiderAccessNothingWritten" xml:space="preserve">
+    <value>{0} Nothing was written. Restore them into a folder that gives no more than they had, or restore anyway, acknowledging the wider access.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoSpaceNothingWritten" xml:space="preserve">
+    <value>{0} Nothing was written. Free some space or choose another folder, or restore anyway, ignoring free space: a volume that compresses what it stores can hold more than this estimate.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoRunToResume" xml:space="preserve">
+    <value>No restore run {0} is left unfinished: a run that finished, or was let go, is named no more. A run left by a service before it named its runs is resumed by its folder's name with `restore --resume`.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoRunToPlanResumeOf" xml:space="preserve">
+    <value>No restore run {0} is left unfinished: a run that finished, or was let go, is named no more, so there is no resume of it to plan.</value>
+  </data>
+  <data name="ServiceCommandHandler_RunHasNoReceipt" xml:space="preserve">
+    <value>Run {0} has no receipt kept here.</value>
+  </data>
+  <data name="ServiceCommandHandler_ReceiptUnreadable" xml:space="preserve">
+    <value>Run {0}'s receipt does not read: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_ReceiptRecordsNoSet" xml:space="preserve">
+    <value>Run {0}'s receipt records no set, so no passphrase here shows its files. Read it on the service's machine with restore-receipts --run {0}.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoRunToLetGo" xml:space="preserve">
+    <value>No restore run {0} is left unfinished: it finished, was let go, or is still under way.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoReceiptOfRun" xml:space="preserve">
+    <value>No restore receipt of run {0} is kept by the service.</value>
+  </data>
+  <data name="ServiceCommandHandler_NamesNoRun" xml:space="preserve">
+    <value>'{0}' names no run: a run is named by the sixteen lowercase hex digits of the folder it landed in.</value>
+  </data>
+  <data name="ServiceCommandHandler_SnapshotSetGone" xml:space="preserve">
+    <value>This snapshot's set is no longer configured — restore to a chosen folder instead.</value>
+  </data>
+  <data name="ServiceCommandHandler_NotASetRootLabel" xml:space="preserve">
+    <value>'{0}' is not one of the set's root labels any more — restore to a chosen folder instead.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetNeedsRoot" xml:space="preserve">
+    <value>A backup set needs at least one root folder.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoSetStages" xml:space="preserve">
+    <value>No set stages: a backup set ships straight to its destinations, keeping no staging copy of its backups on this machine (ADR-0233). Save it without asking for a staging archive.</value>
+  </data>
+  <data name="ServiceCommandHandler_DirectShipSetNeedsDestination" xml:space="preserve">
+    <value>A direct-ship set needs at least one local-path, peer or object-store destination — a capture with nowhere to ship has nothing it can promise (ADR-0046).</value>
+  </data>
+  <data name="ServiceCommandHandler_NoSetDeclaresDestination" xml:space="preserve">
+    <value>No backup set declares a destination.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoSetDeclaresThatDestination" xml:space="preserve">
+    <value>No matching set declares destination '{0}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoJobToCancel" xml:space="preserve">
+    <value>No job '{0}' is queued or running. A finished job cannot be cancelled.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoJobNamed" xml:space="preserve">
+    <value>No job '{0}' is in the journal.</value>
+  </data>
+  <data name="ServiceCommandHandler_JobCommittedNoSnapshot" xml:space="preserve">
+    <value>Job '{0}' committed no snapshot — a {1} run has nothing in the repository to report.</value>
+  </data>
+  <data name="ServiceCommandHandler_JobSnapshotNotHex" xml:space="preserve">
+    <value>Job '{0}' names '{1}', which is not a snapshot identifier.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoArchiveHoldsSnapshot" xml:space="preserve">
+    <value>No archive holds snapshot '{0}' — its set may have been deleted since the run.</value>
+  </data>
+  <data name="ServiceCommandHandler_CatalogueNoLongerKnows" xml:space="preserve">
+    <value>The catalogue no longer knows snapshot '{0}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_SnapshotUnreadable" xml:space="preserve">
+    <value>Snapshot '{0}' would not read back ({1}) — run `check`.</value>
+  </data>
+  <data name="ServiceCommandHandler_ErrorManifestUnreadable" xml:space="preserve">
+    <value>The error manifest of snapshot '{0}' would not read back ({1}) — run `check`.</value>
+  </data>
+  <data name="ServiceCommandHandler_SnapshotManifestInvalid" xml:space="preserve">
+    <value>Snapshot '{0}' carries a manifest that does not validate: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_NoSnapshotExists" xml:space="preserve">
+    <value>No snapshot '{0}' exists.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoNoticeNamed" xml:space="preserve">
+    <value>No notice '{0}' is on record.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoUnacknowledgedNoticeExists" xml:space="preserve">
+    <value>No unacknowledged notice '{0}' exists.</value>
+  </data>
+  <data name="StagingRetirement_NoStagingArchive" xml:space="preserve">
+    <value>Backup set '{0}' holds no staging archive to retire.</value>
+  </data>
+  <data name="StagingRetirement_NoArchiveToCompare" xml:space="preserve">
+    <value>Backup set '{0}' has no archive open to compare against.</value>
+  </data>
+  <data name="StagingRetirement_DestinationIsPeer" xml:space="preserve">
+    <value>Destination '{0}' is a peer, and what a peer holds is known only to a push to it; the service's next pass retires this archive once its push has brought every destination in sync (ADR-0233).</value>
+  </data>
+  <data name="StagingRetirement_DestinationCannotOpen" xml:space="preserve">
+    <value>Destination '{0}': {1}</value>
+  </data>
+  <data name="StagingRetirement_DestinationNotReachableAt" xml:space="preserve">
+    <value>Destination '{0}' at '{1}' is not reachable; retirement needs every destination present to prove nothing would be lost.</value>
+  </data>
+  <data name="StagingRetirement_SnapshotsUndecodable" xml:space="preserve">
+    <value>{0} snapshot object(s) will not decode, so what the staging archive still owes cannot be established; run the verify verb before retiring.</value>
+  </data>
+  <data name="StagingRetirement_ManifestsUnreadable" xml:space="preserve">
+    <value>{0} manifest(s) in the live history would not read, so nothing here can prove the archive is safe to delete; run the verify verb before retiring.</value>
+  </data>
+  <data name="StagingRetirement_MetadataHeldByStagingAlone" xml:space="preserve">
+    <value>{0} metadata object(s) — {1} — are held by the staging archive alone and never reached this set's metadata store; the flip's migration did not complete, and retiring now would delete the only copy.</value>
+  </data>
+  <data name="StagingRetirement_BlobsReachedNoDestination" xml:space="preserve">
+    <value>{0} blob(s) the live history still needs — {1} — have reached no destination; run a scheduler pass (or the sync verb) to finish seeding, then retire again.</value>
+  </data>
+  <data name="StagingRetirement_DestinationNotReachable" xml:space="preserve">
+    <value>Destination '{0}' is not reachable ({1}); retirement needs every destination present to prove nothing would be lost.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetConfiguredAgainstAnotherArchive" xml:space="preserve">
+    <value>Set '{0}' ({1}) is already configured against a different archive — delete that set first if this archive is the one to keep.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetConfiguredAgainstArchive" xml:space="preserve">
+    <value>Set '{0}' ({1}) is already configured against a different archive ({2}) — delete that set first if this archive is the one to keep.</value>
+  </data>
+  <data name="ServiceCommandHandler_MoveOntoUnnamedDrive" xml:space="preserve">
+    <value>Moving '{0}' to '{1}' would put it on a drive that could not be established, as for a network share or a virtual disk — a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).</value>
+  </data>
+  <data name="ServiceCommandHandler_MoveOntoRootsDrive" xml:space="preserve">
+    <value>Moving '{0}' to '{1}' would put it on the same physical drive as root '{2}' of backup set '{3}' — a backup on the drive the files live on dies with them (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_MoveOntoRootsVolume" xml:space="preserve">
+    <value>Moving '{0}' to '{1}' would put it on the same volume as root '{2}' of backup set '{3}' — a backup on the drive the files live on dies with them (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationStillReferenced" xml:space="preserve">
+    <value>Destination '{0}' is referenced by backup set(s) {1}; remove it from them first.</value>
+  </data>
+  <data name="ServiceCommandHandler_RootsDoNotExist" xml:space="preserve">
+    <value>roots do not exist: '{0}'</value>
+  </data>
+  <data name="ServiceCommandHandler_SetHoldsNoSuchSnapshot" xml:space="preserve">
+    <value>Set '{0}' holds no snapshot {1}, so nothing was requested.</value>
+  </data>
+  <data name="ServiceCommandHandler_SignatureExpired" xml:space="preserve">
+    <value>The shared access signature for destination '{0}' expired at {1} UTC, so the store would refuse everything sent under it — issue one that has not, and store that.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationStillPointsAtPeer" xml:space="preserve">
+    <value>Destination '{0}' still points at this peer — delete the destination first, or sets that reference it would sync into a revoked grant.</value>
+  </data>
+  <data name="ServiceCommandHandler_CatalogueKnowsNothingAt" xml:space="preserve">
+    <value>The catalogue knows nothing under snapshot {0} at '{1}'.</value>
+  </data>
+  <data name="AuthenticatingService_OnlyOwnerMayRestart" xml:space="preserve">
+    <value>Only the owner may restart the service (FR-USR-004). The owner is the installation's first account.</value>
+  </data>
+  <data name="AuthenticatingService_OnlyOwnerMayRepointReplica" xml:space="preserve">
+    <value>Only the owner may re-point a replica stored here (FR-USR-004). The owner is the installation's first account.</value>
+  </data>
+  <data name="AuthenticatingService_OnlyOwnerMayAcknowledgeClaim" xml:space="preserve">
+    <value>Only the owner may acknowledge a claim on a replica stored here (FR-USR-004). The owner is the installation's first account.</value>
+  </data>
+  <data name="AuthenticatingService_OnlyOwnerMayCreateAccounts" xml:space="preserve">
+    <value>Only the owner may create accounts (FR-USR-004). The owner is the installation's first account.</value>
+  </data>
+  <data name="AuthenticatingService_OnlyOwnerMayRemoveAccounts" xml:space="preserve">
+    <value>Only the owner may remove accounts (FR-USR-004). The owner is the installation's first account.</value>
+  </data>
+  <data name="ServiceCommandHandler_OnlyLocalCallerMaySeeReplicas" xml:space="preserve">
+    <value>Only a local caller may see which replicas this service stores and for whom — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.</value>
+  </data>
+  <data name="ServiceCommandHandler_OnlyLocalCallerMayRepointReplica" xml:space="preserve">
+    <value>Only a local caller may re-point a replica this service stores — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.</value>
+  </data>
+  <data name="ServiceCommandHandler_OnlyLocalCallerMayAcknowledgeClaim" xml:space="preserve">
+    <value>Only a local caller may acknowledge a claim on a replica this service stores — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.</value>
+  </data>
+  <data name="ServiceCommandHandler_ComparisonNeedsPassphrase" xml:space="preserve">
+    <value>A comparison names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_PlanningNeedsPassphrase" xml:space="preserve">
+    <value>Planning a restore names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreNeedsPassphrase" xml:space="preserve">
+    <value>A restore names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_ReceiptNeedsPassphrase" xml:space="preserve">
+    <value>Run {0}'s receipt names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_ChangesNeedPassphrase" xml:space="preserve">
+    <value>A run's changes name the files a backup holds, so they need the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_FailuresNeedPassphrase" xml:space="preserve">
+    <value>A run's failures name the files a backup holds, so they need the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_OpeningNeedsPassphrase" xml:space="preserve">
+    <value>Opening a backup to browse or restore names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_AccessKeyIdNotWithSignature" xml:space="preserve">
+    <value>An access key id goes with an access key only; a shared access signature is stored without one.</value>
+  </data>
+  <data name="ServiceCommandHandler_AccessKeyIdNotWithAccountKey" xml:space="preserve">
+    <value>An access key id goes with an access key only; an account key is stored without one.</value>
+  </data>
+  <data name="ServiceCommandHandler_SignatureEnvelopeDoesNotOpen" xml:space="preserve">
+    <value>The shared access signature envelope does not open — it was sealed to a different service's recipient key, for a destination other than '{0}', or as another kind of credential.</value>
+  </data>
+  <data name="ServiceCommandHandler_AccountKeyEnvelopeDoesNotOpen" xml:space="preserve">
+    <value>The account key envelope does not open — it was sealed to a different service's recipient key, for a destination other than '{0}', or as another kind of credential.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetWouldLeaveNoCompleteSnapshot" xml:space="preserve">
+    <value>Set '{0}': that would leave the set no complete snapshot to restore from, so nothing was requested. A set keeps at least one; delete the others, or take a new backup first.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetWouldLeaveNoSnapshot" xml:space="preserve">
+    <value>Set '{0}': that would leave the set no snapshot to restore from, so nothing was requested. A set keeps at least one; delete the others, or take a new backup first.</value>
+  </data>
+  <data name="ServiceCommandHandler_DeletingNeedsReclaimGrant" xml:space="preserve">
+    <value>Set '{0}': deleting snapshots needs a reclaim grant: this service holds the key that publishes and not the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to this service's recipient key, and send it with the command.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionNeedsReclaimGrant" xml:space="preserve">
+    <value>Set '{0}': applying retention needs a reclaim grant: this service holds the key that publishes and not the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to this service's recipient key, and send it with the command.</value>
+  </data>
+  <data name="ServiceCommandHandler_StoreNotOpened" xml:space="preserve">
+    <value>{0}.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationHoldsNoReadableReplica" xml:space="preserve">
+    <value>Destination '{0}' holds no readable replica of set '{1}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationHoldsNoReadableReplicaSaying" xml:space="preserve">
+    <value>Destination '{0}' holds no readable replica of set '{1}' ({2}).</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerHoldsNoReadableReplica" xml:space="preserve">
+    <value>Peer '{0}' holds no readable replica of set '{1}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerHoldsNoReadableReplicaSaying" xml:space="preserve">
+    <value>Peer '{0}' holds no readable replica of set '{1}' ({2}).</value>
+  </data>
+  <data name="DestinationShipSink_NoReachableDestinationOfThese" xml:space="preserve">
+    <value>Backup set '{0}' has no reachable destination to write to — a set keeps no copy of its backups on this machine (ADR-0233), so a capture with nowhere to ship has nothing it can promise. Reconnect a destination and run again. {1}.</value>
+  </data>
+  <data name="ServiceCommandHandler_ListingNeedsPassphrase" xml:space="preserve">
+    <value>Listing a snapshot names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
+  </data>
+  <data name="ServiceCommandHandler_NoticeFilesNeedPassphrase" xml:space="preserve">
+    <value>Showing a notice's files names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
   </data>
 </root>

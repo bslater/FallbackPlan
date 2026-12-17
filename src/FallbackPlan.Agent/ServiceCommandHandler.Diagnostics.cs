@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Diagnostics;
 using FallbackPlan.Domain.Diagnostics;
@@ -50,7 +51,7 @@ public sealed partial class ServiceCommandHandler
             // read like a service which logs nothing on purpose.
             return new ServiceError(
                 ServiceErrorReason.Failed,
-                "This service was started without a logging composition, so it has no diagnostics to report.");
+                Strings.ServiceCommandHandler_NoLoggingForDiagnostics);
         }
 
         var options = logging.Levels.Current;
@@ -72,22 +73,21 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "Changing a log level is a local decision — a paired console may read this service's log "
-                + "but not decide what goes into it (ADR-0028 §6).");
+                Strings.ServiceCommandHandler_LogLevelIsLocalDecision);
         }
 
         if (runtime.Options.Logging is not { } logging)
         {
             return new ServiceError(
                 ServiceErrorReason.Failed,
-                "This service was started without a logging composition, so there is no level to change.");
+                Strings.ServiceCommandHandler_NoLoggingForLevel);
         }
 
         if (!LogLevels.TryParse(command.Level, out var level))
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{command.Level}' is not a log level — the levels are {LogLevels.NameList()}.");
+                Strings.FormatServiceCommandHandler_NotALogLevel(command.Level, LogLevels.NameList()));
         }
 
         var current = logging.Levels.Current;
@@ -124,7 +124,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Failed,
-                "This service was started without a logging composition, so it holds no log to read.");
+                Strings.ServiceCommandHandler_NoLoggingForLog);
         }
 
         // Absent means everything the ring holds, which is Trace and below
@@ -135,7 +135,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{named}' is not a log level — the levels are {LogLevels.NameList()}.");
+                Strings.FormatServiceCommandHandler_NotALogLevel(named, LogLevels.NameList()));
         }
 
         // Clamped rather than refused: a client asking for more than a frame
@@ -187,9 +187,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "A diagnostic bundle with plaintext paths is built for the machine that holds the files, not for a "
-                + "paired console, which reads this service's log redacted (ADR-0043 §6). Ask for the bundle without "
-                + "paths, or export it with paths on this machine.");
+                Strings.ServiceCommandHandler_PlaintextBundleIsLocal);
         }
 
         Application.ClientConfiguration? configuration = null;

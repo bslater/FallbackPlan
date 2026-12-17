@@ -193,7 +193,10 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
         var refused = await DeleteRefusedAsync([.. snapshots], apply: true);
 
         Assert.AreEqual(ServiceErrorReason.Refused, refused.Reason);
-        Assert.Contains("complete snapshot", refused.Message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "Set 'docs': that would leave the set no complete snapshot to restore from, so nothing was requested. "
+            + "A set keeps at least one; delete the others, or take a new backup first.",
+            refused.Message);
         Assert.IsEmpty(await SetListAsync("tombstones/"));
         Assert.HasCount(3, await SetListAsync("snapshots/"));
     }
@@ -280,7 +283,11 @@ public sealed class SnapshotDeletionServiceTests : IDisposable
                 new DeleteSnapshotsCommand(SetId, [snapshots[1]], Apply: true), CancellationToken.None);
 
             Assert.IsInstanceOfType<ServiceError>(refused, out var error);
-            Assert.Contains("reclaim grant", error.Message, StringComparison.Ordinal);
+            Assert.AreEqual(
+                "Set 'docs': deleting snapshots needs a reclaim grant: this service holds the key that publishes and "
+                + "not the key that authorises a deletion (ADR-0055). Derive the grant from the passphrase, seal it to "
+                + "this service's recipient key, and send it with the command.",
+                error.Message);
         }
 
         Assert.IsEmpty(await SetListAsync("tombstones/"));

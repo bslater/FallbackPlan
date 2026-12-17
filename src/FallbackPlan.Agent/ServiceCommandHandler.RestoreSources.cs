@@ -27,11 +27,8 @@ public sealed partial class ServiceCommandHandler
     private bool NamesNeedThePassphrase => Scope != CallerScope.Service;
 
     /// <summary>The refusal a caller meets who has not proved the passphrase for what it asks.</summary>
-    /// <param name="what">What was asked, as a sentence's subject.</param>
-    private static ServiceError PassphraseNeeded(string what) => new(
-        ServiceErrorReason.Refused,
-        $"{what} names the files a backup holds, so it needs the set's passphrase: open a restore source "
-        + "under a restore grant derived from it, and name that source (FR-WOR-007).");
+    /// <param name="refusal">The refusal, which names what was asked.</param>
+    private static ServiceError PassphraseNeeded(string refusal) => new(ServiceErrorReason.Refused, refusal);
 
     /// <summary>
     /// The source a command names as its proof of the passphrase, or why it
@@ -42,8 +39,8 @@ public sealed partial class ServiceCommandHandler
     /// <param name="sourceId">The source the command names.</param>
     /// <param name="sessionId">The session the command came from.</param>
     /// <param name="setId">The set whose files the command names, when one set's; null when the source decides.</param>
-    /// <param name="what">What was asked, for the refusal.</param>
-    private ServiceError? RefuseUnproved(string? sourceId, string? sessionId, string? setId, string what)
+    /// <param name="unproved">The refusal for a caller who has proved nothing, which names what was asked.</param>
+    private ServiceError? RefuseUnproved(string? sourceId, string? sessionId, string? setId, string unproved)
     {
         if (!NamesNeedThePassphrase)
         {
@@ -52,35 +49,33 @@ public sealed partial class ServiceCommandHandler
 
         if (sourceId is null)
         {
-            return PassphraseNeeded(what);
+            return PassphraseNeeded(unproved);
         }
 
         var handle = runtime.RestoreSources.Find(sourceId);
         if (handle is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, "This restore source has expired — unlock it again.");
+                ServiceErrorReason.NotFound, Strings.ServiceCommandHandler_RestoreSourceExpired);
         }
 
         if (handle.ReadAuthority is null)
         {
-            return PassphraseNeeded(what);
+            return PassphraseNeeded(unproved);
         }
 
         if (!string.Equals(handle.SessionId, sessionId, StringComparison.Ordinal))
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "This restore source was unlocked by another session, and serves only that one — unlock it again "
-                + "with the passphrase (FR-WOR-007).");
+                Strings.ServiceCommandHandler_RestoreSourceOfAnotherSession);
         }
 
         return setId is null || string.Equals(handle.SetId, setId, StringComparison.Ordinal)
             ? null
             : new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"This restore source unlocks set '{handle.SetName}', not set '{SetNameOf(setId)}': each set "
-                + "answers to its own passphrase, so open a source of that set (FR-WOR-007).");
+                Strings.FormatServiceCommandHandler_RestoreSourceOfAnotherSet(handle.SetName, SetNameOf(setId)));
     }
     /// <summary>
     /// What a restore verb reads through: either an open source handle or
@@ -133,7 +128,7 @@ public sealed partial class ServiceCommandHandler
             var found = await FindArchiveBySnapshotAsync(snapshotId, cancellationToken).ConfigureAwait(false);
             return found is not { } located
                 ? (null, new ServiceError(
-                    ServiceErrorReason.NotFound, $"No set's archive holds snapshot {snapshotHex}."))
+                    ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoSetHoldsSnapshot(snapshotHex)))
                 : (new RestoreContext(
                     located.Archive.Store, located.Archive.Repository.RepositoryId, located.Archive.Repository.Keys,
                     located.Archive.OpenReadCatalogue, Source: null, located.Set, located.Archive), null);
@@ -143,7 +138,7 @@ public sealed partial class ServiceCommandHandler
         if (handle is null)
         {
             return (null, new ServiceError(
-                ServiceErrorReason.NotFound, "This restore source has expired — unlock it again."));
+                ServiceErrorReason.NotFound, Strings.ServiceCommandHandler_RestoreSourceExpired));
         }
 
         // Only the set's own archive reads around damage. A destination
@@ -177,7 +172,7 @@ public sealed partial class ServiceCommandHandler
         if (set is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.SetName}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.SetName));
         }
 
         var sourceId = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8));
@@ -193,12 +188,12 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.NotFound,
-                    $"Backup set '{set.Name}' has never backed up — its metadata store does not exist.");
+                    Strings.FormatServiceCommandHandler_SetNeverBackedUp(set.Name));
             }
 
             if (command.Envelope is null && NamesNeedThePassphrase)
             {
-                return PassphraseNeeded("Opening a backup to browse or restore");
+                return PassphraseNeeded(Strings.ServiceCommandHandler_OpeningNeedsPassphrase);
             }
 
             handle = new OpenRestoreSourceHandle
@@ -223,14 +218,14 @@ public sealed partial class ServiceCommandHandler
             if (destination is null)
             {
                 return new ServiceError(
-                    ServiceErrorReason.NotFound, $"No destination named '{command.DestinationName}' is declared.");
+                    ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoDestinationNamed(command.DestinationName));
             }
 
             // Before the replica is opened, which is a catalogue rebuild and,
             // at a peer, a dial: a person with no grant gets nothing of it.
             if (command.Envelope is null && NamesNeedThePassphrase)
             {
-                return PassphraseNeeded("Opening a backup to browse or restore");
+                return PassphraseNeeded(Strings.ServiceCommandHandler_OpeningNeedsPassphrase);
             }
 
             switch (destination.Kind)
@@ -271,7 +266,7 @@ public sealed partial class ServiceCommandHandler
                 default:
                     return new ServiceError(
                         ServiceErrorReason.InvalidArgument,
-                        $"Destination '{destination.Name}' ({destination.Kind}) cannot serve restores.");
+                        Strings.FormatServiceCommandHandler_DestinationCannotServeRestores(destination.Name, destination.Kind));
             }
         }
 
@@ -350,7 +345,7 @@ public sealed partial class ServiceCommandHandler
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Unavailable,
-                $"Destination '{destination.Name}' is not reachable at '{destination.Path}'."));
+                Strings.FormatServiceCommandHandler_DestinationNotReachableAt(destination.Name, destination.Path)));
         }
 
         // The replica lives under the destination at the REPOSITORY id
@@ -405,8 +400,10 @@ public sealed partial class ServiceCommandHandler
 
         return (null, new ServiceError(
             ServiceErrorReason.NotFound,
-            $"Destination '{destination.Name}' holds no readable replica of set '{set.Name}'."
-            + (warnings.Count == 0 ? string.Empty : $" ({string.Join("; ", warnings)})")));
+            warnings.Count == 0
+                ? Strings.FormatServiceCommandHandler_DestinationHoldsNoReadableReplica(destination.Name, set.Name)
+                : Strings.FormatServiceCommandHandler_DestinationHoldsNoReadableReplicaSaying(
+                    destination.Name, set.Name, string.Join("; ", warnings))));
     }
 
     /// <summary>
@@ -479,20 +476,22 @@ public sealed partial class ServiceCommandHandler
 
             return (null, new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"Peer '{destination.Name}' holds no readable replica of set '{set.Name}'."
-                + (warnings.Count == 0 ? string.Empty : $" ({string.Join("; ", warnings)})")));
+                warnings.Count == 0
+                    ? Strings.FormatServiceCommandHandler_PeerHoldsNoReadableReplica(destination.Name, set.Name)
+                    : Strings.FormatServiceCommandHandler_PeerHoldsNoReadableReplicaSaying(
+                        destination.Name, set.Name, string.Join("; ", warnings))));
         }
         catch (Protocol.PeerProtocolException refused)
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Failed,
-                $"Peer '{destination.Name}' refused the retrieval: {refused.Message}"));
+                Strings.FormatServiceCommandHandler_PeerRefusedRetrieval(destination.Name, refused.Message)));
         }
         catch (Exception unreachable) when (unreachable is IOException or System.Net.Sockets.SocketException)
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Unavailable,
-                $"Peer '{destination.Name}' is not reachable: {unreachable.Message}"));
+                Strings.FormatServiceCommandHandler_PeerNotReachable(destination.Name, unreachable.Message)));
         }
     }
 
@@ -524,7 +523,7 @@ public sealed partial class ServiceCommandHandler
         if (prefix is null)
         {
             return (null, new ServiceError(
-                ServiceErrorReason.Failed, $"Destination '{destination.Name}' cannot be read: {refusal}."));
+                ServiceErrorReason.Failed, Strings.FormatServiceCommandHandler_DestinationCannotRead(destination.Name, refusal)));
         }
 
         var setId = Convert.FromHexString(set.Id);
@@ -579,26 +578,28 @@ public sealed partial class ServiceCommandHandler
 
             return (null, new ServiceError(
                 ServiceErrorReason.NotFound,
-                $"Destination '{destination.Name}' holds no readable replica of set '{set.Name}'."
-                + (warnings.Count == 0 ? string.Empty : $" ({string.Join("; ", warnings)})")));
+                warnings.Count == 0
+                    ? Strings.FormatServiceCommandHandler_DestinationHoldsNoReadableReplica(destination.Name, set.Name)
+                    : Strings.FormatServiceCommandHandler_DestinationHoldsNoReadableReplicaSaying(
+                        destination.Name, set.Name, string.Join("; ", warnings))));
         }
         catch (Storage.Abstractions.StoreUnreachableException unreachable)
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Unavailable,
-                $"Destination '{destination.Name}' is not reachable: {unreachable.Message}"));
+                Strings.FormatServiceCommandHandler_DestinationNotReachable(destination.Name, unreachable.Message)));
         }
         catch (Storage.Abstractions.StoreUnavailableException unavailable)
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Unavailable,
-                $"Destination '{destination.Name}' is not available: {unavailable.Message}"));
+                Strings.FormatServiceCommandHandler_DestinationNotAvailable(destination.Name, unavailable.Message)));
         }
         catch (IOException refused)
         {
             return (null, new ServiceError(
                 ServiceErrorReason.Failed,
-                $"Destination '{destination.Name}' refused the read: {refused.Message}"));
+                Strings.FormatServiceCommandHandler_DestinationRefusedRead(destination.Name, refused.Message)));
         }
     }
 
@@ -620,7 +621,7 @@ public sealed partial class ServiceCommandHandler
         catch (FormatException)
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "The restore-grant envelope is not hex.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_RestoreGrantEnvelopeNotHex);
         }
 
         byte[] scalar;
@@ -632,7 +633,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "The restore-grant envelope does not open — it was sealed to a different service's recipient key.");
+                Strings.ServiceCommandHandler_RestoreGrantEnvelopeDoesNotOpen);
         }
 
         try
@@ -641,8 +642,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.InvalidArgument,
-                    "The granted key does not reproduce this repository's sealing public key — the passphrase it "
-                    + "was derived from is not this repository's.");
+                    Strings.ServiceCommandHandler_GrantedKeyDoesNotMatch);
             }
 
             // The credential the set opens with — its own, or the
@@ -653,8 +653,7 @@ public sealed partial class ServiceCommandHandler
             {
                 return new ServiceError(
                     ServiceErrorReason.Failed,
-                    $"Set '{handle.SetName}' holds no write credential on this service — run first-run setup, "
-                    + "or provision the set (ADR-0044, ADR-0042 §10).");
+                    Strings.FormatServiceCommandHandler_SetHoldsNoWriteCredential(handle.SetName));
             }
 
             handle.ReadAuthority = RepositoryReadAuthority.FromParts(credential, scalar);

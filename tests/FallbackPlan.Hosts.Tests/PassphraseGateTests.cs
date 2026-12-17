@@ -73,6 +73,41 @@ public sealed class PassphraseGateTests : IDisposable
     }
 
     [TestMethod]
+    public async Task EachRefusal_SaysWhatWasAsked_InASentenceOfItsOwn()
+    {
+        // Each verb's refusal is a whole sentence, so a translation has one to
+        // translate and a plural subject keeps a plural verb.
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteSourceFile("notes.txt", "private notes");
+        _harness.WriteConfiguration("every 1h");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var job = await RunBackupAsync(runtime, handler, "docs");
+        var snapshotId = job.SnapshotId!;
+        var output = Path.Combine(_harness.WorkPath, "restored");
+
+        const string Remedy = " the set's passphrase: open a restore source under a restore grant derived from it, "
+            + "and name that source (FR-WOR-007).";
+        (ServiceCommand Command, string Asked)[] refusals =
+        [
+            (new ListDirectoryCommand(snapshotId, null), "Listing a snapshot names the files a backup holds, so it needs"),
+            (new PlanRestoreCommand(snapshotId, null), "Planning a restore names the files a backup holds, so it needs"),
+            (new RunRestoreCommand(snapshotId, null, output, InPlace: true), "A restore names the files a backup holds, so it needs"),
+            (new JobChangesCommand(job.Id), "A run's changes name the files a backup holds, so they need"),
+            (new JobFailuresCommand(job.Id), "A run's failures name the files a backup holds, so they need"),
+            (new OpenRestoreSourceCommand("docs"), "Opening a backup to browse or restore names the files a backup holds, so it needs"),
+        ];
+
+        foreach (var (command, asked) in refusals)
+        {
+            var refused = await handler.ExecuteAsync(command, Timeout);
+            Assert.IsInstanceOfType<ServiceError>(refused, out var error, command.GetType().Name);
+            Assert.AreEqual(asked + Remedy, error.Message, command.GetType().Name);
+        }
+    }
+
+    [TestMethod]
     public async Task ASourceUnlockedWithThePassphrase_AnswersEveryOneOfThem()
     {
         await _harness.CreateRepositoryAsync();

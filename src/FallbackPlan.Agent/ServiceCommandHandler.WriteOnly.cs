@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Crypto;
@@ -23,7 +24,7 @@ public sealed partial class ServiceCommandHandler
         if (set is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No backup set named '{command.SetName}' is configured.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoBackupSetNamed(command.SetName));
         }
 
         byte[] envelope;
@@ -34,7 +35,7 @@ public sealed partial class ServiceCommandHandler
         catch (FormatException)
         {
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "The provisioning envelope is not hex.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_ProvisioningEnvelopeNotHex);
         }
 
         RepositoryWriteCredential credential;
@@ -50,7 +51,7 @@ public sealed partial class ServiceCommandHandler
             // both are "not an envelope this service can open".
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "The provisioning envelope does not open — it was sealed to a different service's recipient key.");
+                Strings.ServiceCommandHandler_ProvisioningEnvelopeDoesNotOpen);
         }
 
         using (credential)
@@ -85,14 +86,13 @@ public sealed partial class ServiceCommandHandler
                     // the provisioning verb.
                     return new ServiceError(
                         ServiceErrorReason.Failed,
-                        $"Set '{set.Name}' has a repository whose descriptor does not read: {damaged.Message}");
+                        Strings.FormatServiceCommandHandler_SetDescriptorUnreadable(set.Name, damaged.Message));
                 }
                 if (!credential.SealingPublicKey.SequenceEqual(descriptor.SealingPublicKey.Span))
                 {
                     return new ServiceError(
                         ServiceErrorReason.InvalidArgument,
-                        "The derived sealing public key does not match this repository's descriptor — the "
-                        + "passphrase it was derived from is not this repository's.");
+                        Strings.ServiceCommandHandler_DerivedKeyDoesNotMatch);
                 }
 
                 lines.Add($"Set '{set.Name}' adopted its existing write-only archive; the write credential is stored.");
@@ -145,14 +145,15 @@ public sealed partial class ServiceCommandHandler
             RetentionCommand command,
             CancellationToken cancellationToken) =>
         OpenReclaimGrantAsync(
-            set, archive, command.Apply, command.ReclaimGrant, command.ReclaimGrants, "applying retention",
-            cancellationToken);
+            set, archive, command.Apply, command.ReclaimGrant, command.ReclaimGrants,
+            Strings.FormatServiceCommandHandler_RetentionNeedsReclaimGrant, cancellationToken);
 
     /// <summary>
     /// <see cref="OpenReclaimGrantAsync(Application.BackupSetConfiguration, ArchiveHandle, RetentionCommand, CancellationToken)"/>
     /// for any command that authors deletions: the grant in the map for the
     /// set, else the single one, proved before it authors anything. The
-    /// refusal for want of one names what the command was doing.
+    /// refusal for want of one, which <paramref name="needsGrant"/> words for
+    /// the set it names, says what the command was doing.
     /// </summary>
     private async ValueTask<(Repository.Crypto.ReclaimAuthority? Grant, bool Unnamed, ServiceError? Refusal)>
         OpenReclaimGrantAsync(
@@ -161,7 +162,7 @@ public sealed partial class ServiceCommandHandler
             bool apply,
             string? reclaimGrant,
             IReadOnlyDictionary<string, string>? reclaimGrants,
-            string what,
+            Func<string, string> needsGrant,
             CancellationToken cancellationToken)
     {
         var declares = archive.Repository.Descriptor.RequiredFeatures.Contains(
@@ -181,10 +182,7 @@ public sealed partial class ServiceCommandHandler
                 ? (null, true, null)
                 : (null, false, new ServiceError(
                     ServiceErrorReason.Refused,
-                    $"Set '{set.Name}': {what} needs a reclaim grant: this service "
-                    + "holds the key that publishes and not the key that authorises a deletion (ADR-0055). "
-                    + "Derive the grant from the passphrase, seal it to this service's recipient key, and send it "
-                    + "with the command."));
+                    needsGrant(set.Name)));
         }
 
         byte[] root;
@@ -195,13 +193,13 @@ public sealed partial class ServiceCommandHandler
         catch (FormatException)
         {
             return (null, false, new ServiceError(
-                ServiceErrorReason.InvalidArgument, "The reclaim-grant envelope is not hex."));
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_ReclaimGrantEnvelopeNotHex));
         }
         catch (Repository.Crypto.SealedContentException)
         {
             return (null, false, new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "The reclaim-grant envelope does not open — it was sealed to a different service's recipient key."));
+                Strings.ServiceCommandHandler_ReclaimGrantEnvelopeDoesNotOpen));
         }
 
         Repository.Crypto.ReclaimAuthority grant;
@@ -213,7 +211,7 @@ public sealed partial class ServiceCommandHandler
         {
             return (null, false, new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "The reclaim-grant envelope did not carry a reclaim sub-root of the expected length."));
+                Strings.ServiceCommandHandler_ReclaimGrantEnvelopeWrongLength));
         }
         finally
         {
@@ -229,8 +227,7 @@ public sealed partial class ServiceCommandHandler
             grant.Dispose();
             return (null, false, new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"The reclaim grant for set '{set.Name}' is not its authority — it was derived from another "
-                + "passphrase, or under another set's salt. Nothing was applied."));
+                Strings.FormatServiceCommandHandler_ReclaimGrantNotTheSets(set.Name)));
         }
 
         return (grant, false, null);

@@ -175,7 +175,9 @@ public sealed class ReplicaReattributionTests : IDisposable
 
         Assert.AreEqual(ServiceErrorReason.Refused, rePoint.Reason);
         Assert.AreEqual(ServiceErrorReason.Refused, listing.Reason);
-        Assert.Contains("local", rePoint.Message, StringComparison.Ordinal);
+        Assert.AreEqual("Only a local caller may re-point a replica this service stores — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.", rePoint.Message);
+        Assert.AreEqual(
+            "Only a local caller may see which replicas this service stores and for whom — whose replica this machine holds is its own operator's decision (ADR-0053 §3), not a paired console's.", listing.Message);
     }
 
     [TestMethod]

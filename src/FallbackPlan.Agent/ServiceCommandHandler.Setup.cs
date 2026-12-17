@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Repository.Crypto;
@@ -52,8 +53,7 @@ public sealed partial class ServiceCommandHandler
             // would be committing to this passphrase forever.
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "First-run setup runs on the service's own machine. Open the console there, or use "
-                + "`fallbackplan-agent setup` (ADR-0044 §5).");
+                Strings.ServiceCommandHandler_SetupIsLocal);
         }
 
         if (runtime.IsSetUp)
@@ -75,7 +75,7 @@ public sealed partial class ServiceCommandHandler
         }
         catch (FormatException)
         {
-            return new ServiceError(ServiceErrorReason.InvalidArgument, "The setup envelope is not hex.");
+            return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_SetupEnvelopeNotHex);
         }
 
         RepositoryWriteCredential credential;
@@ -89,7 +89,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "The setup envelope does not open — it was sealed to a different service's recipient key.");
+                Strings.ServiceCommandHandler_SetupEnvelopeDoesNotOpen);
         }
 
         InstallationProvisioning provisioning;
@@ -103,7 +103,7 @@ public sealed partial class ServiceCommandHandler
             // refused construction leaves the credential ours to zero.
             credential.Dispose();
             return new ServiceError(
-                ServiceErrorReason.InvalidArgument, "The setup envelope does not carry a usable derivation.");
+                ServiceErrorReason.InvalidArgument, Strings.ServiceCommandHandler_SetupEnvelopeNoDerivation);
         }
 
         using (provisioning)

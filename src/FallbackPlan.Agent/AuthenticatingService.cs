@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Domain.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -112,8 +113,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
                 Log.CommandRefusedUnauthenticated(_log, new LogLabel(command.GetType().Name));
                 return new ServiceError(
                     ServiceErrorReason.Refused,
-                    "This connection has not signed in. Log in first — `fallbackplan login`, or the "
-                    + "console's sign-in screen — then retry (FR-USR-001).");
+                    Strings.AuthenticatingService_NotSignedIn);
             }
 
             if (command is ListUsersCommand or CreateUserCommand or DeleteUserCommand or ChangePasswordCommand)
@@ -126,7 +126,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
             // everybody out, which is not an operator's call to make.
             if (command is RestartServiceCommand && !_users.MayManageAccounts(session.User))
             {
-                return NotTheOwner("restart the service");
+                return NotTheOwner(Strings.AuthenticatingService_OnlyOwnerMayRestart);
             }
 
             // The third (ADR-0053 §3): re-pointing which paired device owns
@@ -135,7 +135,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
             // labels, which the pairings verb already does.
             if (command is ReattributeReplicaCommand && !_users.MayManageAccounts(session.User))
             {
-                return NotTheOwner("re-point a replica stored here");
+                return NotTheOwner(Strings.AuthenticatingService_OnlyOwnerMayRepointReplica);
             }
 
             // The fourth (FR-DR-005): acknowledging a claim lets a device
@@ -143,7 +143,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
             // here. Whether to trust that claim is the owner's decision.
             if (command is AcknowledgeReplicaClaimCommand && !_users.MayManageAccounts(session.User))
             {
-                return NotTheOwner("acknowledge a claim on a replica stored here");
+                return NotTheOwner(Strings.AuthenticatingService_OnlyOwnerMayAcknowledgeClaim);
             }
 
             // A deletion's audit record names who asked (FR-GC-013), and only
@@ -171,23 +171,20 @@ public sealed class AuthenticatingService : IFallbackPlanService
             // installation is not restartable by whoever can reach the socket.
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "The installation has no accounts yet, so nobody owns a restart. Finish setup — the "
-                + "first account is the owner — and restart as that account.");
+                Strings.AuthenticatingService_NoOwnerToRestart);
         }
         else if (command is ReattributeReplicaCommand)
         {
             // Same rule, same reason: an Owner-only verb has no owner yet.
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "The installation has no accounts yet, so nobody owns the replicas stored here. Finish "
-                + "setup — the first account is the owner — and re-point the replica as that account.");
+                Strings.AuthenticatingService_NoOwnerToRepointReplica);
         }
         else if (command is AcknowledgeReplicaClaimCommand)
         {
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "The installation has no accounts yet, so nobody owns the replicas stored here. Finish "
-                + "setup — the first account is the owner — and acknowledge the claim as that account.");
+                Strings.AuthenticatingService_NoOwnerToAcknowledgeClaim);
         }
 
         // A restore source unlocked with the passphrase serves the session
@@ -243,7 +240,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
 
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "That account name and password were not accepted.");
+                Strings.AuthenticatingService_SignInNotAccepted);
         }
 
         var session = _sessions.Mint(verified.User!.Name, verified.User.Role);
@@ -264,8 +261,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
             Log.SessionResumeRefused(_log);
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                "That session is not current — it expired, was signed out, or did not survive a "
-                + "service restart. Log in again (ADR-0045 §5).");
+                Strings.AuthenticatingService_SessionNotCurrent);
         }
 
         lock (_gate)
@@ -310,7 +306,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
                 if (session is null)
                 {
                     return new ServiceError(
-                        ServiceErrorReason.Refused, "No account is signed in to change the password of.");
+                        ServiceErrorReason.Refused, Strings.AuthenticatingService_NoAccountToChangePassword);
                 }
 
                 var changed = await _users
@@ -328,7 +324,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
             {
                 if (session is not null && !_users.MayManageAccounts(session.User))
                 {
-                    return NotTheOwner("create accounts");
+                    return NotTheOwner(Strings.AuthenticatingService_OnlyOwnerMayCreateAccounts);
                 }
 
                 var role = Enum.TryParse<UserRole>(create.Role, ignoreCase: true, out var asked)
@@ -350,7 +346,7 @@ public sealed class AuthenticatingService : IFallbackPlanService
             {
                 if (session is null || !_users.MayManageAccounts(session.User))
                 {
-                    return NotTheOwner("remove accounts");
+                    return NotTheOwner(Strings.AuthenticatingService_OnlyOwnerMayRemoveAccounts);
                 }
 
                 var removed = _users.Delete(delete.Name ?? string.Empty);
@@ -368,13 +364,11 @@ public sealed class AuthenticatingService : IFallbackPlanService
             }
 
             default:
-                return new ServiceError(ServiceErrorReason.InvalidArgument, "Not an account command.");
+                return new ServiceError(ServiceErrorReason.InvalidArgument, Strings.AuthenticatingService_NotAccountCommand);
         }
     }
 
-    private static ServiceError NotTheOwner(string what) => new(
-        ServiceErrorReason.Refused,
-        $"Only the owner may {what} (FR-USR-004). The owner is the installation's first account.");
+    private static ServiceError NotTheOwner(string refusal) => new(ServiceErrorReason.Refused, refusal);
 
     private static ServiceError Refuse(UserStoreOutcome outcome) => new(
         outcome switch

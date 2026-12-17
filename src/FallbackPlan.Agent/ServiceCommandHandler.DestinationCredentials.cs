@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Repository.Crypto;
@@ -28,15 +29,14 @@ public sealed partial class ServiceCommandHandler
         if (destination is null)
         {
             return new ServiceError(
-                ServiceErrorReason.NotFound, $"No destination named '{command.DestinationName}' is declared.");
+                ServiceErrorReason.NotFound, Strings.FormatServiceCommandHandler_NoDestinationNamed(command.DestinationName));
         }
 
         if (!destination.Kind.IsObjectStore())
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"Destination '{destination.Name}' is a {KindName(destination.Kind)} destination, which signs no "
-                + "requests: only an s3 or azure-blob destination holds a credential.");
+                Strings.FormatServiceCommandHandler_DestinationSignsNoRequests(destination.Name, KindName(destination.Kind)));
         }
 
         // A request that names no kind is from before contract 1.61, when an
@@ -48,8 +48,11 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"'{kind}' is not a credential kind ({DestinationCredentialStore.AccessKeyKind}, "
-                + $"{DestinationCredentialStore.SharedKeyKind}, {DestinationCredentialStore.SharedAccessSignatureKind}).");
+                Strings.FormatServiceCommandHandler_NotCredentialKind(
+                    kind,
+                    DestinationCredentialStore.AccessKeyKind,
+                    DestinationCredentialStore.SharedKeyKind,
+                    DestinationCredentialStore.SharedAccessSignatureKind));
         }
 
         if (!DestinationCredentialStore.Fits(kind, destination.Kind))
@@ -57,12 +60,13 @@ public sealed partial class ServiceCommandHandler
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
                 destination.Kind == DestinationKind.AzureBlob
-                    ? $"Destination '{destination.Name}' is an azure-blob destination, which takes an account key "
-                        + $"({DestinationCredentialStore.SharedKeyKind}) or a shared access signature "
-                        + $"({DestinationCredentialStore.SharedAccessSignatureKind}); an {kind} is a credential of "
-                        + "another API."
-                    : $"Destination '{destination.Name}' is an s3 destination, which takes an access key "
-                        + $"({DestinationCredentialStore.AccessKeyKind}); a {kind} is a credential of another API.");
+                    ? Strings.FormatServiceCommandHandler_AzureBlobCredentialKind(
+                        destination.Name,
+                        DestinationCredentialStore.SharedKeyKind,
+                        DestinationCredentialStore.SharedAccessSignatureKind,
+                        kind)
+                    : Strings.FormatServiceCommandHandler_S3CredentialKind(
+                        destination.Name, DestinationCredentialStore.AccessKeyKind, kind));
         }
 
         return kind == DestinationCredentialStore.AccessKeyKind
@@ -78,8 +82,7 @@ public sealed partial class ServiceCommandHandler
         {
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"An access key id is 1 to {MaximumAccessKeyIdLength} characters with no spaces or control "
-                + "characters in it.");
+                Strings.FormatServiceCommandHandler_AccessKeyIdMalformed(MaximumAccessKeyIdLength));
         }
 
         if (!TryReadEnvelope(command.Envelope, "access-key", out var envelope, out var notHex))
@@ -98,8 +101,7 @@ public sealed partial class ServiceCommandHandler
             // service's, another destination's, another key id's, or damaged.
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                "The access-key envelope does not open — it was sealed to a different service's recipient key, "
-                + $"or for a destination or key id other than '{destination.Name}' and {command.AccessKeyId}.");
+                Strings.FormatServiceCommandHandler_AccessKeyEnvelopeDoesNotOpen(destination.Name, command.AccessKeyId));
         }
 
         runtime.DestinationCredentials.Save(destination.Id, new S3Credentials(command.AccessKeyId, secret));
@@ -114,7 +116,6 @@ public sealed partial class ServiceCommandHandler
         DestinationConfiguration destination, SetDestinationCredentialsCommand command, string kind)
     {
         var signature = kind == DestinationCredentialStore.SharedAccessSignatureKind;
-        var noun = signature ? "shared access signature" : "account key";
         if (command.AccessKeyId is not null)
         {
             // The key id is bound into an access key's envelope and sent in
@@ -122,7 +123,9 @@ public sealed partial class ServiceCommandHandler
             // one given here is a mistake about which credential this is.
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"An access key id goes with an access key only; an {noun} is stored without one.");
+                signature
+                    ? Strings.ServiceCommandHandler_AccessKeyIdNotWithSignature
+                    : Strings.ServiceCommandHandler_AccessKeyIdNotWithAccountKey);
         }
 
         if (!TryReadEnvelope(command.Envelope, signature ? "shared-access-signature" : "account-key", out var envelope, out var notHex))
@@ -144,8 +147,9 @@ public sealed partial class ServiceCommandHandler
             // sealed as the other kind of credential, or damaged.
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                $"The {noun} envelope does not open — it was sealed to a different service's recipient key, for "
-                + $"a destination other than '{destination.Name}', or as another kind of credential.");
+                signature
+                    ? Strings.FormatServiceCommandHandler_SignatureEnvelopeDoesNotOpen(destination.Name)
+                    : Strings.FormatServiceCommandHandler_AccountKeyEnvelopeDoesNotOpen(destination.Name));
         }
 
         var credentialKind = signature ? AzureBlobCredentialKind.SharedAccessSignature : AzureBlobCredentialKind.SharedKey;
@@ -161,11 +165,8 @@ public sealed partial class ServiceCommandHandler
             // arrive as a failed sync rather than as this answer.
             return new ServiceError(
                 ServiceErrorReason.InvalidArgument,
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"The shared access signature for destination '{destination.Name}' expired at "
-                    + $"{lapsed.UtcDateTime:yyyy-MM-dd HH:mm} UTC, so the store would refuse everything sent under "
-                    + $"it — issue one that has not, and store that."));
+                Strings.FormatServiceCommandHandler_SignatureExpired(
+                    destination.Name, lapsed.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
         }
 
         runtime.DestinationCredentials.Save(destination.Id, credential);
@@ -203,7 +204,7 @@ public sealed partial class ServiceCommandHandler
         catch (FormatException)
         {
             envelope = [];
-            notHex = new ServiceError(ServiceErrorReason.InvalidArgument, $"The {what} envelope is not hex.");
+            notHex = new ServiceError(ServiceErrorReason.InvalidArgument, Strings.FormatServiceCommandHandler_EnvelopeNotHex(what));
             return false;
         }
     }
