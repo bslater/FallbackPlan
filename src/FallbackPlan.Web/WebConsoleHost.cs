@@ -373,7 +373,7 @@ public static class WebConsoleHost
         if (command is not PlanRestoreCommand asked)
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand("only plan_restore is kept as a file"))
+                Strings.WebConsoleHost_OnlyPlanRestoreKept)
                 .ConfigureAwait(false);
             return;
         }
@@ -595,7 +595,7 @@ public static class WebConsoleHost
         if (request?.Passphrase is not { Length: > 0 } passphrase)
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand("a passphrase is required")).ConfigureAwait(false);
+                Strings.WebConsoleHost_PassphraseRequired).ConfigureAwait(false);
             return;
         }
 
@@ -748,7 +748,7 @@ public static class WebConsoleHost
         if (request is not { DestinationName.Length: > 0, RepositoryId.Length: > 0, Passphrase.Length: > 0 })
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand("a destination name, a repository id and a passphrase are required"))
+                Strings.WebConsoleHost_AdoptionFieldsRequired)
                 .ConfigureAwait(false);
             return;
         }
@@ -882,7 +882,7 @@ public static class WebConsoleHost
         if (request is not { SetName.Length: > 0, Passphrase.Length: > 0 })
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand("a set name and a passphrase are required"))
+                Strings.WebConsoleHost_SetAndPassphraseRequired)
                 .ConfigureAwait(false);
             return;
         }
@@ -1007,7 +1007,7 @@ public static class WebConsoleHost
         if (request is not { Passphrase.Length: > 0 })
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand("a passphrase is required"))
+                Strings.WebConsoleHost_PassphraseRequired)
                 .ConfigureAwait(false);
             return;
         }
@@ -1271,7 +1271,7 @@ public static class WebConsoleHost
         if (request is not { SetId.Length: > 0, SnapshotIds.Count: > 0, Passphrase.Length: > 0 })
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand("a set, at least one snapshot and the passphrase are required"))
+                Strings.WebConsoleHost_DeletionFieldsRequired)
                 .ConfigureAwait(false);
             return;
         }
@@ -1533,7 +1533,7 @@ public static class WebConsoleHost
         if (request is not { Passphrase.Length: > 0 })
         {
             await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand("a passphrase is required")).ConfigureAwait(false);
+                Strings.WebConsoleHost_PassphraseRequired).ConfigureAwait(false);
             return;
         }
 

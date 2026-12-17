@@ -788,8 +788,9 @@ public sealed record ClientConfiguration
         {
             if (root.Label is not { } label || LabelDefect(label) is { } defect)
             {
-                throw new ClientStateException(Strings.FormatClientConfiguration_BackupSetLabelInvalid(
-                    set.Name, root.Label ?? "(none)", root.Label is null ? "every root of a multi-root set needs one" : LabelDefect(root.Label)!));
+                throw new ClientStateException(root.Label is null
+                    ? Strings.FormatClientConfiguration_BackupSetRootUnlabelled(set.Name)
+                    : Strings.FormatClientConfiguration_BackupSetLabelInvalid(set.Name, root.Label, LabelDefect(root.Label)));
             }
 
             if (!labels.Add(label))

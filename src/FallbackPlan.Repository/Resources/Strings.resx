@@ -214,4 +214,37 @@
   <data name="TreeChainWriter_EntryAccountsBesideEntries" xml:space="preserve">
     <value>Each entry's accounts must stand beside it: one list for each entry, in the entries' order.</value>
   </data>
+  <data name="FileArchiver_CapturePolicyInvalid" xml:space="preserve">
+    <value>The capture policy is invalid: {0}</value>
+  </data>
+  <data name="FolderReuse_WalkPassedOverRun" xml:space="preserve">
+    <value>The walk passed over '{0}', which this run did not reuse.</value>
+  </data>
+  <data name="PublicationOrchestrator_UnverifiedNeedsAcknowledgement" xml:space="preserve">
+    <value>The repository-unverified trust domain requires the explicit acknowledgement that a faulty or hostile writer can corrupt other devices' backups (FR-DED-004).</value>
+  </data>
+  <data name="PublicationOrchestrator_RepositoryDomainUnavailable" xml:space="preserve">
+    <value>The repository trust domain verifies other writers' segments by reading their content, which a writer cannot do (ADR-0042). Use the device domain — the default — or repository-unverified with its acknowledgement.</value>
+  </data>
+  <data name="ReplicaRepair_CouldNotReadBack" xml:space="preserve">
+    <value>'{0}' could not be read back from where it was proven</value>
+  </data>
+  <data name="RepositoryLifecycle_CreationSettingsInvalid" xml:space="preserve">
+    <value>The creation settings are invalid: {0}</value>
+  </data>
+  <data name="RepositoryLifecycle_FormatNotCreatable" xml:space="preserve">
+    <value>Format {0} cannot be created; formats {1} to {2} can (specification 00 §5).</value>
+  </data>
+  <data name="RepositoryLifecycle_SaltLength" xml:space="preserve">
+    <value>The KDF salt must be exactly {0} bytes.</value>
+  </data>
+  <data name="RepositoryLifecycle_RepositoryRequiresUnimplementedFeatures" xml:space="preserve">
+    <value>The repository requires unimplemented features: {0} — refused, not guessed (specification 01 §3.2).</value>
+  </data>
+  <data name="PublicationOrchestrator_CaptureRulesInvalid" xml:space="preserve">
+    <value>The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): {0}</value>
+  </data>
+  <data name="SourceComparer_CaptureRulesInvalid" xml:space="preserve">
+    <value>The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): {0}</value>
+  </data>
 </root>

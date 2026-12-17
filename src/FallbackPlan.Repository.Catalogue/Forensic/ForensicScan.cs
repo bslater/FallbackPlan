@@ -1,5 +1,6 @@
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Catalogue.Resources;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Packing;
 using Microsoft.Data.Sqlite;
@@ -443,7 +444,7 @@ internal sealed class ForensicScan : IDisposable
         BlobId? blob = delta.Entries.Count > 0 ? delta.Entries[0].BlobId : null;
         if (delta.Entries.Any(entry => !entry.BlobId.Equals(blob)))
         {
-            throw new ArgumentException("A footer's locations name its own blob and no other.", nameof(delta));
+            throw new ArgumentException(Strings.ForensicScan_LocationNamesAnotherBlob, nameof(delta));
         }
 
         var staged = Held(

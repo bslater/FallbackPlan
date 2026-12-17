@@ -339,12 +339,11 @@ public sealed class RecoverySession : IDisposable
             // the tool, and "does not read" would send them to check the disk.
             DescriptorParseResult.UnsupportedRequiredFeatures unsupported =>
                 throw new RecoveryFailureException(
-                    "The archive requires features this recovery tool does not implement: "
-                    + string.Join(", ", unsupported.Features.Select(feature => $"0x{feature:x4}"))
-                    + " — update the tool; the archive is not damaged (specification 01 §3.2)."),
+                    Resources.Strings.FormatRecoverySession_ArchiveRequiresUnimplementedFeatures(
+                        string.Join(", ", unsupported.Features.Select(feature => $"0x{feature:x4}")))),
             var other =>
                 throw new RecoveryFailureException(
-                    Resources.Strings.RecoverySession_ArchiveDescriptorDoesNotRead + " (" + other.GetType().Name + ")"),
+                    Resources.Strings.FormatRecoverySession_ArchiveDescriptorReadAsAnother(other.GetType().Name)),
         };
     }
 
@@ -1434,5 +1433,5 @@ public sealed class RecoverySession : IDisposable
     private byte[] DeriveClassKey(BlobClass blobClass, KeyGeneration generation) =>
         blobClass == BlobClass.Metadata
             ? _credential.DeriveMetadataKey(generation)
-            : throw new InvalidOperationException("A repository holds no data class key (specification 03 §9.2).");
+            : throw new InvalidOperationException(Resources.Strings.RecoverySession_RepositoryHoldsNoData);
 }

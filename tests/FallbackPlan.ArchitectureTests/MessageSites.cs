@@ -1,0 +1,324 @@
+using System.Text.RegularExpressions;
+
+namespace FallbackPlan.ArchitectureTests;
+
+/// <summary>
+/// Where a C# source file writes an exception's message in words of its own,
+/// and where it fills a message's hole with words, read from the text.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Comments and literals are masked first, so that a bracket, or a
+/// <c>new …Exception(</c>, inside either is not read as code. An
+/// interpolated literal is read to its end through its holes, which may hold
+/// literals of their own.
+/// </para>
+/// <para>
+/// A literal is a message written inline when it stands at the top of an
+/// exception constructor's arguments: alone, joined by <c>+</c>, chosen by
+/// <c>?:</c> or <c>??</c>, or passed through <c>string.Format</c>,
+/// <c>string.Concat</c> or <c>string.Create</c>, which only assemble what is
+/// given them. A literal inside any other call is that call's argument — a
+/// format specifier, a separator, a name — and is not the message.
+/// </para>
+/// <para>
+/// A hole is filled with words when a literal passed to a generated
+/// <c>Strings.Format…</c> method holds two words side by side, each with a
+/// vowel: "it is a symbolic link" is words, "yyyy-MM-dd HH:mm" and "; " are
+/// not. The words are English wherever the message around them is
+/// translated.
+/// </para>
+/// </remarks>
+internal static partial class MessageSites
+{
+    /// <summary>
+    /// What one file holds: how many exceptions it constructs and how many
+    /// generated messages it formats, with the sites that break each rule.
+    /// </summary>
+    public sealed record Reading(
+        int Constructions,
+        int FormatCalls,
+        IReadOnlyList<int> InlineMessageLines,
+        IReadOnlyList<int> WordsInHoleLines);
+
+    /// <summary>Reads <paramref name="source"/> for both rules.</summary>
+    public static Reading Read(string source)
+    {
+        var (masked, literals) = Mask(source);
+
+        var constructions = 0;
+        var inline = new List<int>();
+        foreach (Match construction in ExceptionConstruction().Matches(masked))
+        {
+            constructions++;
+            if (LiteralAtTop(masked, construction.Index + construction.Length - 1))
+            {
+                inline.Add(LineOf(source, construction.Index));
+            }
+        }
+
+        var formatCalls = 0;
+        var words = new List<int>();
+        foreach (Match call in FormatCall().Matches(masked))
+        {
+            formatCalls++;
+            var open = call.Index + call.Length - 1;
+            var close = Closing(masked, open);
+            if (literals.Any(literal => literal.Start > open && literal.Start < close
+                    && Words().IsMatch(source.AsSpan(literal.Start, literal.End - literal.Start))))
+            {
+                words.Add(LineOf(source, call.Index));
+            }
+        }
+
+        return new Reading(constructions, formatCalls, inline, words);
+    }
+
+    [GeneratedRegex(@"\bnew\s+(?:global::)?(?:[A-Za-z_]\w*\.)*[A-Za-z_]\w*Exception\s*\(")]
+    private static partial Regex ExceptionConstruction();
+
+    [GeneratedRegex(@"\bStrings\.Format\w+\s*\(")]
+    private static partial Regex FormatCall();
+
+    [GeneratedRegex(@"\b(?:string|String)\.(?:Format|Concat|Create)\s*$")]
+    private static partial Regex Assembling();
+
+    [GeneratedRegex(@"\b[A-Za-z]*[aeiou][A-Za-z]*\s+[A-Za-z]*[aeiou][A-Za-z]*\b")]
+    private static partial Regex Words();
+
+    /// <summary>
+    /// Whether a literal stands at the top of the arguments of the call whose
+    /// opening bracket is at <paramref name="open"/>, counting a call that
+    /// only assembles a string as no bracket at all.
+    /// </summary>
+    private static bool LiteralAtTop(string masked, int open)
+    {
+        var within = new Stack<bool>();
+        for (var at = open + 1; at < masked.Length; at++)
+        {
+            switch (masked[at])
+            {
+                case '"' when within.All(assembling => assembling):
+                    return true;
+                case '(':
+                    within.Push(Assembling().IsMatch(masked.AsSpan(open + 1, at - open - 1)));
+                    break;
+                case '[' or '{':
+                    within.Push(false);
+                    break;
+                case ')' or ']' or '}':
+                    if (within.Count == 0)
+                    {
+                        return false;
+                    }
+
+                    within.Pop();
+                    break;
+            }
+        }
+
+        return false;
+    }
+
+    private static int Closing(string masked, int open)
+    {
+        var depth = 0;
+        for (var at = open; at < masked.Length; at++)
+        {
+            if (masked[at] is '(' or '[' or '{')
+            {
+                depth++;
+            }
+            else if (masked[at] is ')' or ']' or '}' && --depth == 0)
+            {
+                return at;
+            }
+        }
+
+        return masked.Length;
+    }
+
+    private static int LineOf(string source, int index) => source.AsSpan(0, index).Count('\n') + 1;
+
+    /// <summary>
+    /// The source with every comment blanked and every literal blanked but
+    /// for a quote where it starts, and where each string literal lies.
+    /// </summary>
+    private static (string Masked, List<(int Start, int End)> Literals) Mask(string source)
+    {
+        var masked = source.ToCharArray();
+        var literals = new List<(int Start, int End)>();
+        for (var at = 0; at < source.Length;)
+        {
+            int end;
+            if (source[at] == '/' && At(source, at + 1) == '/')
+            {
+                end = source.IndexOf('\n', at);
+                end = end < 0 ? source.Length : end;
+            }
+            else if (source[at] == '/' && At(source, at + 1) == '*')
+            {
+                end = source.IndexOf("*/", at + 2, StringComparison.Ordinal);
+                end = end < 0 ? source.Length : end + 2;
+            }
+            else if (source[at] == '\'')
+            {
+                end = CharacterEnd(source, at);
+            }
+            else if (StartsLiteral(source, at))
+            {
+                end = LiteralEnd(source, at);
+                literals.Add((at, end));
+            }
+            else
+            {
+                at++;
+                continue;
+            }
+
+            for (var blank = at; blank < end; blank++)
+            {
+                if (masked[blank] != '\n')
+                {
+                    masked[blank] = ' ';
+                }
+            }
+
+            if (literals.Count > 0 && literals[^1].Start == at)
+            {
+                masked[at] = '"';
+            }
+
+            at = end;
+        }
+
+        return (new string(masked), literals);
+    }
+
+    private static char At(string source, int index) => index < source.Length ? source[index] : '\0';
+
+    private static bool StartsLiteral(string source, int at)
+    {
+        var quote = at;
+        while (quote < source.Length && source[quote] is '$' or '@')
+        {
+            quote++;
+        }
+
+        return At(source, quote) == '"';
+    }
+
+    private static int CharacterEnd(string source, int at)
+    {
+        var close = At(source, at + 1) == '\\'
+            ? source.IndexOf('\'', at + 3)
+            : at + 2;
+        return close < 0 ? source.Length : Math.Min(close + 1, source.Length);
+    }
+
+    private static int LiteralEnd(string source, int at)
+    {
+        var interpolated = false;
+        var verbatim = false;
+        for (; source[at] is '$' or '@'; at++)
+        {
+            interpolated |= source[at] == '$';
+            verbatim |= source[at] == '@';
+        }
+
+        if (source.AsSpan(at).StartsWith("\"\"\"", StringComparison.Ordinal))
+        {
+            var quotes = 0;
+            while (At(source, at + quotes) == '"')
+            {
+                quotes++;
+            }
+
+            var close = source.IndexOf(new string('"', quotes), at + quotes, StringComparison.Ordinal);
+            return close < 0 ? source.Length : close + quotes;
+        }
+
+        for (at++; at < source.Length;)
+        {
+            var c = source[at];
+            if (!verbatim && c == '\\')
+            {
+                at += 2;
+            }
+            else if (c == '"' && verbatim && At(source, at + 1) == '"')
+            {
+                at += 2;
+            }
+            else if (c == '"')
+            {
+                return at + 1;
+            }
+            else if (interpolated && c is '{' or '}' && At(source, at + 1) == c)
+            {
+                at += 2;
+            }
+            else if (interpolated && c == '{')
+            {
+                at = HoleEnd(source, at + 1);
+            }
+            else
+            {
+                at++;
+            }
+        }
+
+        return source.Length;
+    }
+
+    /// <summary>
+    /// The end of an interpolation hole opened just before
+    /// <paramref name="at"/>: its closing brace, or the end of a format
+    /// clause begun by a colon at the hole's own depth.
+    /// </summary>
+    private static int HoleEnd(string source, int at)
+    {
+        var depth = 0;
+        while (at < source.Length)
+        {
+            var c = source[at];
+            if (StartsLiteral(source, at))
+            {
+                at = LiteralEnd(source, at);
+                continue;
+            }
+
+            if (c == '\'')
+            {
+                at = CharacterEnd(source, at);
+                continue;
+            }
+
+            if (c is '(' or '[' or '{')
+            {
+                depth++;
+            }
+            else if (c is ')' or ']')
+            {
+                depth--;
+            }
+            else if (c == '}')
+            {
+                if (depth == 0)
+                {
+                    return at + 1;
+                }
+
+                depth--;
+            }
+            else if (c == ':' && depth == 0)
+            {
+                var close = source.IndexOf('}', at);
+                return close < 0 ? source.Length : close + 1;
+            }
+
+            at++;
+        }
+
+        return source.Length;
+    }
+}

@@ -1,4 +1,5 @@
 using System.Numerics;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -41,7 +42,7 @@ public readonly struct SegmentSize : IEquatable<SegmentSize>
             throw new ArgumentOutOfRangeException(
                 nameof(bytes),
                 bytes,
-                "A fixed-v1 segment size must be a power of two between 64 KiB and 64 MiB (specification 09 §2.2).");
+                Strings.SegmentSize_OutOfRange);
         }
 
         return size;

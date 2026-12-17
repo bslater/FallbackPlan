@@ -1,4 +1,5 @@
 using FallbackPlan.Repository;
+using FallbackPlan.Restore.Resources;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Restore;
@@ -129,12 +130,12 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
         Func<CancellationToken, ValueTask<Stream>> openContent,
         PutConditions conditions,
         CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A plan's view over the copies only reads.");
+        throw new NotSupportedException(Strings.FirstHolderStore_ViewOnlyReads);
 
     /// <inheritdoc />
     public ValueTask<DeleteResult> DeleteAsync(
         ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("A plan's view over the copies only reads.");
+        throw new NotSupportedException(Strings.FirstHolderStore_ViewOnlyReads);
 
     /// <summary>A copy's store, opened on first use and remembered; null when it cannot be reached.</summary>
     private async ValueTask<IObjectStore?> OpenAsync(int index, CancellationToken cancellationToken)

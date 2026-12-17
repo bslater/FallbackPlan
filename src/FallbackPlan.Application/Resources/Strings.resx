@@ -79,6 +79,9 @@
   <data name="ClientConfiguration_BackupSetRootPathsMustUnique" xml:space="preserve">
     <value>Backup set '{0}' names the root '{1}' more than once.</value>
   </data>
+  <data name="ClientConfiguration_BackupSetRootUnlabelled" xml:space="preserve">
+    <value>Backup set '{0}': a root has no label, and every root of a multi-root set needs one.</value>
+  </data>
   <data name="ClientConfiguration_BackupSetLabelInvalid" xml:space="preserve">
     <value>Backup set '{0}': root label '{1}' is invalid — {2}.</value>
   </data>
@@ -207,5 +210,14 @@
   </data>
   <data name="RestoresUnderWay_RunNotHex" xml:space="preserve">
     <value>A restore's run is named by lowercase hex digits, and '{0}' is not such a name.</value>
+  </data>
+  <data name="SetDestinationReferenceConverter_NameOrObject" xml:space="preserve">
+    <value>A destination reference is a name or an object with 'ref'.</value>
+  </data>
+  <data name="SetDestinationReferenceConverter_NoSuchField" xml:space="preserve">
+    <value>A destination reference has no field '{0}'.</value>
+  </data>
+  <data name="SetDestinationReferenceConverter_NamesNoRef" xml:space="preserve">
+    <value>A destination reference names no 'ref'.</value>
   </data>
 </root>

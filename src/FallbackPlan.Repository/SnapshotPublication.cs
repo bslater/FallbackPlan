@@ -406,8 +406,7 @@ public sealed partial class PublicationOrchestrator
                 out var rules, out var ruleDefects))
         {
             throw new ArgumentException(
-                "The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): " +
-                string.Join("; ", ruleDefects),
+                Strings.FormatPublicationOrchestrator_CaptureRulesInvalid(string.Join("; ", ruleDefects)),
                 nameof(job));
         }
 

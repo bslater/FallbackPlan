@@ -478,4 +478,113 @@ internal static class Strings
     /// Each entry's accounts must stand beside it: one list for each entry, in the entries' order.
     /// </summary>
     internal static string TreeChainWriter_EntryAccountsBesideEntries => Get(nameof(TreeChainWriter_EntryAccountsBesideEntries));
+
+    /// <summary>
+    /// The capture policy is invalid: {0}
+    /// </summary>
+    private static string FileArchiver_CapturePolicyInvalid => Get(nameof(FileArchiver_CapturePolicyInvalid));
+
+    /// <summary>
+    /// The capture policy is invalid: {0}
+    /// </summary>
+    internal static string FormatFileArchiver_CapturePolicyInvalid(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FileArchiver_CapturePolicyInvalid, arg0);
+
+    /// <summary>
+    /// The walk passed over '{0}', which this run did not reuse.
+    /// </summary>
+    private static string FolderReuse_WalkPassedOverRun => Get(nameof(FolderReuse_WalkPassedOverRun));
+
+    /// <summary>
+    /// The walk passed over '{0}', which this run did not reuse.
+    /// </summary>
+    internal static string FormatFolderReuse_WalkPassedOverRun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FolderReuse_WalkPassedOverRun, arg0);
+
+    /// <summary>
+    /// The repository-unverified trust domain requires the explicit acknowledgement that a faulty or hostile writer can corrupt other devices' backups (FR-DED-004).
+    /// </summary>
+    internal static string PublicationOrchestrator_UnverifiedNeedsAcknowledgement => Get(nameof(PublicationOrchestrator_UnverifiedNeedsAcknowledgement));
+
+    /// <summary>
+    /// The repository trust domain verifies other writers' segments by reading their content, which a writer cannot do (ADR-0042). Use the device domain — the default — or repository-unverified with its acknowledgement.
+    /// </summary>
+    internal static string PublicationOrchestrator_RepositoryDomainUnavailable => Get(nameof(PublicationOrchestrator_RepositoryDomainUnavailable));
+
+    /// <summary>
+    /// '{0}' could not be read back from where it was proven
+    /// </summary>
+    private static string ReplicaRepair_CouldNotReadBack => Get(nameof(ReplicaRepair_CouldNotReadBack));
+
+    /// <summary>
+    /// '{0}' could not be read back from where it was proven
+    /// </summary>
+    internal static string FormatReplicaRepair_CouldNotReadBack(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaRepair_CouldNotReadBack, arg0);
+
+    /// <summary>
+    /// The creation settings are invalid: {0}
+    /// </summary>
+    private static string RepositoryLifecycle_CreationSettingsInvalid => Get(nameof(RepositoryLifecycle_CreationSettingsInvalid));
+
+    /// <summary>
+    /// The creation settings are invalid: {0}
+    /// </summary>
+    internal static string FormatRepositoryLifecycle_CreationSettingsInvalid(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryLifecycle_CreationSettingsInvalid, arg0);
+
+    /// <summary>
+    /// Format {0} cannot be created; formats {1} to {2} can (specification 00 §5).
+    /// </summary>
+    private static string RepositoryLifecycle_FormatNotCreatable => Get(nameof(RepositoryLifecycle_FormatNotCreatable));
+
+    /// <summary>
+    /// Format {0} cannot be created; formats {1} to {2} can (specification 00 §5).
+    /// </summary>
+    internal static string FormatRepositoryLifecycle_FormatNotCreatable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryLifecycle_FormatNotCreatable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The KDF salt must be exactly {0} bytes.
+    /// </summary>
+    private static string RepositoryLifecycle_SaltLength => Get(nameof(RepositoryLifecycle_SaltLength));
+
+    /// <summary>
+    /// The KDF salt must be exactly {0} bytes.
+    /// </summary>
+    internal static string FormatRepositoryLifecycle_SaltLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryLifecycle_SaltLength, arg0);
+
+    /// <summary>
+    /// The repository requires unimplemented features: {0} — refused, not guessed (specification 01 §3.2).
+    /// </summary>
+    private static string RepositoryLifecycle_RepositoryRequiresUnimplementedFeatures => Get(nameof(RepositoryLifecycle_RepositoryRequiresUnimplementedFeatures));
+
+    /// <summary>
+    /// The repository requires unimplemented features: {0} — refused, not guessed (specification 01 §3.2).
+    /// </summary>
+    internal static string FormatRepositoryLifecycle_RepositoryRequiresUnimplementedFeatures(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryLifecycle_RepositoryRequiresUnimplementedFeatures, arg0);
+
+    /// <summary>
+    /// The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): {0}
+    /// </summary>
+    private static string PublicationOrchestrator_CaptureRulesInvalid => Get(nameof(PublicationOrchestrator_CaptureRulesInvalid));
+
+    /// <summary>
+    /// The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): {0}
+    /// </summary>
+    internal static string FormatPublicationOrchestrator_CaptureRulesInvalid(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PublicationOrchestrator_CaptureRulesInvalid, arg0);
+
+    /// <summary>
+    /// The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): {0}
+    /// </summary>
+    private static string SourceComparer_CaptureRulesInvalid => Get(nameof(SourceComparer_CaptureRulesInvalid));
+
+    /// <summary>
+    /// The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): {0}
+    /// </summary>
+    internal static string FormatSourceComparer_CaptureRulesInvalid(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SourceComparer_CaptureRulesInvalid, arg0);
 }

@@ -1,6 +1,7 @@
 using Bodu;
 using System.Runtime.CompilerServices;
 using FallbackPlan.Domain.Diagnostics;
+using FallbackPlan.Replication.Resources;
 using FallbackPlan.Storage.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -670,7 +671,7 @@ public static class StoreToStoreCopier
 
                     throw key.Value.StartsWith(RetiredDeltaException.Prefix, StringComparison.Ordinal)
                         ? new RetiredDeltaException()
-                        : new IOException($"Object {key.Value} listed but could not be read to copy.");
+                        : new IOException(Strings.FormatStoreToStoreCopier_ListedButUnreadable(key.Value));
                 },
                 PutConditions.None,
                 cancellationToken).ConfigureAwait(false);

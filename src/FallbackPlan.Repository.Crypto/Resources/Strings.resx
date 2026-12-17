@@ -139,4 +139,19 @@
   <data name="WriteOnlyProvisioning_SharedAccessSignatureMalformed" xml:space="preserve">
     <value>A shared access signature is 1 to {0} characters with no control characters in it.</value>
   </data>
+  <data name="KekDerivation_ParametersBelowMinimums" xml:space="preserve">
+    <value>KDF parameters below the creation minimums: {0} (specification 03 §2).</value>
+  </data>
+  <data name="ObjectIdDeriver_NotAssignedObjectType" xml:space="preserve">
+    <value>Not an assigned object type (specification 02 §3.1).</value>
+  </data>
+  <data name="RecordKeyDeriver_ClassKeyLength" xml:space="preserve">
+    <value>A class key is exactly 32 bytes.</value>
+  </data>
+  <data name="RecordKeyDeriver_RecordKeyLength" xml:space="preserve">
+    <value>A record key is exactly 32 bytes.</value>
+  </data>
+  <data name="RecordKeyDeriver_RecordKeySeedLength" xml:space="preserve">
+    <value>A record-key seed is exactly 32 bytes.</value>
+  </data>
 </root>

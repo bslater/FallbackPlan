@@ -1,3 +1,5 @@
+using FallbackPlan.Repository.Format.Resources;
+
 namespace FallbackPlan.Repository.Format.Compression;
 
 /// <summary>
@@ -25,7 +27,7 @@ public static class CompressionThreshold
             throw new ArgumentOutOfRangeException(
                 nameof(thresholdPermille),
                 thresholdPermille,
-                "The threshold is a permille value, 0–1000 (specification 10 §3).");
+                Strings.CompressionThreshold_NotPermille);
         }
 
         return compressedLength * 1000UL <= logicalLength * (1000UL - thresholdPermille);

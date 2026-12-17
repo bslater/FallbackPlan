@@ -73,4 +73,10 @@
   <data name="FixedSegmentReader_SegmentSizeUnsetConstructVia" xml:space="preserve">
     <value>The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2).</value>
   </data>
+  <data name="FixedSegmentation_IndexOutsideFile" xml:space="preserve">
+    <value>The index does not name a segment of the file.</value>
+  </data>
+  <data name="FixedSegmentation_SegmentSizeUnset" xml:space="preserve">
+    <value>The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2).</value>
+  </data>
 </root>

@@ -76,7 +76,16 @@
   <data name="RecoverySession_ArchiveDescriptorDoesNotRead" xml:space="preserve">
     <value>This archive's repository-format descriptor does not read as a descriptor.</value>
   </data>
+  <data name="RecoverySession_ArchiveDescriptorReadAsAnother" xml:space="preserve">
+    <value>This archive's repository-format descriptor does not read as a descriptor ({0}).</value>
+  </data>
   <data name="RecoverySession_ArchiveHasNoDescriptor" xml:space="preserve">
     <value>This folder holds no repository-format descriptor, so it is not a FallbackPlan archive.</value>
+  </data>
+  <data name="RecoverySession_ArchiveRequiresUnimplementedFeatures" xml:space="preserve">
+    <value>The archive requires features this recovery tool does not implement: {0} — update the tool; the archive is not damaged (specification 01 §3.2).</value>
+  </data>
+  <data name="RecoverySession_RepositoryHoldsNoData" xml:space="preserve">
+    <value>A repository holds no data class key (specification 03 §9.2).</value>
   </data>
 </root>

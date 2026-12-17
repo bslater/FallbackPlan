@@ -153,4 +153,20 @@ internal static class Strings
     /// </summary>
     internal static string FormatWriterId_WriterIdentifierExactlyBytesGot(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, WriterId_WriterIdentifierExactlyBytesGot, arg0, arg1);
+
+    /// <summary>
+    /// cdc-v1 parameters must satisfy: target a power of two in 64 KiB – 16 MiB, min ≥ target/8, max ≤ target×8, min ≤ max (specification 09 §3.1); got target {0}, min {1}, max {2}.
+    /// </summary>
+    private static string CdcParameters_OutOfRange => Get(nameof(CdcParameters_OutOfRange));
+
+    /// <summary>
+    /// cdc-v1 parameters must satisfy: target a power of two in 64 KiB – 16 MiB, min ≥ target/8, max ≤ target×8, min ≤ max (specification 09 §3.1); got target {0}, min {1}, max {2}.
+    /// </summary>
+    internal static string FormatCdcParameters_OutOfRange(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CdcParameters_OutOfRange, arg0, arg1, arg2);
+
+    /// <summary>
+    /// A fixed-v1 segment size must be a power of two between 64 KiB and 64 MiB (specification 09 §2.2).
+    /// </summary>
+    internal static string SegmentSize_OutOfRange => Get(nameof(SegmentSize_OutOfRange));
 }

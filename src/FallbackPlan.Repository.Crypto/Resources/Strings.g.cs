@@ -239,4 +239,35 @@ internal static class Strings
     /// </summary>
     internal static string FormatWriteOnlyProvisioning_SharedAccessSignatureMalformed(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, WriteOnlyProvisioning_SharedAccessSignatureMalformed, arg0);
+
+    /// <summary>
+    /// KDF parameters below the creation minimums: {0} (specification 03 §2).
+    /// </summary>
+    private static string KekDerivation_ParametersBelowMinimums => Get(nameof(KekDerivation_ParametersBelowMinimums));
+
+    /// <summary>
+    /// KDF parameters below the creation minimums: {0} (specification 03 §2).
+    /// </summary>
+    internal static string FormatKekDerivation_ParametersBelowMinimums(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, KekDerivation_ParametersBelowMinimums, arg0);
+
+    /// <summary>
+    /// Not an assigned object type (specification 02 §3.1).
+    /// </summary>
+    internal static string ObjectIdDeriver_NotAssignedObjectType => Get(nameof(ObjectIdDeriver_NotAssignedObjectType));
+
+    /// <summary>
+    /// A class key is exactly 32 bytes.
+    /// </summary>
+    internal static string RecordKeyDeriver_ClassKeyLength => Get(nameof(RecordKeyDeriver_ClassKeyLength));
+
+    /// <summary>
+    /// A record key is exactly 32 bytes.
+    /// </summary>
+    internal static string RecordKeyDeriver_RecordKeyLength => Get(nameof(RecordKeyDeriver_RecordKeyLength));
+
+    /// <summary>
+    /// A record-key seed is exactly 32 bytes.
+    /// </summary>
+    internal static string RecordKeyDeriver_RecordKeySeedLength => Get(nameof(RecordKeyDeriver_RecordKeySeedLength));
 }

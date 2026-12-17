@@ -111,6 +111,17 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ClientConfiguration_BackupSetRootPathsMustUnique, arg0, arg1);
 
     /// <summary>
+    /// Backup set '{0}': a root has no label, and every root of a multi-root set needs one.
+    /// </summary>
+    private static string ClientConfiguration_BackupSetRootUnlabelled => Get(nameof(ClientConfiguration_BackupSetRootUnlabelled));
+
+    /// <summary>
+    /// Backup set '{0}': a root has no label, and every root of a multi-root set needs one.
+    /// </summary>
+    internal static string FormatClientConfiguration_BackupSetRootUnlabelled(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ClientConfiguration_BackupSetRootUnlabelled, arg0);
+
+    /// <summary>
     /// Backup set '{0}': root label '{1}' is invalid — {2}.
     /// </summary>
     private static string ClientConfiguration_BackupSetLabelInvalid => Get(nameof(ClientConfiguration_BackupSetLabelInvalid));
@@ -564,4 +575,25 @@ internal static class Strings
     /// </summary>
     internal static string FormatRestoresUnderWay_RunNotHex(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, RestoresUnderWay_RunNotHex, arg0);
+
+    /// <summary>
+    /// A destination reference is a name or an object with 'ref'.
+    /// </summary>
+    internal static string SetDestinationReferenceConverter_NameOrObject => Get(nameof(SetDestinationReferenceConverter_NameOrObject));
+
+    /// <summary>
+    /// A destination reference has no field '{0}'.
+    /// </summary>
+    private static string SetDestinationReferenceConverter_NoSuchField => Get(nameof(SetDestinationReferenceConverter_NoSuchField));
+
+    /// <summary>
+    /// A destination reference has no field '{0}'.
+    /// </summary>
+    internal static string FormatSetDestinationReferenceConverter_NoSuchField(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SetDestinationReferenceConverter_NoSuchField, arg0);
+
+    /// <summary>
+    /// A destination reference names no 'ref'.
+    /// </summary>
+    internal static string SetDestinationReferenceConverter_NamesNoRef => Get(nameof(SetDestinationReferenceConverter_NamesNoRef));
 }

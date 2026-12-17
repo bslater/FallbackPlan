@@ -430,4 +430,15 @@ internal static class Strings
     /// The relocated record names a compression or encryption profile this writer does not implement; refused, not guessed (specification 00 §3).
     /// </summary>
     internal static string BlobWriter_RelocatedProfileUnsupported => Get(nameof(BlobWriter_RelocatedProfileUnsupported));
+
+    /// <summary>
+    /// A sealed record key's AAD is exactly {0} bytes.
+    /// </summary>
+    private static string SealedRecordKey_AadLength => Get(nameof(SealedRecordKey_AadLength));
+
+    /// <summary>
+    /// A sealed record key's AAD is exactly {0} bytes.
+    /// </summary>
+    internal static string FormatSealedRecordKey_AadLength(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SealedRecordKey_AadLength, arg0);
 }

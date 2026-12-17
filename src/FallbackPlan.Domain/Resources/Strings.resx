@@ -91,4 +91,10 @@
   <data name="WriterId_WriterIdentifierExactlyBytesGot" xml:space="preserve">
     <value>A writer identifier is exactly {0} bytes; got {1}.</value>
   </data>
+  <data name="CdcParameters_OutOfRange" xml:space="preserve">
+    <value>cdc-v1 parameters must satisfy: target a power of two in 64 KiB – 16 MiB, min ≥ target/8, max ≤ target×8, min ≤ max (specification 09 §3.1); got target {0}, min {1}, max {2}.</value>
+  </data>
+  <data name="SegmentSize_OutOfRange" xml:space="preserve">
+    <value>A fixed-v1 segment size must be a power of two between 64 KiB and 64 MiB (specification 09 §2.2).</value>
+  </data>
 </root>

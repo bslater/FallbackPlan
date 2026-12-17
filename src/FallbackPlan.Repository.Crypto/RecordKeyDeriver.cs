@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Crypto.Resources;
 
 namespace FallbackPlan.Repository.Crypto;
 
@@ -36,12 +37,12 @@ public static class RecordKeyDeriver
     {
         if (classKey.Length != RecordKeyLength)
         {
-            throw new ArgumentException("A class key is exactly 32 bytes.", nameof(classKey));
+            throw new ArgumentException(Strings.RecordKeyDeriver_ClassKeyLength, nameof(classKey));
         }
 
         if (destination.Length != RecordKeyLength)
         {
-            throw new ArgumentException("A record key is exactly 32 bytes.", nameof(destination));
+            throw new ArgumentException(Strings.RecordKeyDeriver_RecordKeyLength, nameof(destination));
         }
 
         var label = "fbp/record/v3"u8;
@@ -67,12 +68,12 @@ public static class RecordKeyDeriver
     {
         if (seed.Length != RecordKeyLength)
         {
-            throw new ArgumentException("A record-key seed is exactly 32 bytes.", nameof(seed));
+            throw new ArgumentException(Strings.RecordKeyDeriver_RecordKeySeedLength, nameof(seed));
         }
 
         if (destination.Length != RecordKeyLength)
         {
-            throw new ArgumentException("A record key is exactly 32 bytes.", nameof(destination));
+            throw new ArgumentException(Strings.RecordKeyDeriver_RecordKeyLength, nameof(destination));
         }
 
         var label = "fbp/record-seed/v3"u8;

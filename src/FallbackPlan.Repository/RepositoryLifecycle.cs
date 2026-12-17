@@ -183,7 +183,8 @@ public static class RepositoryLifecycle
         if (!validation.IsValid)
         {
             throw new ArgumentException(
-                "The creation settings are invalid: " + string.Join(", ", validation.Defects.Select(defect => defect.Name)),
+                Strings.FormatRepositoryLifecycle_CreationSettingsInvalid(
+                    string.Join(", ", validation.Defects.Select(defect => defect.Name))),
                 nameof(settings));
         }
 
@@ -356,15 +357,15 @@ public static class RepositoryLifecycle
         if (!FormatVersions.IsReadable(formatVersion))
         {
             throw new ArgumentException(
-                $"Format {formatVersion} cannot be created; formats {FormatVersions.SealedDataPlane} to "
-                + $"{FormatLimits.LatestFormatVersion} can (specification 00 §5).",
+                Strings.FormatRepositoryLifecycle_FormatNotCreatable(
+                    formatVersion, FormatVersions.SealedDataPlane, FormatLimits.LatestFormatVersion),
                 nameof(formatVersion));
         }
 
         if (kdfSalt.Length != KekDerivation.SaltLength)
         {
             throw new ArgumentException(
-                $"The KDF salt must be exactly {KekDerivation.SaltLength} bytes.", nameof(kdfSalt));
+                Strings.FormatRepositoryLifecycle_SaltLength(KekDerivation.SaltLength), nameof(kdfSalt));
         }
 
         Span<byte> repositoryIdBytes = stackalloc byte[RepositoryId.Size];
@@ -575,9 +576,8 @@ public static class RepositoryLifecycle
             DescriptorParseResult.NotARepository => throw new RepositoryOpenException(Strings.RepositoryLifecycle_ObjectRepositoryFormatNotFallbackPlan),
             DescriptorParseResult.IntegrityFailure => throw new RepositoryOpenException(Strings.RepositoryLifecycle_DescriptorSDigestDoesNot),
             DescriptorParseResult.UnsupportedRequiredFeatures unsupported => throw new RepositoryOpenException(
-                "The repository requires unimplemented features: " +
-                string.Join(", ", unsupported.Features.Select(feature => $"0x{feature:x4}")) +
-                " — refused, not guessed (specification 01 §3.2)."),
+                Strings.FormatRepositoryLifecycle_RepositoryRequiresUnimplementedFeatures(
+                    string.Join(", ", unsupported.Features.Select(feature => $"0x{feature:x4}")))),
             DescriptorParseResult.FormatViolation violation => throw new RepositoryOpenException(violation.Message),
             var other => throw new RepositoryOpenException(Strings.FormatRepositoryLifecycle_UnrecognisedDescriptorParseOutcome(other)),
         };

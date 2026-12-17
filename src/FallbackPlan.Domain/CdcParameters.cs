@@ -1,4 +1,5 @@
 using System.Numerics;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -57,9 +58,7 @@ public readonly struct CdcParameters : IEquatable<CdcParameters>
         {
             throw new ArgumentOutOfRangeException(
                 nameof(targetSize),
-                $"cdc-v1 parameters must satisfy: target a power of two in 64 KiB – 16 MiB, "
-                + $"min ≥ target/8, max ≤ target×8, min ≤ max (specification 09 §3.1); "
-                + $"got target {targetSize}, min {minSize}, max {maxSize}.");
+                Strings.FormatCdcParameters_OutOfRange(targetSize, minSize, maxSize));
         }
 
         return parameters;

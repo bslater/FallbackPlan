@@ -4,6 +4,7 @@ using FallbackPlan.Domain;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Format.Manifests;
+using FallbackPlan.Repository.Resources;
 using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
 
 namespace FallbackPlan.Repository;
@@ -399,8 +400,7 @@ public static class SourceComparer
                 out var rules, out var ruleDefects))
         {
             throw new ArgumentException(
-                "The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): " +
-                string.Join("; ", ruleDefects),
+                Strings.FormatSourceComparer_CaptureRulesInvalid(string.Join("; ", ruleDefects)),
                 nameof(includeRules));
         }
 

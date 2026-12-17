@@ -69,4 +69,14 @@ internal static class Strings
     /// The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2).
     /// </summary>
     internal static string FixedSegmentReader_SegmentSizeUnsetConstructVia => Get(nameof(FixedSegmentReader_SegmentSizeUnsetConstructVia));
+
+    /// <summary>
+    /// The index does not name a segment of the file.
+    /// </summary>
+    internal static string FixedSegmentation_IndexOutsideFile => Get(nameof(FixedSegmentation_IndexOutsideFile));
+
+    /// <summary>
+    /// The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2).
+    /// </summary>
+    internal static string FixedSegmentation_SegmentSizeUnset => Get(nameof(FixedSegmentation_SegmentSizeUnset));
 }

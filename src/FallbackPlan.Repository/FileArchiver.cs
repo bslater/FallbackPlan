@@ -8,6 +8,7 @@ using FallbackPlan.Domain.Profiles;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Compression;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Repository.Resources;
 using FallbackPlan.Repository.Segmentation;
 using FallbackPlan.Storage.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -76,7 +77,8 @@ public sealed class FileArchiver
         if (!validation.IsValid)
         {
             throw new ArgumentException(
-                "The capture policy is invalid: " + string.Join(", ", validation.Defects.Select(defect => defect.Name)),
+                Strings.FormatFileArchiver_CapturePolicyInvalid(
+                    string.Join(", ", validation.Defects.Select(defect => defect.Name))),
                 nameof(policy));
         }
 

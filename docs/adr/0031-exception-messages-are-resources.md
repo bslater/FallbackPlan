@@ -40,6 +40,8 @@ The messages are not incidental. This is a backup tool, so a person reads one at
 
 **Residual**
 
+> **Amended 2026-12 ([Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test)):** the CI check held each accessor to its resx, and nothing held a message to the resx, so messages were written inline again — 368 of them by 2026-12. A test now refuses one, and the three projects still holding most of them are held to counts that only fall.
+
 Messages *not* covered: `DamageFinding` details, log and telemetry text, and CLI help. Findings and logs are diagnostic records read by an operator alongside the specification, and several are asserted on verbatim by tests; help text is `System.CommandLine`'s to render. Whether those follow is a separate decision, not an oversight of this one.
 
 ## Alternatives considered
@@ -50,8 +52,27 @@ Messages *not* covered: `DamageFinding` details, log and telemetry text, and CLI
 
 **Leave messages inline and translate later.** Rejected as the status quo that produced this: NFR-UX-002 existed the whole time and 328 messages were written anyway. A requirement nothing enforces is a preference.
 
+## Amendment 1 (2026-12) — a message written in the code fails a test
+
+**What was found.** This record closed on "a requirement nothing enforces is a preference", and then enforced only that a committed accessor matched its resx. Nothing looked at the `throw`. Read over `src` at the start of 2026-12, 368 exceptions were constructed with a message written in the code, in eighteen projects: 126 in Agent, which has no resx at all, 112 in Protocol, 76 in Cli, and 54 across fifteen others. Ten more places filled a translated message's hole with English words — `"a passphrase is required"` into the console's "The request body was not a command this contract knows: {0}", `"it is a symbolic link"` into the socket directory's refusal — so a translation would have read half in one language and half in another. And the recovery tool joined one message to another with English brackets, `Strings.X + " (" + name + ")"`.
+
+**Decision.** The rule is a test over the source, `ArchitectureTests/ExceptionMessageTests`, beside the one that holds documentation comments to their members:
+
+- **A message is written inline** when a string literal stands at the top of an exception constructor's arguments: alone, joined by `+`, chosen by `?:` or `??`, or passed through `string.Format`, `string.Concat` or `string.Create`, which only assemble what they are given. A literal inside any other call is that call's argument — a separator, a format specifier, a field's name — and is not the message.
+- **A hole is filled with words** when a literal passed to a generated `Strings.Format…` method holds two words side by side, each with a vowel. "it is a symbolic link" is words; "yyyy-MM-dd HH:mm" and "; " are not.
+- A project not named in the test writes **no** inline message. The three that hold most of them — Agent, Cli and Protocol — are named with the number each writes, and held to it exactly: a new inline message fails, and so does moving one without lowering the number. The count only falls.
+
+The reading masks comments and literals before it reads brackets, and reads an interpolated literal through its holes, which may hold literals of their own; a planted source of every shape it must find, and of every shape it must not, holds the reader itself.
+
+**Built here.** The fifteen smaller projects' 54 messages moved to their resx, three of which are new (Replication, Restore, Repository.Catalogue), so 24 assemblies now carry 779 messages. Where the same sentence was raised twice it became one entry. Each worded hole became a message of its own: every console refusal that named what was missing says so in a whole sentence, and the socket directory's two refusals and an unlabelled root's are each one message. The recovery tool's joined message is one message with a hole for the type it read instead.
+
+**What the reading does not see.** A fragment that a helper returns and a caller fills into a hole — `ClientConfiguration.LabelDefect`'s reasons, the console's choice of what a credential request lacks — is English inside a translated message all the same, and only dataflow would find it. Text a command writes to the console rather than throws, the CLI's `error:` prefix among it, is the CLI's own output and not an exception's message. What this record's residual already set aside — damage findings, logs, help text — stays aside. And the acceptance of [NFR-UX-002](../requirements/non-functional.md) is a pseudo-localised run without truncation or concatenation defects, which no test makes yet.
+
+**What remains.** Cli's 76, Protocol's 112 and Agent's 126, each a slice that lowers its count to zero; then the helpers' fragments; then the pseudo-localised run.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-08 | Accepted | 328 messages moved across sixteen assemblies; `eng/generate-resources.py --check` added to CI |
+| 2026-12 | Accepted | Amendment 1: a message written in the code, or words filled into a message's hole, fails `ArchitectureTests/ExceptionMessageTests`; 54 messages moved and ten holes given whole messages, and Agent, Cli and Protocol held to counts that only fall |

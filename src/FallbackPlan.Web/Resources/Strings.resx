@@ -64,6 +64,21 @@
   <data name="WebConsoleHost_HostNotLoopback" xml:space="preserve">
     <value>This console answers loopback requests only. The request named a different host, which is what a DNS-rebinding page does — it was refused.</value>
   </data>
+  <data name="WebConsoleHost_OnlyPlanRestoreKept" xml:space="preserve">
+    <value>The request body was not a command this contract knows: only plan_restore is kept as a file</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseRequired" xml:space="preserve">
+    <value>The request body was not a command this contract knows: a passphrase is required</value>
+  </data>
+  <data name="WebConsoleHost_AdoptionFieldsRequired" xml:space="preserve">
+    <value>The request body was not a command this contract knows: a destination name, a repository id and a passphrase are required</value>
+  </data>
+  <data name="WebConsoleHost_SetAndPassphraseRequired" xml:space="preserve">
+    <value>The request body was not a command this contract knows: a set name and a passphrase are required</value>
+  </data>
+  <data name="WebConsoleHost_DeletionFieldsRequired" xml:space="preserve">
+    <value>The request body was not a command this contract knows: a set, at least one snapshot and the passphrase are required</value>
+  </data>
   <data name="WebConsoleHost_MalformedCommand" xml:space="preserve">
     <value>The request body was not a command this contract knows: {0}</value>
   </data>

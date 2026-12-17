@@ -82,7 +82,34 @@ internal static class Strings
     internal static string RecoverySession_ArchiveDescriptorDoesNotRead => Get(nameof(RecoverySession_ArchiveDescriptorDoesNotRead));
 
     /// <summary>
+    /// This archive's repository-format descriptor does not read as a descriptor ({0}).
+    /// </summary>
+    private static string RecoverySession_ArchiveDescriptorReadAsAnother => Get(nameof(RecoverySession_ArchiveDescriptorReadAsAnother));
+
+    /// <summary>
+    /// This archive's repository-format descriptor does not read as a descriptor ({0}).
+    /// </summary>
+    internal static string FormatRecoverySession_ArchiveDescriptorReadAsAnother(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_ArchiveDescriptorReadAsAnother, arg0);
+
+    /// <summary>
     /// This folder holds no repository-format descriptor, so it is not a FallbackPlan archive.
     /// </summary>
     internal static string RecoverySession_ArchiveHasNoDescriptor => Get(nameof(RecoverySession_ArchiveHasNoDescriptor));
+
+    /// <summary>
+    /// The archive requires features this recovery tool does not implement: {0} — update the tool; the archive is not damaged (specification 01 §3.2).
+    /// </summary>
+    private static string RecoverySession_ArchiveRequiresUnimplementedFeatures => Get(nameof(RecoverySession_ArchiveRequiresUnimplementedFeatures));
+
+    /// <summary>
+    /// The archive requires features this recovery tool does not implement: {0} — update the tool; the archive is not damaged (specification 01 §3.2).
+    /// </summary>
+    internal static string FormatRecoverySession_ArchiveRequiresUnimplementedFeatures(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_ArchiveRequiresUnimplementedFeatures, arg0);
+
+    /// <summary>
+    /// A repository holds no data class key (specification 03 §9.2).
+    /// </summary>
+    internal static string RecoverySession_RepositoryHoldsNoData => Get(nameof(RecoverySession_RepositoryHoldsNoData));
 }

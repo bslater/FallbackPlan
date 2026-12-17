@@ -51,7 +51,7 @@ public sealed class ObjectIdDeriver : IDisposable
             throw new ArgumentOutOfRangeException(
                 nameof(objectType),
                 objectType,
-                "Not an assigned object type (specification 02 §3.1).");
+                Strings.ObjectIdDeriver_NotAssignedObjectType);
         }
 
         Span<byte> message = stackalloc byte[1 + ContentId.Size];
