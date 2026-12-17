@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -37,7 +38,7 @@ public static class RangeChallenge
 
         if (bytes.Length != length)
         {
-            throw new ArgumentException("The proof is over exactly the challenged range.", nameof(bytes));
+            throw new ArgumentException(Strings.RangeChallenge_BytesNotChallengedLength, nameof(bytes));
         }
 
         using var mac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, challengeKey);

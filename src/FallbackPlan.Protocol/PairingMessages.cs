@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 using System.Formats.Cbor;
 using System.Text;
 
@@ -239,13 +240,13 @@ public sealed record PairConfirm(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A pairing confirmation is {PeerKeypair.SignatureLength} bytes.");
+                Strings.FormatPairConfirm_ConfirmationLength(PeerKeypair.SignatureLength));
         }
 
         if (inviteMac is not null && inviteMac.Length != InviteMacLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"An invite proof is {InviteMacLength} bytes.");
+                PeerRefusalReason.Malformed, Strings.FormatPairConfirm_InviteProofLength(InviteMacLength));
         }
 
         // The branch matters: converting a null byte[] to ReadOnlyMemory<byte>?
@@ -373,7 +374,7 @@ internal static class PairingCbor
         if (Encoding.UTF8.GetByteCount(label) > MaximumLabelBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"A peer label exceeds {MaximumLabelBytes} bytes.");
+                PeerRefusalReason.Malformed, Strings.FormatPairingCbor_PeerLabelTooLong(MaximumLabelBytes));
         }
 
         return label;
@@ -415,7 +416,7 @@ internal static class PairingCbor
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"An invite identifier is {PairingInviteCode.InviteIdLength} bytes.");
+                    Strings.FormatPairingCbor_InviteIdLength(PairingInviteCode.InviteIdLength));
             }
 
             return InviteId;
@@ -428,7 +429,7 @@ internal static class PairingCbor
             ? (PeerRole)Role
             : throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "The pairing message declares no storage role — the peer runs a build from before roles were negotiated; update it and pair again.");
+                Strings.PairingCbor_NoStorageRole);
 
         /// <summary>Builds the contribution, checking every length first.</summary>
         /// <returns>The contribution.</returns>
@@ -440,7 +441,7 @@ internal static class PairingCbor
                 || Nonce is null || Nonce.Length != PairingTranscript.NonceLength)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "A pairing message is not the shape 01 §2.2 defines.");
+                    PeerRefusalReason.Malformed, Strings.PairingCbor_PairingMessageMalformed);
             }
 
             return new PairingContribution(
@@ -478,7 +479,7 @@ internal static class PairingCbor
                     if (Encoding.UTF8.GetByteCount(label) > MaximumLabelBytes)
                     {
                         throw new PeerProtocolException(
-                            PeerRefusalReason.Malformed, $"A peer label exceeds {MaximumLabelBytes} bytes.");
+                            PeerRefusalReason.Malformed, Strings.FormatPairingCbor_PeerLabelTooLong(MaximumLabelBytes));
                     }
 
                     break;

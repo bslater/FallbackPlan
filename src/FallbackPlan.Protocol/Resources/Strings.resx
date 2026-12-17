@@ -106,4 +106,337 @@
   <data name="SessionBinding_ChannelBindingBytesGot" xml:space="preserve">
     <value>A channel binding is {0} bytes; got {1}.</value>
   </data>
+  <data name="DeletionReceipt_WidthOrBound" xml:space="preserve">
+    <value>A deletion receipt violates a 06 §4.2 width or bound.</value>
+  </data>
+  <data name="DeletionReceipt_Truncated" xml:space="preserve">
+    <value>A deletion receipt ends before its fields do.</value>
+  </data>
+  <data name="PairingCeremony_ExpectedConfirmation" xml:space="preserve">
+    <value>Expected a pairing confirmation; the peer sent a {0}.</value>
+  </data>
+  <data name="PairingCeremony_ExpectedAcceptance" xml:space="preserve">
+    <value>Expected a pairing acceptance; the peer sent a {0}.</value>
+  </data>
+  <data name="PairingCeremony_UnexpectedMessage" xml:space="preserve">
+    <value>Expected a {0}; the peer sent a {1}.</value>
+  </data>
+  <data name="PairingInviteStore_Unreadable" xml:space="preserve">
+    <value>'{0}' does not parse as a pending-invite store: {1}. Remove it to start empty — pending invites are re-issuable, unlike grants.</value>
+  </data>
+  <data name="PairingInviteStore_TooManyPending" xml:space="preserve">
+    <value>There are already {0} pending invites; revoke some before issuing more.</value>
+  </data>
+  <data name="PairConfirm_ConfirmationLength" xml:space="preserve">
+    <value>A pairing confirmation is {0} bytes.</value>
+  </data>
+  <data name="PairConfirm_InviteProofLength" xml:space="preserve">
+    <value>An invite proof is {0} bytes.</value>
+  </data>
+  <data name="PairingCbor_PeerLabelTooLong" xml:space="preserve">
+    <value>A peer label exceeds {0} bytes.</value>
+  </data>
+  <data name="PairingCbor_InviteIdLength" xml:space="preserve">
+    <value>An invite identifier is {0} bytes.</value>
+  </data>
+  <data name="PairingCbor_NoStorageRole" xml:space="preserve">
+    <value>The pairing message declares no storage role — the peer runs a build from before roles were negotiated; update it and pair again.</value>
+  </data>
+  <data name="PairingCbor_PairingMessageMalformed" xml:space="preserve">
+    <value>A pairing message is not the shape 01 §2.2 defines.</value>
+  </data>
+  <data name="PeerAuthenticator_AnotherPeerAnswered" xml:space="preserve">
+    <value>Peer {0} was expected; {1} answered.</value>
+  </data>
+  <data name="PeerAuthenticator_PairingEnded" xml:space="preserve">
+    <value>The pairing with peer {0} was ended.</value>
+  </data>
+  <data name="PeerAuthenticator_NoGrant" xml:space="preserve">
+    <value>No grant exists for peer {0}.</value>
+  </data>
+  <data name="PeerAuthenticator_ProofBeforeClaim" xml:space="preserve">
+    <value>A proof arrived before the claim it proves.</value>
+  </data>
+  <data name="PeerAuthenticator_PossessionNotProved" xml:space="preserve">
+    <value>Peer {0} did not prove possession of the identity it presented.</value>
+  </data>
+  <data name="PeerAuthenticator_StepNotPermitted" xml:space="preserve">
+    <value>This step is not permitted in the {0} state.</value>
+  </data>
+  <data name="PeerFrame_DeclaredFrameOverLimit" xml:space="preserve">
+    <value>The peer declared a frame of {0} bytes, over the {1}-byte limit.</value>
+  </data>
+  <data name="PeerFrame_ClosedMidFrame" xml:space="preserve">
+    <value>The peer closed the connection part-way through a frame.</value>
+  </data>
+  <data name="PeerFrame_FrameOverLimit" xml:space="preserve">
+    <value>A frame of {0} bytes exceeds the {1}-byte limit.</value>
+  </data>
+  <data name="PeerFrame_FirstKeyNotMessageType" xml:space="preserve">
+    <value>A frame's first map key is not the message type.</value>
+  </data>
+  <data name="PeerFrame_FrameBodyNotCanonical" xml:space="preserve">
+    <value>A frame's body is not canonical CBOR.</value>
+  </data>
+  <data name="PeerFrame_FrameBodyMalformed" xml:space="preserve">
+    <value>A frame's body does not have the shape this protocol defines.</value>
+  </data>
+  <data name="RepairOffer_Malformed" xml:space="preserve">
+    <value>A repair offer is not the shape 08 §4.1 defines.</value>
+  </data>
+  <data name="RepairVerdict_Malformed" xml:space="preserve">
+    <value>A repair verdict is not the shape 08 §4.2 defines.</value>
+  </data>
+  <data name="RepairVerdict_UnknownCode" xml:space="preserve">
+    <value>A repair verdict carries a code 08 §4.2 does not define ({0}).</value>
+  </data>
+  <data name="ReplicationOffer_Malformed" xml:space="preserve">
+    <value>An offer is not the shape 03 §3.1 defines.</value>
+  </data>
+  <data name="ReplicationOffer_ReclaimKeyLength" xml:space="preserve">
+    <value>An offer's reclaim public key is not 32 bytes (03 §3.1).</value>
+  </data>
+  <data name="ReplicationOffer_ClaimKeyLength" xml:space="preserve">
+    <value>An offer's claim public key is not 32 bytes (03 §3.1).</value>
+  </data>
+  <data name="ReplicationInventory_TooManyKeys" xml:space="preserve">
+    <value>An inventory page of {0} keys exceeds the limit of {1}.</value>
+  </data>
+  <data name="ReplicationInventory_NoKeyArray" xml:space="preserve">
+    <value>An inventory page carried no key array.</value>
+  </data>
+  <data name="ReplicationInventory_DeclaredTooManyKeys" xml:space="preserve">
+    <value>An inventory page declared more than the {0} keys this protocol permits.</value>
+  </data>
+  <data name="ReplicationInventory_KeyLengthOutOfRange" xml:space="preserve">
+    <value>An inventory key is empty or over the length limit.</value>
+  </data>
+  <data name="ReplicationObject_KeyLengthOutOfRange" xml:space="preserve">
+    <value>An object header names no key, or one over the length limit.</value>
+  </data>
+  <data name="ReplicationObject_ResumesPastLength" xml:space="preserve">
+    <value>An object header resumes at {0}, past the {1} bytes it declares.</value>
+  </data>
+  <data name="ReplicationChunk_OverLimit" xml:space="preserve">
+    <value>A chunk of {0} bytes exceeds the limit of {1}.</value>
+  </data>
+  <data name="ReplicationChunk_LengthOutOfRange" xml:space="preserve">
+    <value>A chunk carried no bytes, or more than the limit.</value>
+  </data>
+  <data name="ReplicationPartial_ArrayLengthsDiffer" xml:space="preserve">
+    <value>A partial declaration's three arrays are not the same length.</value>
+  </data>
+  <data name="ReplicationPartial_ArrayCounts" xml:space="preserve">
+    <value>A partial declaration carried {0} key(s), {1} length(s) and {2} digest(s).</value>
+  </data>
+  <data name="ReplicationPartial_TooManyEntries" xml:space="preserve">
+    <value>A partial declaration carried more than the {0} entries this protocol permits.</value>
+  </data>
+  <data name="ReplicationPartial_KeyLengthOutOfRange" xml:space="preserve">
+    <value>A partial declaration names an empty or over-long key.</value>
+  </data>
+  <data name="ReplicationPartial_DigestLength" xml:space="preserve">
+    <value>A partial declaration's digest is {0} bytes; {1} were expected.</value>
+  </data>
+  <data name="ReplicationAck_ReceiptWithoutSignature" xml:space="preserve">
+    <value>A replication acknowledgement's receipt and its 64-byte signature travel together (03 §3.4).</value>
+  </data>
+  <data name="RetentionOffer_RepositoryIdLength" xml:space="preserve">
+    <value>A retention offer's repository identifier is 16 bytes.</value>
+  </data>
+  <data name="RetentionOffer_TooManyKeys" xml:space="preserve">
+    <value>A retention page of {0} keys exceeds the limit of {1}.</value>
+  </data>
+  <data name="RetentionOffer_RepositoryOrKeysMissing" xml:space="preserve">
+    <value>A retention page omits its repository identifier or key array.</value>
+  </data>
+  <data name="RetentionOffer_SignatureLength" xml:space="preserve">
+    <value>A retention page's signature is not 64 bytes (06 §4.1).</value>
+  </data>
+  <data name="RetentionOffer_DeclaredTooManyKeys" xml:space="preserve">
+    <value>A retention page declared more than the {0} keys this protocol permits.</value>
+  </data>
+  <data name="RetentionOffer_KeyLengthOutOfRange" xml:space="preserve">
+    <value>A retention key is empty or over the length limit.</value>
+  </data>
+  <data name="RetentionAck_ReceiptWithoutSignature" xml:space="preserve">
+    <value>A retention acknowledgement's receipt and its 64-byte signature travel together (06 §4.2).</value>
+  </data>
+  <data name="VerificationChallenge_WidthOrBound" xml:space="preserve">
+    <value>A verification challenge violates a 04 §4.1 width or bound.</value>
+  </data>
+  <data name="VerificationProof_Length" xml:space="preserve">
+    <value>A verification proof is 32 bytes.</value>
+  </data>
+  <data name="VerificationProof_StatusPayloadDisagree" xml:space="preserve">
+    <value>A verification proof's status and payload disagree (04 §4.2).</value>
+  </data>
+  <data name="ReplicationClaimParameters_ArrayLengthsDiffer" xml:space="preserve">
+    <value>A claim-parameters answer's four arrays are not the same length.</value>
+  </data>
+  <data name="ReplicationClaimParameters_ArrayCounts" xml:space="preserve">
+    <value>A claim-parameters answer carried {0} salt(s), {1} memory value(s), {2} iteration count(s) and {3} parallelism value(s).</value>
+  </data>
+  <data name="ReplicationClaimParameters_SaltsNotSorted" xml:space="preserve">
+    <value>A claim-parameters answer is not sorted by salt, or repeats one.</value>
+  </data>
+  <data name="ReplicationClaimParameters_TooManyEntries" xml:space="preserve">
+    <value>A claim-parameters answer carried more than the {0} entries this protocol permits.</value>
+  </data>
+  <data name="ReplicationClaimParameters_SaltLength" xml:space="preserve">
+    <value>A claim-parameters answer named a salt that is not 16 bytes.</value>
+  </data>
+  <data name="ReplicationClaim_ArrayLengthsDiffer" xml:space="preserve">
+    <value>A claim's two arrays are not the same length.</value>
+  </data>
+  <data name="ReplicationClaim_KeysAndSignaturesUnmatched" xml:space="preserve">
+    <value>A claim carried {0} key(s) and {1} signature(s); it needs at least one of each, matched.</value>
+  </data>
+  <data name="ReplicationClaim_TooManyEntries" xml:space="preserve">
+    <value>A claim carried more than the {0} entries this protocol permits.</value>
+  </data>
+  <data name="ReplicationClaimAccepted_TooManyEntries" xml:space="preserve">
+    <value>An acceptance carried more than the {0} entries this protocol permits.</value>
+  </data>
+  <data name="ReplicationClaimAccepted_RepositoryIdLength" xml:space="preserve">
+    <value>An acceptance named a repository that is not 16 bytes.</value>
+  </data>
+  <data name="RetrieveOpen_Malformed" xml:space="preserve">
+    <value>A retrieve-open is not the shape 07 §3.1 defines.</value>
+  </data>
+  <data name="RetrieveList_Malformed" xml:space="preserve">
+    <value>A retrieve-list is not the shape 07 §3.3 defines.</value>
+  </data>
+  <data name="RetrieveListPage_KeysAndLengthsUnmatched" xml:space="preserve">
+    <value>A listing page of {0} keys and {1} lengths violates 07 §3.3.</value>
+  </data>
+  <data name="RetrieveListPage_Malformed" xml:space="preserve">
+    <value>A listing page is not the shape 07 §3.3 defines.</value>
+  </data>
+  <data name="RetrieveRead_OverChunkLimit" xml:space="preserve">
+    <value>A read of {0} bytes exceeds the chunk limit of {1}.</value>
+  </data>
+  <data name="RetrieveRead_Malformed" xml:space="preserve">
+    <value>A retrieve-read is not the shape 07 §3.4 defines.</value>
+  </data>
+  <data name="RetrieveData_OverChunkLimit" xml:space="preserve">
+    <value>A data frame of {0} bytes exceeds the chunk limit of {1}.</value>
+  </data>
+  <data name="RetrieveData_Malformed" xml:space="preserve">
+    <value>A retrieve-data is not the shape 07 §3.4 defines.</value>
+  </data>
+  <data name="MerkleChallenge_KeyOverLimit" xml:space="preserve">
+    <value>A challenged key exceeds the {0}-byte limit.</value>
+  </data>
+  <data name="MerkleChallenge_RepositoryIdLength" xml:space="preserve">
+    <value>A repository identifier is 16 bytes.</value>
+  </data>
+  <data name="MerkleChallenge_Malformed" xml:space="preserve">
+    <value>A Merkle challenge is not the shape 07 §3.6 defines.</value>
+  </data>
+  <data name="MerkleProof_LeafOrStepsOutOfRange" xml:space="preserve">
+    <value>A Merkle proof carries {0} leaf byte(s) and {1} step(s), outside the 1..{2} and 0..{3} this protocol permits.</value>
+  </data>
+  <data name="MerkleProof_StepLength" xml:space="preserve">
+    <value>A Merkle path step is {0} bytes; 07 §3.6 defines {1}.</value>
+  </data>
+  <data name="MerkleProof_TooManySteps" xml:space="preserve">
+    <value>A Merkle path carried more than the {0} steps this protocol permits.</value>
+  </data>
+  <data name="MerkleProof_StatusPayloadDisagree" xml:space="preserve">
+    <value>A Merkle proof's status and payload disagree (07 §3.6).</value>
+  </data>
+  <data name="PeerSessionDriver_ClosedBeforeExpected" xml:space="preserve">
+    <value>The peer closed before sending the expected {0}.</value>
+  </data>
+  <data name="PeerSessionDriver_PeerRefused" xml:space="preserve">
+    <value>The peer refused: {0}</value>
+  </data>
+  <data name="PeerSessionDriver_UnrecognisedMessageType" xml:space="preserve">
+    <value>The peer sent an unrecognised message type {0}.</value>
+  </data>
+  <data name="PeerSessionDriver_NotPermittedState" xml:space="preserve">
+    <value>A {0} is not permitted in the {1} state.</value>
+  </data>
+  <data name="PeerSessionDriver_UnexpectedMessage" xml:space="preserve">
+    <value>Expected a {0}; the peer sent a {1}.</value>
+  </data>
+  <data name="SessionAuth_Malformed" xml:space="preserve">
+    <value>An authentication message is not the shape 02 §3.1 defines.</value>
+  </data>
+  <data name="SessionAuthProof_Length" xml:space="preserve">
+    <value>An authentication proof is {0} bytes.</value>
+  </data>
+  <data name="SessionHello_VersionRangeInverted" xml:space="preserve">
+    <value>A hello declared the version range {0}–{1}, which is not a range.</value>
+  </data>
+  <data name="SessionHello_TooManyFeatures" xml:space="preserve">
+    <value>A hello of {0} features exceeds the limit of {1}.</value>
+  </data>
+  <data name="SessionHello_DeclaredTooManyFeatures" xml:space="preserve">
+    <value>A hello declared more than the {0} features this protocol permits.</value>
+  </data>
+  <data name="SessionHello_FeatureEmpty" xml:space="preserve">
+    <value>A feature identifier is empty.</value>
+  </data>
+  <data name="SessionHello_FeatureNotLowerAscii" xml:space="preserve">
+    <value>A feature identifier is not lower-case ASCII.</value>
+  </data>
+  <data name="SessionAccept_TooManyFeatures" xml:space="preserve">
+    <value>An acceptance declared too many features.</value>
+  </data>
+  <data name="SessionRefuse_TextTooLong" xml:space="preserve">
+    <value>A refusal's text exceeds {0} bytes.</value>
+  </data>
+  <data name="PeerCbor_BodyNotCanonical" xml:space="preserve">
+    <value>A message body is not canonical CBOR.</value>
+  </data>
+  <data name="PeerCbor_BodyMalformed" xml:space="preserve">
+    <value>A message body does not have the shape this protocol defines.</value>
+  </data>
+  <data name="PeerCbor_ValueOverU8" xml:space="preserve">
+    <value>The value {0} does not fit the u8 this field is.</value>
+  </data>
+  <data name="PeerCbor_ValueOverU16" xml:space="preserve">
+    <value>The value {0} does not fit the u16 this field is.</value>
+  </data>
+  <data name="PeeringTermination_ReasonTooLong" xml:space="preserve">
+    <value>A termination reason exceeds {0} bytes.</value>
+  </data>
+  <data name="PeerSessionNegotiation_NoCommonVersion" xml:space="preserve">
+    <value>This device speaks protocol versions {0}–{1} and was offered {2}–{3}.</value>
+  </data>
+  <data name="PeerTlsConnection_NoCertificate" xml:space="preserve">
+    <value>The peer presented no certificate to bind to.</value>
+  </data>
+  <data name="RangeChallenge_BytesNotChallengedLength" xml:space="preserve">
+    <value>The proof is over exactly the challenged range.</value>
+  </data>
+  <data name="ReplicationReceipt_WidthOrBound" xml:space="preserve">
+    <value>A replication receipt violates a 03 §3.5 width or bound.</value>
+  </data>
+  <data name="ReplicationReceipt_Truncated" xml:space="preserve">
+    <value>A replication receipt ends before its fields do.</value>
+  </data>
+  <data name="PeerSessionNegotiation_PeerLacksRequiredFeature" xml:space="preserve">
+    <value>The peer does not offer the required feature '{0}'.</value>
+  </data>
+  <data name="PeerSessionNegotiation_DeviceLacksRequiredFeature" xml:space="preserve">
+    <value>This device does not offer the required feature '{0}'.</value>
+  </data>
+  <data name="ReplicationClaim_ClaimPublicKeyLength" xml:space="preserve">
+    <value>A claim carried a claim public key that is not {0} bytes.</value>
+  </data>
+  <data name="ReplicationClaim_SignatureLength" xml:space="preserve">
+    <value>A claim carried a signature that is not {0} bytes.</value>
+  </data>
+  <data name="ReplicationClaimParameters_MemoryOutOfRange" xml:space="preserve">
+    <value>A claim-parameters answer names Argon2id memory of {0}, outside 1–{1}.</value>
+  </data>
+  <data name="ReplicationClaimParameters_IterationsOutOfRange" xml:space="preserve">
+    <value>A claim-parameters answer names Argon2id iterations of {0}, outside 1–{1}.</value>
+  </data>
+  <data name="ReplicationClaimParameters_ParallelismOutOfRange" xml:space="preserve">
+    <value>A claim-parameters answer names Argon2id parallelism of {0}, outside 1–{1}.</value>
+  </data>
 </root>

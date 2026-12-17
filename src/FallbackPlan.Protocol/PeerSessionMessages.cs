@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 using System.Formats.Cbor;
 using System.Text;
 
@@ -90,7 +91,7 @@ public sealed record SessionAuth(PeerIdentity Identity, ReadOnlyMemory<byte> Non
             || nonce is null || nonce.Length != SessionBinding.NonceLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "An authentication message is not the shape 02 §3.1 defines.");
+                PeerRefusalReason.Malformed, Strings.SessionAuth_Malformed);
         }
 
         return new SessionAuth(PeerIdentity.FromPublicKey(identity), nonce);
@@ -154,7 +155,7 @@ public sealed record SessionAuthProof(ReadOnlyMemory<byte> Signature) : IPeerMes
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"An authentication proof is {PeerKeypair.SignatureLength} bytes.");
+                Strings.FormatSessionAuthProof_Length(PeerKeypair.SignatureLength));
         }
 
         return new SessionAuthProof(signature);
@@ -316,7 +317,7 @@ public sealed record SessionHello(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A hello declared the version range {minimum}–{maximum}, which is not a range.");
+                Strings.FormatSessionHello_VersionRangeInverted(minimum, maximum));
         }
 
         return new SessionHello(minimum, maximum, offered, required, agentVersion, terms);
@@ -328,7 +329,7 @@ public sealed record SessionHello(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A hello of {features.Count} features exceeds the limit of {MaximumFeatures}.");
+                Strings.FormatSessionHello_TooManyFeatures(features.Count, MaximumFeatures));
         }
 
         writer.WriteStartArray(features.Count);
@@ -347,7 +348,7 @@ public sealed record SessionHello(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A hello declared more than the {MaximumFeatures} features this protocol permits.");
+                Strings.FormatSessionHello_DeclaredTooManyFeatures(MaximumFeatures));
         }
 
         var features = new List<string>(length.Value);
@@ -371,7 +372,7 @@ public sealed record SessionHello(
         if (feature.Length == 0)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A feature identifier is empty.");
+                PeerRefusalReason.Malformed, Strings.SessionHello_FeatureEmpty);
         }
 
         foreach (var character in feature)
@@ -380,7 +381,7 @@ public sealed record SessionHello(
             if (!permitted)
             {
                 throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, "A feature identifier is not lower-case ASCII.");
+                    PeerRefusalReason.Malformed, Strings.SessionHello_FeatureNotLowerAscii);
             }
         }
 
@@ -492,7 +493,7 @@ public sealed record SessionAccept(ushort Version, IReadOnlyList<string> Feature
                     if (length is null || length > SessionHello.MaximumFeatures)
                     {
                         throw new PeerProtocolException(
-                            PeerRefusalReason.Malformed, "An acceptance declared too many features.");
+                            PeerRefusalReason.Malformed, Strings.SessionAccept_TooManyFeatures);
                     }
 
                     for (var i = 0; i < length; i++)
@@ -577,7 +578,7 @@ public sealed record SessionRefuse(PeerRefusalReason Reason, string Text) : IPee
                     {
                         throw new PeerProtocolException(
                             PeerRefusalReason.Malformed,
-                            $"A refusal's text exceeds {MaximumTextBytes} bytes.");
+                            Strings.FormatSessionRefuse_TextTooLong(MaximumTextBytes));
                     }
 
                     break;
@@ -644,12 +645,12 @@ internal static class PeerCbor
         catch (CborContentException exception)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A message body is not canonical CBOR.", exception);
+                PeerRefusalReason.Malformed, Strings.PeerCbor_BodyNotCanonical, exception);
         }
         catch (InvalidOperationException exception)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A message body does not have the shape this protocol defines.", exception);
+                PeerRefusalReason.Malformed, Strings.PeerCbor_BodyMalformed, exception);
         }
     }
 
@@ -663,7 +664,7 @@ internal static class PeerCbor
         if (value > byte.MaxValue)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"The value {value} does not fit the u8 this field is.");
+                PeerRefusalReason.Malformed, Strings.FormatPeerCbor_ValueOverU8(value));
         }
 
         return (byte)value;
@@ -679,7 +680,7 @@ internal static class PeerCbor
         if (value > ushort.MaxValue)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, $"The value {value} does not fit the u16 this field is.");
+                PeerRefusalReason.Malformed, Strings.FormatPeerCbor_ValueOverU16(value));
         }
 
         return (ushort)value;
@@ -717,7 +718,7 @@ public sealed record PeeringTermination(string Reason, ushort GraceDays) : IPeer
             Encoding.UTF8.GetByteCount(Reason) <= MaximumReasonBytes
                 ? Reason
                 : throw new PeerProtocolException(
-                    PeerRefusalReason.Malformed, $"A termination reason exceeds {MaximumReasonBytes} bytes."));
+                    PeerRefusalReason.Malformed, Strings.FormatPeeringTermination_ReasonTooLong(MaximumReasonBytes)));
         writer.WriteInt32(2);
         writer.WriteUInt32(GraceDays);
     }
@@ -742,7 +743,7 @@ public sealed record PeeringTermination(string Reason, ushort GraceDays) : IPeer
                     if (Encoding.UTF8.GetByteCount(reason) > MaximumReasonBytes)
                     {
                         throw new PeerProtocolException(
-                            PeerRefusalReason.Malformed, $"A termination reason exceeds {MaximumReasonBytes} bytes.");
+                            PeerRefusalReason.Malformed, Strings.FormatPeeringTermination_ReasonTooLong(MaximumReasonBytes));
                     }
 
                     break;

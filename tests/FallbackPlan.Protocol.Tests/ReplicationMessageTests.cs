@@ -183,6 +183,35 @@ public sealed class ReplicationMessageTests
     }
 
     [TestMethod]
+    public void ClaimParameters_ACostOutsideItsCap_IsNamedInItsRefusal()
+    {
+        var salt = new byte[ReplicationClaimParameters.SaltLength];
+        const uint memory = ReplicationClaimParameters.MaximumMemoryKiB + 1;
+        const uint iterations = ReplicationClaimParameters.MaximumIterations + 1;
+        const uint parallelism = ReplicationClaimParameters.MaximumParallelism + 1;
+
+        var refusals = new[]
+        {
+            Assert.ThrowsExactly<PeerProtocolException>(() => RoundTrip(
+                new ReplicationClaimParameters([salt], [memory], [1], [1]), ReplicationClaimParameters.Read)),
+            Assert.ThrowsExactly<PeerProtocolException>(() => RoundTrip(
+                new ReplicationClaimParameters([salt], [1], [iterations], [1]), ReplicationClaimParameters.Read)),
+            Assert.ThrowsExactly<PeerProtocolException>(() => RoundTrip(
+                new ReplicationClaimParameters([salt], [1], [1], [(byte)parallelism]), ReplicationClaimParameters.Read)),
+        };
+
+        Assert.AreEqual(
+            $"A claim-parameters answer names Argon2id memory of {memory}, outside 1–{memory - 1}.",
+            refusals[0].Message);
+        Assert.AreEqual(
+            $"A claim-parameters answer names Argon2id iterations of {iterations}, outside 1–{iterations - 1}.",
+            refusals[1].Message);
+        Assert.AreEqual(
+            $"A claim-parameters answer names Argon2id parallelism of {parallelism}, outside 1–{parallelism - 1}.",
+            refusals[2].Message);
+    }
+
+    [TestMethod]
     public void ClaimParameters_CostsOutsideTheCaps_AreMalformedNotClamped()
     {
         // The claimant runs Argon2id on parameters the destination chose. A
@@ -271,6 +300,25 @@ public sealed class ReplicationMessageTests
             () => RoundTrip(new ReplicationClaim([new byte[16]], [signature]), ReplicationClaim.Read));
         Assert.ThrowsExactly<PeerProtocolException>(
             () => RoundTrip(new ReplicationClaim([key], [new byte[16]]), ReplicationClaim.Read));
+    }
+
+    [TestMethod]
+    public void Claim_AnEntryOfTheWrongWidth_SaysWhetherItIsAKeyOrASignature()
+    {
+        var key = new byte[ReplicationClaim.ClaimPublicKeyLength];
+        var signature = new byte[ReplicationClaim.SignatureLength];
+
+        var wrongKey = Assert.ThrowsExactly<PeerProtocolException>(
+            () => RoundTrip(new ReplicationClaim([new byte[16]], [signature]), ReplicationClaim.Read));
+        var wrongSignature = Assert.ThrowsExactly<PeerProtocolException>(
+            () => RoundTrip(new ReplicationClaim([key], [new byte[16]]), ReplicationClaim.Read));
+
+        Assert.AreEqual(
+            $"A claim carried a claim public key that is not {ReplicationClaim.ClaimPublicKeyLength} bytes.",
+            wrongKey.Message);
+        Assert.AreEqual(
+            $"A claim carried a signature that is not {ReplicationClaim.SignatureLength} bytes.",
+            wrongSignature.Message);
     }
 
     [TestMethod]

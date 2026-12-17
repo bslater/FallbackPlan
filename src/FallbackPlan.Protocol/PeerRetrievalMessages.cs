@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 using System.Formats.Cbor;
 using System.Text;
 
@@ -63,7 +64,7 @@ public sealed record RetrieveOpen(ReadOnlyMemory<byte> RepositoryId, uint Format
         if (repositoryId is null || repositoryId.Length != RepositoryIdLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A retrieve-open is not the shape 07 §3.1 defines.");
+                PeerRefusalReason.Malformed, Strings.RetrieveOpen_Malformed);
         }
 
         return new RetrieveOpen(repositoryId, capability);
@@ -161,7 +162,7 @@ public sealed record RetrieveList(string Prefix, string After) : IPeerMessage
             || Encoding.UTF8.GetByteCount(after) > MaximumKeyBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A retrieve-list is not the shape 07 §3.3 defines.");
+                PeerRefusalReason.Malformed, Strings.RetrieveList_Malformed);
         }
 
         return new RetrieveList(prefix, after);
@@ -193,7 +194,7 @@ public sealed record RetrieveListPage(
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A listing page of {Keys.Count} keys and {Lengths.Count} lengths violates 07 §3.3.");
+                Strings.FormatRetrieveListPage_KeysAndLengthsUnmatched(Keys.Count, Lengths.Count));
         }
 
         writer.WriteInt32(1);
@@ -262,7 +263,7 @@ public sealed record RetrieveListPage(
         if (keys is null || lengths is null || keys.Count > MaximumKeys || lengths.Count != keys.Count)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A listing page is not the shape 07 §3.3 defines.");
+                PeerRefusalReason.Malformed, Strings.RetrieveListPage_Malformed);
         }
 
         return new RetrieveListPage(keys, lengths, more);
@@ -297,7 +298,7 @@ public sealed record RetrieveRead(string Key, ulong Offset, ulong Length) : IPee
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A read of {Length} bytes exceeds the chunk limit of {MaximumLength}.");
+                Strings.FormatRetrieveRead_OverChunkLimit(Length, MaximumLength));
         }
 
         writer.WriteInt32(1);
@@ -342,7 +343,7 @@ public sealed record RetrieveRead(string Key, ulong Offset, ulong Length) : IPee
             || length > MaximumLength)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A retrieve-read is not the shape 07 §3.4 defines.");
+                PeerRefusalReason.Malformed, Strings.RetrieveRead_Malformed);
         }
 
         return new RetrieveRead(key, offset, length);
@@ -370,7 +371,7 @@ public sealed record RetrieveData(bool Found, ulong TotalLength, ReadOnlyMemory<
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A data frame of {Bytes.Length} bytes exceeds the chunk limit of {ReplicationChunk.MaximumBytes}.");
+                Strings.FormatRetrieveData_OverChunkLimit(Bytes.Length, ReplicationChunk.MaximumBytes));
         }
 
         writer.WriteInt32(1);
@@ -413,7 +414,7 @@ public sealed record RetrieveData(bool Found, ulong TotalLength, ReadOnlyMemory<
         if (bytes is null || bytes.Length > ReplicationChunk.MaximumBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A retrieve-data is not the shape 07 §3.4 defines.");
+                PeerRefusalReason.Malformed, Strings.RetrieveData_Malformed);
         }
 
         return new RetrieveData(found, totalLength, bytes);
@@ -456,13 +457,13 @@ public sealed record MerkleChallenge(ReadOnlyMemory<byte> RepositoryId, string K
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A challenged key exceeds the {RetrieveList.MaximumKeyBytes}-byte limit.");
+                Strings.FormatMerkleChallenge_KeyOverLimit(RetrieveList.MaximumKeyBytes));
         }
 
         if (RepositoryId.Length != 16)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A repository identifier is 16 bytes.");
+                PeerRefusalReason.Malformed, Strings.MerkleChallenge_RepositoryIdLength);
         }
 
         writer.WriteInt32(1);
@@ -507,7 +508,7 @@ public sealed record MerkleChallenge(ReadOnlyMemory<byte> RepositoryId, string K
             || Encoding.UTF8.GetByteCount(key) > RetrieveList.MaximumKeyBytes)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A Merkle challenge is not the shape 07 §3.6 defines.");
+                PeerRefusalReason.Malformed, Strings.MerkleChallenge_Malformed);
         }
 
         return new MerkleChallenge(repositoryId, key, leafIndex);
@@ -574,8 +575,7 @@ public sealed record MerkleProof(bool Held, ReadOnlyMemory<byte> Leaf, IReadOnly
         {
             throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                $"A Merkle proof carries {Leaf.Length} leaf byte(s) and {Path.Count} step(s), "
-                + $"outside the 1..{MaximumLeafBytes} and 0..{MaximumSteps} this protocol permits.");
+                Strings.FormatMerkleProof_LeafOrStepsOutOfRange(Leaf.Length, Path.Count, MaximumLeafBytes, MaximumSteps));
         }
 
         writer.WriteInt32(1);
@@ -596,7 +596,7 @@ public sealed record MerkleProof(bool Held, ReadOnlyMemory<byte> Leaf, IReadOnly
             {
                 throw new PeerProtocolException(
                     PeerRefusalReason.Malformed,
-                    $"A Merkle path step is {step.Length} bytes; 07 §3.6 defines {StepLength}.");
+                    Strings.FormatMerkleProof_StepLength(step.Length, StepLength));
             }
 
             writer.WriteByteString(step.Span);
@@ -631,7 +631,7 @@ public sealed record MerkleProof(bool Held, ReadOnlyMemory<byte> Leaf, IReadOnly
                     {
                         throw new PeerProtocolException(
                             PeerRefusalReason.Malformed,
-                            $"A Merkle path carried more than the {MaximumSteps} steps this protocol permits.");
+                            Strings.FormatMerkleProof_TooManySteps(MaximumSteps));
                     }
 
                     path = new List<ReadOnlyMemory<byte>>(count.Value);
@@ -646,7 +646,7 @@ public sealed record MerkleProof(bool Held, ReadOnlyMemory<byte> Leaf, IReadOnly
                         {
                             throw new PeerProtocolException(
                                 PeerRefusalReason.Malformed,
-                                $"A Merkle path step is {step.Length} bytes; 07 §3.6 defines {StepLength}.");
+                                Strings.FormatMerkleProof_StepLength(step.Length, StepLength));
                         }
 
                         path.Add(step);
@@ -670,7 +670,7 @@ public sealed record MerkleProof(bool Held, ReadOnlyMemory<byte> Leaf, IReadOnly
             (1, null, null) => new MerkleProof(false, ReadOnlyMemory<byte>.Empty, []),
             _ => throw new PeerProtocolException(
                 PeerRefusalReason.Malformed,
-                "A Merkle proof's status and payload disagree (07 §3.6)."),
+                Strings.MerkleProof_StatusPayloadDisagree),
         };
     }
 

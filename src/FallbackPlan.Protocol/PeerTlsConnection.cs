@@ -261,7 +261,7 @@ public sealed class PeerTlsConnection : IAsyncDisposable
 
             var remote = stream.RemoteCertificate
                 ?? throw new PeerProtocolException(
-                    PeerRefusalReason.AuthenticationFailed, "The peer presented no certificate to bind to.");
+                    PeerRefusalReason.AuthenticationFailed, Strings.PeerTlsConnection_NoCertificate);
 
             using var remoteCertificate = new X509Certificate2(remote);
             var remoteBinding = EphemeralTlsCertificate.BindingOf(remoteCertificate);

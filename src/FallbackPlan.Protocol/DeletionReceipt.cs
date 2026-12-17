@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -93,7 +94,7 @@ public sealed record DeletionReceipt(
             || Deleted.Any(key => key.Length == 0 || Encoding.UTF8.GetByteCount(key) > ReplicationInventory.MaximumKeyBytes))
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A deletion receipt violates a 06 §4.2 width or bound.");
+                PeerRefusalReason.Malformed, Strings.DeletionReceipt_WidthOrBound);
         }
 
         var length = SigningLabel.Length + SessionIdLength + ReplicationOffer.RepositoryIdLength + PublicKeyLength
@@ -219,7 +220,7 @@ public sealed record DeletionReceipt(
         catch (ArgumentOutOfRangeException exception)
         {
             throw new PeerProtocolException(
-                PeerRefusalReason.Malformed, "A deletion receipt ends before its fields do.", exception);
+                PeerRefusalReason.Malformed, Strings.DeletionReceipt_Truncated, exception);
         }
     }
 
