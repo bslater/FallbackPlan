@@ -1638,13 +1638,15 @@ public static class WebConsoleHost
         PassphraseFinding.TooShort =>
             $"Too short — use at least {PassphraseStrength.MinimumLength} characters.",
         PassphraseFinding.SingleRepeatedCharacter =>
-            "This is one character repeated, which is one character's worth of secret however long it is.",
+            "This is one character repeated, which is one character's worth of secret however long it is. "
+            + "Use several different words instead.",
         PassphraseFinding.ShortRepeatedCycle =>
-            "This repeats a short run over and over, so its length is not doing the work it looks like it is.",
+            "This repeats a short run over and over, so its length is not doing the work it looks like it is. "
+            + "Use words that do not repeat.",
         PassphraseFinding.OneCharacterClassOnly =>
             "Only one kind of character. Either make it longer, or mix in capitals, digits or punctuation.",
         PassphraseFinding.FewDistinctCharacters =>
-            "Long, but built from very few different characters.",
+            "Long, but built from very few different characters. Use more different letters, digits or punctuation.",
         PassphraseFinding.LengthCarriesIt =>
             "Good length — ordinary words carry it, once the required characters are in.",
         PassphraseFinding.NoUppercase => "Add at least one uppercase letter.",

@@ -361,7 +361,7 @@ public sealed class StatusMessagesDomTests
         await StatusMessages.WatchAsync(page);
         await page.FillAsync("#setup-confirm", "s");
         var mismatch = page.Locator("#setup-match p");
-        await Expect(mismatch).ToHaveTextAsync("These do not match.");
+        await Expect(mismatch).ToHaveTextAsync("These do not match. Type the same passphrase in both fields.");
         why = await StatusMessages.UnannouncedAsync(mismatch);
         Assert.IsNull(why, why);
         Assert.AreEqual(0, await StatusMessages.WritesAsync(finding), "typing the confirmation does not change what is found of the passphrase");
@@ -369,7 +369,7 @@ public sealed class StatusMessagesDomTests
         // Another letter in the confirmation changes neither.
         await StatusMessages.WatchAsync(page);
         await page.FillAsync("#setup-confirm", "sh");
-        await Expect(mismatch).ToHaveTextAsync("These do not match.");
+        await Expect(mismatch).ToHaveTextAsync("These do not match. Type the same passphrase in both fields.");
         Assert.AreEqual(0, await StatusMessages.WritesAsync(mismatch), "the confirmation still does not match");
         Assert.AreEqual(0, await StatusMessages.WritesAsync(finding));
     }
