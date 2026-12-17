@@ -46,19 +46,21 @@ internal static class TextResize
 
     /// <summary>
     /// The size of every element that shows words of its own, by a mark set
-    /// on it, so the same elements can be measured again.
+    /// on it, so the same elements can be measured again. The page counts the
+    /// marks it has given, so an element drawn since the last measuring takes
+    /// a mark no element has held.
     /// </summary>
     private const string Sizes =
         """
         () => {
           const sizes = {};
-          let next = 0;
+          window.sizedMarks ??= 0;
           for (const element of document.querySelectorAll("body *")) {
             if (!element.checkVisibility()) continue;
             const words = [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())
               || element.matches("button, input, select, textarea");
             if (!words) continue;
-            element.dataset.sized ??= String(next++);
+            element.dataset.sized ??= String(window.sizedMarks++);
             sizes[element.dataset.sized] = {
               size: parseFloat(getComputedStyle(element).fontSize),
               said: `${element.tagName.toLowerCase()} "${(element.textContent || element.value || "").trim().replace(/\s+/g, " ").slice(0, 30)}"`,

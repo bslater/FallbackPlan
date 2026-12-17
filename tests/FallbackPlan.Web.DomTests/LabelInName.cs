@@ -85,10 +85,9 @@ internal static class LabelInName
     /// </summary>
     public static async Task<IReadOnlyList<string>> MisnamedAsync(IPage page)
     {
-        var misnamed = new List<string>();
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        return await CdpReading.ReadAsync(page, async session =>
         {
+            var misnamed = new List<string>();
             var tree = await session.SendAsync("Accessibility.getFullAXTree");
             foreach (var node in tree!.Value.GetProperty("nodes").EnumerateArray())
             {
@@ -125,13 +124,9 @@ internal static class LabelInName
                     misnamed.Add($"named \"{name}\" but shows \"{shown}\" | {found.GetProperty("place").GetString()}");
                 }
             }
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
 
-        return misnamed;
+            return misnamed;
+        });
     }
 
     /// <summary>The words of a text in lower case, with what is not a letter or a digit set aside.</summary>

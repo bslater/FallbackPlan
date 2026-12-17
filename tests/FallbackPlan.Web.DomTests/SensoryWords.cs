@@ -53,6 +53,8 @@ internal static class SensoryWords
             Sense: "a log level and those more severe than it"),
         new("the log's ring", EveryPlace, @"\beverything the ring holds\b",
             Sense: "the records the service's log keeps in memory"),
+        new("the log's ring, sized", EveryPlace, @"\bring\s+\d+ records\b",
+            Sense: "how many records the service's log keeps in memory"),
         new("a restored copy", EveryPlace, @"\b(restored copies beside them|restored copy is written beside it|kept beside)\b",
             Sense: "a restored copy written in the folder of the file it would replace"),
         new("destinations together", EveryPlace, @"\b(stores? beside a peer|container beside a local path|beside a peer alone)\b",

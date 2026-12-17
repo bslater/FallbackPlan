@@ -35,8 +35,7 @@ internal static class AccessibilityTree
     /// </summary>
     public static async Task<IReadOnlyList<string>> UnnamedAsync(IPage page)
     {
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        return await CdpReading.ReadAsync(page, async session =>
         {
             var tree = await session.SendAsync("Accessibility.getFullAXTree");
             var unnamed = new List<string>();
@@ -62,11 +61,7 @@ internal static class AccessibilityTree
             }
 
             return unnamed;
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
+        });
     }
 
     private static string? Value(JsonElement node, string property) =>

@@ -51,9 +51,9 @@ internal static class Tables
             }
             """));
 
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        unsaid.AddRange(await CdpReading.ReadAsync(page, async session =>
         {
+            var headers = new List<string>();
             var tree = await session.SendAsync("Accessibility.getFullAXTree");
             foreach (var node in tree!.Value.GetProperty("nodes").EnumerateArray())
             {
@@ -68,13 +68,11 @@ internal static class Tables
                 }
 
                 var kind = Value(node, "role") == "columnheader" ? "column" : "row";
-                unsaid.Add($"{kind} header with no name | {await PlaceAsync(session, node)}");
+                headers.Add($"{kind} header with no name | {await PlaceAsync(session, node)}");
             }
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
+
+            return headers;
+        }));
 
         return unsaid;
     }

@@ -46,8 +46,7 @@ internal static class Structure
 
     private static async Task<IReadOnlyList<string>> GroupsAsync(IPage page)
     {
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        return await CdpReading.ReadAsync(page, async session =>
         {
             var tree = await session.SendAsync("Accessibility.getFullAXTree");
             // The tree can list one node more than once; the first stands for it.
@@ -94,11 +93,7 @@ internal static class Structure
                 .Where(pair => pair.Value.Count > 1)
                 .Select(pair => $"choices split between {pair.Value.Count} groups | name=\"{pair.Key}\""));
             return unsaid;
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
+        });
     }
 
     /// <summary>The nearest group the node is said within, ignored nodes passed through.</summary>

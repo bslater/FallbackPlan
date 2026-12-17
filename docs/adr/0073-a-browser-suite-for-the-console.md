@@ -136,6 +136,11 @@ This changes no test, and nothing the suite holds. When the suite next
 nears its limit, the walks' time is worth measuring before the limit is
 raised again.
 
+> **Noted (2026-12):** the suite's classes now run side by side
+> ([ADR-0032 Amendment 5](0032-mstest-as-the-test-framework.md#amendment-5-2026-12-the-browser-suite-runs-its-classes-concurrently)),
+> which took it from about twenty-five minutes to about eight on a
+> machine with four cores. The limits stand.
+
 ## Status history
 
 | Date | Status | Note |
@@ -145,3 +150,4 @@ raised again.
 | 2026-10 | Accepted | A fourth stranding, on the account step the ceremony gained after this was written. When the walk was re-homed onto the three-step ceremony it stopped once that step had rendered, so the Consequences' "end-of-ceremony dialog visible and the next screen live" had stopped being true. Create User then made the account, signed in as it, and threw on a trace line naming a variable the function never declared, leaving the step up and its button disabled. The walk reaches the end again, through Create User to a console signed in as the new account, and the harness's page-error recorder fails a walk with the page's own uncaught error instead of a timeout. The decision is unchanged. |
 | 2026-12 | Accepted | Amendment 1: the job installs the browser under a fifteen-minute limit of its own and runs the suite under twenty, within forty for the job, after a slow package mirror twice spent the job's single twenty-minute limit and cut the suite short |
 | 2026-12 | Accepted | Amendment 2: the suite runs under thirty minutes and the job under fifty, after the walks made as the installation's owner took the suite from seventeen or eighteen minutes to twenty, and a run that passed every test was cut at the old limit |
+| 2026-12 | Accepted | The suite's classes run side by side (ADR-0032 Amendment 5), taking it from about twenty-five minutes to about eight on four cores; the limits stand |

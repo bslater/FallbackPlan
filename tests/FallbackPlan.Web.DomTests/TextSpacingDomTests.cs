@@ -350,6 +350,14 @@ public sealed class TextSpacingDomTests
         {
             await Expect(page.Locator("#svc-cpu-limit")).ToBeVisibleAsync();
         }
+
+        if (view == "diagnostics")
+        {
+            // The view is drawn again once the service says where its log's
+            // records go; a reading before then never sees that card.
+            await Expect(page.Locator("#view-diagnostics").GetByRole(AriaRole.Rowheader, new() { Name = "Durable file", Exact = true }))
+                .ToBeVisibleAsync();
+        }
     }
 
     /// <summary>Waits until nothing the page started is still under way.</summary>

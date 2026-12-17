@@ -79,8 +79,7 @@ internal static class ConsistentIdentification
     /// <summary>Every control on show that carries an action, as its action and its accessible name.</summary>
     internal static async Task<IReadOnlyList<(string Action, string Name)>> NamedAsync(IPage page)
     {
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        return await CdpReading.ReadAsync(page, async session =>
         {
             var tree = await session.SendAsync("Accessibility.getFullAXTree");
             var named = new List<(string, string)>();
@@ -110,11 +109,7 @@ internal static class ConsistentIdentification
             }
 
             return named;
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
+        });
     }
 
     /// <summary>
