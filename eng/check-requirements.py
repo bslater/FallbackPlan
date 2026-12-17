@@ -96,8 +96,10 @@ UNTESTED_PATTERN = re.compile(r"\((?:untested|unbuilt|not a test|unmet);")
 # establish it - which is the most useful thing a doc comment can say when a
 # cell used to claim otherwise. Without this, the explanation reinstates the
 # claim it exists to withdraw, and --drift reports the file as proving the
-# requirement it just disclaimed. The phrase is fixed so it is greppable.
-DISCLAIMER_PATTERN = re.compile(r"does not establish[^.]*", re.IGNORECASE)
+# requirement it just disclaimed. The phrase is fixed so it is greppable. A
+# doc comment wraps where its line runs out, so the phrase's words may stand
+# on two lines with the comment's slashes or stars between them.
+DISCLAIMER_PATTERN = re.compile(r"does[\s/*]+not[\s/*]+establish[^.]*", re.IGNORECASE)
 
 
 def test_classes() -> dict[str, set[str]]:
