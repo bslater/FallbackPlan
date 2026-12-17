@@ -3747,6 +3747,10 @@ as the installation's owner, and reads the 88 actions offered in them:
 - the dialogs that follow issuing an invite and making a pairing;
 - every step of both wizards, and both screens of the set-up.
 
+> **2026-12 ([Amendment 50](#amendment-50-2026-12--what-the-console-says-leans-on-no-sense-alone)).** The walk is now
+> `Web.DomTests/EveryPlace`, shared with the rule that reads the console's
+> words for shape, place and colour.
+
 Some actions are named for what they do where they are offered. Each may
 take only the names the rule lists for it, and the list says why:
 
@@ -3909,6 +3913,102 @@ to one word, so a new destination is still declared, as Amendment 48
 records. Nor is this the manual audit: NFR-UX-001 stays unmet until that is
 done.
 
+## Amendment 50 (2026-12) — what the console says leans on no sense alone
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) left
+sensory characteristics (1.3.3) not judged: no test read the console's words
+for shape, place or colour.
+
+**The rule.** The audit's forty-second rule holds WCAG 2.2's sensory
+characteristics. A word of where something is drawn, of its colour, shape or
+size, or of a sound, is allowed in one of two uses:
+
+- **A sense of the console's own**, which points at nothing on the screen.
+  "Warning and above" names log levels by severity. A restored copy written
+  "beside" a file sits in that file's folder. A file "left out" of a backup
+  is not taken. Each such use is listed with what it means instead.
+- **A pointer**, which names what it points at and leads there. "The list
+  below is its authoritative job record" must be followed by the job list
+  both in the order a screen reader reads and as drawn.
+
+`Web.DomTests/SensoryWords` lists every use the console makes. It reads each
+line of text the page shows, and the title, label, description and
+placeholder of every element drawn. Each word of place, colour, shape, size
+or sound must fall inside a listed use. For a pointer, the element that says
+it must be followed by its target in the document, and the target must be
+drawn below it. No use is listed for a colour, a shape or a sound, so the
+console names none.
+
+Each listed use names the place its test must see it in, and a test fails a
+use of its places that it never saw. The list cannot keep a use the console
+no longer makes.
+
+The rule is walked as the installation's owner through every place
+`Web.DomTests/EveryPlace` reaches: the walk of
+[Amendment 48](#amendment-48-2026-12--whatever-the-console-does-it-names-the-same-way-wherever-it-offers-it),
+now shared by both rules. It is also walked through the places a pointer is
+said from:
+
+- the configuration with nothing declared, and the banner shown when the
+  service is gone;
+- a set's change that could not be compared, and the report of a set's save;
+- a kept plan held to one made now, and one that could not be made again;
+- a backup, and a restore source, that would not open.
+
+**What was found.** Five places pointed where they did not lead.
+
+- A backup that would not open said "see the message above" in its
+  passphrase gate. A restore source that would not open said it in the
+  restore wizard, and so did a kept plan that could not be made again. The
+  message meant was a toast. Toasts sit at the window's foot and are read
+  last, so "above" led nowhere a person could follow. Each place now says the
+  service's reason itself: "The backup would not open:" and the reason, and
+  likewise for the source and the kept plan. The console's `run` helper and
+  the kept plan's request now hand the reason to the place that asked, as
+  well as to the toast.
+- A set's change that could not be compared said "the consequences below
+  are unknown". With no comparison there was nothing below. It now says what
+  the change would do is unknown.
+- A set's save that changed nothing material said "What the service did with
+  the save is listed above." The list is drawn below that sentence. It now
+  says below.
+
+The banner shown when the service is gone ("everything below is as of last
+contact"), the configuration with nothing declared ("Declare a destination
+below first") and the jobs view ("the list below is its authoritative job
+record") already led where they said.
+
+**How it was shown to work.** On the console as it stood, the gate, the
+restore wizard, the kept plan and a set's change failed. The walk of every
+place found no other use the list did not hold.
+
+Fifteen faults were planted in turn in the console's script, style and page,
+and the new tests caught all fifteen:
+
+- the five places as they stood before, each one alone;
+- the gate, the restore source and the kept plan each saying the outcome
+  without the reason, and `run` handing no service refusal on;
+- the report of a set's save drawn before the sentence that says it is
+  below, and the jobs view drawn in reverse, so the job list is drawn above
+  the sentence that says it is below;
+- the banner moved after the page it says is below it, and the empty
+  configuration saying a destination is to be declared above;
+- the jobs view telling failed runs by colour, and the restore wizard
+  saying a kept copy is written to the left of the file.
+
+Planted all at once, less the two that change a line another changes, the
+thirteen failed five of the 522 earlier tests. The jobs view drawn in
+reverse broke the reading-order and tab-order rules, and the banner moved
+after the page broke the narrow-window rule. The other eleven passed them.
+
+**What it is not.** The rule reads what the walk and the listed places show.
+Text drawn only in a state no test reaches is not read, such as a resume
+whose plan could not be made, or a change still being compared. A use the
+list holds is judged by its words, not by whether its sense is the one a
+reader takes. Whether an instruction that names its target is clear enough
+is left to the manual audit. Nor is this the manual audit: NFR-UX-001 stays
+unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3964,3 +4064,4 @@ done.
 | 2026-12 | Accepted | Amendment 47: the restore wizard is walked to its result by the rules that judge what is read: headings, reading order, tab order, names, groups of choices and the focus ring, through `Web.DomTests/RestoreWizardWalk`; the focus-ring check is `Web.DomTests/FocusRing`, shared with the new-set wizard. Each rule passed as the console stood |
 | 2026-12 | Accepted | Amendment 48: whatever the console does, it names the same way wherever it offers it. The audit's fortieth rule reads each control's action and accessible name across the views, dialogs, screens, listings and both wizards through `Web.DomTests/ConsistentIdentification`. The invite's and the pairing's reports were left by Done and Later, and are now left by Close; the restore wizard moved on by Continue, and now moves on by Next › as the new-set wizard does |
 | 2026-12 | Accepted | Amendment 49: an action asked about first is named by one word from what opens the asking to what does it. The audit's forty-first rule reads the opener, the title and the control that does each of twenty actions through `Web.DomTests/AskedActions`. A destination's and a set's removal were opened and titled Delete, and are now Remove; the end of a pairing was opened by Unpair…, and is now End the pairing…; their refusals now say the same word |
+| 2026-12 | Accepted | Amendment 50: what the console says leans on no sense alone. The audit's forty-second rule reads every place `Web.DomTests/EveryPlace` walks, and the places a pointer is said from, through `Web.DomTests/SensoryWords`. A backup, a restore source and a kept plan that failed said "see the message above" of a toast read last; each now says the service's reason. A comparison that could not be made no longer points at consequences below, and a set's save says its report is below |
