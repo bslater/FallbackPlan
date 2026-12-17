@@ -29,7 +29,7 @@ namespace FallbackPlan.Web.DomTests;
 [BrowserCondition]
 public sealed class RefusedFieldsDomTests
 {
-    private const string PassphraseText = "the console refusal passphrase";
+    internal const string PassphraseText = "the console refusal passphrase";
 
     [TestMethod]
     public async Task TheCheck_FindsAFieldRefusedButNotSaidWhy_OrDescribedByNothing_AndOnlyThat()
@@ -271,7 +271,7 @@ public sealed class RefusedFieldsDomTests
         await Expect(confirmation).Not.ToHaveAttributeAsync("aria-invalid", "true");
         await confirmation.FillAsync("s");
         await Expect(confirmation).ToHaveAttributeAsync("aria-invalid", "true");
-        await Expect(confirmation).ToHaveAccessibleDescriptionAsync("These do not match.");
+        await Expect(confirmation).ToHaveAccessibleDescriptionAsync("These do not match. Type the same passphrase in both fields.");
         var unsaid = await FieldStates.UnsaidAsync(page);
         Assert.IsEmpty(unsaid, string.Join(Environment.NewLine, unsaid));
 
@@ -355,7 +355,7 @@ public sealed class RefusedFieldsDomTests
         await Expect(field).Not.ToHaveAttributeAsync("aria-invalid", "true");
     }
 
-    private static RepositoryReadAuthority Derive(string passphraseText, byte[] salt)
+    internal static RepositoryReadAuthority Derive(string passphraseText, byte[] salt)
     {
         using var passphrase = Passphrase.Create(passphraseText);
         return WriteOnlyDerivation.Derive(
@@ -364,7 +364,7 @@ public sealed class RefusedFieldsDomTests
 
     // A service that can seal a grant for this passphrase, answering the rest
     // as given and acknowledging what is left.
-    private static Func<ServiceCommand, ServiceResult> Sealed(
+    internal static Func<ServiceCommand, ServiceResult> Sealed(
         byte[] recipientScalar, byte[] salt, RepositoryReadAuthority authority, Func<ServiceCommand, ServiceResult?> rest)
     {
         var parameters = RepositoryCreationSettings.Default.KdfParameters;

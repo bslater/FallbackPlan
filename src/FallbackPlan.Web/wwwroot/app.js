@@ -2848,7 +2848,7 @@ function setupMismatched() {
 }
 
 function setupMatchMarkup() {
-  return setupMismatched() ? `<p class="setup-danger">These do not match.</p>` : "";
+  return setupMismatched() ? `<p class="setup-danger">These do not match. Type the same passphrase in both fields.</p>` : "";
 }
 
 // The one gate for "Set the passphrase": the server's strength verdict,
@@ -2950,10 +2950,10 @@ function setupAccountRulesMarkup() {
   if (!a) return "";
   const rules = [...(a.check?.findings ?? []).map(line => `<li>${esc(line)}</li>`)];
   if (a.hash !== null && U.passHash && a.hash === U.passHash) {
-    rules.push("<li>The password must not be the installation passphrase.</li>");
+    rules.push("<li>The password must not be the installation passphrase. Choose another password.</li>");
   }
   if (setupAccountMismatched()) {
-    rules.push("<li>The two passwords do not match.</li>");
+    rules.push("<li>The two passwords do not match. Type the same password in both fields.</li>");
   }
   return rules.length ? `<ul class="setup-findings">${rules.join("")}</ul>` : "";
 }
@@ -3447,9 +3447,13 @@ const actions = {
       // region from the dialog's opening: a screen reader announces a change
       // inside a region it already knows, and commonly not one that arrives
       // with its message (WCAG 4.1.3, ADR-0036 Amendment 16).
+      // A passphrase that opens nothing is answered with the one that would
+      // (WCAG 3.3.3, ADR-0036 Amendment 52).
+      const wrong = body?.outcome === "wrong";
       const said = document.getElementById("retention-said");
-      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "Retention refused.")}</li></ul>`;
-      markRefused(document.getElementById("retention-passphrase"), body?.outcome === "wrong");
+      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "Retention refused.")}${wrong
+        ? " Enter the passphrase the backup sets here were set up with." : ""}</li></ul>`;
+      markRefused(document.getElementById("retention-passphrase"), wrong);
     });
   },
 
@@ -3549,9 +3553,13 @@ const actions = {
         return;
       }
       // Beside the field it is about, and heard, as retention's is.
+      const wrong = body?.outcome === "wrong";
+      const named = setById(el.dataset.set)?.name;
       const said = document.getElementById("delete-said");
-      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "The deletion was refused.")}</li></ul>`;
-      markRefused(document.getElementById("delete-passphrase"), body?.outcome === "wrong");
+      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "The deletion was refused.")}${wrong
+        ? esc(named ? ` Enter the passphrase the set ${named} was set up with.` : " Enter the passphrase this snapshot's set was set up with.")
+        : ""}</li></ul>`;
+      markRefused(document.getElementById("delete-passphrase"), wrong);
     });
   },
 
@@ -3736,7 +3744,7 @@ const actions = {
         if (answer.outcome === "unavailable") {
           gateSay(`The passphrase cannot be checked${answer.detail ? ` — ${answer.detail}` : ""}. Nothing can be shown without it.`);
         } else {
-          gateSay("That passphrase does not open this backup.", true);
+          gateSay("That passphrase does not open this backup. Enter the passphrase this backup was set up with.", true);
         }
         return;
       }

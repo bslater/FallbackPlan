@@ -4086,6 +4086,82 @@ always has. The dialogs a view opens have no address of their own and are
 reached from their view. Nor is this the manual audit: NFR-UX-001 stays unmet
 until that is done.
 
+## Amendment 52 (2026-12) — a refused field says what to enter instead
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) held
+error suggestion (3.3.3) in part. A field the console refuses says why
+([Amendment 21](#amendment-21-2026-12--a-field-the-console-refuses-says-so-and-says-why)),
+but whether it also says what to enter instead was not judged.
+
+**The rule.** The audit's forty-fourth rule,
+`Web.DomTests/ErrorSuggestionDomTests`, holds each field the console refuses,
+where the console knows what it would take, to say so in the words that
+describe the field. A screen reader landing on the field hears what was
+refused and then what to enter:
+
+- a passphrase refused at the gate, when applying retention and when
+  removing a snapshot says which passphrase it takes;
+- a confirmation that differs in set-up says to type the same in both
+  fields, for the installation passphrase and for the first account's
+  password;
+- a first account's password that is the installation passphrase says to
+  choose another;
+- each thing set-up finds against a passphrase says what to change.
+
+A refusal that is not of what was typed, such as a service busy with another
+pass, asks for nothing again.
+
+**What was found.** Nine refusals said what was wrong and not what to do:
+
+- The three passphrase refusals said the passphrase did not open the backup,
+  or any backup set here. They did not say which passphrase they take. The
+  gate's dialog says it before the field, but the field is described by the
+  refusal alone.
+- The two confirmations said only "These do not match." and "The two
+  passwords do not match."
+- A first account's password that is the installation passphrase was only
+  refused.
+- Three of set-up's findings said what was wrong with a passphrase: one
+  character repeated, a short run repeated, and very few different
+  characters.
+
+**The change.** Each now ends with what to enter:
+
+- at the gate, "Enter the passphrase this backup was set up with.";
+- when applying retention, "Enter the passphrase the backup sets here were
+  set up with.";
+- when removing a snapshot, "Enter the passphrase the set *name* was set up
+  with.", naming the snapshot's set;
+- "Type the same passphrase in both fields." and "Type the same password in
+  both fields.";
+- "Choose another password.";
+- "Use several different words instead.", "Use words that do not repeat."
+  and "Use more different letters, digits or punctuation."
+
+**How it was shown to work.** On the console as it stood, all seven of the
+rule's tests failed, each on the refusal without a suggestion.
+
+Twelve faults were planted in turn, in the console's script and in what
+the console host says of a passphrase, and the new tests caught all twelve:
+
+- each of the nine refusals saying only what was wrong, as before;
+- the deletion naming no set;
+- retention, and a deletion, asking for the passphrase again whatever
+  refused it, such as a service busy with another pass.
+
+The 537 earlier tests caught only the set-up confirmation, through the two
+tests that now hold its words. Eight of the other eleven put back wording
+those tests passed before this change. The remaining three were run against
+them and passed all 537.
+
+**What it is not.** A refused sign-in says neither which of the account name
+and the password was wrong nor what to type. Either would tell a stranger
+which account names exist, and the criterion excepts a suggestion that would
+weaken security. What the service says when it refuses a set or a
+destination draft (a rule, a schedule, a destination's placement) is shown
+in the service's words, and this rule does not judge them. Nor is this the
+manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4144,3 +4220,4 @@ until that is done.
 | 2026-12 | Accepted | Amendment 50: what the console says leans on no sense alone. The audit's forty-second rule reads every place `Web.DomTests/EveryPlace` walks, and the places a pointer is said from, through `Web.DomTests/SensoryWords`. A backup, a restore source and a kept plan that failed said "see the message above" of a toast read last; each now says the service's reason. A comparison that could not be made no longer points at consequences below, and a set's save says its report is below |
 | 2026-12 | Accepted | Amendments 41 and 50 noted: with the suite's classes run side by side (ADR-0032 Amendment 5), the text-enlarging check no longer gives an element drawn between its two measurings a mark already given, held by `Web.DomTests/TextResizeTests`, and the walk of every place reads the diagnostics view once the service has said where its log's records go, which lists one more use of a sensory word |
 | 2026-12 | Accepted | Amendment 51: every view is reached two ways, from the bar and from its own address. The audit's forty-third rule, `Web.DomTests/MultipleWaysDomTests`, opens every view from its address, from its address before signing in, by reloading it, and by stepping back and forward through the views visited; each time the view named is the one on show, said so in the bar and titled by name. A guard: the console already did all four |
+| 2026-12 | Accepted | Amendment 52: a refused field says what to enter instead. The audit's forty-fourth rule, `Web.DomTests/ErrorSuggestionDomTests`, holds the passphrase refused at the gate, at retention and at a deletion to say which passphrase it takes, set-up's confirmations to say to type the same in both fields, a password that is the passphrase to say to choose another, and each thing found against a passphrase to say what to change; nine refusals that said only what was wrong now say it |
