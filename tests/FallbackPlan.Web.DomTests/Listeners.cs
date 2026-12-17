@@ -20,8 +20,7 @@ internal static class Listeners
 {
     public static async Task<IReadOnlyList<Listener>> OnPageAsync(IPage page)
     {
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        return await CdpReading.ReadAsync(page, async session =>
         {
             var scripts = new ConcurrentDictionary<string, string>();
             session.Event("Debugger.scriptParsed").OnEvent += (_, parsed) =>
@@ -62,11 +61,7 @@ internal static class Listeners
             }
 
             return found;
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
+        });
     }
 
     private static bool Console(string url) => url.EndsWith("/app.js", StringComparison.Ordinal);

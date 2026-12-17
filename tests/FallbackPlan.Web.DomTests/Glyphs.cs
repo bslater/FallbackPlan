@@ -58,10 +58,9 @@ internal static class Glyphs
     /// <summary>Each symbol shown that assistive technology would speak.</summary>
     public static async Task<IReadOnlyList<string>> HeardAsync(IPage page)
     {
-        var heard = new List<string>();
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        return await CdpReading.ReadAsync(page, async session =>
         {
+            var heard = new List<string>();
             var tree = await session.SendAsync("Accessibility.getFullAXTree");
             var all = tree!.Value.GetProperty("nodes").EnumerateArray().ToList();
             var nodes = new Dictionary<string, JsonElement>();
@@ -94,13 +93,9 @@ internal static class Glyphs
 
                 heard.Add($"\"{symbols}\" heard in \"{name}\" | {await PlaceAsync(session, nodes, node)}");
             }
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
 
-        return heard;
+            return heard;
+        });
     }
 
     /// <summary>The symbols in a name, each once, in the order they first come.</summary>

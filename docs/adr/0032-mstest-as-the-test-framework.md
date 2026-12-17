@@ -96,6 +96,8 @@ Every test project now carries the same `Parallelism.cs`, except two: Performanc
 - **A real duration**: `RollingFileSinkTests`' bound on how long 10,000 queued lines keep the caller.
 - **`LocalEndpointTests`** already ran alone, with its reason: the per-user fallback directory is machine-global.
 
+> **Amended (2026-12):** Web.DomTests runs its classes concurrently too: the one browser serves each test a context of its own. See [Amendment 5](#amendment-5-2026-12-the-browser-suite-runs-its-classes-concurrently).
+
 `PeerRetentionTests` lost a marker that recorded no reason, as forty-eight host classes did above. The CLI suite's harnesses share one passphrase variable across the process. They can, because each writes the same value and none clears it, and the harness now says so beside the name.
 
 Measured on Linux with four cores, each suite alone on the machine: the same build serially, then three runs in parallel.
@@ -148,6 +150,8 @@ The other assemblies were never the critical path: they finish before Hosts.Test
 
 So on CI, where `CI` is set to true as GitHub Actions sets it, every test project but Hosts.Tests runs one class at a time. `tests/Directory.Build.props` names `off-critical-path.runsettings` for them there. Elsewhere nothing changes: every suite runs its classes concurrently, as Amendment 2 measured, and the classes are exactly as audited. A concurrency defect in one of those suites would therefore show on a developer's machine first, not on CI.
 
+> **Amended (2026-12):** Web.DomTests is exempt as well, because its suite runs in a job of its own. See [Amendment 5](#amendment-5-2026-12-the-browser-suite-runs-its-classes-concurrently).
+
 Checked locally, with `CI` set and without it:
 
 - Retention.Tests ran one test at a time with it (no overlapping pairs, 1m27s) and concurrently without it (270 pairs, 41s).
@@ -195,6 +199,30 @@ The Test step took 4m47s and 8m37s before, and 6m17s and 7m07s after. It waits f
 
 The wait before Cli.Tests' first test is a separate cost, and the fix did not touch it. It was 55 and 9 seconds before, and 5 and 276 after. It is not Cli.Tests' own. In one of the runs before, ArchitectureTests waited 144 seconds instead, and in each run at most one assembly waited longer than 30 seconds. What an assembly waits for before its first test on Windows is not yet known, and it is what to look at next.
 
+## Amendment 5 (2026-12): the browser suite runs its classes concurrently
+
+Amendment 2 left Web.DomTests running one class at a time because it drives one browser. The browser never needed that. Every test opens a browser context of its own, and Chromium serves contexts side by side as it serves tabs. Every test also starts its own console host, with its own state directory, port and fake service (`DomHarness`). So a class shares nothing with another but the browser process, and no test changes state the process holds: the one process-wide setting, the expectation timeout, is set once, before any test starts.
+
+The suite had reached 528 tests and took 24m03s of the thirty minutes ADR-0073 Amendment 2 gives it on CI. It now carries the same `Parallelism.cs` as the others, one worker per core.
+
+On CI it is exempt from Amendment 4's settings. Amendment 4 runs the other assemblies one class at a time so that they leave Hosts.Tests, which the test step waits for, its cores. The browser suite runs in a job of its own (ADR-0073), on a runner it shares with nothing, so there its own classes are the critical path. `tests/Directory.Build.props` names it beside Hosts.Tests.
+
+The first concurrent run found a race in the audit's own reading, not in the console. Eight of the audit's helpers read Chromium's accessibility tree through the browser's protocol, then ask after the nodes it names. The console redraws as its polls are answered. Once the page's memory has been collected, a node removed by a redraw is no longer known by the id the tree gave it, and the protocol answers "No node found for given backend id". With four classes contending for four cores the readings were slow enough to meet one. It happened in the walk of every place, on a folder's listing still drawing its neighbours.
+
+Each helper now reads through `CdpReading`. A reading caught by a redraw is taken again whole, from the drawing that replaced it, for up to ten seconds. `CdpReadingTests` holds it on a page that redraws eighty controls without pause while its memory is collected. Before the change, the two helpers that ask after every control failed there in five runs of five; after it, they passed in five of five. A page that never stops redrawing is still refused, in the protocol's own words, and a reading refused for any other reason is not taken again.
+
+The third of the next three runs found two more races of the same kind. Each was in a reading of a view the console was still drawing, and each had passed one class at a time only because the reading always came first:
+
+- **The text-enlarging rule** measures every word before the text is enlarged and again after, by a mark set on each element. Each measuring numbered its marks from nought. The notices view drew its rows between the two measurings, the rows took marks already given, and eleven words were compared with rows drawn later. The page now counts the marks it has given, held by `Web.DomTests/TextResizeTests` (ADR-0036 Amendment 41).
+- **The walk of every place** read the diagnostics view before the service had said where its log's records go. Once, it read the view after, and saw a "Ring" row whose use of a sensory word no entry listed. The step that shows a view, which every rule shares, now waits for that card, and the row is listed (ADR-0036 Amendment 50).
+
+Measured on Linux with four cores, the suite alone on the machine: the serial runs are those of ADR-0036 Amendment 50, and the concurrent ones are the two in each font with every fix in place.
+
+| Font | Before | After | Tests |
+|---|---|---|---|
+| Inter | 25m17s | 7m54s and 8m17s | 528 before; 533 after, the same 528, the four `CdpReadingTests` and the one `TextResizeTests` |
+| DejaVu Sans, as CI draws it | 25m40s | 7m56s and 8m08s | the same |
+
 ## Status history
 
 | Date | Status | Note |
@@ -206,3 +234,4 @@ The wait before Cli.Tests' first test is a separate cost, and the fix did not to
 | 2026-09 | Amended | On CI only Hosts.Tests runs its classes concurrently: the other assemblies' concurrency took cores from the critical path, and the Windows test step went from 7m35s to 9m42s and 9m53s |
 | 2026-09 | Amended (Amendment 4 measured) | First CI run with the cap: the test step took 8m49s on Windows (from 9m42s and 9m53s), 6m00s on macOS (from 9m06s and 8m14s) and 7m40s on Linux (from 5m03s and 7m31s); on Windows Cli.Tests is now a second critical path, for a reason not yet known |
 | 2026-09 | Amended (Windows finding) | Cli.Tests' Windows slowness was mostly a two-second wait that every CLI command paid for a service pipe that did not exist, ended by ADR-0028's conformance fix under NFR-OPS-009: the no-service connect fell from 2 s to under 10 ms, and CommandTests from 136 s and 57 s to 15 s and 60 s. The wait some assembly makes before its first test on Windows is separate and not yet explained |
+| 2026-12 | Amended | Web.DomTests runs its classes concurrently, on CI too, where its suite has a job of its own; the audit's protocol readings are taken again when a redraw removes a node they name, held by `Web.DomTests/CdpReadingTests`; the text-enlarging rule's marks and the walk's reading of the diagnostics view no longer race a redraw; on Linux the suite fell from 25m17s to under eight and a half minutes in both fonts |

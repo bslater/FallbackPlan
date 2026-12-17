@@ -3192,6 +3192,14 @@ this the manual audit: NFR-UX-001 stays unmet until that is done.
 > restore wizard from its passphrase to its result, as do the text-spacing,
 > reflow, long-name, target-size and both contrast rules.
 
+> **2026-12 ([ADR-0032 Amendment 5](0032-mstest-as-the-test-framework.md#amendment-5-2026-12-the-browser-suite-runs-its-classes-concurrently)).** The check that every word is drawn at twice its
+> size measured each word by a mark that each measuring numbered from
+> nought, so an element drawn between the two measurings took a mark already
+> given. With the suite's classes run side by side, the notices view drew its
+> rows between them, and eleven words were compared with rows drawn later.
+> The page now counts the marks it has given, and
+> `Web.DomTests/TextResizeTests` holds it.
+
 ## Amendment 42 (2026-12) — a person can hold the console's figures still
 
 The thirty-seventh rule of NFR-UX-001's automated audit is WCAG 2.2's pause,
@@ -4009,6 +4017,14 @@ reader takes. Whether an instruction that names its target is clear enough
 is left to the manual audit. Nor is this the manual audit: NFR-UX-001 stays
 unmet until that is done.
 
+> **2026-12 ([ADR-0032 Amendment 5](0032-mstest-as-the-test-framework.md#amendment-5-2026-12-the-browser-suite-runs-its-classes-concurrently)).** The walk read the diagnostics view before the
+> service had said where its log's records go, so the card that says it was
+> never read. With the suite's classes run side by side, it was read once,
+> and its "Ring 2048 records" row was a use no entry listed. The step that
+> shows a view, which every rule shares, now waits for that card, and the
+> row is listed as the log's ring, sized: how many records the service's log
+> keeps in memory.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4065,3 +4081,4 @@ unmet until that is done.
 | 2026-12 | Accepted | Amendment 48: whatever the console does, it names the same way wherever it offers it. The audit's fortieth rule reads each control's action and accessible name across the views, dialogs, screens, listings and both wizards through `Web.DomTests/ConsistentIdentification`. The invite's and the pairing's reports were left by Done and Later, and are now left by Close; the restore wizard moved on by Continue, and now moves on by Next › as the new-set wizard does |
 | 2026-12 | Accepted | Amendment 49: an action asked about first is named by one word from what opens the asking to what does it. The audit's forty-first rule reads the opener, the title and the control that does each of twenty actions through `Web.DomTests/AskedActions`. A destination's and a set's removal were opened and titled Delete, and are now Remove; the end of a pairing was opened by Unpair…, and is now End the pairing…; their refusals now say the same word |
 | 2026-12 | Accepted | Amendment 50: what the console says leans on no sense alone. The audit's forty-second rule reads every place `Web.DomTests/EveryPlace` walks, and the places a pointer is said from, through `Web.DomTests/SensoryWords`. A backup, a restore source and a kept plan that failed said "see the message above" of a toast read last; each now says the service's reason. A comparison that could not be made no longer points at consequences below, and a set's save says its report is below |
+| 2026-12 | Accepted | Amendments 41 and 50 noted: with the suite's classes run side by side (ADR-0032 Amendment 5), the text-enlarging check no longer gives an element drawn between its two measurings a mark already given, held by `Web.DomTests/TextResizeTests`, and the walk of every place reads the diagnostics view once the service has said where its log's records go, which lists one more use of a sensory word |

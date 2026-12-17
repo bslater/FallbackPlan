@@ -33,9 +33,9 @@ internal static class FieldStates
                 .map(id => `described by nothing | <${field.tagName.toLowerCase()} id="${field.id}"> names "${id}"`))
             """));
 
-        var session = await page.Context.NewCDPSessionAsync(page);
-        try
+        unsaid.AddRange(await CdpReading.ReadAsync(page, async session =>
         {
+            var refused = new List<string>();
             var tree = await session.SendAsync("Accessibility.getFullAXTree");
             foreach (var node in tree!.Value.GetProperty("nodes").EnumerateArray())
             {
@@ -46,14 +46,12 @@ internal static class FieldStates
 
                 if (string.IsNullOrWhiteSpace(Value(node, "description")))
                 {
-                    unsaid.Add($"refused but not said why | {await DescribeAsync(session, node)}");
+                    refused.Add($"refused but not said why | {await DescribeAsync(session, node)}");
                 }
             }
-        }
-        finally
-        {
-            await session.DetachAsync();
-        }
+
+            return refused;
+        }));
 
         return unsaid;
     }

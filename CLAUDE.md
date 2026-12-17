@@ -22,11 +22,11 @@ dotnet test  FallbackPlan.slnx -c Release
   `Assert.Contains(substring, value, StringComparison.Ordinal)`,
   `Assert.IsInstanceOfType<T>(value, out var typed)`,
   `Assert.ThrowsExactly<T>(...)`.
-- Every test project but PerformanceTests and Web.DomTests runs its classes
-  concurrently ([ADR-0032](docs/adr/0032-mstest-as-the-test-framework.md)
-  amendments), and a new one gets the same `Parallelism.cs`. On CI only
-  Hosts.Tests does, because the step waits for it alone
-  (`tests/off-critical-path.runsettings`). A test
+- Every test project but PerformanceTests runs its classes concurrently
+  ([ADR-0032](docs/adr/0032-mstest-as-the-test-framework.md) amendments),
+  and a new one gets the same `Parallelism.cs`. On CI only Hosts.Tests and
+  Web.DomTests do: the test step waits for Hosts.Tests alone, and the browser
+  suite has a job of its own (`tests/off-critical-path.runsettings`). A test
   that shares process state (an environment variable a host reads, a
   process-wide listener or culture, an assertion about real durations) runs
   alone: `[DoNotParallelize]`, with the reason beside it. Nothing else should.
