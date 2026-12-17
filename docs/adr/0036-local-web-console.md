@@ -4381,6 +4381,62 @@ person is, by
 [Amendment 20](#amendment-20-2026-12--where-a-person-is-in-the-console-is-said-as-well-as-shown). Nor is this
 the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 55 (2026-12) — a link says where it goes
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) held
+link purpose (2.4.4) in part. Every link is named
+([Amendment 1](#amendment-1-2026-12--every-control-and-dialog-the-console-shows-is-named))
+by the words it shows
+([Amendment 25](#amendment-25-2026-12--a-controls-name-holds-the-words-it-shows)).
+Whether each name says where its link goes was not judged.
+
+**The rule.** The audit's forty-seventh rule,
+`Web.DomTests/LinkPurposeDomTests`, reads every link on show, and every
+button the console draws as a link, which a person meets as one. It reads
+every place `Web.DomTests/EveryPlace.cs` walks. It also reads the one link
+that walk does not reach: on the overview of a console with no backup set,
+a link set among words sends a person to the configuration.
+
+`Web.DomTests/LinkPurpose.cs` judges each link:
+
+- It is named by words: the text its `aria-labelledby` names, its
+  `aria-label`, or the words it holds that a screen reader speaks. A symbol
+  given words counts by its words.
+- Its name is not one of the words that say nothing of where a link goes on
+  their own, such as "here", "click here", "more", "details" or "open".
+- No two links named alike in the same words around them (the sentence,
+  list item, table cell or navigation that holds them) go to different
+  places. Where a link goes is its address, or what a button drawn as a link
+  does.
+
+Each place the walk's links go must be seen somewhere: the seven views, the
+link past the bar, a job's details, a folder chosen in the picker and a
+step through a backup's folders.
+
+**What was found.** Nothing. The console's links are the seven view tabs,
+the link past the bar and the configuration link of a console with no set;
+its buttons drawn as links are a job's details, the picker's folders and a
+backup's folders. Each was named by words that say where it goes, and none
+was named like another going elsewhere. The rule is a guard.
+
+**How it was shown to work.** The check's own test plants a link named by
+no words, links named "here" and "More", and two links named "Report" in one
+sentence that go to different places, and finds each. It passes over a link
+named by its words or by its label, links named alike whose words around
+them tell them apart, links named alike that go to the same place, a hidden
+link and every link behind an open modal dialog. Seven faults were
+planted in turn and the new tests caught all seven: the link past the bar
+named "Click here", the empty overview's link named "here", two view tabs
+named alike, a job's details named "Details", a backup's crumb and a
+picker's folder each named by its sign alone, and a backup's folder named
+"Open". The 551 earlier tests caught four and passed three: the empty
+overview's "here", the two tabs named alike and the folder named "Open".
+
+**What it is not.** The rule holds that a link is named, not by words that
+say nothing alone, and not like another going elsewhere; whether the words
+chosen say where it goes well is left for the manual audit. Nor is this the
+manual audit: NFR-UX-001 stays unmet until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4442,3 +4498,4 @@ the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 52: a refused field says what to enter instead. The audit's forty-fourth rule, `Web.DomTests/ErrorSuggestionDomTests`, holds the passphrase refused at the gate, at retention and at a deletion to say which passphrase it takes, set-up's confirmations to say to type the same in both fields, a password that is the passphrase to say to choose another, and each thing found against a passphrase to say what to change; nine refusals that said only what was wrong now say it |
 | 2026-12 | Accepted | Amendment 53: a field says what it takes in words on show. The audit's forty-fifth rule, `Web.DomTests/FieldInstructionsDomTests`, holds every field to be named by words on show, not a placeholder or a name only a screen reader hears, and each field `Web.DomTests/FieldForms.cs` judges to take a form to say that form, and what blank means, in its label or the line that describes it; six fields were named by no words on show and eighteen said their form only in a placeholder or not at all, and now each says it |
 | 2026-12 | Accepted | Amendment 54: a state told by colour is also told in words. The audit's forty-sixth rule, `Web.DomTests/ColourStateDomTests`, holds whatever the console draws in a state colour to tell that state by words a person sees and a screen reader speaks, as its family in `Web.DomTests/StateColours.cs` says, and every rule of the stylesheet that draws in a state colour to belong to a family; a step done in each wizard, the passphrase's strength, a draft's defect and its warning, an exclusion and the connection's dot while updates are held were told by colour alone, and now each is told in words |
+| 2026-12 | Accepted | Amendment 55: a link says where it goes. The audit's forty-seventh rule, `Web.DomTests/LinkPurposeDomTests`, holds every link, and every button drawn as a link, to be named by words that say where it goes, judged by `Web.DomTests/LinkPurpose.cs`, and no two named alike in the same words around them to go to different places; a guard: every link the console shows already said where it goes |
