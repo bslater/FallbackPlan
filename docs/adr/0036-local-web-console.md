@@ -4025,6 +4025,67 @@ unmet until that is done.
 > row is listed as the log's ring, sized: how many records the service's log
 > keeps in memory.
 
+## Amendment 51 (2026-12) — every view is reached two ways
+
+The [WCAG coverage review](../review/2026-12-wcag-coverage-review.md) left
+multiple ways (2.4.5) not judged. Every view is reached from the bar, which
+every view shows, and the review asked whether a console of seven views
+needs a second way to them.
+
+**The decision.** It has one, and it is held. Each view has an address of
+its own, `#jobs` and the like, and the console shows whichever view its
+address names: when the page opens, and whenever the address changes. The
+browser keeps those addresses as it keeps any page's:
+
+- an address typed or pasted into the tab opens its view;
+- the tab's history lists each view visited, titled by its name
+  ([Amendment 26](#amendment-26-2026-12--the-pages-title-says-which-screen-is-on-show)),
+  and back and forward step through them;
+- a reload shows the view it was on;
+- an address opened before signing in shows its view once signed in.
+
+WCAG's own examples of a second way are a list of the pages, a table of
+contents, a site map and a search. The console holds its views' addresses to
+serve as that second way, for seven views that the bar names on every one.
+The manual audit may judge otherwise. If it does, the plain addition is a
+list of the views on the overview.
+
+**The rule.** The audit's forty-third rule, `Web.DomTests/MultipleWaysDomTests`,
+walks every view four ways as the installation's owner:
+
+- opened in a fresh page from its own address;
+- opened from its own address before signing in, then signed in to;
+- reached from the bar, then reloaded;
+- reached from the bar in turn, then stepped back through to the overview
+  and forward again.
+
+Each time, the view the address names is the one view on show, the bar says
+it is the page on show, and the page is titled by the view's name.
+
+**What was found.** Nothing: the console already shows every view from its
+address in each of the four ways. This is a guard.
+
+**How it was shown to work.** Five faults were planted in turn in the
+console's script, and the new tests caught all five:
+
+- the address the page opened at ignored, so it opened on the overview;
+- the view's name taken out of the address with the service's key;
+- the bar replacing the tab's history entry instead of adding one;
+- signing in landing on the overview;
+- a reload forgetting the view.
+
+The 533 earlier tests caught the first two, through the page-title rule's
+view titled before the machine has answered. They passed the other three.
+Planted all at once, the five failed at least 157 of the earlier tests
+before the run stalled.
+
+**What it is not.** A view's address carries no key, so it works in the tab
+where the console was opened, and in a copy of that tab. In a fresh tab the
+console asks first for the address the service gave, with its key, as it
+always has. The dialogs a view opens have no address of their own and are
+reached from their view. Nor is this the manual audit: NFR-UX-001 stays unmet
+until that is done.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4082,3 +4143,4 @@ unmet until that is done.
 | 2026-12 | Accepted | Amendment 49: an action asked about first is named by one word from what opens the asking to what does it. The audit's forty-first rule reads the opener, the title and the control that does each of twenty actions through `Web.DomTests/AskedActions`. A destination's and a set's removal were opened and titled Delete, and are now Remove; the end of a pairing was opened by Unpair…, and is now End the pairing…; their refusals now say the same word |
 | 2026-12 | Accepted | Amendment 50: what the console says leans on no sense alone. The audit's forty-second rule reads every place `Web.DomTests/EveryPlace` walks, and the places a pointer is said from, through `Web.DomTests/SensoryWords`. A backup, a restore source and a kept plan that failed said "see the message above" of a toast read last; each now says the service's reason. A comparison that could not be made no longer points at consequences below, and a set's save says its report is below |
 | 2026-12 | Accepted | Amendments 41 and 50 noted: with the suite's classes run side by side (ADR-0032 Amendment 5), the text-enlarging check no longer gives an element drawn between its two measurings a mark already given, held by `Web.DomTests/TextResizeTests`, and the walk of every place reads the diagnostics view once the service has said where its log's records go, which lists one more use of a sensory word |
+| 2026-12 | Accepted | Amendment 51: every view is reached two ways, from the bar and from its own address. The audit's forty-third rule, `Web.DomTests/MultipleWaysDomTests`, opens every view from its address, from its address before signing in, by reloading it, and by stepping back and forward through the views visited; each time the view named is the one on show, said so in the bar and titled by name. A guard: the console already did all four |
