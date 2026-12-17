@@ -732,6 +732,8 @@ details.set > summary > b,
   border: 1px solid var(--border); color: var(--muted);
 }
 .rst-step.now { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+/* The colour repeats the mark a step done carries and never stands for it
+   alone (ADR-0036 Amendment 54). */
 .rst-step.done { color: var(--ok, var(--accent)); }
 button.rst-step { background: none; font-family: inherit; cursor: pointer; }
 button.rst-step:hover { border-color: var(--accent); }
@@ -900,15 +902,13 @@ button.rst-step:hover { border-color: var(--accent); }
 .setup-facts li { margin: 7px 0; }
 .setup-facts b { color: var(--text); }
 .setup-danger, .setup-facts .setup-danger b { color: var(--bad); }
+.setup-band { margin: 8px 0 0; font-size: 13px; }
 .setup-findings { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
 .setup-findings li { margin: 3px 0; }
 .meter.meter-too_short > i, .meter.meter-weak > i { background: var(--bad); }
 .meter.meter-fair > i { background: var(--warn); }
 .meter.meter-strong > i { background: var(--ok); }
 
-/* A warning is not a defect: it does not refuse the save, and the colour
-   says so before the wording does (FR-SNP-007). */
-.warnings li.advisory { color: var(--warn); }
 .volume-report [data-live] { color: var(--warn); }
 
 /* ---------- diagnostics (ADR-0043 §6) ---------- */
@@ -919,7 +919,7 @@ button.rst-step:hover { border-color: var(--accent); }
 
 /* A gap in what the reader can see is a finding, not a footnote — it is the
    difference between a quiet service and one nobody was reading fast enough. */
-.dropped { color: var(--warn); }
+.card .dropped { color: var(--warn); }
 
 /* Level, at a glance. The severities that mean something get colour; trace and
    debug deliberately do not, because most of a busy log is them. */
