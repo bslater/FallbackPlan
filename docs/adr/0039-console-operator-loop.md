@@ -75,6 +75,10 @@ already carried but the page never offered: folder pickers for the restore
 output and local destination paths, a confirmed full re-capture, and "what
 changed?" from the overview card.
 
+> **2026-12 ([ADR-0036 Amendment 49](0036-local-web-console.md#amendment-49-2026-12--an-action-asked-about-first-is-named-by-one-word-from-what-opens-the-asking-to-what-does-it)).** The
+> control that opens the Unpair dialog is now named End the pairing…, as the
+> dialog's title and the control that ends the pairing are.
+
 ## Consequences
 
 **Positive** — the three loops close where the operator lives; the notices

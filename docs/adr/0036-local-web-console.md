@@ -2163,6 +2163,9 @@ runs of three.
 **What it is not.** It does not move a control a person has scrolled away
 from. Nor is it the manual audit: NFR-UX-001 stays unmet until that is done.
 
+> **2026-12 ([Amendment 49](#amendment-49-2026-12--an-action-asked-about-first-is-named-by-one-word-from-what-opens-the-asking-to-what-does-it)).** The configuration view's Delete… is
+> now named Remove…, as the control that carries out the removal is.
+
 ## Amendment 28 (2026-12) — focusing or changing a control changes nothing else
 
 The twenty-third rule of NFR-UX-001's automated audit is WCAG 2.2's on focus
@@ -2296,6 +2299,12 @@ a set's, a destination's or the service's settings. Nor does it hold a
 notice acknowledged, which stays listed. Cancelling a run stops it without
 touching what is kept, and a run can be started again. Nor is it the manual
 audit: NFR-UX-001 stays unmet until that is done.
+
+> **2026-12 ([Amendment 49](#amendment-49-2026-12--an-action-asked-about-first-is-named-by-one-word-from-what-opens-the-asking-to-what-does-it)).** A set's and a destination's removal
+> are still asked first, but are now named Remove… and Remove where they
+> were named Delete…, since neither deletes what is stored. The control that
+> opens the end of a pairing is now named End the pairing… where it was
+> named Unpair….
 
 ## Amendment 30 (2026-12) — a restore source stays open while a person is still choosing
 
@@ -3793,10 +3802,112 @@ next pass:
 - the control that asks to end a pairing says Unpair…, and the one that
   ends it says End the pairing.
 
+> **2026-12 ([Amendment 49](#amendment-49-2026-12--an-action-asked-about-first-is-named-by-one-word-from-what-opens-the-asking-to-what-does-it)).** Both are now named one way, from
+> the control that opens the asking to the one that does it.
+
 Nor does it judge whether a name says what its control does, or one word
 used for two things, such as Cancel for leaving a dialog and for stopping a
 run. Those are left to the manual audit, and NFR-UX-001 stays unmet until
 that is done.
+
+## Amendment 49 (2026-12) — an action asked about first is named by one word from what opens the asking to what does it
+
+[Amendment 48](#amendment-48-2026-12--whatever-the-console-does-it-names-the-same-way-wherever-it-offers-it)
+left two cases for the next pass. A destination's and a set's removal were
+opened by Delete… and carried out by Remove. The control that asks to end a
+pairing said Unpair…, and the one that ends it said End the pairing.
+
+**The rule.** The audit's forty-first rule holds part of WCAG 2.2's
+consistent identification (3.2.4) and of labels that say what they are for
+(2.4.6). When the console asks before it does something, it names that
+action by one word in three places: the control that opens the asking, the
+asking's title, and the control that does the action. A person who pressed
+Remove… is asked to remove, and presses Remove.
+
+`Web.DomTests/AskedActions` lists the twenty actions the console asks about
+first, each with its word, in any of the forms the word takes: remove,
+removed and removal are one word. It also lists the eleven other dialogs
+the views open, and says why each asks about no one action:
+
+- the new-set wizard and the four new-destination forms gather what
+  something is to be, and are named for what they make;
+- a set's and a destination's settings are named for what they hold;
+- the passphrase is asked on the way to what was pressed for;
+- a run's details say what it did;
+- a destination's backups list what it holds.
+
+The rule is walked as the installation's owner, through every view filled
+with sets, snapshots, two restores left unfinished, two kept receipts,
+pairings, an invite, a replica and a destination holding another
+installation's backup. It reads every control that opens an asking, by the
+name Chromium gives it. It presses every control in every view, and reads
+the title of each dialog that opens and the control that does its action. A
+dialog the rule lists neither way fails it, and so does a listed action
+whose three places were not all read. Four askings show the control that
+does the action on a later screen, and are read there:
+
+- a snapshot's deletion, on the screen its dry run moves to;
+- the restore wizard, on its plan;
+- the resume of a restore left unfinished, on its plan;
+- an adoption, on the screen that shows what the backup recorded.
+
+For a destination's removal, a set's removal and the end of a pairing, the
+rule also reads what the console says once the service has answered: the
+report when it is done, and the warning when it is refused. Both must say
+the action's word.
+
+**What was found.** Three actions broke the rule.
+
+- A destination's removal was opened by Delete… and titled Delete
+  destination, and carried out by Remove destination. Nothing stored at the
+  destination is deleted, as the dialog says. The opener is now Remove…,
+  and the title Remove destination.
+- A set's removal was opened by Delete… and titled Delete backup set, and
+  carried out by Remove from configuration. The set's records and copies
+  stay on disk, as the dialog says. The opener is now Remove…, and the
+  title Remove backup set.
+- The end of a pairing was opened by Unpair…, while its title and the
+  control that ends it say End the pairing. The opener now says End the
+  pairing… too.
+
+What the console said once the service answered broke the rule as well.
+Either removal, refused, said Delete refused; it now says the service
+refused to remove the set, or the destination. An end of a pairing, refused,
+said the service refused to unpair; it now says the service refused to end
+the pairing. What each says when it is done (Destination removed, Backup
+set removed, Pairing ended) already said the word. The pairing's dialog said
+a destination that references the peer must be deleted first; it now says
+removed, as the destination's own controls do.
+
+**How it was shown to work.** On the console as it stood, the walk found
+the three openers and two titles named another way, and the refusals of all
+three actions failed. The walk's first run read each view's openers before
+its cards had drawn, and missed the receipts' let-go; it now reads them once
+every control in the view has been pressed.
+
+Twenty faults were planted in turn in the console's script, and the new
+tests caught all twenty:
+
+- the three openers, the two titles and the three refusals as they stood
+  before;
+- a destination's removal reported as deleted, and the end of a pairing
+  done by Unpair;
+- ten in askings that already kept one word: retention applied by Run, a
+  receipt's let-go titled Forget, write-only done by Provision alone, a
+  resume done by Resume, an adoption done by Confirm, the restore wizard
+  done by Run, a snapshot's deletion done by Erase, a full backup opened by
+  Everything…, a pairing done by Connect, and the restart titled Reboot.
+
+Planted all at once, the twenty passed the 517 earlier tests.
+
+**What it is not.** The rule holds the three places of an asking to one
+word. It does not judge whether the word is right for what the action does:
+Delete stays for a snapshot's deletion, which does delete. What the console
+says once the service answers is held only for the three actions renamed
+here. A form that gathers what a new or existing thing is to be is not held
+to one word, so a new destination is still declared, as Amendment 48
+records. Nor is this the manual audit: NFR-UX-001 stays unmet until that is
+done.
 
 ## Status history
 
@@ -3852,3 +3963,4 @@ that is done.
 | 2026-12 | Accepted | Amendment 46: the restore wizard is walked to its result by the rules that judge what is drawn: text spacing, text resize, reflow, long names, target size and both contrasts, through `Web.DomTests/RestoreWizardWalk`. The plan's and the result's figures now wrap at 320 pixels, and the wizard breaks a name or path with nowhere to break |
 | 2026-12 | Accepted | Amendment 47: the restore wizard is walked to its result by the rules that judge what is read: headings, reading order, tab order, names, groups of choices and the focus ring, through `Web.DomTests/RestoreWizardWalk`; the focus-ring check is `Web.DomTests/FocusRing`, shared with the new-set wizard. Each rule passed as the console stood |
 | 2026-12 | Accepted | Amendment 48: whatever the console does, it names the same way wherever it offers it. The audit's fortieth rule reads each control's action and accessible name across the views, dialogs, screens, listings and both wizards through `Web.DomTests/ConsistentIdentification`. The invite's and the pairing's reports were left by Done and Later, and are now left by Close; the restore wizard moved on by Continue, and now moves on by Next › as the new-set wizard does |
+| 2026-12 | Accepted | Amendment 49: an action asked about first is named by one word from what opens the asking to what does it. The audit's forty-first rule reads the opener, the title and the control that does each of twenty actions through `Web.DomTests/AskedActions`. A destination's and a set's removal were opened and titled Delete, and are now Remove; the end of a pairing was opened by Unpair…, and is now End the pairing…; their refusals now say the same word |

@@ -3926,7 +3926,7 @@ const actions = {
       <p class="dlg-sub">The peer is told while the pairing still authenticates the session, then the grant is
       revoked here with a tombstone — its next dial reads 'revoked', never 'never paired'. Nothing is deleted
       anywhere: what it stores for you, and what you store for it, stays put. A destination that references
-      this peer must be deleted first — the service refuses otherwise.</p>
+      this peer must be removed first — the service refuses otherwise.</p>
       <label class="field" for="unpair-endpoint">Peer address for the announcement <span class="plain">— host:port, optional</span></label>
       <input type="text" id="unpair-endpoint" class="mono" value="${esc(known)}" spellcheck="false" placeholder="192.168.1.20:9420">
       <label class="check-row"><input type="checkbox" id="unpair-notify" checked> Tell the peer now — otherwise it learns at its next dial</label>
@@ -3949,7 +3949,7 @@ const actions = {
         fingerprint: el.dataset.fingerprint,
         notify,
         endpoint: endpoint || null,
-      }, { errToast: "The service refused to unpair" });
+      }, { errToast: "The service refused to end the pairing" });
       if (result?.result === "configuration_change") {
         closeDialog();
         reportDialog("Pairing ended", result.lines);
@@ -4302,7 +4302,7 @@ function drawConfigBody() {
       <div class="actions-row">
         <button type="button" class="btn small" data-action="cfg-edit-set" data-name="${esc(set.name)}">Edit</button>
         <button type="button" class="btn small" data-action="cfg-write-only" data-name="${esc(set.name)}">Write-only…</button>
-        <button type="button" class="btn small" data-action="cfg-delete-set" data-name="${esc(set.name)}">Delete…</button>
+        <button type="button" class="btn small" data-action="cfg-delete-set" data-name="${esc(set.name)}">Remove…</button>
       </div>
     </div>`).join("");
 
@@ -4318,7 +4318,7 @@ function drawConfigBody() {
       <td>
         <button type="button" class="btn small" data-action="cfg-edit-dest" data-id="${esc(destination.id)}">Edit</button>
         ${destination.kind === "local-path" || isObjectStore(destination) ? `<button type="button" class="btn small" data-action="dest-discover" data-name="${esc(destination.name)}">Find backups…</button>` : ""}
-        <button type="button" class="btn small" data-action="cfg-delete-dest" data-name="${esc(destination.name)}">Delete…</button>
+        <button type="button" class="btn small" data-action="cfg-delete-dest" data-name="${esc(destination.name)}">Remove…</button>
       </td>
     </tr>`).join("");
 
@@ -4329,7 +4329,7 @@ function drawConfigBody() {
       <td class="detail">${esc(pairing.role)}</td>
       <td class="detail">${esc(rel(pairing.pairedAt))}</td>
       <td><button type="button" class="btn small" data-action="unpair-open"
-            data-fingerprint="${esc(pairing.fingerprint)}" data-label="${esc(pairing.label)}">Unpair…</button></td>
+            data-fingerprint="${esc(pairing.fingerprint)}" data-label="${esc(pairing.label)}">End the pairing…</button></td>
     </tr>`).join("");
 
   // Whose each stored replica is, and whether its owner's passphrase can
@@ -5923,7 +5923,7 @@ Object.assign(actions, {
   "cfg-delete-set"(el) {
     const name = el.dataset.name;
     openDialog(`
-      <h3>Delete backup set</h3>
+      <h3>Remove backup set</h3>
       <p class="dlg-sub">This removes '<b>${esc(name)}</b>' from the configuration only. Its records on this machine and
       every destination's copies remain on disk — deleting data is retention's job, never a config edit's.</p>
       <label class="field" for="confirm-word">Type <b>${esc(name)}</b> to confirm</label>
@@ -5939,7 +5939,7 @@ Object.assign(actions, {
   async "cfg-delete-set-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "delete_backup_set", name: el.dataset.name }, { errToast: "Delete refused" });
+        { command: "delete_backup_set", name: el.dataset.name }, { errToast: "The service refused to remove the set" });
       if (result?.result === "configuration_change") {
         reportDialog("Backup set removed", result.lines);
         refreshConfigData(); refreshStatus();
@@ -6225,7 +6225,7 @@ Object.assign(actions, {
   "cfg-delete-dest"(el) {
     const name = el.dataset.name;
     openDialog(`
-      <h3>Delete destination</h3>
+      <h3>Remove destination</h3>
       <p class="dlg-sub">This stops the hub managing '<b>${esc(name)}</b>'. Nothing stored there is deleted —
       the copies it holds stay until you deal with them where they live (FR-DEST-007).</p>
       <div class="dlg-actions">
@@ -6237,7 +6237,7 @@ Object.assign(actions, {
   async "cfg-delete-dest-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "delete_destination", name: el.dataset.name }, { errToast: "Delete refused" });
+        { command: "delete_destination", name: el.dataset.name }, { errToast: "The service refused to remove the destination" });
       if (result?.result === "configuration_change") {
         reportDialog("Destination removed", result.lines);
         refreshConfigData(); refreshStatus();
