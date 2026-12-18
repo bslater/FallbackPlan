@@ -32,8 +32,6 @@ public sealed partial class AgentWordsTests
 {
     private static readonly Dictionary<string, (int Count, string Reason)> Owed = new(StringComparer.Ordinal)
     {
-        ["DamageReachText.cs"] = (8, "its phrases are joined into the handler's sentences"),
-        ["FileHoldingCounter.cs"] = (9, "its phrases are joined into a sync's reason"),
     };
 
     private static readonly Dictionary<string, string> SetAside = new(StringComparer.Ordinal)

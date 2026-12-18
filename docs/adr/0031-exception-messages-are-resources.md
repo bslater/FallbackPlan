@@ -167,6 +167,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **The agent's other classes.** The notices and warnings it raises, the mail it sends and the record a drill keeps are written in the code. So is the circular-capture refusal, which takes the handler's name for one of its directories as a phrase.
 - **Phrases other projects fill into the handler's holes.** A restore's shortfall comes from the restore project, a schedule's defect from the domain, and what damage reaches from the damage reader. Each is English inside a translated line.
+
+  > **Done for what damage reaches 2026-12** ([Amendment 18](#amendment-18-2026-12--what-damage-reaches-and-what-a-syncs-closure-lacks-are-resources)): it is whole clauses, and verify-destination's line has a resource for each of its choices with them and one without. A restore's shortfall and a schedule's defect remain.
 - **The command line's own fragments**, and those [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list.
 - **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
 
@@ -250,6 +252,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
     > **Done for a run's blobs 2026-12** ([Amendment 15](#amendment-15-2026-12--a-destinations-probe-and-a-stores-opening-are-resources)): what a run's blobs did is whole sentences, and four files remain.
     >
     > **Done for two more 2026-12** ([Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources)): which backup a blob belongs to and where a destination is brought current from are whole sentences. What damage reaches and what a sync's closure lacks remain.
+    >
+    > **Done 2026-12** ([Amendment 18](#amendment-18-2026-12--what-damage-reaches-and-what-a-syncs-closure-lacks-are-resources)): what damage reaches and what a sync's closure lacks are whole sentences and clauses, and none of the five files remains.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Amendment 9 (2026-12) — a drill's words are resources
@@ -295,6 +299,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   - The copies that hold the objects sound are named one after another, each pair joined by the resource that joins two.
 - **A reason from elsewhere stays a hole after a colon or in brackets:** the verifier's findings, a read's failure, a peer's refusal of the session, a repair's detail, and the ledger's own statement of what still stands, which the row's reason takes after a semicolon as it did.
 - **Whole sentences from elsewhere are joined with a space.** What the damage reaches comes as whole sentences from `Agent/DamageReachText`, which stays owed.
+
+  > **Done 2026-12** ([Amendment 18](#amendment-18-2026-12--what-damage-reaches-and-what-a-syncs-closure-lacks-are-resources)): `Agent/DamageReachText` says each case in a resource of its own, and `ArchitectureTests/AgentWordsTests` owes it nothing.
 - **Each choice is held by its whole sentence.** The choices are made in small functions, and `Hosts.Tests/SweepSentencesTests` reads the whole words each case says. Twenty mutants put back a fault each: a choice's sibling, a dropped sentence, a store's kind closing as another's, a copy left unnamed, or words written back inline. Each failed a test. One was rewritten because it did not build as first written.
 
 **What remains, and why this record stays Partly built.**
@@ -458,6 +464,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the four files that compose phrases others' sentences take whole.
 
   > **Done for two 2026-12** ([Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources)): two files remain.
+  >
+  > **Done 2026-12** ([Amendment 18](#amendment-18-2026-12--what-damage-reaches-and-what-a-syncs-closure-lacks-are-resources)): `ArchitectureTests/AgentWordsTests` owes no file of the agent's.
 - **What a run behind kept.** The repository's publication says it in words of its own, and the run's sentence takes them as a reason. They stay inline with the repository's other phrases until that project's words are resources.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -488,6 +496,31 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
+## Amendment 18 (2026-12) — what damage reaches and what a sync's closure lacks are resources
+
+**What was found.** Two of the agent's files composed phrases that others' sentences took whole:
+
+- `Agent/DamageReachText` said what damaged objects reach. It joined a phrase for the files that need them and one for the snapshots' directory structure with "and". A notice's sentence put "They are" in front of that, and added what could not be traced as a sentence after it. Verify-destination's line took the same phrases as one clause, with what could not be traced after a semicolon. The handler put a dash before the clause in the code and filled it into a hole at the end of its line.
+- `Agent/FileHoldingCounter` said what a destination still lacks after a sync, in the reason its ledger row gives. That reason put "its record was not sent" between the newest backup's shortfall and what follows from it, and the older backups held back beside it, as phrases where they applied.
+
+`ArchitectureTests/AgentWordsTests` named both files as owed, with 17 worded literals: 8 in `Agent/DamageReachText` and 9 in `Agent/FileHoldingCounter`.
+
+**Decision.** What damage reaches is one whole sentence for each case: the files, the directory structure, or both. What could not be traced is a sentence of its own, as is the note that the files are named only behind the passphrase. Verify-destination's line takes one whole clause for each case: one of the three, or none, each with what could not be traced or without. The dash before it is in the line's own resource, so the line has a resource for each of its choices with what the damage reaches and one without. What a destination lacks after a sync is one of five clauses: the newest backup short, with its record held back or not and older backups held back beside it or not, or only older backups short. `ArchitectureTests/AgentWordsTests` owes no file of the agent's.
+
+**What moved.** The 17 literals became 19 entries, and the verify line's six choices gained six more that carry what the damage reaches after a dash. The six without no longer have a hole for it. The agent's resx went from 884 entries to 909, 1 870 in all. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A snapshot is counted only with what needs it there.** The trace counts a snapshot because it holds a damaged file or because its directory structure needs a damaged object. So the snapshots are never counted with neither, and no sentence is kept for that.
+- **Whole sentences from elsewhere are still joined with a space**, as [Amendment 10](#amendment-10-2026-12--a-sweeps-words-are-resources) has them, in a notice and a sweep's findings.
+- **The verify line's choice is made once, over all four things it turns on:** whether every object was replaced, whether the destination is a peer, whether the read stopped, and whether damage still stands there with something it reaches.
+- **The sync's shortfall is chosen apart from the count that holds it**, so that each of its cases can be read without a sync.
+- **Each choice is held by its whole words.** `Hosts.Tests/DamageReachSentencesTests` reads each sentence and each clause of what damage reaches. `Hosts.Tests/ShortfallSentencesTests` reads each of the five clauses of what a destination lacks, and that a destination lacking nothing has no shortfall. `Hosts.Tests/DamageScopeTests` reads the whole clause verify-destination's line ends with, after its dash. Twenty-four mutants put back a fault each. They counted the files and the structure the other way round, said damage files need as the structure's, or left out what could not be traced, the passphrase note or the sentence for damage nothing needs. They ran the sentences together. In the line they left out what could not be traced, counted it as files, swapped a clause's counts, said nothing needed as a notice's sentence, or dropped a word. In the line itself they dropped the dash, left out what the damage reaches, or counted the objects left as those replaced. In the shortfall they said a held-back record as sent, left out the older backups held back beside the newest, named the first blob by the count, swapped the older backups' counts, named a first blob not first in key order, never said the sync's own record was held back, said a closure lacking nothing as short, or gave the older backups the blobs' count. Or they wrote words back inline. Each failed a test. One was rewritten because it did not build as first written: it left a field unread, which the build refuses.
+
+**What remains, and why this record stays Partly built.**
+
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **Phrases other projects fill into the handler's holes**, as [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources) lists them: a restore's shortfall from the restore project, and a schedule's defect from the domain.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
 ## Status history
 
 | Date | Status | Note |
@@ -511,3 +544,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 15: what a probe found, why a store cannot be opened and how far a run's write-behind got, 26 literals in three files, moved to the agent's resx, an object store named in a sentence for each kind and a lapsed signature's time stamped invariantly in universal time, held by `Hosts.Tests/DestinationProbeSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
 | 2026-12 | Accepted | Amendment 16: a run's result, why a set's next backup walks in full and why a circular capture is refused, 20 literals in three files and two the test did not see, moved to the agent's resx, a run's counts one of four sentences and each thing a capture would take a sentence of its own, held by `Hosts.Tests/RunResultSentencesTests` and `Hosts.Tests/CircularCaptureSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
 | 2026-12 | Accepted | Amendment 17: the name a store's listing is refused under, a refused sender, a backup's name and where a set's newest backup is held, 5 literals in four files and six the test did not see, moved to resources, each store saying its refusal whole with its names in holes and a backup's name holding no words of its own, held by `Hosts.Tests/HeldElsewhereSentencesTests`, `Hosts.Tests/PeerListingOrderTests` and `Storage.ContractTests/ListingContractTests`; `ArchitectureTests/AgentWordsTests` owes the four files nothing |
+| 2026-12 | Accepted | Amendment 18: what damage reaches and what a destination lacks after a sync, 17 literals in two files, moved to the agent's resx, each case a whole sentence or clause and verify-destination's line given a resource for each choice with what the damage reaches after its dash, held by `Hosts.Tests/DamageReachSentencesTests` and `Hosts.Tests/ShortfallSentencesTests`; `ArchitectureTests/AgentWordsTests` owes no file of the agent's |

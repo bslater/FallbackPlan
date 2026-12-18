@@ -55,8 +55,7 @@ public sealed class DamageScopeTests : IDisposable
             "the newer snapshot needs none of what was found damaged, and is still restorable from there");
 
         var line = Assert.ContainsSingle(verified.Lines);
-        Assert.Contains("1 snapshot(s)", line, StringComparison.Ordinal);
-        Assert.Contains("1 file(s)", line, StringComparison.Ordinal);
+        Assert.EndsWith(" — needed by 1 snapshot(s), for 1 file(s)", line, StringComparison.Ordinal);
         Assert.DoesNotContain("ledger.txt", line, StringComparison.Ordinal);
 
         // Counted for anyone signed in, named only behind the set's passphrase

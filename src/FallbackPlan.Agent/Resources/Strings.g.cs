@@ -4424,70 +4424,136 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotDeeplyVerifiableBecause, arg0, arg1, arg2);
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified
     /// </summary>
     private static string ServiceCommandHandler_DamagedAllReplaced => Get(nameof(ServiceCommandHandler_DamagedAllReplaced));
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified
     /// </summary>
-    internal static string FormatServiceCommandHandler_DamagedAllReplaced(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
-        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplaced, arg0, arg1, arg2, arg3, arg4);
+    internal static string FormatServiceCommandHandler_DamagedAllReplaced(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplaced, arg0, arg1, arg2, arg3);
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}; then {5}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified — {4}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedAllReplacedReaching => Get(nameof(ServiceCommandHandler_DamagedAllReplacedReaching));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified — {4}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedAllReplacedReaching(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplacedReaching, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified; then {4}
     /// </summary>
     private static string ServiceCommandHandler_DamagedAllReplacedThenStopped => Get(nameof(ServiceCommandHandler_DamagedAllReplacedThenStopped));
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}; then {5}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified; then {4}
     /// </summary>
-    internal static string FormatServiceCommandHandler_DamagedAllReplacedThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
-        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplacedThenStopped, arg0, arg1, arg2, arg3, arg4, arg5);
+    internal static string FormatServiceCommandHandler_DamagedAllReplacedThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplacedThenStopped, arg0, arg1, arg2, arg3, arg4);
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified — {4}; then {5}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedAllReplacedReachingThenStopped => Get(nameof(ServiceCommandHandler_DamagedAllReplacedReachingThenStopped));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified — {4}; then {5}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedAllReplacedReachingThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplacedReachingThenStopped, arg0, arg1, arg2, arg3, arg4, arg5);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one
     /// </summary>
     private static string ServiceCommandHandler_DamagedSomeLeftAtPeer => Get(nameof(ServiceCommandHandler_DamagedSomeLeftAtPeer));
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one
     /// </summary>
-    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeer(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
-        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeer, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeer(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeer, arg0, arg1, arg2, arg3, arg4, arg5);
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}; then {7}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one — {6}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeftAtPeerReaching => Get(nameof(ServiceCommandHandler_DamagedSomeLeftAtPeerReaching));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one — {6}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeerReaching(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeerReaching, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one; then {6}
     /// </summary>
     private static string ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped => Get(nameof(ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped));
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}; then {7}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one; then {6}
     /// </summary>
-    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
-        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one — {6}; then {7}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeftAtPeerReachingThenStopped => Get(nameof(ServiceCommandHandler_DamagedSomeLeftAtPeerReachingThenStopped));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one — {6}; then {7}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeerReachingThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeerReachingThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them
     /// </summary>
     private static string ServiceCommandHandler_DamagedSomeLeft => Get(nameof(ServiceCommandHandler_DamagedSomeLeft));
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them
     /// </summary>
-    internal static string FormatServiceCommandHandler_DamagedSomeLeft(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
-        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeft, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+    internal static string FormatServiceCommandHandler_DamagedSomeLeft(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeft, arg0, arg1, arg2, arg3, arg4, arg5);
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}; then {7}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them — {6}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeftReaching => Get(nameof(ServiceCommandHandler_DamagedSomeLeftReaching));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them — {6}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftReaching(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftReaching, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them; then {6}
     /// </summary>
     private static string ServiceCommandHandler_DamagedSomeLeftThenStopped => Get(nameof(ServiceCommandHandler_DamagedSomeLeftThenStopped));
 
     /// <summary>
-    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}; then {7}
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them; then {6}
     /// </summary>
-    internal static string FormatServiceCommandHandler_DamagedSomeLeftThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
-        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them — {6}; then {7}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeftReachingThenStopped => Get(nameof(ServiceCommandHandler_DamagedSomeLeftReachingThenStopped));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them — {6}; then {7}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftReachingThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftReachingThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
 
     /// <summary>
     /// {0} -&gt; {1}: nothing confirmed — {2}; the sweep tries it again after a pause
@@ -8029,4 +8095,195 @@ internal static class Strings
     /// </summary>
     internal static string FormatSyncSource_HeldOnlyAtSeveralBecause(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, SyncSource_HeldOnlyAtSeveralBecause, arg0, arg1);
+
+    /// <summary>
+    /// They are needed by {0} snapshot(s), for {1} file(s).
+    /// </summary>
+    private static string DamageReachText_NeededForFiles => Get(nameof(DamageReachText_NeededForFiles));
+
+    /// <summary>
+    /// They are needed by {0} snapshot(s), for {1} file(s).
+    /// </summary>
+    internal static string FormatDamageReachText_NeededForFiles(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_NeededForFiles, arg0, arg1);
+
+    /// <summary>
+    /// They are needed by {0} snapshot(s), for the directory structure of {1} of them.
+    /// </summary>
+    private static string DamageReachText_NeededForStructures => Get(nameof(DamageReachText_NeededForStructures));
+
+    /// <summary>
+    /// They are needed by {0} snapshot(s), for the directory structure of {1} of them.
+    /// </summary>
+    internal static string FormatDamageReachText_NeededForStructures(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_NeededForStructures, arg0, arg1);
+
+    /// <summary>
+    /// They are needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them.
+    /// </summary>
+    private static string DamageReachText_NeededForFilesAndStructures => Get(nameof(DamageReachText_NeededForFilesAndStructures));
+
+    /// <summary>
+    /// They are needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them.
+    /// </summary>
+    internal static string FormatDamageReachText_NeededForFilesAndStructures(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_NeededForFilesAndStructures, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them.
+    /// </summary>
+    private static string DamageReachText_Untraced => Get(nameof(DamageReachText_Untraced));
+
+    /// <summary>
+    /// {0} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them.
+    /// </summary>
+    internal static string FormatDamageReachText_Untraced(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_Untraced, arg0);
+
+    /// <summary>
+    /// Which files they are is shown only to someone who unlocks the set with its passphrase.
+    /// </summary>
+    internal static string DamageReachText_Withheld => Get(nameof(DamageReachText_Withheld));
+
+    /// <summary>
+    /// No snapshot this installation lists needs them.
+    /// </summary>
+    internal static string DamageReachText_NeededByNone => Get(nameof(DamageReachText_NeededByNone));
+
+    /// <summary>
+    /// needed by no snapshot this installation lists
+    /// </summary>
+    internal static string DamageReachText_ClauseNeededByNone => Get(nameof(DamageReachText_ClauseNeededByNone));
+
+    /// <summary>
+    /// {0} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    private static string DamageReachText_ClauseUntraced => Get(nameof(DamageReachText_ClauseUntraced));
+
+    /// <summary>
+    /// {0} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    internal static string FormatDamageReachText_ClauseUntraced(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_ClauseUntraced, arg0);
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s)
+    /// </summary>
+    private static string DamageReachText_ClauseFiles => Get(nameof(DamageReachText_ClauseFiles));
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s)
+    /// </summary>
+    internal static string FormatDamageReachText_ClauseFiles(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_ClauseFiles, arg0, arg1);
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s); {2} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    private static string DamageReachText_ClauseFilesUntraced => Get(nameof(DamageReachText_ClauseFilesUntraced));
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s); {2} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    internal static string FormatDamageReachText_ClauseFilesUntraced(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_ClauseFilesUntraced, arg0, arg1, arg2);
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for the directory structure of {1} of them
+    /// </summary>
+    private static string DamageReachText_ClauseStructures => Get(nameof(DamageReachText_ClauseStructures));
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for the directory structure of {1} of them
+    /// </summary>
+    internal static string FormatDamageReachText_ClauseStructures(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_ClauseStructures, arg0, arg1);
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for the directory structure of {1} of them; {2} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    private static string DamageReachText_ClauseStructuresUntraced => Get(nameof(DamageReachText_ClauseStructuresUntraced));
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for the directory structure of {1} of them; {2} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    internal static string FormatDamageReachText_ClauseStructuresUntraced(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_ClauseStructuresUntraced, arg0, arg1, arg2);
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them
+    /// </summary>
+    private static string DamageReachText_ClauseFilesAndStructures => Get(nameof(DamageReachText_ClauseFilesAndStructures));
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them
+    /// </summary>
+    internal static string FormatDamageReachText_ClauseFilesAndStructures(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_ClauseFilesAndStructures, arg0, arg1, arg2);
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them; {3} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    private static string DamageReachText_ClauseFilesAndStructuresUntraced => Get(nameof(DamageReachText_ClauseFilesAndStructuresUntraced));
+
+    /// <summary>
+    /// needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them; {3} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them
+    /// </summary>
+    internal static string FormatDamageReachText_ClauseFilesAndStructuresUntraced(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DamageReachText_ClauseFilesAndStructuresUntraced, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; it is not in sync until it holds them
+    /// </summary>
+    private static string SyncCount_NewestShort => Get(nameof(SyncCount_NewestShort));
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; it is not in sync until it holds them
+    /// </summary>
+    internal static string FormatSyncCount_NewestShort(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SyncCount_NewestShort, arg0, arg1);
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; its record was not sent, so the destination does not list it, and it is not in sync until it holds them
+    /// </summary>
+    private static string SyncCount_NewestShortWithheld => Get(nameof(SyncCount_NewestShortWithheld));
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; its record was not sent, so the destination does not list it, and it is not in sync until it holds them
+    /// </summary>
+    internal static string FormatSyncCount_NewestShortWithheld(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SyncCount_NewestShortWithheld, arg0, arg1);
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; the record of {2} older backup(s) the pass carried, short too, was not sent; it is not in sync until it holds them
+    /// </summary>
+    private static string SyncCount_NewestShortOlderWithheld => Get(nameof(SyncCount_NewestShortOlderWithheld));
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; the record of {2} older backup(s) the pass carried, short too, was not sent; it is not in sync until it holds them
+    /// </summary>
+    internal static string FormatSyncCount_NewestShortOlderWithheld(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, SyncCount_NewestShortOlderWithheld, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; its record was not sent, so the destination does not list it, and the record of {2} older backup(s) the pass carried, short too, was not sent; it is not in sync until it holds them
+    /// </summary>
+    private static string SyncCount_NewestShortBothWithheld => Get(nameof(SyncCount_NewestShortBothWithheld));
+
+    /// <summary>
+    /// the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; its record was not sent, so the destination does not list it, and the record of {2} older backup(s) the pass carried, short too, was not sent; it is not in sync until it holds them
+    /// </summary>
+    internal static string FormatSyncCount_NewestShortBothWithheld(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, SyncCount_NewestShortBothWithheld, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} older backup(s) the pass carried need {1} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {2}; their record was not sent, so the destination does not list them, and it is not in sync until it holds them
+    /// </summary>
+    private static string SyncCount_OlderShort => Get(nameof(SyncCount_OlderShort));
+
+    /// <summary>
+    /// {0} older backup(s) the pass carried need {1} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {2}; their record was not sent, so the destination does not list them, and it is not in sync until it holds them
+    /// </summary>
+    internal static string FormatSyncCount_OlderShort(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, SyncCount_OlderShort, arg0, arg1, arg2);
 }

@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Repository.Catalogue;
@@ -281,24 +282,33 @@ internal sealed class SyncCount : IDisposable
     /// the ledger's words, or null where it lacks nothing or the catalogue
     /// could not say what the snapshot needs.
     /// </summary>
-    public string? Shortfall()
+    public string? Shortfall() => ShortfallOf(_closure, _withheld, _olderWithheld, _olderLacking);
+
+    /// <summary>
+    /// What a destination lacks, in the ledger's words: of the carried
+    /// snapshot's <paramref name="closure"/>, its record held back where
+    /// <paramref name="withheld"/>, and of <paramref name="olderWithheld"/>
+    /// older backups held back for want of <paramref name="olderLacking"/>;
+    /// or null where it lacks none of them.
+    /// </summary>
+    internal static string? ShortfallOf(
+        SnapshotClosure? closure, bool withheld, int olderWithheld, IReadOnlyCollection<string> olderLacking)
     {
-        if (_closure is { Lacking: > 0 } closure)
+        if (closure is { Lacking: > 0 })
         {
-            return $"the newest backup needs {closure.Lacking} blob(s) this destination does not hold and the sync "
-                + $"could not copy from what it read, first blob {closure.FirstLacking}; "
-                + (_withheld ? "its record was not sent, so the destination does not list it, and " : string.Empty)
-                + (_olderWithheld > 0
-                    ? $"the record of {_olderWithheld} older backup(s) the pass carried, short too, was not sent; "
-                    : string.Empty)
-                + "it is not in sync until it holds them";
+            return (withheld, olderWithheld > 0) switch
+            {
+                (false, false) => Strings.FormatSyncCount_NewestShort(closure.Lacking, closure.FirstLacking),
+                (true, false) => Strings.FormatSyncCount_NewestShortWithheld(closure.Lacking, closure.FirstLacking),
+                (false, true) => Strings.FormatSyncCount_NewestShortOlderWithheld(
+                    closure.Lacking, closure.FirstLacking, olderWithheld),
+                (true, true) => Strings.FormatSyncCount_NewestShortBothWithheld(
+                    closure.Lacking, closure.FirstLacking, olderWithheld),
+            };
         }
 
-        return _olderWithheld > 0
-            ? $"{_olderWithheld} older backup(s) the pass carried need {_olderLacking.Count} blob(s) this destination "
-                + "does not hold and the sync could not copy from what it read, first blob "
-                + $"{_olderLacking.Min(StringComparer.Ordinal)}; their record was not sent, so the destination does not "
-                + "list them, and it is not in sync until it holds them"
+        return olderWithheld > 0
+            ? Strings.FormatSyncCount_OlderShort(olderWithheld, olderLacking.Count, olderLacking.Min(StringComparer.Ordinal))
             : null;
     }
 
