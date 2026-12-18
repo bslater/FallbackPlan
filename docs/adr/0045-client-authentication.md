@@ -314,6 +314,10 @@ pollers pause behind that screen, and a thirty-second `describe_service`
 heartbeat — answerable without a session — is what keeps the page noticing the
 service while nobody is signed in.
 
+> **Amended 2026-12:** from contract 1.115 the page knows this refusal by
+> its mark, and by the words "not current" only from an older service
+> ([Amendment (2026-12): a refusal for want of a session says so on the wire](#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire)).
+
 **The gate says why, in its own log.** The whole incident was reconstructed
 from generic "answered ServiceError" listener lines, because the gate refused
 silently. A refused resume, a successful resume, and a command refused for
@@ -354,6 +358,26 @@ The console asks a refused browser to sign in only where the service's contract 
 **Built:** `Web/wwwroot/app.js` (`contractAtLeast`):
 - `Web.DomTests/SignInDomTests`: a service at 1.100 that refuses an unsigned connection keeps the sign-in screen up through the console's thirty-second re-describe, never hiding it. The same test against 1.18 passed before the change, so it is the version that was read wrong.
 
+## Amendment (2026-12): a refusal for want of a session says so on the wire
+
+The gate refuses for want of a session in two ways: a command that needs a session came with none, or the session presented to `resume_session` is not one the service holds. Two clients told those refusals apart by their words. The console showed its sign-in screen when the message included "has not signed in", and forgot its session when it included "not current". Two agent verbs, `reattribute` and `acknowledge-claim`, said how to do the work instead when the message included "signed in". [ADR-0031](0031-exception-messages-are-resources.md) made those messages resources, so a translated message would no longer hold the words. A browser refused in French would be shown the console behind a refusal, with no way to sign in. The contract already says the message is for people and not for parsing.
+
+**The refusal says on the wire what it is.** Contract 1.115 gives an `error` a field, `session_refusal`:
+
+- `NotSignedIn` where a command that needs a session came with none;
+- `NotCurrent` where the session presented has lapsed, ended or was never issued;
+- null on every other refusal: a wrong password at sign-in, a verb only the owner may use, and a restart asked before any account exists among them.
+
+Additive: an older client skips the field, and an older service sends none.
+
+**A client reads the mark.** The console asks a person to sign in, or forgets its session, by the mark. It reads the words only where the service is not known to be at 1.115, which is an older service or one not yet described. A 1.115 service marks every refusal for want of a session, so an unmarked refusal from it is some other refusal, whatever its words. The two agent verbs read only the mark. They speak to the service on the same machine. If that service is older than its agent, the verb still prints the refusal and leaves out the line on how to do the work instead.
+
+**Built:** `Api/Results.cs` (`SessionRefusal`), `Agent/AuthenticatingService`, `Agent/AgentHost`, `Web/wwwroot/app.js`:
+- `Api.Tests/ContractAdditiveFieldsTests`: the field's wire name, and an older frame reads as unmarked.
+- `Hosts.Tests/AuthenticationGateTests`: the gate marks an unsigned command and an unknown session, and leaves a wrong password and an operator's restart unmarked.
+- `Hosts.Tests/SignInRefusalTests`: the two verbs say how to do the work instead for a refusal marked in French, and not for one that only says "signed in".
+- `Web.DomTests/SignInDomTests`: against a 1.115 service, a refusal marked in French brings up the sign-in screen and a lapsed session marked in French is forgotten. An unmarked refusal in the old words does neither: "has not signed in" leaves the sign-in screen down, and "not current" leaves the session kept. The 1.18 and 1.100 tests still hold through the words.
+
 ## Status history
 
 | Date | Status | Note |
@@ -363,3 +387,4 @@ The console asks a refused browser to sign in only where the service's contract 
 | 2026-08 | Amended | A lapsed session is answered once: the console short-circuits a refused resume, the event stream presents (and reports) the session, the page forgets a dead token and pauses its pollers behind sign-in, and the gate logs its refusals (3755–3757). Driven by a real wedge — 581 doomed resumes and a watch every two seconds across sixteen minutes of service log |
 | 2026-08 | Amended | The password policy gains composition — a floor of ten with an uppercase letter, two digits and a special character, enforced in `UserStore` where every creation path converges and never at login — and the first account becomes the setup ceremony's final step, with a hash-compared must-not-be-the-passphrase rule the service itself cannot check |
 | 2026-12 | Amended | [Amendment (2026-12)](#amendment-2026-12-the-console-reads-a-contract-version-as-two-numbers): the console compares a contract version as two numbers, so a service at 1.100 still asks a refused browser to sign in. `Web.DomTests/SignInDomTests` |
+| 2026-12 | Amended | [Amendment (2026-12)](#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire): contract 1.115 marks a refusal for want of a session, so the console and two agent verbs know it by its mark and not by its words. `Hosts.Tests/SignInRefusalTests`, `Web.DomTests/SignInDomTests` |

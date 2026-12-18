@@ -179,6 +179,48 @@ public sealed class AuthenticationGateTests : IDisposable
     }
 
     [TestMethod]
+    public async Task TheGatesTwoRefusals_SayWhichOnTheWire_AndNoOtherRefusalDoes()
+    {
+        // Contract 1.115 (ADR-0045's 2026-12 amendment): a client knows to
+        // sign in, or that its session lapsed, from a mark on the refusal and
+        // not from its words, which a translation changes.
+        GiveTheInstallationAnOwner();
+
+        var unsigned = (ServiceError)await Connect().ExecuteAsync(new GetStatusCommand(), CancellationToken.None);
+        Assert.AreEqual(SessionRefusal.NotSignedIn, unsigned.SessionRefusal);
+
+        var stale = (ServiceError)await Connect().ExecuteAsync(
+            new ResumeSessionCommand(new string('a', 64)), CancellationToken.None);
+        Assert.AreEqual(SessionRefusal.NotCurrent, stale.SessionRefusal);
+
+        var owner = Connect();
+        await owner.ExecuteAsync(new LoginCommand("ben", "A-good-passw0rd9"), CancellationToken.None);
+        await owner.ExecuteAsync(new CreateUserCommand("sam", "Another-passw0rd9"), CancellationToken.None);
+        var operatorConnection = Connect();
+        await operatorConnection.ExecuteAsync(new LoginCommand("sam", "Another-passw0rd9"), CancellationToken.None);
+        var notTheOwner = (ServiceError)await operatorConnection.ExecuteAsync(
+            new RestartServiceCommand(), CancellationToken.None);
+        Assert.AreEqual(ServiceErrorReason.Refused, notTheOwner.Reason);
+        Assert.IsNull(notTheOwner.SessionRefusal);
+
+        // Last, as a wrong password slows the account's next try.
+        var wrong = (ServiceError)await Connect().ExecuteAsync(
+            new LoginCommand("ben", "Not-the-passw0rd9"), CancellationToken.None);
+        Assert.IsNull(wrong.SessionRefusal);
+    }
+
+    [TestMethod]
+    public async Task BeforeAnyAccountExists_AnOwnersVerbsRefusal_IsNotASessionRefusal()
+    {
+        // Nobody can sign in yet, so the refusal is not one a sign-in mends.
+        var refused = (ServiceError)await Connect().ExecuteAsync(
+            new ReattributeReplicaCommand(new string('c', 32), "ABCDEF"), CancellationToken.None);
+
+        Assert.AreEqual(ServiceErrorReason.Refused, refused.Reason);
+        Assert.IsNull(refused.SessionRefusal);
+    }
+
+    [TestMethod]
     public async Task OnceAccountsExist_DescribeServiceAndLogin_AreStillReachable()
     {
         // A login screen has to render, and to do that it has to know whether

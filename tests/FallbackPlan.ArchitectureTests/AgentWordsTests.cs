@@ -32,7 +32,6 @@ public sealed partial class AgentWordsTests
 {
     private static readonly Dictionary<string, (int Count, string Reason)> Owed = new(StringComparer.Ordinal)
     {
-        ["AgentHost.cs"] = (2, "two verbs know a sign-in refusal by its words, which is all the wire carries of it"),
         ["AuthenticatingService.cs"] = (11, "an account refusal is composed here"),
         ["BackupRunner.cs"] = (7, "a run's result line is composed here"),
         ["ChangeHints.cs"] = (7, "why a walk goes in full is composed here"),

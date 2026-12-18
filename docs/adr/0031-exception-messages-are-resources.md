@@ -220,6 +220,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The sign-in refusal on the wire.** The agent host's two matches, and the console's one, until a refusal for want of a session says so in a field and not only in its words.
+
+  > **Done 2026-12:** contract 1.115 marks the refusal, and the two verbs and the console read the mark ([ADR-0045's amendment](0045-client-authentication.md#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire)). `ArchitectureTests/AgentWordsTests` owes the agent host nothing.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed:**
   - the diagnostic bundle describes what it holds (29);
   - a sweep and a drill keep records (88);
@@ -241,3 +243,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 6: the command handler's literals of words moved to the agent's resx and held by `ArchitectureTests/HandlerWordsTests`, every composed line given whole sentences; the agent's other classes and phrases other projects fill in remain |
 | 2026-12 | Accepted | Amendment 7: the agent's notices, warnings, mail and ledger reasons moved to its resx, 187 literals in twelve files, and held by `ArchitectureTests/AgentWordsTests` with the files still owed named and counted; the agent's verb output, its sweep and drill records and the peer exchange's reasons remain |
 | 2026-12 | Accepted | Amendment 8: the agent host's verb output and run lines moved to the agent's resx, 141 literals, with every line that filled a phrase into another given whole sentences; the verbs' help set aside as help text; two verbs and the console still know the sign-in refusal by its words |
+| 2026-12 | Accepted | Amendment 8's sign-in refusal is marked on the wire at contract 1.115 ([ADR-0045](0045-client-authentication.md#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire)), and `ArchitectureTests/AgentWordsTests` owes the agent host nothing |

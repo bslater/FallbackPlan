@@ -30,6 +30,20 @@ public enum ServiceErrorReason
 }
 
 /// <summary>
+/// Why a refusal came for want of a session, so a client knows to ask the
+/// person to sign in by a mark rather than by the refusal's words, which are
+/// a resource and may be in any language (ADR-0045 2026-12 amendment).
+/// </summary>
+public enum SessionRefusal
+{
+    /// <summary>The command came with no session, and it needs one.</summary>
+    NotSignedIn = 0,
+
+    /// <summary>The command came with a session that has lapsed, ended or was never issued.</summary>
+    NotCurrent = 1,
+}
+
+/// <summary>
 /// A command's outcome. Expected outcomes are <b>results, not exceptions</b>
 /// (NFR-PORT-004): an exception crossing a process boundary loses its type, its
 /// stack means nothing on the other side, and the client is left to parse a
@@ -89,7 +103,15 @@ public abstract record ServiceResult;
 /// <summary>A command that did not succeed, with a reason a client can branch on.</summary>
 /// <param name="Reason">The closed-set reason.</param>
 /// <param name="Message">What to tell the user.</param>
-public sealed record ServiceError(ServiceErrorReason Reason, string Message) : ServiceResult;
+public sealed record ServiceError(ServiceErrorReason Reason, string Message) : ServiceResult
+{
+    /// <summary>
+    /// Set on a <see cref="ServiceErrorReason.Refused"/> that came for want of
+    /// a session, and on no other refusal; null where none was wanted, and
+    /// from a pre-1.115 service always.
+    /// </summary>
+    public SessionRefusal? SessionRefusal { get; init; }
+}
 
 /// <summary>A command that succeeded and has nothing to report.</summary>
 public sealed record AcknowledgedResult : ServiceResult;

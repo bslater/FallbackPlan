@@ -13,6 +13,9 @@ namespace FallbackPlan.Web.DomTests;
 /// number on each side of the point, so the console asks a service at 1.100
 /// to be signed in to as it asks one at 1.16 (ADR-0045, its 2026-12 amendment).
 /// Signing out draws the screen afresh, naming nobody (ADR-0036 Amendment 18).
+/// From contract 1.115 the console knows a refusal for want of a session by
+/// its mark, whatever its words (FR-USR-001, ADR-0045's 2026-12 amendment on
+/// the wire), and by its words only from a service older than that.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -53,6 +56,142 @@ public sealed class SignInDomTests
         await Task.Delay(500);
         await Expect(page.Locator("#signin")).ToBeVisibleAsync();
         Assert.IsFalse(await page.EvaluateAsync<bool>("() => window.signInHidden"), "the sign-in screen went away and came back");
+    }
+
+    [TestMethod]
+    public async Task AServiceAtOneFifteen_IsSignedInTo_ByTheRefusalsMark_WhateverItsWords()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready") with { ContractVersion = "1.115" },
+            _ => new ServiceError(ServiceErrorReason.Refused, "Cette connexion ne s'est pas identifiée.")
+            {
+                SessionRefusal = SessionRefusal.NotSignedIn,
+            },
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+
+        await Expect(page.Locator("#signin")).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task ALapsedSessionAtOneFifteen_IsForgotten_ByTheRefusalsMark_WhateverItsWords()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            ResumeSessionCommand => new ServiceError(ServiceErrorReason.Refused, "Cette session n'est plus valable.")
+            {
+                SessionRefusal = SessionRefusal.NotCurrent,
+            },
+            DescribeServiceCommand => Wire.Describe("ready") with { ContractVersion = "1.115" },
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+
+        // The event stream forgets a lapsed session by a signal of its own,
+        // whatever the words; held off, the answer's mark is the only way.
+        await page.RouteAsync("**/api/events**", route => route.AbortAsync());
+        await page.AddInitScriptAsync(
+            """
+            if (!sessionStorage.getItem("seeded")) {
+              sessionStorage.setItem("seeded", "1");
+              sessionStorage.setItem("fbp-session", "session-1");
+            }
+            """);
+        await page.GotoAsync(harness.TokenedUrl);
+
+        await Expect(page.Locator("#signin")).ToBeVisibleAsync();
+        Assert.IsNull(
+            await page.EvaluateAsync<string?>("() => sessionStorage.getItem('fbp-session')"),
+            "the page kept presenting a session the service called lapsed");
+    }
+
+    [TestMethod]
+    public async Task AServiceAtOneFifteen_WhoseRefusalOnlySaysTheWords_DoesNotBringUpTheSignIn()
+    {
+        // A service at 1.115 marks the gate's refusals, so an unmarked one is
+        // some other refusal, whatever it happens to say.
+        await using var harness = await DomHarness.StartAsync();
+        var refusing = false;
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner") with { ContractVersion = "1.115" },
+            _ when Volatile.Read(ref refusing) => new ServiceError(
+                ServiceErrorReason.Refused, "This connection has not signed in."),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.Clock.InstallAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        await Expect(page.Locator("#signed-in")).ToHaveTextAsync("owner");
+        await page.EvaluateAsync(
+            "() => { window.signInShown = false; new MutationObserver(() => { "
+            + "if (!document.getElementById('signin').hidden) window.signInShown = true; })"
+            + ".observe(document.getElementById('signin'), { attributes: true }); }");
+
+        Volatile.Write(ref refusing, true);
+        var refused = page.WaitForResponseAsync(response =>
+            response.Url.EndsWith("/api/command", StringComparison.Ordinal)
+            && !(response.Request.PostData?.Contains("describe_service", StringComparison.Ordinal) ?? true));
+        await page.Clock.RunForAsync(31_000);
+        await refused;
+        await Task.Delay(500);
+
+        Assert.IsFalse(
+            await page.EvaluateAsync<bool>("() => window.signInShown"),
+            "an unmarked refusal from a 1.115 service brought up the sign-in screen");
+    }
+
+    [TestMethod]
+    public async Task AServiceAtOneFifteen_WhoseResumeOnlySaysNotCurrent_KeepsTheSession()
+    {
+        // The words of a lapsed session, unmarked, from a service that marks
+        // a lapsed one: some other refusal, so the session is kept.
+        await using var harness = await DomHarness.StartAsync();
+        var refusing = false;
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner") with { ContractVersion = "1.115" },
+            ResumeSessionCommand when Volatile.Read(ref refusing) => new ServiceError(
+                ServiceErrorReason.Refused, "This session is not current; sign in again."),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.RouteAsync("**/api/events**", route => route.AbortAsync());
+        await page.AddInitScriptAsync(
+            """
+            if (!sessionStorage.getItem("seeded")) {
+              sessionStorage.setItem("seeded", "1");
+              sessionStorage.setItem("fbp-session", "session-1");
+            }
+            """);
+        await page.Clock.InstallAsync();
+        await page.GotoAsync(harness.TokenedUrl);
+        await Expect(page.Locator("#signed-in")).ToHaveTextAsync("owner");
+
+        Volatile.Write(ref refusing, true);
+        var refused = page.WaitForResponseAsync(response =>
+            response.Url.EndsWith("/api/command", StringComparison.Ordinal)
+            && !(response.Request.PostData?.Contains("describe_service", StringComparison.Ordinal) ?? true));
+        await page.Clock.RunForAsync(31_000);
+        await refused;
+        await Task.Delay(500);
+
+        Assert.AreEqual(
+            "session-1",
+            await page.EvaluateAsync<string?>("() => sessionStorage.getItem('fbp-session')"),
+            "an unmarked refusal from a 1.115 service made the page forget its session");
     }
 
     [TestMethod]

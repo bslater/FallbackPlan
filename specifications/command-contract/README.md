@@ -1,6 +1,6 @@
 # Command contract — the client↔service surface
 
-**Status:** register · **Authority:** the code — see below · **Current version:** 1.114
+**Status:** register · **Authority:** the code — see below · **Current version:** 1.115
 
 ---
 
@@ -39,7 +39,9 @@ touches a byte already written.
   what FR-DR-009 ends. A console managing several services degrades
   per service rather than refusing to start.
 - Refusals are a typed `error` result with a reason code; the message is for
-  people and explicitly not for parsing.
+  people and explicitly not for parsing. From 1.115 a refusal for want of a
+  session also says which in `session_refusal`, so a client asks the person
+  to sign in without reading the message.
 - Who may call what: the local binding is authenticated by the operating
   system; the remote binding by pinned pairing; person-identity rides inside
   either as a session ([ADR-0045](../../docs/adr/0045-client-authentication.md)).
@@ -314,3 +316,4 @@ verification, status) and predate the per-version changelog convention.
 | 1.112 | A person can ask for a full walk without a full backup ([ADR-0189 Amendment 6](../../docs/adr/0189-a-sets-full-walk-is-a-setting-of-the-set.md#amendment-6-2026-12--a-full-walk-starts-a-backup-of-its-own-and-can-be-asked-for), FR-SNP-012). `run_backup` gains `walk_in_full`: the backup walks every folder, told nothing of what changed, and still reuses each file unchanged by its metadata, as a set's full walk does. `full` keeps its meaning, every file read again, and walks every folder too. Additive: a pre-1.112 client sends nothing, which reads as false and lets the change journal say, and a pre-1.112 service ignores it and runs an ordinary backup. |
 | 1.113 | A set's setting to capture through a volume snapshot is seen and changed by a client, and its status says why its last backup read live ([ADR-0072 Amendment 7](../../docs/adr/0072-snapshot-based-capture.md#amendment-7-2026-12--the-setting-through-the-contract), FR-SNP-018). `backup_set` gains `capture_through_volume_snapshot`: an upsert that sends none keeps what the set has, and a new set that sends none does not ask; true or false sets it, and a listing says true or false. A set's status gains `captures_through_volume_snapshot`, true where the set asks, and `read_live_because`, the reasons its last backup read a root live, each once, in the words its job's detail gives, null where it gave none. Additive: a pre-1.113 client's save keeps the setting, a pre-1.113 service ignores the field and keeps what its file says, and its status says nothing of either. |
 | 1.114 | What each of a draft's roots would be read through is reported before the set is saved ([ADR-0072 Amendment 8](../../docs/adr/0072-snapshot-based-capture.md#amendment-8-2026-12--the-report-at-configuration-time), FR-SNP-018). `validate_set_draft` gains `capture_through_volume_snapshot`: true asks the snapshot helper whether it takes what each root's volume offers, false or none asks it nothing. Its answer gains `root_volumes`, one for each root the draft names, in its order, whether or not the draft asks: the `root` as declared, its volume's `mount_point` and `file_system`, the kind of volume snapshot it `offers` (vss, apfs, btrfs, zfs or lvm, null for none), `through_volume_snapshot`, true or false where the draft asks and null where it does not, and `live_because`, why it would be read live, in the words a backup gives. Additive: a pre-1.114 client asks nothing of the helper and skips the report, and a pre-1.114 service ignores the question and reports nothing. |
+| 1.115 | A refusal for want of a session says so on the wire ([ADR-0045's 2026-12 amendment](../../docs/adr/0045-client-authentication.md#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire), FR-USR-001). An `error` gains `session_refusal`: `NotSignedIn` (0) where a command that needs a session came with none, `NotCurrent` (1) where the session presented has lapsed, ended or was never issued, and null on every other refusal. A client asks the person to sign in by the mark, whatever language the message is in. Additive: a pre-1.115 client skips the field and reads the message as before, and a pre-1.115 service sends none. |

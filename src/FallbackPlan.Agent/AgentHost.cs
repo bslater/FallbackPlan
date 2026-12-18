@@ -1463,8 +1463,7 @@ public static class AgentHost
             result = await client.ExecuteAsync(new ReattributeReplicaCommand(repositoryId, to), cancellationToken)
                 .ConfigureAwait(false);
 
-            if (result is ServiceError { Reason: ServiceErrorReason.Refused } gate
-                && gate.Message.Contains("signed in", StringComparison.Ordinal))
+            if (result is ServiceError { Reason: ServiceErrorReason.Refused, SessionRefusal: SessionRefusal.NotSignedIn } gate)
             {
                 // The service's socket wants a signed-in owner and this verb
                 // carries no session. Said plainly, with the two honest ways
@@ -1532,8 +1531,7 @@ public static class AgentHost
             result = await client.ExecuteAsync(new AcknowledgeReplicaClaimCommand(repositoryId), cancellationToken)
                 .ConfigureAwait(false);
 
-            if (result is ServiceError { Reason: ServiceErrorReason.Refused } gate
-                && gate.Message.Contains("signed in", StringComparison.Ordinal))
+            if (result is ServiceError { Reason: ServiceErrorReason.Refused, SessionRefusal: SessionRefusal.NotSignedIn } gate)
             {
                 error.WriteLine($"error: {gate.Message}");
                 error.WriteLine(
