@@ -136,4 +136,43 @@
   <data name="RestorePaths_DeviceName" xml:space="preserve">
     <value>the name is reserved for a device on Windows</value>
   </data>
+  <data name="PathRule_DoesNotCompile" xml:space="preserve">
+    <value>the pattern does not compile: {0}</value>
+  </data>
+  <data name="PathRule_Empty" xml:space="preserve">
+    <value>the empty rule is invalid</value>
+  </data>
+  <data name="PathRule_EmptyComponent" xml:space="preserve">
+    <value>a rule with an empty component (leading /, trailing /, or //) is invalid</value>
+  </data>
+  <data name="PathRule_DoubleStarPart" xml:space="preserve">
+    <value>** is valid only as a complete component</value>
+  </data>
+  <data name="PathRule_TrailingBackslash" xml:space="preserve">
+    <value>a trailing backslash is invalid</value>
+  </data>
+  <data name="PathRule_AlphanumericEscape" xml:space="preserve">
+    <value>backslash-alphanumeric escapes (shorthand classes, backreferences) are outside the rules-v1 subset</value>
+  </data>
+  <data name="PathRule_Anchor" xml:space="preserve">
+    <value>anchors are outside the rules-v1 subset — rules are implicitly anchored</value>
+  </data>
+  <data name="PathRule_Construct" xml:space="preserve">
+    <value>(?...) constructs are outside the rules-v1 subset</value>
+  </data>
+  <data name="PathRule_OpenBrace" xml:space="preserve">
+    <value>an unescaped { must open a counted quantifier</value>
+  </data>
+  <data name="PathRule_CloseBrace" xml:space="preserve">
+    <value>an unescaped } outside a quantifier is invalid</value>
+  </data>
+  <data name="PathRule_OpenClass" xml:space="preserve">
+    <value>an unterminated character class is invalid</value>
+  </data>
+  <data name="PathRuleSet_IncludeRefused" xml:space="preserve">
+    <value>include rule '{0}': {1}</value>
+  </data>
+  <data name="PathRuleSet_ExcludeRefused" xml:space="preserve">
+    <value>exclude rule '{0}': {1}</value>
+  </data>
 </root>

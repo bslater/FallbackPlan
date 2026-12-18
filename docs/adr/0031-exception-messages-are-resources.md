@@ -978,6 +978,8 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the sixteen files `ArchitectureTests/DomainWordsTests` names as owed: 105 literals.
+
+  > **Done for one 2026-12** ([Amendment 33](#amendment-33-2026-12--why-a-capture-rule-is-refused-is-resources)): why a capture rule is refused is resources, and fifteen files remain.
 - **The projects whose words no test counts yet:**
   - the web console;
   - the recovery tool;
@@ -988,6 +990,34 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
   - the smaller projects.
 
   Each is to be counted, as the domain project is here, before its words move.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 33 (2026-12) — why a capture rule is refused is resources
+
+**What was found.** `Domain/PathRules` (13 worded literals) says why a capture rule is refused. The cases are: a rule that is empty or has an empty component, a double star inside a component, a regular expression outside the rules-v1 subset (specification 06 §7.1; ADR-0024), and one the expression engine will not compile. A set's refusal then named the rule after its kind, "include" or "exclude". That kind was a word passed in, so the sentence was built from parts. The scanner did not count it, because the word stands alone.
+
+**Decision.** Each defect is a whole clause of the domain project's own, with the expression engine's own complaint in a hole. A set's refusal is one of two whole sentences, for an include rule and an exclude rule, with the rule and its defect in holes. A defect said for both a glob and an expression is one resource. `Domain/PathRules` owes nothing.
+
+**What moved.** The 13 literals, and the kind's two words, became 13 entries in the domain project's resx, which went from 27 to 40: 2 130 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/PathRuleSentencesTests` reads:
+  - each defect of a glob;
+  - each defect of a regular expression, and one the engine will not compile up to its complaint;
+  - a set's refusal of an include rule and an exclude rule.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 13 literals once the file left its list. Eleven mutants put back a fault each:
+  - one defect said as another;
+  - include and exclude the other way round;
+  - a rule and its defect the other way round;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the fifteen files `ArchitectureTests/DomainWordsTests` names as owed: 92 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -1028,3 +1058,4 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 | 2026-12 | Accepted | Amendment 30: what a run behind kept, a volume snapshot set's other roots and three capture failures' details, 7 literals, moved to the repository project's resx, held by `Repository.Tests/EndToEnd/RunBehindSentencesTests`; `ArchitectureTests/RepositoryWordsTests` counts the repository project's other words, 42 in seven files |
 | 2026-12 | Accepted | Amendment 31: why a record will not read, a file will not assemble, a blob or a file does not verify and a copy will not repair, with a damage finding's and a reuse refusal's words, 40 literals in seven files, moved to the repository project's resx as 31 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RepositoryReadSentencesTests` and `Repository.Tests/EndToEnd/ReplicaRepairTests`; a debug assertion's message is set aside with a log's, and `ArchitectureTests/RepositoryWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 32: why a restored path is refused and why Windows would not keep a name, 13 literals, moved to the domain project's resx, held by `Domain.Tests/RestorePathsSentencesTests`; `ArchitectureTests/DomainWordsTests` counts the domain project's other words, 105 in sixteen files |
+| 2026-12 | Accepted | Amendment 33: why a capture rule is refused, 13 literals, and a set's refusal, which took the rule's kind as a word, moved to the domain project's resx as 13 whole clauses and sentences, held by `Domain.Tests/PathRuleSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 92 in fifteen files |

@@ -252,4 +252,87 @@ internal static class Strings
     /// the name is reserved for a device on Windows
     /// </summary>
     internal static string RestorePaths_DeviceName => Get(nameof(RestorePaths_DeviceName));
+
+    /// <summary>
+    /// the pattern does not compile: {0}
+    /// </summary>
+    private static string PathRule_DoesNotCompile => Get(nameof(PathRule_DoesNotCompile));
+
+    /// <summary>
+    /// the pattern does not compile: {0}
+    /// </summary>
+    internal static string FormatPathRule_DoesNotCompile(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PathRule_DoesNotCompile, arg0);
+
+    /// <summary>
+    /// the empty rule is invalid
+    /// </summary>
+    internal static string PathRule_Empty => Get(nameof(PathRule_Empty));
+
+    /// <summary>
+    /// a rule with an empty component (leading /, trailing /, or //) is invalid
+    /// </summary>
+    internal static string PathRule_EmptyComponent => Get(nameof(PathRule_EmptyComponent));
+
+    /// <summary>
+    /// ** is valid only as a complete component
+    /// </summary>
+    internal static string PathRule_DoubleStarPart => Get(nameof(PathRule_DoubleStarPart));
+
+    /// <summary>
+    /// a trailing backslash is invalid
+    /// </summary>
+    internal static string PathRule_TrailingBackslash => Get(nameof(PathRule_TrailingBackslash));
+
+    /// <summary>
+    /// backslash-alphanumeric escapes (shorthand classes, backreferences) are outside the rules-v1 subset
+    /// </summary>
+    internal static string PathRule_AlphanumericEscape => Get(nameof(PathRule_AlphanumericEscape));
+
+    /// <summary>
+    /// anchors are outside the rules-v1 subset — rules are implicitly anchored
+    /// </summary>
+    internal static string PathRule_Anchor => Get(nameof(PathRule_Anchor));
+
+    /// <summary>
+    /// (?...) constructs are outside the rules-v1 subset
+    /// </summary>
+    internal static string PathRule_Construct => Get(nameof(PathRule_Construct));
+
+    /// <summary>
+    /// an unescaped { must open a counted quantifier
+    /// </summary>
+    internal static string PathRule_OpenBrace => Get(nameof(PathRule_OpenBrace));
+
+    /// <summary>
+    /// an unescaped } outside a quantifier is invalid
+    /// </summary>
+    internal static string PathRule_CloseBrace => Get(nameof(PathRule_CloseBrace));
+
+    /// <summary>
+    /// an unterminated character class is invalid
+    /// </summary>
+    internal static string PathRule_OpenClass => Get(nameof(PathRule_OpenClass));
+
+    /// <summary>
+    /// include rule '{0}': {1}
+    /// </summary>
+    private static string PathRuleSet_IncludeRefused => Get(nameof(PathRuleSet_IncludeRefused));
+
+    /// <summary>
+    /// include rule '{0}': {1}
+    /// </summary>
+    internal static string FormatPathRuleSet_IncludeRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PathRuleSet_IncludeRefused, arg0, arg1);
+
+    /// <summary>
+    /// exclude rule '{0}': {1}
+    /// </summary>
+    private static string PathRuleSet_ExcludeRefused => Get(nameof(PathRuleSet_ExcludeRefused));
+
+    /// <summary>
+    /// exclude rule '{0}': {1}
+    /// </summary>
+    internal static string FormatPathRuleSet_ExcludeRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PathRuleSet_ExcludeRefused, arg0, arg1);
 }

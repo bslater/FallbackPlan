@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Domain.Resources;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -65,7 +66,7 @@ public sealed class PathRule
         }
         catch (ArgumentException exception)
         {
-            defect = $"the pattern does not compile: {exception.Message}";
+            defect = Strings.FormatPathRule_DoesNotCompile(exception.Message);
             return false;
         }
 
@@ -84,7 +85,7 @@ public sealed class PathRule
     {
         if (rule.Length == 0)
         {
-            defect = "the empty rule is invalid";
+            defect = Strings.PathRule_Empty;
             return null;
         }
 
@@ -95,7 +96,7 @@ public sealed class PathRule
 
         if (components.Contains(string.Empty))
         {
-            defect = "a rule with an empty component (leading /, trailing /, or //) is invalid";
+            defect = Strings.PathRule_EmptyComponent;
             return null;
         }
 
@@ -116,7 +117,7 @@ public sealed class PathRule
 
             if (component.Contains("**", StringComparison.Ordinal))
             {
-                defect = "** is valid only as a complete component";
+                defect = Strings.PathRule_DoubleStarPart;
                 return null;
             }
 
@@ -144,13 +145,13 @@ public sealed class PathRule
     {
         if (pattern.Length == 0)
         {
-            defect = "the empty rule is invalid";
+            defect = Strings.PathRule_Empty;
             return null;
         }
 
         if (pattern.Split('/').Contains(string.Empty))
         {
-            defect = "a rule with an empty component (leading /, trailing /, or //) is invalid";
+            defect = Strings.PathRule_EmptyComponent;
             return null;
         }
 
@@ -163,13 +164,13 @@ public sealed class PathRule
             {
                 if (index + 1 >= pattern.Length)
                 {
-                    defect = "a trailing backslash is invalid";
+                    defect = Strings.PathRule_TrailingBackslash;
                     return null;
                 }
 
                 if (char.IsLetterOrDigit(pattern[index + 1]))
                 {
-                    defect = "backslash-alphanumeric escapes (shorthand classes, backreferences) are outside the rules-v1 subset";
+                    defect = Strings.PathRule_AlphanumericEscape;
                     return null;
                 }
 
@@ -190,18 +191,18 @@ public sealed class PathRule
                     break;
 
                 case '^' or '$':
-                    defect = "anchors are outside the rules-v1 subset — rules are implicitly anchored";
+                    defect = Strings.PathRule_Anchor;
                     return null;
 
                 case '(' when index + 1 < pattern.Length && pattern[index + 1] == '?':
-                    defect = "(?...) constructs are outside the rules-v1 subset";
+                    defect = Strings.PathRule_Construct;
                     return null;
 
                 case '{':
                     var quantifier = Regex.Match(pattern[index..], @"^\{[0-9]+(,[0-9]*)?\}");
                     if (!quantifier.Success)
                     {
-                        defect = "an unescaped { must open a counted quantifier";
+                        defect = Strings.PathRule_OpenBrace;
                         return null;
                     }
 
@@ -209,14 +210,14 @@ public sealed class PathRule
                     break;
 
                 case '}':
-                    defect = "an unescaped } outside a quantifier is invalid";
+                    defect = Strings.PathRule_CloseBrace;
                     return null;
             }
         }
 
         if (inClass)
         {
-            defect = "an unterminated character class is invalid";
+            defect = Strings.PathRule_OpenClass;
             return null;
         }
 
@@ -257,15 +258,16 @@ public sealed class PathRuleSet
         ThrowHelper.ThrowIfNull(excludeRules);
 
         var found = new List<string>();
-        var includes = Compile(includeRules, caseSensitive, "include", found);
-        var excludes = Compile(excludeRules, caseSensitive, "exclude", found);
+        var includes = Compile(includeRules, caseSensitive, Strings.FormatPathRuleSet_IncludeRefused, found);
+        var excludes = Compile(excludeRules, caseSensitive, Strings.FormatPathRuleSet_ExcludeRefused, found);
 
         defects = found;
         rules = found.Count == 0 ? new PathRuleSet(includes, excludes) : null;
         return rules is not null;
     }
 
-    private static List<PathRule> Compile(IEnumerable<string> rules, bool caseSensitive, string kind, List<string> defects)
+    private static List<PathRule> Compile(
+        IEnumerable<string> rules, bool caseSensitive, Func<object?, object?, string> refused, List<string> defects)
     {
         var compiled = new List<PathRule>();
         foreach (var rule in rules)
@@ -276,7 +278,7 @@ public sealed class PathRuleSet
             }
             else
             {
-                defects.Add($"{kind} rule '{rule}': {defect}");
+                defects.Add(refused(rule, defect));
             }
         }
 

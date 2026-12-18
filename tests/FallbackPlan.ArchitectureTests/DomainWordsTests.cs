@@ -37,7 +37,6 @@ public sealed class DomainWordsTests
         ["MetadataRules.cs"] = 12,
         ["MetadataWriter.cs"] = 12,
         ["MountPoints.cs"] = 3,
-        ["PathRules.cs"] = 13,
         ["PosixAclTranslation.cs"] = 6,
         ["RepositoryCreationSettings.cs"] = 2,
         ["SpecialFiles.cs"] = 2,
