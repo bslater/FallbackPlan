@@ -14,7 +14,7 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// reason was a phrase set in the middle of a sentence, and two lines added a
 /// clause where it held. Each is now a resource of the restore project's own.
 /// Which metadata a target keeps, and which items each line counts, are held
-/// by the restore metadata tests; this class does not establish FR-RST-005.
+/// by the restore metadata tests; this class does not establish FR-RST-003.
 /// </remarks>
 [TestClass]
 public sealed class RestoreMetadataSentencesTests

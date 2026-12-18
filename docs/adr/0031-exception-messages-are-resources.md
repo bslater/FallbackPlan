@@ -471,6 +471,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   >
   > **Done 2026-12** ([Amendment 18](#amendment-18-2026-12--what-damage-reaches-and-what-a-syncs-closure-lacks-are-resources)): `ArchitectureTests/AgentWordsTests` owes no file of the agent's.
 - **What a run behind kept.** The repository's publication says it in words of its own, and the run's sentence takes them as a reason. They stay inline with the repository's other phrases until that project's words are resources.
+
+  > **Done 2026-12** ([Amendment 30](#amendment-30-2026-12--what-a-run-behind-kept-is-resources-and-the-repository-projects-words-are-counted)): what a run behind kept is resources, and the repository project's other words are counted.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Amendment 17 (2026-12) — a store's listing refusal, a refused sender, a backup's name and a sync held elsewhere are resources
@@ -866,6 +868,48 @@ The file also says why a whole run wrote nothing, and that a kept receipt file h
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
+## Amendment 30 (2026-12) — what a run behind kept is resources, and the repository project's words are counted
+
+**What was found.** [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) left what a run behind kept inline with the repository project's other phrases until that project's words were counted. A run's result and a set's status take those phrases as a reason. No test counted the repository project's words, as `ArchitectureTests/RestoreWordsTests` counts the restore project's. Its eight files held 49 worded literals:
+
+- **`Repository/SnapshotPublication` (7):**
+  - what a run behind kept of the online-only files and folders it missed, three cases;
+  - the reason a volume snapshot set answering for other roots is not used;
+  - three details a snapshot's record of what it could not capture keeps: a file that changed while no read completed, an alternate stream too large for one segment, and one whose read failed.
+- **The other seven files (42):**
+  - `Repository/RepositoryReader` 14;
+  - `Repository/VerifyEngine` 8;
+  - `Repository/ReplicaRepair` 8;
+  - `Repository/CatalogueProjector` 5;
+  - `Repository/RestoreEngine` 3;
+  - `Repository/DedupTrustGate` 2;
+  - `Repository/BackedUpTally` 2.
+
+**Decision.** `ArchitectureTests/RepositoryWordsTests` holds the repository project to the rule the restore and application projects are held to. A file still owed is named with its exact count. `Repository/SnapshotPublication` owes nothing:
+
+- **What a run behind kept** is one of three sentences: files, folders, or both. The counts are in the invariant form, as before.
+- **The other-roots reason** is a resource.
+- **Each failure's detail** is a sentence with the platform's own fault in a hole. The detail is kept in the snapshot's record as it was said, as a failure's exception message already is.
+
+**What moved.** The 7 literals became 7 entries in the repository project's resx, which went from 64 to 71: 2 073 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each choice is held by its whole words.** `Repository.Tests/EndToEnd/RunBehindSentencesTests` reads what a run behind kept, for files, for folders and for both. It also reads a file that changed while no read completed, up to the fault its last read met. Some sentences are moved with the same words, and no test here brings them about: the other-roots reason, a stream too large and a stream whose read failed. The red was `ArchitectureTests/RepositoryWordsTests` naming SnapshotPublication's 7 literals. Seven mutants put back a fault each:
+  - one case said as another;
+  - a count said as another's, or two the other way round;
+  - a reason said as another;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+- **A sentence test names the requirement it does not establish.** These tests now each name the one their subject belongs to:
+  - `Repository.Tests/EndToEnd/RunBehindSentencesTests` names FR-SNP-014.
+  - `Repository.Tests/EndToEnd/RestorePlanSentencesTests` and `Repository.Tests/EndToEnd/RestoreMetadataSentencesTests` name FR-RST-003, the plan's requirement.
+
+**What remains, and why this record stays Partly built.**
+
+- **The repository project's other words**, in the seven files `ArchitectureTests/RepositoryWordsTests` names as owed: 42 literals. A read of the repository holds 14 in `Repository/RepositoryReader`, a check 8 in `Repository/VerifyEngine` and a repair 8 in `Repository/ReplicaRepair`. The catalogue's projection holds 5, the restore engine 3, the dedup trust gate 2 and the tally of what is backed up 2.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
 ## Status history
 
 | Date | Status | Note |
@@ -901,3 +945,4 @@ The file also says why a whole run wrote nothing, and that a kept receipt file h
 | 2026-12 | Accepted | Amendment 27: what a restore plan refuses and declares, why a folder's account names go unused, an earlier version's folder and a plan's unread failures, 20 literals in four files, moved to the restore project's resx as 19 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestorePlanSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the four files nothing, 108 left in two |
 | 2026-12 | Accepted | Amendment 28: what a restore receipt says of an item it could not restore as captured, why a whole run wrote nothing and a kept receipt that holds none, 34 literals, moved to the restore project's resx as 26 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestoreItemSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the file nothing, 74 left in one |
 | 2026-12 | Accepted | Amendment 29: what a restore plan says a target cannot keep of captured metadata, what a restore would open wider and what a run did not apply, 74 literals and a count's three words, moved to the restore project's resx as 47 whole sentences and phrases, a translation's line one sentence for each reason and a line's count one of seven phrases, held by `Repository.Tests/EndToEnd/RestoreMetadataSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 30: what a run behind kept, a volume snapshot set's other roots and three capture failures' details, 7 literals, moved to the repository project's resx, held by `Repository.Tests/EndToEnd/RunBehindSentencesTests`; `ArchitectureTests/RepositoryWordsTests` counts the repository project's other words, 42 in seven files |

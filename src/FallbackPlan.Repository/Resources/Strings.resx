@@ -247,4 +247,25 @@
   <data name="SourceComparer_CaptureRulesInvalid" xml:space="preserve">
     <value>The capture rules are invalid and a writer MUST refuse them (specification 06 §7.1): {0}</value>
   </data>
+  <data name="NotFetchedFiles_FilesAndFoldersKept" xml:space="preserve">
+    <value>{0} online-only file(s) not downloaded keep the version backed up before, and {1} online-only folder(s) not listed keep what was backed up before</value>
+  </data>
+  <data name="NotFetchedFiles_FoldersKept" xml:space="preserve">
+    <value>{0} online-only folder(s) not listed keep what was backed up before</value>
+  </data>
+  <data name="NotFetchedFiles_FilesKept" xml:space="preserve">
+    <value>{0} online-only file(s) not downloaded keep the version backed up before</value>
+  </data>
+  <data name="PublicationOrchestrator_OtherRoots" xml:space="preserve">
+    <value>the provider answered for other roots than the backup's</value>
+  </data>
+  <data name="PublicationOrchestrator_ChangedDuringRead" xml:space="preserve">
+    <value>The file changed while it was being read and no read completed: {0}</value>
+  </data>
+  <data name="PublicationOrchestrator_StreamTooLarge" xml:space="preserve">
+    <value>Alternate stream '{0}' exceeds one segment — the v1 bound (ADR-0026 §Decision 5).</value>
+  </data>
+  <data name="PublicationOrchestrator_StreamFailed" xml:space="preserve">
+    <value>Alternate stream '{0}': {1}</value>
+  </data>
 </root>

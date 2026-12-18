@@ -587,4 +587,75 @@ internal static class Strings
     /// </summary>
     internal static string FormatSourceComparer_CaptureRulesInvalid(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, SourceComparer_CaptureRulesInvalid, arg0);
+
+    /// <summary>
+    /// {0} online-only file(s) not downloaded keep the version backed up before, and {1} online-only folder(s) not listed keep what was backed up before
+    /// </summary>
+    private static string NotFetchedFiles_FilesAndFoldersKept => Get(nameof(NotFetchedFiles_FilesAndFoldersKept));
+
+    /// <summary>
+    /// {0} online-only file(s) not downloaded keep the version backed up before, and {1} online-only folder(s) not listed keep what was backed up before
+    /// </summary>
+    internal static string FormatNotFetchedFiles_FilesAndFoldersKept(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, NotFetchedFiles_FilesAndFoldersKept, arg0, arg1);
+
+    /// <summary>
+    /// {0} online-only folder(s) not listed keep what was backed up before
+    /// </summary>
+    private static string NotFetchedFiles_FoldersKept => Get(nameof(NotFetchedFiles_FoldersKept));
+
+    /// <summary>
+    /// {0} online-only folder(s) not listed keep what was backed up before
+    /// </summary>
+    internal static string FormatNotFetchedFiles_FoldersKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, NotFetchedFiles_FoldersKept, arg0);
+
+    /// <summary>
+    /// {0} online-only file(s) not downloaded keep the version backed up before
+    /// </summary>
+    private static string NotFetchedFiles_FilesKept => Get(nameof(NotFetchedFiles_FilesKept));
+
+    /// <summary>
+    /// {0} online-only file(s) not downloaded keep the version backed up before
+    /// </summary>
+    internal static string FormatNotFetchedFiles_FilesKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, NotFetchedFiles_FilesKept, arg0);
+
+    /// <summary>
+    /// the provider answered for other roots than the backup's
+    /// </summary>
+    internal static string PublicationOrchestrator_OtherRoots => Get(nameof(PublicationOrchestrator_OtherRoots));
+
+    /// <summary>
+    /// The file changed while it was being read and no read completed: {0}
+    /// </summary>
+    private static string PublicationOrchestrator_ChangedDuringRead => Get(nameof(PublicationOrchestrator_ChangedDuringRead));
+
+    /// <summary>
+    /// The file changed while it was being read and no read completed: {0}
+    /// </summary>
+    internal static string FormatPublicationOrchestrator_ChangedDuringRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PublicationOrchestrator_ChangedDuringRead, arg0);
+
+    /// <summary>
+    /// Alternate stream '{0}' exceeds one segment — the v1 bound (ADR-0026 §Decision 5).
+    /// </summary>
+    private static string PublicationOrchestrator_StreamTooLarge => Get(nameof(PublicationOrchestrator_StreamTooLarge));
+
+    /// <summary>
+    /// Alternate stream '{0}' exceeds one segment — the v1 bound (ADR-0026 §Decision 5).
+    /// </summary>
+    internal static string FormatPublicationOrchestrator_StreamTooLarge(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PublicationOrchestrator_StreamTooLarge, arg0);
+
+    /// <summary>
+    /// Alternate stream '{0}': {1}
+    /// </summary>
+    private static string PublicationOrchestrator_StreamFailed => Get(nameof(PublicationOrchestrator_StreamFailed));
+
+    /// <summary>
+    /// Alternate stream '{0}': {1}
+    /// </summary>
+    internal static string FormatPublicationOrchestrator_StreamFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PublicationOrchestrator_StreamFailed, arg0, arg1);
 }
