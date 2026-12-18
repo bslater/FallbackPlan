@@ -631,6 +631,30 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The application project's other words**, in the six files `ArchitectureTests/ApplicationWordsTests` names as owed: 75 literals. A destination's settings hold 25 and the status a set is said to be in 25. Mail settings hold 12, the client's settings 5 and the state directory's lock 5. The sync ledger holds 3.
+
+  > **Done for three 2026-12** ([Amendment 24](#amendment-24-2026-12--who-holds-the-writer-role-a-root-labels-defect-and-damage-still-standing-are-resources)): who holds the writer role, a root label's defect and damage still standing are resources, and three files remain.
+- **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 24 (2026-12) — who holds the writer role, a root label's defect and damage still standing are resources
+
+**What was found.** Three more of the files `ArchitectureTests/ApplicationWordsTests` names as owed built what a person reads from phrases.
+
+- `Application/StateDirectoryLock` (5 worded literals) says who holds a state directory's writer role when a command is refused it. The sentence added how long the holder had held it and whether its process still runs as phrases, where it could say each. A holder that recorded nothing had a sentence of its own.
+- `Application/ClientConfiguration` (5) says what is wrong with a root's label, a clause the set's refusal takes after a colon.
+- `Application/DestinationSyncStore` (3) states the damage still standing at a destination, which a destination's row, a sweep's notice and a restore's finding take as their reason. It added "and N more" where there were more.
+
+**Decision.** Each case is a whole sentence or clause of the application project's own. Who holds the role is one of five sentences: the holder unnamed, or named with since when or without and with its process running or gone. `StateDirectoryLock.DescribeHolder` gives it from what the holder recorded and whether its process runs, and the refusal calls it. A label's defect is one of five clauses, and the damage still standing one of two. `ArchitectureTests/ApplicationWordsTests` owes the three files nothing.
+
+**What moved.** The 13 literals became 12 entries in the application project's resx, which went from 78 to 90: 1 919 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Invariant formatting is kept.** When the holder took the role is written in its universal sortable form, as before, and stands in a hole.
+- **Each choice is held by its whole words.** `Application.Tests/LockLabelDamageSentencesTests` reads each of the five sentences of who holds the role, each of a label's five defects and that a good label has none, and the damage statement for one object and for several. It was red as compile errors against the missing function. Thirteen mutants put back a fault each. They said a holder that recorded nothing as one that did, left out since when or a process gone, swapped the role and the process, or said the holder's process always runs. They said one of a label's defects as another, said several damaged objects as one, or counted how many more as all of them. Or they dropped a word, or wrote words back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The application project's other words**, in the three files `ArchitectureTests/ApplicationWordsTests` names as owed: 62 literals. A destination's settings hold 25, the status a set is said to be in 25, and mail settings 12.
 - **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
@@ -664,3 +688,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 21: what stands in a restore's way and a path past the platform's limit, 13 literals in two files, moved to the restore project's resx as whole sentences, the flags' names parted by commas, held by `Repository.Tests/EndToEnd/RestoreWaySentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the two files nothing, 128 left in six |
 | 2026-12 | Accepted | Amendment 22: a byte rate's, a byte size's and a processor share's defects, 15 literals in three files, moved to the application project's resx as 10 whole sentences, held by `Application.Tests/MeasureDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 84 left in nine |
 | 2026-12 | Accepted | Amendment 23: a peer's address's and a background window's defects and a hub's space floor, 9 literals in three files, moved to the application project's resx as 8 whole sentences and clauses, held by `Application.Tests/SettingDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 75 left in six |
+| 2026-12 | Accepted | Amendment 24: who holds a state directory's writer role, a root label's defect and the damage still standing at a destination, 13 literals in three files, moved to the application project's resx as 12 whole sentences and clauses, held by `Application.Tests/LockLabelDamageSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 62 left in three |
