@@ -701,6 +701,7 @@ public sealed class DiagnosticBundleTests : IDisposable
         CollectionAssert.AreEquivalent(ExpectedEntries, entries.Keys.ToArray());
         Assert.AreEqual(0, bundle.LogRecords);
         Assert.Contains("logging", entries["log.txt"], StringComparison.OrdinalIgnoreCase);
+        Assert.AreEqual(DiagnosticBundle.NoLog, entries["log.txt"].TrimEnd());
         Assert.Contains("docs", entries["configuration.json"], StringComparison.Ordinal);
     }
 
@@ -728,6 +729,7 @@ public sealed class DiagnosticBundleTests : IDisposable
         Assert.IsLessThanOrEqualTo(
             DiagnosticBundleResult.MaximumContentBytes, Convert.FromBase64String(bundle.ContentBase64).Length);
         Assert.IsGreaterThan(0, bundle.LogRecordsLeftOut);
+        Assert.StartsWith(DiagnosticBundle.LeftOutLine(bundle.LogRecordsLeftOut), entries["log.txt"], StringComparison.Ordinal);
         Assert.Contains("filler 9999 ", entries["log.txt"], StringComparison.Ordinal);
         Assert.DoesNotContain("filler 0 ", entries["log.txt"], StringComparison.Ordinal);
 

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Diagnostics;
@@ -140,7 +141,7 @@ internal static class DiagnosticBundle
         using var buffer = new MemoryStream();
         using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
-            Write(archive, "README.txt", Readme(inputs, carried, leftOut), inputs.CreatedAt);
+            Write(archive, "README.txt", Readme(inputs.CreatedAt, inputs.ServiceVersion, inputs.IncludePaths, carried, leftOut), inputs.CreatedAt);
             Write(archive, "manifest.json", JsonSerializer.Serialize(Manifest(inputs, carried, leftOut), Json), inputs.CreatedAt);
             Write(archive, "environment.json", JsonSerializer.Serialize(Environment(inputs, mode), Json), inputs.CreatedAt);
             Write(archive, "configuration.json", JsonSerializer.Serialize(Configuration(inputs, mode), Json), inputs.CreatedAt);
@@ -178,50 +179,94 @@ internal static class DiagnosticBundle
             ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)
             : null;
 
-    private static string Readme(Inputs inputs, int carried, int leftOut)
+    /// <summary>
+    /// The README a bundle carries: what it holds, what it never holds, how
+    /// the rest is shown, and whether paths are in it. Each paragraph is
+    /// one resource, broken into lines here, so a translation is never cut
+    /// where the English happened to wrap.
+    /// </summary>
+    internal static string Readme(DateTimeOffset createdAt, string serviceVersion, bool includePaths, int carried, int leftOut)
     {
         var text = new StringBuilder();
-        text.AppendLine("FallbackPlan diagnostic bundle");
-        text.AppendLine(CultureInfo.InvariantCulture, $"Made {inputs.CreatedAt.UtcDateTime:u} by {inputs.ServiceVersion} (contract {ContractVersion.Current}).");
+        text.AppendLine(Strings.DiagnosticBundle_Title);
+        text.AppendLine(Strings.FormatDiagnosticBundle_Made(
+            createdAt.UtcDateTime.ToString("u", CultureInfo.InvariantCulture), serviceVersion, ContractVersion.Current));
         text.AppendLine();
-        text.AppendLine("What is in it");
-        text.AppendLine(CultureInfo.InvariantCulture, $"  log.txt             the service's recent log, oldest first: {carried} record(s){(leftOut > 0 ? string.Create(CultureInfo.InvariantCulture, $", and {leftOut} older one(s) left out to keep the file small enough to send") : string.Empty)}");
-        text.AppendLine("  environment.json    versions, runtime and operating system, and how the service is logging");
-        text.AppendLine("  configuration.json  the backup sets and destinations as configured");
-        text.AppendLine("  status.json         each set's protection status and each destination's state");
-        text.AppendLine("  notices.json        notices still waiting for somebody to acknowledge them");
-        text.AppendLine("  jobs.json           the most recent jobs and how each one ended");
-        text.AppendLine("  manifest.json       this summary, for a tool");
+        text.AppendLine(Strings.DiagnosticBundle_InHeading);
+        Entry(text, "log.txt", leftOut > 0
+            ? Strings.FormatDiagnosticBundle_LogFileLeftOut(carried, leftOut)
+            : Strings.FormatDiagnosticBundle_LogFile(carried));
+        Entry(text, "environment.json", Strings.DiagnosticBundle_EnvironmentFile);
+        Entry(text, "configuration.json", Strings.DiagnosticBundle_ConfigurationFile);
+        Entry(text, "status.json", Strings.DiagnosticBundle_StatusFile);
+        Entry(text, "notices.json", Strings.DiagnosticBundle_NoticesFile);
+        Entry(text, "jobs.json", Strings.DiagnosticBundle_JobsFile);
+        Entry(text, "manifest.json", Strings.DiagnosticBundle_ManifestFile);
         text.AppendLine();
-        text.AppendLine("What is never in it");
-        text.AppendLine("  Passphrases, passwords, keys, recovery material, session tokens and pairing secrets. The bundle");
-        text.AppendLine("  is built from the service's status, configuration and log, and reads none of the stores that");
-        text.AppendLine("  hold them. The installation's salt and public keys are left out too: each one would tie this");
-        text.AppendLine("  file to every archive the installation wrote.");
-        text.AppendLine();
-        text.AppendLine("How the rest is shown");
-        text.AppendLine("  Identifiers that could link your stores to each other are shortened, like repo#1a2b3c4d.");
-        text.AppendLine("  Names you gave your sets, destinations, paired devices and accounts are included as written.");
-        text.AppendLine();
-
-        if (inputs.IncludePaths)
+        Section(text, Strings.DiagnosticBundle_NeverHeading, Strings.DiagnosticBundle_NeverIn);
+        Section(text, Strings.DiagnosticBundle_ShownHeading, Strings.DiagnosticBundle_ShownIdentifiers, Strings.DiagnosticBundle_ShownNames);
+        if (includePaths)
         {
-            text.AppendLine("Paths: included, because you asked for them");
-            text.AppendLine("  This bundle shows the folders you back up, where your destinations are, the names of files in");
-            text.AppendLine("  the log, and the text of errors and notices, which often names them. Path names can say more");
-            text.AppendLine("  about a person than the files' contents do: share this file only with someone you would show");
-            text.AppendLine("  those names to.");
+            Section(text, Strings.DiagnosticBundle_PathsIncludedHeading, Strings.DiagnosticBundle_PathsIncluded);
         }
         else
         {
-            text.AppendLine("Paths: left out");
-            text.AppendLine("  The folders you back up, where your destinations are and the names of files appear as");
-            text.AppendLine("  path#<code>, the same code for the same path, so the log still says when one file failed");
-            text.AppendLine("  twice. The text of errors and notices, which often names files, shows as (withheld). A");
-            text.AppendLine("  bundle with paths is something to ask for on purpose, for one bundle at a time.");
+            Section(text, Strings.DiagnosticBundle_PathsLeftOutHeading, Strings.DiagnosticBundle_PathsLeftOut);
         }
 
-        return text.ToString();
+        return text.ToString().TrimEnd() + System.Environment.NewLine;
+    }
+
+    /// <summary>One file the bundle holds, its name in a column of its own.</summary>
+    private static void Entry(StringBuilder text, string file, string holds) =>
+        text.Append(Indent).Append(file.PadRight(20)).AppendLine(holds);
+
+    /// <summary>A heading and its paragraphs, each broken into lines, and the blank line that ends them.</summary>
+    private static void Section(StringBuilder text, string heading, params string[] paragraphs)
+    {
+        text.AppendLine(heading);
+        foreach (var paragraph in paragraphs)
+        {
+            foreach (var line in Wrapped(paragraph))
+            {
+                text.AppendLine(line);
+            }
+        }
+
+        text.AppendLine();
+    }
+
+    private const string Indent = "  ";
+
+    /// <summary>The widest a README line runs after its indent.</summary>
+    private const int Width = 96;
+
+    /// <summary>
+    /// <paramref name="paragraph"/> broken into indented lines at whole
+    /// words, each holding every word that fits; a word wider than a line
+    /// has a line of its own.
+    /// </summary>
+    internal static IReadOnlyList<string> Wrapped(string paragraph)
+    {
+        List<string> lines = [];
+        var line = new StringBuilder();
+        foreach (var word in paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.Length > 0 && line.Length + 1 + word.Length > Width)
+            {
+                lines.Add(Indent + line);
+                line.Clear();
+            }
+
+            line.Append(line.Length > 0 ? " " : string.Empty).Append(word);
+        }
+
+        if (line.Length > 0)
+        {
+            lines.Add(Indent + line);
+        }
+
+        return lines;
     }
 
     private static ManifestEntry Manifest(Inputs inputs, int carried, int leftOut) => new(
@@ -475,17 +520,23 @@ internal static class DiagnosticBundle
         ];
     }
 
+    /// <summary>What the log file says where the service keeps no log.</summary>
+    internal static string NoLog => Strings.DiagnosticBundle_NoLog;
+
+    /// <summary>The comment that opens a log the bundle cut short, saying how many records it left out.</summary>
+    internal static string LeftOutLine(int leftOut) => $"# {Strings.FormatDiagnosticBundle_LeftOut(leftOut)}";
+
     private static string Log(Inputs inputs, RenderMode mode, List<LogRecord> records, int leftOut)
     {
         if (inputs.Logging is null)
         {
-            return "This service was started without a logging composition, so the bundle holds no log." + System.Environment.NewLine;
+            return NoLog + System.Environment.NewLine;
         }
 
         var text = new StringBuilder();
         if (leftOut > 0)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"# {leftOut} older record(s) left out to keep the bundle small enough to send.");
+            text.AppendLine(LeftOutLine(leftOut));
         }
 
         foreach (var record in records)
