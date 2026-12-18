@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bodu;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -62,8 +63,7 @@ public sealed class ByteSize
         if (multiplier == 0)
         {
             defect = unit is "kB" or "KB" or "MB" or "GB" or "TB"
-                ? $"'{text}': write a binary unit — KiB, MiB, GiB or TiB. A decimal one is refused rather than guessed, "
-                    + "because the two readings of the same text differ by up to ten percent."
+                ? Strings.FormatByteSize_DecimalUnit(text)
                 : Grammar(text);
             return false;
         }
@@ -71,7 +71,7 @@ public sealed class ByteSize
         if (!long.TryParse(trimmed[..digits], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
             || count > long.MaxValue / multiplier)
         {
-            defect = $"'{text}': too large a size to represent.";
+            defect = Strings.FormatByteSize_TooLarge(text);
             return false;
         }
 
@@ -80,5 +80,5 @@ public sealed class ByteSize
     }
 
     private static string Grammar(string text) =>
-        $"'{text}': a size is a whole number and a unit — B, KiB, MiB, GiB or TiB, as in '2 GiB'.";
+        Strings.FormatByteSize_Grammar(text);
 }

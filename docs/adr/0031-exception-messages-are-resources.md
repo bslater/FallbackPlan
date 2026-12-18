@@ -564,6 +564,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The application project's other words**, in the twelve files `ArchitectureTests/ApplicationWordsTests` names as owed: 99 literals. A destination's settings hold 25 and the status a set is said to be in 25. Mail settings hold 12, a byte rate 7, the client's settings 5 and the state directory's lock 5. A byte size, a processor share and a peer's address hold 4 each, a background window and the sync ledger 3 each, and a destination's capacity 2.
+
+  > **Done for three 2026-12** ([Amendment 22](#amendment-22-2026-12--a-byte-rates-a-byte-sizes-and-a-processor-shares-defects-are-resources)): a byte rate's, a byte size's and a processor share's defects are resources, and nine files remain.
 - **The restore project's other words**, as [Amendment 19](#amendment-19-2026-12--a-restores-space-shortfall-is-resources-and-the-restore-projects-words-are-counted) lists them.
 
   > **Done for two 2026-12** ([Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources)).
@@ -589,6 +591,26 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **The restore project's other words**, in the six files `ArchitectureTests/RestoreWordsTests` names as owed: 128 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run 34 in `Restore/RestoreExecutor`. A plan holds 14 in `Restore/RestorePlan`, and an ACL's account names 4. One each is left in the blob set and the plan's figures.
 - **The application project's other words**, as [Amendment 20](#amendment-20-2026-12--a-schedules-defect-is-resources-and-the-application-projects-words-are-counted) lists them.
+
+  > **Done for three 2026-12** ([Amendment 22](#amendment-22-2026-12--a-byte-rates-a-byte-sizes-and-a-processor-shares-defects-are-resources)).
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 22 (2026-12) — a byte rate's, a byte size's and a processor share's defects are resources
+
+**What was found.** Three of the files `ArchitectureTests/ApplicationWordsTests` names as owed parse a figure a person types, and the handler gives the defect as the reason a setting is refused. `Application/ByteRate` (7 worded literals) reads a background byte limit. `Application/ByteSize` (4) reads a size such as the write-behind room. `Application/CpuShare` (4) reads a background processor limit. Each defect was already a whole sentence naming what was typed: a form none of them reads, a decimal unit where a binary one is asked for, too large a figure, or a limit so small it would be a stop. Some were written across two literals.
+
+**Decision.** Each defect is a resource of the application project's own, with what was typed in a hole, as [Amendment 20](#amendment-20-2026-12--a-schedules-defect-is-resources-and-the-application-projects-words-are-counted) has a schedule's. `ArchitectureTests/ApplicationWordsTests` owes the three files nothing.
+
+**What moved.** The 15 literals became 10 entries in the application project's resx, which went from 60 to 70: 1 899 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **The units stay in the sentence as a person types them**, "KiB/s", "MiB", "25%", so a translation keeps them as written.
+- **Each choice is held by its whole words.** `Application.Tests/MeasureDefectTests` reads each defect of the three parsers whole. Its cases passed against the old words, so they hold the move. The words test was red on the 15 literals. Twelve mutants put back a fault each. They said one of a parser's defects as another of its own, a rate's grammar as a size's, or a size too large as its grammar. Or they dropped a word, or wrote words back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The application project's other words**, in the nine files `ArchitectureTests/ApplicationWordsTests` names as owed: 84 literals. A destination's settings hold 25 and the status a set is said to be in 25. Mail settings hold 12, the client's settings 5 and the state directory's lock 5. A peer's address holds 4, a background window and the sync ledger 3 each, and a destination's capacity 2.
+- **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -619,3 +641,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 19: why a restore would not fit, 6 literals, moved to the restore project's resx as four whole clauses parted by semicolons, the plan's conflict taking one after its colon, held by `Repository.Tests/EndToEnd/RestoreSpaceSentencesTests`; `ArchitectureTests/RestoreWordsTests` counts the restore project's other words as owed, 141 in eight files |
 | 2026-12 | Accepted | Amendment 20: a schedule's defects, 4 sentences and the frame for the domain's reason, moved to the application project's resx, the grammar's keyword held as syntax, held by `Application.Tests/ScheduleDefectTests`; `ArchitectureTests/ApplicationWordsTests` counts the application project's other words as owed, 99 in twelve files |
 | 2026-12 | Accepted | Amendment 21: what stands in a restore's way and a path past the platform's limit, 13 literals in two files, moved to the restore project's resx as whole sentences, the flags' names parted by commas, held by `Repository.Tests/EndToEnd/RestoreWaySentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the two files nothing, 128 left in six |
+| 2026-12 | Accepted | Amendment 22: a byte rate's, a byte size's and a processor share's defects, 15 literals in three files, moved to the application project's resx as 10 whole sentences, held by `Application.Tests/MeasureDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 84 left in nine |

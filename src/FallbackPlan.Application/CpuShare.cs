@@ -1,5 +1,6 @@
 using Bodu;
 using System.Globalization;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -59,14 +60,13 @@ public sealed class CpuShare
 
         if (!int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var percent) || percent >= 100)
         {
-            defect = $"'{text}': a share of the whole machine or more limits nothing — leave the setting out for no limit.";
+            defect = Strings.FormatCpuShare_WholeMachine(text);
             return false;
         }
 
         if (percent == 0)
         {
-            defect = $"'{text}': a background CPU limit is at least 1%. None at all is a stop rather than a limit; "
-                + "leave the setting out for no limit.";
+            defect = Strings.FormatCpuShare_BelowMinimum(text);
             return false;
         }
 
@@ -75,5 +75,5 @@ public sealed class CpuShare
     }
 
     private static string Grammar(string text) =>
-        $"'{text}': a background CPU limit is a whole percentage of this machine's processors, 1% to 99%, as in '25%'.";
+        Strings.FormatCpuShare_Grammar(text);
 }

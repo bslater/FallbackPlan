@@ -1,5 +1,6 @@
 using Bodu;
 using System.Globalization;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -76,8 +77,7 @@ public sealed class ByteRate
         if (multiplier == 0)
         {
             defect = unit is "kB" or "KB" or "MB" or "GB"
-                ? $"'{text}': write a binary unit — KiB/s, MiB/s or GiB/s. A decimal one is refused rather than guessed, "
-                    + "because the two readings of the same text differ by up to seven percent."
+                ? Strings.FormatByteRate_DecimalUnit(text)
                 : Grammar(text);
             return false;
         }
@@ -85,15 +85,14 @@ public sealed class ByteRate
         if (!long.TryParse(body[..digits], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
             || count > long.MaxValue / multiplier)
         {
-            defect = $"'{text}': too large a rate to represent — leave the setting out for no limit.";
+            defect = Strings.FormatByteRate_TooLarge(text);
             return false;
         }
 
         var bytesPerSecond = count * multiplier;
         if (bytesPerSecond < MinimumBytesPerSecond)
         {
-            defect = $"'{text}': a background limit is at least 1 KiB/s. Anything slower is a stop rather than a limit; "
-                + "leave the setting out for no limit.";
+            defect = Strings.FormatByteRate_BelowMinimum(text);
             return false;
         }
 
@@ -102,6 +101,5 @@ public sealed class ByteRate
     }
 
     private static string Grammar(string text) =>
-        $"'{text}': a background limit is a whole number and a unit per second — B/s, KiB/s, MiB/s or GiB/s, "
-        + "as in '2 MiB/s'.";
+        Strings.FormatByteRate_Grammar(text);
 }

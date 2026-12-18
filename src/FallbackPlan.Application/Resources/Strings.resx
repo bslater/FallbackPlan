@@ -235,4 +235,34 @@
   <data name="Schedule_Refused" xml:space="preserve">
     <value>'{0}': {1}</value>
   </data>
+  <data name="ByteRate_DecimalUnit" xml:space="preserve">
+    <value>'{0}': write a binary unit — KiB/s, MiB/s or GiB/s. A decimal one is refused rather than guessed, because the two readings of the same text differ by up to seven percent.</value>
+  </data>
+  <data name="ByteRate_TooLarge" xml:space="preserve">
+    <value>'{0}': too large a rate to represent — leave the setting out for no limit.</value>
+  </data>
+  <data name="ByteRate_BelowMinimum" xml:space="preserve">
+    <value>'{0}': a background limit is at least 1 KiB/s. Anything slower is a stop rather than a limit; leave the setting out for no limit.</value>
+  </data>
+  <data name="ByteRate_Grammar" xml:space="preserve">
+    <value>'{0}': a background limit is a whole number and a unit per second — B/s, KiB/s, MiB/s or GiB/s, as in '2 MiB/s'.</value>
+  </data>
+  <data name="ByteSize_DecimalUnit" xml:space="preserve">
+    <value>'{0}': write a binary unit — KiB, MiB, GiB or TiB. A decimal one is refused rather than guessed, because the two readings of the same text differ by up to ten percent.</value>
+  </data>
+  <data name="ByteSize_TooLarge" xml:space="preserve">
+    <value>'{0}': too large a size to represent.</value>
+  </data>
+  <data name="ByteSize_Grammar" xml:space="preserve">
+    <value>'{0}': a size is a whole number and a unit — B, KiB, MiB, GiB or TiB, as in '2 GiB'.</value>
+  </data>
+  <data name="CpuShare_WholeMachine" xml:space="preserve">
+    <value>'{0}': a share of the whole machine or more limits nothing — leave the setting out for no limit.</value>
+  </data>
+  <data name="CpuShare_BelowMinimum" xml:space="preserve">
+    <value>'{0}': a background CPU limit is at least 1%. None at all is a stop rather than a limit; leave the setting out for no limit.</value>
+  </data>
+  <data name="CpuShare_Grammar" xml:space="preserve">
+    <value>'{0}': a background CPU limit is a whole percentage of this machine's processors, 1% to 99%, as in '25%'.</value>
+  </data>
 </root>
