@@ -27,12 +27,8 @@ public sealed class RestoreWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["RestoreAccountNames.cs"] = 4,
-        ["RestoreBlobSet.cs"] = 1,
         ["RestoreExecutor.cs"] = 34,
         ["RestoreMetadata.cs"] = 74,
-        ["RestorePlan.cs"] = 14,
-        ["RestorePlanFigures.cs"] = 1,
     };
 
     [TestMethod]

@@ -1,4 +1,5 @@
 using FallbackPlan.Domain;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -66,7 +67,7 @@ public static class RestorePlanFigures
         // it cannot, rather than naming none.
         if (probed.FailuresUnread)
         {
-            said.Add("The snapshot's record of what its backup could not capture would not read, so this plan cannot say which files it restores as an earlier version.");
+            said.Add(Strings.RestorePlanFigures_FailuresUnread);
         }
 
         return said;

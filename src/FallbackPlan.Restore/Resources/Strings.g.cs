@@ -174,4 +174,147 @@ internal static class Strings
     /// </summary>
     internal static string FormatRestorePathLengths_KeptBeside(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, RestorePathLengths_KeptBeside, arg0, arg1);
+
+    /// <summary>
+    /// the restore was stopped before its tree was read
+    /// </summary>
+    internal static string RestoreAccountNames_Stopped => Get(nameof(RestoreAccountNames_Stopped));
+
+    /// <summary>
+    /// its tree's chain runs back on itself
+    /// </summary>
+    internal static string RestoreAccountNames_ChainLoops => Get(nameof(RestoreAccountNames_ChainLoops));
+
+    /// <summary>
+    /// its tree would not read
+    /// </summary>
+    internal static string RestoreAccountNames_TreeUnread => Get(nameof(RestoreAccountNames_TreeUnread));
+
+    /// <summary>
+    /// its tree gives one account two names
+    /// </summary>
+    internal static string RestoreAccountNames_OneAccountTwoNames => Get(nameof(RestoreAccountNames_OneAccountTwoNames));
+
+    /// <summary>
+    /// its folder {0}: {1}
+    /// </summary>
+    private static string RestoreBlobSet_EarlierFolder => Get(nameof(RestoreBlobSet_EarlierFolder));
+
+    /// <summary>
+    /// its folder {0}: {1}
+    /// </summary>
+    internal static string FormatRestoreBlobSet_EarlierFolder(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreBlobSet_EarlierFolder, arg0, arg1);
+
+    /// <summary>
+    /// The snapshot's record of what its backup could not capture would not read, so this plan cannot say which files it restores as an earlier version.
+    /// </summary>
+    internal static string RestorePlanFigures_FailuresUnread => Get(nameof(RestorePlanFigures_FailuresUnread));
+
+    /// <summary>
+    /// The path does not exist in this snapshot.
+    /// </summary>
+    internal static string RestorePlan_PathNotInSnapshot => Get(nameof(RestorePlan_PathNotInSnapshot));
+
+    /// <summary>
+    /// Collides on this target with: {0}, which it takes for the same name.
+    /// </summary>
+    private static string RestorePlan_Collides => Get(nameof(RestorePlan_Collides));
+
+    /// <summary>
+    /// Collides on this target with: {0}, which it takes for the same name.
+    /// </summary>
+    internal static string FormatRestorePlan_Collides(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlan_Collides, arg0);
+
+    /// <summary>
+    /// No target can restore this name: {0}.
+    /// </summary>
+    private static string RestorePlan_NameNotPlain => Get(nameof(RestorePlan_NameNotPlain));
+
+    /// <summary>
+    /// No target can restore this name: {0}.
+    /// </summary>
+    internal static string FormatRestorePlan_NameNotPlain(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlan_NameNotPlain, arg0);
+
+    /// <summary>
+    /// The target names files by Windows' rules, which this name breaks: {0}.
+    /// </summary>
+    private static string RestorePlan_NameBreaksWindowsRules => Get(nameof(RestorePlan_NameBreaksWindowsRules));
+
+    /// <summary>
+    /// The target names files by Windows' rules, which this name breaks: {0}.
+    /// </summary>
+    internal static string FormatRestorePlan_NameBreaksWindowsRules(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlan_NameBreaksWindowsRules, arg0);
+
+    /// <summary>
+    /// The target holds at most {0} bytes in one name, and this name is {1}.
+    /// </summary>
+    private static string RestorePlan_NameTooManyBytes => Get(nameof(RestorePlan_NameTooManyBytes));
+
+    /// <summary>
+    /// The target holds at most {0} bytes in one name, and this name is {1}.
+    /// </summary>
+    internal static string FormatRestorePlan_NameTooManyBytes(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlan_NameTooManyBytes, arg0, arg1);
+
+    /// <summary>
+    /// The target holds at most {0} UTF-16 units in one name, and this name is {1}.
+    /// </summary>
+    private static string RestorePlan_NameTooManyUnits => Get(nameof(RestorePlan_NameTooManyUnits));
+
+    /// <summary>
+    /// The target holds at most {0} UTF-16 units in one name, and this name is {1}.
+    /// </summary>
+    internal static string FormatRestorePlan_NameTooManyUnits(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlan_NameTooManyUnits, arg0, arg1);
+
+    /// <summary>
+    /// The restore writes {0} under this name first, so it cannot be restored here.
+    /// </summary>
+    private static string RestorePlan_SpooledHere => Get(nameof(RestorePlan_SpooledHere));
+
+    /// <summary>
+    /// The restore writes {0} under this name first, so it cannot be restored here.
+    /// </summary>
+    internal static string FormatRestorePlan_SpooledHere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlan_SpooledHere, arg0);
+
+    /// <summary>
+    /// The path exceeds the target's {0}-byte limit.
+    /// </summary>
+    private static string RestorePlan_PathTooLong => Get(nameof(RestorePlan_PathTooLong));
+
+    /// <summary>
+    /// The path exceeds the target's {0}-byte limit.
+    /// </summary>
+    internal static string FormatRestorePlan_PathTooLong(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlan_PathTooLong, arg0);
+
+    /// <summary>
+    /// POSIX mode and ownership will not be applied on this target.
+    /// </summary>
+    internal static string RestorePlan_NoPosixMetadata => Get(nameof(RestorePlan_NoPosixMetadata));
+
+    /// <summary>
+    /// Symlinks cannot be created on this target; they will be reported as skipped.
+    /// </summary>
+    internal static string RestorePlan_NoSymlinks => Get(nameof(RestorePlan_NoSymlinks));
+
+    /// <summary>
+    /// Sockets and devices are recorded but not materialised; a FIFO is made again.
+    /// </summary>
+    internal static string RestorePlan_SpecialFilesFifoMade => Get(nameof(RestorePlan_SpecialFilesFifoMade));
+
+    /// <summary>
+    /// Special files (FIFOs, sockets, devices) are recorded but not materialised.
+    /// </summary>
+    internal static string RestorePlan_SpecialFiles => Get(nameof(RestorePlan_SpecialFiles));
+
+    /// <summary>
+    /// Files carrying alternate data streams will restore their main stream only on this target; the streams are captured and recorded, not written back.
+    /// </summary>
+    internal static string RestorePlan_NoAlternateStreams => Get(nameof(RestorePlan_NoAlternateStreams));
 }
