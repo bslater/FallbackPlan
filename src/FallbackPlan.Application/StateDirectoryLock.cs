@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -200,24 +201,37 @@ public sealed class StateDirectoryLock : IDisposable
 
     private static string OwnerPathFor(string stateDirectory) => Path.Combine(stateDirectory, "writer.owner");
 
-    private static string DescribeHolder(string ownerPath, string stateDirectory)
+    private static string DescribeHolder(string ownerPath, string stateDirectory) =>
+        ReadOwner(ownerPath) is { } holder
+            ? DescribeHolder(stateDirectory, holder, IsRunning(holder.ProcessId))
+            : DescribeHolder(stateDirectory, null, running: true);
+
+    /// <summary>
+    /// Who holds the writer role for <paramref name="stateDirectory"/>, in one
+    /// sentence: <paramref name="holder"/> as it recorded itself, since when
+    /// where it recorded a time it can be read as, and whether its process is
+    /// <paramref name="running"/>; or that the holder recorded nothing.
+    /// </summary>
+    public static string DescribeHolder(string stateDirectory, WriterLockOwner? holder, bool running)
     {
-        var holder = ReadOwner(ownerPath);
         if (holder is null)
         {
-            return $"Another process holds the writer role for '{stateDirectory}'. "
-                + "It did not record who it is, so it cannot be named — but the role is taken and this command will not proceed.";
+            return Strings.FormatStateDirectoryLock_HeldUnnamed(stateDirectory);
         }
 
-        var age = DateTimeOffset.TryParse(
+        var since = DateTimeOffset.TryParse(
             holder.AcquiredAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var acquired)
-            ? $", held since {acquired.ToLocalTime():u}"
-            : string.Empty;
+            ? acquired.ToLocalTime().ToString("u", CultureInfo.InvariantCulture)
+            : null;
 
-        var alive = IsRunning(holder.ProcessId) ? string.Empty : " (its process is no longer running; the role will free itself)";
-
-        return $"The writer role for '{stateDirectory}' is held by {holder.Role} '{holder.Process}' "
-            + $"(pid {holder.ProcessId}){age}{alive}.";
+        return (since, running) switch
+        {
+            (null, true) => Strings.FormatStateDirectoryLock_Held(stateDirectory, holder.Role, holder.Process, holder.ProcessId),
+            ({ } at, true) => Strings.FormatStateDirectoryLock_HeldSince(stateDirectory, holder.Role, holder.Process, holder.ProcessId, at),
+            (null, false) => Strings.FormatStateDirectoryLock_HeldGone(stateDirectory, holder.Role, holder.Process, holder.ProcessId),
+            ({ } at, false) => Strings.FormatStateDirectoryLock_HeldSinceGone(
+                stateDirectory, holder.Role, holder.Process, holder.ProcessId, at),
+        };
     }
 
     private static WriterLockOwner? ReadOwner(string ownerPath)

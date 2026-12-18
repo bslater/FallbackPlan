@@ -849,4 +849,106 @@ internal static class Strings
     /// </summary>
     internal static string FormatDestinationCapacity_UnderTheFloor(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, DestinationCapacity_UnderTheFloor, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Another process holds the writer role for '{0}'. It did not record who it is, so it cannot be named — but the role is taken and this command will not proceed.
+    /// </summary>
+    private static string StateDirectoryLock_HeldUnnamed => Get(nameof(StateDirectoryLock_HeldUnnamed));
+
+    /// <summary>
+    /// Another process holds the writer role for '{0}'. It did not record who it is, so it cannot be named — but the role is taken and this command will not proceed.
+    /// </summary>
+    internal static string FormatStateDirectoryLock_HeldUnnamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StateDirectoryLock_HeldUnnamed, arg0);
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}).
+    /// </summary>
+    private static string StateDirectoryLock_Held => Get(nameof(StateDirectoryLock_Held));
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}).
+    /// </summary>
+    internal static string FormatStateDirectoryLock_Held(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, StateDirectoryLock_Held, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}), held since {4}.
+    /// </summary>
+    private static string StateDirectoryLock_HeldSince => Get(nameof(StateDirectoryLock_HeldSince));
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}), held since {4}.
+    /// </summary>
+    internal static string FormatStateDirectoryLock_HeldSince(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, StateDirectoryLock_HeldSince, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}) (its process is no longer running; the role will free itself).
+    /// </summary>
+    private static string StateDirectoryLock_HeldGone => Get(nameof(StateDirectoryLock_HeldGone));
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}) (its process is no longer running; the role will free itself).
+    /// </summary>
+    internal static string FormatStateDirectoryLock_HeldGone(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, StateDirectoryLock_HeldGone, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}), held since {4} (its process is no longer running; the role will free itself).
+    /// </summary>
+    private static string StateDirectoryLock_HeldSinceGone => Get(nameof(StateDirectoryLock_HeldSinceGone));
+
+    /// <summary>
+    /// The writer role for '{0}' is held by {1} '{2}' (pid {3}), held since {4} (its process is no longer running; the role will free itself).
+    /// </summary>
+    internal static string FormatStateDirectoryLock_HeldSinceGone(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, StateDirectoryLock_HeldSinceGone, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// it is empty
+    /// </summary>
+    internal static string ClientConfiguration_LabelEmpty => Get(nameof(ClientConfiguration_LabelEmpty));
+
+    /// <summary>
+    /// '.' and '..' are path steps, not names
+    /// </summary>
+    internal static string ClientConfiguration_LabelPathStep => Get(nameof(ClientConfiguration_LabelPathStep));
+
+    /// <summary>
+    /// it may not contain / \ : * or ?
+    /// </summary>
+    internal static string ClientConfiguration_LabelSeparator => Get(nameof(ClientConfiguration_LabelSeparator));
+
+    /// <summary>
+    /// it must be NFC-normalised, the spelling rules and trees speak
+    /// </summary>
+    internal static string ClientConfiguration_LabelNotNormalised => Get(nameof(ClientConfiguration_LabelNotNormalised));
+
+    /// <summary>
+    /// it exceeds 255 UTF-8 bytes, the smallest component limit a restore may meet
+    /// </summary>
+    internal static string ClientConfiguration_LabelTooLong => Get(nameof(ClientConfiguration_LabelTooLong));
+
+    /// <summary>
+    /// {0} object(s) found damaged here have had no sound copy put in their place: blob {1} — what needs them cannot be restored from this destination until they are replaced
+    /// </summary>
+    private static string DestinationSyncStore_DamageOne => Get(nameof(DestinationSyncStore_DamageOne));
+
+    /// <summary>
+    /// {0} object(s) found damaged here have had no sound copy put in their place: blob {1} — what needs them cannot be restored from this destination until they are replaced
+    /// </summary>
+    internal static string FormatDestinationSyncStore_DamageOne(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationSyncStore_DamageOne, arg0, arg1);
+
+    /// <summary>
+    /// {0} object(s) found damaged here have had no sound copy put in their place: blob {1} and {2} more — what needs them cannot be restored from this destination until they are replaced
+    /// </summary>
+    private static string DestinationSyncStore_DamageSeveral => Get(nameof(DestinationSyncStore_DamageSeveral));
+
+    /// <summary>
+    /// {0} object(s) found damaged here have had no sound copy put in their place: blob {1} and {2} more — what needs them cannot be restored from this destination until they are replaced
+    /// </summary>
+    internal static string FormatDestinationSyncStore_DamageSeveral(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationSyncStore_DamageSeveral, arg0, arg1, arg2);
 }

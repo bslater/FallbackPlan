@@ -807,27 +807,27 @@ public sealed record ClientConfiguration
         ThrowHelper.ThrowIfNull(label);
         if (string.IsNullOrWhiteSpace(label))
         {
-            return "it is empty";
+            return Strings.ClientConfiguration_LabelEmpty;
         }
 
         if (label is "." or "..")
         {
-            return "'.' and '..' are path steps, not names";
+            return Strings.ClientConfiguration_LabelPathStep;
         }
 
         if (label.AsSpan().IndexOfAny('/', '\\', ':') >= 0 || label.AsSpan().IndexOfAny('*', '?') >= 0)
         {
-            return "it may not contain / \\ : * or ?";
+            return Strings.ClientConfiguration_LabelSeparator;
         }
 
         if (!label.IsNormalized(System.Text.NormalizationForm.FormC))
         {
-            return "it must be NFC-normalised, the spelling rules and trees speak";
+            return Strings.ClientConfiguration_LabelNotNormalised;
         }
 
         if (System.Text.Encoding.UTF8.GetByteCount(label) > 255)
         {
-            return "it exceeds 255 UTF-8 bytes, the smallest component limit a restore may meet";
+            return Strings.ClientConfiguration_LabelTooLong;
         }
 
         return null;

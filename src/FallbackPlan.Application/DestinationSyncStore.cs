@@ -2,6 +2,7 @@ using Bodu;
 using FallbackPlan.Domain;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -1431,9 +1432,9 @@ public sealed class DestinationSyncStore
         // not take it, and either way the same thing is true of the
         // destination.
         var others = damagedKeys.Count - 1;
-        return $"{damagedKeys.Count} object(s) found damaged here have had no sound copy put in their place: "
-            + $"blob {damagedKeys[0]}{(others > 0 ? $" and {others} more" : string.Empty)} — "
-            + "what needs them cannot be restored from this destination until they are replaced";
+        return others > 0
+            ? Strings.FormatDestinationSyncStore_DamageSeveral(damagedKeys.Count, damagedKeys[0], others)
+            : Strings.FormatDestinationSyncStore_DamageOne(damagedKeys.Count, damagedKeys[0]);
     }
 
     /// <summary>

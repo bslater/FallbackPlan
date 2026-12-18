@@ -289,4 +289,40 @@
   <data name="DestinationCapacity_UnderTheFloor" xml:space="preserve">
     <value>the volume holding '{0}' has {1} byte(s) free, under the {2}-byte floor this hub leaves for the machine that owns it</value>
   </data>
+  <data name="StateDirectoryLock_HeldUnnamed" xml:space="preserve">
+    <value>Another process holds the writer role for '{0}'. It did not record who it is, so it cannot be named — but the role is taken and this command will not proceed.</value>
+  </data>
+  <data name="StateDirectoryLock_Held" xml:space="preserve">
+    <value>The writer role for '{0}' is held by {1} '{2}' (pid {3}).</value>
+  </data>
+  <data name="StateDirectoryLock_HeldSince" xml:space="preserve">
+    <value>The writer role for '{0}' is held by {1} '{2}' (pid {3}), held since {4}.</value>
+  </data>
+  <data name="StateDirectoryLock_HeldGone" xml:space="preserve">
+    <value>The writer role for '{0}' is held by {1} '{2}' (pid {3}) (its process is no longer running; the role will free itself).</value>
+  </data>
+  <data name="StateDirectoryLock_HeldSinceGone" xml:space="preserve">
+    <value>The writer role for '{0}' is held by {1} '{2}' (pid {3}), held since {4} (its process is no longer running; the role will free itself).</value>
+  </data>
+  <data name="ClientConfiguration_LabelEmpty" xml:space="preserve">
+    <value>it is empty</value>
+  </data>
+  <data name="ClientConfiguration_LabelPathStep" xml:space="preserve">
+    <value>'.' and '..' are path steps, not names</value>
+  </data>
+  <data name="ClientConfiguration_LabelSeparator" xml:space="preserve">
+    <value>it may not contain / \ : * or ?</value>
+  </data>
+  <data name="ClientConfiguration_LabelNotNormalised" xml:space="preserve">
+    <value>it must be NFC-normalised, the spelling rules and trees speak</value>
+  </data>
+  <data name="ClientConfiguration_LabelTooLong" xml:space="preserve">
+    <value>it exceeds 255 UTF-8 bytes, the smallest component limit a restore may meet</value>
+  </data>
+  <data name="DestinationSyncStore_DamageOne" xml:space="preserve">
+    <value>{0} object(s) found damaged here have had no sound copy put in their place: blob {1} — what needs them cannot be restored from this destination until they are replaced</value>
+  </data>
+  <data name="DestinationSyncStore_DamageSeveral" xml:space="preserve">
+    <value>{0} object(s) found damaged here have had no sound copy put in their place: blob {1} and {2} more — what needs them cannot be restored from this destination until they are replaced</value>
+  </data>
 </root>
