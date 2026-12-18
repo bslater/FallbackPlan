@@ -201,6 +201,33 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **The command line's own fragments**, and those [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list.
 - **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
 
+## Amendment 8 (2026-12) — the agent host's own words are resources
+
+**What was found.** The agent's verbs print their own output and refusals: setup, pair, unpair, install, notices, receipts, upgrade-format and the rest. `run` also writes a line as it listens, as a pass is lost and passes again, and as it restarts. [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) named the file that does this as owed, with 143 worded literals. Two of those are not words the agent says. Two verbs find the word "signed in" in the service's refusal to tell that it wants a session. The console does the same: it shows its sign-in screen when a refusal's message includes "has not signed in". A translated message no longer holds those words, so all three would miss the refusal they look for.
+
+**Decision.** The agent host's words are resources, and `ArchitectureTests/AgentWordsTests` now owes it 2: the two matches, which wait until the refusal says on the wire what it is. The verbs' help moves to a file of its own, `AgentUsage.cs`, which is set aside because this record's Consequences leave help text aside. The labels the startup record gives for how each directory was chosen are the log's text, and are carried as log labels.
+
+**What moved.** The agent host's other 141 literals moved. A tool moved 76 runs and ten entries were written by hand, so the agent's resx went from 606 entries to 690. Amendment 6's rules held, with these cases:
+
+- **No sentence is built from clauses.** Each line that filled a phrase into another sentence now chooses between whole sentences:
+  - how to apply a printed definition, one sentence each for systemd, launchd and Windows, shared by the agent's definition and the snapshot helper's;
+  - whom the snapshot helper admits, as three sentences: a Windows virtual account by its security identifier, a named Windows account, and an account beside root;
+  - a pairing that did not complete, with the peer's refusal or with the peer gone away.
+- **A reason from elsewhere stays a hole after a colon:** the role a peer records, a service's refusal, and why a pass did not run.
+- **A run line's time is the same in every culture.** The stamp a run line begins with is formatted in UTC and invariantly before it reaches the line, so a culture with another calendar reads the same time.
+- **Each choice is held by its whole sentence.** The choices are made in small functions, and `Hosts.Tests/AgentHostWordsTests` reads the whole sentence each case says. It also reads a run line's stamp under a culture with another calendar. Putting back a choice's sibling, the stamp through the culture, a dropped line or a word inline failed a test in all 11 cases.
+
+**What remains, and why this record stays Partly built.**
+
+- **The sign-in refusal on the wire.** The agent host's two matches, and the console's one, until a refusal for want of a session says so in a field and not only in its words.
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed:**
+  - the diagnostic bundle describes what it holds (29);
+  - a sweep and a drill keep records (88);
+  - the peer exchange gives reasons and lines (62, in ten files);
+  - a store that cannot be opened, a job that waits and a run's result say why;
+  - five files compose phrases that others' sentences take whole.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
 ## Status history
 
 | Date | Status | Note |
@@ -213,3 +240,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 5: the service's 226 answers moved to the agent's resx and held by `ArchitectureTests/ServiceAnswerTests`, nine fragments given whole sentences; text composed in helpers, a successful answer's lines and the notices remain |
 | 2026-12 | Accepted | Amendment 6: the command handler's literals of words moved to the agent's resx and held by `ArchitectureTests/HandlerWordsTests`, every composed line given whole sentences; the agent's other classes and phrases other projects fill in remain |
 | 2026-12 | Accepted | Amendment 7: the agent's notices, warnings, mail and ledger reasons moved to its resx, 187 literals in twelve files, and held by `ArchitectureTests/AgentWordsTests` with the files still owed named and counted; the agent's verb output, its sweep and drill records and the peer exchange's reasons remain |
+| 2026-12 | Accepted | Amendment 8: the agent host's verb output and run lines moved to the agent's resx, 141 literals, with every line that filled a phrase into another given whole sentences; the verbs' help set aside as help text; two verbs and the console still know the sign-in refusal by its words |

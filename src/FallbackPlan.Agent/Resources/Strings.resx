@@ -1873,4 +1873,256 @@
   <data name="ServiceRuntime_CatalogueRebuiltShort" xml:space="preserve">
     <value>Until a rebuild reads all of it, the set lists its snapshots with fewer files than they hold, or none at all, and a backup stores again what it cannot find. The repository itself is unchanged. The service log says what was not read, and the next time the service opens the set it tries again.</value>
   </data>
+  <data name="AgentHost_RoleStoresHere" xml:space="preserve">
+    <value>stores-here (this device may store objects there)</value>
+  </data>
+  <data name="AgentHost_RoleStoresForUs" xml:space="preserve">
+    <value>stores-for-us (this device is a client or a source they store for)</value>
+  </data>
+  <data name="AgentHost_PairingDidNotComplete" xml:space="preserve">
+    <value>pairing did not complete: {0}.</value>
+  </data>
+  <data name="AgentHost_PairingPeerWentAway" xml:space="preserve">
+    <value>pairing did not complete: the peer went away.</value>
+  </data>
+  <data name="AgentHost_ApplySystemd" xml:space="preserve">
+    <value># To apply: write it to /etc/systemd/system/{0}.service, then `sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now {0}`.</value>
+  </data>
+  <data name="AgentHost_ApplyLaunchd" xml:space="preserve">
+    <value># To apply: write it to /Library/LaunchDaemons/{0}.plist (owned by root), then `sudo launchctl load /Library/LaunchDaemons/{0}.plist`.</value>
+  </data>
+  <data name="AgentHost_ApplyWindows" xml:space="preserve">
+    <value># To apply: run the commands above from an elevated prompt.</value>
+  </data>
+  <data name="AgentHost_HelperAdmitsVirtualAccount" xml:space="preserve">
+    <value># It runs as LocalSystem and admits the administrators and NT SERVICE\{0}, the agent's account, by its security identifier, {1}.</value>
+  </data>
+  <data name="AgentHost_HelperAdmitsNamedAccount" xml:space="preserve">
+    <value># It runs as LocalSystem and admits the administrators and {0}, the account the agent's service runs as.</value>
+  </data>
+  <data name="AgentHost_HelperAdmitsUnderRoot" xml:space="preserve">
+    <value># It runs as root and admits root and {0}, the account the agent's service runs as.</value>
+  </data>
+  <data name="AgentHost_ErrorReplicateRemoved" xml:space="preserve">
+    <value>error: `replicate` was removed — declare the destination in config.json and the service syncs it on every backup (ADR-0034 §3). Use `sync [--set &lt;name&gt;] [--destination &lt;name&gt;]` to converge one now.</value>
+  </data>
+  <data name="AgentHost_ErrorPassphraseVerbRemoved" xml:space="preserve">
+    <value>error: `{0}` was removed — the service never holds the passphrase. Run `setup` once; the stored write credential opens every archive afterwards (ADR-0042 §5).</value>
+  </data>
+  <data name="AgentHost_ErrorUnknownVerb" xml:space="preserve">
+    <value>error: usage is `run`, `setup`, `pair`, `pairings`, `unpair`, `reattribute`, `acknowledge-claim`, `install`, `sync`, `verify-destination`, `drill`, `notices`, `receipts`, `retention`, `delete-snapshots`, or `upgrade-format` — no other verb exists.</value>
+  </data>
+  <data name="AgentHost_ErrorLimitNotWhole" xml:space="preserve">
+    <value>error: --limit takes a whole number, not '{0}'.</value>
+  </data>
+  <data name="AgentHost_ErrorRepoBecameArchives" xml:space="preserve">
+    <value>error: `--repo` became `--archives &lt;root&gt;` — an older build kept a set's staging archive under that root, at &lt;root&gt;/&lt;set id&gt; (ADR-0034), and the service migrates it from there. An existing single archive can be adopted by moving it there.</value>
+  </data>
+  <data name="AgentHost_ErrorTakesNoPassphrase" xml:space="preserve">
+    <value>error: `{0}` takes no --passphrase-env — the service never holds the passphrase; it opens every archive with the credential `setup` stored. The flag belongs to `setup`, to `retention --apply` and to `delete-snapshots --apply`, which derive an authority from it for one run.</value>
+  </data>
+  <data name="AgentHost_ErrorPassphraseVariableUnset" xml:space="preserve">
+    <value>error: environment variable '{0}' is unset — the passphrase is passed by name, never on the command line.</value>
+  </data>
+  <data name="AgentHost_ErrorUnexpectedResult" xml:space="preserve">
+    <value>error: unexpected result '{0}'.</value>
+  </data>
+  <data name="AgentHost_ErrorDeletionNeedsPassphrase" xml:space="preserve">
+    <value>error: `{0}` on a set-up installation needs --passphrase-env &lt;VAR&gt;: it authors deletions, and this service holds the key that publishes, not the key that authorises a deletion. The passphrase derives that authority for this run only (ADR-0055).</value>
+  </data>
+  <data name="AgentHost_ErrorPassphraseNotThisInstallation" xml:space="preserve">
+    <value>error: the passphrase does not reproduce this installation's credential, so it cannot authorise a deletion. Nothing was tombstoned.</value>
+  </data>
+  <data name="AgentHost_ErrorAlreadyHasAccounts" xml:space="preserve">
+    <value>error: this installation already has accounts, so setup will not add another owner. Use the console or the CLI to add an account (FR-USR-004).</value>
+  </data>
+  <data name="AgentHost_ErrorFirstAccountRefused" xml:space="preserve">
+    <value>error: the first account was refused ({0}). The installation is set up; add the account from the console or the CLI.</value>
+  </data>
+  <data name="AgentHost_ErrorNoGrantRecipientKey" xml:space="preserve">
+    <value>error: this service does not publish a grant-recipient key.</value>
+  </data>
+  <data name="AgentHost_ErrorSetupNeedsPassphrase" xml:space="preserve">
+    <value>error: `setup` needs --passphrase-env &lt;VAR&gt; naming a set environment variable — the passphrase is passed by name, never on the command line.</value>
+  </data>
+  <data name="AgentHost_ErrorAcknowledgeLossRequired" xml:space="preserve">
+    <value>error: this passphrase becomes the master key for the whole installation. It is never stored, it can never be changed, and if it is lost every backup is unrecoverable — there is no reset and no export. Re-run with --acknowledge-loss to accept this (ADR-0044).</value>
+  </data>
+  <data name="AgentHost_ErrorPassphraseTooWeak" xml:space="preserve">
+    <value>error: that passphrase is too weak to be an installation's master key — it needs at least {0} characters including an uppercase letter, two digits and a special character, and more than one repeated unit (ADR-0044 §6).</value>
+  </data>
+  <data name="AgentHost_ErrorKitOutputWithdrawn" xml:space="preserve">
+    <value>error: `setup` no longer takes --kit-output. The recovery kit is withdrawn (ADR-0060): the passphrase is the whole recovery credential, and a recovery needs only it and reach to an archive. Drop the flag and run again.</value>
+  </data>
+  <data name="AgentHost_ErrorSetupNeedsUser" xml:space="preserve">
+    <value>error: `setup` needs --user &lt;name&gt; and --password-env &lt;VAR&gt;. The installation's first account is its owner, and it is captured here rather than left for whoever connects next (ADR-0045 §6, FR-USR-001).</value>
+  </data>
+  <data name="AgentHost_ErrorPasswordVariableUnset" xml:space="preserve">
+    <value>error: the environment variable '{0}' is not set. The password is passed by name, never on the command line (FR-USR-006).</value>
+  </data>
+  <data name="AgentHost_ErrorPasswordTooWeak" xml:space="preserve">
+    <value>error: that password does not meet the account policy — at least {0} characters, with an uppercase letter, two digits and a special character (ADR-0045).</value>
+  </data>
+  <data name="AgentHost_ErrorUsageDeleteSnapshots" xml:space="preserve">
+    <value>error: `delete-snapshots` needs --set &lt;name&gt; and at least one --snapshot &lt;id&gt;, the hex id the snapshot listing gives.</value>
+  </data>
+  <data name="AgentHost_ErrorNoBackupSet" xml:space="preserve">
+    <value>error: no backup set '{0}' is configured here.</value>
+  </data>
+  <data name="AgentHost_ErrorPassphraseNotThisSet" xml:space="preserve">
+    <value>error: the passphrase does not open set '{0}': it was made under another one. Nothing was requested.</value>
+  </data>
+  <data name="AgentHost_ErrorVerbNotImplemented" xml:space="preserve">
+    <value>error: `{0}` is accepted but not implemented in this build — this is a defect, not a usage error. Please report it.</value>
+  </data>
+  <data name="AgentHost_ErrorRemoteInterfaceNeedsPort" xml:space="preserve">
+    <value>error: --remote-interface requires --remote-port &lt;n&gt;.</value>
+  </data>
+  <data name="AgentHost_ErrorRemoteInterfaceNotAddress" xml:space="preserve">
+    <value>error: --remote-interface '{0}' is not an IP address to bind.</value>
+  </data>
+  <data name="AgentHost_ErrorPollSecondsNotPositive" xml:space="preserve">
+    <value>error: --poll-seconds '{0}' is not a positive number of seconds.</value>
+  </data>
+  <data name="AgentHost_Listening" xml:space="preserve">
+    <value>{0}  listening on {1}</value>
+  </data>
+  <data name="AgentHost_RemoteBinding" xml:space="preserve">
+    <value>{0}  remote binding on {1} (peer {2})</value>
+  </data>
+  <data name="AgentHost_PassDidNotRun" xml:space="preserve">
+    <value>{0}  the pass did not run: {1}</value>
+  </data>
+  <data name="AgentHost_PassLostNotice" xml:space="preserve">
+    <value>No scheduled pass can run: {0} Nothing is backed up until one can; the service tries again every {1} s.</value>
+  </data>
+  <data name="AgentHost_PassesRunAgain" xml:space="preserve">
+    <value>{0}  passes run again</value>
+  </data>
+  <data name="AgentHost_Restarting" xml:space="preserve">
+    <value>{0}  restarting at an operator's request</value>
+  </data>
+  <data name="AgentHost_ErrorUsagePair" xml:space="preserve">
+    <value>error: usage is `pair --state &lt;dir&gt; --remote-interface &lt;ip&gt; --remote-port &lt;n&gt; [--label &lt;name&gt;] [--role stores-here|stores-for-us|both] [--quota &lt;bytes&gt;]`.</value>
+  </data>
+  <data name="AgentHost_ErrorRoleNotKnown" xml:space="preserve">
+    <value>error: --role '{0}' is not stores-here, stores-for-us, or both.</value>
+  </data>
+  <data name="AgentHost_ErrorQuotaNotNumber" xml:space="preserve">
+    <value>error: --quota '{0}' is not a number of bytes.</value>
+  </data>
+  <data name="AgentHost_ErrorQuotaNeedsStoringRole" xml:space="preserve">
+    <value>error: --quota states what this device will store for the peer; it applies with --role stores-here or both.</value>
+  </data>
+  <data name="AgentHost_ThisDeviceIsPeer" xml:space="preserve">
+    <value>this device is peer {0}</value>
+  </data>
+  <data name="AgentHost_WaitingForPairing" xml:space="preserve">
+    <value>waiting for a pairing connection on {0} …</value>
+  </data>
+  <data name="AgentHost_Paired" xml:space="preserve">
+    <value>paired with {0} ({1}).</value>
+  </data>
+  <data name="AgentHost_PairingWith" xml:space="preserve">
+    <value>pairing with {0} (peer {1})</value>
+  </data>
+  <data name="AgentHost_TheyWillRecord" xml:space="preserve">
+    <value>they will record this device as: {0}</value>
+  </data>
+  <data name="AgentHost_PairingCompareString" xml:space="preserve">
+    <value>compare this string on both devices: {0}</value>
+  </data>
+  <data name="AgentHost_PairingApprovePrompt" xml:space="preserve">
+    <value>do the strings match, and do you approve? [y/N] </value>
+  </data>
+  <data name="AgentHost_ErrorServiceAnsweredNoticeListing" xml:space="preserve">
+    <value>error: the service answered a notice listing with something else.</value>
+  </data>
+  <data name="AgentHost_ErrorNoUnacknowledgedNotice" xml:space="preserve">
+    <value>error: no unacknowledged notice '{0}' exists.</value>
+  </data>
+  <data name="AgentHost_ErrorUsageUpgradeFormat" xml:space="preserve">
+    <value>error: usage is `upgrade-format --state &lt;dir&gt; --set &lt;name&gt;`.</value>
+  </data>
+  <data name="AgentHost_ErrorFormatUpgradeNeedsService" xml:space="preserve">
+    <value>error: no service is listening on this state directory, and the format upgrade takes effect through the running service — it drops the set's open archive so the next backup seals the newer format. Start the service and run this verb again.</value>
+  </data>
+  <data name="AgentHost_ErrorServiceAnsweredFormatUpgrade" xml:space="preserve">
+    <value>error: the service answered a format upgrade with {0}.</value>
+  </data>
+  <data name="AgentHost_ErrorUsageReattribute" xml:space="preserve">
+    <value>error: usage is `reattribute --state &lt;dir&gt; --repository &lt;hex&gt; --to &lt;fingerprint&gt;`.</value>
+  </data>
+  <data name="AgentHost_OwnerOnlyReattribute" xml:space="preserve">
+    <value>The running service answers this verb only to a signed-in owner. Re-point the replica from the console (Pairings → Replicas stored here), or stop the service and run this verb again: with no service listening it edits the ledger directly.</value>
+  </data>
+  <data name="AgentHost_ErrorServiceAnsweredReattribution" xml:space="preserve">
+    <value>error: the service answered a re-attribution with {0}.</value>
+  </data>
+  <data name="AgentHost_ErrorUsageAcknowledgeClaim" xml:space="preserve">
+    <value>error: usage is `acknowledge-claim --state &lt;dir&gt; --repository &lt;hex&gt;`.</value>
+  </data>
+  <data name="AgentHost_OwnerOnlyAcknowledgeClaim" xml:space="preserve">
+    <value>The running service answers this verb only to a signed-in owner. Acknowledge the claim from the console (Pairings → Replicas stored here), or stop the service and run this verb again: with no service listening it edits the ledger directly.</value>
+  </data>
+  <data name="AgentHost_ErrorServiceAnsweredAcknowledgement" xml:space="preserve">
+    <value>error: the service answered an acknowledgement with {0}.</value>
+  </data>
+  <data name="AgentHost_ErrorNoStateDirectory" xml:space="preserve">
+    <value>error: no state directory at '{0}' — nothing has been filed there.</value>
+  </data>
+  <data name="AgentHost_ErrorKindNotKnown" xml:space="preserve">
+    <value>error: --kind takes '{0}' or '{1}', not '{2}'.</value>
+  </data>
+  <data name="AgentHost_ErrorRepositoryNotHex" xml:space="preserve">
+    <value>error: --repository takes the repository id as 32 hex digits.</value>
+  </data>
+  <data name="AgentHost_ErrorLimitBelowOne" xml:space="preserve">
+    <value>error: --limit must be at least 1.</value>
+  </data>
+  <data name="AgentHost_NoNotices" xml:space="preserve">
+    <value>no notices.</value>
+  </data>
+  <data name="AgentHost_NoPairings" xml:space="preserve">
+    <value>no pairings.</value>
+  </data>
+  <data name="AgentHost_ErrorUsageUnpair" xml:space="preserve">
+    <value>error: usage is `unpair --state &lt;dir&gt; --fingerprint &lt;fp&gt; [--to &lt;host:port&gt;] [--no-notify]`.</value>
+  </data>
+  <data name="AgentHost_ErrorNoPairingMatches" xml:space="preserve">
+    <value>error: no pairing matches '{0}'.</value>
+  </data>
+  <data name="AgentHost_ErrorFingerprintAmbiguous" xml:space="preserve">
+    <value>error: '{0}' matches {1} pairings; give more of the fingerprint.</value>
+  </data>
+  <data name="AgentHost_UnpairNoEndpoint" xml:space="preserve">
+    <value>no endpoint known for the peer — it will learn of the ending at its next dial.</value>
+  </data>
+  <data name="AgentHost_RevokedPairing" xml:space="preserve">
+    <value>revoked the pairing with {0} ({1}).</value>
+  </data>
+  <data name="AgentHost_ErrorUnknownTarget" xml:space="preserve">
+    <value>error: unknown --target '{0}'; use systemd, launchd, or windows.</value>
+  </data>
+  <data name="AgentHost_ErrorNoExecutablePath" xml:space="preserve">
+    <value>error: could not determine this executable's path to write into the service definition.</value>
+  </data>
+  <data name="AgentHost_AgentDefinitionPrinted" xml:space="preserve">
+    <value># The {0} definition to register FallbackPlan as a service. This only prints it; nothing on this machine is changed. Review it, then apply it.</value>
+  </data>
+  <data name="AgentHost_FirstSetupWindows" xml:space="preserve">
+    <value># First, from an elevated prompt, run `setup` once. The commands above then grant the service's account the state directory and the archives root, so the write credential setup stores is readable at boot with nobody present (ADR-0033 Amendment 3, ADR-0044):</value>
+  </data>
+  <data name="AgentHost_FirstSetupSameAccount" xml:space="preserve">
+    <value># First, run `setup` once as the SAME account the service runs as, so the write credential it stores is readable at boot with nobody present (ADR-0042 §5, ADR-0044):</value>
+  </data>
+  <data name="AgentHost_ErrorNoSnapshotHelper" xml:space="preserve">
+    <value>error: no snapshot helper is deployed beside this agent, in {0}; it is built with the agent, as FallbackPlan.SnapshotHelper.</value>
+  </data>
+  <data name="AgentHost_HelperDefinitionPrinted" xml:space="preserve">
+    <value># The {0} definition to register the FallbackPlan snapshot helper as a service. This only prints it; nothing on this machine is changed. Review it, then apply it.</value>
+  </data>
+  <data name="AgentHost_HelperIsOptional" xml:space="preserve">
+    <value># It is optional: a set that asks to capture through a volume snapshot reads through one it takes, and reads live where it cannot (ADR-0072).</value>
+  </data>
 </root>
