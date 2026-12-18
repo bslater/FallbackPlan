@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using FallbackPlan.Domain;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -102,8 +103,7 @@ public static class RestorePathLengths
                 {
                     conflicts.Add(new RestoreConflict(
                         named,
-                        $"Where it lands the restore writes it under a path of {longest} bytes, past the {limit} bytes "
-                        + "this platform opens in one path."));
+                        PastTheLimitWhereItLands(longest, limit)));
                     continue;
                 }
 
@@ -128,8 +128,7 @@ public static class RestorePathLengths
                     {
                         conflicts.Add(new RestoreConflict(
                             named,
-                            $"The {(folder ? "folder" : "file")} already where it lands would be moved aside under a path "
-                            + $"of {aside} bytes, past the {limit} bytes this platform opens in one path."));
+                            PastTheLimitMovedAside(folder, aside, limit)));
                     }
 
                     continue;
@@ -148,8 +147,7 @@ public static class RestorePathLengths
                 {
                     conflicts.Add(new RestoreConflict(
                         named,
-                        $"Kept beside what already stands where it lands, it would be written under a path of {beside} "
-                        + $"bytes, past the {limit} bytes this platform opens in one path."));
+                        PastTheLimitKeptBeside(beside, limit)));
                 }
             }
         }
@@ -179,4 +177,21 @@ public static class RestorePathLengths
                 : Path.Combine(
                     output, RestoreExecutionOptions.DefaultQuarantineDirectory, new string('0', RestoreExecutionOptions.RunIdLength));
     }
+
+    /// <summary>Why an item cannot land: the path it lands under is <paramref name="bytes"/> long, past <paramref name="limit"/>.</summary>
+    public static string PastTheLimitWhereItLands(long bytes, long limit) =>
+        Strings.FormatRestorePathLengths_WhereItLands(bytes, limit);
+
+    /// <summary>
+    /// Why what already stands where an item lands, a folder or a file, cannot
+    /// be moved aside: the path it would take is <paramref name="bytes"/> long,
+    /// past <paramref name="limit"/>.
+    /// </summary>
+    public static string PastTheLimitMovedAside(bool folder, long bytes, long limit) => folder
+        ? Strings.FormatRestorePathLengths_FolderMovedAside(bytes, limit)
+        : Strings.FormatRestorePathLengths_FileMovedAside(bytes, limit);
+
+    /// <summary>Why a copy cannot be kept beside what stands: its path would be <paramref name="bytes"/> long, past <paramref name="limit"/>.</summary>
+    public static string PastTheLimitKeptBeside(long bytes, long limit) =>
+        Strings.FormatRestorePathLengths_KeptBeside(bytes, limit);
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bodu;
 using FallbackPlan.Domain;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -208,13 +209,11 @@ public static class RestoreInTheWay
     {
         ThrowHelper.ThrowIfNull(held);
 
-        var flags = string.Join(" and ", MetadataRules.FileFlagNamesOf(held.Flags));
-        var refuses = held.Flags.HasFlag(FileFlagBits.Immutable)
-            ? "the restore can add nothing to it, nor move or replace what is in it"
-            : "a restored file lands by a rename, which it refuses, as it does moving aside or replacing what is in it";
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"{held.Folder} — {flags}: {refuses}, so the {held.Items} item(s) the run would land there fail. Clear the flag first.");
+        var flags = string.Join(", ", MetadataRules.FileFlagNamesOf(held.Flags));
+        var items = held.Items.ToString(CultureInfo.InvariantCulture);
+        return held.Flags.HasFlag(FileFlagBits.Immutable)
+            ? Strings.FormatRestoreInTheWay_FolderImmutable(held.Folder, flags, items)
+            : Strings.FormatRestoreInTheWay_FolderAppendOnly(held.Folder, flags, items);
     }
 
     /// <summary>The nearest folder that stands at or above <paramref name="path"/>, or null where a file stands in its way.</summary>
@@ -241,9 +240,9 @@ public static class RestoreInTheWay
     {
         ThrowHelper.ThrowIfNull(held);
 
-        var flags = string.Join(" and ", MetadataRules.FileFlagNamesOf(held.Flags));
-        var cannot = existing == ExistingDestinationPolicy.Replace ? "replace it" : "move it aside";
-        return $"{held.Destination} — {flags}: the restore cannot {cannot}, so it fails there. "
-            + "Clear the flag first, or keep both, writing the restored copy beside it.";
+        var flags = string.Join(", ", MetadataRules.FileFlagNamesOf(held.Flags));
+        return existing == ExistingDestinationPolicy.Replace
+            ? Strings.FormatRestoreInTheWay_FileCannotReplace(held.Destination, flags)
+            : Strings.FormatRestoreInTheWay_FileCannotMoveAside(held.Destination, flags);
     }
 }

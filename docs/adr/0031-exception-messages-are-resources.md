@@ -541,6 +541,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The restore project's other words**, in the eight files `ArchitectureTests/RestoreWordsTests` names as owed: 141 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run itself 34 in `Restore/RestoreExecutor`. A plan holds 14 in `Restore/RestorePlan`, and what is in its way 7 in `Restore/RestoreInTheWay`. A path past its limit holds 6, and an ACL's account names 4. One each is left in the blob set and the plan's figures.
+
+  > **Done for two 2026-12** ([Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources)): what is in a run's way and a path past its limit are whole sentences, and six files remain.
 - **A schedule's defect**, which the domain's parser words and the handler fills into its hole, as [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources) lists it.
 
   > **Done 2026-12** ([Amendment 20](#amendment-20-2026-12--a-schedules-defect-is-resources-and-the-application-projects-words-are-counted)). The application project's parser words it, not the domain's.
@@ -563,6 +565,30 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **The application project's other words**, in the twelve files `ArchitectureTests/ApplicationWordsTests` names as owed: 99 literals. A destination's settings hold 25 and the status a set is said to be in 25. Mail settings hold 12, a byte rate 7, the client's settings 5 and the state directory's lock 5. A byte size, a processor share and a peer's address hold 4 each, a background window and the sync ledger 3 each, and a destination's capacity 2.
 - **The restore project's other words**, as [Amendment 19](#amendment-19-2026-12--a-restores-space-shortfall-is-resources-and-the-restore-projects-words-are-counted) lists them.
+
+  > **Done for two 2026-12** ([Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources)).
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 21 (2026-12) — what is in a restore's way and a path past its limit are resources
+
+**What was found.** Two of the files `ArchitectureTests/RestoreWordsTests` names as owed give a plan its conflicts, and the handler adds each conflict as a whole line.
+
+- `Restore/RestoreInTheWay` (7 worded literals) says what stands in a run's way: a folder whose flags keep the run's items out, or a file whose flags keep the run from replacing it or moving it aside. It chose a phrase for what the run cannot do and filled it into one sentence. It joined the flags' names with "and".
+- `Restore/RestorePathLengths` (6) says where a path would pass the platform's limit: where an item lands, where what stands there would be moved aside, or where a copy would be kept beside it. The second chose "folder" or "file" inside its sentence.
+
+**Decision.** Each case is a whole sentence of the restore project's own. A held folder's line is one of two, by whether its flags hold it immutable or append-only. A held file's is one of two, by whether the run would replace it or move it aside. The flags' names are parted by commas, as a receipt's and `inspect`'s are. A path's line is one of four, with the folder moved aside a sentence apart from the file. `ArchitectureTests/RestoreWordsTests` owes the two files nothing.
+
+**What moved.** The 13 literals became 8 entries in the restore project's resx, which went from 7 to 15: 1 889 in all. A person reads one change. A folder or file both immutable and append-only is now named "immutable, append-only", where "and" joined the two. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Invariant formatting is kept.** A held folder's count of items was stamped invariantly, and is passed formatted so. A path's figures were formatted as the culture formats them, and still are.
+- **A path's sentence can be read without a plan.** `RestorePathLengths` gives each of its four sentences as a function of the figures, which the measurement calls.
+- **Each choice is held by its whole words.** `Repository.Tests/EndToEnd/RestoreWaySentencesTests` reads a held folder's line for each flag, a held file's for each policy with one flag and with both, and each of a path's four sentences. `Repository.Tests/EndToEnd/RestorePathLengthTests` now reads the whole sentence its measurement gives where it lands, moved aside and kept beside, where it read the figures. Twelve mutants put back a fault each. They said an immutable folder as append-only or the other way round, said a file the run would replace as moved aside, or joined a folder's or a file's flags with a word. They put the items in the flags' place, said a folder in the way as a file, or swapped a path's length and the limit. They said a copy moved aside as kept beside, or kept beside as where it lands. Or they dropped a word, or wrote words back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The restore project's other words**, in the six files `ArchitectureTests/RestoreWordsTests` names as owed: 128 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run 34 in `Restore/RestoreExecutor`. A plan holds 14 in `Restore/RestorePlan`, and an ACL's account names 4. One each is left in the blob set and the plan's figures.
+- **The application project's other words**, as [Amendment 20](#amendment-20-2026-12--a-schedules-defect-is-resources-and-the-application-projects-words-are-counted) lists them.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -592,3 +618,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 18: what damage reaches and what a destination lacks after a sync, 17 literals in two files, moved to the agent's resx, each case a whole sentence or clause and verify-destination's line given a resource for each choice with what the damage reaches after its dash, held by `Hosts.Tests/DamageReachSentencesTests` and `Hosts.Tests/ShortfallSentencesTests`; `ArchitectureTests/AgentWordsTests` owes no file of the agent's |
 | 2026-12 | Accepted | Amendment 19: why a restore would not fit, 6 literals, moved to the restore project's resx as four whole clauses parted by semicolons, the plan's conflict taking one after its colon, held by `Repository.Tests/EndToEnd/RestoreSpaceSentencesTests`; `ArchitectureTests/RestoreWordsTests` counts the restore project's other words as owed, 141 in eight files |
 | 2026-12 | Accepted | Amendment 20: a schedule's defects, 4 sentences and the frame for the domain's reason, moved to the application project's resx, the grammar's keyword held as syntax, held by `Application.Tests/ScheduleDefectTests`; `ArchitectureTests/ApplicationWordsTests` counts the application project's other words as owed, 99 in twelve files |
+| 2026-12 | Accepted | Amendment 21: what stands in a restore's way and a path past the platform's limit, 13 literals in two files, moved to the restore project's resx as whole sentences, the flags' names parted by commas, held by `Repository.Tests/EndToEnd/RestoreWaySentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the two files nothing, 128 left in six |

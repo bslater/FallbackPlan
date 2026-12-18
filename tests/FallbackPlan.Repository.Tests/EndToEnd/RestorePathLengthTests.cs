@@ -156,8 +156,10 @@ public sealed class RestorePathLengthTests : IDisposable
             RestorePathLengths.TooLong([new RestoreSlice(plan, Output)], RestoreDestinationMode.InPlace, ExistingDestinationPolicy.Preserve, Target(limit)));
 
         Assert.AreEqual(past, conflict.Path);
-        Assert.Contains($"{OutputBytes + 1 + 41} bytes", conflict.Reason, StringComparison.Ordinal);
-        Assert.Contains($"{limit} bytes", conflict.Reason, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"Where it lands the restore writes it under a path of {OutputBytes + 1 + 41} bytes, past the {limit} bytes "
+            + "this platform opens in one path.",
+            conflict.Reason);
     }
 
     [TestMethod]
@@ -234,14 +236,18 @@ public sealed class RestorePathLengthTests : IDisposable
 
         var preserved = Assert.ContainsSingle(TooLong(plan, ExistingDestinationPolicy.Preserve, aside - 1));
         Assert.AreEqual(name, preserved.Path);
-        Assert.Contains($"{aside} bytes", preserved.Reason, StringComparison.Ordinal);
-        Assert.Contains("moved aside", preserved.Reason, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"The file already where it lands would be moved aside under a path of {aside} bytes, past the {aside - 1} "
+            + "bytes this platform opens in one path.",
+            preserved.Reason);
         Assert.IsEmpty(TooLong(plan, ExistingDestinationPolicy.Preserve, aside), "at the limit it fits");
 
         var renamed = Assert.ContainsSingle(TooLong(plan, ExistingDestinationPolicy.WriteBeside, beside - 1));
         Assert.AreEqual(name, renamed.Path);
-        Assert.Contains($"{beside} bytes", renamed.Reason, StringComparison.Ordinal);
-        Assert.Contains("Kept beside", renamed.Reason, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"Kept beside what already stands where it lands, it would be written under a path of {beside} bytes, past "
+            + $"the {beside - 1} bytes this platform opens in one path.",
+            renamed.Reason);
         Assert.IsEmpty(TooLong(plan, ExistingDestinationPolicy.WriteBeside, beside));
 
         // Overwritten or failed, it is written nowhere else.
