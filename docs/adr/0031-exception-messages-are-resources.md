@@ -192,7 +192,7 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **A date is written the same in every culture.** The dates the notices wrote in the invariant calendar, the archival tier's and a signature's expiry, are formatted so before they reach the sentence. A reader whose culture keeps another calendar reads the same date.
 - **Some text moved that the reading cannot see.** A granted run's line that a destination converged holds no two words side by side, and moved with the line that says it did not.
 - **A notice speaks the language it was raised in.** The notice store keeps a notice's text as it was raised, and the ledger a row's reason. A person who changes language reads those in the earlier one until they are raised again. A finding raised unless acknowledged is acknowledged by its text, so a change of language raises it once more, in the new one.
-- **Each choice is held by its whole sentence.** The choices are made in small functions, and `Hosts.Tests/NoticeWordsTests` reads the whole sentence each case says, a signature's date among them under a culture of another calendar. Putting back a choice's sibling, a dropped clause or a word inline failed a test in KILLED cases.
+- **Each choice is held by its whole sentence.** The choices are made in small functions, and `Hosts.Tests/NoticeWordsTests` reads the whole sentence each case says, a signature's date among them under a culture of another calendar. Putting back a choice's sibling, a dropped clause or a word inline failed a test in all 25 cases.
 
 **What remains, and why this record stays Partly built.**
 
