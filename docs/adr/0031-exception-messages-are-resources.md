@@ -241,6 +241,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
     > **Done for a job 2026-12** ([Amendment 14](#amendment-14-2026-12--the-account-refusals-and-a-jobs-reasons-are-resources)): why a job waits, was held, never started or was suspended is resources, with the account refusals no list here named. A store that cannot be opened and a run's result remain.
     >
     > **Done for a store 2026-12** ([Amendment 15](#amendment-15-2026-12--a-destinations-probe-and-a-stores-opening-are-resources)): why a store cannot be opened is resources, with what a probe found, which no list here named. A run's result remains.
+    >
+    > **Done for a run 2026-12** ([Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources)): a run's result is resources, with why a set's next backup walks in full and why a circular capture is refused, which no list here named. None of the three remains.
   - five files compose phrases that others' sentences take whole.
 
     > **Done for a run's blobs 2026-12** ([Amendment 15](#amendment-15-2026-12--a-destinations-probe-and-a-stores-opening-are-resources)): what a run's blobs did is whole sentences, and four files remain.
@@ -419,6 +421,34 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the runs that say why, and the four files that compose phrases others' sentences take whole.
+
+  > **Done for the runs 2026-12** ([Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources)): a run's result is resources, and the four files remain.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 16 (2026-12) — a run's result, a full walk's reason and a circular capture are resources
+
+**What was found.** A run ends with a line that says what it captured. It gives how many files it took and how many were unchanged, how many folders it did not walk and how many online-only files it left, and each reason it read live. Or it says the run was partial, behind, refused for a root that is not there, cancelled, or skipped for want of a destination. Before a run, a set's status says why its next backup will walk in full. And an edit that would put a destination, the service's state directory or its archives root inside a set's roots is refused in a sentence of its own. `ArchitectureTests/AgentWordsTests` named three files as owed, with 20 worded literals: `Agent/BackupRunner` (7), `Agent/ChangeHints` (7) and `Agent/CircularCapture` (6). [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources)'s lists named the run's result, and neither of the others. The test did not see all of a run's words: a run's counts and a cancelled run's reason hold no two words with a vowel side by side, so they read as no words. Four places were not whole sentences:
+
+- A run's counts were one sentence, with a clause added in the code for folders not walked, another for online-only files left, and one more for each reason it read live.
+- A skipped run's sentence took what each destination answered after a dash, added in the code.
+- A circular capture's refusal dropped a description of what it would capture, and the remedy for it, into one sentence.
+- The service's state directory and its archives root were each a phrase, filled into that sentence twice.
+
+**Decision.** What a run's result says, why a set's next backup walks in full and why a circular capture is refused are resources, and `ArchitectureTests/AgentWordsTests` owes these three files nothing.
+
+**What moved.** The 20 literals, and the two the test did not see, became 22 entries. The two phrases that named the service's directories went, so the agent's resx went from 858 entries to 878. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A run's counts take one of four sentences**, by whether folders went unwalked and whether online-only files were left, where clauses had been added in the code. A partial run, a cancelled run, a missing root and several missing roots each have a sentence of their own, as does a skipped run with and without what it tried.
+- **Each thing a circular capture would take has its own sentence:** a destination, the service's state directory and its archives root. The phrases that named the two directories are gone, and the guard is told which directory each path is.
+- **A reason from elsewhere stays a hole after the run's own words.** Each reason a run read live follows its counts after a semicolon, and so does what a run behind kept. What each destination answered a skipped run follows a dash. A finding names its set before a colon.
+- **Why a walk goes in full stands as one whole clause**, as a job's reasons do, taken where a set's status and its count of pending changes leave a hole. A set with no backup gives the reason the count already gave.
+- **Each choice is held by its whole words.** `Hosts.Tests/RunResultSentencesTests` reads each of the four sentences a run's counts take and what follows them. It reads a partial run, a cancelled run, a missing root and several, and a skipped run with and without what it tried. It reads each reason a set's next backup walks in full, from the journal and the places kept as each case leaves them. `Hosts.Tests/CircularCaptureSentencesTests` reads each thing a capture would take, and a finding named by its set. Thirty-six mutants put back a fault each. They put one case's sentence for another's, or left out or swapped a count, a root, a reason read live, what a run behind kept, what a skipped run tried or a cancelled run's reason. They named a destination by its path or one of the service's directories as the other, named a finding by no set or where it was asked not to be, said one reason a walk goes in full for another, or wrote words back inline. Each failed a test. One, which dropped what a skipped run tried, did not build as first written, because the reason it dropped left its variable unused. Rewritten, it failed `Hosts.Tests/ScheduledSkipTests`.
+
+**What remains, and why this record stays Partly built.**
+
+- **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the four files that compose phrases others' sentences take whole.
+- **What a run behind kept.** The repository's publication says it in words of its own, and the run's sentence takes them as a reason. They stay inline with the repository's other phrases until that project's words are resources.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -442,3 +472,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 13: the peer exchange's 30 lines in three files moved to the agent's resx, the redeemed invite's notice one of three sentences by role and the ended peering's one of four by what it gave, held by `Hosts.Tests/PairingSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
 | 2026-12 | Accepted | Amendment 14: the account refusals and a job's reasons, 22 literals in four files, moved to the agent's resx, a window's opening stamped invariantly and the full walk's row one resource with the run's words in a hole, held by `Hosts.Tests/AccountRefusalsTests` and `Hosts.Tests/JobReasonsTests`; the queued count's log-only description is a job-kind label; `ArchitectureTests/AgentWordsTests` owes the four files nothing |
 | 2026-12 | Accepted | Amendment 15: what a probe found, why a store cannot be opened and how far a run's write-behind got, 26 literals in three files, moved to the agent's resx, an object store named in a sentence for each kind and a lapsed signature's time stamped invariantly in universal time, held by `Hosts.Tests/DestinationProbeSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
+| 2026-12 | Accepted | Amendment 16: a run's result, why a set's next backup walks in full and why a circular capture is refused, 20 literals in three files and two the test did not see, moved to the agent's resx, a run's counts one of four sentences and each thing a capture would take a sentence of its own, held by `Hosts.Tests/RunResultSentencesTests` and `Hosts.Tests/CircularCaptureSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |

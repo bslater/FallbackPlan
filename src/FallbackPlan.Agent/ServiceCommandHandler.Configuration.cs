@@ -1136,10 +1136,10 @@ public sealed partial class ServiceCommandHandler
     /// source root over either captures the service into its own backup, and
     /// only the agent knows where they are.
     /// </summary>
-    private (string Description, string Path)[] ServiceStorage() =>
+    private (ServiceStorageKind Kind, string Path)[] ServiceStorage() =>
     [
-        (Strings.ServiceCommandHandler_ServiceStateDirectory, runtime.Options.StateDirectory),
-        (Strings.ServiceCommandHandler_ServiceArchivesRoot, runtime.Options.ArchivesRoot),
+        (ServiceStorageKind.StateDirectory, runtime.Options.StateDirectory),
+        (ServiceStorageKind.ArchivesRoot, runtime.Options.ArchivesRoot),
     ];
 
     /// <summary>The configuration, or null when it will not load.</summary>

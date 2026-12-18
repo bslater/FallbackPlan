@@ -1,8 +1,19 @@
 using System.Text;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 
 namespace FallbackPlan.Agent;
+
+/// <summary>Which of the service's own directories the circular-capture guard judges.</summary>
+internal enum ServiceStorageKind
+{
+    /// <summary>The directory the service keeps its state in.</summary>
+    StateDirectory,
+
+    /// <summary>The directory the service keeps its sets' archives under.</summary>
+    ArchivesRoot,
+}
 
 /// <summary>
 /// The circular-capture guard (FR-DEST-011): a local-path destination — or
@@ -31,35 +42,33 @@ internal static class CircularCapture
     /// <param name="sets">The sets whose roots and rules to judge — the one being edited, or a draft.</param>
     /// <param name="destinations">Every declared destination; only local paths carry a path to judge.</param>
     /// <param name="serviceStorage">
-    /// The service's own directories (state, archives root), as
-    /// (description, path) pairs — only the agent knows where those are.
+    /// The service's own directories, each with which it is — only the agent
+    /// knows where those are.
     /// </param>
     /// <param name="named">Whether findings are prefixed with the owning set's name.</param>
     internal static List<string> Defects(
         IEnumerable<BackupSetConfiguration> sets,
         IEnumerable<DestinationConfiguration> destinations,
-        IReadOnlyList<(string Description, string Path)> serviceStorage,
+        IReadOnlyList<(ServiceStorageKind Kind, string Path)> serviceStorage,
         bool named = true)
     {
         var defects = new List<string>();
-        var contained = new List<(string Description, string Path, string Remedy)>();
+        var contained = new List<(string Path, Func<string, string> Finding)>();
 
         foreach (var destination in destinations)
         {
             if (destination is { Kind: DestinationKind.LocalPath, Path.Length: > 0 })
             {
-                contained.Add((
-                    $"destination '{destination.Name}' at '{destination.Path}'",
-                    destination.Path,
-                    "the backup would capture its own archive"));
+                var (name, path) = (destination.Name, destination.Path);
+                contained.Add((path, root => Strings.FormatCircularCapture_DestinationInsideRoot(name, path, root)));
             }
         }
 
-        foreach (var (description, path) in serviceStorage)
+        foreach (var (kind, path) in serviceStorage)
         {
             if (!string.IsNullOrEmpty(path))
             {
-                contained.Add(($"this service's {description} at '{path}'", path, $"the backup would capture the service's {description}"));
+                contained.Add((path, root => StorageInsideRoot(kind, path, root)));
             }
         }
 
@@ -88,16 +97,20 @@ internal static class CircularCapture
                         continue;
                     }
 
-                    var finding =
-                        $"{candidate.Description} lies inside root '{root.Path}' and is not excluded — "
-                        + $"{candidate.Remedy}. Exclude that folder from the set, or move it outside the sources.";
-                    defects.Add(named ? $"backup set '{set.Name}': {finding}" : finding);
+                    var finding = candidate.Finding(root.Path);
+                    defects.Add(named ? Strings.FormatCircularCapture_InSet(set.Name, finding) : finding);
                 }
             }
         }
 
         return defects;
     }
+
+    private static string StorageInsideRoot(ServiceStorageKind kind, string path, string root) => kind switch
+    {
+        ServiceStorageKind.StateDirectory => Strings.FormatCircularCapture_StateDirectoryInsideRoot(path, root),
+        _ => Strings.FormatCircularCapture_ArchivesRootInsideRoot(path, root),
+    };
 
     /// <summary>
     /// Whether the set's exclude rules provably fence off

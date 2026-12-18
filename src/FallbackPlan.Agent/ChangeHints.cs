@@ -110,35 +110,35 @@ internal static class ChangeHints
         ThrowHelper.ThrowIfNull(set);
         if (prior is not { } priorId)
         {
-            return ChangesSinceLast.WalksInFull("the set has no backup yet");
+            return ChangesSinceLast.WalksInFull(PendingChangesBoard.NoBackupYet);
         }
 
         if (kept is null)
         {
-            return ChangesSinceLast.WalksInFull("its last backup kept no place in the change journal");
+            return ChangesSinceLast.WalksInFull(Strings.ChangeHints_NoPlaceKept);
         }
 
         if (!string.Equals(kept.SnapshotId, Convert.ToHexStringLower(priorId.Span), StringComparison.Ordinal))
         {
-            return ChangesSinceLast.WalksInFull("the places kept in the change journal are another backup's");
+            return ChangesSinceLast.WalksInFull(Strings.ChangeHints_PlacesAnotherBackups);
         }
 
         // A file left earlier, and unchanged since, is in no folder the
         // journal will name.
         if (kept.LeftOnlineOnly && !set.LeaveOnlineOnly)
         {
-            return ChangesSinceLast.WalksInFull("it left online-only files to their provider, and no longer does");
+            return ChangesSinceLast.WalksInFull(Strings.ChangeHints_NoLongerLeavesOnlineOnly);
         }
 
         if (FullWalkDue(set.FullWalk, kept.LastFullWalk, now))
         {
-            return ChangesSinceLast.WalksInFull("its full walk is due");
+            return ChangesSinceLast.WalksInFull(Strings.ChangeHints_FullWalkDue);
         }
 
         var roots = SetChangeScan.ScanRootsOf(set);
         if (!kept.Places.Select(place => place.Root).SequenceEqual(roots.Select(root => root.Path), StringComparer.Ordinal))
         {
-            return ChangesSinceLast.WalksInFull("its folders changed since its last backup");
+            return ChangesSinceLast.WalksInFull(Strings.ChangeHints_FoldersChanged);
         }
 
         var changed = new HashSet<string>(StringComparer.Ordinal);
@@ -146,7 +146,7 @@ internal static class ChangeHints
         {
             if (journal.ChangedSince(place, [root]) is not { } named)
             {
-                return ChangesSinceLast.WalksInFull("the change journal cannot say what changed");
+                return ChangesSinceLast.WalksInFull(Strings.ChangeHints_JournalCannotSay);
             }
 
             foreach (var folder in named)

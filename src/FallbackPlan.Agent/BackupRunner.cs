@@ -1,5 +1,6 @@
 using Bodu;
 using System.Security.Cryptography;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Jobs;
@@ -119,9 +120,7 @@ public static class BackupRunner
         var missing = set.Roots.Where(root => !Directory.Exists(root.Path)).Select(root => root.Path).ToList();
         if (missing.Count > 0)
         {
-            var detail = missing.Count == 1
-                ? $"root '{missing[0]}' does not exist"
-                : $"roots do not exist: '{string.Join("', '", missing)}'";
+            var detail = MissingRoots(missing);
             jobs.Transition(jobId, JobState.FailedRecoverable, nowMs, detail, stats: StatsOf(progress.Latest));
             progress.Enter(JobState.FailedRecoverable);
             return new BackupOutcome(set.Name, "failed", detail);
@@ -307,11 +306,9 @@ public static class BackupRunner
             // Always an explicit detail: Transition keeps the prior detail on
             // null, and a preempted run's prior detail is "resumed" — which
             // must not survive onto the terminal record a person reads.
-            var readLive = string.Concat(published.ReadLiveBecause.Select(reason => $"; read live: {reason}"));
-            var summary = $"{published.FileCount} file(s), {published.FilesReused} unchanged"
-                + (published.FoldersReused > 0 ? $", {published.FoldersReused} folder(s) not walked" : string.Empty)
-                + (published.LeftOnlineOnly > 0 ? $"; {published.LeftOnlineOnly} online-only file(s) left to their cloud provider" : string.Empty)
-                + readLive;
+            var summary = Summary(
+                published.FileCount, published.FilesReused, published.FoldersReused, published.LeftOnlineOnly,
+                published.ReadLiveBecause);
             try
             {
                 // Inside the run, so a direct-ship set's checkpoint reaches its
@@ -330,7 +327,9 @@ public static class BackupRunner
                     jobId,
                     outcome,
                     nowMs,
-                    detail: partial ? $"partial: {published.Failures.Count} failure(s){readLive}" : published.Behind ? $"{summary}; {Behind(published)}" : summary,
+                    detail: partial
+                        ? Partial(published.Failures.Count, published.ReadLiveBecause)
+                        : published.Behind ? Behind(summary, published.NotFetched!.KeptInWords) : summary,
                     snapshotId: Convert.ToHexString(snapshotId).ToLowerInvariant(),
                     stats: StatsOf(progress.Latest));
                 progress.Enter(outcome);
@@ -354,18 +353,16 @@ public static class BackupRunner
             // sequences it had allocated stayed pending, which is correct: the
             // next publication discharges them as void deltas, exactly as it
             // would after a crash.
-            jobs.Transition(jobId, JobState.Cancelled, nowMs, "cancelled by request", stats: StatsOf(progress.Latest));
+            jobs.Transition(jobId, JobState.Cancelled, nowMs, Cancelled, stats: StatsOf(progress.Latest));
             progress.Enter(JobState.Cancelled);
-            return new BackupOutcome(set.Name, "cancelled", "cancelled by request");
+            return new BackupOutcome(set.Name, "cancelled", Cancelled);
         }
         catch (NoDestinationReachableException exception) when (!userInitiated)
         {
             // A scheduled run with nowhere to write is skipped over, not
             // failed (ADR-0233 §3). It stands as the set's schedule anchor,
             // so the set's next scheduled time tries again, not the next pass.
-            var detail = "skipped: no destination was reachable"
-                + (exception.Tried.Count > 0 ? " — " + string.Join("; ", exception.Tried) : string.Empty)
-                + ". The set's next scheduled time tries again.";
+            var detail = Skipped(exception.Tried);
             jobs.Transition(jobId, JobState.Skipped, nowMs, detail, stats: StatsOf(progress.Latest));
             progress.Enter(JobState.Skipped);
             return new BackupOutcome(set.Name, "skipped", detail);
@@ -592,9 +589,51 @@ public static class BackupRunner
     internal static IFileSystemSource WrapSource(ServiceRuntime runtime, IFileSystemSource source) =>
         runtime.Options.WrapSource is { } wrap ? wrap(source) : source;
 
+    /// <summary>Why a run ended without its snapshot when it was asked to stop.</summary>
+    internal static string Cancelled => Strings.BackupRunner_Cancelled;
+
+    /// <summary>Why a run refused to start: each of its set's roots that is not there.</summary>
+    internal static string MissingRoots(IReadOnlyList<string> missing) =>
+        missing.Count == 1
+            ? Strings.FormatBackupRunner_RootMissing(missing[0])
+            : Strings.FormatBackupRunner_RootsMissing(string.Join("', '", missing));
+
+    /// <summary>
+    /// What a run captured: one of four sentences, by whether folders went
+    /// unwalked and whether online-only files were left to their provider,
+    /// and then each reason it read live.
+    /// </summary>
+    internal static string Summary(
+        int files, int unchanged, int foldersNotWalked, int leftOnlineOnly, IReadOnlyList<string> readLiveBecause) =>
+        ReadLive(
+            (foldersNotWalked > 0, leftOnlineOnly > 0) switch
+            {
+                (false, false) => Strings.FormatBackupRunner_Summary(files, unchanged),
+                (true, false) => Strings.FormatBackupRunner_SummaryFoldersNotWalked(files, unchanged, foldersNotWalked),
+                (false, true) => Strings.FormatBackupRunner_SummaryOnlineOnlyLeft(files, unchanged, leftOnlineOnly),
+                (true, true) => Strings.FormatBackupRunner_SummaryFoldersNotWalkedOnlineOnlyLeft(
+                    files, unchanged, foldersNotWalked, leftOnlineOnly),
+            },
+            readLiveBecause);
+
+    /// <summary>What a run that could not capture everything says: how many failed, and each reason it read live.</summary>
+    internal static string Partial(int failures, IReadOnlyList<string> readLiveBecause) =>
+        ReadLive(Strings.FormatBackupRunner_Partial(failures), readLiveBecause);
+
     /// <summary>What the detail of a backup behind says of it (ADR-0193 Amendments 1 and 3).</summary>
-    private static string Behind(Repository.PublishedTreeSnapshot published) =>
-        "behind: " + published.NotFetched!.KeptInWords;
+    internal static string Behind(string summary, string kept) => Strings.FormatBackupRunner_Behind(summary, kept);
+
+    /// <summary>
+    /// What a scheduled run skipped for want of a reachable destination says
+    /// (ADR-0233 §3), with what each destination tried answered.
+    /// </summary>
+    internal static string Skipped(IReadOnlyList<string> tried) =>
+        tried.Count > 0
+            ? Strings.FormatBackupRunner_SkippedTried(string.Join("; ", tried))
+            : Strings.BackupRunner_Skipped;
+
+    private static string ReadLive(string said, IReadOnlyList<string> readLiveBecause) =>
+        readLiveBecause.Aggregate(said, (words, reason) => Strings.FormatBackupRunner_ReadLive(words, reason));
 
     /// <summary>
     /// The terminal numbers for the journal row (ADR-0050): the run's last

@@ -32,9 +32,6 @@ public sealed partial class AgentWordsTests
 {
     private static readonly Dictionary<string, (int Count, string Reason)> Owed = new(StringComparer.Ordinal)
     {
-        ["BackupRunner.cs"] = (7, "a run's result line is composed here"),
-        ["ChangeHints.cs"] = (7, "why a walk goes in full is composed here"),
-        ["CircularCapture.cs"] = (6, "a capture of the service's own files is described here"),
         ["DamageReachText.cs"] = (8, "its phrases are joined into the handler's sentences"),
         ["FileHoldingCounter.cs"] = (9, "its phrases are joined into a sync's reason"),
         ["NewBackupProof.cs"] = (1, "its phrase names a backup inside another's sentence"),
