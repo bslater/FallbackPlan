@@ -113,7 +113,7 @@ internal static class ReplicaReattribution
         if (string.Equals(owner.Fingerprint, grant.Identity.Fingerprint, StringComparison.Ordinal))
         {
             return new ConfigurationChangeResult(
-                [$"Replica {id} already belongs to {grant.Label} ({grant.Identity.Fingerprint}); nothing changed."]);
+                [Strings.FormatReplicaReattribution_AlreadyBelongs(id, grant.Label, grant.Identity.Fingerprint)]);
         }
 
         var previous = owner.Fingerprint;
@@ -128,16 +128,14 @@ internal static class ReplicaReattribution
         // whether or not it was the right call.
         notices.Raise(
             $"replica-reattributed:{id}",
-            $"Replica {id} was re-pointed by the operator: it now belongs to {grant.Label} "
-            + $"({grant.Identity.Fingerprint}) and was attributed to {previous}. The former owner's offers and "
-            + "retrievals for it are refused from now on.",
+            Strings.FormatReplicaReattribution_RePointedNotice(id, grant.Label, grant.Identity.Fingerprint, previous),
             nowUnixMilliseconds);
 
         return new ConfigurationChangeResult(
         [
-            $"Replica {id} now belongs to {grant.Label} ({grant.Identity.Fingerprint}); it was attributed to {previous}.",
-            $"The next offer or retrieval from {previous} for this repository is refused as stored here for another peer.",
-            "The recorded reclaim and claim keys, if any, are unchanged — the new owner\'s passphrase re-derives them.",
+            Strings.FormatReplicaReattribution_NowBelongs(id, grant.Label, grant.Identity.Fingerprint, previous),
+            Strings.FormatReplicaReattribution_FormerOwnerRefused(previous),
+            Strings.ReplicaReattribution_KeysUnchanged,
         ]);
     }
 
@@ -178,7 +176,7 @@ internal static class ReplicaReattribution
         if (!owners.AcknowledgeClaim(id))
         {
             return new ConfigurationChangeResult(
-                [$"No claim on replica {id} awaits acknowledgement, so nothing changed; it belongs to {claimant}."]);
+                [Strings.FormatReplicaReattribution_NoClaimAwaits(id, claimant)]);
         }
 
         // The notice asked for exactly this, so the acknowledgement answers
@@ -187,9 +185,8 @@ internal static class ReplicaReattribution
 
         return new ConfigurationChangeResult(
         [
-            $"Acknowledged the claim on replica {id}: {claimant} may now instruct retention for it, held to its "
-            + "grant's retention floor like any owner.",
-            "Reading it was never held. Nothing else changed.",
+            Strings.FormatReplicaReattribution_ClaimAcknowledged(id, claimant),
+            Strings.ReplicaReattribution_ReadingNeverHeld,
         ]);
     }
 
@@ -221,12 +218,8 @@ internal static class ReplicaReattribution
         ulong nowUnixMilliseconds) =>
         notices.Raise(
             ClaimNoticeKey(repositoryIdHex),
-            $"'{claimant.Label}' ({claimant.Identity.Fingerprint}) proved it holds the owner's passphrase and "
-            + $"claimed replica {repositoryIdHex}, which was stored here for {Describe(grants, previousOwner)}. "
-            + "It can read the replica now; it cannot delete from it until you acknowledge the claim itself, from "
-            + "the console or with the agent's `acknowledge-claim` verb. Acknowledging this notice only dismisses "
-            + "it. If you were not expecting a claim, the passphrase may be in the wrong hands: leave the claim "
-            + $"unacknowledged and end the pairing with '{claimant.Label}'.",
+            Strings.FormatReplicaReattribution_ClaimedNotice(
+                claimant.Label, claimant.Identity.Fingerprint, repositoryIdHex, Describe(grants, previousOwner)),
             nowUnixMilliseconds);
 
     /// <summary>The one notice a replica's claim raises and its acknowledgement resolves.</summary>

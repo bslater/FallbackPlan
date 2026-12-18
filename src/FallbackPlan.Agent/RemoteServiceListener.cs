@@ -365,8 +365,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                 // posture, applied to arrivals).
                 _notices!.Raise(
                     $"pairing-invite-redeemed:{grant.Identity.Fingerprint}",
-                    $"'{grant.Label}' ({grant.Identity.Fingerprint}) redeemed a pairing invite and is now "
-                    + $"paired as {DescribeRole(grant.Role)}.",
+                    Redeemed(grant.Label, grant.Identity.Fingerprint, grant.Role),
                     now);
             }
             else
@@ -381,12 +380,33 @@ public sealed class RemoteServiceListener : IAsyncDisposable
         }
     }
 
-    private static string DescribeRole(PeerRole role) => role switch
+    /// <summary>The notice that a pairing invite was redeemed, in the sentence for the role the peer paired as.</summary>
+    /// <param name="label">The new peer's label.</param>
+    /// <param name="fingerprint">The new peer's fingerprint.</param>
+    /// <param name="role">What the pairing lets it do.</param>
+    internal static string Redeemed(string label, string fingerprint, PeerRole role) => role switch
     {
-        PeerRole.StoresHere => "a source whose backups store here",
-        PeerRole.StoresForUs => "a destination that stores for this device",
-        _ => "both a source and a destination",
+        PeerRole.StoresHere => Strings.FormatRemoteServiceListener_RedeemedAsSource(label, fingerprint),
+        PeerRole.StoresForUs => Strings.FormatRemoteServiceListener_RedeemedAsDestination(label, fingerprint),
+        _ => Strings.FormatRemoteServiceListener_RedeemedAsBoth(label, fingerprint),
     };
+
+    /// <summary>
+    /// The notice that a peer ended the peering, in the sentence for what its
+    /// notice gave: its reason, a suggested grace, both or neither.
+    /// </summary>
+    /// <param name="label">The peer's label.</param>
+    /// <param name="fingerprint">The peer's fingerprint.</param>
+    /// <param name="termination">The peer's termination notice.</param>
+    internal static string Ended(string label, string fingerprint, PeeringTermination termination) =>
+        (termination.Reason.Length > 0, termination.GraceDays > 0) switch
+        {
+            (true, true) => Strings.FormatRemoteServiceListener_EndedWithReasonAndGrace(
+                label, fingerprint, termination.Reason, termination.GraceDays),
+            (true, false) => Strings.FormatRemoteServiceListener_EndedWithReason(label, fingerprint, termination.Reason),
+            (false, true) => Strings.FormatRemoteServiceListener_EndedWithGrace(label, fingerprint, termination.GraceDays),
+            (false, false) => Strings.FormatRemoteServiceListener_Ended(label, fingerprint),
+        };
 
     /// <summary>Serves one connection the listener holds, from its TLS accept to its end.</summary>
     /// <param name="accepted">The connection.</param>
@@ -594,10 +614,7 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                     var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     _notices!.Raise(
                         $"peering-terminated:{session.Peer.Identity.Fingerprint}",
-                        $"Peer '{session.Peer.Label}' ({session.Peer.Identity.Fingerprint}) ended the peering"
-                        + $"{(termination.Reason.Length > 0 ? $": {termination.Reason}" : string.Empty)}. "
-                        + $"Data stored for it here is yours to keep or evict"
-                        + $"{(termination.GraceDays > 0 ? $"; it suggests a {termination.GraceDays}-day grace" : string.Empty)}.",
+                        Ended(session.Peer.Label, session.Peer.Identity.Fingerprint, termination),
                         now);
                     _grants.Revoke(session.Peer.Identity);
                     Log.PeeringTerminated(_log, fingerprint);

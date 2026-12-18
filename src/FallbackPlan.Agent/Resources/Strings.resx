@@ -2443,4 +2443,67 @@
   <data name="PeerAddress_NotPaired" xml:space="preserve">
     <value>no pairing matches fingerprint '{0}' — pair with the peer first</value>
   </data>
+  <data name="PeerUnpairing_NotAnEndpoint" xml:space="preserve">
+    <value>'{0}' is not host:port — the peer will learn of the ending at its next dial.</value>
+  </data>
+  <data name="PeerUnpairing_PredatesNotices" xml:space="preserve">
+    <value>the peer predates termination notices — it will learn at its next dial.</value>
+  </data>
+  <data name="PeerUnpairing_OperatorEnded" xml:space="preserve">
+    <value>the operator ended the pairing</value>
+  </data>
+  <data name="PeerUnpairing_Notified" xml:space="preserve">
+    <value>notified {0} that the peering has ended.</value>
+  </data>
+  <data name="PeerUnpairing_CouldNotNotify" xml:space="preserve">
+    <value>could not notify the peer ({0}) — it will learn of the ending at its next dial.</value>
+  </data>
+  <data name="RemoteServiceListener_RedeemedAsSource" xml:space="preserve">
+    <value>'{0}' ({1}) redeemed a pairing invite and is now paired as a source whose backups store here.</value>
+  </data>
+  <data name="RemoteServiceListener_RedeemedAsDestination" xml:space="preserve">
+    <value>'{0}' ({1}) redeemed a pairing invite and is now paired as a destination that stores for this device.</value>
+  </data>
+  <data name="RemoteServiceListener_RedeemedAsBoth" xml:space="preserve">
+    <value>'{0}' ({1}) redeemed a pairing invite and is now paired as both a source and a destination.</value>
+  </data>
+  <data name="RemoteServiceListener_Ended" xml:space="preserve">
+    <value>Peer '{0}' ({1}) ended the peering. Data stored for it here is yours to keep or evict.</value>
+  </data>
+  <data name="RemoteServiceListener_EndedWithReason" xml:space="preserve">
+    <value>Peer '{0}' ({1}) ended the peering: {2}. Data stored for it here is yours to keep or evict.</value>
+  </data>
+  <data name="RemoteServiceListener_EndedWithGrace" xml:space="preserve">
+    <value>Peer '{0}' ({1}) ended the peering. Data stored for it here is yours to keep or evict; it suggests a {2}-day grace.</value>
+  </data>
+  <data name="RemoteServiceListener_EndedWithReasonAndGrace" xml:space="preserve">
+    <value>Peer '{0}' ({1}) ended the peering: {2}. Data stored for it here is yours to keep or evict; it suggests a {3}-day grace.</value>
+  </data>
+  <data name="ReplicaReattribution_AlreadyBelongs" xml:space="preserve">
+    <value>Replica {0} already belongs to {1} ({2}); nothing changed.</value>
+  </data>
+  <data name="ReplicaReattribution_RePointedNotice" xml:space="preserve">
+    <value>Replica {0} was re-pointed by the operator: it now belongs to {1} ({2}) and was attributed to {3}. The former owner's offers and retrievals for it are refused from now on.</value>
+  </data>
+  <data name="ReplicaReattribution_NowBelongs" xml:space="preserve">
+    <value>Replica {0} now belongs to {1} ({2}); it was attributed to {3}.</value>
+  </data>
+  <data name="ReplicaReattribution_FormerOwnerRefused" xml:space="preserve">
+    <value>The next offer or retrieval from {0} for this repository is refused as stored here for another peer.</value>
+  </data>
+  <data name="ReplicaReattribution_KeysUnchanged" xml:space="preserve">
+    <value>The recorded reclaim and claim keys, if any, are unchanged — the new owner's passphrase re-derives them.</value>
+  </data>
+  <data name="ReplicaReattribution_NoClaimAwaits" xml:space="preserve">
+    <value>No claim on replica {0} awaits acknowledgement, so nothing changed; it belongs to {1}.</value>
+  </data>
+  <data name="ReplicaReattribution_ClaimAcknowledged" xml:space="preserve">
+    <value>Acknowledged the claim on replica {0}: {1} may now instruct retention for it, held to its grant's retention floor like any owner.</value>
+  </data>
+  <data name="ReplicaReattribution_ReadingNeverHeld" xml:space="preserve">
+    <value>Reading it was never held. Nothing else changed.</value>
+  </data>
+  <data name="ReplicaReattribution_ClaimedNotice" xml:space="preserve">
+    <value>'{0}' ({1}) proved it holds the owner's passphrase and claimed replica {2}, which was stored here for {3}. It can read the replica now; it cannot delete from it until you acknowledge the claim itself, from the console or with the agent's `acknowledge-claim` verb. Acknowledging this notice only dismisses it. If you were not expecting a claim, the passphrase may be in the wrong hands: leave the claim unacknowledged and end the pairing with '{0}'.</value>
+  </data>
 </root>

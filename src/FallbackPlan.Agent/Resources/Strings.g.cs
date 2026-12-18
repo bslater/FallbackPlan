@@ -7193,4 +7193,211 @@ internal static class Strings
     /// </summary>
     internal static string FormatPeerAddress_NotPaired(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, PeerAddress_NotPaired, arg0);
+
+    /// <summary>
+    /// '{0}' is not host:port — the peer will learn of the ending at its next dial.
+    /// </summary>
+    private static string PeerUnpairing_NotAnEndpoint => Get(nameof(PeerUnpairing_NotAnEndpoint));
+
+    /// <summary>
+    /// '{0}' is not host:port — the peer will learn of the ending at its next dial.
+    /// </summary>
+    internal static string FormatPeerUnpairing_NotAnEndpoint(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerUnpairing_NotAnEndpoint, arg0);
+
+    /// <summary>
+    /// the peer predates termination notices — it will learn at its next dial.
+    /// </summary>
+    internal static string PeerUnpairing_PredatesNotices => Get(nameof(PeerUnpairing_PredatesNotices));
+
+    /// <summary>
+    /// the operator ended the pairing
+    /// </summary>
+    internal static string PeerUnpairing_OperatorEnded => Get(nameof(PeerUnpairing_OperatorEnded));
+
+    /// <summary>
+    /// notified {0} that the peering has ended.
+    /// </summary>
+    private static string PeerUnpairing_Notified => Get(nameof(PeerUnpairing_Notified));
+
+    /// <summary>
+    /// notified {0} that the peering has ended.
+    /// </summary>
+    internal static string FormatPeerUnpairing_Notified(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerUnpairing_Notified, arg0);
+
+    /// <summary>
+    /// could not notify the peer ({0}) — it will learn of the ending at its next dial.
+    /// </summary>
+    private static string PeerUnpairing_CouldNotNotify => Get(nameof(PeerUnpairing_CouldNotNotify));
+
+    /// <summary>
+    /// could not notify the peer ({0}) — it will learn of the ending at its next dial.
+    /// </summary>
+    internal static string FormatPeerUnpairing_CouldNotNotify(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerUnpairing_CouldNotNotify, arg0);
+
+    /// <summary>
+    /// '{0}' ({1}) redeemed a pairing invite and is now paired as a source whose backups store here.
+    /// </summary>
+    private static string RemoteServiceListener_RedeemedAsSource => Get(nameof(RemoteServiceListener_RedeemedAsSource));
+
+    /// <summary>
+    /// '{0}' ({1}) redeemed a pairing invite and is now paired as a source whose backups store here.
+    /// </summary>
+    internal static string FormatRemoteServiceListener_RedeemedAsSource(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceListener_RedeemedAsSource, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' ({1}) redeemed a pairing invite and is now paired as a destination that stores for this device.
+    /// </summary>
+    private static string RemoteServiceListener_RedeemedAsDestination => Get(nameof(RemoteServiceListener_RedeemedAsDestination));
+
+    /// <summary>
+    /// '{0}' ({1}) redeemed a pairing invite and is now paired as a destination that stores for this device.
+    /// </summary>
+    internal static string FormatRemoteServiceListener_RedeemedAsDestination(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceListener_RedeemedAsDestination, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' ({1}) redeemed a pairing invite and is now paired as both a source and a destination.
+    /// </summary>
+    private static string RemoteServiceListener_RedeemedAsBoth => Get(nameof(RemoteServiceListener_RedeemedAsBoth));
+
+    /// <summary>
+    /// '{0}' ({1}) redeemed a pairing invite and is now paired as both a source and a destination.
+    /// </summary>
+    internal static string FormatRemoteServiceListener_RedeemedAsBoth(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceListener_RedeemedAsBoth, arg0, arg1);
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering. Data stored for it here is yours to keep or evict.
+    /// </summary>
+    private static string RemoteServiceListener_Ended => Get(nameof(RemoteServiceListener_Ended));
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering. Data stored for it here is yours to keep or evict.
+    /// </summary>
+    internal static string FormatRemoteServiceListener_Ended(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceListener_Ended, arg0, arg1);
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering: {2}. Data stored for it here is yours to keep or evict.
+    /// </summary>
+    private static string RemoteServiceListener_EndedWithReason => Get(nameof(RemoteServiceListener_EndedWithReason));
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering: {2}. Data stored for it here is yours to keep or evict.
+    /// </summary>
+    internal static string FormatRemoteServiceListener_EndedWithReason(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceListener_EndedWithReason, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering. Data stored for it here is yours to keep or evict; it suggests a {2}-day grace.
+    /// </summary>
+    private static string RemoteServiceListener_EndedWithGrace => Get(nameof(RemoteServiceListener_EndedWithGrace));
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering. Data stored for it here is yours to keep or evict; it suggests a {2}-day grace.
+    /// </summary>
+    internal static string FormatRemoteServiceListener_EndedWithGrace(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceListener_EndedWithGrace, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering: {2}. Data stored for it here is yours to keep or evict; it suggests a {3}-day grace.
+    /// </summary>
+    private static string RemoteServiceListener_EndedWithReasonAndGrace => Get(nameof(RemoteServiceListener_EndedWithReasonAndGrace));
+
+    /// <summary>
+    /// Peer '{0}' ({1}) ended the peering: {2}. Data stored for it here is yours to keep or evict; it suggests a {3}-day grace.
+    /// </summary>
+    internal static string FormatRemoteServiceListener_EndedWithReasonAndGrace(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteServiceListener_EndedWithReasonAndGrace, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Replica {0} already belongs to {1} ({2}); nothing changed.
+    /// </summary>
+    private static string ReplicaReattribution_AlreadyBelongs => Get(nameof(ReplicaReattribution_AlreadyBelongs));
+
+    /// <summary>
+    /// Replica {0} already belongs to {1} ({2}); nothing changed.
+    /// </summary>
+    internal static string FormatReplicaReattribution_AlreadyBelongs(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_AlreadyBelongs, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Replica {0} was re-pointed by the operator: it now belongs to {1} ({2}) and was attributed to {3}. The former owner's offers and retrievals for it are refused from now on.
+    /// </summary>
+    private static string ReplicaReattribution_RePointedNotice => Get(nameof(ReplicaReattribution_RePointedNotice));
+
+    /// <summary>
+    /// Replica {0} was re-pointed by the operator: it now belongs to {1} ({2}) and was attributed to {3}. The former owner's offers and retrievals for it are refused from now on.
+    /// </summary>
+    internal static string FormatReplicaReattribution_RePointedNotice(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_RePointedNotice, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Replica {0} now belongs to {1} ({2}); it was attributed to {3}.
+    /// </summary>
+    private static string ReplicaReattribution_NowBelongs => Get(nameof(ReplicaReattribution_NowBelongs));
+
+    /// <summary>
+    /// Replica {0} now belongs to {1} ({2}); it was attributed to {3}.
+    /// </summary>
+    internal static string FormatReplicaReattribution_NowBelongs(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_NowBelongs, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The next offer or retrieval from {0} for this repository is refused as stored here for another peer.
+    /// </summary>
+    private static string ReplicaReattribution_FormerOwnerRefused => Get(nameof(ReplicaReattribution_FormerOwnerRefused));
+
+    /// <summary>
+    /// The next offer or retrieval from {0} for this repository is refused as stored here for another peer.
+    /// </summary>
+    internal static string FormatReplicaReattribution_FormerOwnerRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_FormerOwnerRefused, arg0);
+
+    /// <summary>
+    /// The recorded reclaim and claim keys, if any, are unchanged — the new owner's passphrase re-derives them.
+    /// </summary>
+    internal static string ReplicaReattribution_KeysUnchanged => Get(nameof(ReplicaReattribution_KeysUnchanged));
+
+    /// <summary>
+    /// No claim on replica {0} awaits acknowledgement, so nothing changed; it belongs to {1}.
+    /// </summary>
+    private static string ReplicaReattribution_NoClaimAwaits => Get(nameof(ReplicaReattribution_NoClaimAwaits));
+
+    /// <summary>
+    /// No claim on replica {0} awaits acknowledgement, so nothing changed; it belongs to {1}.
+    /// </summary>
+    internal static string FormatReplicaReattribution_NoClaimAwaits(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_NoClaimAwaits, arg0, arg1);
+
+    /// <summary>
+    /// Acknowledged the claim on replica {0}: {1} may now instruct retention for it, held to its grant's retention floor like any owner.
+    /// </summary>
+    private static string ReplicaReattribution_ClaimAcknowledged => Get(nameof(ReplicaReattribution_ClaimAcknowledged));
+
+    /// <summary>
+    /// Acknowledged the claim on replica {0}: {1} may now instruct retention for it, held to its grant's retention floor like any owner.
+    /// </summary>
+    internal static string FormatReplicaReattribution_ClaimAcknowledged(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_ClaimAcknowledged, arg0, arg1);
+
+    /// <summary>
+    /// Reading it was never held. Nothing else changed.
+    /// </summary>
+    internal static string ReplicaReattribution_ReadingNeverHeld => Get(nameof(ReplicaReattribution_ReadingNeverHeld));
+
+    /// <summary>
+    /// '{0}' ({1}) proved it holds the owner's passphrase and claimed replica {2}, which was stored here for {3}. It can read the replica now; it cannot delete from it until you acknowledge the claim itself, from the console or with the agent's `acknowledge-claim` verb. Acknowledging this notice only dismisses it. If you were not expecting a claim, the passphrase may be in the wrong hands: leave the claim unacknowledged and end the pairing with '{0}'.
+    /// </summary>
+    private static string ReplicaReattribution_ClaimedNotice => Get(nameof(ReplicaReattribution_ClaimedNotice));
+
+    /// <summary>
+    /// '{0}' ({1}) proved it holds the owner's passphrase and claimed replica {2}, which was stored here for {3}. It can read the replica now; it cannot delete from it until you acknowledge the claim itself, from the console or with the agent's `acknowledge-claim` verb. Acknowledging this notice only dismisses it. If you were not expecting a claim, the passphrase may be in the wrong hands: leave the claim unacknowledged and end the pairing with '{0}'.
+    /// </summary>
+    internal static string FormatReplicaReattribution_ClaimedNotice(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_ClaimedNotice, arg0, arg1, arg2, arg3);
 }
