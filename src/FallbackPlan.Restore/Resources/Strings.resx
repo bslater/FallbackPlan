@@ -100,4 +100,61 @@
   <data name="RestorePathLengths_KeptBeside" xml:space="preserve">
     <value>Kept beside what already stands where it lands, it would be written under a path of {0} bytes, past the {1} bytes this platform opens in one path.</value>
   </data>
+  <data name="RestoreAccountNames_Stopped" xml:space="preserve">
+    <value>the restore was stopped before its tree was read</value>
+  </data>
+  <data name="RestoreAccountNames_ChainLoops" xml:space="preserve">
+    <value>its tree's chain runs back on itself</value>
+  </data>
+  <data name="RestoreAccountNames_TreeUnread" xml:space="preserve">
+    <value>its tree would not read</value>
+  </data>
+  <data name="RestoreAccountNames_OneAccountTwoNames" xml:space="preserve">
+    <value>its tree gives one account two names</value>
+  </data>
+  <data name="RestoreBlobSet_EarlierFolder" xml:space="preserve">
+    <value>its folder {0}: {1}</value>
+  </data>
+  <data name="RestorePlanFigures_FailuresUnread" xml:space="preserve">
+    <value>The snapshot's record of what its backup could not capture would not read, so this plan cannot say which files it restores as an earlier version.</value>
+  </data>
+  <data name="RestorePlan_PathNotInSnapshot" xml:space="preserve">
+    <value>The path does not exist in this snapshot.</value>
+  </data>
+  <data name="RestorePlan_Collides" xml:space="preserve">
+    <value>Collides on this target with: {0}, which it takes for the same name.</value>
+  </data>
+  <data name="RestorePlan_NameNotPlain" xml:space="preserve">
+    <value>No target can restore this name: {0}.</value>
+  </data>
+  <data name="RestorePlan_NameBreaksWindowsRules" xml:space="preserve">
+    <value>The target names files by Windows' rules, which this name breaks: {0}.</value>
+  </data>
+  <data name="RestorePlan_NameTooManyBytes" xml:space="preserve">
+    <value>The target holds at most {0} bytes in one name, and this name is {1}.</value>
+  </data>
+  <data name="RestorePlan_NameTooManyUnits" xml:space="preserve">
+    <value>The target holds at most {0} UTF-16 units in one name, and this name is {1}.</value>
+  </data>
+  <data name="RestorePlan_SpooledHere" xml:space="preserve">
+    <value>The restore writes {0} under this name first, so it cannot be restored here.</value>
+  </data>
+  <data name="RestorePlan_PathTooLong" xml:space="preserve">
+    <value>The path exceeds the target's {0}-byte limit.</value>
+  </data>
+  <data name="RestorePlan_NoPosixMetadata" xml:space="preserve">
+    <value>POSIX mode and ownership will not be applied on this target.</value>
+  </data>
+  <data name="RestorePlan_NoSymlinks" xml:space="preserve">
+    <value>Symlinks cannot be created on this target; they will be reported as skipped.</value>
+  </data>
+  <data name="RestorePlan_SpecialFilesFifoMade" xml:space="preserve">
+    <value>Sockets and devices are recorded but not materialised; a FIFO is made again.</value>
+  </data>
+  <data name="RestorePlan_SpecialFiles" xml:space="preserve">
+    <value>Special files (FIFOs, sockets, devices) are recorded but not materialised.</value>
+  </data>
+  <data name="RestorePlan_NoAlternateStreams" xml:space="preserve">
+    <value>Files carrying alternate data streams will restore their main stream only on this target; the streams are captured and recorded, not written back.</value>
+  </data>
 </root>

@@ -2,6 +2,7 @@ using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -582,7 +583,7 @@ public static class RestorePlanner
                 var entry = catalogue.LookupPath(snapshotId, prefix);
                 if (entry is null)
                 {
-                    conflicts.Add(new RestoreConflict(prefix, "The path does not exist in this snapshot."));
+                    conflicts.Add(new RestoreConflict(prefix, Strings.RestorePlan_PathNotInSnapshot));
                     continue;
                 }
 
@@ -616,7 +617,8 @@ public static class RestorePlanner
                 {
                     conflicts.Add(new RestoreConflict(
                         item.Path,
-                        $"Collides on this target with: {string.Join(", ", group.Select(other => other.Path).Where(path => path != item.Path))}, which it takes for the same name."));
+                        Strings.FormatRestorePlan_Collides(
+                            string.Join(", ", group.Select(other => other.Path).Where(path => path != item.Path)))));
                 }
             }
         }
@@ -630,22 +632,22 @@ public static class RestorePlanner
             var name = item.Path[(item.Path.LastIndexOf('/') + 1)..];
             if (!RestorePaths.IsPlainComponent(name, out var why))
             {
-                conflicts.Add(new RestoreConflict(item.Path, $"No target can restore this name: {why}."));
+                conflicts.Add(new RestoreConflict(item.Path, Strings.FormatRestorePlan_NameNotPlain(why)));
             }
             else if (target.WindowsNamingRules && !RestorePaths.IsWindowsName(name, out why))
             {
-                conflicts.Add(new RestoreConflict(item.Path, $"The target names files by Windows' rules, which this name breaks: {why}."));
+                conflicts.Add(new RestoreConflict(item.Path, Strings.FormatRestorePlan_NameBreaksWindowsRules(why)));
             }
             else if (target.MaxNameBytes is { } maxName
                 && System.Text.Encoding.UTF8.GetByteCount(name) is var nameBytes && nameBytes > maxName)
             {
                 conflicts.Add(new RestoreConflict(
-                    item.Path, $"The target holds at most {maxName} bytes in one name, and this name is {nameBytes}."));
+                    item.Path, Strings.FormatRestorePlan_NameTooManyBytes(maxName, nameBytes)));
             }
             else if (target.MaxNameUnits is { } maxUnits && name.Length > maxUnits)
             {
                 conflicts.Add(new RestoreConflict(
-                    item.Path, $"The target holds at most {maxUnits} UTF-16 units in one name, and this name is {name.Length}."));
+                    item.Path, Strings.FormatRestorePlan_NameTooManyUnits(maxUnits, name.Length)));
             }
         }
 
@@ -659,7 +661,7 @@ public static class RestorePlanner
             if (SpooledThere(item.Path, spools) is { } spooled)
             {
                 conflicts.Add(new RestoreConflict(
-                    item.Path, $"The restore writes {spooled} under this name first, so it cannot be restored here."));
+                    item.Path, Strings.FormatRestorePlan_SpooledHere(spooled)));
             }
         }
 
@@ -669,14 +671,14 @@ public static class RestorePlanner
                 System.Text.Encoding.UTF8.GetByteCount(item.Path) > maxPath))
             {
                 conflicts.Add(new RestoreConflict(
-                    item.Path, $"The path exceeds the target's {maxPath}-byte limit."));
+                    item.Path, Strings.FormatRestorePlan_PathTooLong(maxPath)));
             }
         }
 
         if (!target.SupportsPosixMetadata)
         {
             degradations.Add(new MetadataDegradation(
-                "posix-metadata", "POSIX mode and ownership will not be applied on this target."));
+                "posix-metadata", Strings.RestorePlan_NoPosixMetadata));
         }
 
         // A target that makes junctions makes them without the link
@@ -685,7 +687,7 @@ public static class RestorePlanner
         if (!target.SupportsSymlinks && !target.MakesJunctions && items.Any(item => item.Kind == EntryKind.Symlink))
         {
             degradations.Add(new MetadataDegradation(
-                "symlinks", "Symlinks cannot be created on this target; they will be reported as skipped."));
+                "symlinks", Strings.RestorePlan_NoSymlinks));
         }
 
         // A plan reads the catalogue, which keeps an entry's kind and not
@@ -696,8 +698,8 @@ public static class RestorePlanner
             degradations.Add(new MetadataDegradation(
                 "special-files",
                 target.MakesFifos
-                    ? "Sockets and devices are recorded but not materialised; a FIFO is made again."
-                    : "Special files (FIFOs, sockets, devices) are recorded but not materialised."));
+                    ? Strings.RestorePlan_SpecialFilesFifoMade
+                    : Strings.RestorePlan_SpecialFiles));
         }
 
         // Presence-gated like the symlink one: declared only when this tree
@@ -710,8 +712,7 @@ public static class RestorePlanner
         {
             degradations.Add(new MetadataDegradation(
                 "alternate-streams",
-                "Files carrying alternate data streams will restore their main stream only on this target; "
-                + "the streams are captured and recorded, not written back."));
+                Strings.RestorePlan_NoAlternateStreams));
         }
 
         return new RestorePlan

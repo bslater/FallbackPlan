@@ -6,6 +6,7 @@ using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -710,7 +711,7 @@ public static class RestoreBlobSet
 
             // A folder carried from before: each file below it.
             var below = path + "/";
-            var said = $"its folder {path}: {failure.Detail}";
+            var said = Strings.FormatRestoreBlobSet_EarlierFolder(path, failure.Detail);
             foreach (var file in files.Where(file => file.StartsWith(below, StringComparison.Ordinal)))
             {
                 earlier.TryAdd(file, new RestoreEarlierVersion(file, said));

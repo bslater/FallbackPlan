@@ -1,6 +1,7 @@
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Format.Manifests;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -29,9 +30,6 @@ namespace FallbackPlan.Restore;
 /// <param name="read">Reads one tree manifest's record, or answers null where it will not read.</param>
 internal sealed class RestoreAccountNames(Func<ObjectId, CancellationToken, ValueTask<byte[]?>> read)
 {
-    /// <summary>Why a chain's names are not used where a manifest of it will not read.</summary>
-    private const string TreeUnread = "its tree would not read";
-
     private readonly Dictionary<ObjectId, FolderAccountNames> _folders = [];
 
     /// <summary>The names the folder whose chain starts at <paramref name="head"/> gives, read the first time it is asked.</summary>
@@ -50,7 +48,7 @@ internal sealed class RestoreAccountNames(Func<ObjectId, CancellationToken, Valu
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return FolderAccountNames.Unread("the restore was stopped before its tree was read");
+            return FolderAccountNames.Unread(Strings.RestoreAccountNames_Stopped);
         }
 
         _folders[head] = known;
@@ -65,7 +63,7 @@ internal sealed class RestoreAccountNames(Func<ObjectId, CancellationToken, Valu
         {
             if (!seen.Add(id))
             {
-                return FolderAccountNames.Unread("its tree's chain runs back on itself");
+                return FolderAccountNames.Unread(Strings.RestoreAccountNames_ChainLoops);
             }
 
             byte[]? record;
@@ -75,12 +73,12 @@ internal sealed class RestoreAccountNames(Func<ObjectId, CancellationToken, Valu
             }
             catch (IOException)
             {
-                return FolderAccountNames.Unread(TreeUnread);
+                return FolderAccountNames.Unread(Strings.RestoreAccountNames_TreeUnread);
             }
 
             if (record is null)
             {
-                return FolderAccountNames.Unread(TreeUnread);
+                return FolderAccountNames.Unread(Strings.RestoreAccountNames_TreeUnread);
             }
 
             TreeManifest tree;
@@ -90,7 +88,7 @@ internal sealed class RestoreAccountNames(Func<ObjectId, CancellationToken, Valu
             }
             catch (FormatException)
             {
-                return FolderAccountNames.Unread(TreeUnread);
+                return FolderAccountNames.Unread(Strings.RestoreAccountNames_TreeUnread);
             }
 
             chain.Add(tree);
@@ -103,7 +101,7 @@ internal sealed class RestoreAccountNames(Func<ObjectId, CancellationToken, Valu
         }
         catch (FormatException)
         {
-            return FolderAccountNames.Unread("its tree gives one account two names");
+            return FolderAccountNames.Unread(Strings.RestoreAccountNames_OneAccountTwoNames);
         }
     }
 }

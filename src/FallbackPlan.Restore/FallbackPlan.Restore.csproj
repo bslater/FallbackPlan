@@ -5,6 +5,13 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- The repository's tests read why a folder's account names are not
+       used from the internal reader that decides it, which a host never
+       constructs on its own. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FallbackPlan.Repository.Tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\FallbackPlan.Repository\FallbackPlan.Repository.csproj" />
     <ProjectReference Include="..\FallbackPlan.Filesystem\FallbackPlan.Filesystem.csproj" />

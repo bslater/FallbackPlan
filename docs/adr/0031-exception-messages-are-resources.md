@@ -590,6 +590,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The restore project's other words**, in the six files `ArchitectureTests/RestoreWordsTests` names as owed: 128 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run 34 in `Restore/RestoreExecutor`. A plan holds 14 in `Restore/RestorePlan`, and an ACL's account names 4. One each is left in the blob set and the plan's figures.
+
+  > **Done for four 2026-12** ([Amendment 27](#amendment-27-2026-12--what-a-restore-plan-refuses-and-declares-and-why-a-folders-names-go-unused-are-resources)): what a restore plan refuses and declares, why a folder's names go unused, an earlier version's folder and a plan's unread failures are resources, and two files remain.
 - **The application project's other words**, as [Amendment 20](#amendment-20-2026-12--a-schedules-defect-is-resources-and-the-application-projects-words-are-counted) lists them.
 
   > **Done for three 2026-12** ([Amendment 22](#amendment-22-2026-12--a-byte-rates-a-byte-sizes-and-a-processor-shares-defects-are-resources)).
@@ -735,6 +737,46 @@ The kinds, domains and verification states a row names stay the words of the con
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
+## Amendment 27 (2026-12) — what a restore plan refuses and declares, and why a folder's names go unused, are resources
+
+**What was found.** Four of the files `ArchitectureTests/RestoreWordsTests` names as owed held what a person reads as literals, one of them built from two:
+
+- `Restore/RestorePlan` (14 worded literals) says what a plan refuses before any byte moves. A path not in the snapshot, two names the target takes for one, a name no target can restore, a name Windows' rules break, a name or a path past the target's limit, and a name the restore spools another file under each have a sentence. It also says what the target cannot keep: POSIX metadata, symlinks, special files and alternate streams.
+- `Restore/RestoreAccountNames` (4) says why a folder's account names are not used, as a clause a translation's reason follows on with.
+- `Restore/RestoreBlobSet` (1) says that an earlier version stands in for a file because of its folder, before the folder's own reason.
+- `Restore/RestorePlanFigures` (1) says a plan cannot name which files it restores as an earlier version.
+
+**Decision.** Each is a whole sentence or clause of the restore project's own. The paths, the limits, the file spooled and a name rule's own reason stand in holes. The names a collision is with are parted by a comma in the code, as names are. `ArchitectureTests/RestoreWordsTests` owes the four files nothing.
+
+**What moved.** The 20 literals became 19 entries in the restore project's resx, which went from 15 to 34: 1 993 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A reason from elsewhere stays a hole after a colon.** Why a name breaks a rule is the path rules' own sentence, and the conflict takes it after a colon, as before.
+- **Each choice is held by its whole words.** `Repository.Tests/EndToEnd/RestorePlanSentencesTests` reads:
+  - each reason a folder's names go unused, from crafted tree records;
+  - each conflict a plan names, from plans over one captured tree for targets that refuse each name;
+  - each capability a plan declares the target lacks, in order;
+  - the line a plan says when its snapshot's failures will not read.
+
+  The restore project now shows its internals to `Repository.Tests`, as the repository project does, so the account names' reader can be read directly. The earlier version's folder sentence was already read whole by `Hosts.Tests/EarlierVersionPlanTests`. The red was `ArchitectureTests/RestoreWordsTests` naming the 20 literals once the four files left its list, and a compile error against the internal reader. Nineteen mutants put back a fault each:
+  - one reason or conflict said as another;
+  - a collision naming the path itself;
+  - bytes said as units, or a limit and a length the other way round;
+  - the path in the way said as the file spooled there;
+  - a limit said wrongly;
+  - a FIFO made again said as not made;
+  - one capability said as another;
+  - a line left unsaid, or a folder and its reason the other way round;
+  - words lost from a sentence;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The restore project's other words**, in the two files `ArchitectureTests/RestoreWordsTests` names as owed: 108 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run 34 in `Restore/RestoreExecutor`.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
 ## Status history
 
 | Date | Status | Note |
@@ -767,3 +809,4 @@ The kinds, domains and verification states a row names stay the words of the con
 | 2026-12 | Accepted | Amendment 24: who holds a state directory's writer role, a root label's defect and the damage still standing at a destination, 13 literals in three files, moved to the application project's resx as 12 whole sentences and clauses, held by `Application.Tests/LockLabelDamageSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 62 left in three |
 | 2026-12 | Accepted | Amendment 25: mail settings' and destination addresses' defects, 37 literals in two files, moved to the application project's resx as 24 whole sentences, a sentence two kinds of store share said once, held by `Application.Tests/EmailAndAddressDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the two files nothing, 25 left in one |
 | 2026-12 | Accepted | Amendment 26: a set's status warnings and a row's reasons, 25 literals and a state's three words, moved to the application project's resx as 31 whole sentences and clauses, a proof past its bound one sentence for each kind, held by `Application.Tests/StatusSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 27: what a restore plan refuses and declares, why a folder's account names go unused, an earlier version's folder and a plan's unread failures, 20 literals in four files, moved to the restore project's resx as 19 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestorePlanSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the four files nothing, 108 left in two |
