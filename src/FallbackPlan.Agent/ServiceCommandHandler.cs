@@ -2594,18 +2594,25 @@ public sealed partial class ServiceCommandHandler(
                 // (FR-VER-005) — all of it, not only what this read found.
                 var standing = found > 0 && record?.DamagedKeys is { Count: > 0 } damagedKeys
                     && await runtime.ExistingArchiveAsync(set.Id, cancellationToken).ConfigureAwait(false) is { } archive
-                    ? " — " + DamageReachText.Clause(archive.TraceDamage(damagedKeys))
-                    : string.Empty;
+                    ? DamageReachText.Clause(archive.TraceDamage(damagedKeys))
+                    : null;
                 var (name, at) = (set.Name, reference.Ref);
+                var (left, peer) = (found - repaired, declared.Kind == DestinationKind.Peer);
                 lines.Add(found > 0
-                    ? (repaired == found, declared.Kind == DestinationKind.Peer, stopped) switch
+                    ? (repaired == found, peer, stopped, standing) switch
                     {
-                        (true, _, null) => Strings.FormatServiceCommandHandler_DamagedAllReplaced(name, at, found, examined, standing),
-                        (true, _, { } then) => Strings.FormatServiceCommandHandler_DamagedAllReplacedThenStopped(name, at, found, examined, standing, then),
-                        (false, true, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeer(name, at, found, examined, repaired, found - repaired, standing),
-                        (false, true, { } then) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped(name, at, found, examined, repaired, found - repaired, standing, then),
-                        (false, false, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeft(name, at, found, examined, repaired, found - repaired, standing),
-                        (false, false, { } then) => Strings.FormatServiceCommandHandler_DamagedSomeLeftThenStopped(name, at, found, examined, repaired, found - repaired, standing, then),
+                        (true, _, null, null) => Strings.FormatServiceCommandHandler_DamagedAllReplaced(name, at, found, examined),
+                        (true, _, null, { } reach) => Strings.FormatServiceCommandHandler_DamagedAllReplacedReaching(name, at, found, examined, reach),
+                        (true, _, { } then, null) => Strings.FormatServiceCommandHandler_DamagedAllReplacedThenStopped(name, at, found, examined, then),
+                        (true, _, { } then, { } reach) => Strings.FormatServiceCommandHandler_DamagedAllReplacedReachingThenStopped(name, at, found, examined, reach, then),
+                        (false, true, null, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeer(name, at, found, examined, repaired, left),
+                        (false, true, null, { } reach) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeerReaching(name, at, found, examined, repaired, left, reach),
+                        (false, true, { } then, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped(name, at, found, examined, repaired, left, then),
+                        (false, true, { } then, { } reach) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeerReachingThenStopped(name, at, found, examined, repaired, left, reach, then),
+                        (false, false, null, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeft(name, at, found, examined, repaired, left),
+                        (false, false, null, { } reach) => Strings.FormatServiceCommandHandler_DamagedSomeLeftReaching(name, at, found, examined, repaired, left, reach),
+                        (false, false, { } then, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeftThenStopped(name, at, found, examined, repaired, left, then),
+                        (false, false, { } then, { } reach) => Strings.FormatServiceCommandHandler_DamagedSomeLeftReachingThenStopped(name, at, found, examined, repaired, left, reach, then),
                     }
                     : stopped is not null
                         ? (examined == 0, swept) switch

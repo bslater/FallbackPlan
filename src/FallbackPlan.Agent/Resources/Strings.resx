@@ -1522,23 +1522,41 @@
   <data name="ServiceCommandHandler_NotDeeplyVerifiableBecause" xml:space="preserve">
     <value>{0} -&gt; {1}: not deeply verifiable — {2}</value>
   </data>
-  <data name="ServiceCommandHandler_DamagedAllReplaced" xml:space="preserve">
-    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}</value>
+    <data name="ServiceCommandHandler_DamagedAllReplaced" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified</value>
   </data>
-  <data name="ServiceCommandHandler_DamagedAllReplacedThenStopped" xml:space="preserve">
-    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}; then {5}</value>
+  <data name="ServiceCommandHandler_DamagedAllReplacedReaching" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified — {4}</value>
   </data>
-  <data name="ServiceCommandHandler_DamagedSomeLeftAtPeer" xml:space="preserve">
-    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}</value>
+    <data name="ServiceCommandHandler_DamagedAllReplacedThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified; then {4}</value>
   </data>
-  <data name="ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped" xml:space="preserve">
-    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}; then {7}</value>
+  <data name="ServiceCommandHandler_DamagedAllReplacedReachingThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified — {4}; then {5}</value>
   </data>
-  <data name="ServiceCommandHandler_DamagedSomeLeft" xml:space="preserve">
-    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}</value>
+    <data name="ServiceCommandHandler_DamagedSomeLeftAtPeer" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one</value>
   </data>
-  <data name="ServiceCommandHandler_DamagedSomeLeftThenStopped" xml:space="preserve">
-    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}; then {7}</value>
+  <data name="ServiceCommandHandler_DamagedSomeLeftAtPeerReaching" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one — {6}</value>
+  </data>
+    <data name="ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one; then {6}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedSomeLeftAtPeerReachingThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one — {6}; then {7}</value>
+  </data>
+    <data name="ServiceCommandHandler_DamagedSomeLeft" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedSomeLeftReaching" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them — {6}</value>
+  </data>
+    <data name="ServiceCommandHandler_DamagedSomeLeftThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them; then {6}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedSomeLeftReachingThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them — {6}; then {7}</value>
   </data>
   <data name="ServiceCommandHandler_NothingConfirmedSweepRetries" xml:space="preserve">
     <value>{0} -&gt; {1}: nothing confirmed — {2}; the sweep tries it again after a pause</value>
@@ -2706,5 +2724,62 @@
   </data>
   <data name="SyncSource_HeldOnlyAtSeveralBecause" xml:space="preserve">
     <value>the set's newest backup is held whole only at '{0}', none of which could be read ({1}); this destination is brought current from one of them once it answers</value>
+  </data>
+  <data name="DamageReachText_NeededForFiles" xml:space="preserve">
+    <value>They are needed by {0} snapshot(s), for {1} file(s).</value>
+  </data>
+  <data name="DamageReachText_NeededForStructures" xml:space="preserve">
+    <value>They are needed by {0} snapshot(s), for the directory structure of {1} of them.</value>
+  </data>
+  <data name="DamageReachText_NeededForFilesAndStructures" xml:space="preserve">
+    <value>They are needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them.</value>
+  </data>
+  <data name="DamageReachText_Untraced" xml:space="preserve">
+    <value>{0} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them.</value>
+  </data>
+  <data name="DamageReachText_Withheld" xml:space="preserve">
+    <value>Which files they are is shown only to someone who unlocks the set with its passphrase.</value>
+  </data>
+  <data name="DamageReachText_NeededByNone" xml:space="preserve">
+    <value>No snapshot this installation lists needs them.</value>
+  </data>
+  <data name="DamageReachText_ClauseNeededByNone" xml:space="preserve">
+    <value>needed by no snapshot this installation lists</value>
+  </data>
+  <data name="DamageReachText_ClauseUntraced" xml:space="preserve">
+    <value>{0} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them</value>
+  </data>
+  <data name="DamageReachText_ClauseFiles" xml:space="preserve">
+    <value>needed by {0} snapshot(s), for {1} file(s)</value>
+  </data>
+  <data name="DamageReachText_ClauseFilesUntraced" xml:space="preserve">
+    <value>needed by {0} snapshot(s), for {1} file(s); {2} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them</value>
+  </data>
+  <data name="DamageReachText_ClauseStructures" xml:space="preserve">
+    <value>needed by {0} snapshot(s), for the directory structure of {1} of them</value>
+  </data>
+  <data name="DamageReachText_ClauseStructuresUntraced" xml:space="preserve">
+    <value>needed by {0} snapshot(s), for the directory structure of {1} of them; {2} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them</value>
+  </data>
+  <data name="DamageReachText_ClauseFilesAndStructures" xml:space="preserve">
+    <value>needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them</value>
+  </data>
+  <data name="DamageReachText_ClauseFilesAndStructuresUntraced" xml:space="preserve">
+    <value>needed by {0} snapshot(s), for {1} file(s), and for the directory structure of {2} of them; {3} of them this installation cannot trace to any snapshot, so every snapshot held there is counted as needing them</value>
+  </data>
+  <data name="SyncCount_NewestShort" xml:space="preserve">
+    <value>the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; it is not in sync until it holds them</value>
+  </data>
+  <data name="SyncCount_NewestShortWithheld" xml:space="preserve">
+    <value>the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; its record was not sent, so the destination does not list it, and it is not in sync until it holds them</value>
+  </data>
+  <data name="SyncCount_NewestShortOlderWithheld" xml:space="preserve">
+    <value>the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; the record of {2} older backup(s) the pass carried, short too, was not sent; it is not in sync until it holds them</value>
+  </data>
+  <data name="SyncCount_NewestShortBothWithheld" xml:space="preserve">
+    <value>the newest backup needs {0} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {1}; its record was not sent, so the destination does not list it, and the record of {2} older backup(s) the pass carried, short too, was not sent; it is not in sync until it holds them</value>
+  </data>
+  <data name="SyncCount_OlderShort" xml:space="preserve">
+    <value>{0} older backup(s) the pass carried need {1} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {2}; their record was not sent, so the destination does not list them, and it is not in sync until it holds them</value>
   </data>
 </root>

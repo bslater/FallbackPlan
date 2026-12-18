@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Repository.Catalogue;
 
@@ -29,20 +30,20 @@ internal static class DamageReachText
         List<string> said = [];
         if (NeededBy(reach) is { } neededBy)
         {
-            said.Add($"They are {neededBy}.");
+            said.Add(neededBy);
         }
 
-        if (Untraced(reach) is { } untraced)
+        if (!reach.Complete)
         {
-            said.Add($"{untraced}.");
+            said.Add(Strings.FormatDamageReachText_Untraced(reach.Untraced));
         }
 
         if (reach.FileSample.Count > 0)
         {
-            said.Add(WithheldSentence);
+            said.Add(Strings.DamageReachText_Withheld);
         }
 
-        return said.Count == 0 ? "No snapshot this installation lists needs them." : string.Join(" ", said);
+        return said.Count == 0 ? Strings.DamageReachText_NeededByNone : string.Join(" ", said);
     }
 
     /// <summary>
@@ -53,50 +54,34 @@ internal static class DamageReachText
     public static NoticeNames? Names(string setId, DamageReach reach) =>
         reach.FileSample.Count == 0 ? null : new NoticeNames(setId, reach.FileSample);
 
-    /// <summary>What a message says in place of the names it leaves out.</summary>
-    public const string WithheldSentence =
-        "Which files they are is shown only to someone who unlocks the set with its passphrase.";
-
-    /// <summary>The same, as a clause for verify-destination's one line.</summary>
-    public static string Clause(DamageReach reach)
-    {
-        List<string> said = [];
-        if (NeededBy(reach) is { } neededBy)
+    /// <summary>The same, as one clause for verify-destination's line.</summary>
+    public static string Clause(DamageReach reach) =>
+        (reach.Snapshots.Count == 0, reach.Files > 0, reach.Structures > 0, reach.Complete) switch
         {
-            said.Add(neededBy);
-        }
+            (true, _, _, true) => Strings.DamageReachText_ClauseNeededByNone,
+            (true, _, _, false) => Strings.FormatDamageReachText_ClauseUntraced(reach.Untraced),
+            (false, true, false, true) => Strings.FormatDamageReachText_ClauseFiles(reach.Snapshots.Count, reach.Files),
+            (false, true, false, false) => Strings.FormatDamageReachText_ClauseFilesUntraced(
+                reach.Snapshots.Count, reach.Files, reach.Untraced),
+            (false, false, _, true) => Strings.FormatDamageReachText_ClauseStructures(reach.Snapshots.Count, reach.Structures),
+            (false, false, _, false) => Strings.FormatDamageReachText_ClauseStructuresUntraced(
+                reach.Snapshots.Count, reach.Structures, reach.Untraced),
+            (false, true, true, true) => Strings.FormatDamageReachText_ClauseFilesAndStructures(
+                reach.Snapshots.Count, reach.Files, reach.Structures),
+            (false, true, true, false) => Strings.FormatDamageReachText_ClauseFilesAndStructuresUntraced(
+                reach.Snapshots.Count, reach.Files, reach.Structures, reach.Untraced),
+        };
 
-        if (Untraced(reach) is { } untraced)
+    // A snapshot the trace counts is one that holds a damaged file or one
+    // whose directory structure needs a damaged object, so a snapshot is
+    // never counted with neither.
+    private static string? NeededBy(DamageReach reach) =>
+        (reach.Snapshots.Count == 0, reach.Files > 0, reach.Structures > 0) switch
         {
-            said.Add(untraced);
-        }
-
-        return said.Count == 0 ? "needed by no snapshot this installation lists" : string.Join("; ", said);
-    }
-
-    private static string? NeededBy(DamageReach reach)
-    {
-        if (reach.Snapshots.Count == 0)
-        {
-            return null;
-        }
-
-        List<string> what = [];
-        if (reach.Files > 0)
-        {
-            what.Add($"for {reach.Files} file(s)");
-        }
-
-        if (reach.Structures > 0)
-        {
-            what.Add($"for the directory structure of {reach.Structures} of them");
-        }
-
-        return $"needed by {reach.Snapshots.Count} snapshot(s), {string.Join(", and ", what)}";
-    }
-
-    private static string? Untraced(DamageReach reach) => reach.Complete
-        ? null
-        : $"{reach.Untraced} of them this installation cannot trace to any snapshot, so every snapshot held there "
-            + "is counted as needing them";
+            (true, _, _) => null,
+            (false, true, false) => Strings.FormatDamageReachText_NeededForFiles(reach.Snapshots.Count, reach.Files),
+            (false, false, _) => Strings.FormatDamageReachText_NeededForStructures(reach.Snapshots.Count, reach.Structures),
+            (false, true, true) => Strings.FormatDamageReachText_NeededForFilesAndStructures(
+                reach.Snapshots.Count, reach.Files, reach.Structures),
+        };
 }
