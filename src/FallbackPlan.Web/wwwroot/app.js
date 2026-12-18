@@ -1009,8 +1009,10 @@ function drillLabel(d) {
   // find. Any other limit — content archived, a peer's byte cap, a backup
   // not yet proven there (ADR-0199 Amendment 8) — is the drill's own words
   // beside the files it restored, never called sealed content.
+  // From contract 1.116 the row says whether the limit is the sealed content,
+  // whatever language the limit is in; an older service's opens in English.
   if (d.drillLimit) {
-    const sealed = d.drillLimit.startsWith("content sealed:");
+    const sealed = d.drillContentSealed ?? d.drillLimit.startsWith("content sealed:");
     const proved = sealed
       ? (d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) proved to the sealed content` : "proved to the sealed content")
       : (d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) restored` : "restored");

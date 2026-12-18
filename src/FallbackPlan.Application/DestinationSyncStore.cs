@@ -535,6 +535,23 @@ public sealed record DestinationSyncRecord
     public string? DrillLimit { get; init; }
 
     /// <summary>
+    /// Whether the sealed content is among what the last drill could not
+    /// prove, beside its <see cref="DrillLimit"/>: true where it is, false
+    /// where the limit is of another kind, and null where the drill stated no
+    /// limit, failed, or none has run (schema 17,
+    /// [ADR-0054](../../docs/adr/0054-scheduled-restore-drills.md) Amendment 13).
+    /// </summary>
+    /// <remarks>
+    /// The limit is the drill's sentence, in whatever language the service
+    /// spoke when it wrote it, so the kind of limit is kept apart from its
+    /// words. A row written before schema 17 says nothing here, and its limit
+    /// was written in English.
+    /// </remarks>
+    [JsonPropertyName("drill_content_sealed")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? DrillContentSealed { get; init; }
+
+    /// <summary>
     /// How many drills in a row have ended without completing, cut short by a
     /// fault in the service rather than by an answer about the replica; zero
     /// once a drill completes, passing or failing (schema 5,
@@ -647,7 +664,7 @@ internal sealed record LedgerFile
 public sealed class DestinationSyncStore
 {
     /// <summary>The shape this build writes.</summary>
-    private const int CurrentSchemaVersion = 16;
+    private const int CurrentSchemaVersion = 17;
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -798,6 +815,8 @@ public sealed class DestinationSyncStore
         // row, which counted nothing: the next pass that asks counts it.
         // Schema 16 added the blob that failed a proof under way, none on an
         // older row: the next pass that asks about it again finds it.
+        // Schema 17 added whether the last drill's limit is the sealed
+        // content, nothing on an older row: its limit is read by its words.
         // Only 1 → 2 changes a row, below.
         var rows = file.Destinations ?? [];
         if (file.SchemaVersion >= 2)
@@ -1017,9 +1036,10 @@ public sealed class DestinationSyncStore
     /// <param name="limit">What a passing drill could not prove, or null when it proved everything.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
     /// <param name="readBytes">What the drill's restores read from the replica, or null where it counted nothing.</param>
+    /// <param name="contentSealed">Whether the sealed content is among what <paramref name="limit"/> says the drill could not prove.</param>
     public DestinationSyncRecord RecordDrill(
         string setId, string destination, int files, long bytes, string? failure, string? limit, ulong nowUnixMilliseconds,
-        long? readBytes = null)
+        long? readBytes = null, bool contentSealed = false)
     {
         return Mutate(setId, destination, previous => Seed(previous, setId, destination, nowUnixMilliseconds, DestinationSyncState.Behind) with
         {
@@ -1029,6 +1049,7 @@ public sealed class DestinationSyncStore
             DrillReadBytes = readBytes,
             DrillFailure = failure,
             DrillLimit = limit,
+            DrillContentSealed = limit is null ? null : contentSealed,
             ConsecutiveIncompleteDrills = 0,
             ConsecutiveFailedDrills = failure is null ? 0 : (previous?.ConsecutiveFailedDrills ?? 0) + 1,
         });
@@ -1062,6 +1083,7 @@ public sealed class DestinationSyncStore
             DrillReadBytes = null,
             DrillFailure = failure,
             DrillLimit = null,
+            DrillContentSealed = null,
             ConsecutiveIncompleteDrills = (previous?.ConsecutiveIncompleteDrills ?? 0) + 1,
         });
     }

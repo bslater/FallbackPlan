@@ -1320,6 +1320,7 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         Assert.IsNull(record.DrillFailure, record.DrillFailure);
         Assert.IsNotNull(record.DrillLimit, "a pass that read none of the content says so");
         Assert.Contains("archival tier", record.DrillLimit, StringComparison.Ordinal);
+        Assert.IsFalse(record.DrillContentSealed, "a sample held only archived is a limit, and not the sealed content");
         Assert.IsGreaterThan(0, record.DrillFiles, "the sampled files are proved as far as their content");
         Assert.IsFalse(
             Store.Requests.Skip(asked).Any(request => request.Method == "GET" && data.Any(key => request.Target.Contains(key, StringComparison.Ordinal))),

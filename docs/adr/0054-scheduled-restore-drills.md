@@ -747,6 +747,10 @@ prove.
   words a write-only set's limit opens with. `Agent/RecoveryDrillJob` builds
   its limit from them, and the command line reads by them, so neither can
   change them alone. The console matches the same words.
+
+  > **2026-12 ([Amendment 13](#amendment-13--a-drill-held-at-the-sealed-content-says-so-on-the-wire-2026-12)).** From contract 1.116 the
+  > status row says whether a limit is the sealed content. The words are read
+  > only from an older service, and from a row written before ledger schema 17.
 - **A failed drill and a drill never run are unchanged.** A failed drill's
   token is its failure alone and it has no limit line. A destination never
   drilled is `drill:never`.
@@ -867,6 +871,59 @@ entry). `Hosts.Tests/DiagnosticBundleTests` failed first: a row that kept a
 read gives it, and one that kept none gives null. Two mutants were run, and
 both were killed: the field always null, and none written as a nought.
 
+## Amendment 13 — a drill held at the sealed content says so on the wire (2026-12)
+
+**Context.** A drill on a write-only set proves the road back as far as the
+sealed content and states that as its limit (Amendment 2). The command line
+and the console tell that limit from any other by how it opens, "content
+sealed:" (Amendment 10). The limit is the drill's own sentence, and
+[ADR-0031](0031-exception-messages-are-resources.md) moves the drill's words
+into the agent's resources, so a translated limit would not open that way.
+Both clients would then call a write-only set's drill a pass with some other
+limit, and the console would say the files were restored when none was.
+
+**Decision.** The kind of limit is kept apart from its words.
+
+- **The pair's row** gains `drill_content_sealed` at ledger schema 17: true
+  where the sealed content is among what the last drill could not prove,
+  false where its limit is of another kind, and absent where it stated none or
+  failed. A row written before schema 17 says nothing, and is migrated as it
+  is.
+- **The status matrix** gives it at contract 1.116, as
+  `drill_content_sealed` beside `drill_limit`. On a row written before
+  schema 17, the service reads it from how the limit opens. Those limits were
+  written in English, so this is the one place the words are still read.
+- **The clients read the mark.** The command line and the console read how
+  the limit opens only where the row carries no mark, which is from a service
+  before 1.116.
+
+**Consequences.** A drill's limit can be put into any language without
+either client calling a write-only set's drill anything else. The words
+`Api/DrillLimits` holds are now read only for rows and services from before
+this change. Additive: a pre-1.116 client skips the field, and a pre-1.116
+service sends none.
+
+**Built:** `Application/DestinationSyncStore` (the row and schema 17),
+`Agent/RecoveryDrillJob` (whether a sampled file was held at the seal),
+`Agent/ServiceCommandHandler` (the matrix, and an older row read by its words),
+`Api/Results.cs` (the field), `Cli/CliApplication`, `Web/wwwroot/app.js`.
+Every test project the change touches failed first, as compile errors
+against the new field:
+
+- `Application.Tests/DestinationSyncStoreTests`: the mark kept through a reopen, none for a drill with no limit, a failed one or one that did not complete, and a schema-16 ledger migrated.
+- `Api.Tests/ContractAdditiveFieldsTests`: the wire name, and an older frame reads as unmarked.
+- `Hosts.Tests/DrillContentSealedTests`: an older row read by its words, and a newer one by its mark whatever its words.
+- `Hosts.Tests/RecoveryDrillTests` and `Hosts.Tests/ObjectStoreDestinationTests`: a write-only set's drill is marked sealed on its row and its matrix row, and a drill held only at archived content is not.
+- `Cli.Tests/StatusDrillLimitTests` and `Web.DomTests/NewBackupProofDomTests`: a limit marked sealed in another language is said as the sealed content, and one marked otherwise is not, whatever its words.
+
+Fifteen mutants put back a fault each, and all fifteen were killed. They
+covered the drill's mark (never set, always set, not passed on); the row
+(ignoring it, marking a drill with no limit, keeping it through a drill that
+did not complete, the schema not bumped); the matrix (no mark, the row's mark
+ignored, an older row's words not read, a mark with no limit); and each client
+ignoring the mark or an older service's words. The first run left the drill
+that did not complete alive, and the store test now ends on one.
+
 ## Status history
 
 | Date | Status | Note |
@@ -889,3 +946,4 @@ both were killed: the field always null, and none written as a nought.
 | 2026-12 | Amended | [Amendment 12](#amendment-12--the-diagnostic-bundle-carries-what-the-last-drill-read-2026-12): the diagnostic bundle's `status.json` carries what each destination's last drill read. `Agent/DiagnosticBundle`; `Hosts.Tests/DiagnosticBundleTests` |
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |
+| 2026-12 | Amended | [Amendment 13](#amendment-13--a-drill-held-at-the-sealed-content-says-so-on-the-wire-2026-12): a drill held at the sealed content says so on the pair's row (ledger schema 17) and the status matrix (contract 1.116), and the command line and console read that, not the limit's words. `Application/DestinationSyncStore`; `Hosts.Tests/DrillContentSealedTests` |

@@ -12,7 +12,9 @@ namespace FallbackPlan.Cli.Tests;
 /// exactly what the limit says. A write-only set's drill proves the road back
 /// as far as the sealed content and says that on its token. Any other limit
 /// says the drill had one. Either way the limit's own words go on a line of
-/// their own under the row.
+/// their own under the row. From contract 1.116 the row says whether its limit
+/// is the sealed content, whatever language the limit is in, and only a row
+/// from an older service is read by its words (ADR-0054 Amendment 13).
 /// </summary>
 /// <remarks>
 /// A failed drill's token is its failure alone, whatever its row holds, and a
@@ -43,6 +45,19 @@ public sealed class StatusDrillLimitTests
             CliApplication.DescribeDrill(Row(Drilled, failure: null, limit: Sealed, readBytes: 1_863)));
 
     [TestMethod]
+    public void APassTheRowCallsSealed_InAnotherLanguage_SaysHowFarItProved() =>
+        Assert.AreEqual(
+            "drill:ok@2026-12-06 (as far as the sealed content)",
+            CliApplication.DescribeDrill(Row(Drilled, failure: null, limit: "contenu scellé : cet ensemble est en écriture seule.",
+                readBytes: null, contentSealed: true)));
+
+    [TestMethod]
+    public void APassTheRowCallsOtherwise_WhoseWordsOpenAsSealed_SaysItHadALimit() =>
+        Assert.AreEqual(
+            "drill:ok@2026-12-06 (with a limit)",
+            CliApplication.DescribeDrill(Row(Drilled, failure: null, limit: Sealed, readBytes: null, contentSealed: false)));
+
+    [TestMethod]
     public void APassWithAnyOtherLimit_SaysItHadOne() =>
         Assert.AreEqual(
             "drill:ok@2026-12-06 (with a limit, read 1863 bytes)",
@@ -70,7 +85,9 @@ public sealed class StatusDrillLimitTests
     public void ADestinationNeverDrilled_GivesNoLineUnderTheRow() =>
         Assert.IsNull(CliApplication.DescribeDrillLimit(Row(drilledAt: null, failure: null, limit: null, readBytes: null)));
 
-    private static DestinationStatusDescriptor Row(ulong? drilledAt, string? failure, string? limit, long? readBytes) =>
+    private static DestinationStatusDescriptor Row(
+        ulong? drilledAt, string? failure, string? limit, long? readBytes, bool? contentSealed = null) =>
         new("vault", "local-path", "in-sync", LastSuccessAt: 1_000, Detail: null, "other-drive", "verified",
-            DrilledAt: drilledAt, DrillFiles: 1, DrillFailure: failure, DrillLimit: limit, DrillReadBytes: readBytes);
+            DrilledAt: drilledAt, DrillFiles: 1, DrillFailure: failure, DrillLimit: limit, DrillReadBytes: readBytes,
+            DrillContentSealed: contentSealed);
 }

@@ -6,9 +6,12 @@ namespace FallbackPlan.Api;
 /// tells one limit from another.
 /// </summary>
 /// <remarks>
-/// The limit is the drill's own sentence, not a code, so a client that draws
-/// a write-only set's limit apart from any other reads it by how it opens.
-/// The console's destination row matches the same words.
+/// The limit is the drill's own sentence, not a code. From contract 1.116 the
+/// status row says whether it is the sealed content
+/// (<see cref="DestinationStatusDescriptor.DrillContentSealed"/>), so these
+/// words are read only from an older service, and from a pair's row written
+/// before ledger schema 17, whose limits are in English (ADR-0054 Amendment
+/// 13). The console's destination row matches the same words.
 /// </remarks>
 public static class DrillLimits
 {

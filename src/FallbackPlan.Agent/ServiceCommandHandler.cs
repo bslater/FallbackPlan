@@ -3652,11 +3652,29 @@ public sealed partial class ServiceCommandHandler(
                 ArchivedMetadata: ledger?.MetadataArchivedKey,
                 ArchivedMetadataSince: ledger?.MetadataArchivedSince,
                 NewBackupProof: DescribeNewBackupProof(ledger, backups, FanOut.NewBackupProofShareAt(destination)),
-                DrillReadBytes: ledger?.DrillReadBytes));
+                DrillReadBytes: ledger?.DrillReadBytes,
+                DrillContentSealed: DrillContentSealed(ledger)));
         }
 
         return (inputs, rows, lastCompleted);
     }
+
+    /// <summary>
+    /// Whether a pair's last drill was held at the sealed content, as the
+    /// status matrix says it (ADR-0054 Amendment 13): what the row says, and
+    /// how its limit opens on a row written before it could say.
+    /// </summary>
+    /// <remarks>
+    /// A row from before ledger schema 17 holds a limit the drill wrote in
+    /// English, so its opening words are a reading of it. A row written since
+    /// says, in whatever language its limit is.
+    /// </remarks>
+    /// <param name="row">The pair's row, or null where it has none.</param>
+    /// <returns>Null where the last drill stated no limit.</returns>
+    internal static bool? DrillContentSealed(DestinationSyncRecord? row) =>
+        row?.DrillLimit is not { } limit
+            ? null
+            : row.DrillContentSealed ?? limit.StartsWith(DrillLimits.SealedContentPrefix, StringComparison.Ordinal);
 
     /// <summary>
     /// The backups the set's destinations were proven through or are being

@@ -4094,7 +4094,8 @@ public static class CliApplication
         var qualifiers = new List<string>(2);
         if (row.DrillLimit is { } limit)
         {
-            qualifiers.Add(limit.StartsWith(DrillLimits.SealedContentPrefix, StringComparison.Ordinal)
+            // A pre-1.116 service sends no mark, and its limit opens in English.
+            qualifiers.Add((row.DrillContentSealed ?? limit.StartsWith(DrillLimits.SealedContentPrefix, StringComparison.Ordinal))
                 ? "as far as the sealed content"
                 : "with a limit");
         }
