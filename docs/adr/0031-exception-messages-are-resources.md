@@ -227,6 +227,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   - a sweep and a drill keep records (88);
 
     > **Done for the drill 2026-12** ([Amendment 9](#amendment-9-2026-12--a-drills-words-are-resources)): its 42 are resources, and the sweep's 46 remain.
+    >
+    > **Done for the sweep 2026-12** ([Amendment 10](#amendment-10-2026-12--a-sweeps-words-are-resources)): its 46 are resources, so none of the 88 remains.
   - the peer exchange gives reasons and lines (62, in ten files);
   - a store that cannot be opened, a job that waits and a run's result say why;
   - five files compose phrases that others' sentences take whole.
@@ -251,7 +253,35 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The sweep's record:** `Agent/ReplicaSweepJob`'s 46.
+
+  > **Done 2026-12** ([Amendment 10](#amendment-10-2026-12--a-sweeps-words-are-resources)): its 46 are resources, and `ArchitectureTests/AgentWordsTests` owes the sweep nothing.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them. Among the five that compose phrases others take whole is the name `Agent/NewBackupProof` gives a backup, which the drill's sentences take whole.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 10 (2026-12) — a sweep's words are resources
+
+**What was found.** A deep sweep keeps a record: the reason on the pair's row when it finds damage, the notice it raises for a finding, a stall or a peer that would not serve the retrieval session, and the reason a person asking is told when nothing was read. `ArchitectureTests/AgentWordsTests` named `Agent/ReplicaSweepJob` as owed, with 46 worded literals. Three places built a sentence from clauses by a condition:
+
+- The stall notice set where the sweep stopped, at a blob that would not read or at a replica it could not read at all, as a clause inside the sentence that named the destination.
+- A store's finding joined how many objects were replaced and how many could not be into one sentence with a semicolon, by whether any had been replaced.
+- A peer's finding joined why what remains stays to the sentence saying those bytes cannot be restored, by whether that peer takes a repair.
+
+**Decision.** A sweep's words are resources, and `ArchitectureTests/AgentWordsTests` owes the sweep nothing.
+
+**What moved.** The 46 literals became 28 entries, so the agent's resx went from 727 entries to 755. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **No sentence is built from clauses.**
+  - A stall is said in one of two whole pairs of sentences, at a blob or at the replica, followed by the sentence that nothing is known to be altered.
+  - A store's finding is sentences of its own, one after another. The first says what was found. The next says that each was replaced, that some were and the rest could not be, or that none could be. Then come that those bytes cannot be restored, what the damage reaches, and what the store's kind asks a person to check. Where none was replaced, the sentence now says the objects "could not be replaced", since no sentence before it names the replacing.
+  - A peer's finding is built the same way: what was found, what was replaced, what the damage reaches, and whether a copy here holds the objects sound. Then why what remains stays, one whole sentence for a peer that takes a repair and one for a peer that does not. Then the remedy its owner has, and that its storage altered a backup.
+  - The copies that hold the objects sound are named one after another, each pair joined by the resource that joins two.
+- **A reason from elsewhere stays a hole after a colon or in brackets:** the verifier's findings, a read's failure, a peer's refusal of the session, a repair's detail, and the ledger's own statement of what still stands, which the row's reason takes after a semicolon as it did.
+- **Whole sentences from elsewhere are joined with a space.** What the damage reaches comes as whole sentences from `Agent/DamageReachText`, which stays owed.
+- **Each choice is held by its whole sentence.** The choices are made in small functions, and `Hosts.Tests/SweepSentencesTests` reads the whole words each case says. Twenty mutants put back a fault each: a choice's sibling, a dropped sentence, a store's kind closing as another's, a copy left unnamed, or words written back inline. Each failed a test. One was rewritten because it did not build as first written.
+
+**What remains, and why this record stays Partly built.**
+
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the diagnostic bundle's description of what it holds, the peer exchange's reasons and lines, the stores, jobs and runs that say why, and the five files that compose phrases others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -269,3 +299,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 8: the agent host's verb output and run lines moved to the agent's resx, 141 literals, with every line that filled a phrase into another given whole sentences; the verbs' help set aside as help text; two verbs and the console still know the sign-in refusal by its words |
 | 2026-12 | Accepted | Amendment 8's sign-in refusal is marked on the wire at contract 1.115 ([ADR-0045](0045-client-authentication.md#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire)), and `ArchitectureTests/AgentWordsTests` owes the agent host nothing |
 | 2026-12 | Accepted | Amendment 9: a drill's 42 literals moved to the agent's resx, its line and its note on a backup not yet proven given whole sentences and held by `Hosts.Tests/DrillSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the drill nothing; the sweep's record remains |
+| 2026-12 | Accepted | Amendment 10: a sweep's 46 literals moved to the agent's resx, its stall notice and its findings given whole sentences and held by `Hosts.Tests/SweepSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the sweep nothing |

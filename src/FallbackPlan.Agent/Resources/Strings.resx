@@ -2236,4 +2236,88 @@
   <data name="RecoveryDrillJob_FailedNotice" xml:space="preserve">
     <value>A restore drill against '{0}' could not bring back a file from set '{1}': {2} The destination may still hold every byte it was sent — a drill tests the path back, not the copy out — so check this before you need it.</value>
   </data>
+  <data name="ReplicaSweepJob_NotServedYet" xml:space="preserve">
+    <value>a {0} destination is not served yet</value>
+  </data>
+  <data name="ReplicaSweepJob_ReplicaDirectoryGone" xml:space="preserve">
+    <value>its replica directory is not there</value>
+  </data>
+  <data name="ReplicaSweepJob_ReplicaGone" xml:space="preserve">
+    <value>its replica is not there</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerTakesNoRepair" xml:space="preserve">
+    <value>that peer's build takes no repair</value>
+  </data>
+  <data name="ReplicaSweepJob_DamageFoundReplaced" xml:space="preserve">
+    <value>deep verification found {0} damaged object(s): {1}; each was replaced from a sound copy and re-verified, and the next sync re-checks the destination</value>
+  </data>
+  <data name="ReplicaSweepJob_DamageFoundStanding" xml:space="preserve">
+    <value>deep verification found {0} damaged object(s): {1}; {2}</value>
+  </data>
+  <data name="ReplicaSweepJob_StalledAtBlob" xml:space="preserve">
+    <value>The deep sweep of destination '{0}' of set '{1}' has stopped {2} times in a row at blob {3}, which would not read: {4}. Until it reads, what needs that blob cannot be restored from there.</value>
+  </data>
+  <data name="ReplicaSweepJob_StalledUnreadable" xml:space="preserve">
+    <value>The deep sweep of destination '{0}' of set '{1}' could not read the replica {2} times in a row: {3}. Nothing there is being re-read until it can.</value>
+  </data>
+  <data name="ReplicaSweepJob_StalledNothingAltered" xml:space="preserve">
+    <value>Nothing is known to be altered, and the sweep keeps trying, further apart each time; a device that will not give back a backup's bytes is one to check.</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerRefusedSession" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' is to be re-read every {2} day(s), but it would not serve the retrieval session this installation reads a peer over ({3}), so nothing there is being re-read. Nothing is known to be wrong with what it holds. Upgrade that peer, or remove the cadence.</value>
+  </data>
+  <data name="ReplicaSweepJob_FoundHolding" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' was found holding {2} object(s) that no longer match what was sealed: {3}.</value>
+  </data>
+  <data name="ReplicaSweepJob_StoreAllReplaced" xml:space="preserve">
+    <value>Each was replaced from a sound copy ({0}) and re-verified where it landed, so the destination is whole again.</value>
+  </data>
+  <data name="ReplicaSweepJob_StoreSomeReplaced" xml:space="preserve">
+    <value>{0} were replaced from a sound copy ({1}) and re-verified; {2} could not be, because no sound copy of them could be found ({3}).</value>
+  </data>
+  <data name="ReplicaSweepJob_StoreNoneReplaced" xml:space="preserve">
+    <value>{0} could not be replaced, because no sound copy of them could be found ({1}).</value>
+  </data>
+  <data name="ReplicaSweepJob_StoreCannotRestore" xml:space="preserve">
+    <value>Those bytes cannot be restored from there until they are replaced.</value>
+  </data>
+  <data name="ReplicaSweepJob_S3Altered" xml:space="preserve">
+    <value>The store altered a backup once and may again: check who else holds a key to the bucket, and the provider's object lock or versioning, before counting on it.</value>
+  </data>
+  <data name="ReplicaSweepJob_AzureAltered" xml:space="preserve">
+    <value>The store altered a backup once and may again: check who else holds the account key or a shared access signature for the container, and the account's immutability policies or versioning, before counting on it.</value>
+  </data>
+  <data name="ReplicaSweepJob_StorageAltered" xml:space="preserve">
+    <value>Its storage altered a backup once and may again: check the device, the filesystem, and anything else that writes there before counting on it.</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerAllReplaced" xml:space="preserve">
+    <value>Each was replaced from a sound copy ({0}), which the peer took because its own check of its copy found it damaged too, and re-verified where it landed, so the replica there is whole again.</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerSomeReplaced" xml:space="preserve">
+    <value>{0} were replaced from a sound copy ({1}) and re-verified where they landed.</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerNotReplaced" xml:space="preserve">
+    <value>What remains could not be replaced from here ({0}), so those bytes cannot be restored from there until they are gone.</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerCannotBeRepaired" xml:space="preserve">
+    <value>A peer's replica cannot be repaired from here — that peer's build takes no repair, and this installation can read what it holds but not replace it — so those bytes cannot be restored from there until they are gone.</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerAskOwner" xml:space="preserve">
+    <value>Ask the owner of that machine to remove them from its replica of repository {0}: {1}; the next sync sends them again whole.</value>
+  </data>
+  <data name="ReplicaSweepJob_PeerStorageAltered" xml:space="preserve">
+    <value>Its storage altered a backup once and may again.</value>
+  </data>
+  <data name="ReplicaSweepJob_NoneSoundHere" xml:space="preserve">
+    <value>No other copy of the set here holds them sound.</value>
+  </data>
+  <data name="ReplicaSweepJob_AllSoundHere" xml:space="preserve">
+    <value>Every one of them is held sound by {0}, which a restore of the set reads them from.</value>
+  </data>
+  <data name="ReplicaSweepJob_SomeSoundHere" xml:space="preserve">
+    <value>{0} of them are held sound by {1}; no copy here holds the rest sound.</value>
+  </data>
+  <data name="ReplicaSweepJob_CopiesAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
 </root>
