@@ -32,7 +32,6 @@ public sealed class ApplicationWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["StatusModel.cs"] = 25,
     };
 
     private static readonly Dictionary<string, (int Count, string What)> Syntax = new(StringComparer.Ordinal)

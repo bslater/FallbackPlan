@@ -397,4 +397,97 @@
   <data name="DestinationConfiguration_ContainerNotAName" xml:space="preserve">
     <value>'{0}' is not a container name: 3 to 63 lowercase letters, digits and hyphens, starting with a letter or a digit, with no two hyphens together and none at the end.</value>
   </data>
+  <data name="DestinationStatus_NoLongerDeclared" xml:space="preserve">
+    <value>no longer declared</value>
+  </data>
+  <data name="DestinationStatus_AwaitingFirstBackup" xml:space="preserve">
+    <value>waiting for the set's first backup — nothing is copied here until one completes</value>
+  </data>
+  <data name="DestinationStatus_NeverSynced" xml:space="preserve">
+    <value>never synced — no sync has been attempted for this destination yet</value>
+  </data>
+  <data name="DestinationStatus_AwaitingSeed" xml:space="preserve">
+    <value>owed its full backup — incrementals skip this destination until the seed lands</value>
+  </data>
+  <data name="DestinationStatus_CatchingUp" xml:space="preserve">
+    <value>a backup completed after this destination's last sync — it catches up on the next sync pass</value>
+  </data>
+  <data name="StatusDeriver_NeverBackedUp" xml:space="preserve">
+    <value>No snapshot has ever committed for this set.</value>
+  </data>
+  <data name="StatusDeriver_Unrecoverable" xml:space="preserve">
+    <value>Required objects are missing or damaged with no replica able to heal them.</value>
+  </data>
+  <data name="StatusDeriver_Partial" xml:space="preserve">
+    <value>The latest snapshot is PARTIAL — its error manifest names what was not captured.</value>
+  </data>
+  <data name="StatusDeriver_DamageOpen" xml:space="preserve">
+    <value>{0} damage finding(s) are open — run `check`.</value>
+  </data>
+  <data name="StatusDeriver_NotReachableAsDeclared" xml:space="preserve">
+    <value>'{0}' cannot be reached as declared: {1}</value>
+  </data>
+  <data name="StatusDeriver_OverdueLocalPath" xml:space="preserve">
+    <value>'{0}' was last proven {1} days ago, past the {2}-day bound for a local-path destination — the proof still covers what was sent, but nothing has re-read those bytes since.</value>
+  </data>
+  <data name="StatusDeriver_OverduePeer" xml:space="preserve">
+    <value>'{0}' was last proven {1} days ago, past the {2}-day bound for a peer destination — the proof still covers what was sent, but nothing has re-read those bytes since.</value>
+  </data>
+  <data name="StatusDeriver_OverdueS3" xml:space="preserve">
+    <value>'{0}' was last proven {1} days ago, past the {2}-day bound for an s3 destination — the proof still covers what was sent, but nothing has re-read those bytes since.</value>
+  </data>
+  <data name="StatusDeriver_OverdueAzureBlob" xml:space="preserve">
+    <value>'{0}' was last proven {1} days ago, past the {2}-day bound for an azure-blob destination — the proof still covers what was sent, but nothing has re-read those bytes since.</value>
+  </data>
+  <data name="StatusDeriver_OverdueDropbox" xml:space="preserve">
+    <value>'{0}' was last proven {1} days ago, past the {2}-day bound for a dropbox destination — the proof still covers what was sent, but nothing has re-read those bytes since.</value>
+  </data>
+  <data name="StatusDeriver_Unprovable" xml:space="preserve">
+    <value>'{0}' is in sync but cannot be proven — it was knowingly accepted unverifiable, so it never counts as verified and never licenses reclaiming local space.</value>
+  </data>
+  <data name="StatusDeriver_NeverProven" xml:space="preserve">
+    <value>'{0}' is in sync but its copy is not proven — no challenge has ever succeeded there.</value>
+  </data>
+  <data name="StatusDeriver_NotProvenSinceSent" xml:space="preserve">
+    <value>'{0}' is in sync but its copy is not proven for what it was last sent.</value>
+  </data>
+  <data name="StatusDeriver_SharesTheVolume" xml:space="preserve">
+    <value>'{0}' shares the source's volume ({1}) — a safeguard against mistakes, none against losing the drive.</value>
+  </data>
+  <data name="StatusDeriver_NotServed" xml:space="preserve">
+    <value>'{0}' is not served yet: {1}.</value>
+  </data>
+  <data name="StatusDeriver_KindNotServed" xml:space="preserve">
+    <value>'{0}' is not served yet: kind not supported.</value>
+  </data>
+  <data name="StatusDeriver_HoldsPrevious" xml:space="preserve">
+    <value>'{0}' holds the previous backup; the newest is still replicating — it catches up on the next sync pass.</value>
+  </data>
+  <data name="StatusDeriver_Behind" xml:space="preserve">
+    <value>'{0}' is behind.</value>
+  </data>
+  <data name="StatusDeriver_BehindBecause" xml:space="preserve">
+    <value>'{0}' is behind: {1}.</value>
+  </data>
+  <data name="StatusDeriver_Unreachable" xml:space="preserve">
+    <value>'{0}' is unreachable.</value>
+  </data>
+  <data name="StatusDeriver_UnreachableBecause" xml:space="preserve">
+    <value>'{0}' is unreachable: {1}.</value>
+  </data>
+  <data name="StatusDeriver_Failing" xml:space="preserve">
+    <value>'{0}' is failing.</value>
+  </data>
+  <data name="StatusDeriver_FailingBecause" xml:space="preserve">
+    <value>'{0}' is failing: {1}.</value>
+  </data>
+  <data name="StatusDeriver_OnASecondDrive" xml:space="preserve">
+    <value>Protection rests on a second drive in this machine — it survives drive failure, not fire, theft, or losing the machine.</value>
+  </data>
+  <data name="StatusDeriver_OnTheSameSite" xml:space="preserve">
+    <value>Protection rests on same-site destination(s) — a copy at the same site survives losing this machine, not losing the site.</value>
+  </data>
+  <data name="StatusDeriver_NothingHeld" xml:space="preserve">
+    <value>No destination holds this set's data yet.</value>
+  </data>
 </root>

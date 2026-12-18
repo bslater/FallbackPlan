@@ -685,6 +685,52 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The application project's other words**, in the one file `ArchitectureTests/ApplicationWordsTests` names as owed: the status a set is said to be in, 25 literals.
+
+  > **Done 2026-12** ([Amendment 26](#amendment-26-2026-12--a-sets-status-warnings-and-a-rows-reasons-are-resources)): a set's status warnings and a row's reasons are resources, and the application project owes nothing.
+- **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 26 (2026-12) — a set's status warnings and a row's reasons are resources
+
+**What was found.** The last file `ArchitectureTests/ApplicationWordsTests` named as owed, `Application/StatusModel` (25 worded literals), says what a person reads about a set's status. It gives each warning the status carries, and the reason a destination's row gives for a demotion it decides. Three of its sentences were built in code:
+
+- **A proof past its bound** named the destination's kind with an article that the code chose from the kind's first letter.
+- **A copy in sync but not proven** added, as a phrase, whether any challenge had ever succeeded there.
+- **A destination that should hold the set's data and does not** was said as "is", a state's word from a table, and its reason after a colon where it had one. The scanner did not count that sentence, because none of its literals holds two words, but it was a sentence built from parts.
+
+**Decision.** Each case is a whole sentence or clause of the application project's own:
+
+- **A proof past its bound** is one sentence for each kind of destination. The kind is named as the configuration spells it, with the article it is read with.
+- **A copy in sync but not proven** is one of two sentences: never proven, or not proven for what it was last sent.
+- **A row's state** is one of six sentences: behind, unreachable or failing, each with its reason or without. A state this build does not know reads as failing.
+
+The kinds, domains and verification states a row names stay the words of the contract, which the client words in its own language. `ArchitectureTests/ApplicationWordsTests` owes nothing.
+
+**What moved.** The 25 literals and the state's three words became 31 entries in the application project's resx, which went from 114 to 145: 1 974 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A word's grammar is the resource's.** The article a kind is read with is in each kind's sentence, not chosen by the code from its spelling.
+- **Each choice is held by its whole words.** `Application.Tests/StatusSentencesTests` reads:
+  - each reason a row carries;
+  - each of the set's own warnings;
+  - the overdue proof for every kind;
+  - each of a destination's warnings;
+  - each state's sentence, with its reason and without;
+  - a held previous backup, and where protection rests.
+
+  It reads every warning a status carries, in order. The red was `ArchitectureTests/ApplicationWordsTests` naming the 25 literals once the file left its list. Twenty-six mutants put back a fault each:
+  - one reason or warning said as another, or left unsaid;
+  - a kind said with another's article;
+  - the age and the bound the other way round;
+  - a reason dropped, or none said as one;
+  - one state said as another;
+  - an article or a word lost from a sentence;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
@@ -720,3 +766,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 23: a peer's address's and a background window's defects and a hub's space floor, 9 literals in three files, moved to the application project's resx as 8 whole sentences and clauses, held by `Application.Tests/SettingDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 75 left in six |
 | 2026-12 | Accepted | Amendment 24: who holds a state directory's writer role, a root label's defect and the damage still standing at a destination, 13 literals in three files, moved to the application project's resx as 12 whole sentences and clauses, held by `Application.Tests/LockLabelDamageSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 62 left in three |
 | 2026-12 | Accepted | Amendment 25: mail settings' and destination addresses' defects, 37 literals in two files, moved to the application project's resx as 24 whole sentences, a sentence two kinds of store share said once, held by `Application.Tests/EmailAndAddressDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the two files nothing, 25 left in one |
+| 2026-12 | Accepted | Amendment 26: a set's status warnings and a row's reasons, 25 literals and a state's three words, moved to the application project's resx as 31 whole sentences and clauses, a proof past its bound one sentence for each kind, held by `Application.Tests/StatusSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes nothing |
