@@ -325,4 +325,76 @@
   <data name="DestinationSyncStore_DamageSeveral" xml:space="preserve">
     <value>{0} object(s) found damaged here have had no sound copy put in their place: blob {1} and {2} more — what needs them cannot be restored from this destination until they are replaced</value>
   </data>
+  <data name="EmailConfiguration_NoServer" xml:space="preserve">
+    <value>'server' names no SMTP server.</value>
+  </data>
+  <data name="EmailConfiguration_SecurityInClear" xml:space="preserve">
+    <value>'security' is '{0}', which this build does not send with; it is 'starttls' or 'tls', because mail is never sent in clear.</value>
+  </data>
+  <data name="EmailConfiguration_PortNotTcp" xml:space="preserve">
+    <value>'port' is {0}, which is not a TCP port (1 to 65535).</value>
+  </data>
+  <data name="EmailConfiguration_FromNotAnAddress" xml:space="preserve">
+    <value>'from' is '{0}', which is not a mail address.</value>
+  </data>
+  <data name="EmailConfiguration_NoRecipient" xml:space="preserve">
+    <value>'to' names no recipient.</value>
+  </data>
+  <data name="EmailConfiguration_RecipientNotAnAddress" xml:space="preserve">
+    <value>'to' names '{0}', which is not a mail address.</value>
+  </data>
+  <data name="EmailConfiguration_UserWithoutPassword" xml:space="preserve">
+    <value>'user' is named but 'password_env' is not; the password is read from the environment variable 'password_env' names, never from this file.</value>
+  </data>
+  <data name="EmailConfiguration_PasswordWithoutUser" xml:space="preserve">
+    <value>'password_env' is named but 'user' is not; a password is for signing in as an account.</value>
+  </data>
+  <data name="EmailConfiguration_PasswordEnvNotAName" xml:space="preserve">
+    <value>'password_env' is '{0}', which is not an environment variable name (letters, digits and '_', not starting with a digit).</value>
+  </data>
+  <data name="DestinationConfiguration_NoPath" xml:space="preserve">
+    <value>no path is declared.</value>
+  </data>
+  <data name="DestinationConfiguration_PathRelative" xml:space="preserve">
+    <value>path '{0}' is relative; a destination must name an absolute path.</value>
+  </data>
+  <data name="DestinationConfiguration_NoFingerprintOrEndpoint" xml:space="preserve">
+    <value>no fingerprint or endpoint is declared.</value>
+  </data>
+  <data name="DestinationConfiguration_FingerprintNotBase32" xml:space="preserve">
+    <value>fingerprint '{0}' is not {1} characters of base32 — copy it from the peer's `pairings` output.</value>
+  </data>
+  <data name="DestinationConfiguration_NoEndpointOrBucket" xml:space="preserve">
+    <value>no endpoint or bucket is declared.</value>
+  </data>
+  <data name="DestinationConfiguration_EndpointNotABaseUrl" xml:space="preserve">
+    <value>endpoint '{0}' is not a base URL — give a scheme, a host and, where it is not the scheme's own, a port, such as https://objects.example.net.</value>
+  </data>
+  <data name="DestinationConfiguration_EndpointInClear" xml:space="preserve">
+    <value>endpoint '{0}' is not https; only a store on this machine is spoken to in clear.</value>
+  </data>
+  <data name="DestinationConfiguration_BucketNotAName" xml:space="preserve">
+    <value>'{0}' is not a bucket name: 3 to 63 lowercase letters, digits, dots and hyphens, starting and ending with a letter or a digit.</value>
+  </data>
+  <data name="DestinationConfiguration_DirectoryBucket" xml:space="preserve">
+    <value>'{0}' is a directory bucket, which lists its objects out of key order and cannot resume a listing after a key; use a general purpose bucket for this destination.</value>
+  </data>
+  <data name="DestinationConfiguration_RegionNotARegion" xml:space="preserve">
+    <value>'{0}' is not a region: lowercase letters, digits and hyphens, such as us-east-1.</value>
+  </data>
+  <data name="DestinationConfiguration_PrefixNotAPrefix" xml:space="preserve">
+    <value>'{0}' is not a prefix: folders of lowercase letters, digits, dots, underscores and hyphens, separated by '/', none starting with a dot.</value>
+  </data>
+  <data name="DestinationConfiguration_NoAccountOrContainer" xml:space="preserve">
+    <value>no account or container is declared.</value>
+  </data>
+  <data name="DestinationConfiguration_AccountNotAName" xml:space="preserve">
+    <value>'{0}' is not a storage account name: 3 to 24 lowercase letters and digits.</value>
+  </data>
+  <data name="DestinationConfiguration_EndpointNotTheBlobEndpoint" xml:space="preserve">
+    <value>endpoint '{0}' is not the account's blob endpoint — give a scheme, a host and, where it is not the scheme's own, a port, and at most the account's name as its path.</value>
+  </data>
+  <data name="DestinationConfiguration_ContainerNotAName" xml:space="preserve">
+    <value>'{0}' is not a container name: 3 to 63 lowercase letters, digits and hyphens, starting with a letter or a digit, with no two hyphens together and none at the end.</value>
+  </data>
 </root>

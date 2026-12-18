@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -79,50 +80,47 @@ public sealed record EmailConfiguration
     {
         if (string.IsNullOrWhiteSpace(Server))
         {
-            return "'server' names no SMTP server.";
+            return Strings.EmailConfiguration_NoServer;
         }
 
         if (Security is not (null or "starttls" or "tls"))
         {
-            return $"'security' is '{Security}', which this build does not send with; it is 'starttls' or 'tls', "
-                + "because mail is never sent in clear.";
+            return Strings.FormatEmailConfiguration_SecurityInClear(Security);
         }
 
         if (Port is { } port and (< 1 or > 65535))
         {
-            return $"'port' is {port}, which is not a TCP port (1 to 65535).";
+            return Strings.FormatEmailConfiguration_PortNotTcp(port);
         }
 
         if (!IsAddress(From))
         {
-            return $"'from' is '{From}', which is not a mail address.";
+            return Strings.FormatEmailConfiguration_FromNotAnAddress(From);
         }
 
         if (To.Count == 0)
         {
-            return "'to' names no recipient.";
+            return Strings.EmailConfiguration_NoRecipient;
         }
 
         if (To.FirstOrDefault(address => !IsAddress(address)) is { } recipient)
         {
-            return $"'to' names '{recipient}', which is not a mail address.";
+            return Strings.FormatEmailConfiguration_RecipientNotAnAddress(recipient);
         }
 
         if (User is not null && PasswordEnv is null)
         {
-            return "'user' is named but 'password_env' is not; the password is read from the environment "
-                + "variable 'password_env' names, never from this file.";
+            return Strings.EmailConfiguration_UserWithoutPassword;
         }
 
         if (User is null && PasswordEnv is not null)
         {
-            return "'password_env' is named but 'user' is not; a password is for signing in as an account.";
+            return Strings.EmailConfiguration_PasswordWithoutUser;
         }
 
         if (PasswordEnv is { } variable && !IsVariableName(variable))
         {
-            return $"'password_env' is '{variable}', which is not an environment variable name "
-                + "(letters, digits and '_', not starting with a digit).";
+            return Strings.FormatEmailConfiguration_PasswordEnvNotAName(variable);
         }
 
         return null;

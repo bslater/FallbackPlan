@@ -655,6 +655,36 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The application project's other words**, in the three files `ArchitectureTests/ApplicationWordsTests` names as owed: 62 literals. A destination's settings hold 25, the status a set is said to be in 25, and mail settings 12.
+
+  > **Done for two 2026-12** ([Amendment 25](#amendment-25-2026-12--mail-settings-and-destination-addresses-defects-are-resources)): mail settings' and destination addresses' defects are resources, and one file remains.
+- **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 25 (2026-12) — mail settings' and destination addresses' defects are resources
+
+**What was found.** Two more of the files `ArchitectureTests/ApplicationWordsTests` names as owed held what a person reads as literals, some of them built from two.
+
+- `Application/EmailConfiguration` (12 worded literals) says what keeps an installation's email from being used. The set's refusal takes it after a colon.
+- `Application/DestinationConfiguration` (25) says what is wrong with a destination's address: a folder's path, a peer's fingerprint, or a bucket's or a container's endpoint, name, region and prefix. A destination's row, a probe and a sync recorded as failed take it as their reason.
+
+**Decision.** Each defect is a whole sentence of the application project's own: nine for mail settings and fifteen for an address. A sentence that two kinds of store share is one resource. The endpoint spoken to in clear and the prefix's rule are each said once for a bucket and a container alike. `ArchitectureTests/ApplicationWordsTests` owes the two files nothing.
+
+**What moved.** The 37 literals became 24 entries in the application project's resx, which went from 90 to 114: 1 943 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A rule's figure stands in a hole.** How many characters a peer's fingerprint has is the code's constant, and the sentence takes it as a hole rather than repeating it.
+- **Each choice is held by its whole words.** `Application.Tests/EmailAndAddressDefectTests` reads each of mail settings' nine defects whole in the refusal that carries them. It also reads each of a folder's, a peer's, a bucket's and a container's defects, and that a sound address has none. The red was `ArchitectureTests/ApplicationWordsTests` naming the 37 literals once the two files left its list. Twenty-two mutants put back a fault each:
+  - one of mail settings' defects said as another, or the port, the recipient or the variable named wrongly;
+  - one of an address's defects said as another, or a fingerprint's length said as the one given;
+  - a shared sentence said for one kind of store and not the other;
+  - a word or a full stop dropped;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The application project's other words**, in the one file `ArchitectureTests/ApplicationWordsTests` names as owed: the status a set is said to be in, 25 literals.
 - **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
@@ -689,3 +719,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 22: a byte rate's, a byte size's and a processor share's defects, 15 literals in three files, moved to the application project's resx as 10 whole sentences, held by `Application.Tests/MeasureDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 84 left in nine |
 | 2026-12 | Accepted | Amendment 23: a peer's address's and a background window's defects and a hub's space floor, 9 literals in three files, moved to the application project's resx as 8 whole sentences and clauses, held by `Application.Tests/SettingDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 75 left in six |
 | 2026-12 | Accepted | Amendment 24: who holds a state directory's writer role, a root label's defect and the damage still standing at a destination, 13 literals in three files, moved to the application project's resx as 12 whole sentences and clauses, held by `Application.Tests/LockLabelDamageSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 62 left in three |
+| 2026-12 | Accepted | Amendment 25: mail settings' and destination addresses' defects, 37 literals in two files, moved to the application project's resx as 24 whole sentences, a sentence two kinds of store share said once, held by `Application.Tests/EmailAndAddressDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the two files nothing, 25 left in one |

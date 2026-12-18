@@ -951,4 +951,220 @@ internal static class Strings
     /// </summary>
     internal static string FormatDestinationSyncStore_DamageSeveral(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, DestinationSyncStore_DamageSeveral, arg0, arg1, arg2);
+
+    /// <summary>
+    /// 'server' names no SMTP server.
+    /// </summary>
+    internal static string EmailConfiguration_NoServer => Get(nameof(EmailConfiguration_NoServer));
+
+    /// <summary>
+    /// 'security' is '{0}', which this build does not send with; it is 'starttls' or 'tls', because mail is never sent in clear.
+    /// </summary>
+    private static string EmailConfiguration_SecurityInClear => Get(nameof(EmailConfiguration_SecurityInClear));
+
+    /// <summary>
+    /// 'security' is '{0}', which this build does not send with; it is 'starttls' or 'tls', because mail is never sent in clear.
+    /// </summary>
+    internal static string FormatEmailConfiguration_SecurityInClear(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, EmailConfiguration_SecurityInClear, arg0);
+
+    /// <summary>
+    /// 'port' is {0}, which is not a TCP port (1 to 65535).
+    /// </summary>
+    private static string EmailConfiguration_PortNotTcp => Get(nameof(EmailConfiguration_PortNotTcp));
+
+    /// <summary>
+    /// 'port' is {0}, which is not a TCP port (1 to 65535).
+    /// </summary>
+    internal static string FormatEmailConfiguration_PortNotTcp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, EmailConfiguration_PortNotTcp, arg0);
+
+    /// <summary>
+    /// 'from' is '{0}', which is not a mail address.
+    /// </summary>
+    private static string EmailConfiguration_FromNotAnAddress => Get(nameof(EmailConfiguration_FromNotAnAddress));
+
+    /// <summary>
+    /// 'from' is '{0}', which is not a mail address.
+    /// </summary>
+    internal static string FormatEmailConfiguration_FromNotAnAddress(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, EmailConfiguration_FromNotAnAddress, arg0);
+
+    /// <summary>
+    /// 'to' names no recipient.
+    /// </summary>
+    internal static string EmailConfiguration_NoRecipient => Get(nameof(EmailConfiguration_NoRecipient));
+
+    /// <summary>
+    /// 'to' names '{0}', which is not a mail address.
+    /// </summary>
+    private static string EmailConfiguration_RecipientNotAnAddress => Get(nameof(EmailConfiguration_RecipientNotAnAddress));
+
+    /// <summary>
+    /// 'to' names '{0}', which is not a mail address.
+    /// </summary>
+    internal static string FormatEmailConfiguration_RecipientNotAnAddress(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, EmailConfiguration_RecipientNotAnAddress, arg0);
+
+    /// <summary>
+    /// 'user' is named but 'password_env' is not; the password is read from the environment variable 'password_env' names, never from this file.
+    /// </summary>
+    internal static string EmailConfiguration_UserWithoutPassword => Get(nameof(EmailConfiguration_UserWithoutPassword));
+
+    /// <summary>
+    /// 'password_env' is named but 'user' is not; a password is for signing in as an account.
+    /// </summary>
+    internal static string EmailConfiguration_PasswordWithoutUser => Get(nameof(EmailConfiguration_PasswordWithoutUser));
+
+    /// <summary>
+    /// 'password_env' is '{0}', which is not an environment variable name (letters, digits and '_', not starting with a digit).
+    /// </summary>
+    private static string EmailConfiguration_PasswordEnvNotAName => Get(nameof(EmailConfiguration_PasswordEnvNotAName));
+
+    /// <summary>
+    /// 'password_env' is '{0}', which is not an environment variable name (letters, digits and '_', not starting with a digit).
+    /// </summary>
+    internal static string FormatEmailConfiguration_PasswordEnvNotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, EmailConfiguration_PasswordEnvNotAName, arg0);
+
+    /// <summary>
+    /// no path is declared.
+    /// </summary>
+    internal static string DestinationConfiguration_NoPath => Get(nameof(DestinationConfiguration_NoPath));
+
+    /// <summary>
+    /// path '{0}' is relative; a destination must name an absolute path.
+    /// </summary>
+    private static string DestinationConfiguration_PathRelative => Get(nameof(DestinationConfiguration_PathRelative));
+
+    /// <summary>
+    /// path '{0}' is relative; a destination must name an absolute path.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_PathRelative(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_PathRelative, arg0);
+
+    /// <summary>
+    /// no fingerprint or endpoint is declared.
+    /// </summary>
+    internal static string DestinationConfiguration_NoFingerprintOrEndpoint => Get(nameof(DestinationConfiguration_NoFingerprintOrEndpoint));
+
+    /// <summary>
+    /// fingerprint '{0}' is not {1} characters of base32 — copy it from the peer's `pairings` output.
+    /// </summary>
+    private static string DestinationConfiguration_FingerprintNotBase32 => Get(nameof(DestinationConfiguration_FingerprintNotBase32));
+
+    /// <summary>
+    /// fingerprint '{0}' is not {1} characters of base32 — copy it from the peer's `pairings` output.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_FingerprintNotBase32(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_FingerprintNotBase32, arg0, arg1);
+
+    /// <summary>
+    /// no endpoint or bucket is declared.
+    /// </summary>
+    internal static string DestinationConfiguration_NoEndpointOrBucket => Get(nameof(DestinationConfiguration_NoEndpointOrBucket));
+
+    /// <summary>
+    /// endpoint '{0}' is not a base URL — give a scheme, a host and, where it is not the scheme's own, a port, such as https://objects.example.net.
+    /// </summary>
+    private static string DestinationConfiguration_EndpointNotABaseUrl => Get(nameof(DestinationConfiguration_EndpointNotABaseUrl));
+
+    /// <summary>
+    /// endpoint '{0}' is not a base URL — give a scheme, a host and, where it is not the scheme's own, a port, such as https://objects.example.net.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_EndpointNotABaseUrl(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_EndpointNotABaseUrl, arg0);
+
+    /// <summary>
+    /// endpoint '{0}' is not https; only a store on this machine is spoken to in clear.
+    /// </summary>
+    private static string DestinationConfiguration_EndpointInClear => Get(nameof(DestinationConfiguration_EndpointInClear));
+
+    /// <summary>
+    /// endpoint '{0}' is not https; only a store on this machine is spoken to in clear.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_EndpointInClear(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_EndpointInClear, arg0);
+
+    /// <summary>
+    /// '{0}' is not a bucket name: 3 to 63 lowercase letters, digits, dots and hyphens, starting and ending with a letter or a digit.
+    /// </summary>
+    private static string DestinationConfiguration_BucketNotAName => Get(nameof(DestinationConfiguration_BucketNotAName));
+
+    /// <summary>
+    /// '{0}' is not a bucket name: 3 to 63 lowercase letters, digits, dots and hyphens, starting and ending with a letter or a digit.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_BucketNotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_BucketNotAName, arg0);
+
+    /// <summary>
+    /// '{0}' is a directory bucket, which lists its objects out of key order and cannot resume a listing after a key; use a general purpose bucket for this destination.
+    /// </summary>
+    private static string DestinationConfiguration_DirectoryBucket => Get(nameof(DestinationConfiguration_DirectoryBucket));
+
+    /// <summary>
+    /// '{0}' is a directory bucket, which lists its objects out of key order and cannot resume a listing after a key; use a general purpose bucket for this destination.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_DirectoryBucket(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_DirectoryBucket, arg0);
+
+    /// <summary>
+    /// '{0}' is not a region: lowercase letters, digits and hyphens, such as us-east-1.
+    /// </summary>
+    private static string DestinationConfiguration_RegionNotARegion => Get(nameof(DestinationConfiguration_RegionNotARegion));
+
+    /// <summary>
+    /// '{0}' is not a region: lowercase letters, digits and hyphens, such as us-east-1.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_RegionNotARegion(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_RegionNotARegion, arg0);
+
+    /// <summary>
+    /// '{0}' is not a prefix: folders of lowercase letters, digits, dots, underscores and hyphens, separated by '/', none starting with a dot.
+    /// </summary>
+    private static string DestinationConfiguration_PrefixNotAPrefix => Get(nameof(DestinationConfiguration_PrefixNotAPrefix));
+
+    /// <summary>
+    /// '{0}' is not a prefix: folders of lowercase letters, digits, dots, underscores and hyphens, separated by '/', none starting with a dot.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_PrefixNotAPrefix(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_PrefixNotAPrefix, arg0);
+
+    /// <summary>
+    /// no account or container is declared.
+    /// </summary>
+    internal static string DestinationConfiguration_NoAccountOrContainer => Get(nameof(DestinationConfiguration_NoAccountOrContainer));
+
+    /// <summary>
+    /// '{0}' is not a storage account name: 3 to 24 lowercase letters and digits.
+    /// </summary>
+    private static string DestinationConfiguration_AccountNotAName => Get(nameof(DestinationConfiguration_AccountNotAName));
+
+    /// <summary>
+    /// '{0}' is not a storage account name: 3 to 24 lowercase letters and digits.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_AccountNotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_AccountNotAName, arg0);
+
+    /// <summary>
+    /// endpoint '{0}' is not the account's blob endpoint — give a scheme, a host and, where it is not the scheme's own, a port, and at most the account's name as its path.
+    /// </summary>
+    private static string DestinationConfiguration_EndpointNotTheBlobEndpoint => Get(nameof(DestinationConfiguration_EndpointNotTheBlobEndpoint));
+
+    /// <summary>
+    /// endpoint '{0}' is not the account's blob endpoint — give a scheme, a host and, where it is not the scheme's own, a port, and at most the account's name as its path.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_EndpointNotTheBlobEndpoint(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_EndpointNotTheBlobEndpoint, arg0);
+
+    /// <summary>
+    /// '{0}' is not a container name: 3 to 63 lowercase letters, digits and hyphens, starting with a letter or a digit, with no two hyphens together and none at the end.
+    /// </summary>
+    private static string DestinationConfiguration_ContainerNotAName => Get(nameof(DestinationConfiguration_ContainerNotAName));
+
+    /// <summary>
+    /// '{0}' is not a container name: 3 to 63 lowercase letters, digits and hyphens, starting with a letter or a digit, with no two hyphens together and none at the end.
+    /// </summary>
+    internal static string FormatDestinationConfiguration_ContainerNotAName(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_ContainerNotAName, arg0);
 }
