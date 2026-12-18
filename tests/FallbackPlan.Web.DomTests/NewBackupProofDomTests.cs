@@ -15,7 +15,10 @@ namespace FallbackPlan.Web.DomTests;
 /// there is drawn beside the files it restored, never as sealed content
 /// (ADR-0199 Amendment 8). A proof under way says at least how many more
 /// passes it needs (contract 1.95, ADR-0199 Amendment 14); a failed one says
-/// none.
+/// none. From contract 1.116 the row says whether a drill's limit is the
+/// sealed content, whatever language it is in, and the console reads the
+/// limit's words only where the row does not say (FR-DRL-002, ADR-0054
+/// Amendment 13).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -189,6 +192,35 @@ public sealed class NewBackupProofDomTests
     }
 
     [TestMethod]
+    public async Task ADrillTheRowCallsSealed_InAnotherLanguage_IsDrawnAsProvedToTheSealedContent()
+    {
+        await using var harness = await StartAsync(
+            new NewBackupProofDescriptor(Earlier, NowMs - 86_400_000),
+            drill: (3, "contenu scellé : cet ensemble est en écriture seule."), contentSealed: true);
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(context, harness);
+
+        var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
+        await vault.Locator("> summary").ClickAsync();
+        await Expect(vault.GetByText("3 file(s) proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task ADrillTheRowCallsOtherwise_WhoseWordsOpenAsSealed_IsDrawnAsTheFilesItRestored()
+    {
+        await using var harness = await StartAsync(
+            new NewBackupProofDescriptor(Earlier, NowMs - 86_400_000),
+            drill: (3, "content sealed: words that happen to open this way."), contentSealed: false);
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(context, harness);
+
+        var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
+        await vault.Locator("> summary").ClickAsync();
+        await Expect(vault.GetByText("3 file(s) restored", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText("proved to the sealed content", new() { Exact = false })).ToHaveCountAsync(0);
+    }
+
+    [TestMethod]
     public async Task ADrillsRead_IsSaidBesideTheFilesItProved_AndNothingWhereTheRowKeptNone()
     {
         // ADR-0054 Amendment 8: the pair's row says what its last drill read,
@@ -220,7 +252,8 @@ public sealed class NewBackupProofDomTests
         await Expect(vault.GetByText(", read ", new() { Exact = false })).ToHaveCountAsync(0);
     }
 
-    private static async Task<DomHarness> StartAsync(NewBackupProofDescriptor proof, (int Files, string Limit)? drill = null, long? drillReadBytes = null)
+    private static async Task<DomHarness> StartAsync(
+        NewBackupProofDescriptor proof, (int Files, string Limit)? drill = null, long? drillReadBytes = null, bool? contentSealed = null)
     {
         var harness = await DomHarness.StartAsync();
         harness.Clients.Client.Respond = command => command switch
@@ -237,7 +270,7 @@ public sealed class NewBackupProofDomTests
                                 "vault", "local-path", "in-sync", NowMs, null, "independent", "verified",
                                 FilesHeld: 400, FilesTotal: 400, HoldsNewest: true, NewBackupProof: proof,
                                 DrilledAt: drill is null ? null : NowMs - 60_000, DrillFiles: drill?.Files ?? 0,
-                                DrillLimit: drill?.Limit, DrillReadBytes: drillReadBytes),
+                                DrillLimit: drill?.Limit, DrillReadBytes: drillReadBytes, DrillContentSealed: contentSealed),
                             new DestinationStatusDescriptor(
                                 "cloud", "s3", "in-sync", NowMs, null, "offsite", "verified",
                                 FilesHeld: 400, FilesTotal: 400, HoldsNewest: true),

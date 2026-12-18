@@ -122,6 +122,13 @@ internal static class RecoveryDrillJob
         /// metered.
         /// </summary>
         public long ReadBytes { get; init; }
+
+        /// <summary>
+        /// Whether the sealed content is among what <see cref="Limit"/> says
+        /// the drill could not prove, kept apart from the limit's words
+        /// (ADR-0054 Amendment 13).
+        /// </summary>
+        public bool ContentSealed { get; init; }
     }
 
     /// <summary>
@@ -442,7 +449,7 @@ internal static class RecoveryDrillJob
             // stops wherever it stopped, which is no figure to stand behind.
             runtime.DestinationSync.RecordDrill(
                 set.Id, destinationName, outcome.Files, outcome.Bytes, outcome.Failure, outcome.Limit, nowMs,
-                outcome is { Failure: null, ReadBytes: > 0 } ? outcome.ReadBytes : null);
+                outcome is { Failure: null, ReadBytes: > 0 } ? outcome.ReadBytes : null, outcome.ContentSealed);
             Announce(runtime, set, destinationName, outcome, nowMs);
 
             // The drill is one of the replica's readers, so what it met held
@@ -768,6 +775,7 @@ internal static class RecoveryDrillJob
         {
             Archived = archivedFiles,
             ReadBytes = read,
+            ContentSealed = sealedFiles > 0,
         };
     }
 

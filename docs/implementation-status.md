@@ -818,6 +818,10 @@ stated limit, on the ledger and the status matrix as `drill_limit` (contract
 1.27), never as a failure ([Amendment 2](adr/0054-scheduled-restore-drills.md#amendment-2--a-drill-on-a-write-only-set-proves-the-road-as-far-as-the-sealed-content-2026-09)).
 Damage before the content plane still fails and still raises the notice.
 `Agent/RecoveryDrillJob`, `Hosts.Tests/RecoveryDrillTests`.
+Since [Amendment 13](adr/0054-scheduled-restore-drills.md#amendment-13--a-drill-held-at-the-sealed-content-says-so-on-the-wire-2026-12)
+the row and the matrix say whether a limit is the sealed content apart from
+its words (ledger schema 17, contract 1.116), so the drill's words can be
+translated. `Hosts.Tests/DrillContentSealedTests`.
 
 A peer destination is drilled only on a cadence its source's operator writes
 down for it, never by default, and under a byte cap ([Amendment 3](adr/0054-scheduled-restore-drills.md#amendment-3--a-peer-is-drilled-on-a-stated-cadence-and-under-a-byte-cap-2026-09)):

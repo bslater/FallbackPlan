@@ -1100,8 +1100,19 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// field and reads the words as before, and a pre-1.115 service sends
     /// none, so a client reads its words.
     /// </para>
+    /// <para>
+    /// 1.116 marks a drill whose stated limit is the sealed content (FR-DRL-002,
+    /// ADR-0054 Amendment 13). A destination's status row gains
+    /// `drill_content_sealed`: true where the sealed content is among what the
+    /// last drill could not prove, false where its limit is of another kind,
+    /// and null where it stated none. A client tells a write-only set's drill
+    /// from any other limit by it, and not by the limit's words, which may be
+    /// in any language. Additive: a pre-1.116 client skips the field and reads
+    /// how the limit opens, and a pre-1.116 service sends none, so a client
+    /// reads that.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 115);
+    public static ContractVersion Current { get; } = new(1, 116);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

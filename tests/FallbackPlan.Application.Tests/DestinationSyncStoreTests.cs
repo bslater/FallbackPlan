@@ -831,6 +831,58 @@ public sealed class DestinationSyncStoreTests
     }
 
     [TestMethod]
+    public void Open_ASchemaSixteenLedger_Migrates_SayingNothingOfTheSealedContent()
+    {
+        // Schema 17 (ADR-0054 Amendment 13) added whether the last drill's
+        // stated limit was the sealed content. An older row says nothing of
+        // it, and keeps its limit's words as the drill wrote them.
+        const string Limit = "content sealed: this set is write-only, so the service could prove the road back only as far as the sealed content.";
+        var path = Path.Combine(_state, "destinations.json");
+        File.WriteAllText(path, $$"""
+            { "schema_version": 16, "destinations": [
+                { "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "destination": "vault", "state": "InSync",
+                  "last_attempt_at": 1000, "drilled_at": 900, "drill_files": 3, "drill_limit": "{{Limit}}" } ] }
+            """);
+
+        var record = DestinationSyncStore.Open(_state).Find(SetId, "vault");
+
+        Assert.IsNotNull(record, "a schema-16 ledger must migrate, not quarantine");
+        Assert.AreEqual(Limit, record.DrillLimit);
+        Assert.IsNull(record.DrillContentSealed, "an older row does not say, and the service reads its words");
+    }
+
+    [TestMethod]
+    public void RecordDrill_KeepsWhetherItsLimitWasTheSealedContent_ThroughAReopen()
+    {
+        // ADR-0054 Amendment 13: a drill that passed with a stated limit says
+        // on its row whether the sealed content is what it could not read
+        // past, whatever language its limit is in. A drill with no limit, a
+        // failed one, and one that did not complete say nothing of it.
+        var store = DestinationSyncStore.Open(_state);
+        store.RecordSuccess(SetId, "vault", objects: 3, nowUnixMilliseconds: 1_000, syncedSequence: 1);
+
+        store.RecordDrill(SetId, "vault", files: 2, bytes: 20, failure: null, limit: "contenu scellé.", nowUnixMilliseconds: 2_000,
+            contentSealed: true);
+        Assert.IsTrue(DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillContentSealed);
+
+        store.RecordDrill(SetId, "vault", files: 2, bytes: 20, failure: null, limit: "contenu archivé.", nowUnixMilliseconds: 3_000);
+        Assert.IsFalse(DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillContentSealed);
+
+        store.RecordDrill(SetId, "vault", files: 2, bytes: 20, failure: null, limit: null, nowUnixMilliseconds: 4_000,
+            contentSealed: true);
+        Assert.IsNull(DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillContentSealed, "a drill with no limit says nothing of one");
+        Assert.DoesNotContain("drill_content_sealed", File.ReadAllText(Path.Combine(_state, "destinations.json")), StringComparison.Ordinal);
+
+        store.RecordDrill(SetId, "vault", files: 0, bytes: 0, failure: "'a' would not restore", limit: null, nowUnixMilliseconds: 5_000);
+        Assert.IsNull(DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillContentSealed, "a failed drill says nothing of one");
+
+        store.RecordDrill(SetId, "vault", files: 2, bytes: 20, failure: null, limit: "contenu scellé.", nowUnixMilliseconds: 6_000,
+            contentSealed: true);
+        store.RecordIncompleteDrill(SetId, "vault", "the drill did not complete: listing the snapshot was cancelled", 7_000);
+        Assert.IsNull(DestinationSyncStore.Open(_state).Find(SetId, "vault")!.DrillContentSealed, "a drill that did not complete says nothing of one");
+    }
+
+    [TestMethod]
     public void RecordNewBackupProof_KeepsTheBlobThatFailedTheProof_UntilThePassAfterIt()
     {
         var store = DestinationSyncStore.Open(_state);
@@ -982,7 +1034,7 @@ public sealed class DestinationSyncStoreTests
         // next schema is already foreign to this build.
         var path = Path.Combine(_state, "destinations.json");
         File.WriteAllText(path, """
-            { "schema_version": 17, "destinations": [
+            { "schema_version": 18, "destinations": [
                 { "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "destination": "vault", "state": "InSync",
                   "last_attempt_at": 1000, "synced_sequence": 42 } ] }
             """);
@@ -1035,7 +1087,7 @@ public sealed class DestinationSyncStoreTests
             .RecordSuccess(SetId, "vault", objects: 7, nowUnixMilliseconds: 1_000, syncedSequence: 42);
 
         var text = File.ReadAllText(Path.Combine(_state, "destinations.json"));
-        Assert.Contains("\"schema_version\": 16", text, StringComparison.Ordinal);
+        Assert.Contains("\"schema_version\": 17", text, StringComparison.Ordinal);
 
         var record = DestinationSyncStore.Open(_state).Find(SetId, "vault")!;
         Assert.AreEqual(42UL, record.SyncedSequence);

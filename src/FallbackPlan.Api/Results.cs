@@ -1589,6 +1589,15 @@ public sealed record DrillResult(IReadOnlyList<string> Lines, int Failed, int No
 /// failed or counted nothing, where none has run, and from services before
 /// 1.108. Null is not nothing read.
 /// </param>
+/// <param name="DrillContentSealed">
+/// Whether the sealed content is among what the last drill could not prove,
+/// beside <paramref name="DrillLimit"/> (contract 1.116, ADR-0054 Amendment
+/// 13): true where it is, false where the limit is of another kind, null where
+/// the drill stated no limit, and from services before 1.116, whose limit a
+/// client reads by how it opens (<see cref="DrillLimits.SealedContentPrefix"/>).
+/// The limit's words may be in any language, so a client tells the sealed
+/// content from any other limit by this and not by them.
+/// </param>
 public sealed record DestinationStatusDescriptor(
     string Name,
     string Kind,
@@ -1620,7 +1629,8 @@ public sealed record DestinationStatusDescriptor(
     string? ArchivedMetadata = null,
     ulong? ArchivedMetadataSince = null,
     NewBackupProofDescriptor? NewBackupProof = null,
-    long? DrillReadBytes = null);
+    long? DrillReadBytes = null,
+    bool? DrillContentSealed = null);
 
 /// <summary>
 /// Where a destination's proof of new backups stands, as its status row

@@ -85,6 +85,7 @@ public sealed class RecoveryDrillTests : IDisposable
         Assert.IsNotNull(record.DrillLimit, "a drill that could not read the content must say what it could not prove");
         Assert.Contains("sealed", record.DrillLimit, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("passphrase", record.DrillLimit, StringComparison.OrdinalIgnoreCase);
+        Assert.IsTrue(record.DrillContentSealed, "the row says its limit is the sealed content, whatever the limit's words");
         Assert.IsGreaterThan(0, record.DrillFiles, "a drill that reached no file has proved nothing");
         Assert.AreEqual(0L, record.DrillBytes, "nothing was written, so nothing is counted as restored");
 
@@ -754,6 +755,7 @@ public sealed class RecoveryDrillTests : IDisposable
         Assert.IsNull(row.DrillFailure);
         Assert.AreEqual(record.DrillLimit, row.DrillLimit, "the limit reaches the matrix beside the stamp (contract 1.27)");
         Assert.IsNotNull(row.DrillLimit, $"a write-only set's drill states how far it could prove: {evidence}");
+        Assert.IsTrue(row.DrillContentSealed, "the matrix says the limit is the sealed content beside its words (contract 1.116)");
     }
 
     private static void TamperEveryDataBlob(string replicaRoot)

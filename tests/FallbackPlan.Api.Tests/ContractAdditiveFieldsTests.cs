@@ -58,7 +58,9 @@ namespace FallbackPlan.Api.Tests;
 /// draft's roots, each root's volume, what it offers and what the setting
 /// would give it, the wire half of FR-SNP-018's amendment by ADR-0072
 /// Amendment 8; and 1.115's mark on a refusal for want of a session, the
-/// wire half of FR-USR-001's amendment by ADR-0045's 2026-12 amendment.
+/// wire half of FR-USR-001's amendment by ADR-0045's 2026-12 amendment; and
+/// 1.116's mark on a drill whose limit is the sealed content, the wire half
+/// of FR-DRL-002's amendment by ADR-0054 Amendment 13.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -1782,6 +1784,30 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
         Assert.IsNull(JsonSerializer.Deserialize<DestinationStatusDescriptor>(old, FrameCodec.SerializerOptions)!.DrillReadBytes,
             "a pre-1.108 service says nothing of what a drill read, which is not nothing read");
+    }
+
+    [TestMethod]
+    public void TheDrillsSealedContent_WireNameAndPre1116Default()
+    {
+        // Contract 1.116 (FR-DRL-002, ADR-0054 Amendment 13): whether the
+        // last drill's stated limit is the sealed content, so a client tells
+        // it from any other limit without reading the limit's words. A
+        // pre-1.116 service says nothing of it, and a client reads its words.
+        var modern = JsonSerializer.Serialize(
+            new DestinationStatusDescriptor(
+                "vault", "local-path", "in-sync", LastSuccessAt: 1_000, Detail: null,
+                "other-drive", "verified", DrilledAt: 7_000, DrillFiles: 3, DrillLimit: "contenu scellé.",
+                DrillContentSealed: true),
+            FrameCodec.SerializerOptions);
+
+        const string Field = ",\"drill_content_sealed\":true";
+        Assert.Contains(Field, modern, StringComparison.Ordinal);
+
+        var old = modern.Replace(Field, "", StringComparison.Ordinal);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<DestinationStatusDescriptor>(old, FrameCodec.SerializerOptions)!.DrillContentSealed);
+        Assert.IsFalse(JsonSerializer.Deserialize<DestinationStatusDescriptor>(
+            modern.Replace(Field, ",\"drill_content_sealed\":false", StringComparison.Ordinal), FrameCodec.SerializerOptions)!.DrillContentSealed);
     }
 
     [TestMethod]
