@@ -8,6 +8,7 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Restore.Resources;
 using FallbackPlan.Domain.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -518,7 +519,7 @@ public sealed record RestoreReceipt
         try
         {
             receipt = JsonSerializer.Deserialize<RestoreReceipt>(AtomicFile.ReadAllText(path));
-            problem = receipt is null ? "the file holds no receipt" : null;
+            problem = receipt is null ? Strings.RestoreExecutor_ReceiptEmpty : null;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -1012,7 +1013,7 @@ public sealed class RestoreExecutor(
         {
             return Refused(
                 plan, root, options,
-                $"{quarantineRefusal}, at the run's quarantine folder {options.QuarantineDirectory}/{quarantineRun}");
+                Strings.FormatRestoreExecutor_QuarantineRefused(quarantineRefusal, $"{options.QuarantineDirectory}/{quarantineRun}"));
         }
 
         if (Refusal(() => Directory.CreateDirectory(root)) is { } rootRefused)
@@ -1210,7 +1211,7 @@ public sealed class RestoreExecutor(
                 items.Add(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0,
-                    Detail = Joined("a directory occupies this destination; no existing-file policy applies to a directory", LeftBehind(spool)),
+                    Detail = Joined(Strings.RestoreExecutor_DirectoryInTheWay, LeftBehind(spool)),
                 });
                 return;
             }
@@ -1224,7 +1225,7 @@ public sealed class RestoreExecutor(
                     items.Add(new ReceiptItem
                     {
                         Path = item.Path, Outcome = "failed", Bytes = 0,
-                        Detail = Joined("a file is already at this destination and the policy is to fail", LeftBehind(spool)),
+                        Detail = Joined(Strings.RestoreExecutor_FileInTheWay, LeftBehind(spool)),
                     });
                     return;
                 }
@@ -1424,7 +1425,7 @@ public sealed class RestoreExecutor(
                 if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0,
-                    Detail = $"refused: the restore writes {spooled} under this name first",
+                    Detail = Strings.FormatRestoreExecutor_SpooledHere(spooled),
                 }).ConfigureAwait(false))
                 {
                     break;
@@ -1534,7 +1535,7 @@ public sealed class RestoreExecutor(
                 if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0,
-                    Detail = $"manifest read {read.Outcome}",
+                    Detail = Strings.FormatRestoreExecutor_ManifestRead(read.Outcome),
                 }).ConfigureAwait(false))
                 {
                     break;
@@ -1569,7 +1570,7 @@ public sealed class RestoreExecutor(
                 if (await RefusedAsync(new ReceiptItem
                 {
                     Path = item.Path, Outcome = "failed", Bytes = 0,
-                    Detail = $"not restored: the target takes this name and {takenFor} for one, and this run restored {takenFor} there, which keeps what it landed",
+                    Detail = Strings.FormatRestoreExecutor_TakenForOne(takenFor),
                 }).ConfigureAwait(false))
                 {
                     break;
@@ -1602,7 +1603,7 @@ public sealed class RestoreExecutor(
                     {
                         if (!string.Equals(first.Key, HardLinkGroups.KeyOf(manifest), StringComparison.Ordinal))
                         {
-                            notLinked = $"not linked to {first.Path}: its content or attributes differ from that name's, so it was restored as a file of its own";
+                            notLinked = Strings.FormatRestoreExecutor_NotLinkedDiffers(first.Path);
                         }
                         else if (Link(item, destination, first, chosen, displaced, options) is { } linked)
                         {
@@ -1616,7 +1617,7 @@ public sealed class RestoreExecutor(
                         }
                         else
                         {
-                            notLinked = $"not linked to {first.Path}: the target would not make a hard link here, so it was restored as a file of its own";
+                            notLinked = Strings.FormatRestoreExecutor_NotLinkedRefused(first.Path);
                         }
                     }
 
@@ -1713,7 +1714,7 @@ public sealed class RestoreExecutor(
                                     items.Add(new ReceiptItem
                                     {
                                         Path = item.Path, Outcome = "failed", Bytes = 0,
-                                        Detail = "something is already at this destination and the policy is to fail",
+                                        Detail = Strings.RestoreExecutor_SomethingInTheWay,
                                     });
                                     continue;
 
@@ -1819,7 +1820,7 @@ public sealed class RestoreExecutor(
                     items.Add(new ReceiptItem
                     {
                         Path = item.Path, Outcome = "skipped", Bytes = 0,
-                        Detail = "symlinks are not supported on this target (declared in the plan)",
+                        Detail = Strings.RestoreExecutor_NoSymlinks,
                     });
                     break;
 
@@ -1827,7 +1828,7 @@ public sealed class RestoreExecutor(
                     items.Add(new ReceiptItem
                     {
                         Path = item.Path, Outcome = "skipped", Bytes = 0,
-                        Detail = $"{manifest.EntryKind} is recorded but not materialised (declared in the plan)",
+                        Detail = Strings.FormatRestoreExecutor_KindNotMaterialised(manifest.EntryKind),
                     });
                     break;
             }
@@ -1972,9 +1973,8 @@ public sealed class RestoreExecutor(
                 Path = item.Path, Outcome = "degraded", Bytes = length, WrittenAs = writtenAs,
                 Detail = Joined(
                     notLinked,
-                    $"{manifest.Metadata.AlternateStreams.Count} alternate data stream(s) were captured "
-                        + "and not written back on this target (declared in the plan)"
-                        + (written.Detail is { } left ? $"; {left}" : string.Empty)),
+                    Strings.FormatRestoreExecutor_StreamsNotWritten(manifest.Metadata.AlternateStreams.Count),
+                    written.Detail),
                 NotApplied = notApplied,
                 FoundInPlace = foundInPlace,
                 ResumedAt = resumedAt,
@@ -2104,7 +2104,7 @@ public sealed class RestoreExecutor(
                 ReadStreamAsync,
                 new AttributeLimits(target.AttributesTakeNamespaces, target.MaxAttributeNameBytes, target.MaxAttributeValueBytes),
                 cancellationToken).ConfigureAwait(false);
-            return unkept.Count == 0 ? null : string.Join("; ", unkept.Select(why => $"alternate stream {why}"));
+            return unkept.Count == 0 ? null : string.Join("; ", unkept.Select(Strings.FormatRestoreExecutor_StreamUnkept));
         }
 
         if (!target.SupportsAlternateStreams)
@@ -2141,10 +2141,10 @@ public sealed class RestoreExecutor(
         {
             // The file has landed, so it is still accounted for; the loop's
             // own check ends the run.
-            return (null, "the restore was cancelled");
+            return (null, Strings.RestoreExecutor_Cancelled);
         }
 
-        return read.Outcome == RecordReadOutcome.Ok ? (read.Plaintext!, null) : (null, $"its record read {read.Outcome}");
+        return read.Outcome == RecordReadOutcome.Ok ? (read.Plaintext!, null) : (null, Strings.FormatRestoreExecutor_StreamRecordRead(read.Outcome));
     }
 
     /// <summary>Writes <paramref name="stream"/> onto the file at <paramref name="landing"/>; null when it stands as captured, or why it does not.</summary>
@@ -2153,7 +2153,7 @@ public sealed class RestoreExecutor(
     {
         if (!AlternateStreams.TryName(stream.Name.Span, out var name, out var refused))
         {
-            return $"alternate stream '{System.Text.Encoding.UTF8.GetString(stream.Name.Span)}' was not written back: {refused}";
+            return Strings.FormatRestoreExecutor_StreamNotWritten(System.Text.Encoding.UTF8.GetString(stream.Name.Span), refused);
         }
 
         if (_streams.Read(landing, name, stream.Length) is { } standing
@@ -2165,11 +2165,11 @@ public sealed class RestoreExecutor(
         var (content, unread) = await ReadStreamAsync(stream.ObjectId, cancellationToken).ConfigureAwait(false);
         if (content is null)
         {
-            return $"alternate stream '{name}' was not written back: {unread}";
+            return Strings.FormatRestoreExecutor_StreamNotWritten(name, unread);
         }
 
         return _streams.Write(landing, name, content) is { } why
-            ? $"alternate stream '{name}' was not written back: {why}"
+            ? Strings.FormatRestoreExecutor_StreamNotWritten(name, why)
             : null;
     }
 
@@ -2247,7 +2247,7 @@ public sealed class RestoreExecutor(
     {
         if (read.Outcome != RecordReadOutcome.Ok)
         {
-            return (null, $"manifest read {read.Outcome}");
+            return (null, Strings.FormatRestoreExecutor_ManifestRead(read.Outcome));
         }
 
         try
@@ -2281,21 +2281,21 @@ public sealed class RestoreExecutor(
         {
             return made with
             {
-                Detail = $"its own captured metadata could not be read ({folder.Unread}), so none of it was applied",
+                Detail = Strings.FormatRestoreExecutor_FolderMetadataUnread(folder.Unread),
             };
         }
 
         var none = MetadataRules.NotApplied(folder.Captured, CapturedMetadata.None);
         if (folder.Found)
         {
-            return made with { Detail = "a folder was already here, and keeps its own metadata", NotApplied = none };
+            return made with { Detail = Strings.RestoreExecutor_FolderFound, NotApplied = none };
         }
 
         if (!IsStillTheFolderMade(root, folder.Item.Path, folder.Destination))
         {
             return made with
             {
-                Detail = "the folder was moved or replaced before its own metadata went on, so none of it did",
+                Detail = Strings.RestoreExecutor_FolderReplaced,
                 NotApplied = none,
             };
         }
@@ -2379,7 +2379,7 @@ public sealed class RestoreExecutor(
             return true;
         }
 
-        refusal = "refused: a hundred beside-named copies already sit at this destination";
+        refusal = Strings.RestoreExecutor_BesideFull;
         return false;
     }
 
@@ -2604,7 +2604,7 @@ public sealed class RestoreExecutor(
             return new ReceiptItem
             {
                 Path = item.Path, Outcome = "failed", Bytes = 0,
-                Detail = "a directory occupies this destination; no existing-file policy applies to a directory",
+                Detail = Strings.RestoreExecutor_DirectoryInTheWay,
             };
         }
 
@@ -2620,7 +2620,7 @@ public sealed class RestoreExecutor(
                         return new ReceiptItem
                         {
                             Path = item.Path, Outcome = "failed", Bytes = 0,
-                            Detail = "a file is already at this destination and the policy is to fail",
+                            Detail = Strings.RestoreExecutor_FileInTheWay,
                         };
 
                     case ExistingDestinationPolicy.Preserve:
@@ -2691,7 +2691,7 @@ public sealed class RestoreExecutor(
             return new ReceiptItem
             {
                 Path = item.Path, Outcome = "failed", Bytes = 0,
-                Detail = "a directory occupies this destination; no existing-file policy applies to a directory",
+                Detail = Strings.RestoreExecutor_DirectoryInTheWay,
             };
         }
 
@@ -2707,7 +2707,7 @@ public sealed class RestoreExecutor(
                         return new ReceiptItem
                         {
                             Path = item.Path, Outcome = "failed", Bytes = 0,
-                            Detail = "something is already at this destination and the policy is to fail",
+                            Detail = Strings.RestoreExecutor_SomethingInTheWay,
                         };
 
                     case ExistingDestinationPolicy.Preserve:
@@ -2755,7 +2755,7 @@ public sealed class RestoreExecutor(
         return ReadAroundOf(item.ObjectId, manifest, new ReceiptItem
         {
             Path = item.Path, Outcome = "restored", Bytes = 0, WrittenAs = writtenAs,
-            Detail = Joined(written.Detail, WantedFlags(manifest) != FileFlagBits.None ? FifoFlagsNotGiven : null),
+            Detail = Joined(written.Detail, WantedFlags(manifest) != FileFlagBits.None ? Strings.RestoreExecutor_FifoFlagsNotGiven : null),
             NotApplied = MetadataRules.NotApplied(MetadataRules.Captured(manifest.Metadata), written.Applied),
         });
     }
@@ -2765,9 +2765,6 @@ public sealed class RestoreExecutor(
     // this, and no more than eight files at once (§2).
     private const ulong SmallFileBound = 1 << 20;
     private const int MostSmallFilesAtOnce = 8;
-
-    /// <summary>What a FIFO's item says of the flags its capture names.</summary>
-    private const string FifoFlagsNotGiven = "its file flags are not given: a FIFO is set no flags, which Linux sets through an open descriptor";
 
     /// <summary>
     /// The flags <paramref name="manifest"/> keeps in metadata key 11 or names
@@ -2883,7 +2880,7 @@ public sealed class RestoreExecutor(
     /// </summary>
     private static string? LeftBehind(string spool) =>
         File.Exists(spool) && Refusal(() => File.Delete(spool)) is { } refused
-            ? $"its spool {Path.GetFileName(spool)} stays beside it: {refused}"
+            ? Strings.FormatRestoreExecutor_SpoolStays(Path.GetFileName(spool), refused)
             : null;
 
     /// <summary>
@@ -2901,13 +2898,13 @@ public sealed class RestoreExecutor(
     /// the folders the move made, deepest first; one another move made, or
     /// that holds anything, stays.
     /// </remarks>
-    private static string? MoveAside(string destination, string refuge)
+    internal static string? MoveAside(string destination, string refuge)
     {
         // What already stands at this run's refuge is not the move's to
         // replace.
         if (Stands(refuge))
         {
-            return $"something already stands at its refuge, {refuge}";
+            return Strings.FormatRestoreExecutor_RefugeTaken(refuge);
         }
 
         var made = new List<string>();
@@ -2947,11 +2944,10 @@ public sealed class RestoreExecutor(
         File.Exists(path) || Directory.Exists(path) || new FileInfo(path).LinkTarget is not null;
 
     /// <summary>The item's reason when what stands at its destination was not moved aside.</summary>
-    private static string NotMovedAside(string refusal) => $"what stands here was not moved aside: {refusal}";
+    private static string NotMovedAside(string refusal) => Strings.FormatRestoreExecutor_NotMovedAside(refusal);
 
     /// <summary>A whole run's refusal, when its own folder could not be made.</summary>
-    private static string NothingWritten(string refusal) =>
-        $"nothing was written, since the run's folder could not be made: {refusal}";
+    private static string NothingWritten(string refusal) => Strings.FormatRestoreExecutor_NothingWritten(refusal);
 
     /// <summary>The parts of an item's detail there are, joined, or null when there are none.</summary>
     private static string? Joined(params string?[] parts) =>

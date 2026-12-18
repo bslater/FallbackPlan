@@ -5,6 +5,7 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -156,12 +157,12 @@ public sealed record WiderAccess(int Files, IReadOnlyList<string> Folders, IRead
     /// <summary>The plan's <c>wider-access</c> line, which the run's refusal says too.</summary>
     public string Describe()
     {
-        var files = string.Create(CultureInfo.InvariantCulture, $"{Files} file(s)");
-        var folders = string.Create(CultureInfo.InvariantCulture, $"{OpenedFolders} folder(s)");
-        var items = OpenedFolders == 0 ? files : Files == 0 ? folders : $"{files} and {folders}";
-        return $"Security descriptors captured on {items} will not be applied, and the folder they take their "
-            + $"access from ({string.Join(", ", Folders)}) gives them access their own did not, to "
-            + $"{string.Join(", ", Accounts)}.";
+        var files = Files.ToString(CultureInfo.InvariantCulture);
+        var folders = OpenedFolders.ToString(CultureInfo.InvariantCulture);
+        var items = OpenedFolders == 0
+            ? Strings.FormatRestoreMetadata_CountFiles(files)
+            : Files == 0 ? Strings.FormatRestoreMetadata_CountFolders(folders) : Strings.FormatRestoreMetadata_CountFilesFolders(files, folders);
+        return Strings.FormatRestoreMetadata_WiderAccess(items, string.Join(", ", Folders), string.Join(", ", Accounts));
     }
 }
 
@@ -714,34 +715,20 @@ public static class RestoreMetadata
 
         if (target.SupportsPosixMetadata)
         {
-            Add("ownership", ownership, string.Create(CultureInfo.InvariantCulture,
-                $"Ownership captured on {ownership} will not be applied, so they will belong to the account "
-                + $"running the restore; applying it needs root or CAP_CHOWN."));
-            Add("unknown-accounts", unknown, string.Create(CultureInfo.InvariantCulture,
-                $"Ownership captured on {unknown} names an account or group this machine does not have; "
-                + $"that part of it will not be applied."));
-            Add("set-id-bits", setIds, string.Create(CultureInfo.InvariantCulture,
-                $"Permissions captured on {setIds} will lose a set-user-id or set-group-id bit, because "
-                + $"the owner or group the bit goes with will not be given back."));
-            Add("symlink-permissions", linkPermissions, string.Create(CultureInfo.InvariantCulture,
-                $"Permissions captured on {linkPermissions} will not be applied; this target gives every symlink "
-                + $"the same permissions and has no call that changes them."));
+            Add("ownership", ownership, Strings.FormatRestoreMetadata_Ownership(ownership));
+            Add("unknown-accounts", unknown, Strings.FormatRestoreMetadata_UnknownAccounts(unknown));
+            Add("set-id-bits", setIds, Strings.FormatRestoreMetadata_SetIdBits(setIds));
+            Add("symlink-permissions", linkPermissions, Strings.FormatRestoreMetadata_SymlinkPermissions(linkPermissions));
         }
 
         var descriptors = attributes.GetValueOrDefault(CapturedMetadata.SecurityDescriptor);
-        Add("security-descriptors", descriptors, string.Create(CultureInfo.InvariantCulture,
-            $"Security descriptors captured on {descriptors} will not be applied; they will take the "
-            + $"permissions of the folder they land in."));
-        Add("security-descriptor-accounts", strangers, string.Create(CultureInfo.InvariantCulture,
-            $"Security descriptors captured on {strangers} name accounts this machine does not know, so they will "
-            + $"not be applied; they will take the permissions of the folder they land in."));
+        Add("security-descriptors", descriptors, Strings.FormatRestoreMetadata_SecurityDescriptors(descriptors));
+        Add("security-descriptor-accounts", strangers, Strings.FormatRestoreMetadata_SecurityDescriptorAccounts(strangers));
         foreach (var (reason, capability, says) in DescriptorLines)
         {
             if (untranslatedDescriptors.TryGetValue(reason, out var line))
             {
-                Add(capability, line.Items, string.Create(CultureInfo.InvariantCulture,
-                    $"Security descriptors captured on {line.Items} {says} ({string.Join(", ", line.Named)}), so they will "
-                    + $"not be applied; they will take the permissions of the folder they land in."));
+                Add(capability, line.Items, says(line.Items, string.Join(", ", line.Named)));
             }
         }
         if (Widened(plan, facts, target, destinationOf, names) is { } wider)
@@ -749,87 +736,45 @@ public static class RestoreMetadata
             declared.Add(new MetadataDegradation("wider-access", wider.Describe()));
         }
 
-        Add("security-descriptor-owners", refusedOwners, string.Create(CultureInfo.InvariantCulture,
-            $"Security descriptors captured on {refusedOwners} name an owner the account running the restore may "
-            + $"not give: giving it needs SeRestorePrivilege, which the account does not hold. Their access control "
-            + $"lists will be applied; their owner and group will not, so they will belong to that account."));
-        Add("security-descriptor-audit-lists", auditLists, string.Create(CultureInfo.InvariantCulture,
-            $"Security descriptors captured on {auditLists} carry an audit list the account running the restore may "
-            + $"not write: writing it needs SeSecurityPrivilege, which the account does not hold. Their audit lists "
-            + $"will not be applied; the rest of each will be, unless another line says otherwise."));
-        Add("security-descriptor-audit-accounts", auditStrangers, string.Create(CultureInfo.InvariantCulture,
-            $"Security descriptors captured on {auditStrangers} carry an audit list naming accounts this machine does "
-            + $"not know, so their audit lists will not be applied; the rest of each will be, unless another line says "
-            + $"otherwise."));
+        Add("security-descriptor-owners", refusedOwners, Strings.FormatRestoreMetadata_SecurityDescriptorOwners(refusedOwners));
+        Add("security-descriptor-audit-lists", auditLists, Strings.FormatRestoreMetadata_SecurityDescriptorAuditLists(auditLists));
+        Add("security-descriptor-audit-accounts", auditStrangers, Strings.FormatRestoreMetadata_SecurityDescriptorAuditAccounts(auditStrangers));
 
         var extended = attributes.GetValueOrDefault(CapturedMetadata.ExtendedAttributes);
-        Add("extended-attributes", extended, string.Create(CultureInfo.InvariantCulture,
-            $"Extended attributes captured on {extended} will not be written back."));
-        Add("numbered-acls", numbered, string.Create(CultureInfo.InvariantCulture,
-            $"Access control lists captured on {numbered} name accounts by number, and this installation did not "
-            + $"capture them; a number may belong to another account here, so they will not be applied, and the "
-            + $"group keeps no more access than the lists gave it."));
+        Add("extended-attributes", extended, Strings.FormatRestoreMetadata_ExtendedAttributes(extended));
+        Add("numbered-acls", numbered, Strings.FormatRestoreMetadata_NumberedAcls(numbered));
         foreach (var (reason, capability, says) in AclLines)
         {
             if (untranslated.TryGetValue(reason, out var line))
             {
-                Add(capability, line.Items, string.Create(CultureInfo.InvariantCulture,
-                    $"Access control lists captured on {line.Items} {says} ({string.Join(", ", line.Named)}), so they will "
-                    + $"not be applied, and the group keeps no more access than the lists gave it."));
+                Add(capability, line.Items, says(line.Items, string.Join(", ", line.Named)));
             }
         }
-        Add("posix-acls", unkept, string.Create(CultureInfo.InvariantCulture,
-            $"Access control lists captured on {unkept} will not be applied, because this target keeps no POSIX "
-            + $"access control lists; the group keeps no more access than the lists gave it."));
-        Add("privileged-attributes", privileged, string.Create(CultureInfo.InvariantCulture,
-            $"Extended attributes in the security and trusted namespaces, captured on {privileged}, will not be "
-            + $"applied; writing them needs root."));
-        Add("kernel-attributes", kernelAttributes, string.Create(CultureInfo.InvariantCulture,
-            $"Extended attributes in Linux's security and trusted namespaces, and POSIX access control lists, captured "
-            + $"on {kernelAttributes}, will not be kept as streams: only Linux's kernel reads them. Their files' other "
-            + $"attributes will be."));
-        Add("attribute-stream-names", attributeNames, string.Create(CultureInfo.InvariantCulture,
-            $"Extended attributes captured on {attributeNames} include one whose name no stream may have, or whose "
-            + $"name the file's own stream or another of its attributes already has as Windows compares names; it will "
-            + $"not be kept as a stream. Their files' other attributes will be."));
-        Add("symlink-attributes", linkAttributes, string.Create(CultureInfo.InvariantCulture,
-            $"Extended attributes captured on {linkAttributes} will not all be applied; Linux keeps no "
-            + $"user-namespace attribute and no access control list on a symlink."));
+        Add("posix-acls", unkept, Strings.FormatRestoreMetadata_PosixAcls(unkept));
+        Add("privileged-attributes", privileged, Strings.FormatRestoreMetadata_PrivilegedAttributes(privileged));
+        Add("kernel-attributes", kernelAttributes, Strings.FormatRestoreMetadata_KernelAttributes(kernelAttributes));
+        Add("attribute-stream-names", attributeNames, Strings.FormatRestoreMetadata_AttributeStreamNames(attributeNames));
+        Add("symlink-attributes", linkAttributes, Strings.FormatRestoreMetadata_SymlinkAttributes(linkAttributes));
 
         var created = attributes.GetValueOrDefault(CapturedMetadata.CreatedAt);
-        Add("creation-times", created, string.Create(CultureInfo.InvariantCulture,
-            $"Creation times captured on {created} will not be applied; this target cannot set them."));
+        Add("creation-times", created, Strings.FormatRestoreMetadata_CreationTimes(created));
 
         var flags = attributes.GetValueOrDefault(CapturedMetadata.FileAttributes);
-        Add("file-attributes", flags, string.Create(CultureInfo.InvariantCulture,
-            $"File attributes (read-only, hidden, system, archive) captured on {flags} will not be applied."));
-        Add("alternate-stream-names", refusedStreams, string.Create(CultureInfo.InvariantCulture,
-            $"Alternate streams captured on {refusedStreams} include one whose name no stream may be written "
-            + $"under: joined to the file's path, it would name another file or the file itself. That stream will "
-            + $"not be written, and the file will be restored degraded."));
-        Add("alternate-stream-attribute-names", streamsOutside, string.Create(CultureInfo.InvariantCulture,
-            $"Alternate streams captured on {streamsOutside} include one with no name in the user namespace, the "
-            + $"only one Linux gives a file's own attributes, so it will not be kept as an attribute, and the file "
-            + $"will be restored degraded."));
-        Add("alternate-stream-attribute-sizes", streamsTooLarge, string.Create(CultureInfo.InvariantCulture,
-            $"Alternate streams captured on {streamsTooLarge} include one larger than this target takes in an attribute "
-            + $"({string.Join(", ", AttributeLimitsOf(target))}), so it will not be kept as an attribute, and the file "
-            + $"will be restored degraded."));
-        Add("unset-file-attributes", unsetBits, string.Create(CultureInfo.InvariantCulture,
-            $"File attributes captured on {unsetBits} include bits no restore sets: "
-            + $"{string.Join(", ", MetadataRules.UnsetFileAttributes(unsetMask))}. Those will not be "
-            + $"applied; the read-only, hidden, system, archive and not-content-indexed bits will"
-            + $"{(target.SupportsCompression ? ", and so will compression" : string.Empty)}."));
-        var flagsWhy = flagsNeedPrivilege
-            ? "; setting immutable and append-only needs root or CAP_LINUX_IMMUTABLE, which the account running the restore does not hold"
-            : string.Empty;
-        Add("file-flags", fileFlags, string.Create(CultureInfo.InvariantCulture,
-            $"File flags captured on {fileFlags} will not be applied: "
-            + $"{string.Join(", ", MetadataRules.FileFlagNamesOf(flagMask))}. This target does not set them{flagsWhy}."));
-        Add("symlinks", skippedLinks, string.Create(CultureInfo.InvariantCulture,
-            $"Symlinks cannot be created on this target; {skippedLinks} will be reported as skipped."));
-        Add("junctions", junctions, string.Create(CultureInfo.InvariantCulture,
-            $"{junctions} captured as Windows junctions will be made as symbolic links to the same path: this target makes no junction."));
+        Add("file-attributes", flags, Strings.FormatRestoreMetadata_FileAttributes(flags));
+        Add("alternate-stream-names", refusedStreams, Strings.FormatRestoreMetadata_AlternateStreamNames(refusedStreams));
+        Add("alternate-stream-attribute-names", streamsOutside, Strings.FormatRestoreMetadata_AlternateStreamAttributeNames(streamsOutside));
+        Add("alternate-stream-attribute-sizes", streamsTooLarge, Strings.FormatRestoreMetadata_AlternateStreamAttributeSizes(
+            streamsTooLarge, string.Join(", ", AttributeLimitsOf(target))));
+        var unsetNames = string.Join(", ", MetadataRules.UnsetFileAttributes(unsetMask));
+        Add("unset-file-attributes", unsetBits, target.SupportsCompression
+            ? Strings.FormatRestoreMetadata_UnsetFileAttributesButCompression(unsetBits, unsetNames)
+            : Strings.FormatRestoreMetadata_UnsetFileAttributes(unsetBits, unsetNames));
+        var flagNames = string.Join(", ", MetadataRules.FileFlagNamesOf(flagMask));
+        Add("file-flags", fileFlags, flagsNeedPrivilege
+            ? Strings.FormatRestoreMetadata_FileFlagsNeedPrivilege(fileFlags, flagNames)
+            : Strings.FormatRestoreMetadata_FileFlags(fileFlags, flagNames));
+        Add("symlinks", skippedLinks, Strings.FormatRestoreMetadata_Symlinks(skippedLinks));
+        Add("junctions", junctions, Strings.FormatRestoreMetadata_Junctions(junctions));
 
         return declared;
     }
@@ -838,15 +783,15 @@ public static class RestoreMetadata
     /// The plan's line for each reason a Linux ACL naming accounts by number
     /// is not translated (ADR-0234 §3), save a folder that names nobody and an
     /// ACL that does not parse, which the line before format 11 says: its
-    /// capability, and what it says of the lists between their count and the
+    /// capability, and its sentence, which takes the lists' count and the
     /// accounts or reasons it names.
     /// </summary>
-    private static readonly (AclNotTranslated Reason, string Capability, string Says)[] AclLines =
+    private static readonly (AclNotTranslated Reason, string Capability, Func<object?, object?, string> Says)[] AclLines =
     [
-        (AclNotTranslated.Unnamed, "acl-unnamed-accounts", "name accounts by number that their folders do not name"),
-        (AclNotTranslated.Unresolved, "acl-unknown-accounts", "name accounts this machine does not have"),
-        (AclNotTranslated.Shared, "acl-shared-accounts", "name accounts that are one account on this machine"),
-        (AclNotTranslated.NamesUnread, "acl-names-unread", "name accounts by number, and their folders' names for them could not be used"),
+        (AclNotTranslated.Unnamed, "acl-unnamed-accounts", Strings.FormatRestoreMetadata_AclUnnamed),
+        (AclNotTranslated.Unresolved, "acl-unknown-accounts", Strings.FormatRestoreMetadata_AclUnresolved),
+        (AclNotTranslated.Shared, "acl-shared-accounts", Strings.FormatRestoreMetadata_AclShared),
+        (AclNotTranslated.NamesUnread, "acl-names-unread", Strings.FormatRestoreMetadata_AclNamesUnread),
     ];
 
     /// <summary>
@@ -854,16 +799,15 @@ public static class RestoreMetadata
     /// an account the target does not know is not translated (ADR-0234 §3),
     /// save a folder that names nobody, which the line before format 11
     /// says, as it says a list that would grow too large: its capability, and
-    /// what it says of the descriptors between their count and the accounts
-    /// or reasons it names.
+    /// its sentence, which takes the descriptors' count and the accounts or
+    /// reasons it names.
     /// </summary>
-    private static readonly (DescriptorNotTranslated Reason, string Capability, string Says)[] DescriptorLines =
+    private static readonly (DescriptorNotTranslated Reason, string Capability, Func<object?, object?, string> Says)[] DescriptorLines =
     [
-        (DescriptorNotTranslated.Unnamed, "security-descriptor-unnamed-accounts", "name accounts this machine does not know that their folders do not name"),
-        (DescriptorNotTranslated.Unresolved, "security-descriptor-unknown-accounts", "name accounts this machine does not have"),
-        (DescriptorNotTranslated.Shared, "security-descriptor-shared-accounts", "name accounts that are one account on this machine"),
-        (DescriptorNotTranslated.NamesUnread, "security-descriptor-names-unread",
-            "name accounts this machine does not know, and their folders' names for them could not be used"),
+        (DescriptorNotTranslated.Unnamed, "security-descriptor-unnamed-accounts", Strings.FormatRestoreMetadata_DescriptorUnnamed),
+        (DescriptorNotTranslated.Unresolved, "security-descriptor-unknown-accounts", Strings.FormatRestoreMetadata_DescriptorUnresolved),
+        (DescriptorNotTranslated.Shared, "security-descriptor-shared-accounts", Strings.FormatRestoreMetadata_DescriptorShared),
+        (DescriptorNotTranslated.NamesUnread, "security-descriptor-names-unread", Strings.FormatRestoreMetadata_DescriptorNamesUnread),
     ];
 
     /// <summary>
@@ -940,12 +884,11 @@ public static class RestoreMetadata
         [
             .. MetadataRules.Vocabulary
                 .Where(entry => counts.ContainsKey(entry.Name))
-                .Select(entry => string.Create(CultureInfo.InvariantCulture, $"{entry.Name} not applied to {counts[entry.Name]} item(s)")
-                    + (entry.Attribute is CapturedMetadata.Owner or CapturedMetadata.Group
+                .Select(entry => entry.Attribute is CapturedMetadata.Owner or CapturedMetadata.Group
                         && target.SupportsPosixMetadata
                         && target.Account is not { MayGiveFilesAway: true }
-                        ? "; applying ownership needs root or CAP_CHOWN"
-                        : string.Empty)),
+                    ? Strings.FormatRestoreMetadata_NotAppliedOwnership(entry.Name, counts[entry.Name].ToString(CultureInfo.InvariantCulture))
+                    : Strings.FormatRestoreMetadata_NotApplied(entry.Name, counts[entry.Name].ToString(CultureInfo.InvariantCulture))),
         ];
     }
 
@@ -1201,12 +1144,12 @@ public static class RestoreMetadata
     {
         if (target.MaxAttributeNameBytes is { } name)
         {
-            yield return string.Create(CultureInfo.InvariantCulture, $"a name of at most {name} bytes");
+            yield return Strings.FormatRestoreMetadata_NameLimit(name.ToString(CultureInfo.InvariantCulture));
         }
 
         if (target.MaxAttributeValueBytes is { } value)
         {
-            yield return string.Create(CultureInfo.InvariantCulture, $"a value of at most {value} bytes");
+            yield return Strings.FormatRestoreMetadata_ValueLimit(value.ToString(CultureInfo.InvariantCulture));
         }
     }
 
@@ -1321,23 +1264,20 @@ public static class RestoreMetadata
         /// <inheritdoc />
         public override string ToString()
         {
-            List<string> parts = [];
-            if (_files > 0 || _folders + _links == 0)
+            var (files, folders, links) = (
+                _files.ToString(CultureInfo.InvariantCulture),
+                _folders.ToString(CultureInfo.InvariantCulture),
+                _links.ToString(CultureInfo.InvariantCulture));
+            return (_files > 0, _folders > 0, _links > 0) switch
             {
-                parts.Add(string.Create(CultureInfo.InvariantCulture, $"{_files} file(s)"));
-            }
-
-            if (_folders > 0)
-            {
-                parts.Add(string.Create(CultureInfo.InvariantCulture, $"{_folders} folder(s)"));
-            }
-
-            if (_links > 0)
-            {
-                parts.Add(string.Create(CultureInfo.InvariantCulture, $"{_links} symlink(s)"));
-            }
-
-            return parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts.Take(parts.Count - 1))} and {parts[^1]}";
+                (false, true, false) => Strings.FormatRestoreMetadata_CountFolders(folders),
+                (false, false, true) => Strings.FormatRestoreMetadata_CountLinks(links),
+                (true, true, false) => Strings.FormatRestoreMetadata_CountFilesFolders(files, folders),
+                (true, false, true) => Strings.FormatRestoreMetadata_CountFilesLinks(files, links),
+                (false, true, true) => Strings.FormatRestoreMetadata_CountFoldersLinks(folders, links),
+                (true, true, true) => Strings.FormatRestoreMetadata_CountAll(files, folders, links),
+                _ => Strings.FormatRestoreMetadata_CountFiles(files),
+            };
         }
     }
 

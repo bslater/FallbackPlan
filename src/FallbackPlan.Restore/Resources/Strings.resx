@@ -157,4 +157,223 @@
   <data name="RestorePlan_NoAlternateStreams" xml:space="preserve">
     <value>Files carrying alternate data streams will restore their main stream only on this target; the streams are captured and recorded, not written back.</value>
   </data>
+  <data name="RestoreExecutor_ReceiptEmpty" xml:space="preserve">
+    <value>the file holds no receipt</value>
+  </data>
+  <data name="RestoreExecutor_QuarantineRefused" xml:space="preserve">
+    <value>{0}, at the run's quarantine folder {1}</value>
+  </data>
+  <data name="RestoreExecutor_DirectoryInTheWay" xml:space="preserve">
+    <value>a directory occupies this destination; no existing-file policy applies to a directory</value>
+  </data>
+  <data name="RestoreExecutor_FileInTheWay" xml:space="preserve">
+    <value>a file is already at this destination and the policy is to fail</value>
+  </data>
+  <data name="RestoreExecutor_SpooledHere" xml:space="preserve">
+    <value>refused: the restore writes {0} under this name first</value>
+  </data>
+  <data name="RestoreExecutor_ManifestRead" xml:space="preserve">
+    <value>manifest read {0}</value>
+  </data>
+  <data name="RestoreExecutor_TakenForOne" xml:space="preserve">
+    <value>not restored: the target takes this name and {0} for one, and this run restored {0} there, which keeps what it landed</value>
+  </data>
+  <data name="RestoreExecutor_NotLinkedDiffers" xml:space="preserve">
+    <value>not linked to {0}: its content or attributes differ from that name's, so it was restored as a file of its own</value>
+  </data>
+  <data name="RestoreExecutor_NotLinkedRefused" xml:space="preserve">
+    <value>not linked to {0}: the target would not make a hard link here, so it was restored as a file of its own</value>
+  </data>
+  <data name="RestoreExecutor_SomethingInTheWay" xml:space="preserve">
+    <value>something is already at this destination and the policy is to fail</value>
+  </data>
+  <data name="RestoreExecutor_NoSymlinks" xml:space="preserve">
+    <value>symlinks are not supported on this target (declared in the plan)</value>
+  </data>
+  <data name="RestoreExecutor_KindNotMaterialised" xml:space="preserve">
+    <value>{0} is recorded but not materialised (declared in the plan)</value>
+  </data>
+  <data name="RestoreExecutor_StreamsNotWritten" xml:space="preserve">
+    <value>{0} alternate data stream(s) were captured and not written back on this target (declared in the plan)</value>
+  </data>
+  <data name="RestoreExecutor_StreamUnkept" xml:space="preserve">
+    <value>alternate stream {0}</value>
+  </data>
+  <data name="RestoreExecutor_Cancelled" xml:space="preserve">
+    <value>the restore was cancelled</value>
+  </data>
+  <data name="RestoreExecutor_StreamRecordRead" xml:space="preserve">
+    <value>its record read {0}</value>
+  </data>
+  <data name="RestoreExecutor_StreamNotWritten" xml:space="preserve">
+    <value>alternate stream '{0}' was not written back: {1}</value>
+  </data>
+  <data name="RestoreExecutor_FolderMetadataUnread" xml:space="preserve">
+    <value>its own captured metadata could not be read ({0}), so none of it was applied</value>
+  </data>
+  <data name="RestoreExecutor_FolderFound" xml:space="preserve">
+    <value>a folder was already here, and keeps its own metadata</value>
+  </data>
+  <data name="RestoreExecutor_FolderReplaced" xml:space="preserve">
+    <value>the folder was moved or replaced before its own metadata went on, so none of it did</value>
+  </data>
+  <data name="RestoreExecutor_BesideFull" xml:space="preserve">
+    <value>refused: a hundred beside-named copies already sit at this destination</value>
+  </data>
+  <data name="RestoreExecutor_FifoFlagsNotGiven" xml:space="preserve">
+    <value>its file flags are not given: a FIFO is set no flags, which Linux sets through an open descriptor</value>
+  </data>
+  <data name="RestoreExecutor_SpoolStays" xml:space="preserve">
+    <value>its spool {0} stays beside it: {1}</value>
+  </data>
+  <data name="RestoreExecutor_RefugeTaken" xml:space="preserve">
+    <value>something already stands at its refuge, {0}</value>
+  </data>
+  <data name="RestoreExecutor_NotMovedAside" xml:space="preserve">
+    <value>what stands here was not moved aside: {0}</value>
+  </data>
+  <data name="RestoreExecutor_NothingWritten" xml:space="preserve">
+    <value>nothing was written, since the run's folder could not be made: {0}</value>
+  </data>
+  <data name="RestoreMetadata_Ownership" xml:space="preserve">
+    <value>Ownership captured on {0} will not be applied, so they will belong to the account running the restore; applying it needs root or CAP_CHOWN.</value>
+  </data>
+  <data name="RestoreMetadata_UnknownAccounts" xml:space="preserve">
+    <value>Ownership captured on {0} names an account or group this machine does not have; that part of it will not be applied.</value>
+  </data>
+  <data name="RestoreMetadata_SetIdBits" xml:space="preserve">
+    <value>Permissions captured on {0} will lose a set-user-id or set-group-id bit, because the owner or group the bit goes with will not be given back.</value>
+  </data>
+  <data name="RestoreMetadata_SymlinkPermissions" xml:space="preserve">
+    <value>Permissions captured on {0} will not be applied; this target gives every symlink the same permissions and has no call that changes them.</value>
+  </data>
+  <data name="RestoreMetadata_SecurityDescriptors" xml:space="preserve">
+    <value>Security descriptors captured on {0} will not be applied; they will take the permissions of the folder they land in.</value>
+  </data>
+  <data name="RestoreMetadata_SecurityDescriptorAccounts" xml:space="preserve">
+    <value>Security descriptors captured on {0} name accounts this machine does not know, so they will not be applied; they will take the permissions of the folder they land in.</value>
+  </data>
+  <data name="RestoreMetadata_SecurityDescriptorOwners" xml:space="preserve">
+    <value>Security descriptors captured on {0} name an owner the account running the restore may not give: giving it needs SeRestorePrivilege, which the account does not hold. Their access control lists will be applied; their owner and group will not, so they will belong to that account.</value>
+  </data>
+  <data name="RestoreMetadata_SecurityDescriptorAuditLists" xml:space="preserve">
+    <value>Security descriptors captured on {0} carry an audit list the account running the restore may not write: writing it needs SeSecurityPrivilege, which the account does not hold. Their audit lists will not be applied; the rest of each will be, unless another line says otherwise.</value>
+  </data>
+  <data name="RestoreMetadata_SecurityDescriptorAuditAccounts" xml:space="preserve">
+    <value>Security descriptors captured on {0} carry an audit list naming accounts this machine does not know, so their audit lists will not be applied; the rest of each will be, unless another line says otherwise.</value>
+  </data>
+  <data name="RestoreMetadata_ExtendedAttributes" xml:space="preserve">
+    <value>Extended attributes captured on {0} will not be written back.</value>
+  </data>
+  <data name="RestoreMetadata_NumberedAcls" xml:space="preserve">
+    <value>Access control lists captured on {0} name accounts by number, and this installation did not capture them; a number may belong to another account here, so they will not be applied, and the group keeps no more access than the lists gave it.</value>
+  </data>
+  <data name="RestoreMetadata_PosixAcls" xml:space="preserve">
+    <value>Access control lists captured on {0} will not be applied, because this target keeps no POSIX access control lists; the group keeps no more access than the lists gave it.</value>
+  </data>
+  <data name="RestoreMetadata_PrivilegedAttributes" xml:space="preserve">
+    <value>Extended attributes in the security and trusted namespaces, captured on {0}, will not be applied; writing them needs root.</value>
+  </data>
+  <data name="RestoreMetadata_KernelAttributes" xml:space="preserve">
+    <value>Extended attributes in Linux's security and trusted namespaces, and POSIX access control lists, captured on {0}, will not be kept as streams: only Linux's kernel reads them. Their files' other attributes will be.</value>
+  </data>
+  <data name="RestoreMetadata_AttributeStreamNames" xml:space="preserve">
+    <value>Extended attributes captured on {0} include one whose name no stream may have, or whose name the file's own stream or another of its attributes already has as Windows compares names; it will not be kept as a stream. Their files' other attributes will be.</value>
+  </data>
+  <data name="RestoreMetadata_SymlinkAttributes" xml:space="preserve">
+    <value>Extended attributes captured on {0} will not all be applied; Linux keeps no user-namespace attribute and no access control list on a symlink.</value>
+  </data>
+  <data name="RestoreMetadata_CreationTimes" xml:space="preserve">
+    <value>Creation times captured on {0} will not be applied; this target cannot set them.</value>
+  </data>
+  <data name="RestoreMetadata_FileAttributes" xml:space="preserve">
+    <value>File attributes (read-only, hidden, system, archive) captured on {0} will not be applied.</value>
+  </data>
+  <data name="RestoreMetadata_AlternateStreamNames" xml:space="preserve">
+    <value>Alternate streams captured on {0} include one whose name no stream may be written under: joined to the file's path, it would name another file or the file itself. That stream will not be written, and the file will be restored degraded.</value>
+  </data>
+  <data name="RestoreMetadata_AlternateStreamAttributeNames" xml:space="preserve">
+    <value>Alternate streams captured on {0} include one with no name in the user namespace, the only one Linux gives a file's own attributes, so it will not be kept as an attribute, and the file will be restored degraded.</value>
+  </data>
+  <data name="RestoreMetadata_Symlinks" xml:space="preserve">
+    <value>Symlinks cannot be created on this target; {0} will be reported as skipped.</value>
+  </data>
+  <data name="RestoreMetadata_Junctions" xml:space="preserve">
+    <value>{0} captured as Windows junctions will be made as symbolic links to the same path: this target makes no junction.</value>
+  </data>
+  <data name="RestoreMetadata_AlternateStreamAttributeSizes" xml:space="preserve">
+    <value>Alternate streams captured on {0} include one larger than this target takes in an attribute ({1}), so it will not be kept as an attribute, and the file will be restored degraded.</value>
+  </data>
+  <data name="RestoreMetadata_UnsetFileAttributes" xml:space="preserve">
+    <value>File attributes captured on {0} include bits no restore sets: {1}. Those will not be applied; the read-only, hidden, system, archive and not-content-indexed bits will.</value>
+  </data>
+  <data name="RestoreMetadata_UnsetFileAttributesButCompression" xml:space="preserve">
+    <value>File attributes captured on {0} include bits no restore sets: {1}. Those will not be applied; the read-only, hidden, system, archive and not-content-indexed bits will, and so will compression.</value>
+  </data>
+  <data name="RestoreMetadata_FileFlags" xml:space="preserve">
+    <value>File flags captured on {0} will not be applied: {1}. This target does not set them.</value>
+  </data>
+  <data name="RestoreMetadata_FileFlagsNeedPrivilege" xml:space="preserve">
+    <value>File flags captured on {0} will not be applied: {1}. This target does not set them; setting immutable and append-only needs root or CAP_LINUX_IMMUTABLE, which the account running the restore does not hold.</value>
+  </data>
+  <data name="RestoreMetadata_AclUnnamed" xml:space="preserve">
+    <value>Access control lists captured on {0} name accounts by number that their folders do not name ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.</value>
+  </data>
+  <data name="RestoreMetadata_AclUnresolved" xml:space="preserve">
+    <value>Access control lists captured on {0} name accounts this machine does not have ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.</value>
+  </data>
+  <data name="RestoreMetadata_AclShared" xml:space="preserve">
+    <value>Access control lists captured on {0} name accounts that are one account on this machine ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.</value>
+  </data>
+  <data name="RestoreMetadata_AclNamesUnread" xml:space="preserve">
+    <value>Access control lists captured on {0} name accounts by number, and their folders' names for them could not be used ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.</value>
+  </data>
+  <data name="RestoreMetadata_DescriptorUnnamed" xml:space="preserve">
+    <value>Security descriptors captured on {0} name accounts this machine does not know that their folders do not name ({1}), so they will not be applied; they will take the permissions of the folder they land in.</value>
+  </data>
+  <data name="RestoreMetadata_DescriptorUnresolved" xml:space="preserve">
+    <value>Security descriptors captured on {0} name accounts this machine does not have ({1}), so they will not be applied; they will take the permissions of the folder they land in.</value>
+  </data>
+  <data name="RestoreMetadata_DescriptorShared" xml:space="preserve">
+    <value>Security descriptors captured on {0} name accounts that are one account on this machine ({1}), so they will not be applied; they will take the permissions of the folder they land in.</value>
+  </data>
+  <data name="RestoreMetadata_DescriptorNamesUnread" xml:space="preserve">
+    <value>Security descriptors captured on {0} name accounts this machine does not know, and their folders' names for them could not be used ({1}), so they will not be applied; they will take the permissions of the folder they land in.</value>
+  </data>
+  <data name="RestoreMetadata_WiderAccess" xml:space="preserve">
+    <value>Security descriptors captured on {0} will not be applied, and the folder they take their access from ({1}) gives them access their own did not, to {2}.</value>
+  </data>
+  <data name="RestoreMetadata_NotApplied" xml:space="preserve">
+    <value>{0} not applied to {1} item(s)</value>
+  </data>
+  <data name="RestoreMetadata_NotAppliedOwnership" xml:space="preserve">
+    <value>{0} not applied to {1} item(s); applying ownership needs root or CAP_CHOWN</value>
+  </data>
+  <data name="RestoreMetadata_NameLimit" xml:space="preserve">
+    <value>a name of at most {0} bytes</value>
+  </data>
+  <data name="RestoreMetadata_ValueLimit" xml:space="preserve">
+    <value>a value of at most {0} bytes</value>
+  </data>
+  <data name="RestoreMetadata_CountFiles" xml:space="preserve">
+    <value>{0} file(s)</value>
+  </data>
+  <data name="RestoreMetadata_CountFolders" xml:space="preserve">
+    <value>{0} folder(s)</value>
+  </data>
+  <data name="RestoreMetadata_CountLinks" xml:space="preserve">
+    <value>{0} symlink(s)</value>
+  </data>
+  <data name="RestoreMetadata_CountFilesFolders" xml:space="preserve">
+    <value>{0} file(s) and {1} folder(s)</value>
+  </data>
+  <data name="RestoreMetadata_CountFilesLinks" xml:space="preserve">
+    <value>{0} file(s) and {1} symlink(s)</value>
+  </data>
+  <data name="RestoreMetadata_CountFoldersLinks" xml:space="preserve">
+    <value>{0} folder(s) and {1} symlink(s)</value>
+  </data>
+  <data name="RestoreMetadata_CountAll" xml:space="preserve">
+    <value>{0} file(s), {1} folder(s) and {2} symlink(s)</value>
+  </data>
 </root>

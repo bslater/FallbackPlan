@@ -305,15 +305,10 @@ public sealed record NotFetchedFiles(
     /// </summary>
     public string KeptInWords => (KeptEarlier, FoldersKept) switch
     {
-        ( > 0, > 0) => string.Create(
-            CultureInfo.InvariantCulture,
-            $"{KeptEarlier} online-only file(s) not downloaded keep the version backed up before, and {FoldersKept} online-only folder(s) not listed keep what was backed up before"),
-        (_, > 0) => string.Create(
-            CultureInfo.InvariantCulture,
-            $"{FoldersKept} online-only folder(s) not listed keep what was backed up before"),
-        _ => string.Create(
-            CultureInfo.InvariantCulture,
-            $"{KeptEarlier} online-only file(s) not downloaded keep the version backed up before"),
+        ( > 0, > 0) => Strings.FormatNotFetchedFiles_FilesAndFoldersKept(
+            KeptEarlier.ToString(CultureInfo.InvariantCulture), FoldersKept.ToString(CultureInfo.InvariantCulture)),
+        (_, > 0) => Strings.FormatNotFetchedFiles_FoldersKept(FoldersKept.ToString(CultureInfo.InvariantCulture)),
+        _ => Strings.FormatNotFetchedFiles_FilesKept(KeptEarlier.ToString(CultureInfo.InvariantCulture)),
     };
 }
 
@@ -851,10 +846,10 @@ public sealed partial class PublicationOrchestrator
         // folder under another's name: it is released and nothing of it used.
         if (!AnswersFor(taken, job.Roots))
         {
-            const string OtherRoots = "the provider answered for other roots than the backup's";
+            var otherRoots = Strings.PublicationOrchestrator_OtherRoots;
             await new HeldVolumeSnapshots(taken, _logger, snapshot).DisposeAsync().ConfigureAwait(false);
-            Log.VolumeSnapshotsNotTaken(_logger, snapshot, OtherRoots, exception: null);
-            return VolumeSnapshotSet.Live(job.Roots, OtherRoots);
+            Log.VolumeSnapshotsNotTaken(_logger, snapshot, otherRoots, exception: null);
+            return VolumeSnapshotSet.Live(job.Roots, otherRoots);
         }
 
         foreach (var capture in taken.Roots)
@@ -2256,7 +2251,7 @@ public sealed partial class PublicationOrchestrator
                 return (null, null, new LeafFailed(
                     entry,
                     CaptureFailureReason.ChangedDuringRead,
-                    $"The file changed while it was being read and no read completed: {readFault.Message}"));
+                    Strings.FormatPublicationOrchestrator_ChangedDuringRead(readFault.Message)));
             }
 
             if (substituted)
@@ -2355,7 +2350,7 @@ public sealed partial class PublicationOrchestrator
                             _failures.Add(new CaptureFailure(
                                 SplitPath(entry.RelativePath),
                                 CaptureFailureReason.TooLarge,
-                                $"Alternate stream '{streamName}' exceeds one segment — the v1 bound (ADR-0026 §Decision 5)."));
+                                Strings.FormatPublicationOrchestrator_StreamTooLarge(streamName)));
                             continue;
                         }
 
@@ -2368,7 +2363,7 @@ public sealed partial class PublicationOrchestrator
                     _failures.Add(new CaptureFailure(
                         SplitPath(entry.RelativePath),
                         ClassifyFailure(exception),
-                        $"Alternate stream '{streamName}': {exception.Message}"));
+                        Strings.FormatPublicationOrchestrator_StreamFailed(streamName, exception.Message)));
                 }
             }
 

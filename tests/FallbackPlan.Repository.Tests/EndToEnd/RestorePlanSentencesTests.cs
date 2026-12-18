@@ -21,7 +21,7 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// restore project's own, with the paths, the limits and a name rule's own
 /// reason in holes. Which names a target refuses, and which capabilities a
 /// plan declares, are held by <see cref="RestorePlanTests"/>; this class does
-/// not establish FR-RST-002.
+/// not establish FR-RST-003.
 /// </remarks>
 [TestClass]
 public sealed class RestorePlanSentencesTests : ArchiveTestHarness
