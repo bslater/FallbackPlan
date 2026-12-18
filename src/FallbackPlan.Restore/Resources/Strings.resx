@@ -76,4 +76,28 @@
   <data name="RestoreSpaceReport_Fits" xml:space="preserve">
     <value>The restore fits.</value>
   </data>
+  <data name="RestoreInTheWay_FolderImmutable" xml:space="preserve">
+    <value>{0} — {1}: the restore can add nothing to it, nor move or replace what is in it, so the {2} item(s) the run would land there fail. Clear the flag first.</value>
+  </data>
+  <data name="RestoreInTheWay_FolderAppendOnly" xml:space="preserve">
+    <value>{0} — {1}: a restored file lands by a rename, which it refuses, as it does moving aside or replacing what is in it, so the {2} item(s) the run would land there fail. Clear the flag first.</value>
+  </data>
+  <data name="RestoreInTheWay_FileCannotReplace" xml:space="preserve">
+    <value>{0} — {1}: the restore cannot replace it, so it fails there. Clear the flag first, or keep both, writing the restored copy beside it.</value>
+  </data>
+  <data name="RestoreInTheWay_FileCannotMoveAside" xml:space="preserve">
+    <value>{0} — {1}: the restore cannot move it aside, so it fails there. Clear the flag first, or keep both, writing the restored copy beside it.</value>
+  </data>
+  <data name="RestorePathLengths_WhereItLands" xml:space="preserve">
+    <value>Where it lands the restore writes it under a path of {0} bytes, past the {1} bytes this platform opens in one path.</value>
+  </data>
+  <data name="RestorePathLengths_FileMovedAside" xml:space="preserve">
+    <value>The file already where it lands would be moved aside under a path of {0} bytes, past the {1} bytes this platform opens in one path.</value>
+  </data>
+  <data name="RestorePathLengths_FolderMovedAside" xml:space="preserve">
+    <value>The folder already where it lands would be moved aside under a path of {0} bytes, past the {1} bytes this platform opens in one path.</value>
+  </data>
+  <data name="RestorePathLengths_KeptBeside" xml:space="preserve">
+    <value>Kept beside what already stands where it lands, it would be written under a path of {0} bytes, past the {1} bytes this platform opens in one path.</value>
+  </data>
 </root>

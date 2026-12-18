@@ -30,9 +30,7 @@ public sealed class RestoreWordsTests
         ["RestoreAccountNames.cs"] = 4,
         ["RestoreBlobSet.cs"] = 1,
         ["RestoreExecutor.cs"] = 34,
-        ["RestoreInTheWay.cs"] = 7,
         ["RestoreMetadata.cs"] = 74,
-        ["RestorePathLengths.cs"] = 6,
         ["RestorePlan.cs"] = 14,
         ["RestorePlanFigures.cs"] = 1,
     };

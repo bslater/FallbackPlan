@@ -86,4 +86,92 @@ internal static class Strings
     /// The restore fits.
     /// </summary>
     internal static string RestoreSpaceReport_Fits => Get(nameof(RestoreSpaceReport_Fits));
+
+    /// <summary>
+    /// {0} — {1}: the restore can add nothing to it, nor move or replace what is in it, so the {2} item(s) the run would land there fail. Clear the flag first.
+    /// </summary>
+    private static string RestoreInTheWay_FolderImmutable => Get(nameof(RestoreInTheWay_FolderImmutable));
+
+    /// <summary>
+    /// {0} — {1}: the restore can add nothing to it, nor move or replace what is in it, so the {2} item(s) the run would land there fail. Clear the flag first.
+    /// </summary>
+    internal static string FormatRestoreInTheWay_FolderImmutable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreInTheWay_FolderImmutable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} — {1}: a restored file lands by a rename, which it refuses, as it does moving aside or replacing what is in it, so the {2} item(s) the run would land there fail. Clear the flag first.
+    /// </summary>
+    private static string RestoreInTheWay_FolderAppendOnly => Get(nameof(RestoreInTheWay_FolderAppendOnly));
+
+    /// <summary>
+    /// {0} — {1}: a restored file lands by a rename, which it refuses, as it does moving aside or replacing what is in it, so the {2} item(s) the run would land there fail. Clear the flag first.
+    /// </summary>
+    internal static string FormatRestoreInTheWay_FolderAppendOnly(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreInTheWay_FolderAppendOnly, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} — {1}: the restore cannot replace it, so it fails there. Clear the flag first, or keep both, writing the restored copy beside it.
+    /// </summary>
+    private static string RestoreInTheWay_FileCannotReplace => Get(nameof(RestoreInTheWay_FileCannotReplace));
+
+    /// <summary>
+    /// {0} — {1}: the restore cannot replace it, so it fails there. Clear the flag first, or keep both, writing the restored copy beside it.
+    /// </summary>
+    internal static string FormatRestoreInTheWay_FileCannotReplace(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreInTheWay_FileCannotReplace, arg0, arg1);
+
+    /// <summary>
+    /// {0} — {1}: the restore cannot move it aside, so it fails there. Clear the flag first, or keep both, writing the restored copy beside it.
+    /// </summary>
+    private static string RestoreInTheWay_FileCannotMoveAside => Get(nameof(RestoreInTheWay_FileCannotMoveAside));
+
+    /// <summary>
+    /// {0} — {1}: the restore cannot move it aside, so it fails there. Clear the flag first, or keep both, writing the restored copy beside it.
+    /// </summary>
+    internal static string FormatRestoreInTheWay_FileCannotMoveAside(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreInTheWay_FileCannotMoveAside, arg0, arg1);
+
+    /// <summary>
+    /// Where it lands the restore writes it under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    private static string RestorePathLengths_WhereItLands => Get(nameof(RestorePathLengths_WhereItLands));
+
+    /// <summary>
+    /// Where it lands the restore writes it under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    internal static string FormatRestorePathLengths_WhereItLands(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePathLengths_WhereItLands, arg0, arg1);
+
+    /// <summary>
+    /// The file already where it lands would be moved aside under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    private static string RestorePathLengths_FileMovedAside => Get(nameof(RestorePathLengths_FileMovedAside));
+
+    /// <summary>
+    /// The file already where it lands would be moved aside under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    internal static string FormatRestorePathLengths_FileMovedAside(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePathLengths_FileMovedAside, arg0, arg1);
+
+    /// <summary>
+    /// The folder already where it lands would be moved aside under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    private static string RestorePathLengths_FolderMovedAside => Get(nameof(RestorePathLengths_FolderMovedAside));
+
+    /// <summary>
+    /// The folder already where it lands would be moved aside under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    internal static string FormatRestorePathLengths_FolderMovedAside(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePathLengths_FolderMovedAside, arg0, arg1);
+
+    /// <summary>
+    /// Kept beside what already stands where it lands, it would be written under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    private static string RestorePathLengths_KeptBeside => Get(nameof(RestorePathLengths_KeptBeside));
+
+    /// <summary>
+    /// Kept beside what already stands where it lands, it would be written under a path of {0} bytes, past the {1} bytes this platform opens in one path.
+    /// </summary>
+    internal static string FormatRestorePathLengths_KeptBeside(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePathLengths_KeptBeside, arg0, arg1);
 }
