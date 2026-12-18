@@ -658,4 +658,249 @@ internal static class Strings
     /// </summary>
     internal static string FormatPublicationOrchestrator_StreamFailed(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, PublicationOrchestrator_StreamFailed, arg0, arg1);
+
+    /// <summary>
+    /// the store does not hold this blob
+    /// </summary>
+    internal static string RepositoryReader_BlobNotHeld => Get(nameof(RepositoryReader_BlobNotHeld));
+
+    /// <summary>
+    /// the store holds this blob only in an archival tier
+    /// </summary>
+    internal static string RepositoryReader_BlobArchived => Get(nameof(RepositoryReader_BlobArchived));
+
+    /// <summary>
+    /// The store does not hold blob {0}, which carries a record for object {1}.
+    /// </summary>
+    private static string RepositoryReader_RecordBlobGone => Get(nameof(RepositoryReader_RecordBlobGone));
+
+    /// <summary>
+    /// The store does not hold blob {0}, which carries a record for object {1}.
+    /// </summary>
+    internal static string FormatRepositoryReader_RecordBlobGone(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryReader_RecordBlobGone, arg0, arg1);
+
+    /// <summary>
+    /// No loaded blob carries a record for object {0}.
+    /// </summary>
+    private static string RepositoryReader_RecordNotLoaded => Get(nameof(RepositoryReader_RecordNotLoaded));
+
+    /// <summary>
+    /// No loaded blob carries a record for object {0}.
+    /// </summary>
+    internal static string FormatRepositoryReader_RecordNotLoaded(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryReader_RecordNotLoaded, arg0);
+
+    /// <summary>
+    /// No other copy served it: {0}.
+    /// </summary>
+    private static string RepositoryReader_NoOtherCopy => Get(nameof(RepositoryReader_NoOtherCopy));
+
+    /// <summary>
+    /// No other copy served it: {0}.
+    /// </summary>
+    internal static string FormatRepositoryReader_NoOtherCopy(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryReader_NoOtherCopy, arg0);
+
+    /// <summary>
+    /// it does not hold the blob the record is in
+    /// </summary>
+    internal static string RepositoryReader_CopyLacksBlob => Get(nameof(RepositoryReader_CopyLacksBlob));
+
+    /// <summary>
+    /// its blob does not list the record
+    /// </summary>
+    internal static string RepositoryReader_CopyBlobUnlisted => Get(nameof(RepositoryReader_CopyBlobUnlisted));
+
+    /// <summary>
+    /// it could not be reached
+    /// </summary>
+    internal static string RepositoryReader_CopyUnreachable => Get(nameof(RepositoryReader_CopyUnreachable));
+
+    /// <summary>
+    /// Segment references must cover the file contiguously; expected offset {0}, got {1} (specification 06 §3.2).
+    /// </summary>
+    private static string RepositoryReader_SegmentsNotContiguous => Get(nameof(RepositoryReader_SegmentsNotContiguous));
+
+    /// <summary>
+    /// Segment references must cover the file contiguously; expected offset {0}, got {1} (specification 06 §3.2).
+    /// </summary>
+    internal static string FormatRepositoryReader_SegmentsNotContiguous(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryReader_SegmentsNotContiguous, arg0, arg1);
+
+    /// <summary>
+    /// Segment at offset {0}: {1} — {2}
+    /// </summary>
+    private static string Segment_Unread => Get(nameof(Segment_Unread));
+
+    /// <summary>
+    /// Segment at offset {0}: {1} — {2}
+    /// </summary>
+    internal static string FormatSegment_Unread(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, Segment_Unread, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Segment at offset {0} restored {1} bytes; the reference declares {2}.
+    /// </summary>
+    private static string Segment_WrongLength => Get(nameof(Segment_WrongLength));
+
+    /// <summary>
+    /// Segment at offset {0} restored {1} bytes; the reference declares {2}.
+    /// </summary>
+    internal static string FormatSegment_WrongLength(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, Segment_WrongLength, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The assembled content does not match the expected whole-file hash; every segment verified individually, so the reference list assembles a different file (architecture 08 §3).
+    /// </summary>
+    internal static string RepositoryReader_AssemblyMismatch => Get(nameof(RepositoryReader_AssemblyMismatch));
+
+    /// <summary>
+    /// The blob's bytes do not hash to the sealed digest — altered since sealing (specification 05 §8).
+    /// </summary>
+    internal static string VerifyEngine_BlobAltered => Get(nameof(VerifyEngine_BlobAltered));
+
+    /// <summary>
+    /// Record {0} at offset {1}: {2} — {3}
+    /// </summary>
+    private static string VerifyEngine_RecordUnread => Get(nameof(VerifyEngine_RecordUnread));
+
+    /// <summary>
+    /// Record {0} at offset {1}: {2} — {3}
+    /// </summary>
+    internal static string FormatVerifyEngine_RecordUnread(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, VerifyEngine_RecordUnread, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042).
+    /// </summary>
+    private static string VerifyEngine_RecordsSealed => Get(nameof(VerifyEngine_RecordsSealed));
+
+    /// <summary>
+    /// {0} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042).
+    /// </summary>
+    internal static string FormatVerifyEngine_RecordsSealed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VerifyEngine_RecordsSealed, arg0);
+
+    /// <summary>
+    /// The file's segments are sealed to the repository public key — content verification needs a restore grant (ADR-0042); no damage was found.
+    /// </summary>
+    internal static string VerifyEngine_FileSealed => Get(nameof(VerifyEngine_FileSealed));
+
+    /// <summary>
+    /// Every segment verified individually, but the reassembly does not hash to whole_file_hash — wrong order, gap, or duplication (specification 06 §4.2).
+    /// </summary>
+    internal static string VerifyEngine_ReassemblyMismatch => Get(nameof(VerifyEngine_ReassemblyMismatch));
+
+    /// <summary>
+    /// it holds a different blob under this key ({0})
+    /// </summary>
+    private static string VerifyEngine_DifferentBlob => Get(nameof(VerifyEngine_DifferentBlob));
+
+    /// <summary>
+    /// it holds a different blob under this key ({0})
+    /// </summary>
+    internal static string FormatVerifyEngine_DifferentBlob(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VerifyEngine_DifferentBlob, arg0);
+
+    /// <summary>
+    /// no longer held there
+    /// </summary>
+    internal static string ReplicaRepair_NoLongerHeld => Get(nameof(ReplicaRepair_NoLongerHeld));
+
+    /// <summary>
+    /// not held there
+    /// </summary>
+    internal static string ReplicaRepair_NotHeldThere => Get(nameof(ReplicaRepair_NotHeldThere));
+
+    /// <summary>
+    /// it does not match what was sealed
+    /// </summary>
+    internal static string ReplicaRepair_NotAsSealed => Get(nameof(ReplicaRepair_NotAsSealed));
+
+    /// <summary>
+    /// does not hold it
+    /// </summary>
+    internal static string ReplicaRepair_SourceLacksIt => Get(nameof(ReplicaRepair_SourceLacksIt));
+
+    /// <summary>
+    /// its copy did not prove sound where it landed ({0})
+    /// </summary>
+    private static string ReplicaRepair_LandedUnsound => Get(nameof(ReplicaRepair_LandedUnsound));
+
+    /// <summary>
+    /// its copy did not prove sound where it landed ({0})
+    /// </summary>
+    internal static string FormatReplicaRepair_LandedUnsound(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaRepair_LandedUnsound, arg0);
+
+    /// <summary>
+    /// no source to repair it from
+    /// </summary>
+    internal static string ReplicaRepair_NoSource => Get(nameof(ReplicaRepair_NoSource));
+
+    /// <summary>
+    /// could not be reached
+    /// </summary>
+    internal static string ReplicaRepair_SourceUnreachable => Get(nameof(ReplicaRepair_SourceUnreachable));
+
+    /// <summary>
+    /// Snapshot object '{0}' failed authentication.
+    /// </summary>
+    private static string CatalogueProjector_SnapshotUnauthenticated => Get(nameof(CatalogueProjector_SnapshotUnauthenticated));
+
+    /// <summary>
+    /// Snapshot object '{0}' failed authentication.
+    /// </summary>
+    internal static string FormatCatalogueProjector_SnapshotUnauthenticated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CatalogueProjector_SnapshotUnauthenticated, arg0);
+
+    /// <summary>
+    /// Tree manifest {0} did not read: {1}.
+    /// </summary>
+    private static string CatalogueProjector_TreeUnread => Get(nameof(CatalogueProjector_TreeUnread));
+
+    /// <summary>
+    /// Tree manifest {0} did not read: {1}.
+    /// </summary>
+    internal static string FormatCatalogueProjector_TreeUnread(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CatalogueProjector_TreeUnread, arg0, arg1);
+
+    /// <summary>
+    /// File version {0} did not read: {1}.
+    /// </summary>
+    private static string CatalogueProjector_VersionUnread => Get(nameof(CatalogueProjector_VersionUnread));
+
+    /// <summary>
+    /// File version {0} did not read: {1}.
+    /// </summary>
+    internal static string FormatCatalogueProjector_VersionUnread(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CatalogueProjector_VersionUnread, arg0, arg1);
+
+    /// <summary>
+    /// File version {0}: {1}
+    /// </summary>
+    private static string CatalogueProjector_VersionFault => Get(nameof(CatalogueProjector_VersionFault));
+
+    /// <summary>
+    /// File version {0}: {1}
+    /// </summary>
+    internal static string FormatCatalogueProjector_VersionFault(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CatalogueProjector_VersionFault, arg0, arg1);
+
+    /// <summary>
+    /// Every segment verified individually, but the reassembly does not hash to whole_file_hash (specification 06 §4.2; FR-RST-002).
+    /// </summary>
+    internal static string RestoreEngine_ReassemblyMismatch => Get(nameof(RestoreEngine_ReassemblyMismatch));
+
+    /// <summary>
+    /// Object {0}, stored by another writer, did not verify when offered for reuse; it was written again rather than referenced (ADR-0006).
+    /// </summary>
+    private static string DedupTrustGate_NotReused => Get(nameof(DedupTrustGate_NotReused));
+
+    /// <summary>
+    /// Object {0}, stored by another writer, did not verify when offered for reuse; it was written again rather than referenced (ADR-0006).
+    /// </summary>
+    internal static string FormatDedupTrustGate_NotReused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DedupTrustGate_NotReused, arg0);
 }

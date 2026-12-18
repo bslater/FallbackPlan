@@ -9,6 +9,7 @@ using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
+using FallbackPlan.Repository.Resources;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -315,13 +316,13 @@ public sealed class RepositoryReader : IDisposable
             var metadata = await _store.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);
             if (metadata.Metadata is not { } found)
             {
-                Skip(new SkippedBlob(key, "the store does not hold this blob"));
+                Skip(new SkippedBlob(key, Strings.RepositoryReader_BlobNotHeld));
                 continue;
             }
 
             if (found.Archived)
             {
-                Skip(new SkippedBlob(key, "the store holds this blob only in an archival tier", Archived: true));
+                Skip(new SkippedBlob(key, Strings.RepositoryReader_BlobArchived, Archived: true));
                 continue;
             }
 
@@ -521,10 +522,10 @@ public sealed class RepositoryReader : IDisposable
             notHeld is { } gone
                 ? RecordReadResult.Failure(
                     RecordReadOutcome.NotHeld,
-                    $"The store does not hold blob {gone}, which carries a record for object {objectId}.")
+                    Strings.FormatRepositoryReader_RecordBlobGone(gone, objectId))
                 : RecordReadResult.Failure(
                     RecordReadOutcome.FormatViolation,
-                    $"No loaded blob carries a record for object {objectId}."),
+                    Strings.FormatRepositoryReader_RecordNotLoaded(objectId)),
             fast);
     }
 
@@ -749,8 +750,8 @@ public sealed class RepositoryReader : IDisposable
         }
 
         var named = _ownName is null ? string.Empty : $"{_ownName}: ";
-        var suffix = " No other copy served it: "
-            + string.Join("; ", tried.Select(refusal => $"{refusal.Source}: {refusal.Detail.TrimEnd('.')}")) + ".";
+        var suffix = " " + Strings.FormatRepositoryReader_NoOtherCopy(
+            string.Join("; ", tried.Select(refusal => $"{refusal.Source}: {refusal.Detail.TrimEnd('.')}")));
         if (unreadable is not null)
         {
             throw new IOException(named + unreadable.Message + suffix, unreadable);
@@ -773,7 +774,7 @@ public sealed class RepositoryReader : IDisposable
         var read = own!.Value.Read;
         if (key is not { } held || read.Outcome == RecordReadOutcome.NotHeld)
         {
-            return new CopyRefusal(name, null, CopyFault.NotHeld, "it does not hold the blob the record is in");
+            return new CopyRefusal(name, null, CopyFault.NotHeld, Strings.RepositoryReader_CopyLacksBlob);
         }
 
         // The footer read is the one that knows what is wrong with a blob; a
@@ -792,7 +793,7 @@ public sealed class RepositoryReader : IDisposable
 
                 if (_blobReaders.Any(open => open.StoreKey == held))
                 {
-                    return new CopyRefusal(name, held.Value, CopyFault.NotHeld, "its blob does not list the record");
+                    return new CopyRefusal(name, held.Value, CopyFault.NotHeld, Strings.RepositoryReader_CopyBlobUnlisted);
                 }
             }
         }
@@ -861,7 +862,7 @@ public sealed class RepositoryReader : IDisposable
 
         if (store is null)
         {
-            return (null, new CopyRefusal(name, null, CopyFault.Unreachable, "it could not be reached"));
+            return (null, new CopyRefusal(name, null, CopyFault.Unreachable, Strings.RepositoryReader_CopyUnreachable));
         }
 
         (ObjectKey Key, long Length)? blob = null;
@@ -928,7 +929,7 @@ public sealed class RepositoryReader : IDisposable
             var listed = footer.Reader.RecordTable.Where(entry => entry.ObjectId == objectId).ToList();
             if (listed.Count == 0)
             {
-                return (null, new CopyRefusal(name, held.Key.Value, CopyFault.NotHeld, "its blob does not list the record"));
+                return (null, new CopyRefusal(name, held.Key.Value, CopyFault.NotHeld, Strings.RepositoryReader_CopyBlobUnlisted));
             }
 
             RecordReadResult fromFooter;
@@ -969,7 +970,7 @@ public sealed class RepositoryReader : IDisposable
         !(await store.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false)).Found;
 
     private static CopyRefusal NotHeldAt(string name) =>
-        new(name, null, CopyFault.NotHeld, "it does not hold the blob the record is in");
+        new(name, null, CopyFault.NotHeld, Strings.RepositoryReader_CopyLacksBlob);
 
     /// <summary>
     /// Where the record's blob is at one other copy, and how long — the own
@@ -1896,7 +1897,7 @@ public sealed class RepositoryReader : IDisposable
                     if (reference.LogicalOffset != expectedOffset)
                     {
                         return new RestoreResult(false, 0, null,
-                            $"Segment references must cover the file contiguously; expected offset {expectedOffset}, got {reference.LogicalOffset} (specification 06 §3.2).");
+                            Strings.FormatRepositoryReader_SegmentsNotContiguous(expectedOffset, reference.LogicalOffset));
                     }
 
                     var result = await ReadSegmentAsync(reference.ObjectId, cancellationToken).ConfigureAwait(false);
@@ -1906,13 +1907,13 @@ public sealed class RepositoryReader : IDisposable
                         // Refuse the whole file; nothing was written to the
                         // caller's destination.
                         return new RestoreResult(false, 0, null,
-                            $"Segment at offset {reference.LogicalOffset}: {result.Outcome} — {result.Detail}");
+                            Strings.FormatSegment_Unread(reference.LogicalOffset, result.Outcome, result.Detail));
                     }
 
                     if (result.Plaintext!.LongLength != reference.LogicalLength)
                     {
                         return new RestoreResult(false, 0, null,
-                            $"Segment at offset {reference.LogicalOffset} restored {result.Plaintext.Length} bytes; the reference declares {reference.LogicalLength}.");
+                            Strings.FormatSegment_WrongLength(reference.LogicalOffset, result.Plaintext.Length, reference.LogicalLength));
                     }
 
                     await spool.WriteAsync(result.Plaintext, cancellationToken).ConfigureAwait(false);
@@ -1929,7 +1930,7 @@ public sealed class RepositoryReader : IDisposable
                 if (!expectedContentHash.IsEmpty && !expectedContentHash.Span.SequenceEqual(hash))
                 {
                     return new RestoreResult(false, 0, null,
-                        "The assembled content does not match the expected whole-file hash; every segment verified individually, so the reference list assembles a different file (architecture 08 §3).");
+                        Strings.RepositoryReader_AssemblyMismatch);
                 }
 
                 // Every segment verified: only now does anything reach the

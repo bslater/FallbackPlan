@@ -7,6 +7,7 @@ using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
+using FallbackPlan.Repository.Resources;
 
 namespace FallbackPlan.Repository;
 
@@ -156,7 +157,7 @@ public sealed class VerifyEngine : IDisposable
                 return prefix == locator.DigestPrefix
                     ? new BlobVerifyResult(true, level, 0, null)
                     : new BlobVerifyResult(false, level, 0,
-                        "The blob's bytes do not hash to the sealed digest — altered since sealing (specification 05 §8).");
+                        Strings.VerifyEngine_BlobAltered);
             }
 
             // Level 3: every record, 04 §6 in full, step 7 included.
@@ -179,7 +180,7 @@ public sealed class VerifyEngine : IDisposable
                 if (result.Outcome != RecordReadOutcome.Ok)
                 {
                     return new BlobVerifyResult(false, level, verified,
-                        $"Record {entry.ObjectId} at offset {entry.PhysicalOffset}: {result.Outcome} — {result.Detail}",
+                        Strings.FormatVerifyEngine_RecordUnread(entry.ObjectId, entry.PhysicalOffset, result.Outcome, result.Detail),
                         contentSealed);
                 }
 
@@ -189,8 +190,7 @@ public sealed class VerifyEngine : IDisposable
             return new BlobVerifyResult(true, level, verified,
                 contentSealed == 0
                     ? null
-                    : string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                        $"{contentSealed} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042)."),
+                    : Strings.FormatVerifyEngine_RecordsSealed(contentSealed.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 contentSealed);
         }
     }
@@ -229,15 +229,14 @@ public sealed class VerifyEngine : IDisposable
                             // Nothing is wrong with the file; nothing about its
                             // content can be checked from here (ADR-0042 §7).
                             return new FileVerifyResult(false,
-                                "The file's segments are sealed to the repository public key — content verification "
-                                + "needs a restore grant (ADR-0042); no damage was found.",
+                                Strings.VerifyEngine_FileSealed,
                                 NeedsRestoreGrant: true);
                         }
 
                         if (read.Outcome != RecordReadOutcome.Ok)
                         {
                             return new FileVerifyResult(false,
-                                $"Segment at offset {segment.LogicalOffset}: {read.Outcome} — {read.Detail}");
+                                Strings.FormatSegment_Unread(segment.LogicalOffset, read.Outcome, read.Detail));
                         }
 
                         wholeFile.AppendData(read.Plaintext!);
@@ -268,7 +267,7 @@ public sealed class VerifyEngine : IDisposable
         return hash.SequenceEqual(manifest.WholeFileHash.Span)
             ? new FileVerifyResult(true, null)
             : new FileVerifyResult(false,
-                "Every segment verified individually, but the reassembly does not hash to whole_file_hash — wrong order, gap, or duplication (specification 06 §4.2).");
+                Strings.VerifyEngine_ReassemblyMismatch);
     }
 
     private async ValueTask<byte[]> HashRangeAsync(ObjectKey key, long length, CancellationToken cancellationToken)
@@ -302,7 +301,7 @@ public sealed class VerifyEngine : IDisposable
         var named = BlobStoreKeys.ForBlob(reader.Envelope.BlobClass, _storeKeys.Derive(reader.Envelope.BlobId));
         return string.Equals(named.Value, storeKey.Value, StringComparison.Ordinal)
             ? null
-            : $"it holds a different blob under this key ({named.Value})";
+            : Strings.FormatVerifyEngine_DifferentBlob(named.Value);
     }
 
     /// <inheritdoc />

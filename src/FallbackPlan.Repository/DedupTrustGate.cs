@@ -2,6 +2,7 @@ using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue;
+using FallbackPlan.Repository.Resources;
 
 namespace FallbackPlan.Repository;
 
@@ -148,8 +149,7 @@ internal sealed class DedupTrustGate(
             catalogue.Write(c => c.RecordFinding(
                 new DamageFinding(
                     DamageKind.CorruptRecord,
-                    $"Object {objectId}, stored by another writer, did not verify when offered for reuse; "
-                    + "it was written again rather than referenced (ADR-0006)."),
+                    Strings.FormatDedupTrustGate_NotReused(objectId)),
                 objectId));
         }
 

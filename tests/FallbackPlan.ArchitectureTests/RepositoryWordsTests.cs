@@ -28,13 +28,6 @@ public sealed class RepositoryWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["BackedUpTally.cs"] = 2,
-        ["CatalogueProjector.cs"] = 5,
-        ["DedupTrustGate.cs"] = 2,
-        ["ReplicaRepair.cs"] = 8,
-        ["RepositoryReader.cs"] = 14,
-        ["RestoreEngine.cs"] = 3,
-        ["VerifyEngine.cs"] = 8,
     };
 
     [TestMethod]

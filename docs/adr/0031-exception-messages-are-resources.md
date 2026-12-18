@@ -908,6 +908,46 @@ The file also says why a whole run wrote nothing, and that a kept receipt file h
 **What remains, and why this record stays Partly built.**
 
 - **The repository project's other words**, in the seven files `ArchitectureTests/RepositoryWordsTests` names as owed: 42 literals. A read of the repository holds 14 in `Repository/RepositoryReader`, a check 8 in `Repository/VerifyEngine` and a repair 8 in `Repository/ReplicaRepair`. The catalogue's projection holds 5, the restore engine 3, the dedup trust gate 2 and the tally of what is backed up 2.
+
+  > **Done 2026-12** ([Amendment 31](#amendment-31-2026-12--why-a-record-will-not-read-a-file-will-not-assemble-or-a-copy-will-not-repair-is-resources-and-the-repository-project-owes-nothing)): why a record will not read, a file will not assemble or a copy will not repair is resources, and the repository project owes nothing.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 31 (2026-12) — why a record will not read, a file will not assemble or a copy will not repair is resources, and the repository project owes nothing
+
+**What was found.** [Amendment 30](#amendment-30-2026-12--what-a-run-behind-kept-is-resources-and-the-repository-projects-words-are-counted) left 42 worded literals in seven files of the repository project:
+
+- **`Repository/RepositoryReader` (14):** why a blob is passed over, why a record will not read, why another copy did not serve it, and why a file's segments will not assemble. A record no copy served had a sentence appended in the code.
+- **`Repository/VerifyEngine` (8):** why a blob or a file does not verify.
+- **`Repository/ReplicaRepair` (8):** why a copy is not sound, and why no source repaired it.
+- **`Repository/CatalogueProjector` (5), `Repository/RestoreEngine` (3) and `Repository/DedupTrustGate` (2):** a damage finding's words, a restore's refusal, and an object written again rather than reused.
+- **`Repository/BackedUpTally` (2):** both are a debug assertion's message.
+
+**Decision.** Each is a whole sentence or clause of the repository project's own:
+
+- **What a record, a segment or an object is** — its offsets, its lengths, a read's outcome and the platform's own fault — stands in a hole.
+- **A sentence said at several sites** is one resource. So is a segment's read refused or its length wrong, which the reader, a check and a restore each say.
+- **What no other copy served** is a sentence of its own, after the reader's first.
+- **A repair names its source before a colon**, and the sources are parted by semicolons in the code, as a finding names its set.
+
+A debug assertion's message is set aside with a log's. No build a person runs holds one, so `ArchitectureTests/MessageSites` no longer counts it. `ArchitectureTests/RepositoryWordsTests` owes nothing.
+
+**What moved.** The 40 literals became 31 entries in the repository project's resx, which went from 71 to 102: 2 104 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each choice is held by its whole words.**
+  - `Repository.Tests/EndToEnd/RepositoryReadSentencesTests` reads a record no loaded blob carries, and each reason a file's segments will not assemble: references that do not cover it, a segment that will not read, a length the reference does not declare, and an assembly that hashes to another file.
+  - `Repository.Tests/EndToEnd/ReplicaRepairTests` now reads whole a source that does not hold it, no source at all, and sources that could not be reached.
+
+  Both held the same words against the code before the change. The checks of a damaged blob, a sealed record's verdict, the catalogue's damage findings and a reuse refused are moved with the same words. No test here reads them whole. The red was `ArchitectureTests/RepositoryWordsTests` naming the 40 literals once the files left its list. Ten mutants put back a fault each:
+  - one reason said as another;
+  - two figures the other way round;
+  - a reason dropped;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -946,3 +986,4 @@ The file also says why a whole run wrote nothing, and that a kept receipt file h
 | 2026-12 | Accepted | Amendment 28: what a restore receipt says of an item it could not restore as captured, why a whole run wrote nothing and a kept receipt that holds none, 34 literals, moved to the restore project's resx as 26 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestoreItemSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the file nothing, 74 left in one |
 | 2026-12 | Accepted | Amendment 29: what a restore plan says a target cannot keep of captured metadata, what a restore would open wider and what a run did not apply, 74 literals and a count's three words, moved to the restore project's resx as 47 whole sentences and phrases, a translation's line one sentence for each reason and a line's count one of seven phrases, held by `Repository.Tests/EndToEnd/RestoreMetadataSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 30: what a run behind kept, a volume snapshot set's other roots and three capture failures' details, 7 literals, moved to the repository project's resx, held by `Repository.Tests/EndToEnd/RunBehindSentencesTests`; `ArchitectureTests/RepositoryWordsTests` counts the repository project's other words, 42 in seven files |
+| 2026-12 | Accepted | Amendment 31: why a record will not read, a file will not assemble, a blob or a file does not verify and a copy will not repair, with a damage finding's and a reuse refusal's words, 40 literals in seven files, moved to the repository project's resx as 31 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RepositoryReadSentencesTests` and `Repository.Tests/EndToEnd/ReplicaRepairTests`; a debug assertion's message is set aside with a log's, and `ArchitectureTests/RepositoryWordsTests` owes nothing |
