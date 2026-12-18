@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Bodu;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -44,7 +45,7 @@ public static class RestorePaths
 
         if (path.Length == 0)
         {
-            reason = "the manifest names an empty path";
+            reason = Strings.RestorePaths_EmptyPath;
             return false;
         }
 
@@ -62,7 +63,7 @@ public static class RestorePaths
             // fence below cannot tell (ADR-0170).
             if (OperatingSystem.IsWindows() && !IsWindowsName(component, out why))
             {
-                reason = $"the manifest path component cannot be made on Windows: {why}";
+                reason = Strings.FormatRestorePaths_NotOnWindows(why);
                 return false;
             }
 
@@ -74,7 +75,7 @@ public static class RestorePaths
 
         if (!resolved.StartsWith(fence, StringComparison.Ordinal))
         {
-            reason = "the path resolves outside the restore root";
+            reason = Strings.RestorePaths_OutsideRoot;
             return false;
         }
 
@@ -86,7 +87,7 @@ public static class RestorePaths
         // path that leaves the root is refused before anything is written.
         if (EscapesThroughALink(root, resolved))
         {
-            reason = "the path traverses a symlink that leaves the restore root";
+            reason = Strings.RestorePaths_LinkLeavesRoot;
             return false;
         }
 
@@ -283,19 +284,19 @@ public static class RestorePaths
 
         if (component.Length == 0)
         {
-            why = "the manifest path has an empty component";
+            why = Strings.RestorePaths_EmptyComponent;
             return false;
         }
 
         if (component is "." or "..")
         {
-            why = $"the manifest path contains a '{component}' component";
+            why = Strings.FormatRestorePaths_DotComponent(component);
             return false;
         }
 
         if (component.Contains('\0', StringComparison.Ordinal))
         {
-            why = "the manifest path contains a NUL";
+            why = Strings.RestorePaths_Nul;
             return false;
         }
 
@@ -308,13 +309,13 @@ public static class RestorePaths
             || component.Contains('\\', StringComparison.Ordinal)
             || component.Contains(':', StringComparison.Ordinal))
         {
-            why = "the manifest path component contains a separator or drive marker";
+            why = Strings.RestorePaths_Separator;
             return false;
         }
 
         if (Path.IsPathRooted(component))
         {
-            why = "the manifest path component is rooted";
+            why = Strings.RestorePaths_Rooted;
             return false;
         }
 
@@ -342,19 +343,19 @@ public static class RestorePaths
 
         if (component.Length > MostWindowsComponentUnits)
         {
-            why = $"the name is longer than the {MostWindowsComponentUnits} UTF-16 units Windows allows in one component";
+            why = Strings.FormatRestorePaths_TooLongForWindows(MostWindowsComponentUnits);
             return false;
         }
 
         if (component.Any(character => character < ' ' || WindowsRefusedCharacters.Contains(character)))
         {
-            why = "the name holds a character Windows refuses in a name";
+            why = Strings.RestorePaths_WindowsCharacter;
             return false;
         }
 
         if (component.EndsWith(' ') || component.EndsWith('.'))
         {
-            why = "the name ends in a space or a period, which Windows strips";
+            why = Strings.RestorePaths_TrailingSpaceOrPeriod;
             return false;
         }
 
@@ -362,7 +363,7 @@ public static class RestorePaths
         var stem = component.Split('.')[0].TrimEnd(' ');
         if (WindowsDeviceNames.Contains(stem))
         {
-            why = "the name is reserved for a device on Windows";
+            why = Strings.RestorePaths_DeviceName;
             return false;
         }
 

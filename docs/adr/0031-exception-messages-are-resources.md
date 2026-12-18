@@ -950,6 +950,46 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
+## Amendment 32 (2026-12) — why a restored path is refused is resources, and the domain project's words are counted
+
+**What was found.** [Amendment 27](#amendment-27-2026-12--what-a-restore-plan-refuses-and-declares-and-why-a-folders-names-go-unused-are-resources) had a restore plan take why a name breaks a rule from the path rules, after a colon, and a run's refusal takes the same reasons. Those reasons were literals of the domain project's, which no test counted. That project's 90 files held 118 worded literals in 17 of them:
+
+- `Domain/RestorePaths` (13): why a restored path is refused, and why Windows would not keep a name.
+- **The other sixteen files (105).** What a path rule refuses holds 13 in `Domain/PathRules`, an alternate stream's write-back 13 in `Domain/AlternateStreams`, and the metadata rules and their writer 12 each. The rest are the diagnostics, the capture policy, the account translations and the settings' defects.
+
+**Decision.** `ArchitectureTests/DomainWordsTests` holds the domain project to the rule the repository project is held to. It names each file still owed with its exact count. `Domain/RestorePaths` owes nothing: each reason is a whole clause of the domain project's own, with the component and Windows' limit in holes, as the plan and the run take it.
+
+**What moved.** The 13 literals became 13 entries in the domain project's resx, which went from 14 to 27: 2 117 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/RestorePathsSentencesTests` reads:
+  - each component no target restores, and an empty path;
+  - each name Windows would not keep;
+  - on a POSIX platform, a path through a link that leaves the root;
+  - on Windows, a name it would not keep refused with its reason.
+
+  It held the same words against the code before the change. No test brings about a component the platform takes as rooted, or a path that resolves outside the root without a link, so those two are moved with the same words. The red was `ArchitectureTests/DomainWordsTests` naming the 13 literals. Nine mutants put back a fault each:
+  - one reason said as another;
+  - a component or a limit named wrongly;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the sixteen files `ArchitectureTests/DomainWordsTests` names as owed: 105 literals.
+- **The projects whose words no test counts yet:**
+  - the web console;
+  - the recovery tool;
+  - the local file system;
+  - retention;
+  - the peer protocol;
+  - the repository's format, index, packing and catalogue projects;
+  - the smaller projects.
+
+  Each is to be counted, as the domain project is here, before its words move.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
 ## Status history
 
 | Date | Status | Note |
@@ -987,3 +1027,4 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 | 2026-12 | Accepted | Amendment 29: what a restore plan says a target cannot keep of captured metadata, what a restore would open wider and what a run did not apply, 74 literals and a count's three words, moved to the restore project's resx as 47 whole sentences and phrases, a translation's line one sentence for each reason and a line's count one of seven phrases, held by `Repository.Tests/EndToEnd/RestoreMetadataSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 30: what a run behind kept, a volume snapshot set's other roots and three capture failures' details, 7 literals, moved to the repository project's resx, held by `Repository.Tests/EndToEnd/RunBehindSentencesTests`; `ArchitectureTests/RepositoryWordsTests` counts the repository project's other words, 42 in seven files |
 | 2026-12 | Accepted | Amendment 31: why a record will not read, a file will not assemble, a blob or a file does not verify and a copy will not repair, with a damage finding's and a reuse refusal's words, 40 literals in seven files, moved to the repository project's resx as 31 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RepositoryReadSentencesTests` and `Repository.Tests/EndToEnd/ReplicaRepairTests`; a debug assertion's message is set aside with a log's, and `ArchitectureTests/RepositoryWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 32: why a restored path is refused and why Windows would not keep a name, 13 literals, moved to the domain project's resx, held by `Domain.Tests/RestorePathsSentencesTests`; `ArchitectureTests/DomainWordsTests` counts the domain project's other words, 105 in sixteen files |
