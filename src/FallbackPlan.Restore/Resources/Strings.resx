@@ -157,4 +157,82 @@
   <data name="RestorePlan_NoAlternateStreams" xml:space="preserve">
     <value>Files carrying alternate data streams will restore their main stream only on this target; the streams are captured and recorded, not written back.</value>
   </data>
+  <data name="RestoreExecutor_ReceiptEmpty" xml:space="preserve">
+    <value>the file holds no receipt</value>
+  </data>
+  <data name="RestoreExecutor_QuarantineRefused" xml:space="preserve">
+    <value>{0}, at the run's quarantine folder {1}</value>
+  </data>
+  <data name="RestoreExecutor_DirectoryInTheWay" xml:space="preserve">
+    <value>a directory occupies this destination; no existing-file policy applies to a directory</value>
+  </data>
+  <data name="RestoreExecutor_FileInTheWay" xml:space="preserve">
+    <value>a file is already at this destination and the policy is to fail</value>
+  </data>
+  <data name="RestoreExecutor_SpooledHere" xml:space="preserve">
+    <value>refused: the restore writes {0} under this name first</value>
+  </data>
+  <data name="RestoreExecutor_ManifestRead" xml:space="preserve">
+    <value>manifest read {0}</value>
+  </data>
+  <data name="RestoreExecutor_TakenForOne" xml:space="preserve">
+    <value>not restored: the target takes this name and {0} for one, and this run restored {0} there, which keeps what it landed</value>
+  </data>
+  <data name="RestoreExecutor_NotLinkedDiffers" xml:space="preserve">
+    <value>not linked to {0}: its content or attributes differ from that name's, so it was restored as a file of its own</value>
+  </data>
+  <data name="RestoreExecutor_NotLinkedRefused" xml:space="preserve">
+    <value>not linked to {0}: the target would not make a hard link here, so it was restored as a file of its own</value>
+  </data>
+  <data name="RestoreExecutor_SomethingInTheWay" xml:space="preserve">
+    <value>something is already at this destination and the policy is to fail</value>
+  </data>
+  <data name="RestoreExecutor_NoSymlinks" xml:space="preserve">
+    <value>symlinks are not supported on this target (declared in the plan)</value>
+  </data>
+  <data name="RestoreExecutor_KindNotMaterialised" xml:space="preserve">
+    <value>{0} is recorded but not materialised (declared in the plan)</value>
+  </data>
+  <data name="RestoreExecutor_StreamsNotWritten" xml:space="preserve">
+    <value>{0} alternate data stream(s) were captured and not written back on this target (declared in the plan)</value>
+  </data>
+  <data name="RestoreExecutor_StreamUnkept" xml:space="preserve">
+    <value>alternate stream {0}</value>
+  </data>
+  <data name="RestoreExecutor_Cancelled" xml:space="preserve">
+    <value>the restore was cancelled</value>
+  </data>
+  <data name="RestoreExecutor_StreamRecordRead" xml:space="preserve">
+    <value>its record read {0}</value>
+  </data>
+  <data name="RestoreExecutor_StreamNotWritten" xml:space="preserve">
+    <value>alternate stream '{0}' was not written back: {1}</value>
+  </data>
+  <data name="RestoreExecutor_FolderMetadataUnread" xml:space="preserve">
+    <value>its own captured metadata could not be read ({0}), so none of it was applied</value>
+  </data>
+  <data name="RestoreExecutor_FolderFound" xml:space="preserve">
+    <value>a folder was already here, and keeps its own metadata</value>
+  </data>
+  <data name="RestoreExecutor_FolderReplaced" xml:space="preserve">
+    <value>the folder was moved or replaced before its own metadata went on, so none of it did</value>
+  </data>
+  <data name="RestoreExecutor_BesideFull" xml:space="preserve">
+    <value>refused: a hundred beside-named copies already sit at this destination</value>
+  </data>
+  <data name="RestoreExecutor_FifoFlagsNotGiven" xml:space="preserve">
+    <value>its file flags are not given: a FIFO is set no flags, which Linux sets through an open descriptor</value>
+  </data>
+  <data name="RestoreExecutor_SpoolStays" xml:space="preserve">
+    <value>its spool {0} stays beside it: {1}</value>
+  </data>
+  <data name="RestoreExecutor_RefugeTaken" xml:space="preserve">
+    <value>something already stands at its refuge, {0}</value>
+  </data>
+  <data name="RestoreExecutor_NotMovedAside" xml:space="preserve">
+    <value>what stands here was not moved aside: {0}</value>
+  </data>
+  <data name="RestoreExecutor_NothingWritten" xml:space="preserve">
+    <value>nothing was written, since the run's folder could not be made: {0}</value>
+  </data>
 </root>

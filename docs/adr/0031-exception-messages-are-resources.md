@@ -774,6 +774,49 @@ The kinds, domains and verification states a row names stay the words of the con
 **What remains, and why this record stays Partly built.**
 
 - **The restore project's other words**, in the two files `ArchitectureTests/RestoreWordsTests` names as owed: 108 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run 34 in `Restore/RestoreExecutor`.
+
+  > **Done for one 2026-12** ([Amendment 28](#amendment-28-2026-12--what-a-restore-receipt-says-of-an-item-and-why-a-run-wrote-nothing-are-resources)): what a restore receipt says of an item, and why a run wrote nothing, are resources, and one file remains.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 28 (2026-12) — what a restore receipt says of an item, and why a run wrote nothing, are resources
+
+**What was found.** `Restore/RestoreExecutor` (34 worded literals) says, item by item in a run's receipt, why an item was not restored as it was captured. One of those sentences was built from two literals and a third added after a semicolon. The cases:
+
+- **What the plan declared the target cannot keep:** a symlink, a special file, alternate streams.
+- **What stands in the way:** something under the policy to fail, a hundred copies already beside, or a refuge already taken.
+- **A manifest or a stream record that would not read.**
+- **A name the restore spools another file under.**
+- **A hard link not made again.**
+- **A folder already there, or one moved before its metadata went on.**
+
+The file also says why a whole run wrote nothing, and that a kept receipt file holds none.
+
+**Decision.** Each is a whole sentence or clause of the restore project's own. The paths, the counts, a read's outcome and the platform's own refusal stand in holes. A sentence said at several sites is one resource. The parts of one item's detail are still parted by semicolons in the code, as independent findings are. `ArchitectureTests/RestoreWordsTests` owes the file nothing.
+
+**What moved.** The 34 literals became 26 entries in the restore project's resx, which went from 34 to 60: 2 019 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A reason from elsewhere stays a hole.** The platform's refusal follows a colon. The quarantine folder's refusal comes from the path resolver and leads its own sentence. A stream the attribute write-back could not keep is the domain's clause, which begins at the stream's name; the executor's resource gives it its subject.
+- **Each choice is held by its whole words.** `Repository.Tests/EndToEnd/RestoreItemSentencesTests` reads, from runs over one captured tree:
+  - each item the plan declared the target cannot keep, and a name the restore spools another file under;
+  - each thing in an item's way under the policy to fail, and a folder found;
+  - a hundred copies already beside;
+  - a manifest that will not read;
+  - a run that cannot make its folder, and a quarantine folder that leads out;
+  - a refuge already taken, and a kept receipt file that holds none.
+
+  `RestoreExecutor.MoveAside` is internal now, so that a test can name a refuge already taken. The red was `ArchitectureTests/RestoreWordsTests` naming the 34 literals once the file left its list. Sixteen mutants put back a fault each:
+  - one sentence said as another;
+  - a kind, a count, a read's outcome, a path or a folder named wrongly;
+  - a sentence losing its reason or a word;
+  - words written back inline.
+
+  Each failed a test.
+- **What no test brings about is moved as it was.** These are two names a folding volume takes for one, a hard link not made again, a stream that was not written back, a folder whose own metadata would not read or that was replaced, and a spool left beside. Each is one resource with the same words as before, but no test brings any of them about on the machine that runs the suite.
+
+**What remains, and why this record stays Partly built.**
+
+- **The restore project's other words**, in the one file `ArchitectureTests/RestoreWordsTests` names as owed: what did not come back to a restored entry, 74 literals in `Restore/RestoreMetadata`.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -810,3 +853,4 @@ The kinds, domains and verification states a row names stay the words of the con
 | 2026-12 | Accepted | Amendment 25: mail settings' and destination addresses' defects, 37 literals in two files, moved to the application project's resx as 24 whole sentences, a sentence two kinds of store share said once, held by `Application.Tests/EmailAndAddressDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the two files nothing, 25 left in one |
 | 2026-12 | Accepted | Amendment 26: a set's status warnings and a row's reasons, 25 literals and a state's three words, moved to the application project's resx as 31 whole sentences and clauses, a proof past its bound one sentence for each kind, held by `Application.Tests/StatusSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 27: what a restore plan refuses and declares, why a folder's account names go unused, an earlier version's folder and a plan's unread failures, 20 literals in four files, moved to the restore project's resx as 19 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestorePlanSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the four files nothing, 108 left in two |
+| 2026-12 | Accepted | Amendment 28: what a restore receipt says of an item it could not restore as captured, why a whole run wrote nothing and a kept receipt that holds none, 34 literals, moved to the restore project's resx as 26 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestoreItemSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the file nothing, 74 left in one |

@@ -317,4 +317,230 @@ internal static class Strings
     /// Files carrying alternate data streams will restore their main stream only on this target; the streams are captured and recorded, not written back.
     /// </summary>
     internal static string RestorePlan_NoAlternateStreams => Get(nameof(RestorePlan_NoAlternateStreams));
+
+    /// <summary>
+    /// the file holds no receipt
+    /// </summary>
+    internal static string RestoreExecutor_ReceiptEmpty => Get(nameof(RestoreExecutor_ReceiptEmpty));
+
+    /// <summary>
+    /// {0}, at the run's quarantine folder {1}
+    /// </summary>
+    private static string RestoreExecutor_QuarantineRefused => Get(nameof(RestoreExecutor_QuarantineRefused));
+
+    /// <summary>
+    /// {0}, at the run's quarantine folder {1}
+    /// </summary>
+    internal static string FormatRestoreExecutor_QuarantineRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_QuarantineRefused, arg0, arg1);
+
+    /// <summary>
+    /// a directory occupies this destination; no existing-file policy applies to a directory
+    /// </summary>
+    internal static string RestoreExecutor_DirectoryInTheWay => Get(nameof(RestoreExecutor_DirectoryInTheWay));
+
+    /// <summary>
+    /// a file is already at this destination and the policy is to fail
+    /// </summary>
+    internal static string RestoreExecutor_FileInTheWay => Get(nameof(RestoreExecutor_FileInTheWay));
+
+    /// <summary>
+    /// refused: the restore writes {0} under this name first
+    /// </summary>
+    private static string RestoreExecutor_SpooledHere => Get(nameof(RestoreExecutor_SpooledHere));
+
+    /// <summary>
+    /// refused: the restore writes {0} under this name first
+    /// </summary>
+    internal static string FormatRestoreExecutor_SpooledHere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_SpooledHere, arg0);
+
+    /// <summary>
+    /// manifest read {0}
+    /// </summary>
+    private static string RestoreExecutor_ManifestRead => Get(nameof(RestoreExecutor_ManifestRead));
+
+    /// <summary>
+    /// manifest read {0}
+    /// </summary>
+    internal static string FormatRestoreExecutor_ManifestRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_ManifestRead, arg0);
+
+    /// <summary>
+    /// not restored: the target takes this name and {0} for one, and this run restored {0} there, which keeps what it landed
+    /// </summary>
+    private static string RestoreExecutor_TakenForOne => Get(nameof(RestoreExecutor_TakenForOne));
+
+    /// <summary>
+    /// not restored: the target takes this name and {0} for one, and this run restored {0} there, which keeps what it landed
+    /// </summary>
+    internal static string FormatRestoreExecutor_TakenForOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_TakenForOne, arg0);
+
+    /// <summary>
+    /// not linked to {0}: its content or attributes differ from that name's, so it was restored as a file of its own
+    /// </summary>
+    private static string RestoreExecutor_NotLinkedDiffers => Get(nameof(RestoreExecutor_NotLinkedDiffers));
+
+    /// <summary>
+    /// not linked to {0}: its content or attributes differ from that name's, so it was restored as a file of its own
+    /// </summary>
+    internal static string FormatRestoreExecutor_NotLinkedDiffers(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_NotLinkedDiffers, arg0);
+
+    /// <summary>
+    /// not linked to {0}: the target would not make a hard link here, so it was restored as a file of its own
+    /// </summary>
+    private static string RestoreExecutor_NotLinkedRefused => Get(nameof(RestoreExecutor_NotLinkedRefused));
+
+    /// <summary>
+    /// not linked to {0}: the target would not make a hard link here, so it was restored as a file of its own
+    /// </summary>
+    internal static string FormatRestoreExecutor_NotLinkedRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_NotLinkedRefused, arg0);
+
+    /// <summary>
+    /// something is already at this destination and the policy is to fail
+    /// </summary>
+    internal static string RestoreExecutor_SomethingInTheWay => Get(nameof(RestoreExecutor_SomethingInTheWay));
+
+    /// <summary>
+    /// symlinks are not supported on this target (declared in the plan)
+    /// </summary>
+    internal static string RestoreExecutor_NoSymlinks => Get(nameof(RestoreExecutor_NoSymlinks));
+
+    /// <summary>
+    /// {0} is recorded but not materialised (declared in the plan)
+    /// </summary>
+    private static string RestoreExecutor_KindNotMaterialised => Get(nameof(RestoreExecutor_KindNotMaterialised));
+
+    /// <summary>
+    /// {0} is recorded but not materialised (declared in the plan)
+    /// </summary>
+    internal static string FormatRestoreExecutor_KindNotMaterialised(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_KindNotMaterialised, arg0);
+
+    /// <summary>
+    /// {0} alternate data stream(s) were captured and not written back on this target (declared in the plan)
+    /// </summary>
+    private static string RestoreExecutor_StreamsNotWritten => Get(nameof(RestoreExecutor_StreamsNotWritten));
+
+    /// <summary>
+    /// {0} alternate data stream(s) were captured and not written back on this target (declared in the plan)
+    /// </summary>
+    internal static string FormatRestoreExecutor_StreamsNotWritten(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_StreamsNotWritten, arg0);
+
+    /// <summary>
+    /// alternate stream {0}
+    /// </summary>
+    private static string RestoreExecutor_StreamUnkept => Get(nameof(RestoreExecutor_StreamUnkept));
+
+    /// <summary>
+    /// alternate stream {0}
+    /// </summary>
+    internal static string FormatRestoreExecutor_StreamUnkept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_StreamUnkept, arg0);
+
+    /// <summary>
+    /// the restore was cancelled
+    /// </summary>
+    internal static string RestoreExecutor_Cancelled => Get(nameof(RestoreExecutor_Cancelled));
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    private static string RestoreExecutor_StreamRecordRead => Get(nameof(RestoreExecutor_StreamRecordRead));
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    internal static string FormatRestoreExecutor_StreamRecordRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_StreamRecordRead, arg0);
+
+    /// <summary>
+    /// alternate stream '{0}' was not written back: {1}
+    /// </summary>
+    private static string RestoreExecutor_StreamNotWritten => Get(nameof(RestoreExecutor_StreamNotWritten));
+
+    /// <summary>
+    /// alternate stream '{0}' was not written back: {1}
+    /// </summary>
+    internal static string FormatRestoreExecutor_StreamNotWritten(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_StreamNotWritten, arg0, arg1);
+
+    /// <summary>
+    /// its own captured metadata could not be read ({0}), so none of it was applied
+    /// </summary>
+    private static string RestoreExecutor_FolderMetadataUnread => Get(nameof(RestoreExecutor_FolderMetadataUnread));
+
+    /// <summary>
+    /// its own captured metadata could not be read ({0}), so none of it was applied
+    /// </summary>
+    internal static string FormatRestoreExecutor_FolderMetadataUnread(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_FolderMetadataUnread, arg0);
+
+    /// <summary>
+    /// a folder was already here, and keeps its own metadata
+    /// </summary>
+    internal static string RestoreExecutor_FolderFound => Get(nameof(RestoreExecutor_FolderFound));
+
+    /// <summary>
+    /// the folder was moved or replaced before its own metadata went on, so none of it did
+    /// </summary>
+    internal static string RestoreExecutor_FolderReplaced => Get(nameof(RestoreExecutor_FolderReplaced));
+
+    /// <summary>
+    /// refused: a hundred beside-named copies already sit at this destination
+    /// </summary>
+    internal static string RestoreExecutor_BesideFull => Get(nameof(RestoreExecutor_BesideFull));
+
+    /// <summary>
+    /// its file flags are not given: a FIFO is set no flags, which Linux sets through an open descriptor
+    /// </summary>
+    internal static string RestoreExecutor_FifoFlagsNotGiven => Get(nameof(RestoreExecutor_FifoFlagsNotGiven));
+
+    /// <summary>
+    /// its spool {0} stays beside it: {1}
+    /// </summary>
+    private static string RestoreExecutor_SpoolStays => Get(nameof(RestoreExecutor_SpoolStays));
+
+    /// <summary>
+    /// its spool {0} stays beside it: {1}
+    /// </summary>
+    internal static string FormatRestoreExecutor_SpoolStays(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_SpoolStays, arg0, arg1);
+
+    /// <summary>
+    /// something already stands at its refuge, {0}
+    /// </summary>
+    private static string RestoreExecutor_RefugeTaken => Get(nameof(RestoreExecutor_RefugeTaken));
+
+    /// <summary>
+    /// something already stands at its refuge, {0}
+    /// </summary>
+    internal static string FormatRestoreExecutor_RefugeTaken(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_RefugeTaken, arg0);
+
+    /// <summary>
+    /// what stands here was not moved aside: {0}
+    /// </summary>
+    private static string RestoreExecutor_NotMovedAside => Get(nameof(RestoreExecutor_NotMovedAside));
+
+    /// <summary>
+    /// what stands here was not moved aside: {0}
+    /// </summary>
+    internal static string FormatRestoreExecutor_NotMovedAside(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_NotMovedAside, arg0);
+
+    /// <summary>
+    /// nothing was written, since the run's folder could not be made: {0}
+    /// </summary>
+    private static string RestoreExecutor_NothingWritten => Get(nameof(RestoreExecutor_NothingWritten));
+
+    /// <summary>
+    /// nothing was written, since the run's folder could not be made: {0}
+    /// </summary>
+    internal static string FormatRestoreExecutor_NothingWritten(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreExecutor_NothingWritten, arg0);
 }
