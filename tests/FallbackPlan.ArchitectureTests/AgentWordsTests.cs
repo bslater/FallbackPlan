@@ -34,10 +34,6 @@ public sealed partial class AgentWordsTests
     {
         ["DamageReachText.cs"] = (8, "its phrases are joined into the handler's sentences"),
         ["FileHoldingCounter.cs"] = (9, "its phrases are joined into a sync's reason"),
-        ["NewBackupProof.cs"] = (1, "its phrase names a backup inside another's sentence"),
-        ["PeerRetrievalClient.cs"] = (1, "a peer exchange's reason"),
-        ["SmtpMailer.cs"] = (1, "a mail refusal"),
-        ["SyncSource.cs"] = (2, "why a destination is brought current from elsewhere"),
     };
 
     private static readonly Dictionary<string, string> SetAside = new(StringComparer.Ordinal)

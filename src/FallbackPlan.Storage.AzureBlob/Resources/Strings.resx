@@ -109,4 +109,7 @@
   <data name="AzureBlobObjectStore_HierarchicalNamespace" xml:space="preserve">
     <value>The storage account '{0}' has a hierarchical namespace, which lists a container's blobs with '/' sorted before every other character and lists each folder their names make as a blob of its own, so no listing of it is in key order or holds only this product's objects. Use a storage account without a hierarchical namespace for this destination.</value>
   </data>
+  <data name="AzureBlobObjectStore_OutOfKeyOrder" xml:space="preserve">
+    <value>The container '{0}' in the storage account '{1}' listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.</value>
+  </data>
 </root>

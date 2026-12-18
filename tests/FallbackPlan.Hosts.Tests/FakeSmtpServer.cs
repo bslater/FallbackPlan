@@ -22,6 +22,7 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     private readonly List<string> _messages = [];
     private int _connections;
     private bool _refusingMail;
+    private bool _refusingHello;
 
     private FakeSmtpServer(
         bool tlsFromTheStart, bool offerStartTls, string authReply, string? refusedRecipient, string greeting, string queuedReply)
@@ -84,6 +85,13 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     {
         get => Volatile.Read(ref _refusingMail);
         set => Volatile.Write(ref _refusingMail, value);
+    }
+
+    /// <summary>Whether EHLO is refused, as a server refuses a client it will not serve.</summary>
+    public bool RefusingHello
+    {
+        get => Volatile.Read(ref _refusingHello);
+        set => Volatile.Write(ref _refusingHello, value);
     }
 
     /// <summary>Accepts the server's own certificate and no other.</summary>
@@ -155,6 +163,9 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
             var verb = line.Split(' ', 2)[0].ToUpperInvariant();
             switch (verb)
             {
+                case "EHLO" when RefusingHello:
+                    await WriteAsync(stream, "550 5.7.1 Client host rejected");
+                    break;
                 case "EHLO":
                     var capabilities = new List<string> { "fake.example.org" };
                     if (!secure && OfferStartTls)

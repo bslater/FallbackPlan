@@ -49,8 +49,8 @@ public sealed class PeerListingOrderTests
         var refused = await Assert.ThrowsExactlyAsync<IOException>(
             () => ListAsync(new PeerRetrievalObjectStore(session), ListOptions.Default));
 
-        Assert.Contains(session.Peer, refused.Message, StringComparison.Ordinal);
-        Assert.Contains("'blobs/a' after 'blobs/b'", refused.Message, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "The peer 'site-b' at peer.example:7300 listed 'blobs/a' after 'blobs/b', ", refused.Message, StringComparison.Ordinal);
         Assert.HasCount(2, session.Asked, "refused at the first key of the page sent again");
     }
 
@@ -70,9 +70,9 @@ public sealed class PeerListingOrderTests
         });
 
         CollectionAssert.AreEqual(new[] { "blobs/a", "blobs/c" }, listed);
-        Assert.Contains(session.Peer, refused.Message, StringComparison.Ordinal);
-        Assert.Contains("'blobs/b' after 'blobs/c'", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("key order", refused.Message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "The peer 'site-b' at peer.example:7300 listed 'blobs/b' after 'blobs/c', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.",
+            refused.Message);
     }
 
     [TestMethod]
@@ -88,12 +88,9 @@ public sealed class PeerListingOrderTests
     }
 
     [TestMethod]
-    public void APeer_IsNamedByItsDestinationAndItsAddress()
+    public void APeersAddress_IsTheHostAndPortDialled()
     {
-        var named = PeerRetrievalClient.Describe("site-b", "peer.example", 7300);
-
-        Assert.Contains("'site-b'", named, StringComparison.Ordinal);
-        Assert.Contains("peer.example:7300", named, StringComparison.Ordinal);
+        Assert.AreEqual("peer.example:7300", PeerRetrievalClient.AddressOf("peer.example", 7300));
     }
 
     private static async Task<List<string>> ListAsync(PeerRetrievalObjectStore store, ListOptions options)
@@ -117,7 +114,9 @@ public sealed class PeerListingOrderTests
 
         public List<string> Asked { get; } = [];
 
-        public string Peer => "The peer 'site-b' at peer.example:7300";
+        public string Destination => "site-b";
+
+        public string Address => "peer.example:7300";
 
         public ValueTask<RetrieveListPage> ListPageAsync(string prefix, string after, CancellationToken cancellationToken)
         {

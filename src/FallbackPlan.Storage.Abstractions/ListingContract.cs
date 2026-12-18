@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using FallbackPlan.Storage.Abstractions.Resources;
 
 namespace FallbackPlan.Storage.Abstractions;
 
@@ -25,19 +24,23 @@ public static class ListingContract
     /// </remarks>
     /// <param name="listing">The listing as the store sent it.</param>
     /// <param name="options">What the listing was asked for.</param>
-    /// <param name="store">The store, named as a person would know it, for the refusal.</param>
+    /// <param name="outOfOrder">
+    /// The refusal of a key listed at or before the one ahead of it, as the
+    /// store says it, a whole sentence naming the store: given the key, then
+    /// the key listed ahead of it.
+    /// </param>
     /// <param name="cancellationToken">Cancels the listing.</param>
     /// <returns>The listing, held to its promises.</returns>
     /// <exception cref="IOException">The store listed a key at or before the one it listed ahead of it.</exception>
     public static async IAsyncEnumerable<ObjectEntry> HeldToKeyOrder(
         IAsyncEnumerable<ObjectEntry> listing,
         ListOptions options,
-        string store,
+        Func<string, string, string> outOfOrder,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(listing);
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(outOfOrder);
 
         var resumeAfter = options.ResumeAfter;
         string? previous = null;
@@ -49,7 +52,7 @@ public static class ListingContract
             // store that put one out of its place keeps no order to rely on.
             if (previous is not null && string.CompareOrdinal(key, previous) <= 0)
             {
-                throw new IOException(Strings.FormatListingContract_OutOfKeyOrder(store, key, previous));
+                throw new IOException(outOfOrder(key, previous));
             }
 
             previous = key;

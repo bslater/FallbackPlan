@@ -163,7 +163,12 @@ internal static class SmtpMailer
                 await SignInAsync(session, capabilities, user, password!, cancellationToken).ConfigureAwait(false);
             }
 
-            await session.CommandAsync($"MAIL FROM:<{email.From}>", 250, cancellationToken).ConfigureAwait(false);
+            var sender = await session.SendAsync($"MAIL FROM:<{email.From}>", cancellationToken).ConfigureAwait(false);
+            if (sender.Code != 250)
+            {
+                throw new EmailNotSentException(Strings.FormatSmtpMailer_SenderRefused(email.Server, email.From, sender.Text));
+            }
+
             foreach (var recipient in email.To)
             {
                 var accepted = await session.SendAsync($"RCPT TO:<{recipient}>", cancellationToken).ConfigureAwait(false);
@@ -355,7 +360,8 @@ internal static class SmtpMailer
             var reply = await SendAsync(command, cancellationToken).ConfigureAwait(false);
             if (reply.Code != expected)
             {
-                throw new EmailNotSentException(Strings.FormatSession_CommandRefused(server, Verb(command), reply.Text));
+                throw new EmailNotSentException(
+                    Strings.FormatSession_CommandRefused(server, command.Split(' ', 2)[0], reply.Text));
             }
 
             return reply;
@@ -392,13 +398,6 @@ internal static class SmtpMailer
             await stream.WriteAsync(Encoding.UTF8.GetBytes(data.ToString()), cancellationToken).ConfigureAwait(false);
             await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        private static string Verb(string command) =>
-            command.StartsWith("EHLO ", StringComparison.Ordinal) ? "EHLO" : command.Split(' ', 2)[0] switch
-            {
-                "MAIL" => $"the sender ({command[5..]})",
-                var verb => verb,
-            };
 
         private async Task<Reply> ReadReplyAsync(CancellationToken cancellationToken)
         {

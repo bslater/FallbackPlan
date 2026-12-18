@@ -52,7 +52,7 @@ public sealed class DrillProofTests : IAsyncDisposable
         Assert.AreEqual(0, drilled.Failed, string.Join(" | ", drilled.Lines));
         var row = Row(runtime);
         Assert.IsNotNull(row.DrillLimit, "a drill where the newest backup is not yet proven there stated nothing of it");
-        Assert.Contains("The newest backup, the backup of", row.DrillLimit, StringComparison.Ordinal);
+        Assert.MatchesRegex(@"The newest backup, \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC \([0-9a-f]{8}\), was not yet proven here\.", row.DrillLimit);
         Assert.Contains(NewBackupProof.IdentityOf(second)[..8], row.DrillLimit, StringComparison.Ordinal);
         Assert.Contains(
             $"was not yet proven here. Its check had proven {proof.ProvingBlobsProven} of {proof.ProvingBlobsProven + proof.ProvingBlobsLeft} blobs",
@@ -60,7 +60,7 @@ public sealed class DrillProofTests : IAsyncDisposable
         var left = proof.ProvingBlobsLeft!.Value;
         Assert.Contains(
             $" blobs, with at least {left} more {(left == 1 ? "pass" : "passes")} to go.", row.DrillLimit, StringComparison.Ordinal);
-        Assert.Contains("The drill restored the newest backup proven here, the backup of", row.DrillLimit, StringComparison.Ordinal);
+        Assert.MatchesRegex(@"The drill restored the newest backup proven here, \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC \([0-9a-f]{8}\)\.", row.DrillLimit);
         Assert.Contains(NewBackupProof.IdentityOf(first)[..8], row.DrillLimit, StringComparison.Ordinal);
         Assert.Contains("was not yet proven here", Assert.ContainsSingle(drilled.Lines), StringComparison.Ordinal);
 
@@ -193,6 +193,26 @@ public sealed class DrillProofTests : IAsyncDisposable
     }
 
     [TestMethod]
+    public async Task ABackupTheCatalogueDoesNotHold_IsNamedByItsIdentityAlone()
+    {
+        // A name holds no words of its own (ADR-0031 Amendment 17): the
+        // sentence that names a backup says the word itself.
+        await using var runtime = await StartAsync();
+        await ProveFirstAsync(runtime);
+        var set = runtime.Configuration.BackupSets.Single();
+        var newest = new string('f', 32);
+        var restored = new string('e', 32);
+
+        var archive = await runtime.ExistingArchiveAsync(set.Id, Timeout);
+        Assert.IsNotNull(archive, "the premise: the set has an archive");
+        Assert.AreEqual("none", NewBackupProof.NameOf(archive, set, "snapshots/none"));
+        Assert.AreEqual(
+            $"The newest backup, {newest}, was not yet proven here. "
+            + $"The drill restored the newest backup proven here, {restored}.",
+            await RecoveryDrillJob.RestoredInsteadAsync(runtime, set, "vault", newest, restored, Timeout));
+    }
+
+    [TestMethod]
     public async Task TheNote_SaysWhereTheDrilledBackupsProofStood_ForEachStandingTheLedgerKnows()
     {
         FanOut.NewBackupProofBudget = 1;
@@ -209,7 +229,7 @@ public sealed class DrillProofTests : IAsyncDisposable
         runtime.DestinationSync.RecordNewBackupProof(_harness.DocsSetId, "vault", first, proving: null, cursor: null, now);
         var after = await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout);
         Assert.IsNotNull(after, "a backup taken after the one proven there was not said unproven");
-        Assert.Contains("was not yet proven here. The newest backup proven here was the backup of", after, StringComparison.Ordinal);
+        Assert.MatchesRegex(@"was not yet proven here\. The newest backup proven here was \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC \([0-9a-f]{8}\)\.", after);
         Assert.DoesNotContain("Its check", after, StringComparison.Ordinal);
 
         // Its own check failed at a blob.

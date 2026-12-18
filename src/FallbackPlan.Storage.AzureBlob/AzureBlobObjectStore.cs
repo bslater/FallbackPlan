@@ -315,7 +315,8 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
         return ListingContract.HeldToKeyOrder(
             ListAsSentAsync(prefix, options, cancellationToken),
             options,
-            $"The container '{_location.Container}' in the storage account '{_location.Account}'",
+            (key, previous) => Strings.FormatAzureBlobObjectStore_OutOfKeyOrder(
+                _location.Container, _location.Account, key, previous),
             cancellationToken);
     }
 

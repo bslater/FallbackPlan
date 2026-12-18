@@ -301,7 +301,7 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
         return ListingContract.HeldToKeyOrder(
             ListAsSentAsync(prefix, options, cancellationToken),
             options,
-            $"The bucket '{_location.Bucket}' at {_location.Endpoint}",
+            (key, previous) => Strings.FormatS3ObjectStore_OutOfKeyOrder(_location.Bucket, _location.Endpoint, key, previous),
             cancellationToken);
     }
 

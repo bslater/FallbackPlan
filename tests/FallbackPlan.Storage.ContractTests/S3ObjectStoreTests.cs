@@ -298,9 +298,11 @@ public sealed class S3ObjectStoreTests : IAsyncDisposable
             }
         });
 
-        Assert.Contains($"'{Bucket}'", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("'index/delta/0002' after 'index/delta/0003'", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("key order", refused.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"The bucket '{Bucket}' at ", refused.Message, StringComparison.Ordinal);
+        Assert.EndsWith(
+            " listed 'index/delta/0002' after 'index/delta/0003', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.",
+            refused.Message,
+            StringComparison.Ordinal);
     }
 
     [TestMethod]

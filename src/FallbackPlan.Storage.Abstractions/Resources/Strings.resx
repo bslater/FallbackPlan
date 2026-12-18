@@ -61,7 +61,4 @@
   <data name="ObjectPrefix_CannotPrefixAnyValidObject" xml:space="preserve">
     <value>'{0}' cannot prefix any valid object key.</value>
   </data>
-  <data name="ListingContract_OutOfKeyOrder" xml:space="preserve">
-    <value>{0} listed '{1}' after '{2}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.</value>
-  </data>
 </root>

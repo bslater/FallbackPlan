@@ -9,13 +9,14 @@ namespace FallbackPlan.Storage.ContractTests;
 /// ADR-0012 Amendment 13). What lies at or before the point a listing was
 /// asked to resume after is passed over, whatever the store sent. A key that
 /// comes at or before the one listed ahead of it ends the listing with the
-/// store's name and both keys, because neither the in-step reading of a pass
-/// nor a resumption after a key can be made of a listing out of key order.
+/// refusal the store words, given both keys, because neither the in-step
+/// reading of a pass nor a resumption after a key can be made of a listing out
+/// of key order. Each store says that refusal as a whole sentence of its own
+/// (ADR-0031 Amendment 17).
 /// </summary>
 [TestClass]
 public sealed class ListingContractTests
 {
-    private const string Store = "'family-backups' at https://store.example/";
 
     [TestMethod]
     public async Task AListingInKeyOrder_IsListedWhole_AsTheStoreSentIt()
@@ -56,10 +57,7 @@ public sealed class ListingContractTests
             () => ReadAsync(ListOptions.Default, listed, "blobs/data/b", "blobs/data/a", "blobs/data/c"));
 
         CollectionAssert.AreEqual(new[] { "blobs/data/b" }, listed, "nothing is listed past the fault");
-        Assert.Contains(Store, refused.Message, StringComparison.Ordinal);
-        Assert.Contains("'blobs/data/a'", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("'blobs/data/b'", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("key order", refused.Message, StringComparison.Ordinal);
+        Assert.AreEqual("listed 'blobs/data/a' after 'blobs/data/b'", refused.Message);
     }
 
     [TestMethod]
@@ -68,7 +66,7 @@ public sealed class ListingContractTests
         var refused = await Assert.ThrowsExactlyAsync<IOException>(
             () => ReadAsync(ListOptions.Default, [], "blobs/data/a", "blobs/data/a"));
 
-        Assert.Contains("'blobs/data/a'", refused.Message, StringComparison.Ordinal);
+        Assert.AreEqual("listed 'blobs/data/a' after 'blobs/data/a'", refused.Message);
     }
 
     [TestMethod]
@@ -106,11 +104,13 @@ public sealed class ListingContractTests
 
     private static async Task ReadAsync(ListOptions options, List<string> listed, params string[] keys)
     {
-        await foreach (var entry in ListingContract.HeldToKeyOrder(Listing(keys), options, Store))
+        await foreach (var entry in ListingContract.HeldToKeyOrder(Listing(keys), options, Refusal))
         {
             listed.Add(entry.Key.Value);
         }
     }
+
+    private static string Refusal(string key, string previous) => $"listed '{key}' after '{previous}'";
 
     private static async IAsyncEnumerable<ObjectEntry> Listing(string[] keys)
     {
