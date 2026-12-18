@@ -78,6 +78,7 @@ public sealed class PeerEstablishmentDeadlineTests : IDisposable
                 Assert.IsNotNull(row, $"attempt {attempt} recorded nothing");
                 Assert.AreEqual(DestinationSyncState.Unavailable, row.State, $"attempt {attempt}: {row.LastError}");
                 Assert.Contains("within 1 s", row.LastError!, StringComparison.Ordinal);
+                Assert.AreEqual($"docs -> friend: unavailable — {row.LastError}", line);
             }
         }
 

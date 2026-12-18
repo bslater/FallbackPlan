@@ -459,10 +459,7 @@ public sealed partial class ServiceCommandHandler(
             if (report.ClosureWouldNotWalk && NamesAPeerAndNoLocalPath(runtime.Configuration, set))
             {
                 lines.Add(
-                    $"{set.Name}: this set ships straight to its destinations and names a peer and no local path. "
-                    + "It keeps its folder trees here from this build on, and a backup it keeps whose trees were "
-                    + "neither written nor read here since is not walked until a backup that builds on them reads "
-                    + "them, so it lets nothing go.");
+                    Strings.FormatServiceCommandHandler_RetentionShipsBesidePeer(set.Name));
             }
 
             // A snapshot this pass deleted, a person's request or an
@@ -484,12 +481,11 @@ public sealed partial class ServiceCommandHandler(
             if (ungranted.Contains(set.Id))
             {
                 lines.Add(
-                    $"{set.Name}: not applied — the run carried no reclaim grant for this set, so it was "
-                    + "reported only. A set adopted under another passphrase is collected with that one.");
+                    Strings.FormatServiceCommandHandler_RetentionNotAppliedNoGrant(set.Name));
             }
             else if (command.Apply && !apply)
             {
-                lines.Add($"{set.Name}: apply deferred — a sync for this set is in flight; re-run retention");
+                lines.Add(Strings.FormatServiceCommandHandler_RetentionDeferredSyncInFlight(set.Name));
             }
 
             foreach (var held in report.Held.Where(candidate => candidate.DeferralExceeded))
@@ -589,12 +585,11 @@ public sealed partial class ServiceCommandHandler(
             var lines = new List<string>();
             if (outcome.Declined.Count < report.CompactionCandidates.Count)
             {
-                lines.Add(
-                    $"compacted: {outcome.RecordsMoved.ToString(CultureInfo.InvariantCulture)} record(s) out of "
-                    + $"{outcome.Drained.Count.ToString(CultureInfo.InvariantCulture)} blob(s) into "
-                    + $"{outcome.Published.Count.ToString(CultureInfo.InvariantCulture)}; "
-                    + $"{reclaimable.ToString("N0", CultureInfo.InvariantCulture)} byte(s) come back once the next "
-                    + "pass condemns them and their grace runs");
+                lines.Add(Strings.FormatServiceCommandHandler_Compacted(
+                    outcome.RecordsMoved.ToString(CultureInfo.InvariantCulture),
+                    outcome.Drained.Count.ToString(CultureInfo.InvariantCulture),
+                    outcome.Published.Count.ToString(CultureInfo.InvariantCulture),
+                    reclaimable.ToString("N0", CultureInfo.InvariantCulture)));
             }
 
             // The plan already leaves out what the pass would decline, so
@@ -602,8 +597,7 @@ public sealed partial class ServiceCommandHandler(
             if (outcome.Declined.Count > 0)
             {
                 lines.Add(
-                    $"compaction declined {outcome.Declined.Count.ToString(CultureInfo.InvariantCulture)} blob(s): "
-                    + "another writer's entries would outrank the rewrite, and the next pass would undo it");
+                    Strings.FormatServiceCommandHandler_CompactionDeclined(outcome.Declined.Count.ToString(CultureInfo.InvariantCulture)));
             }
 
             return lines;
@@ -612,7 +606,7 @@ public sealed partial class ServiceCommandHandler(
             or Repository.Packing.BlobFormatException)
         {
             Log.CompactionFailed(runtime.LoggerFor(typeof(Repository.CompactionPass)), new LogLabel(set.Name), exception);
-            return [$"compaction did not run: {exception.Message}"];
+            return [Strings.FormatServiceCommandHandler_CompactionDidNotRun(exception.Message)];
         }
     }
 
@@ -929,7 +923,7 @@ public sealed partial class ServiceCommandHandler(
                 // A conflict too, where a client that predates the space
                 // figure already looks.
                 conflicts.AddRange(report.Shortfalls.Select(need =>
-                    $"{need.Directory} — the restore would not fit: it {need.Describe()}"));
+                    Strings.FormatServiceCommandHandler_ConflictRestoreWouldNotFit(need.Directory, need.Describe())));
 
                 // So is a file in the run's way that a flag keeps where it
                 // stands, which the run would fail (ADR-0180 Amendment 6),
@@ -1433,9 +1427,8 @@ public sealed partial class ServiceCommandHandler(
                     ReadAround: readAround.Count,
                     ReadAroundSample: readAround.Count == 0
                         ? null
-                        : [.. readAround.Take(20).Select(item =>
-                            $"{item.Path} — read from {string.Join(", ", item.ReadFrom ?? [])}, "
-                            + $"around {string.Join("; ", item.ReadAround!)}")],
+                        : [.. readAround.Take(20).Select(item => Strings.FormatServiceCommandHandler_ReadAroundSample(
+                            item.Path, string.Join(", ", item.ReadFrom ?? []), string.Join("; ", item.ReadAround!)))],
                     NotApplied: notApplied.Count == 0 ? null : notApplied,
                     FoundInPlace: receipt.Items.Count(item => item.FoundInPlace),
                     Run: record.Run,
@@ -1763,9 +1756,7 @@ public sealed partial class ServiceCommandHandler(
     /// <param name="destinationName">The destination it waits on.</param>
     /// <returns>The notice's text.</returns>
     internal static string RetentionDeferredNotice(string setName, string destinationName) =>
-        $"Set '{setName}' holds expired history because destination '{destinationName}' has not "
-        + "received it for longer than the deferral bound — reconnect the destination or remove it, "
-        + "or the set's other destinations keep history its retention would let go (FR-GC-009).";
+        Strings.FormatServiceCommandHandler_SetHoldsExpiredHistory(setName, destinationName);
 
     /// <summary>Verifies every stored blob of every set's archive at the requested level.</summary>
     private async ValueTask<ServiceResult> VerifyAsync(VerifyCommand command, CancellationToken cancellationToken)
@@ -1843,8 +1834,8 @@ public sealed partial class ServiceCommandHandler(
                 // sweep — and never as damage.
                 if (sealedRecords > 0)
                 {
-                    findings.Add(string.Create(CultureInfo.InvariantCulture,
-                        $"{set.Name}: {sealedRecords} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042). Not damage."));
+                    findings.Add(Strings.FormatServiceCommandHandler_SealedRecordsNotDamage(
+                        set.Name, sealedRecords.ToString(CultureInfo.InvariantCulture)));
                 }
             }
 
@@ -1860,8 +1851,8 @@ public sealed partial class ServiceCommandHandler(
 
                 if (unparseable > 0)
                 {
-                    findings.Add(string.Create(
-                        CultureInfo.InvariantCulture, $"{set.Name}: journal: {unparseable} unparseable record(s)"));
+                    findings.Add(Strings.FormatServiceCommandHandler_JournalUnparseable(
+                        set.Name, unparseable.ToString(CultureInfo.InvariantCulture)));
                 }
 
                 findings.AddRange(journalFindings.Select(finding => $"{set.Name}: journal {finding.Kind}: {finding.Detail}"));
@@ -2102,9 +2093,10 @@ public sealed partial class ServiceCommandHandler(
 
             return new ConfigurationChangeResult(
             [
-                $"Backup set '{replacement.Name}' created.",
-                $"First backup queued as job {Scheduler.LatestJobFor(runtime, replacement.Id) ?? "(pending)"}; "
-                    + "its destinations receive the archive when it completes.",
+                Strings.FormatServiceCommandHandler_SetCreated(replacement.Name),
+                Scheduler.LatestJobFor(runtime, replacement.Id) is { } firstJob
+                    ? Strings.FormatServiceCommandHandler_FirstBackupQueuedAsJob(firstJob)
+                    : Strings.ServiceCommandHandler_FirstBackupQueuedPending,
                 .. allowed,
             ]);
         }
@@ -2126,11 +2118,11 @@ public sealed partial class ServiceCommandHandler(
             if (runtime.ArchiveExists(replacement.Id))
             {
                 _ = FanOut.Enqueue(runtime, replacement, name, now, userInitiated: true);
-                seeded.Add($"Destination '{name}' is newly referenced; seeding its full copy was queued and runs now.");
+                seeded.Add(Strings.FormatServiceCommandHandler_NewDestinationSeedingNow(name));
             }
             else
             {
-                seeded.Add($"Destination '{name}' is newly referenced; it receives its first copy when this set first backs up.");
+                seeded.Add(Strings.FormatServiceCommandHandler_NewDestinationAtFirstBackup(name));
             }
         }
 
@@ -2148,30 +2140,29 @@ public sealed partial class ServiceCommandHandler(
             foreach (var added in replacement.Roots.Where(root => !oldRoots.Contains(root.Path)))
             {
                 lines.Add(replacement.Roots.Count > 1
-                    ? $"root added: '{added.Path}' as '{added.Label}'"
-                    : $"root changed to: '{added.Path}'");
+                    ? Strings.FormatServiceCommandHandler_RootAdded(added.Path, added.Label)
+                    : Strings.FormatServiceCommandHandler_RootChanged(added.Path));
             }
 
             foreach (var removed in existing.Roots.Where(root => !newRoots.Contains(root.Path)))
             {
-                lines.Add($"root removed: '{removed.Path}'");
+                lines.Add(Strings.FormatServiceCommandHandler_RootRemoved(removed.Path));
             }
 
             if (!existing.IncludeRules.SequenceEqual(replacement.IncludeRules, StringComparer.Ordinal))
             {
-                lines.Add($"include rules changed ({existing.IncludeRules.Count} -> {replacement.IncludeRules.Count})");
+                lines.Add(Strings.FormatServiceCommandHandler_IncludeRulesChanged(existing.IncludeRules.Count, replacement.IncludeRules.Count));
             }
 
             if (!existing.ExcludeRules.SequenceEqual(replacement.ExcludeRules, StringComparer.Ordinal))
             {
-                lines.Add($"exclude rules changed ({existing.ExcludeRules.Count} -> {replacement.ExcludeRules.Count})");
+                lines.Add(Strings.FormatServiceCommandHandler_ExcludeRulesChanged(existing.ExcludeRules.Count, replacement.ExcludeRules.Count));
             }
 
             if (reanchored)
             {
                 lines.Add(
-                    "Saved rules were re-anchored to the new root coordinates — anchored rules gained or "
-                    + "lost the root's label prefix so they keep meaning what they meant.");
+                    Strings.ServiceCommandHandler_SavedRulesReAnchored);
             }
 
             // Saving a material edit is asking for the backup to hold what the
@@ -2185,8 +2176,7 @@ public sealed partial class ServiceCommandHandler(
             {
                 SetChangeScan.Enqueue(runtime, replacement, generation);
                 lines.Add(
-                    "A rescan against the last backup was queued; its findings stand as a notice until a backup "
-                    + "under these settings completes.");
+                    Strings.ServiceCommandHandler_RescanQueued);
             }
 
             lines.Add(QueueBackupUnderNewSettings(replacement, now, backedUpBefore));
@@ -2215,12 +2205,12 @@ public sealed partial class ServiceCommandHandler(
         var job = Scheduler.LatestJobFor(runtime, set.Id) ?? "(pending)";
         if (queued is { IsCompletedSuccessfully: true, Result.Outcome: "already-running" })
         {
-            return $"A backup under the new settings follows job {job}, which is still capturing under the earlier ones.";
+            return Strings.FormatServiceCommandHandler_BackupAfterCapturingJob(job);
         }
 
         return backedUpBefore
-            ? $"A backup under the new settings was queued as job {job}."
-            : $"This set has not backed up yet; its first backup, under these settings, was queued as job {job}.";
+            ? Strings.FormatServiceCommandHandler_BackupUnderNewSettingsQueued(job)
+            : Strings.FormatServiceCommandHandler_FirstBackupUnderNewSettings(job);
     }
 
     /// <summary>
@@ -2290,16 +2280,20 @@ public sealed partial class ServiceCommandHandler(
     }
 
     /// <summary>The refusal a binding that fails the placement condition gets (ADR-0051, ADR-0233 §5).</summary>
-    private static string PlacementRefusal(string destination, PlacementConflict conflict) =>
-        conflict.Finding == PlacementFinding.DisksNotEstablished
-            ? $"{BindingConflict(destination, conflict)} — {PlacementReason(conflict.Finding)}. "
-                + "Choose a local destination on a drive this machine can name (ADR-0233)."
-            : $"{BindingConflict(destination, conflict)} — {PlacementReason(conflict.Finding)}. "
-                + "Choose a local destination on a different drive (ADR-0051).";
+    private static string PlacementRefusal(string destination, PlacementConflict conflict) => conflict.Finding switch
+    {
+        PlacementFinding.DisksNotEstablished => Strings.FormatServiceCommandHandler_PlacementRefusedUnnamedDrive(destination),
+        PlacementFinding.SamePhysicalDisk => Strings.FormatServiceCommandHandler_PlacementRefusedSameDrive(destination, conflict.Root),
+        _ => Strings.FormatServiceCommandHandler_PlacementRefusedSameVolume(destination, conflict.Root),
+    };
 
     /// <summary>What a Debug build says of the same binding as it lets it stand (ADR-0051 Amendment 2).</summary>
-    private static string PlacementAllowed(string destination, PlacementConflict conflict) =>
-        AllowedOnlyInDebug(BindingConflict(destination, conflict), conflict.Finding);
+    private static string PlacementAllowed(string destination, PlacementConflict conflict) => conflict.Finding switch
+    {
+        PlacementFinding.DisksNotEstablished => Strings.FormatServiceCommandHandler_PlacementAllowedUnnamedDrive(destination),
+        PlacementFinding.SamePhysicalDisk => Strings.FormatServiceCommandHandler_PlacementAllowedSameDrive(destination, conflict.Root),
+        _ => Strings.FormatServiceCommandHandler_PlacementAllowedSameVolume(destination, conflict.Root),
+    };
 
     /// <summary>
     /// What the answer says of a judged binding that stands: what only a
@@ -2321,31 +2315,7 @@ public sealed partial class ServiceCommandHandler(
 
     /// <summary>A root judged by its volume alone, because its drive could not be established (ADR-0233 §5).</summary>
     private static string NotCompared(string destination, string root) =>
-        $"The drive under root '{root}' could not be established, so destination '{destination}' was compared "
-        + "with it by volume only (ADR-0233).";
-
-    private static string BindingConflict(string destination, PlacementConflict conflict) => conflict.Finding switch
-    {
-        PlacementFinding.DisksNotEstablished => $"The drive under destination '{destination}' could not be "
-            + "established, as for a network share or a virtual disk",
-        PlacementFinding.SamePhysicalDisk => $"Destination '{destination}' shares a physical drive with root '{conflict.Root}'",
-        _ => $"Destination '{destination}' shares a volume with root '{conflict.Root}'",
-    };
-
-    /// <summary>Why a Release build refuses a placement that fails as <paramref name="finding"/> says.</summary>
-    private static string PlacementReason(PlacementFinding finding) =>
-        finding == PlacementFinding.DisksNotEstablished
-            ? "a drive that cannot be named cannot be shown to be apart from the one the files live on"
-            : "a backup on the drive the files live on dies with them";
-
-    /// <summary>
-    /// A placement a Release build refuses, said as a Debug build lets it
-    /// stand (ADR-0051 Amendment 2): the conflict, that only this build
-    /// allows it, and the reason the other refuses.
-    /// </summary>
-    private static string AllowedOnlyInDebug(string conflict, PlacementFinding finding) =>
-        $"{conflict}, which only a Debug build allows: a Release build refuses it, because "
-        + $"{PlacementReason(finding)} ({(finding == PlacementFinding.DisksNotEstablished ? "ADR-0233" : "ADR-0051")}).";
+        Strings.FormatServiceCommandHandler_RootComparedByVolume(root, destination);
 
     /// <summary>
     /// The 1↔N coordinate transitions (ADR-0040), applied per rule and only
@@ -2554,7 +2524,7 @@ public sealed partial class ServiceCommandHandler(
                     // are no stored bytes to re-read yet.
                     if (declared is null)
                     {
-                        lines.Add($"{set.Name} -> {reference.Ref}: no longer declared");
+                        lines.Add(Strings.FormatServiceCommandHandler_DestinationNoLongerDeclared(set.Name, reference.Ref));
                         damaged++;
                         continue;
                     }
@@ -2576,9 +2546,10 @@ public sealed partial class ServiceCommandHandler(
                 if (declared is null || !ReplicaSweepJob.Sweeps(declared.Kind))
                 {
                     // Said rather than skipped.
-                    lines.Add(
-                        $"{set.Name} -> {reference.Ref}: not deeply verifiable — "
-                        + (declared is null ? "no longer declared" : ReplicaSweepJob.NotSweptBecause(declared.Kind)));
+                    lines.Add(declared is null
+                        ? Strings.FormatServiceCommandHandler_NotDeeplyVerifiableUndeclared(set.Name, reference.Ref)
+                        : Strings.FormatServiceCommandHandler_NotDeeplyVerifiableBecause(
+                            set.Name, reference.Ref, ReplicaSweepJob.NotSweptBecause(declared.Kind)));
                     continue;
                 }
 
@@ -2597,8 +2568,7 @@ public sealed partial class ServiceCommandHandler(
                 {
                     // Not damage, and not a pass: nothing was read.
                     lines.Add(
-                        $"{set.Name} -> {reference.Ref}: not deeply verifiable now — "
-                        + $"its replica could not be read: {unreadable}");
+                        Strings.FormatServiceCommandHandler_NotDeeplyVerifiableNowUnreadable(set.Name, reference.Ref, unreadable));
                     continue;
                 }
 
@@ -2612,8 +2582,8 @@ public sealed partial class ServiceCommandHandler(
                 damaged += found;
                 var record = runtime.DestinationSync.Find(set.Id, reference.Ref);
                 var stopped = stall is null ? null
-                    : stalledOn is null ? $"its replica could not be read: {stall}"
-                    : $"blob {stalledOn} could not be read: {stall}";
+                    : stalledOn is null ? Strings.FormatServiceCommandHandler_StoppedReplicaUnreadable(stall)
+                    : Strings.FormatServiceCommandHandler_StoppedBlobUnreadable(stalledOn, stall);
 
                 // A peer or a store whose operator stated no cadence is read
                 // only when a person asks (ADR-0035 Amendment 2, ADR-0091
@@ -2626,32 +2596,32 @@ public sealed partial class ServiceCommandHandler(
                     && await runtime.ExistingArchiveAsync(set.Id, cancellationToken).ConfigureAwait(false) is { } archive
                     ? " — " + DamageReachText.Clause(archive.TraceDamage(damagedKeys))
                     : string.Empty;
+                var (name, at) = (set.Name, reference.Ref);
                 lines.Add(found > 0
-                    ? $"{set.Name} -> {reference.Ref}: {found} damaged object(s) of {examined} read — "
-                        + (repaired == found
-                            ? "each was replaced from a sound copy and re-verified"
-                            : $"{repaired} replaced from a sound copy, {found - repaired} not: "
-                                + (declared.Kind == DestinationKind.Peer
-                                    ? "no sound copy here, or the peer would not take one"
-                                    : "no sound copy to replace them"))
-                        + standing
-                        + (stopped is null ? string.Empty : $"; then {stopped}")
+                    ? (repaired == found, declared.Kind == DestinationKind.Peer, stopped) switch
+                    {
+                        (true, _, null) => Strings.FormatServiceCommandHandler_DamagedAllReplaced(name, at, found, examined, standing),
+                        (true, _, { } then) => Strings.FormatServiceCommandHandler_DamagedAllReplacedThenStopped(name, at, found, examined, standing, then),
+                        (false, true, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeer(name, at, found, examined, repaired, found - repaired, standing),
+                        (false, true, { } then) => Strings.FormatServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped(name, at, found, examined, repaired, found - repaired, standing, then),
+                        (false, false, null) => Strings.FormatServiceCommandHandler_DamagedSomeLeft(name, at, found, examined, repaired, found - repaired, standing),
+                        (false, false, { } then) => Strings.FormatServiceCommandHandler_DamagedSomeLeftThenStopped(name, at, found, examined, repaired, found - repaired, standing, then),
+                    }
                     : stopped is not null
-                        ? $"{set.Name} -> {reference.Ref}: "
-                            + (examined == 0 ? $"nothing confirmed — {stopped}" : $"{examined} object(s) confirmed, then {stopped}")
-                            + (swept
-                                ? "; the sweep tries it again after a pause"
-                                : "; nothing sweeps this destination on a schedule, so the next verify-destination tries it again")
+                        ? (examined == 0, swept) switch
+                        {
+                            (true, true) => Strings.FormatServiceCommandHandler_NothingConfirmedSweepRetries(name, at, stopped),
+                            (true, false) => Strings.FormatServiceCommandHandler_NothingConfirmedAskAgain(name, at, stopped),
+                            (false, true) => Strings.FormatServiceCommandHandler_ConfirmedThenStoppedSweepRetries(name, at, examined, stopped),
+                            (false, false) => Strings.FormatServiceCommandHandler_ConfirmedThenStoppedAskAgain(name, at, examined, stopped),
+                        }
                     : outcome.Archived > 0 && outcome.CompletedCircuit
-                        ? $"{set.Name} -> {reference.Ref}: {examined} object(s) confirmed, and {outcome.Archived} held "
-                            + "only in an archival tier were not read: the store serves nothing of them until they are "
-                            + "rehydrated there"
-                    : $"{set.Name} -> {reference.Ref}: {examined} object(s) confirmed"
-                        + (record?.SweepCompletedAt is not null && record.SweepCursor is null
-                            ? " — every stored object has now been checked"
-                            : swept
-                                ? " — more remain; the sweep resumes next pass"
-                                : " — more remain; nothing sweeps this destination on a schedule, so the next verify-destination continues from here"));
+                        ? Strings.FormatServiceCommandHandler_ConfirmedArchivalNotRead(name, at, examined, outcome.Archived)
+                    : record?.SweepCompletedAt is not null && record.SweepCursor is null
+                        ? Strings.FormatServiceCommandHandler_ConfirmedEveryObject(name, at, examined)
+                    : swept
+                        ? Strings.FormatServiceCommandHandler_ConfirmedSweepResumes(name, at, examined)
+                        : Strings.FormatServiceCommandHandler_ConfirmedAskAgain(name, at, examined));
             }
         }
 
@@ -2756,7 +2726,7 @@ public sealed partial class ServiceCommandHandler(
         {
             if (wait is null)
             {
-                lines.Add($"{set.Name} -> {destination}: already syncing");
+                lines.Add(Strings.FormatServiceCommandHandler_AlreadySyncing(set.Name, destination));
                 continue;
             }
 
@@ -2829,10 +2799,10 @@ public sealed partial class ServiceCommandHandler(
                 holdsSnapshot ??= await runtime.HasSnapshotAsync(set.Id, cancellationToken).ConfigureAwait(false);
                 var nothing = holdsSnapshot.Value
                     ? RecoveryDrillJob.NothingToDrill(runtime, set, reference.Ref)
-                    : "the set has no backup yet, so there is nothing there to restore";
+                    : Strings.ServiceCommandHandler_NotDrilledNoBackup;
                 if (nothing is not null)
                 {
-                    lines.Add($"{set.Name} -> {reference.Ref}: not drilled — {nothing}");
+                    lines.Add(Strings.FormatServiceCommandHandler_NotDrilled(set.Name, reference.Ref, nothing));
                     notDrilled++;
                     continue;
                 }
@@ -2870,12 +2840,12 @@ public sealed partial class ServiceCommandHandler(
 
     private static string DescribeSync(DestinationSyncRecord? record) => record?.State switch
     {
-        null => "nothing to sync yet — no snapshot has been captured",
-        DestinationSyncState.InSync => $"in sync ({record.Objects} object(s) copied)",
-        DestinationSyncState.Behind => "behind",
-        DestinationSyncState.Unavailable => $"unavailable — {record.LastError}",
-        DestinationSyncState.Failed => $"failed — {record.LastError}",
-        DestinationSyncState.NotSupported => $"not supported — {record.LastError}",
+        null => Strings.ServiceCommandHandler_SyncNothingYet,
+        DestinationSyncState.InSync => Strings.FormatServiceCommandHandler_SyncInSync(record.Objects),
+        DestinationSyncState.Behind => Strings.ServiceCommandHandler_SyncBehind,
+        DestinationSyncState.Unavailable => Strings.FormatServiceCommandHandler_SyncUnavailable(record.LastError),
+        DestinationSyncState.Failed => Strings.FormatServiceCommandHandler_SyncFailed(record.LastError),
+        DestinationSyncState.NotSupported => Strings.FormatServiceCommandHandler_SyncNotSupported(record.LastError),
         _ => record.State.ToString(),
     };
 
@@ -2897,7 +2867,7 @@ public sealed partial class ServiceCommandHandler(
             runtime.Jobs.Transition(
                 orphan.Id, Domain.Jobs.JobState.Cancelled,
                 (ulong)DateTimeOffset.Now.ToUnixTimeMilliseconds(),
-                "cancelled by request — the run was no longer live");
+                Strings.ServiceCommandHandler_CancelledRunNoLongerLive);
             return new AcknowledgedResult();
         }
 

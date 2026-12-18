@@ -22,6 +22,9 @@ public sealed class AzureBlobAdoptionTests() : ObjectStoreAdoptionTests(StartSto
     protected override string MissingCredentialWords => "no account key or shared access signature";
 
     /// <inheritdoc />
+    protected override string StoreWords => "an Azure Blob container";
+
+    /// <inheritdoc />
     protected override string EndpointAt(Uri origin) =>
         $"{origin.GetLeftPart(UriPartial.Authority)}/{AzureBlobTestServer.DefaultAccount}";
 

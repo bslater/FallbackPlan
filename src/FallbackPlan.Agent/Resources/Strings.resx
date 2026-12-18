@@ -1057,4 +1057,538 @@
   <data name="ServiceCommandHandler_NoticeFilesNeedPassphrase" xml:space="preserve">
     <value>Showing a notice's files names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).</value>
   </data>
+  <data name="ServiceCommandHandler_CandidateDescriptorDoesNotRead" xml:space="preserve">
+    <value>'{0}' looks like an archive but its descriptor does not read: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_SetAdoptedUnderOriginalId" xml:space="preserve">
+    <value>Set '{0}' adopted from destination '{1}' under its original id; {2} snapshot(s) resume here, and the next backup is incremental.</value>
+  </data>
+  <data name="ServiceCommandHandler_CatalogueRebuildWarning" xml:space="preserve">
+    <value>Catalogue rebuild: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_ServiceCannotReadContents" xml:space="preserve">
+    <value>This service can add to the archive and read its structure, but never file contents.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetAlreadyAdoptedNothingRepeated" xml:space="preserve">
+    <value>Set '{0}' is already configured against this archive; nothing was repeated.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationNowReferenced" xml:space="preserve">
+    <value>Destination '{0}' is now referenced by the set.</value>
+  </data>
+  <data name="ServiceCommandHandler_WriteCredentialStored" xml:space="preserve">
+    <value>The write credential is stored.</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptionArchiveHoldsNoSnapshot" xml:space="preserve">
+    <value>Archive '{0}' at destination '{1}' holds no snapshot, so it records no set — give the set a name and at least one root folder when you confirm.</value>
+  </data>
+  <data name="ServiceCommandHandler_RecordedRootNotHere" xml:space="preserve">
+    <value>Recorded root folder '{0}' is not on this machine — re-point it when you confirm, or restore into it after adopting. A backup refuses a root folder that is not there.</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfigurationDoesNotLoad" xml:space="preserve">
+    <value>This installation's configuration does not load, so adoption would be refused: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_SetAlreadyAdoptedConfirmRepeatsNothing" xml:space="preserve">
+    <value>Set '{0}' is already configured against this archive: confirming makes sure of its destination, credential and ledger, and repeats nothing.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetConfiguredAgainstOtherArchive" xml:space="preserve">
+    <value>Set '{0}' ({1}) is already configured against a different archive, so adopting this one would be refused — delete that set first if this archive is the one to keep.</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptedNameTaken" xml:space="preserve">
+    <value>A backup set named '{0}' already exists — give the adopted set another name when you confirm.</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfirmingAdoptsAsShown" xml:space="preserve">
+    <value>Confirming adopts the set as shown, and its next backup is incremental against this archive.</value>
+  </data>
+  <data name="ServiceCommandHandler_WritesUnderArchivesIdentity" xml:space="preserve">
+    <value>This installation now writes under the archive's writer identity, so unchanged files are reused.</value>
+  </data>
+  <data name="ServiceCommandHandler_ManyWritersKeepsOwnIdentity" xml:space="preserve">
+    <value>The archive has {0} writers, so this machine keeps its own writer identity: the next run re-sends unchanged files once (ADR-0006's device domain).</value>
+  </data>
+  <data name="ServiceCommandHandler_AlreadyPublishedKeepsOwnIdentity" xml:space="preserve">
+    <value>This machine has already published under its own writer identity and keeps it: the next run re-sends unchanged files once (ADR-0006's device domain).</value>
+  </data>
+  <data name="ServiceCommandHandler_SetRemovedNothingDeleted" xml:space="preserve">
+    <value>Backup set '{0}' is no longer configured; no data was deleted.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetMetadataStoreRemains" xml:space="preserve">
+    <value>Its local metadata store remains at '{0}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationKeepsSetsCopies" xml:space="preserve">
+    <value>Destination '{0}' keeps every copy it holds for this set.</value>
+  </data>
+  <data name="ServiceCommandHandler_RelativePathStoredAs" xml:space="preserve">
+    <value>Destination '{0}' named the relative path '{1}'; stored as '{2}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundWindowRemoved" xml:space="preserve">
+    <value>Background window removed: background work may start at any hour, from the next pass.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundWindowSet" xml:space="preserve">
+    <value>Background window set to {0}: background work starts only inside it, from the next pass.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundReadLimitRemoved" xml:space="preserve">
+    <value>Background read limit removed: background captures read unpaced, from the next capture.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundReadLimitSet" xml:space="preserve">
+    <value>Background reads limited to {0}, from the next background capture.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundCpuLimitRemoved" xml:space="preserve">
+    <value>Background CPU limit removed: background work is held to no share of the processors, from its next chunk.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackgroundCpuLimitSet" xml:space="preserve">
+    <value>Background work held to {0} of this machine's processors, from its next chunk.</value>
+  </data>
+  <data name="ServiceCommandHandler_WriteBehindRoomDefault" xml:space="preserve">
+    <value>Write-behind room back to 1 GiB, the default, from the next run that keeps one.</value>
+  </data>
+  <data name="ServiceCommandHandler_WriteBehindRoomSet" xml:space="preserve">
+    <value>Write-behind room set to {0}, from the next run that keeps one.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoSettingChanged" xml:space="preserve">
+    <value>No setting changed.</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationRemovedNothingDeleted" xml:space="preserve">
+    <value>Destination '{0}' is no longer managed by this hub; nothing stored there was deleted.</value>
+  </data>
+  <data name="ServiceCommandHandler_LocalArchiveKeepsLastSync" xml:space="preserve">
+    <value>The archive at '{0}' keeps whatever the last sync left.</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerKeepsEveryObjectSent" xml:space="preserve">
+    <value>The peer at {0} keeps every object it was sent. The pairing itself still stands; end it with `fallbackplan-agent unpair` if the peering is over too.</value>
+  </data>
+  <data name="ServiceCommandHandler_AccountKeyForgotten" xml:space="preserve">
+    <value>Its account key is forgotten: this service holds it no longer. Rotate it at the account if anything other than this service ever held it.</value>
+  </data>
+  <data name="ServiceCommandHandler_SignatureForgotten" xml:space="preserve">
+    <value>Its shared access signature is forgotten: this service holds it no longer. Revoke it at the account too, through the policy it was issued under, if nothing else uses it.</value>
+  </data>
+  <data name="ServiceCommandHandler_AccessKeyForgotten" xml:space="preserve">
+    <value>Its access key is forgotten: this service holds it no longer. Revoke it at the provider too if nothing else uses it.</value>
+  </data>
+  <data name="ServiceCommandHandler_FormatRaisedRecordAppended" xml:space="preserve">
+    <value>Backup set '{0}': repository format {1} to {2}. The record is signed under the repository's signing key and appended; the descriptor is unchanged.</value>
+  </data>
+  <data name="ServiceCommandHandler_FormatRaisedSealedStays" xml:space="preserve">
+    <value>Everything already sealed stays exactly as it is and reads as it always did; the newer format begins with what the set writes next.</value>
+  </data>
+  <data name="ServiceCommandHandler_FormatRaisedRecordReachesDestinations" xml:space="preserve">
+    <value>The record reaches each destination with the sync after the set's next backup, or at its daily reconciliation if that comes first — until it arrives, a copy holds newer objects than the record it has, which costs nothing because every blob declares its own container and every index delta carries its own keys.</value>
+  </data>
+  <data name="ServiceCommandHandler_FormatRaisedCannotBeUndone" xml:space="preserve">
+    <value>This cannot be undone, and a build older than this one would read what the set writes next as damage rather than as a format it does not know (ADR-0066).</value>
+  </data>
+  <data name="ServiceCommandHandler_StagingArchiveRetired" xml:space="preserve">
+    <value>Backup set '{0}': the staging archive was retired; every blob the live history needs is at a destination.</value>
+  </data>
+  <data name="ServiceCommandHandler_StagingArchiveDiscardedBlobs" xml:space="preserve">
+    <value>{0} blob(s) no live snapshot reaches went with it — history a retention policy dropped, or bytes an interrupted run left behind. Nothing referenced them.</value>
+  </data>
+  <data name="ServiceCommandHandler_StagingArchiveHeldNothingElse" xml:space="preserve">
+    <value>It held nothing beyond that.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetNowPublishesStraight" xml:space="preserve">
+    <value>The set publishes straight to its destinations; the agent keeps metadata only (ADR-0046).</value>
+  </data>
+  <data name="ServiceCommandHandler_DraftNamesUndeclaredDestination" xml:space="preserve">
+    <value>'{0}' is not a declared destination, so this set would reference something that does not exist.</value>
+  </data>
+  <data name="ServiceCommandHandler_EveryDestinationOnSourceVolume" xml:space="preserve">
+    <value>Every destination for this set is on the same volume as its source. Losing that disk loses the backup with it, so snapshots will report `captured`, never `protected`.</value>
+  </data>
+  <data name="ServiceCommandHandler_EveryDestinationOnThisMachine" xml:space="preserve">
+    <value>Every destination for this set is on this machine. Another disk survives losing a disk and nothing more, so snapshots will report `captured`, never `protected`. A paired peer or a removable drive kept elsewhere is what changes that.</value>
+  </data>
+  <data name="ServiceCommandHandler_ServiceStateDirectory" xml:space="preserve">
+    <value>state directory</value>
+  </data>
+  <data name="ServiceCommandHandler_ServiceArchivesRoot" xml:space="preserve">
+    <value>archives root</value>
+  </data>
+  <data name="ServiceCommandHandler_FullWalkDefect" xml:space="preserve">
+    <value>The full walk {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_IntervalTooLarge" xml:space="preserve">
+    <value>'{0}': the interval is too large to mean anything; use a smaller number.</value>
+  </data>
+  <data name="ServiceCommandHandler_WouldDeleteHere" xml:space="preserve">
+    <value>{0}: would delete {1} from this machine</value>
+  </data>
+  <data name="ServiceCommandHandler_DeletionAlreadyRequested" xml:space="preserve">
+    <value>{0}: deletion already requested; carrying it on</value>
+  </data>
+  <data name="ServiceCommandHandler_AccessKeyStored" xml:space="preserve">
+    <value>Access key {0} stored for destination '{1}'; its next sync signs with it, and `sync` starts one now.</value>
+  </data>
+  <data name="ServiceCommandHandler_AccountKeyStored" xml:space="preserve">
+    <value>The account key for destination '{0}' is stored; its next sync signs with it, and `sync` starts one now.</value>
+  </data>
+  <data name="ServiceCommandHandler_SignatureStoredNoExpiry" xml:space="preserve">
+    <value>The shared access signature for destination '{0}' is stored; it states no expiry. Its next sync sends it, and `sync` starts one now.</value>
+  </data>
+  <data name="ServiceCommandHandler_DefaultLogLevelSet" xml:space="preserve">
+    <value>The default log level is now {0}, until this service stops.</value>
+  </data>
+  <data name="ServiceCommandHandler_CategoryLogLevelSet" xml:space="preserve">
+    <value>'{0}' and everything beneath it now log at {1}, until this service stops.</value>
+  </data>
+  <data name="ServiceCommandHandler_LogLevelNotSaved" xml:space="preserve">
+    <value>The level in config.json is unchanged, so a restart puts it back — an afternoon of tracing cannot become a machine that has been at trace for eight months.</value>
+  </data>
+  <data name="ServiceCommandHandler_InviteUndialable" xml:space="preserve">
+    <value>The remote binding is off, so nobody can dial this invite yet — restart the service with --remote-interface and --remote-port, then give the peer that address.</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerEndpointUnknown" xml:space="preserve">
+    <value>No endpoint is known for the peer — it will learn of the ending at its next dial.</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerDidNotAnswerInTime" xml:space="preserve">
+    <value>The peer did not answer in time — it will learn of the ending at its next dial.</value>
+  </data>
+  <data name="ServiceCommandHandler_PairingRevoked" xml:space="preserve">
+    <value>Revoked the pairing with {0} ({1}). A tombstone remains, so its next dial is told 'revoked' rather than 'never paired'.</value>
+  </data>
+  <data name="ServiceCommandHandler_RevocationDeletesNothing" xml:space="preserve">
+    <value>Objects already stored at the peer are theirs to keep or evict — revocation deletes nothing anywhere.</value>
+  </data>
+  <data name="ServiceCommandHandler_FilesNeededReadAnother" xml:space="preserve">
+    <value>The files that needed them were read from another copy of the set instead, and verified.</value>
+  </data>
+  <data name="ServiceCommandHandler_FilesNoOtherCopy" xml:space="preserve">
+    <value>Files that no other copy of the set held sound did not restore.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreFoundDamageHere" xml:space="preserve">
+    <value>a restore found {0} damaged object(s) here: {1}; {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_SetMetadataStoreLocation" xml:space="preserve">
+    <value>metadata store</value>
+  </data>
+  <data name="ServiceCommandHandler_LocalReplicaWouldNotOpen" xml:space="preserve">
+    <value>a replica at '{0}' would not open: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerReplicaWouldNotOpen" xml:space="preserve">
+    <value>a replica '{0}' at the peer would not open: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_StoreReplicaWouldNotOpen" xml:space="preserve">
+    <value>a replica '{0}' in the store would not open: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_InstallationAlreadySetUp" xml:space="preserve">
+    <value>This installation is already set up. Its passphrase can never be changed — that is what makes the archives readable at all — so setup runs exactly once (ADR-0044, ADR-0042 §11).</value>
+  </data>
+  <data name="ServiceCommandHandler_InstallationSetUp" xml:space="preserve">
+    <value>This installation is set up. Every backup set created from now on seals its contents to the passphrase you just chose.</value>
+  </data>
+  <data name="ServiceCommandHandler_PassphraseNotStoredAnywhere" xml:space="preserve">
+    <value>The passphrase is not stored here, or in the backup, or anywhere else — this service can add to your history and browse its structure, but it can never read your files back.</value>
+  </data>
+  <data name="ServiceCommandHandler_PassphraseCannotChange" xml:space="preserve">
+    <value>It can never be changed, and if it is lost the backup is unrecoverable. Keep it somewhere safe.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetAdoptedWriteOnlyArchive" xml:space="preserve">
+    <value>Set '{0}' adopted its existing write-only archive; the write credential is stored.</value>
+  </data>
+  <data name="ServiceCommandHandler_SetNowWriteOnly" xml:space="preserve">
+    <value>Set '{0}' now has a write-only (format 2) metadata store; the write credential is stored.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreNeedsPassphraseAgain" xml:space="preserve">
+    <value>Restore and adoption need the passphrase again; if it is lost the backup is unrecoverable.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionShipsBesidePeer" xml:space="preserve">
+    <value>{0}: this set ships straight to its destinations and names a peer and no local path. It keeps its folder trees here from this build on, and a backup it keeps whose trees were neither written nor read here since is not walked until a backup that builds on them reads them, so it lets nothing go.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionNotAppliedNoGrant" xml:space="preserve">
+    <value>{0}: not applied — the run carried no reclaim grant for this set, so it was reported only. A set adopted under another passphrase is collected with that one.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionDeferredSyncInFlight" xml:space="preserve">
+    <value>{0}: apply deferred — a sync for this set is in flight; re-run retention</value>
+  </data>
+  <data name="ServiceCommandHandler_CompactionDeclined" xml:space="preserve">
+    <value>compaction declined {0} blob(s): another writer's entries would outrank the rewrite, and the next pass would undo it</value>
+  </data>
+  <data name="ServiceCommandHandler_CompactionDidNotRun" xml:space="preserve">
+    <value>compaction did not run: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_ConflictRestoreWouldNotFit" xml:space="preserve">
+    <value>{0} — the restore would not fit: it {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_SetHoldsExpiredHistory" xml:space="preserve">
+    <value>Set '{0}' holds expired history because destination '{1}' has not received it for longer than the deferral bound — reconnect the destination or remove it, or the set's other destinations keep history its retention would let go (FR-GC-009).</value>
+  </data>
+  <data name="ServiceCommandHandler_SetCreated" xml:space="preserve">
+    <value>Backup set '{0}' created.</value>
+  </data>
+  <data name="ServiceCommandHandler_NewDestinationSeedingNow" xml:space="preserve">
+    <value>Destination '{0}' is newly referenced; seeding its full copy was queued and runs now.</value>
+  </data>
+  <data name="ServiceCommandHandler_NewDestinationAtFirstBackup" xml:space="preserve">
+    <value>Destination '{0}' is newly referenced; it receives its first copy when this set first backs up.</value>
+  </data>
+  <data name="ServiceCommandHandler_RootAdded" xml:space="preserve">
+    <value>root added: '{0}' as '{1}'</value>
+  </data>
+  <data name="ServiceCommandHandler_RootChanged" xml:space="preserve">
+    <value>root changed to: '{0}'</value>
+  </data>
+  <data name="ServiceCommandHandler_RootRemoved" xml:space="preserve">
+    <value>root removed: '{0}'</value>
+  </data>
+  <data name="ServiceCommandHandler_IncludeRulesChanged" xml:space="preserve">
+    <value>include rules changed ({0} -&gt; {1})</value>
+  </data>
+  <data name="ServiceCommandHandler_ExcludeRulesChanged" xml:space="preserve">
+    <value>exclude rules changed ({0} -&gt; {1})</value>
+  </data>
+  <data name="ServiceCommandHandler_SavedRulesReAnchored" xml:space="preserve">
+    <value>Saved rules were re-anchored to the new root coordinates — anchored rules gained or lost the root's label prefix so they keep meaning what they meant.</value>
+  </data>
+  <data name="ServiceCommandHandler_RescanQueued" xml:space="preserve">
+    <value>A rescan against the last backup was queued; its findings stand as a notice until a backup under these settings completes.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackupAfterCapturingJob" xml:space="preserve">
+    <value>A backup under the new settings follows job {0}, which is still capturing under the earlier ones.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackupUnderNewSettingsQueued" xml:space="preserve">
+    <value>A backup under the new settings was queued as job {0}.</value>
+  </data>
+  <data name="ServiceCommandHandler_FirstBackupUnderNewSettings" xml:space="preserve">
+    <value>This set has not backed up yet; its first backup, under these settings, was queued as job {0}.</value>
+  </data>
+  <data name="ServiceCommandHandler_RootComparedByVolume" xml:space="preserve">
+    <value>The drive under root '{0}' could not be established, so destination '{1}' was compared with it by volume only (ADR-0233).</value>
+  </data>
+  <data name="ServiceCommandHandler_DestinationNoLongerDeclared" xml:space="preserve">
+    <value>{0} -&gt; {1}: no longer declared</value>
+  </data>
+  <data name="ServiceCommandHandler_NotDeeplyVerifiableNowUnreadable" xml:space="preserve">
+    <value>{0} -&gt; {1}: not deeply verifiable now — its replica could not be read: {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_StoppedReplicaUnreadable" xml:space="preserve">
+    <value>its replica could not be read: {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_StoppedBlobUnreadable" xml:space="preserve">
+    <value>blob {0} could not be read: {1}</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfirmedArchivalNotRead" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} object(s) confirmed, and {3} held only in an archival tier were not read: the store serves nothing of them until they are rehydrated there</value>
+  </data>
+  <data name="ServiceCommandHandler_AlreadySyncing" xml:space="preserve">
+    <value>{0} -&gt; {1}: already syncing</value>
+  </data>
+  <data name="ServiceCommandHandler_NotDrilledNoBackup" xml:space="preserve">
+    <value>the set has no backup yet, so there is nothing there to restore</value>
+  </data>
+  <data name="ServiceCommandHandler_NotDrilled" xml:space="preserve">
+    <value>{0} -&gt; {1}: not drilled — {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_SyncNothingYet" xml:space="preserve">
+    <value>nothing to sync yet — no snapshot has been captured</value>
+  </data>
+  <data name="ServiceCommandHandler_SyncNotSupported" xml:space="preserve">
+    <value>not supported — {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_CancelledRunNoLongerLive" xml:space="preserve">
+    <value>cancelled by request — the run was no longer live</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptedShipsStraightToContainer" xml:space="preserve">
+    <value>Destination '{0}' is an Azure Blob container, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata was copied here, and each backup writes through the store as it runs.</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptedShipsStraightToStore" xml:space="preserve">
+    <value>Destination '{0}' is an S3-compatible store, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata was copied here, and each backup writes through the store as it runs.</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptingShipsStraightToContainer" xml:space="preserve">
+    <value>Destination '{0}' is an Azure Blob container, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata is copied here, and each backup writes through the store as it runs.</value>
+  </data>
+  <data name="ServiceCommandHandler_AdoptingShipsStraightToStore" xml:space="preserve">
+    <value>Destination '{0}' is an S3-compatible store, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata is copied here, and each backup writes through the store as it runs.</value>
+  </data>
+  <data name="ServiceCommandHandler_RecordedRootsNotFound" xml:space="preserve">
+    <value>Recorded root folder(s) not found on this machine: {0} — edit the set before its next run, or restore them there first.</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveHoldsOtherSets" xml:space="preserve">
+    <value>The archive also holds snapshots for other set id(s): {0}.</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveRecordsUnnamedSet" xml:space="preserve">
+    <value>Archive '{0}' at destination '{1}' records a set with no name — give it one when you confirm, with {2} snapshot(s).</value>
+  </data>
+  <data name="ServiceCommandHandler_ArchiveRecordsSet" xml:space="preserve">
+    <value>Archive '{0}' at destination '{1}' records set '{2}', with {3} snapshot(s).</value>
+  </data>
+  <data name="ServiceCommandHandler_ZeroRetentionWouldBeAdopted" xml:space="preserve">
+    <value>The archive records a retention rule of zero, which is not a policy, so the set would be adopted with retention deferred and deletes nothing until one is declared.</value>
+  </data>
+  <data name="ServiceCommandHandler_ZeroRetentionIsAdopted" xml:space="preserve">
+    <value>The archive records a retention rule of zero, which is not a policy, so the set is adopted with retention deferred and deletes nothing until one is declared.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoRetentionWouldBeAdopted" xml:space="preserve">
+    <value>The archive records no retention policy, so the set would be adopted with retention deferred and deletes nothing until one is declared.</value>
+  </data>
+  <data name="ServiceCommandHandler_NoRetentionIsAdopted" xml:space="preserve">
+    <value>The archive records no retention policy, so the set is adopted with retention deferred and deletes nothing until one is declared.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionWouldDeleteBy" xml:space="preserve">
+    <value>The set would delete by the retention the archive recorded: {0}. A destination's own override is not kept in the archive, and is declared with the destination.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionComesBack" xml:space="preserve">
+    <value>Retention comes back as the archive recorded it: {0}. A destination's own override is not kept in the archive, and is declared with the destination.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionWouldDeleteByNoRules" xml:space="preserve">
+    <value>The set would delete by the retention the archive recorded, which names no rules. A destination's own override is not kept in the archive, and is declared with the destination.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionComesBackNoRules" xml:space="preserve">
+    <value>Retention comes back as the archive recorded it, which names no rules. A destination's own override is not kept in the archive, and is declared with the destination.</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionKeepsDaily" xml:space="preserve">
+    <value>{0} daily</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionKeepsWeekly" xml:space="preserve">
+    <value>{0} weekly</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionKeepsMonthly" xml:space="preserve">
+    <value>{0} monthly</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionNeverFewerThan" xml:space="preserve">
+    <value>never fewer than {0} snapshots</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionWarnsAfter" xml:space="preserve">
+    <value>a lagging destination warned about after {0} days</value>
+  </data>
+  <data name="ServiceCommandHandler_RetentionKeepsDeletedFor" xml:space="preserve">
+    <value>a deleted file kept for {0} days</value>
+  </data>
+  <data name="ServiceCommandHandler_MoveAllowedOntoUnnamedDrive" xml:space="preserve">
+    <value>Moving '{0}' to '{1}' puts it on a drive that could not be established, as for a network share or a virtual disk, which only a Debug build allows: a Release build refuses it, because a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).</value>
+  </data>
+  <data name="ServiceCommandHandler_MoveAllowedOntoRootsDrive" xml:space="preserve">
+    <value>Moving '{0}' to '{1}' puts it on the same physical drive as root '{2}' of backup set '{3}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_MoveAllowedOntoRootsVolume" xml:space="preserve">
+    <value>Moving '{0}' to '{1}' puts it on the same volume as root '{2}' of backup set '{3}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_BackupPoolWidthSet" xml:space="preserve">
+    <value>max_concurrent_backups set to {0}; the pool is sized when the service starts, so it runs {1} until the service restarts.</value>
+  </data>
+  <data name="ServiceCommandHandler_BackupPoolWidthDefault" xml:space="preserve">
+    <value>max_concurrent_backups returned to the default of 2; the pool is sized when the service starts, so it runs {0} until the service restarts.</value>
+  </data>
+  <data name="ServiceCommandHandler_WouldDeleteHereAndFrom" xml:space="preserve">
+    <value>{0}: would delete {1} from this machine and from {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_DeletionRequestedBy" xml:space="preserve">
+    <value>{0}: deletion requested for {1} snapshot(s) by {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_SignatureStoredUntil" xml:space="preserve">
+    <value>The shared access signature for destination '{0}' is stored, honoured until {1} UTC; its next sync sends it, and `sync` starts one now. Store a new one before then.</value>
+  </data>
+  <data name="ServiceCommandHandler_RestoreFoundDamageAt" xml:space="preserve">
+    <value>A restore found destination '{0}' of set '{1}' holding {2} object(s) that no longer match what was sealed: {3}.</value>
+  </data>
+  <data name="ServiceCommandHandler_PeerOffersSoundCopy" xml:space="preserve">
+    <value>The next sync offers the peer a sound copy from here, which it takes only where its own check of its copy finds it damaged too (ADR-0100), and re-verifies what it took where it landed. What it will not take — or cannot be offered, with no sound copy here — cannot be restored from there until it is gone. Ask the owner of that machine to remove it from its replica of repository {0}: {1}; the next sync sends it again whole. Its storage altered a backup once and may again.</value>
+  </data>
+  <data name="ServiceCommandHandler_NextSyncReplacesFromSound" xml:space="preserve">
+    <value>The next sync replaces them from a sound copy and re-verifies them where they land. Its storage altered a backup once and may again: check the device, the filesystem, and anything else that writes there before counting on it.</value>
+  </data>
+  <data name="ServiceCommandHandler_Compacted" xml:space="preserve">
+    <value>compacted: {0} record(s) out of {1} blob(s) into {2}; {3} byte(s) come back once the next pass condemns them and their grace runs</value>
+  </data>
+  <data name="ServiceCommandHandler_ReadAroundSample" xml:space="preserve">
+    <value>{0} — read from {1}, around {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_SealedRecordsNotDamage" xml:space="preserve">
+    <value>{0}: {1} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042). Not damage.</value>
+  </data>
+  <data name="ServiceCommandHandler_JournalUnparseable" xml:space="preserve">
+    <value>{0}: journal: {1} unparseable record(s)</value>
+  </data>
+  <data name="ServiceCommandHandler_FirstBackupQueuedAsJob" xml:space="preserve">
+    <value>First backup queued as job {0}; its destinations receive the archive when it completes.</value>
+  </data>
+  <data name="ServiceCommandHandler_FirstBackupQueuedPending" xml:space="preserve">
+    <value>First backup queued as job (pending); its destinations receive the archive when it completes.</value>
+  </data>
+  <data name="ServiceCommandHandler_PlacementRefusedUnnamedDrive" xml:space="preserve">
+    <value>The drive under destination '{0}' could not be established, as for a network share or a virtual disk — a drive that cannot be named cannot be shown to be apart from the one the files live on. Choose a local destination on a drive this machine can name (ADR-0233).</value>
+  </data>
+  <data name="ServiceCommandHandler_PlacementRefusedSameDrive" xml:space="preserve">
+    <value>Destination '{0}' shares a physical drive with root '{1}' — a backup on the drive the files live on dies with them. Choose a local destination on a different drive (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_PlacementRefusedSameVolume" xml:space="preserve">
+    <value>Destination '{0}' shares a volume with root '{1}' — a backup on the drive the files live on dies with them. Choose a local destination on a different drive (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_PlacementAllowedUnnamedDrive" xml:space="preserve">
+    <value>The drive under destination '{0}' could not be established, as for a network share or a virtual disk, which only a Debug build allows: a Release build refuses it, because a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).</value>
+  </data>
+  <data name="ServiceCommandHandler_PlacementAllowedSameDrive" xml:space="preserve">
+    <value>Destination '{0}' shares a physical drive with root '{1}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_PlacementAllowedSameVolume" xml:space="preserve">
+    <value>Destination '{0}' shares a volume with root '{1}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).</value>
+  </data>
+  <data name="ServiceCommandHandler_NotDeeplyVerifiableUndeclared" xml:space="preserve">
+    <value>{0} -&gt; {1}: not deeply verifiable — no longer declared</value>
+  </data>
+  <data name="ServiceCommandHandler_NotDeeplyVerifiableBecause" xml:space="preserve">
+    <value>{0} -&gt; {1}: not deeply verifiable — {2}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedAllReplaced" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedAllReplacedThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}; then {5}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedSomeLeftAtPeer" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}; then {7}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedSomeLeft" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}</value>
+  </data>
+  <data name="ServiceCommandHandler_DamagedSomeLeftThenStopped" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}; then {7}</value>
+  </data>
+  <data name="ServiceCommandHandler_NothingConfirmedSweepRetries" xml:space="preserve">
+    <value>{0} -&gt; {1}: nothing confirmed — {2}; the sweep tries it again after a pause</value>
+  </data>
+  <data name="ServiceCommandHandler_NothingConfirmedAskAgain" xml:space="preserve">
+    <value>{0} -&gt; {1}: nothing confirmed — {2}; nothing sweeps this destination on a schedule, so the next verify-destination tries it again</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfirmedThenStoppedSweepRetries" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} object(s) confirmed, then {3}; the sweep tries it again after a pause</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfirmedThenStoppedAskAgain" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} object(s) confirmed, then {3}; nothing sweeps this destination on a schedule, so the next verify-destination tries it again</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfirmedEveryObject" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} object(s) confirmed — every stored object has now been checked</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfirmedSweepResumes" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} object(s) confirmed — more remain; the sweep resumes next pass</value>
+  </data>
+  <data name="ServiceCommandHandler_ConfirmedAskAgain" xml:space="preserve">
+    <value>{0} -&gt; {1}: {2} object(s) confirmed — more remain; nothing sweeps this destination on a schedule, so the next verify-destination continues</value>
+  </data>
+  <data name="ServiceCommandHandler_SyncInSync" xml:space="preserve">
+    <value>in sync ({0} object(s) copied)</value>
+  </data>
+  <data name="ServiceCommandHandler_SyncBehind" xml:space="preserve">
+    <value>behind</value>
+  </data>
+  <data name="ServiceCommandHandler_SyncUnavailable" xml:space="preserve">
+    <value>unavailable — {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_SyncFailed" xml:space="preserve">
+    <value>failed — {0}</value>
+  </data>
+  <data name="ServiceCommandHandler_ContainerKeepsEveryObject" xml:space="preserve">
+    <value>The container '{0}' of account '{1}' keeps every object it was sent.</value>
+  </data>
+  <data name="ServiceCommandHandler_ContainerKeepsEveryObjectUnder" xml:space="preserve">
+    <value>The container '{0}' of account '{1}' keeps every object it was sent under '{2}'.</value>
+  </data>
+  <data name="ServiceCommandHandler_BucketKeepsEveryObject" xml:space="preserve">
+    <value>The bucket '{0}' at {1} keeps every object it was sent.</value>
+  </data>
+  <data name="ServiceCommandHandler_BucketKeepsEveryObjectUnder" xml:space="preserve">
+    <value>The bucket '{0}' at {1} keeps every object it was sent under '{2}'.</value>
+  </data>
 </root>

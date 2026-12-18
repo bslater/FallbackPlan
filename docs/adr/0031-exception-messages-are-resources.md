@@ -140,6 +140,36 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **Fragments still to fix:** the ones [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list, and the record a drill keeps when it did not complete.
 - **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
 
+## Amendment 6 (2026-12) — the handler's own words are resources
+
+**What was found.** A refusal is not all a person reads of the service. A command that succeeds answers in lines: what changed, what was queued, what a destination keeps. And a refusal's holes were filled with phrases the handler's helpers composed. [Amendment 5](#amendment-5-2026-12--the-services-answers-are-resources) named both as the next work. Neither reading saw them, because a line added to a list and a phrase a helper returns stand at the top of no construction. Read literal by literal, the handler's twelve files wrote 251 literals of words.
+
+**Decision.** `ArchitectureTests/HandlerWordsTests` reads every literal in the files of `ServiceCommandHandler`. One that holds two words side by side, or holds a literal in a hole that does, fails it. A literal among a log call's arguments is the log's, which this record sets aside, and so is the description a lane job is queued under, which the scheduler reads only to name the job in its log. The rule is scoped to the handler, which is where the service answers a person. The agent's other classes are the next work, and the reading is shared for them.
+
+**What moved.** A tool moved 154 runs and the rest were written by hand. The agent's resx went from 334 entries to 512. These rules were kept:
+
+- **A line is whole.** Each is a sentence or a whole status line (`{set} -> {destination}: …`). A line chosen by a condition is one entry per choice.
+- **No sentence is built from clauses.** Where the handler joined a conflict, a reason and a remedy, or a count, what became of it and why a read stopped, each outcome is now its own sentence:
+  - the placement refusals (three) and what a Debug build lets stand (three, and three more for a moved destination);
+  - the retention line an adoption reports (eight);
+  - the store an adopted set ships straight to (four), and what an object store keeps when it is let go (four);
+  - the deep sweep's line, one sentence for each outcome and for what carries the sweep on;
+  - the pool width (two), and the first backup's job (two).
+- **Whole sentences may be joined into a paragraph.** The notice of damage a restore found does this: its finding, what the damage reaches, what was read instead, and what the next sync does.
+- **A list's items are each a resource.** They are joined by the list's separator, as the retention rules an archive recorded are.
+- **A reason from elsewhere stays a hole** after a colon or a dash: an exception's message, why a read stopped, why a destination is not swept.
+- **Invariant formatting is kept.** A number the handler had formatted invariant is passed formatted invariant, and a date in its invariant calendar.
+- **Some text moved that the reading cannot see.** The words a destination's sync state is said in moved, one entry for each state. The two-word reading cannot tell a single word from a wire token such as `in-sync`.
+- **A lane job's description stays in the code.** It names the job in the scheduler's log and nowhere a person reads, and log text is what this record sets aside. A first version of this change moved the descriptions; they were put back, and the reading was taught a lane's first argument as it knows a log call's arguments.
+- **Each choice is held by its whole sentence.** Turning one choice of line into its sibling's left the tests passing in thirteen of seventeen cases, because they looked for a word or two of it. Tests now read the whole sentence each choice says: a placement Debug allows, an adoption from a store and the retention it brings back, the deep sweep at a peer, a store let go, a new set's first backup, the pool width, a sync's state and a deletion's preview. The one choice left unheld is a zero retention rule an archive recorded, which no configuration this build accepts can write.
+
+**What remains, and why this record stays Partly built.**
+
+- **The agent's other classes.** The notices and warnings it raises, the mail it sends and the record a drill keeps are written in the code. So is the circular-capture refusal, which takes the handler's name for one of its directories as a phrase.
+- **Phrases other projects fill into the handler's holes.** A restore's shortfall comes from the restore project, a schedule's defect from the domain, and what damage reaches from the damage reader. Each is English inside a translated line.
+- **The command line's own fragments**, and those [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list.
+- **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
+
 ## Status history
 
 | Date | Status | Note |
@@ -150,3 +180,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 3: the peer protocol's 112 messages moved, three helpers that built a refusal around a caller's phrase given whole sentences, and Protocol is no longer named in `ArchitectureTests/ExceptionMessageTests` |
 | 2026-12 | Accepted | Amendment 4: the agent's 126 messages moved to its first resx, three more fragments given whole sentences, and `ArchitectureTests/ExceptionMessageTests` names no project; the service's 215 inline answers remain |
 | 2026-12 | Accepted | Amendment 5: the service's 226 answers moved to the agent's resx and held by `ArchitectureTests/ServiceAnswerTests`, nine fragments given whole sentences; text composed in helpers, a successful answer's lines and the notices remain |
+| 2026-12 | Accepted | Amendment 6: the command handler's literals of words moved to the agent's resx and held by `ArchitectureTests/HandlerWordsTests`, every composed line given whole sentences; the agent's other classes and phrases other projects fill in remain |

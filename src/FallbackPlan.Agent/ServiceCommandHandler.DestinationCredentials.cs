@@ -107,8 +107,7 @@ public sealed partial class ServiceCommandHandler
         runtime.DestinationCredentials.Save(destination.Id, new S3Credentials(command.AccessKeyId, secret));
         return new ConfigurationChangeResult(
         [
-            $"Access key {command.AccessKeyId} stored for destination '{destination.Name}'; its next sync signs "
-            + "with it, and `sync` starts one now.",
+            Strings.FormatServiceCommandHandler_AccessKeyStored(command.AccessKeyId, destination.Name),
         ]);
     }
 
@@ -178,16 +177,11 @@ public sealed partial class ServiceCommandHandler
         return new ConfigurationChangeResult(
         [
             !signature
-                ? $"The account key for destination '{destination.Name}' is stored; its next sync signs with it, "
-                    + "and `sync` starts one now."
+                ? Strings.FormatServiceCommandHandler_AccountKeyStored(destination.Name)
                 : credential.Expires is { } expires
-                    ? string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"The shared access signature for destination '{destination.Name}' is stored, honoured "
-                        + $"until {expires.UtcDateTime:yyyy-MM-dd HH:mm} UTC; its next sync sends it, and `sync` "
-                        + $"starts one now. Store a new one before then.")
-                    : $"The shared access signature for destination '{destination.Name}' is stored; it states no "
-                        + "expiry. Its next sync sends it, and `sync` starts one now.",
+                    ? Strings.FormatServiceCommandHandler_SignatureStoredUntil(
+                        destination.Name, expires.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
+                    : Strings.FormatServiceCommandHandler_SignatureStoredNoExpiry(destination.Name),
         ]);
     }
 

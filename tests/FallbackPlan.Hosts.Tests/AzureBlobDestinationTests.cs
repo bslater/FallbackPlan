@@ -90,6 +90,11 @@ public sealed class AzureBlobDestinationTests() : ObjectStoreDestinationTests(St
     }
 
     /// <inheritdoc />
+    protected override string KeepsEveryObject(string? prefix) => prefix is null
+        ? $"The container '{Namespace}' of account '{AzureBlobTestServer.DefaultAccount}' keeps every object it was sent."
+        : $"The container '{Namespace}' of account '{AzureBlobTestServer.DefaultAccount}' keeps every object it was sent under '{prefix}'.";
+
+    /// <inheritdoc />
     protected override void AssertAddressListed(DestinationDescriptor listed)
     {
         Assert.AreEqual(AzureBlobTestServer.DefaultAccount, listed.Account);

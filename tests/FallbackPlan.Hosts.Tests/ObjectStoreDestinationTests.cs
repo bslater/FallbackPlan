@@ -135,6 +135,10 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     /// <param name="listed">The destination as the listing describes it.</param>
     protected abstract void AssertAddressListed(DestinationDescriptor listed);
 
+    /// <summary>What the store keeps once the hub lets it go, as the removal says it.</summary>
+    /// <param name="prefix">Where in the bucket or container the destination wrote; null at its root.</param>
+    protected abstract string KeepsEveryObject(string? prefix);
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -1876,6 +1880,21 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task DeleteDestination_SaysWhatTheStoreKeeps(bool atTheRoot)
+    {
+        WriteConfiguration(directShip: true, referenced: false, atTheRoot: atTheRoot);
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(
+            await handler.ExecuteAsync(new DeleteDestinationCommand("cloud"), Timeout), out var deleted);
+
+        Assert.Contains(KeepsEveryObject(atTheRoot ? null : Prefix), deleted.Lines, string.Join(" | ", deleted.Lines));
+    }
+
+    [TestMethod]
     public async Task DeleteDestination_ForgetsItsCredential()
     {
         WriteConfiguration(directShip: true, referenced: false);
@@ -2363,13 +2382,12 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         RetentionConfiguration? retention = null,
         bool storeOnly = false,
         RetentionConfiguration? setRetention = null,
-        string? storeTransferLimit = null)
+        string? storeTransferLimit = null,
+        bool atTheRoot = false)
     {
-        List<DestinationConfiguration> destinations =
-        [
-            DeclareStore(endpoint ?? EndpointAt(Store.Origin), drillIntervalDays, deepVerifyIntervalDays)
-                with { TransferLimit = storeTransferLimit },
-        ];
+        var store = DeclareStore(endpoint ?? EndpointAt(Store.Origin), drillIntervalDays, deepVerifyIntervalDays)
+            with { TransferLimit = storeTransferLimit };
+        List<DestinationConfiguration> destinations = [atTheRoot ? store with { Prefix = null } : store];
         List<SetDestinationReference> references =
             referenced ? [new SetDestinationReference { Ref = "cloud", Retention = retention }] : [];
 

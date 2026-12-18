@@ -2993,4 +2993,1668 @@ internal static class Strings
     /// Showing a notice's files names the files a backup holds, so it needs the set's passphrase: open a restore source under a restore grant derived from it, and name that source (FR-WOR-007).
     /// </summary>
     internal static string ServiceCommandHandler_NoticeFilesNeedPassphrase => Get(nameof(ServiceCommandHandler_NoticeFilesNeedPassphrase));
+
+    /// <summary>
+    /// '{0}' looks like an archive but its descriptor does not read: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_CandidateDescriptorDoesNotRead => Get(nameof(ServiceCommandHandler_CandidateDescriptorDoesNotRead));
+
+    /// <summary>
+    /// '{0}' looks like an archive but its descriptor does not read: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CandidateDescriptorDoesNotRead(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CandidateDescriptorDoesNotRead, arg0, arg1);
+
+    /// <summary>
+    /// Set '{0}' adopted from destination '{1}' under its original id; {2} snapshot(s) resume here, and the next backup is incremental.
+    /// </summary>
+    private static string ServiceCommandHandler_SetAdoptedUnderOriginalId => Get(nameof(ServiceCommandHandler_SetAdoptedUnderOriginalId));
+
+    /// <summary>
+    /// Set '{0}' adopted from destination '{1}' under its original id; {2} snapshot(s) resume here, and the next backup is incremental.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetAdoptedUnderOriginalId(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetAdoptedUnderOriginalId, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Catalogue rebuild: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_CatalogueRebuildWarning => Get(nameof(ServiceCommandHandler_CatalogueRebuildWarning));
+
+    /// <summary>
+    /// Catalogue rebuild: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CatalogueRebuildWarning(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CatalogueRebuildWarning, arg0);
+
+    /// <summary>
+    /// This service can add to the archive and read its structure, but never file contents.
+    /// </summary>
+    internal static string ServiceCommandHandler_ServiceCannotReadContents => Get(nameof(ServiceCommandHandler_ServiceCannotReadContents));
+
+    /// <summary>
+    /// Set '{0}' is already configured against this archive; nothing was repeated.
+    /// </summary>
+    private static string ServiceCommandHandler_SetAlreadyAdoptedNothingRepeated => Get(nameof(ServiceCommandHandler_SetAlreadyAdoptedNothingRepeated));
+
+    /// <summary>
+    /// Set '{0}' is already configured against this archive; nothing was repeated.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetAlreadyAdoptedNothingRepeated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetAlreadyAdoptedNothingRepeated, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is now referenced by the set.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationNowReferenced => Get(nameof(ServiceCommandHandler_DestinationNowReferenced));
+
+    /// <summary>
+    /// Destination '{0}' is now referenced by the set.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationNowReferenced(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationNowReferenced, arg0);
+
+    /// <summary>
+    /// The write credential is stored.
+    /// </summary>
+    internal static string ServiceCommandHandler_WriteCredentialStored => Get(nameof(ServiceCommandHandler_WriteCredentialStored));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' holds no snapshot, so it records no set — give the set a name and at least one root folder when you confirm.
+    /// </summary>
+    private static string ServiceCommandHandler_AdoptionArchiveHoldsNoSnapshot => Get(nameof(ServiceCommandHandler_AdoptionArchiveHoldsNoSnapshot));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' holds no snapshot, so it records no set — give the set a name and at least one root folder when you confirm.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AdoptionArchiveHoldsNoSnapshot(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AdoptionArchiveHoldsNoSnapshot, arg0, arg1);
+
+    /// <summary>
+    /// Recorded root folder '{0}' is not on this machine — re-point it when you confirm, or restore into it after adopting. A backup refuses a root folder that is not there.
+    /// </summary>
+    private static string ServiceCommandHandler_RecordedRootNotHere => Get(nameof(ServiceCommandHandler_RecordedRootNotHere));
+
+    /// <summary>
+    /// Recorded root folder '{0}' is not on this machine — re-point it when you confirm, or restore into it after adopting. A backup refuses a root folder that is not there.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RecordedRootNotHere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RecordedRootNotHere, arg0);
+
+    /// <summary>
+    /// This installation's configuration does not load, so adoption would be refused: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_ConfigurationDoesNotLoad => Get(nameof(ServiceCommandHandler_ConfigurationDoesNotLoad));
+
+    /// <summary>
+    /// This installation's configuration does not load, so adoption would be refused: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConfigurationDoesNotLoad(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConfigurationDoesNotLoad, arg0);
+
+    /// <summary>
+    /// Set '{0}' is already configured against this archive: confirming makes sure of its destination, credential and ledger, and repeats nothing.
+    /// </summary>
+    private static string ServiceCommandHandler_SetAlreadyAdoptedConfirmRepeatsNothing => Get(nameof(ServiceCommandHandler_SetAlreadyAdoptedConfirmRepeatsNothing));
+
+    /// <summary>
+    /// Set '{0}' is already configured against this archive: confirming makes sure of its destination, credential and ledger, and repeats nothing.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetAlreadyAdoptedConfirmRepeatsNothing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetAlreadyAdoptedConfirmRepeatsNothing, arg0);
+
+    /// <summary>
+    /// Set '{0}' ({1}) is already configured against a different archive, so adopting this one would be refused — delete that set first if this archive is the one to keep.
+    /// </summary>
+    private static string ServiceCommandHandler_SetConfiguredAgainstOtherArchive => Get(nameof(ServiceCommandHandler_SetConfiguredAgainstOtherArchive));
+
+    /// <summary>
+    /// Set '{0}' ({1}) is already configured against a different archive, so adopting this one would be refused — delete that set first if this archive is the one to keep.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetConfiguredAgainstOtherArchive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetConfiguredAgainstOtherArchive, arg0, arg1);
+
+    /// <summary>
+    /// A backup set named '{0}' already exists — give the adopted set another name when you confirm.
+    /// </summary>
+    private static string ServiceCommandHandler_AdoptedNameTaken => Get(nameof(ServiceCommandHandler_AdoptedNameTaken));
+
+    /// <summary>
+    /// A backup set named '{0}' already exists — give the adopted set another name when you confirm.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AdoptedNameTaken(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AdoptedNameTaken, arg0);
+
+    /// <summary>
+    /// Confirming adopts the set as shown, and its next backup is incremental against this archive.
+    /// </summary>
+    internal static string ServiceCommandHandler_ConfirmingAdoptsAsShown => Get(nameof(ServiceCommandHandler_ConfirmingAdoptsAsShown));
+
+    /// <summary>
+    /// This installation now writes under the archive's writer identity, so unchanged files are reused.
+    /// </summary>
+    internal static string ServiceCommandHandler_WritesUnderArchivesIdentity => Get(nameof(ServiceCommandHandler_WritesUnderArchivesIdentity));
+
+    /// <summary>
+    /// The archive has {0} writers, so this machine keeps its own writer identity: the next run re-sends unchanged files once (ADR-0006's device domain).
+    /// </summary>
+    private static string ServiceCommandHandler_ManyWritersKeepsOwnIdentity => Get(nameof(ServiceCommandHandler_ManyWritersKeepsOwnIdentity));
+
+    /// <summary>
+    /// The archive has {0} writers, so this machine keeps its own writer identity: the next run re-sends unchanged files once (ADR-0006's device domain).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ManyWritersKeepsOwnIdentity(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ManyWritersKeepsOwnIdentity, arg0);
+
+    /// <summary>
+    /// This machine has already published under its own writer identity and keeps it: the next run re-sends unchanged files once (ADR-0006's device domain).
+    /// </summary>
+    internal static string ServiceCommandHandler_AlreadyPublishedKeepsOwnIdentity => Get(nameof(ServiceCommandHandler_AlreadyPublishedKeepsOwnIdentity));
+
+    /// <summary>
+    /// Backup set '{0}' is no longer configured; no data was deleted.
+    /// </summary>
+    private static string ServiceCommandHandler_SetRemovedNothingDeleted => Get(nameof(ServiceCommandHandler_SetRemovedNothingDeleted));
+
+    /// <summary>
+    /// Backup set '{0}' is no longer configured; no data was deleted.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetRemovedNothingDeleted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetRemovedNothingDeleted, arg0);
+
+    /// <summary>
+    /// Its local metadata store remains at '{0}'.
+    /// </summary>
+    private static string ServiceCommandHandler_SetMetadataStoreRemains => Get(nameof(ServiceCommandHandler_SetMetadataStoreRemains));
+
+    /// <summary>
+    /// Its local metadata store remains at '{0}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetMetadataStoreRemains(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetMetadataStoreRemains, arg0);
+
+    /// <summary>
+    /// Destination '{0}' keeps every copy it holds for this set.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationKeepsSetsCopies => Get(nameof(ServiceCommandHandler_DestinationKeepsSetsCopies));
+
+    /// <summary>
+    /// Destination '{0}' keeps every copy it holds for this set.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationKeepsSetsCopies(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationKeepsSetsCopies, arg0);
+
+    /// <summary>
+    /// Destination '{0}' named the relative path '{1}'; stored as '{2}'.
+    /// </summary>
+    private static string ServiceCommandHandler_RelativePathStoredAs => Get(nameof(ServiceCommandHandler_RelativePathStoredAs));
+
+    /// <summary>
+    /// Destination '{0}' named the relative path '{1}'; stored as '{2}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RelativePathStoredAs(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RelativePathStoredAs, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Background window removed: background work may start at any hour, from the next pass.
+    /// </summary>
+    internal static string ServiceCommandHandler_BackgroundWindowRemoved => Get(nameof(ServiceCommandHandler_BackgroundWindowRemoved));
+
+    /// <summary>
+    /// Background window set to {0}: background work starts only inside it, from the next pass.
+    /// </summary>
+    private static string ServiceCommandHandler_BackgroundWindowSet => Get(nameof(ServiceCommandHandler_BackgroundWindowSet));
+
+    /// <summary>
+    /// Background window set to {0}: background work starts only inside it, from the next pass.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackgroundWindowSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackgroundWindowSet, arg0);
+
+    /// <summary>
+    /// Background read limit removed: background captures read unpaced, from the next capture.
+    /// </summary>
+    internal static string ServiceCommandHandler_BackgroundReadLimitRemoved => Get(nameof(ServiceCommandHandler_BackgroundReadLimitRemoved));
+
+    /// <summary>
+    /// Background reads limited to {0}, from the next background capture.
+    /// </summary>
+    private static string ServiceCommandHandler_BackgroundReadLimitSet => Get(nameof(ServiceCommandHandler_BackgroundReadLimitSet));
+
+    /// <summary>
+    /// Background reads limited to {0}, from the next background capture.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackgroundReadLimitSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackgroundReadLimitSet, arg0);
+
+    /// <summary>
+    /// Background CPU limit removed: background work is held to no share of the processors, from its next chunk.
+    /// </summary>
+    internal static string ServiceCommandHandler_BackgroundCpuLimitRemoved => Get(nameof(ServiceCommandHandler_BackgroundCpuLimitRemoved));
+
+    /// <summary>
+    /// Background work held to {0} of this machine's processors, from its next chunk.
+    /// </summary>
+    private static string ServiceCommandHandler_BackgroundCpuLimitSet => Get(nameof(ServiceCommandHandler_BackgroundCpuLimitSet));
+
+    /// <summary>
+    /// Background work held to {0} of this machine's processors, from its next chunk.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackgroundCpuLimitSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackgroundCpuLimitSet, arg0);
+
+    /// <summary>
+    /// Write-behind room back to 1 GiB, the default, from the next run that keeps one.
+    /// </summary>
+    internal static string ServiceCommandHandler_WriteBehindRoomDefault => Get(nameof(ServiceCommandHandler_WriteBehindRoomDefault));
+
+    /// <summary>
+    /// Write-behind room set to {0}, from the next run that keeps one.
+    /// </summary>
+    private static string ServiceCommandHandler_WriteBehindRoomSet => Get(nameof(ServiceCommandHandler_WriteBehindRoomSet));
+
+    /// <summary>
+    /// Write-behind room set to {0}, from the next run that keeps one.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_WriteBehindRoomSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_WriteBehindRoomSet, arg0);
+
+    /// <summary>
+    /// No setting changed.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoSettingChanged => Get(nameof(ServiceCommandHandler_NoSettingChanged));
+
+    /// <summary>
+    /// Destination '{0}' is no longer managed by this hub; nothing stored there was deleted.
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationRemovedNothingDeleted => Get(nameof(ServiceCommandHandler_DestinationRemovedNothingDeleted));
+
+    /// <summary>
+    /// Destination '{0}' is no longer managed by this hub; nothing stored there was deleted.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationRemovedNothingDeleted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationRemovedNothingDeleted, arg0);
+
+    /// <summary>
+    /// The archive at '{0}' keeps whatever the last sync left.
+    /// </summary>
+    private static string ServiceCommandHandler_LocalArchiveKeepsLastSync => Get(nameof(ServiceCommandHandler_LocalArchiveKeepsLastSync));
+
+    /// <summary>
+    /// The archive at '{0}' keeps whatever the last sync left.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_LocalArchiveKeepsLastSync(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_LocalArchiveKeepsLastSync, arg0);
+
+    /// <summary>
+    /// The peer at {0} keeps every object it was sent. The pairing itself still stands; end it with `fallbackplan-agent unpair` if the peering is over too.
+    /// </summary>
+    private static string ServiceCommandHandler_PeerKeepsEveryObjectSent => Get(nameof(ServiceCommandHandler_PeerKeepsEveryObjectSent));
+
+    /// <summary>
+    /// The peer at {0} keeps every object it was sent. The pairing itself still stands; end it with `fallbackplan-agent unpair` if the peering is over too.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerKeepsEveryObjectSent(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerKeepsEveryObjectSent, arg0);
+
+    /// <summary>
+    /// Its account key is forgotten: this service holds it no longer. Rotate it at the account if anything other than this service ever held it.
+    /// </summary>
+    internal static string ServiceCommandHandler_AccountKeyForgotten => Get(nameof(ServiceCommandHandler_AccountKeyForgotten));
+
+    /// <summary>
+    /// Its shared access signature is forgotten: this service holds it no longer. Revoke it at the account too, through the policy it was issued under, if nothing else uses it.
+    /// </summary>
+    internal static string ServiceCommandHandler_SignatureForgotten => Get(nameof(ServiceCommandHandler_SignatureForgotten));
+
+    /// <summary>
+    /// Its access key is forgotten: this service holds it no longer. Revoke it at the provider too if nothing else uses it.
+    /// </summary>
+    internal static string ServiceCommandHandler_AccessKeyForgotten => Get(nameof(ServiceCommandHandler_AccessKeyForgotten));
+
+    /// <summary>
+    /// Backup set '{0}': repository format {1} to {2}. The record is signed under the repository's signing key and appended; the descriptor is unchanged.
+    /// </summary>
+    private static string ServiceCommandHandler_FormatRaisedRecordAppended => Get(nameof(ServiceCommandHandler_FormatRaisedRecordAppended));
+
+    /// <summary>
+    /// Backup set '{0}': repository format {1} to {2}. The record is signed under the repository's signing key and appended; the descriptor is unchanged.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_FormatRaisedRecordAppended(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_FormatRaisedRecordAppended, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Everything already sealed stays exactly as it is and reads as it always did; the newer format begins with what the set writes next.
+    /// </summary>
+    internal static string ServiceCommandHandler_FormatRaisedSealedStays => Get(nameof(ServiceCommandHandler_FormatRaisedSealedStays));
+
+    /// <summary>
+    /// The record reaches each destination with the sync after the set's next backup, or at its daily reconciliation if that comes first — until it arrives, a copy holds newer objects than the record it has, which costs nothing because every blob declares its own container and every index delta carries its own keys.
+    /// </summary>
+    internal static string ServiceCommandHandler_FormatRaisedRecordReachesDestinations => Get(nameof(ServiceCommandHandler_FormatRaisedRecordReachesDestinations));
+
+    /// <summary>
+    /// This cannot be undone, and a build older than this one would read what the set writes next as damage rather than as a format it does not know (ADR-0066).
+    /// </summary>
+    internal static string ServiceCommandHandler_FormatRaisedCannotBeUndone => Get(nameof(ServiceCommandHandler_FormatRaisedCannotBeUndone));
+
+    /// <summary>
+    /// Backup set '{0}': the staging archive was retired; every blob the live history needs is at a destination.
+    /// </summary>
+    private static string ServiceCommandHandler_StagingArchiveRetired => Get(nameof(ServiceCommandHandler_StagingArchiveRetired));
+
+    /// <summary>
+    /// Backup set '{0}': the staging archive was retired; every blob the live history needs is at a destination.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_StagingArchiveRetired(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_StagingArchiveRetired, arg0);
+
+    /// <summary>
+    /// {0} blob(s) no live snapshot reaches went with it — history a retention policy dropped, or bytes an interrupted run left behind. Nothing referenced them.
+    /// </summary>
+    private static string ServiceCommandHandler_StagingArchiveDiscardedBlobs => Get(nameof(ServiceCommandHandler_StagingArchiveDiscardedBlobs));
+
+    /// <summary>
+    /// {0} blob(s) no live snapshot reaches went with it — history a retention policy dropped, or bytes an interrupted run left behind. Nothing referenced them.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_StagingArchiveDiscardedBlobs(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_StagingArchiveDiscardedBlobs, arg0);
+
+    /// <summary>
+    /// It held nothing beyond that.
+    /// </summary>
+    internal static string ServiceCommandHandler_StagingArchiveHeldNothingElse => Get(nameof(ServiceCommandHandler_StagingArchiveHeldNothingElse));
+
+    /// <summary>
+    /// The set publishes straight to its destinations; the agent keeps metadata only (ADR-0046).
+    /// </summary>
+    internal static string ServiceCommandHandler_SetNowPublishesStraight => Get(nameof(ServiceCommandHandler_SetNowPublishesStraight));
+
+    /// <summary>
+    /// '{0}' is not a declared destination, so this set would reference something that does not exist.
+    /// </summary>
+    private static string ServiceCommandHandler_DraftNamesUndeclaredDestination => Get(nameof(ServiceCommandHandler_DraftNamesUndeclaredDestination));
+
+    /// <summary>
+    /// '{0}' is not a declared destination, so this set would reference something that does not exist.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DraftNamesUndeclaredDestination(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DraftNamesUndeclaredDestination, arg0);
+
+    /// <summary>
+    /// Every destination for this set is on the same volume as its source. Losing that disk loses the backup with it, so snapshots will report `captured`, never `protected`.
+    /// </summary>
+    internal static string ServiceCommandHandler_EveryDestinationOnSourceVolume => Get(nameof(ServiceCommandHandler_EveryDestinationOnSourceVolume));
+
+    /// <summary>
+    /// Every destination for this set is on this machine. Another disk survives losing a disk and nothing more, so snapshots will report `captured`, never `protected`. A paired peer or a removable drive kept elsewhere is what changes that.
+    /// </summary>
+    internal static string ServiceCommandHandler_EveryDestinationOnThisMachine => Get(nameof(ServiceCommandHandler_EveryDestinationOnThisMachine));
+
+    /// <summary>
+    /// state directory
+    /// </summary>
+    internal static string ServiceCommandHandler_ServiceStateDirectory => Get(nameof(ServiceCommandHandler_ServiceStateDirectory));
+
+    /// <summary>
+    /// archives root
+    /// </summary>
+    internal static string ServiceCommandHandler_ServiceArchivesRoot => Get(nameof(ServiceCommandHandler_ServiceArchivesRoot));
+
+    /// <summary>
+    /// The full walk {0}
+    /// </summary>
+    private static string ServiceCommandHandler_FullWalkDefect => Get(nameof(ServiceCommandHandler_FullWalkDefect));
+
+    /// <summary>
+    /// The full walk {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_FullWalkDefect(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_FullWalkDefect, arg0);
+
+    /// <summary>
+    /// '{0}': the interval is too large to mean anything; use a smaller number.
+    /// </summary>
+    private static string ServiceCommandHandler_IntervalTooLarge => Get(nameof(ServiceCommandHandler_IntervalTooLarge));
+
+    /// <summary>
+    /// '{0}': the interval is too large to mean anything; use a smaller number.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_IntervalTooLarge(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_IntervalTooLarge, arg0);
+
+    /// <summary>
+    /// {0}: would delete {1} from this machine
+    /// </summary>
+    private static string ServiceCommandHandler_WouldDeleteHere => Get(nameof(ServiceCommandHandler_WouldDeleteHere));
+
+    /// <summary>
+    /// {0}: would delete {1} from this machine
+    /// </summary>
+    internal static string FormatServiceCommandHandler_WouldDeleteHere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_WouldDeleteHere, arg0, arg1);
+
+    /// <summary>
+    /// {0}: deletion already requested; carrying it on
+    /// </summary>
+    private static string ServiceCommandHandler_DeletionAlreadyRequested => Get(nameof(ServiceCommandHandler_DeletionAlreadyRequested));
+
+    /// <summary>
+    /// {0}: deletion already requested; carrying it on
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DeletionAlreadyRequested(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DeletionAlreadyRequested, arg0);
+
+    /// <summary>
+    /// Access key {0} stored for destination '{1}'; its next sync signs with it, and `sync` starts one now.
+    /// </summary>
+    private static string ServiceCommandHandler_AccessKeyStored => Get(nameof(ServiceCommandHandler_AccessKeyStored));
+
+    /// <summary>
+    /// Access key {0} stored for destination '{1}'; its next sync signs with it, and `sync` starts one now.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AccessKeyStored(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AccessKeyStored, arg0, arg1);
+
+    /// <summary>
+    /// The account key for destination '{0}' is stored; its next sync signs with it, and `sync` starts one now.
+    /// </summary>
+    private static string ServiceCommandHandler_AccountKeyStored => Get(nameof(ServiceCommandHandler_AccountKeyStored));
+
+    /// <summary>
+    /// The account key for destination '{0}' is stored; its next sync signs with it, and `sync` starts one now.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AccountKeyStored(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AccountKeyStored, arg0);
+
+    /// <summary>
+    /// The shared access signature for destination '{0}' is stored; it states no expiry. Its next sync sends it, and `sync` starts one now.
+    /// </summary>
+    private static string ServiceCommandHandler_SignatureStoredNoExpiry => Get(nameof(ServiceCommandHandler_SignatureStoredNoExpiry));
+
+    /// <summary>
+    /// The shared access signature for destination '{0}' is stored; it states no expiry. Its next sync sends it, and `sync` starts one now.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SignatureStoredNoExpiry(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SignatureStoredNoExpiry, arg0);
+
+    /// <summary>
+    /// The default log level is now {0}, until this service stops.
+    /// </summary>
+    private static string ServiceCommandHandler_DefaultLogLevelSet => Get(nameof(ServiceCommandHandler_DefaultLogLevelSet));
+
+    /// <summary>
+    /// The default log level is now {0}, until this service stops.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DefaultLogLevelSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DefaultLogLevelSet, arg0);
+
+    /// <summary>
+    /// '{0}' and everything beneath it now log at {1}, until this service stops.
+    /// </summary>
+    private static string ServiceCommandHandler_CategoryLogLevelSet => Get(nameof(ServiceCommandHandler_CategoryLogLevelSet));
+
+    /// <summary>
+    /// '{0}' and everything beneath it now log at {1}, until this service stops.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CategoryLogLevelSet(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CategoryLogLevelSet, arg0, arg1);
+
+    /// <summary>
+    /// The level in config.json is unchanged, so a restart puts it back — an afternoon of tracing cannot become a machine that has been at trace for eight months.
+    /// </summary>
+    internal static string ServiceCommandHandler_LogLevelNotSaved => Get(nameof(ServiceCommandHandler_LogLevelNotSaved));
+
+    /// <summary>
+    /// The remote binding is off, so nobody can dial this invite yet — restart the service with --remote-interface and --remote-port, then give the peer that address.
+    /// </summary>
+    internal static string ServiceCommandHandler_InviteUndialable => Get(nameof(ServiceCommandHandler_InviteUndialable));
+
+    /// <summary>
+    /// No endpoint is known for the peer — it will learn of the ending at its next dial.
+    /// </summary>
+    internal static string ServiceCommandHandler_PeerEndpointUnknown => Get(nameof(ServiceCommandHandler_PeerEndpointUnknown));
+
+    /// <summary>
+    /// The peer did not answer in time — it will learn of the ending at its next dial.
+    /// </summary>
+    internal static string ServiceCommandHandler_PeerDidNotAnswerInTime => Get(nameof(ServiceCommandHandler_PeerDidNotAnswerInTime));
+
+    /// <summary>
+    /// Revoked the pairing with {0} ({1}). A tombstone remains, so its next dial is told 'revoked' rather than 'never paired'.
+    /// </summary>
+    private static string ServiceCommandHandler_PairingRevoked => Get(nameof(ServiceCommandHandler_PairingRevoked));
+
+    /// <summary>
+    /// Revoked the pairing with {0} ({1}). A tombstone remains, so its next dial is told 'revoked' rather than 'never paired'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PairingRevoked(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PairingRevoked, arg0, arg1);
+
+    /// <summary>
+    /// Objects already stored at the peer are theirs to keep or evict — revocation deletes nothing anywhere.
+    /// </summary>
+    internal static string ServiceCommandHandler_RevocationDeletesNothing => Get(nameof(ServiceCommandHandler_RevocationDeletesNothing));
+
+    /// <summary>
+    /// The files that needed them were read from another copy of the set instead, and verified.
+    /// </summary>
+    internal static string ServiceCommandHandler_FilesNeededReadAnother => Get(nameof(ServiceCommandHandler_FilesNeededReadAnother));
+
+    /// <summary>
+    /// Files that no other copy of the set held sound did not restore.
+    /// </summary>
+    internal static string ServiceCommandHandler_FilesNoOtherCopy => Get(nameof(ServiceCommandHandler_FilesNoOtherCopy));
+
+    /// <summary>
+    /// a restore found {0} damaged object(s) here: {1}; {2}
+    /// </summary>
+    private static string ServiceCommandHandler_RestoreFoundDamageHere => Get(nameof(ServiceCommandHandler_RestoreFoundDamageHere));
+
+    /// <summary>
+    /// a restore found {0} damaged object(s) here: {1}; {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RestoreFoundDamageHere(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RestoreFoundDamageHere, arg0, arg1, arg2);
+
+    /// <summary>
+    /// metadata store
+    /// </summary>
+    internal static string ServiceCommandHandler_SetMetadataStoreLocation => Get(nameof(ServiceCommandHandler_SetMetadataStoreLocation));
+
+    /// <summary>
+    /// a replica at '{0}' would not open: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_LocalReplicaWouldNotOpen => Get(nameof(ServiceCommandHandler_LocalReplicaWouldNotOpen));
+
+    /// <summary>
+    /// a replica at '{0}' would not open: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_LocalReplicaWouldNotOpen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_LocalReplicaWouldNotOpen, arg0, arg1);
+
+    /// <summary>
+    /// a replica '{0}' at the peer would not open: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_PeerReplicaWouldNotOpen => Get(nameof(ServiceCommandHandler_PeerReplicaWouldNotOpen));
+
+    /// <summary>
+    /// a replica '{0}' at the peer would not open: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerReplicaWouldNotOpen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerReplicaWouldNotOpen, arg0, arg1);
+
+    /// <summary>
+    /// a replica '{0}' in the store would not open: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_StoreReplicaWouldNotOpen => Get(nameof(ServiceCommandHandler_StoreReplicaWouldNotOpen));
+
+    /// <summary>
+    /// a replica '{0}' in the store would not open: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_StoreReplicaWouldNotOpen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_StoreReplicaWouldNotOpen, arg0, arg1);
+
+    /// <summary>
+    /// This installation is already set up. Its passphrase can never be changed — that is what makes the archives readable at all — so setup runs exactly once (ADR-0044, ADR-0042 §11).
+    /// </summary>
+    internal static string ServiceCommandHandler_InstallationAlreadySetUp => Get(nameof(ServiceCommandHandler_InstallationAlreadySetUp));
+
+    /// <summary>
+    /// This installation is set up. Every backup set created from now on seals its contents to the passphrase you just chose.
+    /// </summary>
+    internal static string ServiceCommandHandler_InstallationSetUp => Get(nameof(ServiceCommandHandler_InstallationSetUp));
+
+    /// <summary>
+    /// The passphrase is not stored here, or in the backup, or anywhere else — this service can add to your history and browse its structure, but it can never read your files back.
+    /// </summary>
+    internal static string ServiceCommandHandler_PassphraseNotStoredAnywhere => Get(nameof(ServiceCommandHandler_PassphraseNotStoredAnywhere));
+
+    /// <summary>
+    /// It can never be changed, and if it is lost the backup is unrecoverable. Keep it somewhere safe.
+    /// </summary>
+    internal static string ServiceCommandHandler_PassphraseCannotChange => Get(nameof(ServiceCommandHandler_PassphraseCannotChange));
+
+    /// <summary>
+    /// Set '{0}' adopted its existing write-only archive; the write credential is stored.
+    /// </summary>
+    private static string ServiceCommandHandler_SetAdoptedWriteOnlyArchive => Get(nameof(ServiceCommandHandler_SetAdoptedWriteOnlyArchive));
+
+    /// <summary>
+    /// Set '{0}' adopted its existing write-only archive; the write credential is stored.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetAdoptedWriteOnlyArchive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetAdoptedWriteOnlyArchive, arg0);
+
+    /// <summary>
+    /// Set '{0}' now has a write-only (format 2) metadata store; the write credential is stored.
+    /// </summary>
+    private static string ServiceCommandHandler_SetNowWriteOnly => Get(nameof(ServiceCommandHandler_SetNowWriteOnly));
+
+    /// <summary>
+    /// Set '{0}' now has a write-only (format 2) metadata store; the write credential is stored.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetNowWriteOnly(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetNowWriteOnly, arg0);
+
+    /// <summary>
+    /// Restore and adoption need the passphrase again; if it is lost the backup is unrecoverable.
+    /// </summary>
+    internal static string ServiceCommandHandler_RestoreNeedsPassphraseAgain => Get(nameof(ServiceCommandHandler_RestoreNeedsPassphraseAgain));
+
+    /// <summary>
+    /// {0}: this set ships straight to its destinations and names a peer and no local path. It keeps its folder trees here from this build on, and a backup it keeps whose trees were neither written nor read here since is not walked until a backup that builds on them reads them, so it lets nothing go.
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionShipsBesidePeer => Get(nameof(ServiceCommandHandler_RetentionShipsBesidePeer));
+
+    /// <summary>
+    /// {0}: this set ships straight to its destinations and names a peer and no local path. It keeps its folder trees here from this build on, and a backup it keeps whose trees were neither written nor read here since is not walked until a backup that builds on them reads them, so it lets nothing go.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionShipsBesidePeer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionShipsBesidePeer, arg0);
+
+    /// <summary>
+    /// {0}: not applied — the run carried no reclaim grant for this set, so it was reported only. A set adopted under another passphrase is collected with that one.
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionNotAppliedNoGrant => Get(nameof(ServiceCommandHandler_RetentionNotAppliedNoGrant));
+
+    /// <summary>
+    /// {0}: not applied — the run carried no reclaim grant for this set, so it was reported only. A set adopted under another passphrase is collected with that one.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionNotAppliedNoGrant(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionNotAppliedNoGrant, arg0);
+
+    /// <summary>
+    /// {0}: apply deferred — a sync for this set is in flight; re-run retention
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionDeferredSyncInFlight => Get(nameof(ServiceCommandHandler_RetentionDeferredSyncInFlight));
+
+    /// <summary>
+    /// {0}: apply deferred — a sync for this set is in flight; re-run retention
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionDeferredSyncInFlight(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionDeferredSyncInFlight, arg0);
+
+    /// <summary>
+    /// compaction declined {0} blob(s): another writer's entries would outrank the rewrite, and the next pass would undo it
+    /// </summary>
+    private static string ServiceCommandHandler_CompactionDeclined => Get(nameof(ServiceCommandHandler_CompactionDeclined));
+
+    /// <summary>
+    /// compaction declined {0} blob(s): another writer's entries would outrank the rewrite, and the next pass would undo it
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CompactionDeclined(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CompactionDeclined, arg0);
+
+    /// <summary>
+    /// compaction did not run: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_CompactionDidNotRun => Get(nameof(ServiceCommandHandler_CompactionDidNotRun));
+
+    /// <summary>
+    /// compaction did not run: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_CompactionDidNotRun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CompactionDidNotRun, arg0);
+
+    /// <summary>
+    /// {0} — the restore would not fit: it {1}
+    /// </summary>
+    private static string ServiceCommandHandler_ConflictRestoreWouldNotFit => Get(nameof(ServiceCommandHandler_ConflictRestoreWouldNotFit));
+
+    /// <summary>
+    /// {0} — the restore would not fit: it {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConflictRestoreWouldNotFit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConflictRestoreWouldNotFit, arg0, arg1);
+
+    /// <summary>
+    /// Set '{0}' holds expired history because destination '{1}' has not received it for longer than the deferral bound — reconnect the destination or remove it, or the set's other destinations keep history its retention would let go (FR-GC-009).
+    /// </summary>
+    private static string ServiceCommandHandler_SetHoldsExpiredHistory => Get(nameof(ServiceCommandHandler_SetHoldsExpiredHistory));
+
+    /// <summary>
+    /// Set '{0}' holds expired history because destination '{1}' has not received it for longer than the deferral bound — reconnect the destination or remove it, or the set's other destinations keep history its retention would let go (FR-GC-009).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetHoldsExpiredHistory(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetHoldsExpiredHistory, arg0, arg1);
+
+    /// <summary>
+    /// Backup set '{0}' created.
+    /// </summary>
+    private static string ServiceCommandHandler_SetCreated => Get(nameof(ServiceCommandHandler_SetCreated));
+
+    /// <summary>
+    /// Backup set '{0}' created.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SetCreated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SetCreated, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is newly referenced; seeding its full copy was queued and runs now.
+    /// </summary>
+    private static string ServiceCommandHandler_NewDestinationSeedingNow => Get(nameof(ServiceCommandHandler_NewDestinationSeedingNow));
+
+    /// <summary>
+    /// Destination '{0}' is newly referenced; seeding its full copy was queued and runs now.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NewDestinationSeedingNow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NewDestinationSeedingNow, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is newly referenced; it receives its first copy when this set first backs up.
+    /// </summary>
+    private static string ServiceCommandHandler_NewDestinationAtFirstBackup => Get(nameof(ServiceCommandHandler_NewDestinationAtFirstBackup));
+
+    /// <summary>
+    /// Destination '{0}' is newly referenced; it receives its first copy when this set first backs up.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NewDestinationAtFirstBackup(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NewDestinationAtFirstBackup, arg0);
+
+    /// <summary>
+    /// root added: '{0}' as '{1}'
+    /// </summary>
+    private static string ServiceCommandHandler_RootAdded => Get(nameof(ServiceCommandHandler_RootAdded));
+
+    /// <summary>
+    /// root added: '{0}' as '{1}'
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RootAdded(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RootAdded, arg0, arg1);
+
+    /// <summary>
+    /// root changed to: '{0}'
+    /// </summary>
+    private static string ServiceCommandHandler_RootChanged => Get(nameof(ServiceCommandHandler_RootChanged));
+
+    /// <summary>
+    /// root changed to: '{0}'
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RootChanged(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RootChanged, arg0);
+
+    /// <summary>
+    /// root removed: '{0}'
+    /// </summary>
+    private static string ServiceCommandHandler_RootRemoved => Get(nameof(ServiceCommandHandler_RootRemoved));
+
+    /// <summary>
+    /// root removed: '{0}'
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RootRemoved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RootRemoved, arg0);
+
+    /// <summary>
+    /// include rules changed ({0} -&gt; {1})
+    /// </summary>
+    private static string ServiceCommandHandler_IncludeRulesChanged => Get(nameof(ServiceCommandHandler_IncludeRulesChanged));
+
+    /// <summary>
+    /// include rules changed ({0} -&gt; {1})
+    /// </summary>
+    internal static string FormatServiceCommandHandler_IncludeRulesChanged(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_IncludeRulesChanged, arg0, arg1);
+
+    /// <summary>
+    /// exclude rules changed ({0} -&gt; {1})
+    /// </summary>
+    private static string ServiceCommandHandler_ExcludeRulesChanged => Get(nameof(ServiceCommandHandler_ExcludeRulesChanged));
+
+    /// <summary>
+    /// exclude rules changed ({0} -&gt; {1})
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ExcludeRulesChanged(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ExcludeRulesChanged, arg0, arg1);
+
+    /// <summary>
+    /// Saved rules were re-anchored to the new root coordinates — anchored rules gained or lost the root's label prefix so they keep meaning what they meant.
+    /// </summary>
+    internal static string ServiceCommandHandler_SavedRulesReAnchored => Get(nameof(ServiceCommandHandler_SavedRulesReAnchored));
+
+    /// <summary>
+    /// A rescan against the last backup was queued; its findings stand as a notice until a backup under these settings completes.
+    /// </summary>
+    internal static string ServiceCommandHandler_RescanQueued => Get(nameof(ServiceCommandHandler_RescanQueued));
+
+    /// <summary>
+    /// A backup under the new settings follows job {0}, which is still capturing under the earlier ones.
+    /// </summary>
+    private static string ServiceCommandHandler_BackupAfterCapturingJob => Get(nameof(ServiceCommandHandler_BackupAfterCapturingJob));
+
+    /// <summary>
+    /// A backup under the new settings follows job {0}, which is still capturing under the earlier ones.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackupAfterCapturingJob(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackupAfterCapturingJob, arg0);
+
+    /// <summary>
+    /// A backup under the new settings was queued as job {0}.
+    /// </summary>
+    private static string ServiceCommandHandler_BackupUnderNewSettingsQueued => Get(nameof(ServiceCommandHandler_BackupUnderNewSettingsQueued));
+
+    /// <summary>
+    /// A backup under the new settings was queued as job {0}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackupUnderNewSettingsQueued(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackupUnderNewSettingsQueued, arg0);
+
+    /// <summary>
+    /// This set has not backed up yet; its first backup, under these settings, was queued as job {0}.
+    /// </summary>
+    private static string ServiceCommandHandler_FirstBackupUnderNewSettings => Get(nameof(ServiceCommandHandler_FirstBackupUnderNewSettings));
+
+    /// <summary>
+    /// This set has not backed up yet; its first backup, under these settings, was queued as job {0}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_FirstBackupUnderNewSettings(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_FirstBackupUnderNewSettings, arg0);
+
+    /// <summary>
+    /// The drive under root '{0}' could not be established, so destination '{1}' was compared with it by volume only (ADR-0233).
+    /// </summary>
+    private static string ServiceCommandHandler_RootComparedByVolume => Get(nameof(ServiceCommandHandler_RootComparedByVolume));
+
+    /// <summary>
+    /// The drive under root '{0}' could not be established, so destination '{1}' was compared with it by volume only (ADR-0233).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RootComparedByVolume(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RootComparedByVolume, arg0, arg1);
+
+    /// <summary>
+    /// {0} -&gt; {1}: no longer declared
+    /// </summary>
+    private static string ServiceCommandHandler_DestinationNoLongerDeclared => Get(nameof(ServiceCommandHandler_DestinationNoLongerDeclared));
+
+    /// <summary>
+    /// {0} -&gt; {1}: no longer declared
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DestinationNoLongerDeclared(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DestinationNoLongerDeclared, arg0, arg1);
+
+    /// <summary>
+    /// {0} -&gt; {1}: not deeply verifiable now — its replica could not be read: {2}
+    /// </summary>
+    private static string ServiceCommandHandler_NotDeeplyVerifiableNowUnreadable => Get(nameof(ServiceCommandHandler_NotDeeplyVerifiableNowUnreadable));
+
+    /// <summary>
+    /// {0} -&gt; {1}: not deeply verifiable now — its replica could not be read: {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotDeeplyVerifiableNowUnreadable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotDeeplyVerifiableNowUnreadable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// its replica could not be read: {0}
+    /// </summary>
+    private static string ServiceCommandHandler_StoppedReplicaUnreadable => Get(nameof(ServiceCommandHandler_StoppedReplicaUnreadable));
+
+    /// <summary>
+    /// its replica could not be read: {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_StoppedReplicaUnreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_StoppedReplicaUnreadable, arg0);
+
+    /// <summary>
+    /// blob {0} could not be read: {1}
+    /// </summary>
+    private static string ServiceCommandHandler_StoppedBlobUnreadable => Get(nameof(ServiceCommandHandler_StoppedBlobUnreadable));
+
+    /// <summary>
+    /// blob {0} could not be read: {1}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_StoppedBlobUnreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_StoppedBlobUnreadable, arg0, arg1);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed, and {3} held only in an archival tier were not read: the store serves nothing of them until they are rehydrated there
+    /// </summary>
+    private static string ServiceCommandHandler_ConfirmedArchivalNotRead => Get(nameof(ServiceCommandHandler_ConfirmedArchivalNotRead));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed, and {3} held only in an archival tier were not read: the store serves nothing of them until they are rehydrated there
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConfirmedArchivalNotRead(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConfirmedArchivalNotRead, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} -&gt; {1}: already syncing
+    /// </summary>
+    private static string ServiceCommandHandler_AlreadySyncing => Get(nameof(ServiceCommandHandler_AlreadySyncing));
+
+    /// <summary>
+    /// {0} -&gt; {1}: already syncing
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AlreadySyncing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AlreadySyncing, arg0, arg1);
+
+    /// <summary>
+    /// the set has no backup yet, so there is nothing there to restore
+    /// </summary>
+    internal static string ServiceCommandHandler_NotDrilledNoBackup => Get(nameof(ServiceCommandHandler_NotDrilledNoBackup));
+
+    /// <summary>
+    /// {0} -&gt; {1}: not drilled — {2}
+    /// </summary>
+    private static string ServiceCommandHandler_NotDrilled => Get(nameof(ServiceCommandHandler_NotDrilled));
+
+    /// <summary>
+    /// {0} -&gt; {1}: not drilled — {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotDrilled(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotDrilled, arg0, arg1, arg2);
+
+    /// <summary>
+    /// nothing to sync yet — no snapshot has been captured
+    /// </summary>
+    internal static string ServiceCommandHandler_SyncNothingYet => Get(nameof(ServiceCommandHandler_SyncNothingYet));
+
+    /// <summary>
+    /// not supported — {0}
+    /// </summary>
+    private static string ServiceCommandHandler_SyncNotSupported => Get(nameof(ServiceCommandHandler_SyncNotSupported));
+
+    /// <summary>
+    /// not supported — {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SyncNotSupported(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SyncNotSupported, arg0);
+
+    /// <summary>
+    /// cancelled by request — the run was no longer live
+    /// </summary>
+    internal static string ServiceCommandHandler_CancelledRunNoLongerLive => Get(nameof(ServiceCommandHandler_CancelledRunNoLongerLive));
+
+    /// <summary>
+    /// Destination '{0}' is an Azure Blob container, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata was copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    private static string ServiceCommandHandler_AdoptedShipsStraightToContainer => Get(nameof(ServiceCommandHandler_AdoptedShipsStraightToContainer));
+
+    /// <summary>
+    /// Destination '{0}' is an Azure Blob container, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata was copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AdoptedShipsStraightToContainer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AdoptedShipsStraightToContainer, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is an S3-compatible store, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata was copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    private static string ServiceCommandHandler_AdoptedShipsStraightToStore => Get(nameof(ServiceCommandHandler_AdoptedShipsStraightToStore));
+
+    /// <summary>
+    /// Destination '{0}' is an S3-compatible store, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata was copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AdoptedShipsStraightToStore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AdoptedShipsStraightToStore, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is an Azure Blob container, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata is copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    private static string ServiceCommandHandler_AdoptingShipsStraightToContainer => Get(nameof(ServiceCommandHandler_AdoptingShipsStraightToContainer));
+
+    /// <summary>
+    /// Destination '{0}' is an Azure Blob container, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata is copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AdoptingShipsStraightToContainer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AdoptingShipsStraightToContainer, arg0);
+
+    /// <summary>
+    /// Destination '{0}' is an S3-compatible store, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata is copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    private static string ServiceCommandHandler_AdoptingShipsStraightToStore => Get(nameof(ServiceCommandHandler_AdoptingShipsStraightToStore));
+
+    /// <summary>
+    /// Destination '{0}' is an S3-compatible store, which is all the adopted set has (ADR-0196), so the set ships straight to it: only the archive's metadata is copied here, and each backup writes through the store as it runs.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_AdoptingShipsStraightToStore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_AdoptingShipsStraightToStore, arg0);
+
+    /// <summary>
+    /// Recorded root folder(s) not found on this machine: {0} — edit the set before its next run, or restore them there first.
+    /// </summary>
+    private static string ServiceCommandHandler_RecordedRootsNotFound => Get(nameof(ServiceCommandHandler_RecordedRootsNotFound));
+
+    /// <summary>
+    /// Recorded root folder(s) not found on this machine: {0} — edit the set before its next run, or restore them there first.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RecordedRootsNotFound(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RecordedRootsNotFound, arg0);
+
+    /// <summary>
+    /// The archive also holds snapshots for other set id(s): {0}.
+    /// </summary>
+    private static string ServiceCommandHandler_ArchiveHoldsOtherSets => Get(nameof(ServiceCommandHandler_ArchiveHoldsOtherSets));
+
+    /// <summary>
+    /// The archive also holds snapshots for other set id(s): {0}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ArchiveHoldsOtherSets(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ArchiveHoldsOtherSets, arg0);
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' records a set with no name — give it one when you confirm, with {2} snapshot(s).
+    /// </summary>
+    private static string ServiceCommandHandler_ArchiveRecordsUnnamedSet => Get(nameof(ServiceCommandHandler_ArchiveRecordsUnnamedSet));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' records a set with no name — give it one when you confirm, with {2} snapshot(s).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ArchiveRecordsUnnamedSet(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ArchiveRecordsUnnamedSet, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' records set '{2}', with {3} snapshot(s).
+    /// </summary>
+    private static string ServiceCommandHandler_ArchiveRecordsSet => Get(nameof(ServiceCommandHandler_ArchiveRecordsSet));
+
+    /// <summary>
+    /// Archive '{0}' at destination '{1}' records set '{2}', with {3} snapshot(s).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ArchiveRecordsSet(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ArchiveRecordsSet, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The archive records a retention rule of zero, which is not a policy, so the set would be adopted with retention deferred and deletes nothing until one is declared.
+    /// </summary>
+    internal static string ServiceCommandHandler_ZeroRetentionWouldBeAdopted => Get(nameof(ServiceCommandHandler_ZeroRetentionWouldBeAdopted));
+
+    /// <summary>
+    /// The archive records a retention rule of zero, which is not a policy, so the set is adopted with retention deferred and deletes nothing until one is declared.
+    /// </summary>
+    internal static string ServiceCommandHandler_ZeroRetentionIsAdopted => Get(nameof(ServiceCommandHandler_ZeroRetentionIsAdopted));
+
+    /// <summary>
+    /// The archive records no retention policy, so the set would be adopted with retention deferred and deletes nothing until one is declared.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoRetentionWouldBeAdopted => Get(nameof(ServiceCommandHandler_NoRetentionWouldBeAdopted));
+
+    /// <summary>
+    /// The archive records no retention policy, so the set is adopted with retention deferred and deletes nothing until one is declared.
+    /// </summary>
+    internal static string ServiceCommandHandler_NoRetentionIsAdopted => Get(nameof(ServiceCommandHandler_NoRetentionIsAdopted));
+
+    /// <summary>
+    /// The set would delete by the retention the archive recorded: {0}. A destination's own override is not kept in the archive, and is declared with the destination.
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionWouldDeleteBy => Get(nameof(ServiceCommandHandler_RetentionWouldDeleteBy));
+
+    /// <summary>
+    /// The set would delete by the retention the archive recorded: {0}. A destination's own override is not kept in the archive, and is declared with the destination.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionWouldDeleteBy(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionWouldDeleteBy, arg0);
+
+    /// <summary>
+    /// Retention comes back as the archive recorded it: {0}. A destination's own override is not kept in the archive, and is declared with the destination.
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionComesBack => Get(nameof(ServiceCommandHandler_RetentionComesBack));
+
+    /// <summary>
+    /// Retention comes back as the archive recorded it: {0}. A destination's own override is not kept in the archive, and is declared with the destination.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionComesBack(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionComesBack, arg0);
+
+    /// <summary>
+    /// The set would delete by the retention the archive recorded, which names no rules. A destination's own override is not kept in the archive, and is declared with the destination.
+    /// </summary>
+    internal static string ServiceCommandHandler_RetentionWouldDeleteByNoRules => Get(nameof(ServiceCommandHandler_RetentionWouldDeleteByNoRules));
+
+    /// <summary>
+    /// Retention comes back as the archive recorded it, which names no rules. A destination's own override is not kept in the archive, and is declared with the destination.
+    /// </summary>
+    internal static string ServiceCommandHandler_RetentionComesBackNoRules => Get(nameof(ServiceCommandHandler_RetentionComesBackNoRules));
+
+    /// <summary>
+    /// {0} daily
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionKeepsDaily => Get(nameof(ServiceCommandHandler_RetentionKeepsDaily));
+
+    /// <summary>
+    /// {0} daily
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionKeepsDaily(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionKeepsDaily, arg0);
+
+    /// <summary>
+    /// {0} weekly
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionKeepsWeekly => Get(nameof(ServiceCommandHandler_RetentionKeepsWeekly));
+
+    /// <summary>
+    /// {0} weekly
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionKeepsWeekly(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionKeepsWeekly, arg0);
+
+    /// <summary>
+    /// {0} monthly
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionKeepsMonthly => Get(nameof(ServiceCommandHandler_RetentionKeepsMonthly));
+
+    /// <summary>
+    /// {0} monthly
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionKeepsMonthly(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionKeepsMonthly, arg0);
+
+    /// <summary>
+    /// never fewer than {0} snapshots
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionNeverFewerThan => Get(nameof(ServiceCommandHandler_RetentionNeverFewerThan));
+
+    /// <summary>
+    /// never fewer than {0} snapshots
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionNeverFewerThan(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionNeverFewerThan, arg0);
+
+    /// <summary>
+    /// a lagging destination warned about after {0} days
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionWarnsAfter => Get(nameof(ServiceCommandHandler_RetentionWarnsAfter));
+
+    /// <summary>
+    /// a lagging destination warned about after {0} days
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionWarnsAfter(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionWarnsAfter, arg0);
+
+    /// <summary>
+    /// a deleted file kept for {0} days
+    /// </summary>
+    private static string ServiceCommandHandler_RetentionKeepsDeletedFor => Get(nameof(ServiceCommandHandler_RetentionKeepsDeletedFor));
+
+    /// <summary>
+    /// a deleted file kept for {0} days
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RetentionKeepsDeletedFor(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RetentionKeepsDeletedFor, arg0);
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' puts it on a drive that could not be established, as for a network share or a virtual disk, which only a Debug build allows: a Release build refuses it, because a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).
+    /// </summary>
+    private static string ServiceCommandHandler_MoveAllowedOntoUnnamedDrive => Get(nameof(ServiceCommandHandler_MoveAllowedOntoUnnamedDrive));
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' puts it on a drive that could not be established, as for a network share or a virtual disk, which only a Debug build allows: a Release build refuses it, because a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_MoveAllowedOntoUnnamedDrive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_MoveAllowedOntoUnnamedDrive, arg0, arg1);
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' puts it on the same physical drive as root '{2}' of backup set '{3}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_MoveAllowedOntoRootsDrive => Get(nameof(ServiceCommandHandler_MoveAllowedOntoRootsDrive));
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' puts it on the same physical drive as root '{2}' of backup set '{3}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_MoveAllowedOntoRootsDrive(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_MoveAllowedOntoRootsDrive, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' puts it on the same volume as root '{2}' of backup set '{3}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_MoveAllowedOntoRootsVolume => Get(nameof(ServiceCommandHandler_MoveAllowedOntoRootsVolume));
+
+    /// <summary>
+    /// Moving '{0}' to '{1}' puts it on the same volume as root '{2}' of backup set '{3}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_MoveAllowedOntoRootsVolume(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_MoveAllowedOntoRootsVolume, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// max_concurrent_backups set to {0}; the pool is sized when the service starts, so it runs {1} until the service restarts.
+    /// </summary>
+    private static string ServiceCommandHandler_BackupPoolWidthSet => Get(nameof(ServiceCommandHandler_BackupPoolWidthSet));
+
+    /// <summary>
+    /// max_concurrent_backups set to {0}; the pool is sized when the service starts, so it runs {1} until the service restarts.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackupPoolWidthSet(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackupPoolWidthSet, arg0, arg1);
+
+    /// <summary>
+    /// max_concurrent_backups returned to the default of 2; the pool is sized when the service starts, so it runs {0} until the service restarts.
+    /// </summary>
+    private static string ServiceCommandHandler_BackupPoolWidthDefault => Get(nameof(ServiceCommandHandler_BackupPoolWidthDefault));
+
+    /// <summary>
+    /// max_concurrent_backups returned to the default of 2; the pool is sized when the service starts, so it runs {0} until the service restarts.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BackupPoolWidthDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BackupPoolWidthDefault, arg0);
+
+    /// <summary>
+    /// {0}: would delete {1} from this machine and from {2}
+    /// </summary>
+    private static string ServiceCommandHandler_WouldDeleteHereAndFrom => Get(nameof(ServiceCommandHandler_WouldDeleteHereAndFrom));
+
+    /// <summary>
+    /// {0}: would delete {1} from this machine and from {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_WouldDeleteHereAndFrom(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_WouldDeleteHereAndFrom, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0}: deletion requested for {1} snapshot(s) by {2}
+    /// </summary>
+    private static string ServiceCommandHandler_DeletionRequestedBy => Get(nameof(ServiceCommandHandler_DeletionRequestedBy));
+
+    /// <summary>
+    /// {0}: deletion requested for {1} snapshot(s) by {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DeletionRequestedBy(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DeletionRequestedBy, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The shared access signature for destination '{0}' is stored, honoured until {1} UTC; its next sync sends it, and `sync` starts one now. Store a new one before then.
+    /// </summary>
+    private static string ServiceCommandHandler_SignatureStoredUntil => Get(nameof(ServiceCommandHandler_SignatureStoredUntil));
+
+    /// <summary>
+    /// The shared access signature for destination '{0}' is stored, honoured until {1} UTC; its next sync sends it, and `sync` starts one now. Store a new one before then.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SignatureStoredUntil(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SignatureStoredUntil, arg0, arg1);
+
+    /// <summary>
+    /// A restore found destination '{0}' of set '{1}' holding {2} object(s) that no longer match what was sealed: {3}.
+    /// </summary>
+    private static string ServiceCommandHandler_RestoreFoundDamageAt => Get(nameof(ServiceCommandHandler_RestoreFoundDamageAt));
+
+    /// <summary>
+    /// A restore found destination '{0}' of set '{1}' holding {2} object(s) that no longer match what was sealed: {3}.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_RestoreFoundDamageAt(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_RestoreFoundDamageAt, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The next sync offers the peer a sound copy from here, which it takes only where its own check of its copy finds it damaged too (ADR-0100), and re-verifies what it took where it landed. What it will not take — or cannot be offered, with no sound copy here — cannot be restored from there until it is gone. Ask the owner of that machine to remove it from its replica of repository {0}: {1}; the next sync sends it again whole. Its storage altered a backup once and may again.
+    /// </summary>
+    private static string ServiceCommandHandler_PeerOffersSoundCopy => Get(nameof(ServiceCommandHandler_PeerOffersSoundCopy));
+
+    /// <summary>
+    /// The next sync offers the peer a sound copy from here, which it takes only where its own check of its copy finds it damaged too (ADR-0100), and re-verifies what it took where it landed. What it will not take — or cannot be offered, with no sound copy here — cannot be restored from there until it is gone. Ask the owner of that machine to remove it from its replica of repository {0}: {1}; the next sync sends it again whole. Its storage altered a backup once and may again.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PeerOffersSoundCopy(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PeerOffersSoundCopy, arg0, arg1);
+
+    /// <summary>
+    /// The next sync replaces them from a sound copy and re-verifies them where they land. Its storage altered a backup once and may again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    internal static string ServiceCommandHandler_NextSyncReplacesFromSound => Get(nameof(ServiceCommandHandler_NextSyncReplacesFromSound));
+
+    /// <summary>
+    /// compacted: {0} record(s) out of {1} blob(s) into {2}; {3} byte(s) come back once the next pass condemns them and their grace runs
+    /// </summary>
+    private static string ServiceCommandHandler_Compacted => Get(nameof(ServiceCommandHandler_Compacted));
+
+    /// <summary>
+    /// compacted: {0} record(s) out of {1} blob(s) into {2}; {3} byte(s) come back once the next pass condemns them and their grace runs
+    /// </summary>
+    internal static string FormatServiceCommandHandler_Compacted(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_Compacted, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} — read from {1}, around {2}
+    /// </summary>
+    private static string ServiceCommandHandler_ReadAroundSample => Get(nameof(ServiceCommandHandler_ReadAroundSample));
+
+    /// <summary>
+    /// {0} — read from {1}, around {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ReadAroundSample(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ReadAroundSample, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0}: {1} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    private static string ServiceCommandHandler_SealedRecordsNotDamage => Get(nameof(ServiceCommandHandler_SealedRecordsNotDamage));
+
+    /// <summary>
+    /// {0}: {1} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SealedRecordsNotDamage(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SealedRecordsNotDamage, arg0, arg1);
+
+    /// <summary>
+    /// {0}: journal: {1} unparseable record(s)
+    /// </summary>
+    private static string ServiceCommandHandler_JournalUnparseable => Get(nameof(ServiceCommandHandler_JournalUnparseable));
+
+    /// <summary>
+    /// {0}: journal: {1} unparseable record(s)
+    /// </summary>
+    internal static string FormatServiceCommandHandler_JournalUnparseable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_JournalUnparseable, arg0, arg1);
+
+    /// <summary>
+    /// First backup queued as job {0}; its destinations receive the archive when it completes.
+    /// </summary>
+    private static string ServiceCommandHandler_FirstBackupQueuedAsJob => Get(nameof(ServiceCommandHandler_FirstBackupQueuedAsJob));
+
+    /// <summary>
+    /// First backup queued as job {0}; its destinations receive the archive when it completes.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_FirstBackupQueuedAsJob(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_FirstBackupQueuedAsJob, arg0);
+
+    /// <summary>
+    /// First backup queued as job (pending); its destinations receive the archive when it completes.
+    /// </summary>
+    internal static string ServiceCommandHandler_FirstBackupQueuedPending => Get(nameof(ServiceCommandHandler_FirstBackupQueuedPending));
+
+    /// <summary>
+    /// The drive under destination '{0}' could not be established, as for a network share or a virtual disk — a drive that cannot be named cannot be shown to be apart from the one the files live on. Choose a local destination on a drive this machine can name (ADR-0233).
+    /// </summary>
+    private static string ServiceCommandHandler_PlacementRefusedUnnamedDrive => Get(nameof(ServiceCommandHandler_PlacementRefusedUnnamedDrive));
+
+    /// <summary>
+    /// The drive under destination '{0}' could not be established, as for a network share or a virtual disk — a drive that cannot be named cannot be shown to be apart from the one the files live on. Choose a local destination on a drive this machine can name (ADR-0233).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PlacementRefusedUnnamedDrive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PlacementRefusedUnnamedDrive, arg0);
+
+    /// <summary>
+    /// Destination '{0}' shares a physical drive with root '{1}' — a backup on the drive the files live on dies with them. Choose a local destination on a different drive (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_PlacementRefusedSameDrive => Get(nameof(ServiceCommandHandler_PlacementRefusedSameDrive));
+
+    /// <summary>
+    /// Destination '{0}' shares a physical drive with root '{1}' — a backup on the drive the files live on dies with them. Choose a local destination on a different drive (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PlacementRefusedSameDrive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PlacementRefusedSameDrive, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' shares a volume with root '{1}' — a backup on the drive the files live on dies with them. Choose a local destination on a different drive (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_PlacementRefusedSameVolume => Get(nameof(ServiceCommandHandler_PlacementRefusedSameVolume));
+
+    /// <summary>
+    /// Destination '{0}' shares a volume with root '{1}' — a backup on the drive the files live on dies with them. Choose a local destination on a different drive (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PlacementRefusedSameVolume(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PlacementRefusedSameVolume, arg0, arg1);
+
+    /// <summary>
+    /// The drive under destination '{0}' could not be established, as for a network share or a virtual disk, which only a Debug build allows: a Release build refuses it, because a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).
+    /// </summary>
+    private static string ServiceCommandHandler_PlacementAllowedUnnamedDrive => Get(nameof(ServiceCommandHandler_PlacementAllowedUnnamedDrive));
+
+    /// <summary>
+    /// The drive under destination '{0}' could not be established, as for a network share or a virtual disk, which only a Debug build allows: a Release build refuses it, because a drive that cannot be named cannot be shown to be apart from the one the files live on (ADR-0233).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PlacementAllowedUnnamedDrive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PlacementAllowedUnnamedDrive, arg0);
+
+    /// <summary>
+    /// Destination '{0}' shares a physical drive with root '{1}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_PlacementAllowedSameDrive => Get(nameof(ServiceCommandHandler_PlacementAllowedSameDrive));
+
+    /// <summary>
+    /// Destination '{0}' shares a physical drive with root '{1}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PlacementAllowedSameDrive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PlacementAllowedSameDrive, arg0, arg1);
+
+    /// <summary>
+    /// Destination '{0}' shares a volume with root '{1}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    private static string ServiceCommandHandler_PlacementAllowedSameVolume => Get(nameof(ServiceCommandHandler_PlacementAllowedSameVolume));
+
+    /// <summary>
+    /// Destination '{0}' shares a volume with root '{1}', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files live on dies with them (ADR-0051).
+    /// </summary>
+    internal static string FormatServiceCommandHandler_PlacementAllowedSameVolume(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_PlacementAllowedSameVolume, arg0, arg1);
+
+    /// <summary>
+    /// {0} -&gt; {1}: not deeply verifiable — no longer declared
+    /// </summary>
+    private static string ServiceCommandHandler_NotDeeplyVerifiableUndeclared => Get(nameof(ServiceCommandHandler_NotDeeplyVerifiableUndeclared));
+
+    /// <summary>
+    /// {0} -&gt; {1}: not deeply verifiable — no longer declared
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotDeeplyVerifiableUndeclared(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotDeeplyVerifiableUndeclared, arg0, arg1);
+
+    /// <summary>
+    /// {0} -&gt; {1}: not deeply verifiable — {2}
+    /// </summary>
+    private static string ServiceCommandHandler_NotDeeplyVerifiableBecause => Get(nameof(ServiceCommandHandler_NotDeeplyVerifiableBecause));
+
+    /// <summary>
+    /// {0} -&gt; {1}: not deeply verifiable — {2}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NotDeeplyVerifiableBecause(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NotDeeplyVerifiableBecause, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedAllReplaced => Get(nameof(ServiceCommandHandler_DamagedAllReplaced));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedAllReplaced(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplaced, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}; then {5}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedAllReplacedThenStopped => Get(nameof(ServiceCommandHandler_DamagedAllReplacedThenStopped));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — each was replaced from a sound copy and re-verified{4}; then {5}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedAllReplacedThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedAllReplacedThenStopped, arg0, arg1, arg2, arg3, arg4, arg5);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeftAtPeer => Get(nameof(ServiceCommandHandler_DamagedSomeLeftAtPeer));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeer(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeer, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}; then {7}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped => Get(nameof(ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy here, or the peer would not take one{6}; then {7}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftAtPeerThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeft => Get(nameof(ServiceCommandHandler_DamagedSomeLeft));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeft(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeft, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}; then {7}
+    /// </summary>
+    private static string ServiceCommandHandler_DamagedSomeLeftThenStopped => Get(nameof(ServiceCommandHandler_DamagedSomeLeftThenStopped));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} damaged object(s) of {3} read — {4} replaced from a sound copy, {5} not: no sound copy to replace them{6}; then {7}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_DamagedSomeLeftThenStopped(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_DamagedSomeLeftThenStopped, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+
+    /// <summary>
+    /// {0} -&gt; {1}: nothing confirmed — {2}; the sweep tries it again after a pause
+    /// </summary>
+    private static string ServiceCommandHandler_NothingConfirmedSweepRetries => Get(nameof(ServiceCommandHandler_NothingConfirmedSweepRetries));
+
+    /// <summary>
+    /// {0} -&gt; {1}: nothing confirmed — {2}; the sweep tries it again after a pause
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NothingConfirmedSweepRetries(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NothingConfirmedSweepRetries, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} -&gt; {1}: nothing confirmed — {2}; nothing sweeps this destination on a schedule, so the next verify-destination tries it again
+    /// </summary>
+    private static string ServiceCommandHandler_NothingConfirmedAskAgain => Get(nameof(ServiceCommandHandler_NothingConfirmedAskAgain));
+
+    /// <summary>
+    /// {0} -&gt; {1}: nothing confirmed — {2}; nothing sweeps this destination on a schedule, so the next verify-destination tries it again
+    /// </summary>
+    internal static string FormatServiceCommandHandler_NothingConfirmedAskAgain(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_NothingConfirmedAskAgain, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed, then {3}; the sweep tries it again after a pause
+    /// </summary>
+    private static string ServiceCommandHandler_ConfirmedThenStoppedSweepRetries => Get(nameof(ServiceCommandHandler_ConfirmedThenStoppedSweepRetries));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed, then {3}; the sweep tries it again after a pause
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConfirmedThenStoppedSweepRetries(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConfirmedThenStoppedSweepRetries, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed, then {3}; nothing sweeps this destination on a schedule, so the next verify-destination tries it again
+    /// </summary>
+    private static string ServiceCommandHandler_ConfirmedThenStoppedAskAgain => Get(nameof(ServiceCommandHandler_ConfirmedThenStoppedAskAgain));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed, then {3}; nothing sweeps this destination on a schedule, so the next verify-destination tries it again
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConfirmedThenStoppedAskAgain(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConfirmedThenStoppedAskAgain, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed — every stored object has now been checked
+    /// </summary>
+    private static string ServiceCommandHandler_ConfirmedEveryObject => Get(nameof(ServiceCommandHandler_ConfirmedEveryObject));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed — every stored object has now been checked
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConfirmedEveryObject(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConfirmedEveryObject, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed — more remain; the sweep resumes next pass
+    /// </summary>
+    private static string ServiceCommandHandler_ConfirmedSweepResumes => Get(nameof(ServiceCommandHandler_ConfirmedSweepResumes));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed — more remain; the sweep resumes next pass
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConfirmedSweepResumes(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConfirmedSweepResumes, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed — more remain; nothing sweeps this destination on a schedule, so the next verify-destination continues
+    /// </summary>
+    private static string ServiceCommandHandler_ConfirmedAskAgain => Get(nameof(ServiceCommandHandler_ConfirmedAskAgain));
+
+    /// <summary>
+    /// {0} -&gt; {1}: {2} object(s) confirmed — more remain; nothing sweeps this destination on a schedule, so the next verify-destination continues
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ConfirmedAskAgain(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConfirmedAskAgain, arg0, arg1, arg2);
+
+    /// <summary>
+    /// in sync ({0} object(s) copied)
+    /// </summary>
+    private static string ServiceCommandHandler_SyncInSync => Get(nameof(ServiceCommandHandler_SyncInSync));
+
+    /// <summary>
+    /// in sync ({0} object(s) copied)
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SyncInSync(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SyncInSync, arg0);
+
+    /// <summary>
+    /// behind
+    /// </summary>
+    internal static string ServiceCommandHandler_SyncBehind => Get(nameof(ServiceCommandHandler_SyncBehind));
+
+    /// <summary>
+    /// unavailable — {0}
+    /// </summary>
+    private static string ServiceCommandHandler_SyncUnavailable => Get(nameof(ServiceCommandHandler_SyncUnavailable));
+
+    /// <summary>
+    /// unavailable — {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SyncUnavailable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SyncUnavailable, arg0);
+
+    /// <summary>
+    /// failed — {0}
+    /// </summary>
+    private static string ServiceCommandHandler_SyncFailed => Get(nameof(ServiceCommandHandler_SyncFailed));
+
+    /// <summary>
+    /// failed — {0}
+    /// </summary>
+    internal static string FormatServiceCommandHandler_SyncFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_SyncFailed, arg0);
+
+    /// <summary>
+    /// The container '{0}' of account '{1}' keeps every object it was sent.
+    /// </summary>
+    private static string ServiceCommandHandler_ContainerKeepsEveryObject => Get(nameof(ServiceCommandHandler_ContainerKeepsEveryObject));
+
+    /// <summary>
+    /// The container '{0}' of account '{1}' keeps every object it was sent.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ContainerKeepsEveryObject(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ContainerKeepsEveryObject, arg0, arg1);
+
+    /// <summary>
+    /// The container '{0}' of account '{1}' keeps every object it was sent under '{2}'.
+    /// </summary>
+    private static string ServiceCommandHandler_ContainerKeepsEveryObjectUnder => Get(nameof(ServiceCommandHandler_ContainerKeepsEveryObjectUnder));
+
+    /// <summary>
+    /// The container '{0}' of account '{1}' keeps every object it was sent under '{2}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_ContainerKeepsEveryObjectUnder(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ContainerKeepsEveryObjectUnder, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The bucket '{0}' at {1} keeps every object it was sent.
+    /// </summary>
+    private static string ServiceCommandHandler_BucketKeepsEveryObject => Get(nameof(ServiceCommandHandler_BucketKeepsEveryObject));
+
+    /// <summary>
+    /// The bucket '{0}' at {1} keeps every object it was sent.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BucketKeepsEveryObject(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BucketKeepsEveryObject, arg0, arg1);
+
+    /// <summary>
+    /// The bucket '{0}' at {1} keeps every object it was sent under '{2}'.
+    /// </summary>
+    private static string ServiceCommandHandler_BucketKeepsEveryObjectUnder => Get(nameof(ServiceCommandHandler_BucketKeepsEveryObjectUnder));
+
+    /// <summary>
+    /// The bucket '{0}' at {1} keeps every object it was sent under '{2}'.
+    /// </summary>
+    internal static string FormatServiceCommandHandler_BucketKeepsEveryObjectUnder(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BucketKeepsEveryObjectUnder, arg0, arg1, arg2);
 }

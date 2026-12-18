@@ -484,9 +484,30 @@ public sealed class PeerDeepSweepTests : IDisposable
             out var result);
 
         var line = Assert.ContainsSingle(result.Lines);
-        Assert.Contains("more remain", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("the sweep resumes", line, StringComparison.Ordinal, "nothing sweeps a peer with no cadence");
-        Assert.Contains("verify-destination", line, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"docs -> friend: {line.Split(' ')[3]} object(s) confirmed — more remain; nothing sweeps this destination "
+            + "on a schedule, so the next verify-destination continues",
+            line,
+            "nothing sweeps a peer with no cadence");
+    }
+
+    [TestMethod]
+    public async Task VerifyDestination_OneSegmentOfAPeerWithACadence_SaysTheSweepResumesIt()
+    {
+        // A sync and no pass, so no scheduled segment has read any of it yet.
+        ReplicaSweepJob.SegmentBudget = 1;
+        await using var runtime = await StartAsync(cadenceDays: 30);
+        await BackUpAsync(runtime);
+        await SyncAsync(runtime);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        Assert.IsInstanceOfType<VerifyDestinationResult>(
+            await handler.ExecuteAsync(new VerifyDestinationCommand(null, "friend", Full: false), Timeout),
+            out var result);
+
+        var line = Assert.ContainsSingle(result.Lines);
+        Assert.AreEqual(
+            $"docs -> friend: {line.Split(' ')[3]} object(s) confirmed — more remain; the sweep resumes next pass", line);
     }
 
     [TestMethod]
@@ -507,8 +528,58 @@ public sealed class PeerDeepSweepTests : IDisposable
         Assert.AreEqual(0L, result.Damaged);
         var line = Assert.ContainsSingle(result.Lines);
         Assert.Contains(unreadable, line, StringComparison.Ordinal);
-        Assert.DoesNotContain("the sweep tries it again", line, StringComparison.Ordinal, "nothing sweeps a peer with no cadence");
-        Assert.Contains("verify-destination", line, StringComparison.Ordinal);
+        Assert.StartsWith("docs -> friend: nothing confirmed — ", line, StringComparison.Ordinal);
+        Assert.EndsWith(
+            "; nothing sweeps this destination on a schedule, so the next verify-destination tries it again",
+            line,
+            StringComparison.Ordinal,
+            "nothing sweeps a peer with no cadence");
+    }
+
+    [TestMethod]
+    public async Task VerifyDestination_APeerWithACadence_WhoseBlobWillNotRead_SaysTheSweepTriesAgain()
+    {
+        string? unreadable = null;
+        ReplicaSweepJob.ReplicaDecorator = replica => new UnreadableObjectStore(replica, key => key == unreadable);
+        await using var runtime = await StartAsync(cadenceDays: 30);
+        await BackUpAsync(runtime);
+        await SyncAsync(runtime);
+        unreadable = BlobKeys(await PeerReplicaAsync())[0];
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        Assert.IsInstanceOfType<VerifyDestinationResult>(
+            await handler.ExecuteAsync(new VerifyDestinationCommand(null, "friend", Full: true), Timeout),
+            out var result);
+
+        Assert.AreEqual(0L, result.Damaged);
+        var line = Assert.ContainsSingle(result.Lines);
+        Assert.Contains(unreadable, line, StringComparison.Ordinal);
+        Assert.StartsWith("docs -> friend: nothing confirmed — ", line, StringComparison.Ordinal);
+        Assert.EndsWith("; the sweep tries it again after a pause", line, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task VerifyDestination_RotAtAPeerThatTakesNoRepair_SaysWhyTheDamageStandsThere()
+    {
+        // Damage at a peer stands for want of a sound copy here or because
+        // the peer's build takes no repair; at a store, only for the first.
+        await using var runtime = await StartAsync(cadenceDays: null, offeredFeatures: TakesNoRepair);
+        await BackUpAsync(runtime);
+        await PassAsync(runtime, DateTimeOffset.Now);
+        Rot(await PeerReplicaAsync());
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        Assert.IsInstanceOfType<VerifyDestinationResult>(
+            await handler.ExecuteAsync(new VerifyDestinationCommand(null, "friend", Full: true), Timeout),
+            out var result);
+
+        Assert.AreEqual(1L, result.Damaged);
+        var line = Assert.ContainsSingle(result.Lines);
+        Assert.StartsWith("docs -> friend: 1 damaged object(s) of ", line, StringComparison.Ordinal);
+        Assert.Contains(
+            " read — 0 replaced from a sound copy, 1 not: no sound copy here, or the peer would not take one",
+            line,
+            StringComparison.Ordinal);
     }
 
     [TestMethod]

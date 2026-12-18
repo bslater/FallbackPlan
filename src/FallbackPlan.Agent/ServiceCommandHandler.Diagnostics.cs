@@ -99,7 +99,7 @@ public sealed partial class ServiceCommandHandler
             logging.Levels.Set(current with { Default = level });
             Log.LogLevelChanged(log, new LogLabel("(default)"), new LogLabel(levelName));
             return new ConfigurationChangeResult(
-                [$"The default log level is now {levelName}, until this service stops."]);
+                [Strings.FormatServiceCommandHandler_DefaultLogLevelSet(levelName)]);
         }
 
         var categories = new Dictionary<string, LogLevel>(current.Categories, StringComparer.Ordinal)
@@ -111,10 +111,8 @@ public sealed partial class ServiceCommandHandler
         Log.LogLevelChanged(log, new LogLabel(category), new LogLabel(levelName));
         return new ConfigurationChangeResult(
         [
-            $"'{category}' and everything beneath it now log at {levelName}, "
-            + "until this service stops.",
-            "The level in config.json is unchanged, so a restart puts it back — an afternoon of tracing "
-            + "cannot become a machine that has been at trace for eight months.",
+            Strings.FormatServiceCommandHandler_CategoryLogLevelSet(category, levelName),
+            Strings.ServiceCommandHandler_LogLevelNotSaved,
         ]);
     }
 

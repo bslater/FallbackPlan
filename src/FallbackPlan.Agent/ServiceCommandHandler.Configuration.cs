@@ -83,11 +83,11 @@ public sealed partial class ServiceCommandHandler
         // What remains here is the set's local metadata store (ADR-0046).
         List<string> lines =
         [
-            $"Backup set '{command.Name}' is no longer configured; no data was deleted.",
-            $"Its local metadata store remains at '{runtime.SetMetadataPath(set.Id)}'.",
+            Strings.FormatServiceCommandHandler_SetRemovedNothingDeleted(command.Name),
+            Strings.FormatServiceCommandHandler_SetMetadataStoreRemains(runtime.SetMetadataPath(set.Id)),
         ];
         lines.AddRange(set.Destinations.Select(reference =>
-            $"Destination '{reference.Ref}' keeps every copy it holds for this set."));
+            Strings.FormatServiceCommandHandler_DestinationKeepsSetsCopies(reference.Ref)));
 
         return new ConfigurationChangeResult(lines);
     }
@@ -310,14 +310,6 @@ public sealed partial class ServiceCommandHandler
                     [.. set.Roots.Select(root => root.Path)], path, runtime.VolumeIdOf, runtime.DiskIdOf);
                 if (judgement.Conflict is { } conflict)
                 {
-                    var onto = conflict.Finding switch
-                    {
-                        PlacementFinding.DisksNotEstablished =>
-                            "a drive that could not be established, as for a network share or a virtual disk",
-                        PlacementFinding.SamePhysicalDisk =>
-                            $"the same physical drive as root '{conflict.Root}' of backup set '{set.Name}'",
-                        _ => $"the same volume as root '{conflict.Root}' of backup set '{set.Name}'",
-                    };
                     if (!runtime.AllowsSameDrivePlacement)
                     {
                         return new ServiceError(
@@ -332,7 +324,14 @@ public sealed partial class ServiceCommandHandler
                             });
                     }
 
-                    allowed.Add(AllowedOnlyInDebug($"Moving '{existing.Name}' to '{path}' puts it on {onto}", conflict.Finding));
+                    allowed.Add(conflict.Finding switch
+                    {
+                        PlacementFinding.DisksNotEstablished =>
+                            Strings.FormatServiceCommandHandler_MoveAllowedOntoUnnamedDrive(existing.Name, path),
+                        PlacementFinding.SamePhysicalDisk =>
+                            Strings.FormatServiceCommandHandler_MoveAllowedOntoRootsDrive(existing.Name, path, conflict.Root, set.Name),
+                        _ => Strings.FormatServiceCommandHandler_MoveAllowedOntoRootsVolume(existing.Name, path, conflict.Root, set.Name),
+                    });
                 }
 
                 allowed.AddRange(judgement.RootsNotCompared.Select(root => NotCompared(existing.Name, root)));
@@ -384,7 +383,7 @@ public sealed partial class ServiceCommandHandler
         List<string> said = [];
         if (resolvedFromRelative)
         {
-            said.Add($"Destination '{replacement.Name}' named the relative path '{declaredPath}'; stored as '{path}'.");
+            said.Add(Strings.FormatServiceCommandHandler_RelativePathStoredAs(replacement.Name, declaredPath, path));
         }
 
         // A destination two sets reference is judged for each, and what is
@@ -471,8 +470,8 @@ public sealed partial class ServiceCommandHandler
         {
             updated = updated with { BackgroundWindow = window };
             lines.Add(window is null
-                ? "Background window removed: background work may start at any hour, from the next pass."
-                : $"Background window set to {window}: background work starts only inside it, from the next pass.");
+                ? Strings.ServiceCommandHandler_BackgroundWindowRemoved
+                : Strings.FormatServiceCommandHandler_BackgroundWindowSet(window));
         }
 
         if (command.BackgroundReadLimit is not null
@@ -480,8 +479,8 @@ public sealed partial class ServiceCommandHandler
         {
             updated = updated with { BackgroundReadLimit = readLimit };
             lines.Add(readLimit is null
-                ? "Background read limit removed: background captures read unpaced, from the next capture."
-                : $"Background reads limited to {readLimit}, from the next background capture.");
+                ? Strings.ServiceCommandHandler_BackgroundReadLimitRemoved
+                : Strings.FormatServiceCommandHandler_BackgroundReadLimitSet(readLimit));
         }
 
         if (command.BackgroundCpuLimit is not null
@@ -489,8 +488,8 @@ public sealed partial class ServiceCommandHandler
         {
             updated = updated with { BackgroundCpuLimit = cpuLimit };
             lines.Add(cpuLimit is null
-                ? "Background CPU limit removed: background work is held to no share of the processors, from its next chunk."
-                : $"Background work held to {cpuLimit} of this machine's processors, from its next chunk.");
+                ? Strings.ServiceCommandHandler_BackgroundCpuLimitRemoved
+                : Strings.FormatServiceCommandHandler_BackgroundCpuLimitSet(cpuLimit));
         }
 
         if (command.WriteBehindRoom is not null
@@ -498,8 +497,8 @@ public sealed partial class ServiceCommandHandler
         {
             updated = updated with { WriteBehindRoom = room };
             lines.Add(room is null
-                ? "Write-behind room back to 1 GiB, the default, from the next run that keeps one."
-                : $"Write-behind room set to {room}, from the next run that keeps one.");
+                ? Strings.ServiceCommandHandler_WriteBehindRoomDefault
+                : Strings.FormatServiceCommandHandler_WriteBehindRoomSet(room));
         }
 
         if (command.MaxConcurrentBackups is { } width)
@@ -508,16 +507,15 @@ public sealed partial class ServiceCommandHandler
             if (stored != configuration.MaxConcurrentBackups)
             {
                 updated = updated with { MaxConcurrentBackups = stored };
-                lines.Add(
-                    $"max_concurrent_backups {(stored is { } set ? $"set to {set}" : "returned to the default of 2")}; "
-                    + $"the pool is sized when the service starts, so it runs {runtime.BackupPoolWidth} until the "
-                    + "service restarts.");
+                lines.Add(stored is { } set
+                    ? Strings.FormatServiceCommandHandler_BackupPoolWidthSet(set, runtime.BackupPoolWidth)
+                    : Strings.FormatServiceCommandHandler_BackupPoolWidthDefault(runtime.BackupPoolWidth));
             }
         }
 
         if (lines.Count == 0)
         {
-            return new ConfigurationChangeResult(["No setting changed."]);
+            return new ConfigurationChangeResult([Strings.ServiceCommandHandler_NoSettingChanged]);
         }
 
         try
@@ -573,38 +571,41 @@ public sealed partial class ServiceCommandHandler
         // stops managing it — the data at the destination is not deleted.
         List<string> lines =
         [
-            $"Destination '{command.Name}' is no longer managed by this hub; nothing stored there was deleted.",
+            Strings.FormatServiceCommandHandler_DestinationRemovedNothingDeleted(command.Name),
         ];
         switch (destination.Kind)
         {
             case DestinationKind.LocalPath:
-                lines.Add($"The archive at '{destination.Path}' keeps whatever the last sync left.");
+                lines.Add(Strings.FormatServiceCommandHandler_LocalArchiveKeepsLastSync(destination.Path));
                 break;
 
             case DestinationKind.Peer:
                 lines.Add(
-                    $"The peer at {destination.Endpoint} keeps every object it was sent. "
-                    + "The pairing itself still stands; end it with `fallbackplan-agent unpair` if the "
-                    + "peering is over too.");
+                    Strings.FormatServiceCommandHandler_PeerKeepsEveryObjectSent(destination.Endpoint));
                 break;
 
             case DestinationKind.S3 or DestinationKind.AzureBlob:
-                lines.Add(
-                    $"The {StoreComposition.Describe(destination)} keeps every object it was sent"
-                    + (destination.Prefix is { } prefix ? $" under '{prefix}'" : string.Empty) + ".");
+                lines.Add((destination.Kind == DestinationKind.AzureBlob, destination.Prefix) switch
+                {
+                    (true, null) => Strings.FormatServiceCommandHandler_ContainerKeepsEveryObject(
+                        destination.Container, destination.Account),
+                    (true, { } prefix) => Strings.FormatServiceCommandHandler_ContainerKeepsEveryObjectUnder(
+                        destination.Container, destination.Account, prefix),
+                    (false, null) => Strings.FormatServiceCommandHandler_BucketKeepsEveryObject(
+                        destination.Bucket, destination.Endpoint),
+                    (false, { } prefix) => Strings.FormatServiceCommandHandler_BucketKeepsEveryObjectUnder(
+                        destination.Bucket, destination.Endpoint, prefix),
+                });
                 var held = runtime.DestinationCredentials.KindHeld(destination.Id);
                 if (runtime.DestinationCredentials.Delete(destination.Id))
                 {
                     lines.Add(held switch
                     {
                         DestinationCredentialStore.SharedKeyKind =>
-                            "Its account key is forgotten: this service holds it no longer. Rotate it at the "
-                            + "account if anything other than this service ever held it.",
+                            Strings.ServiceCommandHandler_AccountKeyForgotten,
                         DestinationCredentialStore.SharedAccessSignatureKind =>
-                            "Its shared access signature is forgotten: this service holds it no longer. Revoke it "
-                            + "at the account too, through the policy it was issued under, if nothing else uses it.",
-                        _ => "Its access key is forgotten: this service holds it no longer. Revoke it at the "
-                            + "provider too if nothing else uses it.",
+                            Strings.ServiceCommandHandler_SignatureForgotten,
+                        _ => Strings.ServiceCommandHandler_AccessKeyForgotten,
                     });
                 }
 
@@ -678,16 +679,10 @@ public sealed partial class ServiceCommandHandler
 
         return new ConfigurationChangeResult(
         [
-            $"Backup set '{set.Name}': repository format {from} to {FormatLimits.FormatVersion}. The record is "
-            + "signed under the repository's signing key and appended; the descriptor is unchanged.",
-            "Everything already sealed stays exactly as it is and reads as it always did; the newer format "
-            + "begins with what the set writes next.",
-            "The record reaches each destination with the sync after the set's next backup, or at its daily "
-            + "reconciliation if that comes first — until it arrives, a copy holds "
-            + "newer objects than the record it has, which costs nothing because every blob declares its own "
-            + "container and every index delta carries its own keys.",
-            "This cannot be undone, and a build older than this one would read what the set writes next as "
-            + "damage rather than as a format it does not know (ADR-0066).",
+            Strings.FormatServiceCommandHandler_FormatRaisedRecordAppended(set.Name, from, FormatLimits.FormatVersion),
+            Strings.ServiceCommandHandler_FormatRaisedSealedStays,
+            Strings.ServiceCommandHandler_FormatRaisedRecordReachesDestinations,
+            Strings.ServiceCommandHandler_FormatRaisedCannotBeUndone,
         ]);
     }
 
@@ -717,13 +712,11 @@ public sealed partial class ServiceCommandHandler
 
         return new ConfigurationChangeResult(
         [
-            $"Backup set '{set.Name}': the staging archive was retired; every blob the live history needs "
-            + "is at a destination.",
+            Strings.FormatServiceCommandHandler_StagingArchiveRetired(set.Name),
             discarded > 0
-                ? $"{discarded} blob(s) no live snapshot reaches went with it — history a retention policy "
-                + "dropped, or bytes an interrupted run left behind. Nothing referenced them."
-                : "It held nothing beyond that.",
-            "The set publishes straight to its destinations; the agent keeps metadata only (ADR-0046).",
+                ? Strings.FormatServiceCommandHandler_StagingArchiveDiscardedBlobs(discarded)
+                : Strings.ServiceCommandHandler_StagingArchiveHeldNothingElse,
+            Strings.ServiceCommandHandler_SetNowPublishesStraight,
         ]);
     }
 
@@ -1119,8 +1112,7 @@ public sealed partial class ServiceCommandHandler
         foreach (var name in unknown)
         {
             warnings.Add(
-                $"'{name}' is not a declared destination, so this set would reference something that does "
-                + "not exist.");
+                Strings.FormatServiceCommandHandler_DraftNamesUndeclaredDestination(name));
         }
 
         if (unknown.Count == names.Count)
@@ -1132,11 +1124,8 @@ public sealed partial class ServiceCommandHandler
         {
             warnings.Add(
                 best == FailureDomain.SameVolume
-                    ? "Every destination for this set is on the same volume as its source. Losing that disk "
-                        + "loses the backup with it, so snapshots will report `captured`, never `protected`."
-                    : "Every destination for this set is on this machine. Another disk survives losing a "
-                        + "disk and nothing more, so snapshots will report `captured`, never `protected`. "
-                        + "A paired peer or a removable drive kept elsewhere is what changes that.");
+                    ? Strings.ServiceCommandHandler_EveryDestinationOnSourceVolume
+                    : Strings.ServiceCommandHandler_EveryDestinationOnThisMachine);
         }
 
         return warnings.Count == 0 ? null : warnings;
@@ -1149,8 +1138,8 @@ public sealed partial class ServiceCommandHandler
     /// </summary>
     private (string Description, string Path)[] ServiceStorage() =>
     [
-        ("state directory", runtime.Options.StateDirectory),
-        ("archives root", runtime.Options.ArchivesRoot),
+        (Strings.ServiceCommandHandler_ServiceStateDirectory, runtime.Options.StateDirectory),
+        (Strings.ServiceCommandHandler_ServiceArchivesRoot, runtime.Options.ArchivesRoot),
     ];
 
     /// <summary>The configuration, or null when it will not load.</summary>
@@ -1176,7 +1165,7 @@ public sealed partial class ServiceCommandHandler
     /// speak, so the editor shows what the save would refuse (ADR-0189).
     /// </summary>
     private static string? FullWalkDefect(string? fullWalk) =>
-        ScheduleDefect(fullWalk) is { } defect ? $"The full walk {defect}" : null;
+        ScheduleDefect(fullWalk) is { } defect ? Strings.FormatServiceCommandHandler_FullWalkDefect(defect) : null;
 
     /// <summary>
     /// What is wrong with a schedule expression, or null when nothing is —
@@ -1196,7 +1185,7 @@ public sealed partial class ServiceCommandHandler
         }
         catch (OverflowException)
         {
-            return $"'{schedule.Trim()}': the interval is too large to mean anything; use a smaller number.";
+            return Strings.FormatServiceCommandHandler_IntervalTooLarge(schedule.Trim());
         }
     }
 

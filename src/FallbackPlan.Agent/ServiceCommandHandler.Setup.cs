@@ -21,9 +21,7 @@ public sealed partial class ServiceCommandHandler
     /// because they are the same situation arriving a moment apart and should
     /// not read as two different problems.
     /// </summary>
-    private const string AlreadySetUp =
-        "This installation is already set up. Its passphrase can never be changed — that is what "
-        + "makes the archives readable at all — so setup runs exactly once (ADR-0044, ADR-0042 §11).";
+    private static string AlreadySetUp => Strings.ServiceCommandHandler_InstallationAlreadySetUp;
 
     private ServiceResult ProvisionInstallation(ProvisionInstallationCommand command)
     {
@@ -121,11 +119,9 @@ public sealed partial class ServiceCommandHandler
 
         return new ConfigurationChangeResult(
         [
-            "This installation is set up. Every backup set created from now on seals its contents to the "
-                + "passphrase you just chose.",
-            "The passphrase is not stored here, or in the backup, or anywhere else — this service can add to "
-                + "your history and browse its structure, but it can never read your files back.",
-            "It can never be changed, and if it is lost the backup is unrecoverable. Keep it somewhere safe.",
+            Strings.ServiceCommandHandler_InstallationSetUp,
+            Strings.ServiceCommandHandler_PassphraseNotStoredAnywhere,
+            Strings.ServiceCommandHandler_PassphraseCannotChange,
         ]);
     }
 }

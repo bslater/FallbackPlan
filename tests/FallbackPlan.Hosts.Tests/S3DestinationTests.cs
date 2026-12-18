@@ -89,6 +89,11 @@ public sealed class S3DestinationTests() : ObjectStoreDestinationTests(StartStor
     }
 
     /// <inheritdoc />
+    protected override string KeepsEveryObject(string? prefix) => prefix is null
+        ? $"The bucket '{_bucket}' at {EndpointAt(Store.Origin)} keeps every object it was sent."
+        : $"The bucket '{_bucket}' at {EndpointAt(Store.Origin)} keeps every object it was sent under '{prefix}'.";
+
+    /// <inheritdoc />
     protected override void AssertAddressListed(DestinationDescriptor listed)
     {
         Assert.AreEqual(Namespace, listed.Bucket);

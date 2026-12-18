@@ -21,6 +21,9 @@ public sealed class S3AdoptionTests() : ObjectStoreAdoptionTests(StartStore())
     protected override string MissingCredentialWords => "no access key";
 
     /// <inheritdoc />
+    protected override string StoreWords => "an S3-compatible store";
+
+    /// <inheritdoc />
     protected override string EndpointAt(Uri origin) => origin.ToString();
 
     /// <inheritdoc />

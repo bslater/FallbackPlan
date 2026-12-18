@@ -1326,9 +1326,11 @@ public sealed class ConfigurationCommandTests : IDisposable
             _timeout.Token);
 
         Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var change);
-        Assert.IsTrue(
-            change.Lines.Any(line => line.Contains("First backup", StringComparison.Ordinal)),
-            "the reply must say the first backup was queued");
+        Assert.Contains(
+            $"First backup queued as job {Scheduler.LatestJobFor(runtime, photosSetId)}; its destinations receive the "
+            + "archive when it completes.",
+            change.Lines,
+            "the reply must say the first backup was queued: " + string.Join(" | ", change.Lines));
 
         while (!runtime.Jobs.Jobs.Any(job =>
             job.BackupSetId == photosSetId && job.State == FallbackPlan.Domain.Jobs.JobState.Complete))
