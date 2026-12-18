@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -74,14 +75,8 @@ internal static class ArchivedMetadataNotice
         var began = DateTimeOffset.FromUnixTimeMilliseconds((long)since).UtcDateTime;
         runtime.Notices.RaiseUnlessAcknowledged(
             KeyOf(set.Id, destinationName),
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"Since {began:yyyy-MM-dd} the store at destination '{destinationName}' has held '{key}' only in an "
-                + $"archival tier. Set '{set.Name}''s replica there cannot be opened without it, so nothing can be "
-                + $"restored from there, not one file and not the set on a clean machine, until it is rehydrated, "
-                + $"however in sync the copy reads. Rehydrate it at the store, and leave everything under the replica "
-                + $"but {DataBlobs} out of the store's lifecycle rule: only the data blobs may be held archived, and a "
-                + $"restore's plan names the files they cost."),
+            Strings.FormatArchivedMetadataNotice_HeldOnlyInArchivalTier(
+                began.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), destinationName, key, set.Name, DataBlobs),
             nowMs);
     }
 }

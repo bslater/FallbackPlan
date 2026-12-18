@@ -175,7 +175,8 @@ internal static partial class MessageSites
     [GeneratedRegex(@"\b[A-Za-z]*[aeiou][A-Za-z]*\s+[A-Za-z]*[aeiou][A-Za-z]*\b")]
     private static partial Regex Words();
 
-    [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel)\s*$")]
+    // A LoggerMessage attribute's template is the log's text, as a log call's arguments are.
+    [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel|\[\s*LoggerMessage)\s*$")]
     private static partial Regex LogCallee();
 
     // A lane's job description, its first argument, is read only by the log:

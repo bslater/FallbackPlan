@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Retention;
 
@@ -60,30 +61,26 @@ internal static class ImplausibleCaptureNotice
     internal static string Message(string setName, IReadOnlyList<ImplausibleCapture> implausible)
     {
         var named = string.Join("; ", implausible.Take(Named).Select(Describe));
-        var more = implausible.Count > Named
-            ? string.Create(CultureInfo.InvariantCulture, $"; and {implausible.Count - Named} more")
-            : string.Empty;
-
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"Set '{setName}' keeps {implausible.Count} snapshot(s) whose capture time does not fit the order they were published in: {named}{more}. Retention keeps them and never expires them, and they fill no min_generations place. The clock of the machine that took them was probably wrong at the time; check its date and time synchronisation (FR-GC-012).");
+        return implausible.Count > Named
+            ? Strings.FormatImplausibleCaptureNotice_KeepsSnapshotsOutOfOrderAndMore(
+                setName, implausible.Count, named, implausible.Count - Named)
+            : Strings.FormatImplausibleCaptureNotice_KeepsSnapshotsOutOfOrder(setName, implausible.Count, named);
     }
 
     private static string Describe(ImplausibleCapture finding)
     {
-        var direction = finding.Direction == ImplausibleCaptureTime.Behind
-            ? "dated before snapshots published ahead of it"
-            : "dated after snapshots published after it";
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"{Short(finding.Snapshot.SnapshotId)} recorded {Recorded(finding.Snapshot.CapturedAtUnixMilliseconds)}, {direction}");
+        var snapshot = Short(finding.Snapshot.SnapshotId);
+        var recorded = Recorded(finding.Snapshot.CapturedAtUnixMilliseconds);
+        return finding.Direction == ImplausibleCaptureTime.Behind
+            ? Strings.FormatImplausibleCaptureNotice_RecordedBeforeThoseAhead(snapshot, recorded)
+            : Strings.FormatImplausibleCaptureNotice_RecordedAfterThoseAfter(snapshot, recorded);
     }
 
     private static string Short(string snapshotId) => snapshotId.Length > 12 ? snapshotId[..12] : snapshotId;
 
     private static string Recorded(ulong unixMilliseconds) =>
         unixMilliseconds > (ulong)DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()
-            ? "beyond the calendar"
+            ? Strings.ImplausibleCaptureNotice_BeyondCalendar
             : DateTimeOffset.FromUnixTimeMilliseconds((long)unixMilliseconds)
                 .ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
 }

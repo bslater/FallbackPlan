@@ -1,4 +1,4 @@
-using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -60,13 +60,9 @@ internal static class OfflineWatch
                 continue;
             }
 
-            var named = string.Join(", ", sets.Select(set => $"'{set.Name}'"));
             runtime.Notices.Raise(
                 key,
-                $"Destination '{destination.Name}' has not answered for {Days(away)}, longer than the "
-                + $"{Days(destination.OfflineWarningAfter)} it may be away before this warning. "
-                + $"{(sets.Count == 1 ? "Set" : "Sets")} {named} back{(sets.Count == 1 ? "s" : string.Empty)} up "
-                + "to it, and nothing reaches it until it answers (ADR-0233).",
+                Warning(destination.Name, away, destination.OfflineWarningAfter, [.. sets.Select(set => set.Name)]),
                 nowMs);
         }
 
@@ -79,10 +75,25 @@ internal static class OfflineWatch
         }
     }
 
+    /// <summary>The warning: how long a destination has not answered, the time it may be away, and the sets that back up to it.</summary>
+    /// <param name="destinationName">The destination.</param>
+    /// <param name="away">How long it has not answered.</param>
+    /// <param name="allowed">How long it may be away before this warning.</param>
+    /// <param name="setNames">The sets that back up to it; at least one.</param>
+    internal static string Warning(string destinationName, TimeSpan away, TimeSpan allowed, IReadOnlyList<string> setNames)
+    {
+        var named = string.Join(", ", setNames.Select(name => $"'{name}'"));
+        return Strings.FormatOfflineWatch_DestinationHasNotAnswered(destinationName, Days(away), Days(allowed))
+            + " "
+            + (setNames.Count == 1
+                ? Strings.FormatOfflineWatch_SetBacksUpToIt(named)
+                : Strings.FormatOfflineWatch_SetsBackUpToIt(named));
+    }
+
     /// <summary>A span in whole days, as a person reads it: "1 day", "8 days".</summary>
     private static string Days(TimeSpan span)
     {
         var days = (long)Math.Floor(span.TotalDays);
-        return string.Create(CultureInfo.InvariantCulture, $"{days} {(days == 1 ? "day" : "days")}");
+        return days == 1 ? Strings.OfflineWatch_OneDay : Strings.FormatOfflineWatch_Days(days);
     }
 }

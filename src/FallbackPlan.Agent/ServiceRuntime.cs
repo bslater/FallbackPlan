@@ -899,12 +899,12 @@ public sealed class ServiceRuntime : IAsyncDisposable
             // 3 a.m. run was interrupted, and that is a notice at breakfast.
             var nowMs = (ulong)DateTimeOffset.Now.ToUnixTimeMilliseconds();
             var settled = jobs.SettleUnfinished(
-                nowMs, "interrupted — the service stopped while this run was live; it retries on the next pass");
+                nowMs, Strings.ServiceRuntime_RunInterruptedByStop);
             if (settled.Count > 0)
             {
                 notices.Raise(
                     "jobs-interrupted",
-                    $"{settled.Count} backup run(s) were interrupted by a service stop and will retry on the next pass.",
+                    Strings.FormatServiceRuntime_RunsInterruptedByStop(settled.Count),
                     nowMs);
             }
 
@@ -1410,9 +1410,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 descriptorExists = true;
                 Notices.Raise(
                     $"staging-retirable:{setId}",
-                    $"Set '{setId}' now publishes straight to its destinations; its staging archive remains as "
-                    + "a seed source. The service retires it once a pass has seeded every destination from "
-                    + "it; the retire_staging verb retires it sooner, and says what that would cost (ADR-0233).",
+                    Strings.FormatServiceRuntime_SetNowPublishesStraight(setId),
                     (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             }
 
@@ -1463,12 +1461,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             {
                 Notices.Raise(
                     newerKey,
-                    $"Set '{setId}' is at repository format {repository.EffectiveFormatVersion}, which a newer "
-                    + $"build wrote; this build writes up to format {FormatLimits.LatestFormatVersion}. Its snapshots "
-                    + "can still be browsed, restored, verified and copied to its destinations, but this build "
-                    + "writes nothing to it: no backup, retention, compaction or deletion runs, and no "
-                    + "destination is trimmed to its policy. Run a build that writes format "
-                    + $"{repository.EffectiveFormatVersion} to back it up again (ADR-0066 Amendment 1).",
+                    Strings.FormatServiceRuntime_SetRepositoryFormatNewer(setId, repository.EffectiveFormatVersion, FormatLimits.LatestFormatVersion),
                     (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             }
             else
@@ -1480,12 +1473,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             {
                 Notices.Raise(
                     $"format-upgradable:{setId}",
-                    $"Set '{setId}' writes repository format {repository.EffectiveFormatVersion}; this build "
-                    + $"creates {FormatLimits.FormatVersion} and can move it there. Upgrading appends a signed "
-                    + "record and takes effect at the set's next backup: blobs already sealed are left exactly as "
-                    + "they are, and nothing "
-                    + "undoes it — a build older than this one would read what the set writes next as damage "
-                    + "(ADR-0066).",
+                    Strings.FormatServiceRuntime_SetFormatCanBeUpgraded(setId, repository.EffectiveFormatVersion, FormatLimits.FormatVersion),
                     (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             }
 
@@ -1659,7 +1647,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
         var log = LoggerFor<ServiceRuntime>();
         var rebuiltSet = LogId.BackupSet(setId);
         var warnings = new List<string>();
-        string? shortfall;
+        long missing = 0;
+        var unread = false;
         try
         {
             using var reader = await CatalogueRebuild
@@ -1669,10 +1658,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
                 this, archive.Catalogue, archive.Store, archive.Repository, reader, warnings, cancellationToken)
                 .ConfigureAwait(false);
             Log.CatalogueRebuiltAtOpen(log, rebuiltSet, projected.Snapshots, projected.FileVersions, projected.Missing);
-            shortfall = projected.Missing == 0
-                ? null
-                : string.Create(
-                    CultureInfo.InvariantCulture, $"{projected.Missing} record(s) it needed could not be read");
+            missing = projected.Missing;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
             or FormatException or System.Security.Cryptography.CryptographicException)
@@ -1681,7 +1667,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             // keep the set from opening at every attempt, which would deny
             // the backup and the restore that are the way out of it.
             Log.CatalogueRebuildAtOpenFailed(log, rebuiltSet, exception.Message);
-            shortfall = "the repository could not be read";
+            unread = true;
         }
 
         foreach (var warning in warnings)
@@ -1689,7 +1675,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
             Log.CatalogueRebuildAtOpenFinding(log, rebuiltSet, warning);
         }
 
-        ReportIncompleteRebuild(setId, shortfall);
+        ReportIncompleteRebuild(setId, missing, unread);
     }
 
     /// <summary>
@@ -1700,26 +1686,31 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// carry its reason only in the log.
     /// </summary>
     /// <param name="setId">The set.</param>
-    /// <param name="shortfall">What the rebuild could not read, or null when it read everything it needed.</param>
-    private void ReportIncompleteRebuild(string setId, string? shortfall)
+    /// <param name="missing">How many records the rebuild needed and could not read.</param>
+    /// <param name="unread">Whether the rebuild could not read the repository at all.</param>
+    private void ReportIncompleteRebuild(string setId, long missing, bool unread)
     {
         var key = $"catalogue-rebuild-incomplete:{setId}";
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        if (shortfall is null)
+        if (missing == 0 && !unread)
         {
             Notices.Resolve(key, now);
             return;
         }
 
-        Notices.Raise(
-            key,
-            $"The catalogue of set '{FindConfiguredSet(setId)?.Name ?? setId}' was rebuilt from its repository when "
-            + $"the service opened it, and {shortfall}. Until a rebuild reads all of it, the set lists its snapshots "
-            + "with fewer files than they hold, or none at all, and a backup stores again what it cannot find. The "
-            + "repository itself is unchanged. The service log says what was not read, and the next time the service "
-            + "opens the set it tries again.",
-            now);
+        Notices.Raise(key, IncompleteRebuild(FindConfiguredSet(setId)?.Name ?? setId, missing, unread), now);
     }
+
+    /// <summary>What the notice of a catalogue rebuilt short of its history says.</summary>
+    /// <param name="setName">The set's name.</param>
+    /// <param name="missing">How many records the rebuild needed and could not read.</param>
+    /// <param name="unread">Whether the rebuild could not read the repository at all.</param>
+    internal static string IncompleteRebuild(string setName, long missing, bool unread) =>
+        (unread
+            ? Strings.FormatServiceRuntime_CatalogueRebuiltUnread(setName)
+            : Strings.FormatServiceRuntime_CatalogueRebuiltShortOfRecords(setName, missing))
+        + " "
+        + Strings.ServiceRuntime_CatalogueRebuiltShort;
 
     /// <summary>How a heal from a destination ended.</summary>
     /// <param name="Failure">Why it did not happen, or null when it did.</param>
@@ -1774,10 +1765,7 @@ public sealed class ServiceRuntime : IAsyncDisposable
         Log.ObservedHeadAdopted(LoggerFor<ServiceRuntime>(), LogId.BackupSet(setId), adopted.From, adopted.To);
         Notices.Raise(
             $"sequence-adopted:{setId}",
-            $"Set '{setId}' would have re-used writer sequence numbers its own history already holds: local "
-            + $"state said {adopted.From}, the repository attests {adopted.To - 1}. The writer has moved past "
-            + "it, so backups continue — but the state directory was lost, restored from an older copy, or "
-            + "belongs to a rebuilt machine, and anything else kept beside it deserves the same suspicion.",
+            Strings.FormatServiceRuntime_WriterSequenceAdopted(setId, adopted.From, adopted.To - 1),
             (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     }
 

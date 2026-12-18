@@ -1591,4 +1591,286 @@
   <data name="ServiceCommandHandler_BucketKeepsEveryObjectUnder" xml:space="preserve">
     <value>The bucket '{0}' at {1} keeps every object it was sent under '{2}'.</value>
   </data>
+  <data name="FanOut_DestinationNoLongerDeclared" xml:space="preserve">
+    <value>destination '{0}' is no longer declared</value>
+  </data>
+  <data name="FanOut_DestinationKindNotSupported" xml:space="preserve">
+    <value>destination kind '{0}' is not yet supported</value>
+  </data>
+  <data name="FanOut_WholeCopyNeedsReclaimGrant" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: a deletion instruction needs the reclaim grant a retention run carries (ADR-0055 §6). It converges on the next `retention --apply`.</value>
+  </data>
+  <data name="FanOut_ContentOnlyAtUnprovingPeer" xml:space="preserve">
+    <value>Set '{0}' keeps its file content only at peer '{1}', and that peer would not serve the read-back this installation uses to prove it — so the content is unchecked. The replica is whole and restores; what is missing is the proof. Upgrade that peer, or add a second destination.</value>
+  </data>
+  <data name="FanOut_DestinationPathMissing" xml:space="preserve">
+    <value>destination path '{0}' does not exist</value>
+  </data>
+  <data name="FanOut_DestinationRefusedSet" xml:space="preserve">
+    <value>Destination '{0}' refused set '{1}': {2}</value>
+  </data>
+  <data name="FanOut_DestinationLowOnLentSpace" xml:space="preserve">
+    <value>Destination '{0}' has {1} byte(s) left of the {2} it lends — under {3}%. Syncs will keep succeeding until the next object does not fit, and then stop at exactly that object. Free space there, ask for more, or tighten this destination's retention.</value>
+  </data>
+  <data name="FanOut_PeerCannotStoreNow" xml:space="preserve">
+    <value>the peer cannot store right now: {0}</value>
+  </data>
+  <data name="FanOut_PeerEndedPeering" xml:space="preserve">
+    <value>Peer '{0}' ended the peering — this set no longer replicates there. Remove or replace the destination in the configuration.</value>
+  </data>
+  <data name="FanOut_DestinationCannotAnswerVerification" xml:space="preserve">
+    <value>Destination '{0}' cannot answer verification challenges, so set '{1}' is not replicating there: an unprovable copy is not protection. Upgrade that peer, or — knowing it can never be proven and can never license reclaiming local space — set its `verification` to `acknowledged-none`.</value>
+  </data>
+  <data name="FanOut_PeerRefusedSet" xml:space="preserve">
+    <value>Peer '{0}' refused this set: {1}</value>
+  </data>
+  <data name="FanOut_PeerRefusedReplication" xml:space="preserve">
+    <value>the peer refused replication: {0} — {1}</value>
+  </data>
+  <data name="FanOut_DestinationLostDataWrittenAgain" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' had lost this set's data — its replica directory was gone, though a previous sync had succeeded against it. The pass that found it writes the set's archive there again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.</value>
+  </data>
+  <data name="FanOut_DestinationLostDataReplicaGone" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' had lost this set's data — its replica directory was gone, though a previous sync had succeeded against it. {2} object(s) were copied back, so the destination is current again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.</value>
+  </data>
+  <data name="FanOut_MetadataBehindNotCopiedBack" xml:space="preserve">
+    <value>the set's metadata is behind this destination and could not be copied back: {0}</value>
+  </data>
+  <data name="FanOut_NothingToDelete" xml:space="preserve">
+    <value>nothing to delete, no receipt</value>
+  </data>
+  <data name="FanOut_DeletedReceiptRejected" xml:space="preserve">
+    <value>{0} object(s) deleted, receipt rejected: {1}</value>
+  </data>
+  <data name="FanOut_DeletedReceiptNotFiled" xml:space="preserve">
+    <value>{0} object(s) deleted, receipt verified but not filed: {1}</value>
+  </data>
+  <data name="FanOut_DeletedNoReceipt" xml:space="preserve">
+    <value>{0} object(s) deleted, no receipt (the peer predates receipts)</value>
+  </data>
+  <data name="FanOut_DeletionReceiptNotFiled" xml:space="preserve">
+    <value>peer '{0}' answered set '{1}'s deletion instruction with a receipt this installation will not file: {2}. The peer acknowledged deleting {3} object(s) and that deletion stands; what is missing is a statement of it under the peer's own signature that holds up. A peer that misattests once deserves a look.</value>
+  </data>
+  <data name="FanOut_PushReceiptNotFiled" xml:space="preserve">
+    <value>peer '{0}' acknowledged set '{1}'s push with a receipt this installation will not file: {2}. The peer acknowledged committing {3} object(s) and that stands; what is missing is a statement of what it holds under its own signature that holds up, so this peer is not counted complete on this pass. A peer that misattests once deserves a look.</value>
+  </data>
+  <data name="FanOut_MetadataNotCopiedBack" xml:space="preserve">
+    <value>The destination's metadata could not be copied back ({0}); nothing at the destination was changed, this destination was not recorded as synced, and the next pass tries again.</value>
+  </data>
+  <data name="FanOut_MetadataCopiedBack" xml:space="preserve">
+    <value>The destination's metadata was copied back into the set's metadata store and the catalogue was rebuilt from it, so the set is current again and the next backup is incremental. Anything else kept beside the state directory deserves the same suspicion.</value>
+  </data>
+  <data name="FanOut_DestinationSetAttestsWriter" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' attests writer sequence {2}; this machine's state said {3}. The state directory was restored from an older copy or rolled back wholesale, and the destination holds history the local state has never heard of. The writer has moved past {2}, so the next backup will not collide with it; nothing at the destination was deleted on this pass and its retention policy was not applied.</value>
+  </data>
+  <data name="FanOut_PeerHeldBesideRestore" xml:space="preserve">
+    <value>peer '{0}' held beside a restore: not instructed while a restore of the set is under way; the next granted run converges it</value>
+  </data>
+  <data name="FanOut_PeerConvergedUnderGrant" xml:space="preserve">
+    <value>peer '{0}' converged under the grant: {1}</value>
+  </data>
+  <data name="FanOut_WholeCopyNewerFormat" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: the set is at format {2}, newer than format {3}, the newest this build writes, so which of its objects are live is not this build's to judge. It keeps history it was configured to drop until a build that writes format {2} converges it (ADR-0066 Amendment 1).</value>
+  </data>
+  <data name="FanOut_ArchiveHoldsUndecodableSnapshots" xml:space="preserve">
+    <value>the set's archive holds snapshots it cannot decode</value>
+  </data>
+  <data name="FanOut_StoreListingIncomplete" xml:space="preserve">
+    <value>the archive's store cannot promise that a listing shows everything it holds, so a keep-set built from one could trim away a snapshot this machine simply has not seen yet</value>
+  </data>
+  <data name="FanOut_KeepSetReachesUnplacedObject" xml:space="preserve">
+    <value>the keep-set reaches an object the set's catalogue places in no blob, so which of the destination's blobs holds it cannot be said</value>
+  </data>
+  <data name="FanOut_KeepSetClosureWouldNotWalk" xml:space="preserve">
+    <value>the keep-set's closure would not walk cleanly in the set's archive</value>
+  </data>
+  <data name="FanOut_WholeCopyBecause" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: {2}. Its policy is not being applied and it will keep history it was configured to drop until the set's archive is repaired — run `check` to find the damage.</value>
+  </data>
+  <data name="FanOut_VerificationFailedSampledRange" xml:space="preserve">
+    <value>verification failed: {0} of {1} sampled range(s) could not be proven, first '{2}'</value>
+  </data>
+  <data name="ServiceRuntime_RunInterruptedByStop" xml:space="preserve">
+    <value>interrupted — the service stopped while this run was live; it retries on the next pass</value>
+  </data>
+  <data name="ServiceRuntime_RunsInterruptedByStop" xml:space="preserve">
+    <value>{0} backup run(s) were interrupted by a service stop and will retry on the next pass.</value>
+  </data>
+  <data name="ServiceRuntime_SetNowPublishesStraight" xml:space="preserve">
+    <value>Set '{0}' now publishes straight to its destinations; its staging archive remains as a seed source. The service retires it once a pass has seeded every destination from it; the retire_staging verb retires it sooner, and says what that would cost (ADR-0233).</value>
+  </data>
+  <data name="ServiceRuntime_SetRepositoryFormatNewer" xml:space="preserve">
+    <value>Set '{0}' is at repository format {1}, which a newer build wrote; this build writes up to format {2}. Its snapshots can still be browsed, restored, verified and copied to its destinations, but this build writes nothing to it: no backup, retention, compaction or deletion runs, and no destination is trimmed to its policy. Run a build that writes format {1} to back it up again (ADR-0066 Amendment 1).</value>
+  </data>
+  <data name="ServiceRuntime_SetFormatCanBeUpgraded" xml:space="preserve">
+    <value>Set '{0}' writes repository format {1}; this build creates {2} and can move it there. Upgrading appends a signed record and takes effect at the set's next backup: blobs already sealed are left exactly as they are, and nothing undoes it — a build older than this one would read what the set writes next as damage (ADR-0066).</value>
+  </data>
+  <data name="ServiceRuntime_WriterSequenceAdopted" xml:space="preserve">
+    <value>Set '{0}' would have re-used writer sequence numbers its own history already holds: local state said {1}, the repository attests {2}. The writer has moved past it, so backups continue — but the state directory was lost, restored from an older copy, or belongs to a rebuilt machine, and anything else kept beside it deserves the same suspicion.</value>
+  </data>
+  <data name="ImplausibleCaptureNotice_RecordedBeforeThoseAhead" xml:space="preserve">
+    <value>{0} recorded {1}, dated before snapshots published ahead of it</value>
+  </data>
+  <data name="ImplausibleCaptureNotice_RecordedAfterThoseAfter" xml:space="preserve">
+    <value>{0} recorded {1}, dated after snapshots published after it</value>
+  </data>
+  <data name="ImplausibleCaptureNotice_BeyondCalendar" xml:space="preserve">
+    <value>beyond the calendar</value>
+  </data>
+  <data name="WarningMail_WarningNotSent" xml:space="preserve">
+    <value>The warning that destination '{0}' is away was not sent by email, and is tried again at each pass until it goes or the destination answers: {1}</value>
+  </data>
+  <data name="WarningMail_SubjectDestinationAway" xml:space="preserve">
+    <value>FallbackPlan: destination '{0}' is away</value>
+  </data>
+  <data name="WarningMail_EachWarningSentOnce" xml:space="preserve">
+    <value>Each warning is sent once, when it is raised. The service's console shows it until the destination answers.</value>
+  </data>
+  <data name="SetChangeScan_RescanCouldNotRead" xml:space="preserve">
+    <value>Backup set '{0}' was reconfigured, but the rescan could not read the source: {1} The backup queued with the edit will report the truth.</value>
+  </data>
+  <data name="SetChangeScan_BackupSetReconfiguredCompared" xml:space="preserve">
+    <value>Backup set '{0}' was reconfigured: compared with its last backup, {1} new, {2} updated ({3} metadata-only), {4} moved, {5} deleted, {6} no longer included. A backup under the new settings was queued with the edit, and this stands until one completes; the 'changes' verb lists the paths.</value>
+  </data>
+  <data name="DestinationShipSink_DestinationNoLongerDeclared" xml:space="preserve">
+    <value>destination '{0}' is no longer declared</value>
+  </data>
+  <data name="DestinationShipSink_DestinationKindNotSupported" xml:space="preserve">
+    <value>destination kind '{0}' is not yet supported</value>
+  </data>
+  <data name="DestinationShipSink_DestinationPathMissing" xml:space="preserve">
+    <value>destination path '{0}' does not exist</value>
+  </data>
+  <data name="DestinationShipSink_SeededFromSibling" xml:space="preserve">
+    <value>this destination holds no full backup yet; it is seeded from a sibling replica</value>
+  </data>
+  <data name="DestinationShipSink_MissedRunCatchUp" xml:space="preserve">
+    <value>this destination missed a run and holds an incomplete history; catch-up brings it current first</value>
+  </data>
+  <data name="DestinationShipSink_CaptureReceiptNotFiled" xml:space="preserve">
+    <value>peer '{0}' acknowledged set '{1}'s capture with a receipt this installation will not file: {2}. The peer acknowledged committing {3} object(s) and that stands; what is missing is a statement of what it holds under its own signature that holds up, so this peer is not counted complete on this run. A peer that misattests once deserves a look.</value>
+  </data>
+  <data name="UnfinishedRestoreNotice_OfSetToPathDidNotFinish" xml:space="preserve">
+    <value>A restore of snapshot {0} of set '{1}' to '{2}' did not finish (run {3}).</value>
+  </data>
+  <data name="UnfinishedRestoreNotice_OfSetInPlaceDidNotFinish" xml:space="preserve">
+    <value>A restore of snapshot {0} of set '{1}' to where its files came from did not finish (run {2}).</value>
+  </data>
+  <data name="UnfinishedRestoreNotice_ToPathDidNotFinish" xml:space="preserve">
+    <value>A restore of snapshot {0} to '{1}' did not finish (run {2}).</value>
+  </data>
+  <data name="UnfinishedRestoreNotice_InPlaceDidNotFinish" xml:space="preserve">
+    <value>A restore of snapshot {0} to where its files came from did not finish (run {1}).</value>
+  </data>
+  <data name="UnfinishedRestoreNotice_ResumeOrForget" xml:space="preserve">
+    <value>Restore what is left with `restore-resume {0}`, or let it go with `restore-resume {0} --forget`; what it landed stays where it landed either way.</value>
+  </data>
+  <data name="ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrder" xml:space="preserve">
+    <value>Set '{0}' keeps {1} snapshot(s) whose capture time does not fit the order they were published in: {2}. Retention keeps them and never expires them, and they fill no min_generations place. The clock of the machine that took them was probably wrong at the time; check its date and time synchronisation (FR-GC-012).</value>
+  </data>
+  <data name="ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrderAndMore" xml:space="preserve">
+    <value>Set '{0}' keeps {1} snapshot(s) whose capture time does not fit the order they were published in: {2}; and {3} more. Retention keeps them and never expires them, and they fill no min_generations place. The clock of the machine that took them was probably wrong at the time; check its date and time synchronisation (FR-GC-012).</value>
+  </data>
+  <data name="ArchivedMetadataNotice_HeldOnlyInArchivalTier" xml:space="preserve">
+    <value>Since {0} the store at destination '{1}' has held '{2}' only in an archival tier. Set '{3}''s replica there cannot be opened without it, so nothing can be restored from there, not one file and not the set on a clean machine, until it is rehydrated, however in sync the copy reads. Rehydrate it at the store, and leave everything under the replica but {4} out of the store's lifecycle rule: only the data blobs may be held archived, and a restore's plan names the files they cost.</value>
+  </data>
+  <data name="ArchivedReplicaNotice_HeldOnlyInArchivalTier" xml:space="preserve">
+    <value>Since {0} the store at destination '{1}' has held some of set '{2}''s objects only in an archival tier, which serves nothing of them until they are rehydrated there. They are not read back or re-read, so nothing proves them, and nothing is known to be altered. A restore from there names the files that need them: rehydrate those first, or restore from another copy.</value>
+  </data>
+  <data name="WarningMail_SubjectDestinationsAway" xml:space="preserve">
+    <value>FallbackPlan: {0} destinations are away</value>
+  </data>
+  <data name="OfflineWatch_DestinationHasNotAnswered" xml:space="preserve">
+    <value>Destination '{0}' has not answered for {1}, longer than the {2} it may be away before this warning.</value>
+  </data>
+  <data name="OfflineWatch_SetBacksUpToIt" xml:space="preserve">
+    <value>Set {0} backs up to it, and nothing reaches it until it answers (ADR-0233).</value>
+  </data>
+  <data name="OfflineWatch_SetsBackUpToIt" xml:space="preserve">
+    <value>Sets {0} back up to it, and nothing reaches it until it answers (ADR-0233).</value>
+  </data>
+  <data name="OfflineWatch_OneDay" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="OfflineWatch_Days" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="SignatureLapseWatch_SignatureExpired" xml:space="preserve">
+    <value>The shared access signature stored for destination '{0}' expired at {1} UTC, so nothing is sent under it. Store a new one in the console's destination editor, or with `fallbackplan destination-credentials {0} --sas-env`.</value>
+  </data>
+  <data name="SignatureLapseWatch_SignatureExpires" xml:space="preserve">
+    <value>The shared access signature stored for destination '{0}' expires at {1} UTC, and nothing is sent under it after then. Store a new one before then, in the console's destination editor or with `fallbackplan destination-credentials {0} --sas-env`.</value>
+  </data>
+  <data name="StagingRetirement_Retired" xml:space="preserve">
+    <value>Set '{0}': the staging archive this machine kept for it was retired, now that its destinations hold every backup it held. The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).</value>
+  </data>
+  <data name="StagingRetirement_RetiredWithUnusedBlobs" xml:space="preserve">
+    <value>Set '{0}': the staging archive this machine kept for it was retired, now that its destinations hold every backup it held; {1} blob(s) no remaining backup used went with it. The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).</value>
+  </data>
+  <data name="SetChangeScan_BackupSetReconfiguredComparedUnreadable" xml:space="preserve">
+    <value>Backup set '{0}' was reconfigured: compared with its last backup, {1} new, {2} updated ({3} metadata-only), {4} moved, {5} deleted, {6} no longer included, {7} unreadable. A backup under the new settings was queued with the edit, and this stands until one completes; the 'changes' verb lists the paths.</value>
+  </data>
+  <data name="DestinationShipSink_AzureBlobFilledBySync" xml:space="preserve">
+    <value>an azure-blob destination is filled by the sync that follows the run, from what the run shipped</value>
+  </data>
+  <data name="DestinationShipSink_S3FilledBySync" xml:space="preserve">
+    <value>an s3 destination is filled by the sync that follows the run, from what the run shipped</value>
+  </data>
+  <data name="FanOut_DestinationRefusedDeletes" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' refused {2} delete(s) its retention asked for, holding {3} byte(s) its policy released, and held back {4} object(s), {5} byte(s), beneath them that its policy released too. It still holds what it refused, and everything those may reach, so every snapshot it lists still restores. A store under a write-once or object-lock policy, or a credential without the right to delete, answers this way; each sync tries again, and one in which it refuses nothing drops what was held back.</value>
+  </data>
+  <data name="FanOut_DestinationKeptDeletesAsVersions" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' kept {2} object(s) its retention deleted, {3} byte(s), as earlier versions. The store keeps versions, so a delete hides an object rather than removing it. Every snapshot it lists still restores and nothing hidden is read again, but the space comes back only by the store's own rule for earlier versions, such as a lifecycle rule that expires them. A bucket under object lock keeps versions this way.</value>
+  </data>
+  <data name="FanOut_PeerNarrowedItsTermsTo" xml:space="preserve">
+    <value>Peer '{0}' narrowed its terms — it now lends {1} bytes. Replication continues under the new terms; review retention if they no longer fit.</value>
+  </data>
+  <data name="FanOut_PeerNarrowedItsTermsToUnbounded" xml:space="preserve">
+    <value>Peer '{0}' narrowed its terms — it now lends unbounded space. Replication continues under the new terms; review retention if they no longer fit.</value>
+  </data>
+  <data name="FanOut_DestinationConverged" xml:space="preserve">
+    <value>destination '{0}' converged</value>
+  </data>
+  <data name="FanOut_DestinationDidNotConverge" xml:space="preserve">
+    <value>destination '{0}' did not converge: {1}</value>
+  </data>
+  <data name="FanOut_PeerDidNotConverge" xml:space="preserve">
+    <value>peer '{0}' did not converge: {1}</value>
+  </data>
+  <data name="FanOut_NoLedgerRow" xml:space="preserve">
+    <value>no ledger row</value>
+  </data>
+  <data name="FanOut_DestinationLostDataDeclaredNothing" xml:space="preserve">
+    <value>destination '{0}' of set '{1}' had lost this set's data — it declared holding nothing, though a previous sync had succeeded against it. {2} object(s) were copied back, so the destination is current again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.</value>
+  </data>
+  <data name="FanOut_VerificationFailedSampledRangeOfTheBackup" xml:space="preserve">
+    <value>verification failed: {0} of {1} sampled range(s) could not be proven, first '{2}'; {3}</value>
+  </data>
+  <data name="FanOut_DestinationFailedVerification" xml:space="preserve">
+    <value>Destination '{0}' failed verification for set '{1}': {2} of {3} sampled range(s) unproven (first: '{4}').</value>
+  </data>
+  <data name="FanOut_CopyMayBeDamaged" xml:space="preserve">
+    <value>Its copy may be damaged or withheld; it does not count toward protection until a sync verifies clean.</value>
+  </data>
+  <data name="FanOut_BelongsNotProvenNewestProven" xml:space="preserve">
+    <value>'{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}</value>
+  </data>
+  <data name="FanOut_BelongsNotProvenNoneProven" xml:space="preserve">
+    <value>'{0}' belongs to {1}, which is not proven here; no backup is proven here yet</value>
+  </data>
+  <data name="FanOut_OfTheBackupUnderProofNewestProven" xml:space="preserve">
+    <value>Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}.</value>
+  </data>
+  <data name="FanOut_OfTheBackupUnderProofNoneProven" xml:space="preserve">
+    <value>Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; no backup is proven here yet.</value>
+  </data>
+  <data name="ServiceRuntime_CatalogueRebuiltShortOfRecords" xml:space="preserve">
+    <value>The catalogue of set '{0}' was rebuilt from its repository when the service opened it, and {1} record(s) it needed could not be read.</value>
+  </data>
+  <data name="ServiceRuntime_CatalogueRebuiltUnread" xml:space="preserve">
+    <value>The catalogue of set '{0}' was rebuilt from its repository when the service opened it, and the repository could not be read.</value>
+  </data>
+  <data name="ServiceRuntime_CatalogueRebuiltShort" xml:space="preserve">
+    <value>Until a rebuild reads all of it, the set lists its snapshots with fewer files than they hold, or none at all, and a backup stores again what it cannot find. The repository itself is unchanged. The service log says what was not read, and the next time the service opens the set it tries again.</value>
+  </data>
 </root>

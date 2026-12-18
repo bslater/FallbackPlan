@@ -265,7 +265,7 @@ public sealed class DestinationShipSink : IObjectStore
             if (configuration.FindDestination(reference.Ref) is not { } destination)
             {
                 skipped.Add((reference.Ref, DestinationSyncState.Failed,
-                    $"destination '{reference.Ref}' is no longer declared"));
+                    Strings.FormatDestinationShipSink_DestinationNoLongerDeclared(reference.Ref)));
                 continue;
             }
 
@@ -290,7 +290,7 @@ public sealed class DestinationShipSink : IObjectStore
                 // them, the runtime does not serve them yet. A stated
                 // incapacity, never a silent skip.
                 skipped.Add((destination.Name, DestinationSyncState.NotSupported,
-                    $"destination kind '{destination.Kind}' is not yet supported"));
+                    Strings.FormatDestinationShipSink_DestinationKindNotSupported(destination.Kind)));
                 continue;
             }
 
@@ -303,7 +303,7 @@ public sealed class DestinationShipSink : IObjectStore
             if (destination.Kind == DestinationKind.LocalPath && !Directory.Exists(destination.Path))
             {
                 skipped.Add((destination.Name, DestinationSyncState.Unavailable,
-                    $"destination path '{destination.Path}' does not exist"));
+                    Strings.FormatDestinationShipSink_DestinationPathMissing(destination.Path)));
                 continue;
             }
 
@@ -330,7 +330,7 @@ public sealed class DestinationShipSink : IObjectStore
                 // whose period is at or under the back-off cap that seed
                 // would never run at all; a behind row syncs at once.
                 skipped.Add((destination.Name, DestinationSyncState.Behind,
-                    "this destination holds no full backup yet; it is seeded from a sibling replica"));
+                    Strings.DestinationShipSink_SeededFromSibling));
                 continue;
             }
 
@@ -351,7 +351,7 @@ public sealed class DestinationShipSink : IObjectStore
                 // the pair, and retire_staging is what certifies the
                 // destinations before staging leaves.
                 skipped.Add((destination.Name, DestinationSyncState.Behind,
-                    "this destination missed a run and holds an incomplete history; catch-up brings it current first"));
+                    Strings.DestinationShipSink_MissedRunCatchUp));
                 continue;
             }
 
@@ -417,7 +417,7 @@ public sealed class DestinationShipSink : IObjectStore
         if (seeded.Count == 0)
         {
             skipped.AddRange(besideStores.Select(beside =>
-                (beside.Destination.Name, DestinationSyncState.Behind, FilledBySync(beside.Destination))));
+                (beside.Destination.Name, DestinationSyncState.Behind, FilledBySync(beside.Destination.Kind))));
             foreach (var (name, (state, error)) in dropped)
             {
                 _runtime.DestinationSync.RecordFailure(set.Id, name, state, error, nowUnixMilliseconds);
@@ -513,7 +513,7 @@ public sealed class DestinationShipSink : IObjectStore
         {
             if (sources.Count == 0 || OpenToWriteBehind(destination) is not { } store)
             {
-                skipped.Add((destination.Name, DestinationSyncState.Behind, FilledBySync(destination)));
+                skipped.Add((destination.Name, DestinationSyncState.Behind, FilledBySync(destination.Kind)));
                 continue;
             }
 
@@ -555,10 +555,11 @@ public sealed class DestinationShipSink : IObjectStore
     }
 
     /// <summary>A store's behind detail when the run sends it nothing: the sync that follows the run fills it.</summary>
-    /// <param name="destination">The store's declaration.</param>
-    private static string FilledBySync(DestinationConfiguration destination) =>
-        (destination.Kind == DestinationKind.AzureBlob ? "an azure-blob" : "an s3")
-        + " destination is filled by the sync that follows the run, from what the run shipped";
+    /// <param name="kind">The store's kind.</param>
+    internal static string FilledBySync(DestinationKind kind) =>
+        kind == DestinationKind.AzureBlob
+            ? Strings.DestinationShipSink_AzureBlobFilledBySync
+            : Strings.DestinationShipSink_S3FilledBySync;
 
     /// <summary>
     /// Files the receipt a run's peer signed for what it committed, and
@@ -597,11 +598,7 @@ public sealed class DestinationShipSink : IObjectStore
             Log.ReplicationReceiptRejected(_log, new LogLabel(destinationName), new LogLabel(setName), problem);
             _runtime.Notices.Raise(
                 $"replication-receipt-invalid:{_setId}:{destinationName}",
-                $"peer '{destinationName}' acknowledged set '{setName}'s capture with a receipt this installation "
-                + $"will not file: {problem}. The peer acknowledged committing {completed.Committed} object(s) and "
-                + "that stands; what is missing is a statement of what it holds under its own signature that "
-                + "holds up, so this peer is not counted complete on this run. A peer that misattests once "
-                + "deserves a look.",
+                Strings.FormatDestinationShipSink_CaptureReceiptNotFiled(destinationName, setName, problem, completed.Committed),
                 nowUnixMilliseconds);
             return;
         }

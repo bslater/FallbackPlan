@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Filesystem.Local;
 using FallbackPlan.Repository;
@@ -113,8 +114,7 @@ internal static class SetChangeScan
                         set.Id, generation,
                         () => runtime.Notices.Raise(
                             NoticeKey(set.Id),
-                            $"Backup set '{set.Name}' was reconfigured, but the rescan could not read the source: " +
-                            $"{exception.Message} The backup queued with the edit will report the truth.",
+                            Strings.FormatSetChangeScan_RescanCouldNotRead(set.Name, exception.Message),
                             nowMs));
                 }
             }));
@@ -125,12 +125,12 @@ internal static class SetChangeScan
         [.. set.Roots.Select(root => new FallbackPlan.Filesystem.ScanRoot(root.Path, root.Label))];
 
     /// <summary>One line of counts — what the edit means, for the notice a status line carries.</summary>
-    private static string Summarise(string setName, SourceComparison comparison) =>
-        $"Backup set '{setName}' was reconfigured: compared with its last backup, " +
-        $"{comparison.New.Count} new, {comparison.Updated.Count} updated " +
-        $"({comparison.MetadataOnly.Count} metadata-only), {comparison.Moved.Count} moved, " +
-        $"{comparison.Deleted.Count} deleted, {comparison.NoLongerIncluded.Count} no longer included" +
-        (comparison.Failures > 0 ? $", {comparison.Failures} unreadable" : string.Empty) +
-        ". A backup under the new settings was queued with the edit, and this stands until one completes; "
-        + "the 'changes' verb lists the paths.";
+    internal static string Summarise(string setName, SourceComparison comparison) =>
+        comparison.Failures > 0
+            ? Strings.FormatSetChangeScan_BackupSetReconfiguredComparedUnreadable(
+                setName, comparison.New.Count, comparison.Updated.Count, comparison.MetadataOnly.Count,
+                comparison.Moved.Count, comparison.Deleted.Count, comparison.NoLongerIncluded.Count, comparison.Failures)
+            : Strings.FormatSetChangeScan_BackupSetReconfiguredCompared(
+                setName, comparison.New.Count, comparison.Updated.Count, comparison.MetadataOnly.Count,
+                comparison.Moved.Count, comparison.Deleted.Count, comparison.NoLongerIncluded.Count);
 }

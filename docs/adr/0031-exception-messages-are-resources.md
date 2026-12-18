@@ -170,6 +170,37 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **The command line's own fragments**, and those [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list.
 - **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
 
+## Amendment 7 (2026-12) — the agent's notices and warnings are resources
+
+**What was found.** The handler answers a command. The rest of the agent speaks unasked: a notice the console shows until it is dismissed, the warning mail, the reason a destination's ledger row gives, the line a granted run says of each destination. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources) named them as the next work. Read with the handler's reading, 43 of the agent's files outside the handler held 715 literals of words. A hundred of them were logger message templates.
+
+**Decision.** `ArchitectureTests/AgentWordsTests` holds the agent's files outside the handler to the same reading. A file still owed is named with the count of worded literals it holds and why it waits. The count is exact: one that rises fails, one that falls is stated anew, and a file that holds none leaves the list. A service definition is set aside: the platform's service manager reads it, and it is written once at install. A logger message attribute's template is the log's text, as a log call's arguments are, and the reading now knows it.
+
+**What moved.** The twelve files that raise the notices, warnings and ledger reasons held 187 of those literals and now hold none. They are the fan-out, the service runtime, the archived-tier, unfinished-restore and implausible-capture notices, the offline and signature watches, the warning mail, the change scan, staging retirement and the ship sink. A tool moved 66 runs and the rest were written by hand. The agent's resx went from 512 entries to 606. Amendment 6's rules held, with these cases:
+
+- **No sentence is built from clauses.** Each notice that joined a clause by a condition now chooses between whole sentences:
+  - an unfinished restore, by whether it names a set and whether it went to a path or back where its files came from (four), with its remedy after;
+  - the implausible-capture notice with and without the count of those not named, and each finding by its direction;
+  - an away destination, by one set or several, and a span as one day or several;
+  - the warning mail's subject, for one destination or several;
+  - a retired staging archive with and without the blobs that went with it, and a reconfigured set with and without the files it could not read;
+  - the store a sync fills, by its kind;
+  - a peer's narrowed terms as a size or as unbounded space, and data copied back by how it was found lost;
+  - a failed verification with and without what it says of the backup under proof, and that by whether any backup is proven there;
+  - a catalogue rebuilt short, by whether records were missing or the repository could not be read.
+- **Whole sentences are joined into a paragraph** where a notice says one thing and then what follows from it: a destination ahead of this machine and what the copy back did, a rebuild and what the set lists until the next one, a failed verification and what it means for protection.
+- **A date is written the same in every culture.** The dates the notices wrote in the invariant calendar, the archival tier's and a signature's expiry, are formatted so before they reach the sentence. A reader whose culture keeps another calendar reads the same date.
+- **Some text moved that the reading cannot see.** A granted run's line that a destination converged holds no two words side by side, and moved with the line that says it did not.
+- **A notice speaks the language it was raised in.** The notice store keeps a notice's text as it was raised, and the ledger a row's reason. A person who changes language reads those in the earlier one until they are raised again. A finding raised unless acknowledged is acknowledged by its text, so a change of language raises it once more, in the new one.
+- **Each choice is held by its whole sentence.** The choices are made in small functions, and `Hosts.Tests/NoticeWordsTests` reads the whole sentence each case says, a signature's date among them under a culture of another calendar. Putting back a choice's sibling, a dropped clause or a word inline failed a test in all 25 cases.
+
+**What remains, and why this record stays Partly built.**
+
+- **The files `ArchitectureTests/AgentWordsTests` names as owed.** The agent's verbs print their own output (143 literals); the diagnostic bundle describes what it holds (29); a sweep and a drill keep records (88); the peer exchange gives reasons and lines (62, in ten files); a store that cannot be opened, a job that waits and a run's result say why. Five more compose phrases that others' sentences take whole: what damage reaches, which backup a blob belongs to, what a sync's closure lacks, what a run's blobs did, and where a destination is brought current from.
+- **Phrases other projects fill into the handler's holes**, as [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources) lists.
+- **The command line's own fragments**, and those [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list.
+- **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
+
 ## Status history
 
 | Date | Status | Note |
@@ -181,3 +212,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 4: the agent's 126 messages moved to its first resx, three more fragments given whole sentences, and `ArchitectureTests/ExceptionMessageTests` names no project; the service's 215 inline answers remain |
 | 2026-12 | Accepted | Amendment 5: the service's 226 answers moved to the agent's resx and held by `ArchitectureTests/ServiceAnswerTests`, nine fragments given whole sentences; text composed in helpers, a successful answer's lines and the notices remain |
 | 2026-12 | Accepted | Amendment 6: the command handler's literals of words moved to the agent's resx and held by `ArchitectureTests/HandlerWordsTests`, every composed line given whole sentences; the agent's other classes and phrases other projects fill in remain |
+| 2026-12 | Accepted | Amendment 7: the agent's notices, warnings, mail and ledger reasons moved to its resx, 187 literals in twelve files, and held by `ArchitectureTests/AgentWordsTests` with the files still owed named and counted; the agent's verb output, its sweep and drill records and the peer exchange's reasons remain |
