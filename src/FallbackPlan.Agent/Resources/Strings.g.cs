@@ -5589,4 +5589,712 @@ internal static class Strings
     /// Until a rebuild reads all of it, the set lists its snapshots with fewer files than they hold, or none at all, and a backup stores again what it cannot find. The repository itself is unchanged. The service log says what was not read, and the next time the service opens the set it tries again.
     /// </summary>
     internal static string ServiceRuntime_CatalogueRebuiltShort => Get(nameof(ServiceRuntime_CatalogueRebuiltShort));
+
+    /// <summary>
+    /// stores-here (this device may store objects there)
+    /// </summary>
+    internal static string AgentHost_RoleStoresHere => Get(nameof(AgentHost_RoleStoresHere));
+
+    /// <summary>
+    /// stores-for-us (this device is a client or a source they store for)
+    /// </summary>
+    internal static string AgentHost_RoleStoresForUs => Get(nameof(AgentHost_RoleStoresForUs));
+
+    /// <summary>
+    /// pairing did not complete: {0}.
+    /// </summary>
+    private static string AgentHost_PairingDidNotComplete => Get(nameof(AgentHost_PairingDidNotComplete));
+
+    /// <summary>
+    /// pairing did not complete: {0}.
+    /// </summary>
+    internal static string FormatAgentHost_PairingDidNotComplete(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_PairingDidNotComplete, arg0);
+
+    /// <summary>
+    /// pairing did not complete: the peer went away.
+    /// </summary>
+    internal static string AgentHost_PairingPeerWentAway => Get(nameof(AgentHost_PairingPeerWentAway));
+
+    /// <summary>
+    /// # To apply: write it to /etc/systemd/system/{0}.service, then `sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now {0}`.
+    /// </summary>
+    private static string AgentHost_ApplySystemd => Get(nameof(AgentHost_ApplySystemd));
+
+    /// <summary>
+    /// # To apply: write it to /etc/systemd/system/{0}.service, then `sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now {0}`.
+    /// </summary>
+    internal static string FormatAgentHost_ApplySystemd(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ApplySystemd, arg0);
+
+    /// <summary>
+    /// # To apply: write it to /Library/LaunchDaemons/{0}.plist (owned by root), then `sudo launchctl load /Library/LaunchDaemons/{0}.plist`.
+    /// </summary>
+    private static string AgentHost_ApplyLaunchd => Get(nameof(AgentHost_ApplyLaunchd));
+
+    /// <summary>
+    /// # To apply: write it to /Library/LaunchDaemons/{0}.plist (owned by root), then `sudo launchctl load /Library/LaunchDaemons/{0}.plist`.
+    /// </summary>
+    internal static string FormatAgentHost_ApplyLaunchd(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ApplyLaunchd, arg0);
+
+    /// <summary>
+    /// # To apply: run the commands above from an elevated prompt.
+    /// </summary>
+    internal static string AgentHost_ApplyWindows => Get(nameof(AgentHost_ApplyWindows));
+
+    /// <summary>
+    /// # It runs as LocalSystem and admits the administrators and NT SERVICE\{0}, the agent's account, by its security identifier, {1}.
+    /// </summary>
+    private static string AgentHost_HelperAdmitsVirtualAccount => Get(nameof(AgentHost_HelperAdmitsVirtualAccount));
+
+    /// <summary>
+    /// # It runs as LocalSystem and admits the administrators and NT SERVICE\{0}, the agent's account, by its security identifier, {1}.
+    /// </summary>
+    internal static string FormatAgentHost_HelperAdmitsVirtualAccount(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_HelperAdmitsVirtualAccount, arg0, arg1);
+
+    /// <summary>
+    /// # It runs as LocalSystem and admits the administrators and {0}, the account the agent's service runs as.
+    /// </summary>
+    private static string AgentHost_HelperAdmitsNamedAccount => Get(nameof(AgentHost_HelperAdmitsNamedAccount));
+
+    /// <summary>
+    /// # It runs as LocalSystem and admits the administrators and {0}, the account the agent's service runs as.
+    /// </summary>
+    internal static string FormatAgentHost_HelperAdmitsNamedAccount(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_HelperAdmitsNamedAccount, arg0);
+
+    /// <summary>
+    /// # It runs as root and admits root and {0}, the account the agent's service runs as.
+    /// </summary>
+    private static string AgentHost_HelperAdmitsUnderRoot => Get(nameof(AgentHost_HelperAdmitsUnderRoot));
+
+    /// <summary>
+    /// # It runs as root and admits root and {0}, the account the agent's service runs as.
+    /// </summary>
+    internal static string FormatAgentHost_HelperAdmitsUnderRoot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_HelperAdmitsUnderRoot, arg0);
+
+    /// <summary>
+    /// error: `replicate` was removed — declare the destination in config.json and the service syncs it on every backup (ADR-0034 §3). Use `sync [--set &lt;name&gt;] [--destination &lt;name&gt;]` to converge one now.
+    /// </summary>
+    internal static string AgentHost_ErrorReplicateRemoved => Get(nameof(AgentHost_ErrorReplicateRemoved));
+
+    /// <summary>
+    /// error: `{0}` was removed — the service never holds the passphrase. Run `setup` once; the stored write credential opens every archive afterwards (ADR-0042 §5).
+    /// </summary>
+    private static string AgentHost_ErrorPassphraseVerbRemoved => Get(nameof(AgentHost_ErrorPassphraseVerbRemoved));
+
+    /// <summary>
+    /// error: `{0}` was removed — the service never holds the passphrase. Run `setup` once; the stored write credential opens every archive afterwards (ADR-0042 §5).
+    /// </summary>
+    internal static string FormatAgentHost_ErrorPassphraseVerbRemoved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorPassphraseVerbRemoved, arg0);
+
+    /// <summary>
+    /// error: usage is `run`, `setup`, `pair`, `pairings`, `unpair`, `reattribute`, `acknowledge-claim`, `install`, `sync`, `verify-destination`, `drill`, `notices`, `receipts`, `retention`, `delete-snapshots`, or `upgrade-format` — no other verb exists.
+    /// </summary>
+    internal static string AgentHost_ErrorUnknownVerb => Get(nameof(AgentHost_ErrorUnknownVerb));
+
+    /// <summary>
+    /// error: --limit takes a whole number, not '{0}'.
+    /// </summary>
+    private static string AgentHost_ErrorLimitNotWhole => Get(nameof(AgentHost_ErrorLimitNotWhole));
+
+    /// <summary>
+    /// error: --limit takes a whole number, not '{0}'.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorLimitNotWhole(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorLimitNotWhole, arg0);
+
+    /// <summary>
+    /// error: `--repo` became `--archives &lt;root&gt;` — an older build kept a set's staging archive under that root, at &lt;root&gt;/&lt;set id&gt; (ADR-0034), and the service migrates it from there. An existing single archive can be adopted by moving it there.
+    /// </summary>
+    internal static string AgentHost_ErrorRepoBecameArchives => Get(nameof(AgentHost_ErrorRepoBecameArchives));
+
+    /// <summary>
+    /// error: `{0}` takes no --passphrase-env — the service never holds the passphrase; it opens every archive with the credential `setup` stored. The flag belongs to `setup`, to `retention --apply` and to `delete-snapshots --apply`, which derive an authority from it for one run.
+    /// </summary>
+    private static string AgentHost_ErrorTakesNoPassphrase => Get(nameof(AgentHost_ErrorTakesNoPassphrase));
+
+    /// <summary>
+    /// error: `{0}` takes no --passphrase-env — the service never holds the passphrase; it opens every archive with the credential `setup` stored. The flag belongs to `setup`, to `retention --apply` and to `delete-snapshots --apply`, which derive an authority from it for one run.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorTakesNoPassphrase(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorTakesNoPassphrase, arg0);
+
+    /// <summary>
+    /// error: environment variable '{0}' is unset — the passphrase is passed by name, never on the command line.
+    /// </summary>
+    private static string AgentHost_ErrorPassphraseVariableUnset => Get(nameof(AgentHost_ErrorPassphraseVariableUnset));
+
+    /// <summary>
+    /// error: environment variable '{0}' is unset — the passphrase is passed by name, never on the command line.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorPassphraseVariableUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorPassphraseVariableUnset, arg0);
+
+    /// <summary>
+    /// error: unexpected result '{0}'.
+    /// </summary>
+    private static string AgentHost_ErrorUnexpectedResult => Get(nameof(AgentHost_ErrorUnexpectedResult));
+
+    /// <summary>
+    /// error: unexpected result '{0}'.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorUnexpectedResult(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorUnexpectedResult, arg0);
+
+    /// <summary>
+    /// error: `{0}` on a set-up installation needs --passphrase-env &lt;VAR&gt;: it authors deletions, and this service holds the key that publishes, not the key that authorises a deletion. The passphrase derives that authority for this run only (ADR-0055).
+    /// </summary>
+    private static string AgentHost_ErrorDeletionNeedsPassphrase => Get(nameof(AgentHost_ErrorDeletionNeedsPassphrase));
+
+    /// <summary>
+    /// error: `{0}` on a set-up installation needs --passphrase-env &lt;VAR&gt;: it authors deletions, and this service holds the key that publishes, not the key that authorises a deletion. The passphrase derives that authority for this run only (ADR-0055).
+    /// </summary>
+    internal static string FormatAgentHost_ErrorDeletionNeedsPassphrase(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorDeletionNeedsPassphrase, arg0);
+
+    /// <summary>
+    /// error: the passphrase does not reproduce this installation's credential, so it cannot authorise a deletion. Nothing was tombstoned.
+    /// </summary>
+    internal static string AgentHost_ErrorPassphraseNotThisInstallation => Get(nameof(AgentHost_ErrorPassphraseNotThisInstallation));
+
+    /// <summary>
+    /// error: this installation already has accounts, so setup will not add another owner. Use the console or the CLI to add an account (FR-USR-004).
+    /// </summary>
+    internal static string AgentHost_ErrorAlreadyHasAccounts => Get(nameof(AgentHost_ErrorAlreadyHasAccounts));
+
+    /// <summary>
+    /// error: the first account was refused ({0}). The installation is set up; add the account from the console or the CLI.
+    /// </summary>
+    private static string AgentHost_ErrorFirstAccountRefused => Get(nameof(AgentHost_ErrorFirstAccountRefused));
+
+    /// <summary>
+    /// error: the first account was refused ({0}). The installation is set up; add the account from the console or the CLI.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorFirstAccountRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorFirstAccountRefused, arg0);
+
+    /// <summary>
+    /// error: this service does not publish a grant-recipient key.
+    /// </summary>
+    internal static string AgentHost_ErrorNoGrantRecipientKey => Get(nameof(AgentHost_ErrorNoGrantRecipientKey));
+
+    /// <summary>
+    /// error: `setup` needs --passphrase-env &lt;VAR&gt; naming a set environment variable — the passphrase is passed by name, never on the command line.
+    /// </summary>
+    internal static string AgentHost_ErrorSetupNeedsPassphrase => Get(nameof(AgentHost_ErrorSetupNeedsPassphrase));
+
+    /// <summary>
+    /// error: this passphrase becomes the master key for the whole installation. It is never stored, it can never be changed, and if it is lost every backup is unrecoverable — there is no reset and no export. Re-run with --acknowledge-loss to accept this (ADR-0044).
+    /// </summary>
+    internal static string AgentHost_ErrorAcknowledgeLossRequired => Get(nameof(AgentHost_ErrorAcknowledgeLossRequired));
+
+    /// <summary>
+    /// error: that passphrase is too weak to be an installation's master key — it needs at least {0} characters including an uppercase letter, two digits and a special character, and more than one repeated unit (ADR-0044 §6).
+    /// </summary>
+    private static string AgentHost_ErrorPassphraseTooWeak => Get(nameof(AgentHost_ErrorPassphraseTooWeak));
+
+    /// <summary>
+    /// error: that passphrase is too weak to be an installation's master key — it needs at least {0} characters including an uppercase letter, two digits and a special character, and more than one repeated unit (ADR-0044 §6).
+    /// </summary>
+    internal static string FormatAgentHost_ErrorPassphraseTooWeak(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorPassphraseTooWeak, arg0);
+
+    /// <summary>
+    /// error: `setup` no longer takes --kit-output. The recovery kit is withdrawn (ADR-0060): the passphrase is the whole recovery credential, and a recovery needs only it and reach to an archive. Drop the flag and run again.
+    /// </summary>
+    internal static string AgentHost_ErrorKitOutputWithdrawn => Get(nameof(AgentHost_ErrorKitOutputWithdrawn));
+
+    /// <summary>
+    /// error: `setup` needs --user &lt;name&gt; and --password-env &lt;VAR&gt;. The installation's first account is its owner, and it is captured here rather than left for whoever connects next (ADR-0045 §6, FR-USR-001).
+    /// </summary>
+    internal static string AgentHost_ErrorSetupNeedsUser => Get(nameof(AgentHost_ErrorSetupNeedsUser));
+
+    /// <summary>
+    /// error: the environment variable '{0}' is not set. The password is passed by name, never on the command line (FR-USR-006).
+    /// </summary>
+    private static string AgentHost_ErrorPasswordVariableUnset => Get(nameof(AgentHost_ErrorPasswordVariableUnset));
+
+    /// <summary>
+    /// error: the environment variable '{0}' is not set. The password is passed by name, never on the command line (FR-USR-006).
+    /// </summary>
+    internal static string FormatAgentHost_ErrorPasswordVariableUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorPasswordVariableUnset, arg0);
+
+    /// <summary>
+    /// error: that password does not meet the account policy — at least {0} characters, with an uppercase letter, two digits and a special character (ADR-0045).
+    /// </summary>
+    private static string AgentHost_ErrorPasswordTooWeak => Get(nameof(AgentHost_ErrorPasswordTooWeak));
+
+    /// <summary>
+    /// error: that password does not meet the account policy — at least {0} characters, with an uppercase letter, two digits and a special character (ADR-0045).
+    /// </summary>
+    internal static string FormatAgentHost_ErrorPasswordTooWeak(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorPasswordTooWeak, arg0);
+
+    /// <summary>
+    /// error: `delete-snapshots` needs --set &lt;name&gt; and at least one --snapshot &lt;id&gt;, the hex id the snapshot listing gives.
+    /// </summary>
+    internal static string AgentHost_ErrorUsageDeleteSnapshots => Get(nameof(AgentHost_ErrorUsageDeleteSnapshots));
+
+    /// <summary>
+    /// error: no backup set '{0}' is configured here.
+    /// </summary>
+    private static string AgentHost_ErrorNoBackupSet => Get(nameof(AgentHost_ErrorNoBackupSet));
+
+    /// <summary>
+    /// error: no backup set '{0}' is configured here.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorNoBackupSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorNoBackupSet, arg0);
+
+    /// <summary>
+    /// error: the passphrase does not open set '{0}': it was made under another one. Nothing was requested.
+    /// </summary>
+    private static string AgentHost_ErrorPassphraseNotThisSet => Get(nameof(AgentHost_ErrorPassphraseNotThisSet));
+
+    /// <summary>
+    /// error: the passphrase does not open set '{0}': it was made under another one. Nothing was requested.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorPassphraseNotThisSet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorPassphraseNotThisSet, arg0);
+
+    /// <summary>
+    /// error: `{0}` is accepted but not implemented in this build — this is a defect, not a usage error. Please report it.
+    /// </summary>
+    private static string AgentHost_ErrorVerbNotImplemented => Get(nameof(AgentHost_ErrorVerbNotImplemented));
+
+    /// <summary>
+    /// error: `{0}` is accepted but not implemented in this build — this is a defect, not a usage error. Please report it.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorVerbNotImplemented(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorVerbNotImplemented, arg0);
+
+    /// <summary>
+    /// error: --remote-interface requires --remote-port &lt;n&gt;.
+    /// </summary>
+    internal static string AgentHost_ErrorRemoteInterfaceNeedsPort => Get(nameof(AgentHost_ErrorRemoteInterfaceNeedsPort));
+
+    /// <summary>
+    /// error: --remote-interface '{0}' is not an IP address to bind.
+    /// </summary>
+    private static string AgentHost_ErrorRemoteInterfaceNotAddress => Get(nameof(AgentHost_ErrorRemoteInterfaceNotAddress));
+
+    /// <summary>
+    /// error: --remote-interface '{0}' is not an IP address to bind.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorRemoteInterfaceNotAddress(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorRemoteInterfaceNotAddress, arg0);
+
+    /// <summary>
+    /// error: --poll-seconds '{0}' is not a positive number of seconds.
+    /// </summary>
+    private static string AgentHost_ErrorPollSecondsNotPositive => Get(nameof(AgentHost_ErrorPollSecondsNotPositive));
+
+    /// <summary>
+    /// error: --poll-seconds '{0}' is not a positive number of seconds.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorPollSecondsNotPositive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorPollSecondsNotPositive, arg0);
+
+    /// <summary>
+    /// {0} listening on {1}
+    /// </summary>
+    private static string AgentHost_Listening => Get(nameof(AgentHost_Listening));
+
+    /// <summary>
+    /// {0} listening on {1}
+    /// </summary>
+    internal static string FormatAgentHost_Listening(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_Listening, arg0, arg1);
+
+    /// <summary>
+    /// {0} remote binding on {1} (peer {2})
+    /// </summary>
+    private static string AgentHost_RemoteBinding => Get(nameof(AgentHost_RemoteBinding));
+
+    /// <summary>
+    /// {0} remote binding on {1} (peer {2})
+    /// </summary>
+    internal static string FormatAgentHost_RemoteBinding(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_RemoteBinding, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} the pass did not run: {1}
+    /// </summary>
+    private static string AgentHost_PassDidNotRun => Get(nameof(AgentHost_PassDidNotRun));
+
+    /// <summary>
+    /// {0} the pass did not run: {1}
+    /// </summary>
+    internal static string FormatAgentHost_PassDidNotRun(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_PassDidNotRun, arg0, arg1);
+
+    /// <summary>
+    /// No scheduled pass can run: {0} Nothing is backed up until one can; the service tries again every {1} s.
+    /// </summary>
+    private static string AgentHost_PassLostNotice => Get(nameof(AgentHost_PassLostNotice));
+
+    /// <summary>
+    /// No scheduled pass can run: {0} Nothing is backed up until one can; the service tries again every {1} s.
+    /// </summary>
+    internal static string FormatAgentHost_PassLostNotice(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_PassLostNotice, arg0, arg1);
+
+    /// <summary>
+    /// {0} passes run again
+    /// </summary>
+    private static string AgentHost_PassesRunAgain => Get(nameof(AgentHost_PassesRunAgain));
+
+    /// <summary>
+    /// {0} passes run again
+    /// </summary>
+    internal static string FormatAgentHost_PassesRunAgain(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_PassesRunAgain, arg0);
+
+    /// <summary>
+    /// {0} restarting at an operator's request
+    /// </summary>
+    private static string AgentHost_Restarting => Get(nameof(AgentHost_Restarting));
+
+    /// <summary>
+    /// {0} restarting at an operator's request
+    /// </summary>
+    internal static string FormatAgentHost_Restarting(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_Restarting, arg0);
+
+    /// <summary>
+    /// error: usage is `pair --state &lt;dir&gt; --remote-interface &lt;ip&gt; --remote-port &lt;n&gt; [--label &lt;name&gt;] [--role stores-here|stores-for-us|both] [--quota &lt;bytes&gt;]`.
+    /// </summary>
+    internal static string AgentHost_ErrorUsagePair => Get(nameof(AgentHost_ErrorUsagePair));
+
+    /// <summary>
+    /// error: --role '{0}' is not stores-here, stores-for-us, or both.
+    /// </summary>
+    private static string AgentHost_ErrorRoleNotKnown => Get(nameof(AgentHost_ErrorRoleNotKnown));
+
+    /// <summary>
+    /// error: --role '{0}' is not stores-here, stores-for-us, or both.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorRoleNotKnown(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorRoleNotKnown, arg0);
+
+    /// <summary>
+    /// error: --quota '{0}' is not a number of bytes.
+    /// </summary>
+    private static string AgentHost_ErrorQuotaNotNumber => Get(nameof(AgentHost_ErrorQuotaNotNumber));
+
+    /// <summary>
+    /// error: --quota '{0}' is not a number of bytes.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorQuotaNotNumber(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorQuotaNotNumber, arg0);
+
+    /// <summary>
+    /// error: --quota states what this device will store for the peer; it applies with --role stores-here or both.
+    /// </summary>
+    internal static string AgentHost_ErrorQuotaNeedsStoringRole => Get(nameof(AgentHost_ErrorQuotaNeedsStoringRole));
+
+    /// <summary>
+    /// this device is peer {0}
+    /// </summary>
+    private static string AgentHost_ThisDeviceIsPeer => Get(nameof(AgentHost_ThisDeviceIsPeer));
+
+    /// <summary>
+    /// this device is peer {0}
+    /// </summary>
+    internal static string FormatAgentHost_ThisDeviceIsPeer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ThisDeviceIsPeer, arg0);
+
+    /// <summary>
+    /// waiting for a pairing connection on {0} …
+    /// </summary>
+    private static string AgentHost_WaitingForPairing => Get(nameof(AgentHost_WaitingForPairing));
+
+    /// <summary>
+    /// waiting for a pairing connection on {0} …
+    /// </summary>
+    internal static string FormatAgentHost_WaitingForPairing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_WaitingForPairing, arg0);
+
+    /// <summary>
+    /// paired with {0} ({1}).
+    /// </summary>
+    private static string AgentHost_Paired => Get(nameof(AgentHost_Paired));
+
+    /// <summary>
+    /// paired with {0} ({1}).
+    /// </summary>
+    internal static string FormatAgentHost_Paired(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_Paired, arg0, arg1);
+
+    /// <summary>
+    /// pairing with {0} (peer {1})
+    /// </summary>
+    private static string AgentHost_PairingWith => Get(nameof(AgentHost_PairingWith));
+
+    /// <summary>
+    /// pairing with {0} (peer {1})
+    /// </summary>
+    internal static string FormatAgentHost_PairingWith(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_PairingWith, arg0, arg1);
+
+    /// <summary>
+    /// they will record this device as: {0}
+    /// </summary>
+    private static string AgentHost_TheyWillRecord => Get(nameof(AgentHost_TheyWillRecord));
+
+    /// <summary>
+    /// they will record this device as: {0}
+    /// </summary>
+    internal static string FormatAgentHost_TheyWillRecord(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_TheyWillRecord, arg0);
+
+    /// <summary>
+    /// compare this string on both devices: {0}
+    /// </summary>
+    private static string AgentHost_PairingCompareString => Get(nameof(AgentHost_PairingCompareString));
+
+    /// <summary>
+    /// compare this string on both devices: {0}
+    /// </summary>
+    internal static string FormatAgentHost_PairingCompareString(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_PairingCompareString, arg0);
+
+    /// <summary>
+    /// do the strings match, and do you approve? [y/N]
+    /// </summary>
+    internal static string AgentHost_PairingApprovePrompt => Get(nameof(AgentHost_PairingApprovePrompt));
+
+    /// <summary>
+    /// error: the service answered a notice listing with something else.
+    /// </summary>
+    internal static string AgentHost_ErrorServiceAnsweredNoticeListing => Get(nameof(AgentHost_ErrorServiceAnsweredNoticeListing));
+
+    /// <summary>
+    /// error: no unacknowledged notice '{0}' exists.
+    /// </summary>
+    private static string AgentHost_ErrorNoUnacknowledgedNotice => Get(nameof(AgentHost_ErrorNoUnacknowledgedNotice));
+
+    /// <summary>
+    /// error: no unacknowledged notice '{0}' exists.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorNoUnacknowledgedNotice(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorNoUnacknowledgedNotice, arg0);
+
+    /// <summary>
+    /// error: usage is `upgrade-format --state &lt;dir&gt; --set &lt;name&gt;`.
+    /// </summary>
+    internal static string AgentHost_ErrorUsageUpgradeFormat => Get(nameof(AgentHost_ErrorUsageUpgradeFormat));
+
+    /// <summary>
+    /// error: no service is listening on this state directory, and the format upgrade takes effect through the running service — it drops the set's open archive so the next backup seals the newer format. Start the service and run this verb again.
+    /// </summary>
+    internal static string AgentHost_ErrorFormatUpgradeNeedsService => Get(nameof(AgentHost_ErrorFormatUpgradeNeedsService));
+
+    /// <summary>
+    /// error: the service answered a format upgrade with {0}.
+    /// </summary>
+    private static string AgentHost_ErrorServiceAnsweredFormatUpgrade => Get(nameof(AgentHost_ErrorServiceAnsweredFormatUpgrade));
+
+    /// <summary>
+    /// error: the service answered a format upgrade with {0}.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorServiceAnsweredFormatUpgrade(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorServiceAnsweredFormatUpgrade, arg0);
+
+    /// <summary>
+    /// error: usage is `reattribute --state &lt;dir&gt; --repository &lt;hex&gt; --to &lt;fingerprint&gt;`.
+    /// </summary>
+    internal static string AgentHost_ErrorUsageReattribute => Get(nameof(AgentHost_ErrorUsageReattribute));
+
+    /// <summary>
+    /// The running service answers this verb only to a signed-in owner. Re-point the replica from the console (Pairings → Replicas stored here), or stop the service and run this verb again: with no service listening it edits the ledger directly.
+    /// </summary>
+    internal static string AgentHost_OwnerOnlyReattribute => Get(nameof(AgentHost_OwnerOnlyReattribute));
+
+    /// <summary>
+    /// error: the service answered a re-attribution with {0}.
+    /// </summary>
+    private static string AgentHost_ErrorServiceAnsweredReattribution => Get(nameof(AgentHost_ErrorServiceAnsweredReattribution));
+
+    /// <summary>
+    /// error: the service answered a re-attribution with {0}.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorServiceAnsweredReattribution(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorServiceAnsweredReattribution, arg0);
+
+    /// <summary>
+    /// error: usage is `acknowledge-claim --state &lt;dir&gt; --repository &lt;hex&gt;`.
+    /// </summary>
+    internal static string AgentHost_ErrorUsageAcknowledgeClaim => Get(nameof(AgentHost_ErrorUsageAcknowledgeClaim));
+
+    /// <summary>
+    /// The running service answers this verb only to a signed-in owner. Acknowledge the claim from the console (Pairings → Replicas stored here), or stop the service and run this verb again: with no service listening it edits the ledger directly.
+    /// </summary>
+    internal static string AgentHost_OwnerOnlyAcknowledgeClaim => Get(nameof(AgentHost_OwnerOnlyAcknowledgeClaim));
+
+    /// <summary>
+    /// error: the service answered an acknowledgement with {0}.
+    /// </summary>
+    private static string AgentHost_ErrorServiceAnsweredAcknowledgement => Get(nameof(AgentHost_ErrorServiceAnsweredAcknowledgement));
+
+    /// <summary>
+    /// error: the service answered an acknowledgement with {0}.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorServiceAnsweredAcknowledgement(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorServiceAnsweredAcknowledgement, arg0);
+
+    /// <summary>
+    /// error: no state directory at '{0}' — nothing has been filed there.
+    /// </summary>
+    private static string AgentHost_ErrorNoStateDirectory => Get(nameof(AgentHost_ErrorNoStateDirectory));
+
+    /// <summary>
+    /// error: no state directory at '{0}' — nothing has been filed there.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorNoStateDirectory(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorNoStateDirectory, arg0);
+
+    /// <summary>
+    /// error: --kind takes '{0}' or '{1}', not '{2}'.
+    /// </summary>
+    private static string AgentHost_ErrorKindNotKnown => Get(nameof(AgentHost_ErrorKindNotKnown));
+
+    /// <summary>
+    /// error: --kind takes '{0}' or '{1}', not '{2}'.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorKindNotKnown(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorKindNotKnown, arg0, arg1, arg2);
+
+    /// <summary>
+    /// error: --repository takes the repository id as 32 hex digits.
+    /// </summary>
+    internal static string AgentHost_ErrorRepositoryNotHex => Get(nameof(AgentHost_ErrorRepositoryNotHex));
+
+    /// <summary>
+    /// error: --limit must be at least 1.
+    /// </summary>
+    internal static string AgentHost_ErrorLimitBelowOne => Get(nameof(AgentHost_ErrorLimitBelowOne));
+
+    /// <summary>
+    /// no notices.
+    /// </summary>
+    internal static string AgentHost_NoNotices => Get(nameof(AgentHost_NoNotices));
+
+    /// <summary>
+    /// no pairings.
+    /// </summary>
+    internal static string AgentHost_NoPairings => Get(nameof(AgentHost_NoPairings));
+
+    /// <summary>
+    /// error: usage is `unpair --state &lt;dir&gt; --fingerprint &lt;fp&gt; [--to &lt;host:port&gt;] [--no-notify]`.
+    /// </summary>
+    internal static string AgentHost_ErrorUsageUnpair => Get(nameof(AgentHost_ErrorUsageUnpair));
+
+    /// <summary>
+    /// error: no pairing matches '{0}'.
+    /// </summary>
+    private static string AgentHost_ErrorNoPairingMatches => Get(nameof(AgentHost_ErrorNoPairingMatches));
+
+    /// <summary>
+    /// error: no pairing matches '{0}'.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorNoPairingMatches(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorNoPairingMatches, arg0);
+
+    /// <summary>
+    /// error: '{0}' matches {1} pairings; give more of the fingerprint.
+    /// </summary>
+    private static string AgentHost_ErrorFingerprintAmbiguous => Get(nameof(AgentHost_ErrorFingerprintAmbiguous));
+
+    /// <summary>
+    /// error: '{0}' matches {1} pairings; give more of the fingerprint.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorFingerprintAmbiguous(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorFingerprintAmbiguous, arg0, arg1);
+
+    /// <summary>
+    /// no endpoint known for the peer — it will learn of the ending at its next dial.
+    /// </summary>
+    internal static string AgentHost_UnpairNoEndpoint => Get(nameof(AgentHost_UnpairNoEndpoint));
+
+    /// <summary>
+    /// revoked the pairing with {0} ({1}).
+    /// </summary>
+    private static string AgentHost_RevokedPairing => Get(nameof(AgentHost_RevokedPairing));
+
+    /// <summary>
+    /// revoked the pairing with {0} ({1}).
+    /// </summary>
+    internal static string FormatAgentHost_RevokedPairing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_RevokedPairing, arg0, arg1);
+
+    /// <summary>
+    /// error: unknown --target '{0}'; use systemd, launchd, or windows.
+    /// </summary>
+    private static string AgentHost_ErrorUnknownTarget => Get(nameof(AgentHost_ErrorUnknownTarget));
+
+    /// <summary>
+    /// error: unknown --target '{0}'; use systemd, launchd, or windows.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorUnknownTarget(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorUnknownTarget, arg0);
+
+    /// <summary>
+    /// error: could not determine this executable's path to write into the service definition.
+    /// </summary>
+    internal static string AgentHost_ErrorNoExecutablePath => Get(nameof(AgentHost_ErrorNoExecutablePath));
+
+    /// <summary>
+    /// # The {0} definition to register FallbackPlan as a service. This only prints it; nothing on this machine is changed. Review it, then apply it.
+    /// </summary>
+    private static string AgentHost_AgentDefinitionPrinted => Get(nameof(AgentHost_AgentDefinitionPrinted));
+
+    /// <summary>
+    /// # The {0} definition to register FallbackPlan as a service. This only prints it; nothing on this machine is changed. Review it, then apply it.
+    /// </summary>
+    internal static string FormatAgentHost_AgentDefinitionPrinted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_AgentDefinitionPrinted, arg0);
+
+    /// <summary>
+    /// # First, from an elevated prompt, run `setup` once. The commands above then grant the service's account the state directory and the archives root, so the write credential setup stores is readable at boot with nobody present (ADR-0033 Amendment 3, ADR-0044):
+    /// </summary>
+    internal static string AgentHost_FirstSetupWindows => Get(nameof(AgentHost_FirstSetupWindows));
+
+    /// <summary>
+    /// # First, run `setup` once as the SAME account the service runs as, so the write credential it stores is readable at boot with nobody present (ADR-0042 §5, ADR-0044):
+    /// </summary>
+    internal static string AgentHost_FirstSetupSameAccount => Get(nameof(AgentHost_FirstSetupSameAccount));
+
+    /// <summary>
+    /// error: no snapshot helper is deployed beside this agent, in {0}; it is built with the agent, as FallbackPlan.SnapshotHelper.
+    /// </summary>
+    private static string AgentHost_ErrorNoSnapshotHelper => Get(nameof(AgentHost_ErrorNoSnapshotHelper));
+
+    /// <summary>
+    /// error: no snapshot helper is deployed beside this agent, in {0}; it is built with the agent, as FallbackPlan.SnapshotHelper.
+    /// </summary>
+    internal static string FormatAgentHost_ErrorNoSnapshotHelper(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorNoSnapshotHelper, arg0);
+
+    /// <summary>
+    /// # The {0} definition to register the FallbackPlan snapshot helper as a service. This only prints it; nothing on this machine is changed. Review it, then apply it.
+    /// </summary>
+    private static string AgentHost_HelperDefinitionPrinted => Get(nameof(AgentHost_HelperDefinitionPrinted));
+
+    /// <summary>
+    /// # The {0} definition to register the FallbackPlan snapshot helper as a service. This only prints it; nothing on this machine is changed. Review it, then apply it.
+    /// </summary>
+    internal static string FormatAgentHost_HelperDefinitionPrinted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_HelperDefinitionPrinted, arg0);
+
+    /// <summary>
+    /// # It is optional: a set that asks to capture through a volume snapshot reads through one it takes, and reads live where it cannot (ADR-0072).
+    /// </summary>
+    internal static string AgentHost_HelperIsOptional => Get(nameof(AgentHost_HelperIsOptional));
 }

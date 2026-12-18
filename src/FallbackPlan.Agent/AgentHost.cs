@@ -2,6 +2,7 @@ using Bodu;
 using FallbackPlan.Domain;
 using System.Globalization;
 using System.Net;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
@@ -52,132 +53,7 @@ public static class AgentHost
 
         if (args.Length > 0 && args[0] is "-h" or "--help" or "help")
         {
-            output.WriteLine("""
-                FallbackPlan service — scheduled backups, and the command surface clients talk to
-
-                usage:
-                  fallbackplan-agent [run]  [--archives <root>] [--state <dir>]
-                                            [--once] [--poll-seconds <n>]   (default 60)
-                                            [--remote-interface <ip> --remote-port <n>]
-                  fallbackplan-agent setup  --archives <root> --state <dir> --passphrase-env <VAR>
-                                            --acknowledge-loss --user <name> --password-env <VAR>
-                  fallbackplan-agent pair   --state <dir> --remote-interface <ip> --remote-port <n>
-                                            [--label <name>] [--role stores-here|stores-for-us|both] [--quota <bytes>]
-                  fallbackplan-agent pairings --state <dir>
-                  fallbackplan-agent unpair --state <dir> --fingerprint <fp> [--to <host:port>] [--no-notify]
-                  fallbackplan-agent reattribute --state <dir> --repository <hex> --to <fingerprint>
-                  fallbackplan-agent acknowledge-claim --state <dir> --repository <hex>
-                  fallbackplan-agent install --archives <root> --state <dir> [--user <account>]
-                                            [--name <svc>] [--target systemd|launchd|windows]
-                                            [--remote-interface <ip> --remote-port <n>]
-                  fallbackplan-agent install --snapshot-helper [--user <account>] [--name <svc>]
-                                            [--target systemd|launchd|windows]
-                  fallbackplan-agent sync   --archives <root> --state <dir>
-                                            [--set <name>] [--destination <name>]
-                  fallbackplan-agent verify-destination --archives <root> --state <dir>
-                                            [--set <name>] [--destination <name>] [--probe | --full]
-                  fallbackplan-agent drill  --archives <root> --state <dir>
-                                            [--set <name>] [--destination <name>]
-                  fallbackplan-agent retention --archives <root> --state <dir> [--passphrase-env <VAR>] [--apply]
-                  fallbackplan-agent delete-snapshots --archives <root> --state <dir> --set <name>
-                                            --snapshot <id> [--snapshot <id> ...] [--passphrase-env <VAR>] [--apply]
-                  fallbackplan-agent notices --state <dir> [--ack <id>]
-                  fallbackplan-agent receipts --state <dir> [--kind deletion|replication] [--set <name>]
-                                            [--repository <hex>] [--limit <n>] [--json]
-                  fallbackplan-agent upgrade-format --state <dir> --set <name>
-
-                Every verb accepts --log-level <trace|debug|information|warning|
-                error|critical|none>, which also reads from FALLBACKPLAN_LOG_LEVEL
-                when the flag is absent (ADR-0043 §6). Logs go to <state>/logs;
-                `run` echoes them to the console as well.
-
-                With no arguments the service simply starts: --archives and
-                --state default to the machine's data directory —
-                %ProgramData%\FallbackPlan on Windows, /var/lib/fallbackplan
-                on Linux, /Library/Application Support/FallbackPlan on macOS
-                (falling back to the user profile only where that cannot be
-                created) — overridable by FALLBACKPLAN_ARCHIVES and
-                FALLBACKPLAN_STATE. Every process of the installation shares
-                the same default, so the web console and the CLI find this
-                service with no path arguments either. Name the paths only
-                to aim at a specific installation.
-
-                Backup sets, their destinations and their schedules come from
-                <state>/config.json. A set keeps only its metadata on this
-                machine, under <state>/sets/<set id> (ADR-0046); --archives
-                names where an older build kept a set's staging archive, as
-                <root>/<set id>, which the service migrates and retires
-                (ADR-0233). Missed runs coalesce to one catch-up run per set
-                (ADR-0027 §1).
-
-                `setup` gives a fresh installation the passphrase everything derives
-                from (ADR-0044). It is for headless installs with no browser; the
-                console runs the same ceremony with the warnings spelled out.
-                Derivation happens here and only the sealed bundle reaches the
-                service, so the passphrase is named by environment variable and
-                never appears on the command line. It runs exactly once: a v2
-                passphrase can never be changed, so a second attempt is refused
-                rather than obeyed. --acknowledge-loss is required, because losing
-                the passphrase makes every backup unrecoverable and there is no
-                reset, no export and no support path. The passphrase is the whole
-                recovery credential (ADR-0060): there is no kit to write, and a
-                recovery needs only the passphrase and reach to an archive.
-
-                The service never holds the passphrase (ADR-0042 §5): after
-                `setup` it opens every archive with the stored write credential,
-                which publishes and cannot read content back. Scheduled backups
-                therefore run with nobody present and nothing to unlock.
-
-                While it runs the service holds the writer role for <dir> exclusively,
-                and listens on a local socket or named pipe there. It listens on no
-                network port: the remote binding is off until explicitly enabled
-                (ADR-0028 §5).
-
-                `install` prints the definition that registers this agent with the
-                operating system's service manager — a systemd unit, a launchd job,
-                or the Windows `sc.exe` commands (default: this platform). It only
-                prints it; nothing is changed. Run `setup` first, as the account
-                the service will run as, so the credential it leaves behind is
-                readable at boot (ADR-0033). With --snapshot-helper it prints the
-                snapshot helper's instead: a second service, beside this one,
-                running as root or LocalSystem and admitting the account this
-                service runs as by the same --user, --name and --target. It is
-                optional: only a set that asks reads through a volume snapshot,
-                and it reads live where the helper cannot give it one (ADR-0072).
-
-                `sync` converges declared destinations now, outside the schedule
-                (ADR-0034 §3): one pass per matching (set, destination) pair,
-                reported from the sync ledger. `retention` runs one pass per set
-                — the report either way, tombstones and sweep only with --apply
-                (FR-GC-005). On a set-up installation --apply needs
-                --passphrase-env: the service holds the key that publishes, not
-                the key that authorises a deletion, and the passphrase derives
-                that authority for the one run (ADR-0055).
-
-                `delete-snapshots` deletes the snapshots named, by the hex ids
-                the console and `fallbackplan snapshots` list, from this machine
-                and from every copy of the set (ADR-0080): without --apply it says
-                what would go and where each is held; with it, it needs
-                --passphrase-env as `retention --apply` does. A set keeps at
-                least one complete snapshot, and a copy that cannot be reached
-                holds the deletion until it can; asking again finishes it.
-
-                `reattribute` is this machine's operator re-pointing a replica a
-                peer stores here at a different paired device (ADR-0053 §3) —
-                for a replica attributed before its owner's claim key was
-                published, which the passphrase alone cannot claim back. A
-                replica that carries a claim key is refused: its owner claims it
-                with the passphrase. Through the running service when one is
-                listening; directly on the ledger otherwise.
-
-                `acknowledge-claim` is this machine's operator accepting a claim
-                that moved a replica stored here to a rebuilt machine
-                (FR-DR-005). The claimant could read it at once; until the
-                claim is acknowledged, its retention instructions are refused
-                and nothing is deleted. Acknowledge only a claim you recognise:
-                a claim proves the passphrase, and a passphrase can be stolen.
-                Routed like `reattribute`.
-                """);
+            output.WriteLine(AgentUsage.Text);
             return 0;
         }
 
@@ -254,9 +130,7 @@ public static class AgentHost
         if (args[0] == "replicate")
         {
             error.WriteLine(
-                "error: `replicate` was removed — declare the destination in config.json and the service "
-                + "syncs it on every backup (ADR-0034 §3). Use `sync [--set <name>] [--destination <name>]` "
-                + "to converge one now.");
+                Strings.AgentHost_ErrorReplicateRemoved);
             return 1;
         }
 
@@ -266,15 +140,14 @@ public static class AgentHost
             // ADR-0033 amended): a service opens archives with the credential
             // setup leaves behind, so there is nothing to store or forget.
             error.WriteLine(
-                $"error: `{args[0]}` was removed — the service never holds the passphrase. Run `setup` once; "
-                + "the stored write credential opens every archive afterwards (ADR-0042 §5).");
+                Strings.FormatAgentHost_ErrorPassphraseVerbRemoved(args[0]));
             return 1;
         }
 
         if (args[0] is not ("run" or "setup" or "pair" or "pairings" or "unpair" or "reattribute" or "acknowledge-claim" or "install" or "sync" or "notices" or "receipts" or "retention" or "delete-snapshots" or "upgrade-format" or "verify-destination" or "drill"))
         {
             error.WriteLine(
-                "error: usage is `run`, `setup`, `pair`, `pairings`, `unpair`, `reattribute`, `acknowledge-claim`, `install`, `sync`, `verify-destination`, `drill`, `notices`, `receipts`, `retention`, `delete-snapshots`, or `upgrade-format` — no other verb exists.");
+                Strings.AgentHost_ErrorUnknownVerb);
             return 1;
         }
 
@@ -351,7 +224,7 @@ public static class AgentHost
             {
                 if (!int.TryParse(limitText, System.Globalization.CultureInfo.InvariantCulture, out var parsedLimit))
                 {
-                    error.WriteLine($"error: --limit takes a whole number, not '{limitText}'.");
+                    error.WriteLine(Strings.FormatAgentHost_ErrorLimitNotWhole(limitText));
                     return 1;
                 }
 
@@ -416,9 +289,7 @@ public static class AgentHost
             // kept staging archives under (ADR-0034), which is not what a
             // --repo caller was pointing at.
             error.WriteLine(
-                "error: `--repo` became `--archives <root>` — an older build kept a set's staging archive "
-                + "under that root, at <root>/<set id> (ADR-0034), and the service migrates it from there. "
-                + "An existing single archive can be adopted by moving it there.");
+                Strings.AgentHost_ErrorRepoBecameArchives);
             return 1;
         }
 
@@ -450,10 +321,7 @@ public static class AgentHost
             // the run" and now means nothing would let an operator believe
             // the service holds something it does not (ADR-0042 §5).
             error.WriteLine(
-                $"error: `{args[0]}` takes no --passphrase-env — the service never holds the passphrase; it opens "
-                + "every archive with the credential `setup` stored. The flag belongs to `setup`, to "
-                + "`retention --apply` and to `delete-snapshots --apply`, which derive an authority from it for "
-                + "one run.");
+                Strings.FormatAgentHost_ErrorTakesNoPassphrase(args[0]));
             return 1;
         }
 
@@ -463,7 +331,7 @@ public static class AgentHost
             // running on without it would silently do something other than
             // what the operator asked.
             error.WriteLine(
-                $"error: environment variable '{passphraseVariable}' is unset — the passphrase is passed by name, never on the command line.");
+                Strings.FormatAgentHost_ErrorPassphraseVariableUnset(passphraseVariable));
             return 1;
         }
 
@@ -520,7 +388,7 @@ public static class AgentHost
                     return 2;
                 }
 
-                error.WriteLine($"error: unexpected result '{result.GetType().Name}'.");
+                error.WriteLine(Strings.FormatAgentHost_ErrorUnexpectedResult(result.GetType().Name));
                 return 2;
             }
             catch (ClientStateException exception)
@@ -578,9 +446,7 @@ public static class AgentHost
             if (passphraseValue is null)
             {
                 error.WriteLine(
-                    $"error: `{verb}` on a set-up installation needs --passphrase-env <VAR>: it authors "
-                    + "deletions, and this service holds the key that publishes, not the key that authorises a "
-                    + "deletion. The passphrase derives that authority for this run only (ADR-0055).");
+                    Strings.FormatAgentHost_ErrorDeletionNeedsPassphrase(verb));
                 return (null, true);
             }
 
@@ -615,8 +481,7 @@ public static class AgentHost
             if (grants.Count == 0)
             {
                 error.WriteLine(
-                    "error: the passphrase does not reproduce this installation's credential, so it cannot "
-                    + "authorise a deletion. Nothing was tombstoned.");
+                    Strings.AgentHost_ErrorPassphraseNotThisInstallation);
                 return (null, true);
             }
 
@@ -642,8 +507,7 @@ public static class AgentHost
             if (store.HasAccounts)
             {
                 error.WriteLine(
-                    "error: this installation already has accounts, so setup will not add another owner. "
-                    + "Use the console or the CLI to add an account (FR-USR-004).");
+                    Strings.AgentHost_ErrorAlreadyHasAccounts);
                 return 2;
             }
 
@@ -651,8 +515,7 @@ public static class AgentHost
             if (!created.IsOk)
             {
                 error.WriteLine(
-                    $"error: the first account was refused ({created.Outcome}). The installation is set up; "
-                    + "add the account from the console or the CLI.");
+                    Strings.FormatAgentHost_ErrorFirstAccountRefused(created.Outcome));
                 return 2;
             }
 
@@ -679,7 +542,7 @@ public static class AgentHost
                         .ConfigureAwait(false) is not Api.ServiceDescriptionResult
                         { RestoreGrantRecipient.Length: > 0 } description)
                 {
-                    error.WriteLine("error: this service does not publish a grant-recipient key.");
+                    error.WriteLine(Strings.AgentHost_ErrorNoGrantRecipientKey);
                     return 2;
                 }
 
@@ -717,7 +580,7 @@ public static class AgentHost
                         return 2;
 
                     default:
-                        error.WriteLine($"error: unexpected result '{result.GetType().Name}'.");
+                        error.WriteLine(Strings.FormatAgentHost_ErrorUnexpectedResult(result.GetType().Name));
                         return 2;
                 }
             }
@@ -739,8 +602,7 @@ public static class AgentHost
             if (passphraseValue is null)
             {
                 error.WriteLine(
-                    "error: `setup` needs --passphrase-env <VAR> naming a set environment variable — the "
-                    + "passphrase is passed by name, never on the command line.");
+                    Strings.AgentHost_ErrorSetupNeedsPassphrase);
                 return 1;
             }
 
@@ -750,10 +612,7 @@ public static class AgentHost
                 // (ADR-0042 §11, ADR-0044 §3): there is no recovery path to
                 // offer later, so consent is collected before the derivation.
                 error.WriteLine(
-                    "error: this passphrase becomes the master key for the whole installation. It is never "
-                    + "stored, it can never be changed, and if it is lost every backup is unrecoverable — "
-                    + "there is no reset and no export. Re-run with --acknowledge-loss to accept this "
-                    + "(ADR-0044).");
+                    Strings.AgentHost_ErrorAcknowledgeLossRequired);
                 return 1;
             }
 
@@ -761,10 +620,7 @@ public static class AgentHost
             if (!assessment.IsAcceptable)
             {
                 error.WriteLine(
-                    $"error: that passphrase is too weak to be an installation's master key — it needs at "
-                    + $"least {Domain.Configuration.PassphraseStrength.MinimumLength} characters including "
-                    + "an uppercase letter, two digits and a special character, and more than one repeated "
-                    + "unit (ADR-0044 §6).");
+                    Strings.FormatAgentHost_ErrorPassphraseTooWeak(Domain.Configuration.PassphraseStrength.MinimumLength));
                 return 1;
             }
 
@@ -774,9 +630,7 @@ public static class AgentHost
                 // name where the recovery kit went would otherwise leave an
                 // operator believing a kit had been written somewhere.
                 error.WriteLine(
-                    "error: `setup` no longer takes --kit-output. The recovery kit is withdrawn (ADR-0060): "
-                    + "the passphrase is the whole recovery credential, and a recovery needs only it and "
-                    + "reach to an archive. Drop the flag and run again.");
+                    Strings.AgentHost_ErrorKitOutputWithdrawn);
                 return 1;
             }
 
@@ -790,9 +644,7 @@ public static class AgentHost
                 // finished without an owner is one whose next caller becomes
                 // its owner.
                 error.WriteLine(
-                    "error: `setup` needs --user <name> and --password-env <VAR>. The installation's first "
-                    + "account is its owner, and it is captured here rather than left for whoever connects "
-                    + "next (ADR-0045 §6, FR-USR-001).");
+                    Strings.AgentHost_ErrorSetupNeedsUser);
                 return 1;
             }
 
@@ -800,17 +652,14 @@ public static class AgentHost
             if (string.IsNullOrEmpty(firstPassword))
             {
                 error.WriteLine(
-                    $"error: the environment variable '{passwordVariable}' is not set. The password is "
-                    + "passed by name, never on the command line (FR-USR-006).");
+                    Strings.FormatAgentHost_ErrorPasswordVariableUnset(passwordVariable));
                 return 1;
             }
 
             if (!Domain.Configuration.PasswordPolicy.Assess(firstPassword).IsAcceptable)
             {
                 error.WriteLine(
-                    $"error: that password does not meet the account policy — at least "
-                    + $"{UserStore.MinimumPasswordLength} characters, with an uppercase letter, two digits "
-                    + "and a special character (ADR-0045).");
+                    Strings.FormatAgentHost_ErrorPasswordTooWeak(UserStore.MinimumPasswordLength));
                 return 1;
             }
 
@@ -843,8 +692,7 @@ public static class AgentHost
             if (Get("--set") is not { } setName || named.Count == 0)
             {
                 error.WriteLine(
-                    "error: `delete-snapshots` needs --set <name> and at least one --snapshot <id>, the hex id "
-                    + "the snapshot listing gives.");
+                    Strings.AgentHost_ErrorUsageDeleteSnapshots);
                 return 1;
             }
 
@@ -857,7 +705,7 @@ public static class AgentHost
                         || string.Equals(candidate.Id, setName, StringComparison.OrdinalIgnoreCase));
                     if (set is null)
                     {
-                        error.WriteLine($"error: no backup set '{setName}' is configured here.");
+                        error.WriteLine(Strings.FormatAgentHost_ErrorNoBackupSet(setName));
                         return null;
                     }
 
@@ -874,8 +722,7 @@ public static class AgentHost
                         && ServiceCommandHandler.LocalDescriptorOf(verbRuntime, set) is not null)
                     {
                         error.WriteLine(
-                            $"error: the passphrase does not open set '{set.Name}': it was made under another "
-                            + "one. Nothing was requested.");
+                            Strings.FormatAgentHost_ErrorPassphraseNotThisSet(set.Name));
                         return null;
                     }
 
@@ -934,8 +781,7 @@ public static class AgentHost
         if (args[0] != "run")
         {
             error.WriteLine(
-                $"error: `{args[0]}` is accepted but not implemented in this build — this is a defect, not a usage "
-                + "error. Please report it.");
+                Strings.FormatAgentHost_ErrorVerbNotImplemented(args[0]));
             return 70;
         }
 
@@ -947,7 +793,7 @@ public static class AgentHost
             if (Get("--remote-port") is not { } portText
                 || !int.TryParse(portText, CultureInfo.InvariantCulture, out var remotePort))
             {
-                error.WriteLine("error: --remote-interface requires --remote-port <n>.");
+                error.WriteLine(Strings.AgentHost_ErrorRemoteInterfaceNeedsPort);
                 return 1;
             }
 
@@ -966,7 +812,7 @@ public static class AgentHost
 
         if (remoteBinding is { Enabled: true } && !IPAddress.TryParse(remoteBinding.Interface, out _))
         {
-            error.WriteLine($"error: --remote-interface '{remoteBinding.Interface}' is not an IP address to bind.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorRemoteInterfaceNotAddress(remoteBinding.Interface));
             return 1;
         }
 
@@ -976,7 +822,7 @@ public static class AgentHost
         {
             if (!int.TryParse(poll, CultureInfo.InvariantCulture, out pollSeconds) || pollSeconds <= 0)
             {
-                error.WriteLine($"error: --poll-seconds '{poll}' is not a positive number of seconds.");
+                error.WriteLine(Strings.FormatAgentHost_ErrorPollSecondsNotPositive(poll));
                 return 1;
             }
         }
@@ -1121,8 +967,8 @@ public static class AgentHost
                     var poolWidth = ServiceRuntime.ConfiguredBackupPoolWidth(options);
                     var remoteBound = remoteListener is null ? "off" : remoteListener.Endpoint.ToString();
                     Log.StartupLocations(
-                        hostLog, new LogPath(stateDirectory), new LogLabel(stateProvenance),
-                        new LogPath(archivesRoot), new LogLabel(archivesProvenance));
+                        hostLog, new LogPath(stateDirectory), stateProvenance,
+                        new LogPath(archivesRoot), archivesProvenance);
                     Log.StartupPosture(hostLog, pollSeconds, poolWidth, remoteBound);
                     foreach (var set in runtime.Configuration.BackupSets)
                     {
@@ -1149,12 +995,11 @@ public static class AgentHost
 
                 if (!once)
                 {
-                    output.WriteLine($"{DateTimeOffset.Now:u}  listening on {localListener.Address}");
+                    output.WriteLine(Strings.FormatAgentHost_Listening(Stamp(DateTimeOffset.Now), localListener.Address));
                     if (remoteListener is not null)
                     {
                         output.WriteLine(
-                            $"{DateTimeOffset.Now:u}  remote binding on {remoteListener.Endpoint}"
-                            + $" (peer {peerKeypair!.Identity.Fingerprint})");
+                            Strings.FormatAgentHost_RemoteBinding(Stamp(DateTimeOffset.Now), remoteListener.Endpoint, peerKeypair!.Identity.Fingerprint));
                     }
                 }
 
@@ -1188,11 +1033,10 @@ public static class AgentHost
                     // as it always did, after the record of why.
                     lostPasses++;
                     Log.PassLost(hostLog, pollSeconds, exception);
-                    error.WriteLine($"{DateTimeOffset.Now:u}  the pass did not run: {exception.Message}");
+                    error.WriteLine(Strings.FormatAgentHost_PassDidNotRun(Stamp(DateTimeOffset.Now), exception.Message));
                     runtime.Notices.Raise(
                         PassLostNoticeKey,
-                        $"No scheduled pass can run: {exception.Message} Nothing is backed up until one can; "
-                        + $"the service tries again every {pollSeconds.ToString(CultureInfo.InvariantCulture)} s.",
+                        Strings.FormatAgentHost_PassLostNotice(exception.Message, pollSeconds.ToString(CultureInfo.InvariantCulture)),
                         (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                     await Task.Delay(TimeSpan.FromSeconds(pollSeconds), lifetime.Token).ConfigureAwait(false);
                     continue;
@@ -1206,14 +1050,14 @@ public static class AgentHost
                 if (lostPasses > 0 || cleared)
                 {
                     Log.PassesResumed(hostLog, lostPasses);
-                    output.WriteLine($"{DateTimeOffset.Now:u}  passes run again");
+                    output.WriteLine(Strings.FormatAgentHost_PassesRunAgain(Stamp(DateTimeOffset.Now)));
                     lostPasses = 0;
                 }
 
                 foreach (var set in result.Sets)
                 {
                     output.WriteLine(
-                        $"{DateTimeOffset.Now:u}  {set.SetName,-20} {set.Outcome}{(set.Detail is null ? "" : "  " + set.Detail)}");
+                        $"{Stamp(DateTimeOffset.Now)}  {set.SetName,-20} {set.Outcome}{(set.Detail is null ? "" : "  " + set.Detail)}");
                 }
 
                 failed = result.Failed;
@@ -1254,7 +1098,7 @@ public static class AgentHost
             {
                 // The teardown above ran whole — listeners, runtime, writer
                 // role — so the next iteration reacquires cleanly.
-                output.WriteLine($"{DateTimeOffset.Now:u}  restarting at an operator's request");
+                output.WriteLine(Strings.FormatAgentHost_Restarting(Stamp(DateTimeOffset.Now)));
             }
         }
         }
@@ -1290,23 +1134,24 @@ public static class AgentHost
     /// <summary>
     /// How a directory was chosen (FR-SVC-016's precedence), for the startup
     /// configuration record: the flag, the environment variable, or which
-    /// default the resolution landed on.
+    /// default the resolution landed on. Its words are the log's, as the
+    /// record's are.
     /// </summary>
-    private static string Provenance(bool explicitFlag, string environmentVariable, string resolved)
+    private static LogLabel Provenance(bool explicitFlag, string environmentVariable, string resolved)
     {
         if (explicitFlag)
         {
-            return "named by flag";
+            return new LogLabel("named by flag");
         }
 
         if (Environment.GetEnvironmentVariable(environmentVariable) is { Length: > 0 })
         {
-            return $"from {environmentVariable}";
+            return new LogLabel($"from {environmentVariable}");
         }
 
         return resolved.StartsWith(Api.InstallationDefaults.MachineRoot, StringComparison.Ordinal)
-            ? "machine-wide default"
-            : "profile fallback";
+            ? new LogLabel("machine-wide default")
+            : new LogLabel("profile fallback");
     }
 
     /// <summary>
@@ -1381,8 +1226,7 @@ public static class AgentHost
             || !IPAddress.TryParse(remoteInterface, out var address))
         {
             error.WriteLine(
-                "error: usage is `pair --state <dir> --remote-interface <ip> --remote-port <n>"
-                + " [--label <name>] [--role stores-here|stores-for-us|both] [--quota <bytes>]`.");
+                Strings.AgentHost_ErrorUsagePair);
             return 1;
         }
 
@@ -1393,7 +1237,7 @@ public static class AgentHost
         // (ADR-0030 Amendment 2).
         if (!PeerRoles.TryParse(roleText, out var role))
         {
-            error.WriteLine($"error: --role '{roleText}' is not stores-here, stores-for-us, or both.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorRoleNotKnown(roleText));
             return 1;
         }
 
@@ -1402,15 +1246,14 @@ public static class AgentHost
         var quota = 0UL;
         if (quotaText is not null && !ulong.TryParse(quotaText, CultureInfo.InvariantCulture, out quota))
         {
-            error.WriteLine($"error: --quota '{quotaText}' is not a number of bytes.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorQuotaNotNumber(quotaText));
             return 1;
         }
 
         if (quota > 0 && role == PeerRole.StoresForUs)
         {
             error.WriteLine(
-                "error: --quota states what this device will store for the peer;"
-                + " it applies with --role stores-here or both.");
+                Strings.AgentHost_ErrorQuotaNeedsStoringRole);
             return 1;
         }
 
@@ -1422,12 +1265,12 @@ public static class AgentHost
         socket.Bind(new IPEndPoint(address, port));
         socket.Listen(backlog: 1);
 
-        output.WriteLine($"this device is peer {keypair.Identity.Fingerprint}");
+        output.WriteLine(Strings.FormatAgentHost_ThisDeviceIsPeer(keypair.Identity.Fingerprint));
 
         // The bound endpoint, not the requested one: a port of 0 asks the
         // operating system to assign one, and the operator (or a test) needs
         // to be told which.
-        output.WriteLine($"waiting for a pairing connection on {socket.LocalEndPoint} …");
+        output.WriteLine(Strings.FormatAgentHost_WaitingForPairing(socket.LocalEndPoint));
         output.Flush();
 
         var accepted = await socket.AcceptAsync(cancellationToken).ConfigureAwait(false);
@@ -1442,32 +1285,38 @@ public static class AgentHost
 
         if (result.Approved)
         {
-            output.WriteLine($"paired with {result.Grant!.Label} ({result.Grant.Identity.Fingerprint}).");
+            output.WriteLine(Strings.FormatAgentHost_Paired(result.Grant!.Label, result.Grant.Identity.Fingerprint));
             return 0;
         }
 
-        output.WriteLine($"pairing did not complete: {result.Refusal?.Text ?? "the peer went away"}.");
+        output.WriteLine(PairingFailed(result.Refusal?.Text));
         return 1;
     }
 
     private static bool Approve(PairingProspect prospect, TextWriter output)
     {
-        output.WriteLine($"pairing with {prospect.PeerLabel} (peer {prospect.PeerIdentity.Fingerprint})");
-        output.WriteLine($"they will record this device as: {DescribeRole(prospect.TheirRoleForUs)}");
-        output.WriteLine($"compare this string on both devices: {prospect.ShortAuthenticationString}");
-        output.Write("do the strings match, and do you approve? [y/N] ");
+        output.WriteLine(Strings.FormatAgentHost_PairingWith(prospect.PeerLabel, prospect.PeerIdentity.Fingerprint));
+        output.WriteLine(Strings.FormatAgentHost_TheyWillRecord(DescribeRole(prospect.TheirRoleForUs)));
+        output.WriteLine(Strings.FormatAgentHost_PairingCompareString(prospect.ShortAuthenticationString));
+        output.Write(Strings.AgentHost_PairingApprovePrompt);
         output.Flush();
 
         var answer = Console.In.ReadLine();
         return answer is not null && answer.Trim().StartsWith('y');
     }
 
-    private static string DescribeRole(PeerRole role) => role switch
+    /// <summary>The role a peer records this device as, named with what it means.</summary>
+    internal static string DescribeRole(PeerRole role) => role switch
     {
-        PeerRole.StoresHere => "stores-here (this device may store objects there)",
-        PeerRole.StoresForUs => "stores-for-us (this device is a client or a source they store for)",
+        PeerRole.StoresHere => Strings.AgentHost_RoleStoresHere,
+        PeerRole.StoresForUs => Strings.AgentHost_RoleStoresForUs,
         _ => "both",
     };
+
+    /// <summary>Why a pairing did not complete: the peer's refusal, or that it went away.</summary>
+    internal static string PairingFailed(string? refusal) => refusal is null
+        ? Strings.AgentHost_PairingPeerWentAway
+        : Strings.FormatAgentHost_PairingDidNotComplete(refusal);
 
     private static async Task<int> NoticesAsync(
         string stateDirectory, string? acknowledgeId, TextWriter output, TextWriter error,
@@ -1506,7 +1355,7 @@ public static class AgentHost
                 return 0;
             }
 
-            error.WriteLine("error: the service answered a notice listing with something else.");
+            error.WriteLine(Strings.AgentHost_ErrorServiceAnsweredNoticeListing);
             return 1;
         }
         catch (ServiceConnectionException)
@@ -1520,7 +1369,7 @@ public static class AgentHost
         {
             if (!notices.Acknowledge(acknowledgeId, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
             {
-                error.WriteLine($"error: no unacknowledged notice '{acknowledgeId}' exists.");
+                error.WriteLine(Strings.FormatAgentHost_ErrorNoUnacknowledgedNotice(acknowledgeId));
                 return 1;
             }
 
@@ -1543,7 +1392,7 @@ public static class AgentHost
     {
         if (string.IsNullOrWhiteSpace(setName))
         {
-            error.WriteLine("error: usage is `upgrade-format --state <dir> --set <name>`.");
+            error.WriteLine(Strings.AgentHost_ErrorUsageUpgradeFormat);
             return 1;
         }
 
@@ -1563,9 +1412,7 @@ public static class AgentHost
             // this socket did not reach" — the second leaves a set sealing
             // the old format with a record saying otherwise.
             error.WriteLine(
-                "error: no service is listening on this state directory, and the format upgrade takes effect "
-                + "through the running service — it drops the set's open archive so the next backup seals the "
-                + "newer format. Start the service and run this verb again.");
+                Strings.AgentHost_ErrorFormatUpgradeNeedsService);
             return 1;
         }
 
@@ -1584,7 +1431,7 @@ public static class AgentHost
                 return 1;
 
             default:
-                error.WriteLine($"error: the service answered a format upgrade with {result.GetType().Name}.");
+                error.WriteLine(Strings.FormatAgentHost_ErrorServiceAnsweredFormatUpgrade(result.GetType().Name));
                 return 1;
         }
     }
@@ -1599,7 +1446,7 @@ public static class AgentHost
     {
         if (string.IsNullOrWhiteSpace(repositoryId) || string.IsNullOrWhiteSpace(to))
         {
-            error.WriteLine("error: usage is `reattribute --state <dir> --repository <hex> --to <fingerprint>`.");
+            error.WriteLine(Strings.AgentHost_ErrorUsageReattribute);
             return 1;
         }
 
@@ -1624,9 +1471,7 @@ public static class AgentHost
                 // on — and never the file, which is the race above.
                 error.WriteLine($"error: {gate.Message}");
                 error.WriteLine(
-                    "The running service answers this verb only to a signed-in owner. Re-point the replica from "
-                    + "the console (Pairings → Replicas stored here), or stop the service and run this verb again: "
-                    + "with no service listening it edits the ledger directly.");
+                    Strings.AgentHost_OwnerOnlyReattribute);
                 return 1;
             }
         }
@@ -1657,7 +1502,7 @@ public static class AgentHost
                 return 1;
 
             default:
-                error.WriteLine($"error: the service answered a re-attribution with {result.GetType().Name}.");
+                error.WriteLine(Strings.FormatAgentHost_ErrorServiceAnsweredReattribution(result.GetType().Name));
                 return 1;
         }
     }
@@ -1671,7 +1516,7 @@ public static class AgentHost
     {
         if (string.IsNullOrWhiteSpace(repositoryId))
         {
-            error.WriteLine("error: usage is `acknowledge-claim --state <dir> --repository <hex>`.");
+            error.WriteLine(Strings.AgentHost_ErrorUsageAcknowledgeClaim);
             return 1;
         }
 
@@ -1692,9 +1537,7 @@ public static class AgentHost
             {
                 error.WriteLine($"error: {gate.Message}");
                 error.WriteLine(
-                    "The running service answers this verb only to a signed-in owner. Acknowledge the claim from "
-                    + "the console (Pairings → Replicas stored here), or stop the service and run this verb again: "
-                    + "with no service listening it edits the ledger directly.");
+                    Strings.AgentHost_OwnerOnlyAcknowledgeClaim);
                 return 1;
             }
         }
@@ -1724,7 +1567,7 @@ public static class AgentHost
                 return 1;
 
             default:
-                error.WriteLine($"error: the service answered an acknowledgement with {result.GetType().Name}.");
+                error.WriteLine(Strings.FormatAgentHost_ErrorServiceAnsweredAcknowledgement(result.GetType().Name));
                 return 1;
         }
     }
@@ -1737,14 +1580,14 @@ public static class AgentHost
         // the one answer this verb must never give by accident.
         if (!Directory.Exists(stateDirectory))
         {
-            error.WriteLine($"error: no state directory at '{stateDirectory}' — nothing has been filed there.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorNoStateDirectory(stateDirectory));
             return 1;
         }
 
         if (kind is not null && kind is not (DeletionReceiptStore.Kind or ReplicationReceiptStore.Kind))
         {
             error.WriteLine(
-                $"error: --kind takes '{DeletionReceiptStore.Kind}' or '{ReplicationReceiptStore.Kind}', not '{kind}'.");
+                Strings.FormatAgentHost_ErrorKindNotKnown(DeletionReceiptStore.Kind, ReplicationReceiptStore.Kind, kind));
             return 1;
         }
 
@@ -1753,7 +1596,7 @@ public static class AgentHost
         {
             if (!DeletionReceiptReport.TryParseRepositoryId(repository, out var parsed))
             {
-                error.WriteLine("error: --repository takes the repository id as 32 hex digits.");
+                error.WriteLine(Strings.AgentHost_ErrorRepositoryNotHex);
                 return 1;
             }
 
@@ -1762,7 +1605,7 @@ public static class AgentHost
 
         if (limit is <= 0)
         {
-            error.WriteLine("error: --limit must be at least 1.");
+            error.WriteLine(Strings.AgentHost_ErrorLimitBelowOne);
             return 1;
         }
 
@@ -1797,7 +1640,7 @@ public static class AgentHost
     {
         if (pending.Count == 0)
         {
-            output.WriteLine("no notices.");
+            output.WriteLine(Strings.AgentHost_NoNotices);
             return;
         }
 
@@ -1813,7 +1656,7 @@ public static class AgentHost
         var grants = PeerGrantStore.Open(stateDirectory);
         if (grants.Grants.Count == 0)
         {
-            output.WriteLine("no pairings.");
+            output.WriteLine(Strings.AgentHost_NoPairings);
             return 0;
         }
 
@@ -1836,7 +1679,7 @@ public static class AgentHost
     {
         if (string.IsNullOrWhiteSpace(fingerprint))
         {
-            error.WriteLine("error: usage is `unpair --state <dir> --fingerprint <fp> [--to <host:port>] [--no-notify]`.");
+            error.WriteLine(Strings.AgentHost_ErrorUsageUnpair);
             return 1;
         }
 
@@ -1847,13 +1690,13 @@ public static class AgentHost
         var (grant, matchCount) = PeerUnpairing.Resolve(grants, fingerprint);
         if (matchCount == 0)
         {
-            error.WriteLine($"error: no pairing matches '{fingerprint}'.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorNoPairingMatches(fingerprint));
             return 1;
         }
 
         if (grant is null)
         {
-            error.WriteLine($"error: '{fingerprint}' matches {matchCount} pairings; give more of the fingerprint.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorFingerprintAmbiguous(fingerprint, matchCount));
             return 1;
         }
 
@@ -1867,7 +1710,7 @@ public static class AgentHost
             var endpoint = to ?? PeerUnpairing.EndpointFor(stateDirectory, grant.Identity.Fingerprint);
             if (endpoint is null)
             {
-                output.WriteLine("no endpoint known for the peer — it will learn of the ending at its next dial.");
+                output.WriteLine(Strings.AgentHost_UnpairNoEndpoint);
             }
             else
             {
@@ -1877,7 +1720,7 @@ public static class AgentHost
         }
 
         grants.Revoke(grant.Identity);
-        output.WriteLine($"revoked the pairing with {grant.Label} ({grant.Identity.Fingerprint}).");
+        output.WriteLine(Strings.FormatAgentHost_RevokedPairing(grant.Label, grant.Identity.Fingerprint));
         return 0;
     }
 
@@ -1902,7 +1745,7 @@ public static class AgentHost
         var resolved = target ?? DefaultTarget();
         if (resolved is not ("systemd" or "launchd" or "windows"))
         {
-            error.WriteLine($"error: unknown --target '{target}'; use systemd, launchd, or windows.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorUnknownTarget(target));
             return 1;
         }
 
@@ -1915,7 +1758,7 @@ public static class AgentHost
             OperatingSystem.IsWindows(), File.Exists);
         if (launch is null)
         {
-            error.WriteLine("error: could not determine this executable's path to write into the service definition.");
+            error.WriteLine(Strings.AgentHost_ErrorNoExecutablePath);
             return 1;
         }
 
@@ -1943,34 +1786,25 @@ public static class AgentHost
             forThisPlatform ? ServiceUnit.SharedRuntimeRoot() : null,
             launch.Assembly);
 
-        var (artifact, apply) = resolved switch
+        var artifact = resolved switch
         {
-            "systemd" => (ServiceUnit.Systemd(options),
-                $"write it to /etc/systemd/system/{options.ServiceName}.service, then "
-                + $"`sudo systemctl daemon-reload && sudo systemctl enable --now {options.ServiceName}`."),
-            "launchd" => (ServiceUnit.Launchd(options),
-                $"write it to /Library/LaunchDaemons/{options.LaunchdLabel}.plist (owned by root), then "
-                + $"`sudo launchctl load /Library/LaunchDaemons/{options.LaunchdLabel}.plist`."),
-            _ => (ServiceUnit.Windows(options),
-                "run the commands above from an elevated prompt."),
+            "systemd" => ServiceUnit.Systemd(options),
+            "launchd" => ServiceUnit.Launchd(options),
+            _ => ServiceUnit.Windows(options),
         };
 
         error.WriteLine(
-            $"# The {resolved} definition to register FallbackPlan as a service. This only prints it; "
-            + "nothing on this machine is changed. Review it, then apply it.");
+            Strings.FormatAgentHost_AgentDefinitionPrinted(resolved));
         output.Write(artifact);
         if (!artifact.EndsWith('\n'))
         {
             output.WriteLine();
         }
 
-        error.WriteLine($"# To apply: {apply}");
+        error.WriteLine(ApplyLine(resolved, options.ServiceName, options.LaunchdLabel));
         error.WriteLine(resolved == "windows"
-            ? "# First, from an elevated prompt, run `setup` once. The commands above then grant the service's "
-                + "account the state directory and the archives root, so the write credential setup stores is "
-                + "readable at boot with nobody present (ADR-0033 Amendment 3, ADR-0044):"
-            : "# First, run `setup` once as the SAME account the service runs as, so the write credential it "
-                + "stores is readable at boot with nobody present (ADR-0042 §5, ADR-0044):");
+            ? Strings.AgentHost_FirstSetupWindows
+            : Strings.AgentHost_FirstSetupSameAccount);
         error.WriteLine(
             $"#   {string.Join(' ', new[] { launch.Executable, launch.Assembly }.OfType<string>().Select(word => $"\"{word}\""))} "
             + $"setup --archives \"{options.ArchivesRoot}\" "
@@ -1993,7 +1827,7 @@ public static class AgentHost
         var resolved = target ?? DefaultTarget();
         if (resolved is not ("systemd" or "launchd" or "windows"))
         {
-            error.WriteLine($"error: unknown --target '{target}'; use systemd, launchd, or windows.");
+            error.WriteLine(Strings.FormatAgentHost_ErrorUnknownTarget(target));
             return 1;
         }
 
@@ -2002,8 +1836,7 @@ public static class AgentHost
         if (launch is null)
         {
             error.WriteLine(
-                $"error: no snapshot helper is deployed beside this agent, in {AppContext.BaseDirectory}; "
-                + "it is built with the agent, as FallbackPlan.SnapshotHelper.");
+                Strings.FormatAgentHost_ErrorNoSnapshotHelper(AppContext.BaseDirectory));
             return 1;
         }
 
@@ -2015,34 +1848,39 @@ public static class AgentHost
             resolved == DefaultTarget() ? ServiceUnit.SharedRuntimeRoot() : null,
             launch.Assembly);
 
-        var (artifact, apply) = resolved switch
+        var artifact = resolved switch
         {
-            "systemd" => (ServiceUnit.SnapshotHelperSystemd(options),
-                $"write it to /etc/systemd/system/{ServiceUnit.SnapshotHelperName}.service, then "
-                + $"`sudo systemctl daemon-reload && sudo systemctl enable --now {ServiceUnit.SnapshotHelperName}`."),
-            "launchd" => (ServiceUnit.SnapshotHelperLaunchd(options),
-                $"write it to /Library/LaunchDaemons/{ServiceUnit.SnapshotHelperLabel}.plist (owned by root), then "
-                + $"`sudo launchctl load /Library/LaunchDaemons/{ServiceUnit.SnapshotHelperLabel}.plist`."),
-            _ => (ServiceUnit.SnapshotHelperWindows(options),
-                "run the commands above from an elevated prompt."),
+            "systemd" => ServiceUnit.SnapshotHelperSystemd(options),
+            "launchd" => ServiceUnit.SnapshotHelperLaunchd(options),
+            _ => ServiceUnit.SnapshotHelperWindows(options),
         };
 
         error.WriteLine(
-            $"# The {resolved} definition to register the FallbackPlan snapshot helper as a service. This only "
-            + "prints it; nothing on this machine is changed. Review it, then apply it.");
+            Strings.FormatAgentHost_HelperDefinitionPrinted(resolved));
         output.Write(artifact);
-        error.WriteLine($"# To apply: {apply}");
-        var who = resolved == "windows" && account is null
-            ? $"NT SERVICE\\{serviceName}, the agent's account, by its security identifier, {admitted}"
-            : $"{admitted}, the account the agent's service runs as";
-        error.WriteLine(resolved == "windows"
-            ? $"# It runs as LocalSystem and admits the administrators and {who}."
-            : $"# It runs as root and admits root and {who}.");
+        error.WriteLine(ApplyLine(resolved, ServiceUnit.SnapshotHelperName, ServiceUnit.SnapshotHelperLabel));
+        error.WriteLine(HelperAdmits(resolved, account, serviceName, admitted));
         error.WriteLine(
-            "# It is optional: a set that asks to capture through a volume snapshot reads through one it takes, "
-            + "and reads live where it cannot (ADR-0072).");
+            Strings.AgentHost_HelperIsOptional);
         return 0;
     }
+
+    /// <summary>How to apply a definition printed for <paramref name="target"/>, as one line of guidance.</summary>
+    internal static string ApplyLine(string target, string systemdName, string launchdLabel) => target switch
+    {
+        "systemd" => Strings.FormatAgentHost_ApplySystemd(systemdName),
+        "launchd" => Strings.FormatAgentHost_ApplyLaunchd(launchdLabel),
+        _ => Strings.AgentHost_ApplyWindows,
+    };
+
+    /// <summary>Whom the snapshot helper's definition runs as and admits, as one line of guidance.</summary>
+    internal static string HelperAdmits(string target, string? account, string serviceName, string admitted) =>
+        target != "windows" ? Strings.FormatAgentHost_HelperAdmitsUnderRoot(admitted)
+        : account is null ? Strings.FormatAgentHost_HelperAdmitsVirtualAccount(serviceName, admitted)
+        : Strings.FormatAgentHost_HelperAdmitsNamedAccount(admitted);
+
+    /// <summary>A run line's time: the UTC stamp, in the Gregorian calendar whatever the culture.</summary>
+    internal static string Stamp(DateTimeOffset at) => at.ToString("u", CultureInfo.InvariantCulture);
 
     private static string DefaultTarget() =>
         OperatingSystem.IsWindows() ? "windows"

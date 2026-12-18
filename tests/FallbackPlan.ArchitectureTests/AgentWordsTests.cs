@@ -18,12 +18,13 @@ namespace FallbackPlan.ArchitectureTests;
 /// </para>
 /// <para>
 /// A file still owed is named with the count of worded literals it holds,
-/// and the reason it waits; the count can only fall, and a file reaches the
-/// rule when it reaches none. A file set aside is one whose words a person
-/// does not read as the product speaking: a service definition is
+/// and the reason it waits. The count is exact: one that rises fails, one
+/// that falls is stated anew, and a file that holds none leaves the list. A
+/// file set aside is one whose words a person does not read as the product
+/// speaking, or that this record leaves aside: a service definition is
 /// configuration the platform's service manager reads, written once at
-/// install. A logger message's template is the log's, as a log call's
-/// arguments are.
+/// install, and the verbs' help is help text, which ADR-0031 does not cover.
+/// A logger message's template is the log's, as a log call's arguments are.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -31,7 +32,7 @@ public sealed partial class AgentWordsTests
 {
     private static readonly Dictionary<string, (int Count, string Reason)> Owed = new(StringComparer.Ordinal)
     {
-        ["AgentHost.cs"] = (143, "the agent's verbs print their own output"),
+        ["AgentHost.cs"] = (2, "two verbs know a sign-in refusal by its words, which is all the wire carries of it"),
         ["AuthenticatingService.cs"] = (11, "an account refusal is composed here"),
         ["BackupRunner.cs"] = (7, "a run's result line is composed here"),
         ["ChangeHints.cs"] = (7, "why a walk goes in full is composed here"),
@@ -64,6 +65,7 @@ public sealed partial class AgentWordsTests
 
     private static readonly Dictionary<string, string> SetAside = new(StringComparer.Ordinal)
     {
+        ["AgentUsage.cs"] = "the verbs' help, which ADR-0031 leaves aside",
         ["ServiceUnit.cs"] = "a service definition, read by the platform's service manager",
     };
 
