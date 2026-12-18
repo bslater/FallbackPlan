@@ -651,4 +651,114 @@ internal static class Strings
     /// </summary>
     internal static string FormatSchedule_Refused(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, Schedule_Refused, arg0, arg1);
+
+    /// <summary>
+    /// '{0}': write a binary unit — KiB/s, MiB/s or GiB/s. A decimal one is refused rather than guessed, because the two readings of the same text differ by up to seven percent.
+    /// </summary>
+    private static string ByteRate_DecimalUnit => Get(nameof(ByteRate_DecimalUnit));
+
+    /// <summary>
+    /// '{0}': write a binary unit — KiB/s, MiB/s or GiB/s. A decimal one is refused rather than guessed, because the two readings of the same text differ by up to seven percent.
+    /// </summary>
+    internal static string FormatByteRate_DecimalUnit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ByteRate_DecimalUnit, arg0);
+
+    /// <summary>
+    /// '{0}': too large a rate to represent — leave the setting out for no limit.
+    /// </summary>
+    private static string ByteRate_TooLarge => Get(nameof(ByteRate_TooLarge));
+
+    /// <summary>
+    /// '{0}': too large a rate to represent — leave the setting out for no limit.
+    /// </summary>
+    internal static string FormatByteRate_TooLarge(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ByteRate_TooLarge, arg0);
+
+    /// <summary>
+    /// '{0}': a background limit is at least 1 KiB/s. Anything slower is a stop rather than a limit; leave the setting out for no limit.
+    /// </summary>
+    private static string ByteRate_BelowMinimum => Get(nameof(ByteRate_BelowMinimum));
+
+    /// <summary>
+    /// '{0}': a background limit is at least 1 KiB/s. Anything slower is a stop rather than a limit; leave the setting out for no limit.
+    /// </summary>
+    internal static string FormatByteRate_BelowMinimum(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ByteRate_BelowMinimum, arg0);
+
+    /// <summary>
+    /// '{0}': a background limit is a whole number and a unit per second — B/s, KiB/s, MiB/s or GiB/s, as in '2 MiB/s'.
+    /// </summary>
+    private static string ByteRate_Grammar => Get(nameof(ByteRate_Grammar));
+
+    /// <summary>
+    /// '{0}': a background limit is a whole number and a unit per second — B/s, KiB/s, MiB/s or GiB/s, as in '2 MiB/s'.
+    /// </summary>
+    internal static string FormatByteRate_Grammar(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ByteRate_Grammar, arg0);
+
+    /// <summary>
+    /// '{0}': write a binary unit — KiB, MiB, GiB or TiB. A decimal one is refused rather than guessed, because the two readings of the same text differ by up to ten percent.
+    /// </summary>
+    private static string ByteSize_DecimalUnit => Get(nameof(ByteSize_DecimalUnit));
+
+    /// <summary>
+    /// '{0}': write a binary unit — KiB, MiB, GiB or TiB. A decimal one is refused rather than guessed, because the two readings of the same text differ by up to ten percent.
+    /// </summary>
+    internal static string FormatByteSize_DecimalUnit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ByteSize_DecimalUnit, arg0);
+
+    /// <summary>
+    /// '{0}': too large a size to represent.
+    /// </summary>
+    private static string ByteSize_TooLarge => Get(nameof(ByteSize_TooLarge));
+
+    /// <summary>
+    /// '{0}': too large a size to represent.
+    /// </summary>
+    internal static string FormatByteSize_TooLarge(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ByteSize_TooLarge, arg0);
+
+    /// <summary>
+    /// '{0}': a size is a whole number and a unit — B, KiB, MiB, GiB or TiB, as in '2 GiB'.
+    /// </summary>
+    private static string ByteSize_Grammar => Get(nameof(ByteSize_Grammar));
+
+    /// <summary>
+    /// '{0}': a size is a whole number and a unit — B, KiB, MiB, GiB or TiB, as in '2 GiB'.
+    /// </summary>
+    internal static string FormatByteSize_Grammar(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ByteSize_Grammar, arg0);
+
+    /// <summary>
+    /// '{0}': a share of the whole machine or more limits nothing — leave the setting out for no limit.
+    /// </summary>
+    private static string CpuShare_WholeMachine => Get(nameof(CpuShare_WholeMachine));
+
+    /// <summary>
+    /// '{0}': a share of the whole machine or more limits nothing — leave the setting out for no limit.
+    /// </summary>
+    internal static string FormatCpuShare_WholeMachine(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CpuShare_WholeMachine, arg0);
+
+    /// <summary>
+    /// '{0}': a background CPU limit is at least 1%. None at all is a stop rather than a limit; leave the setting out for no limit.
+    /// </summary>
+    private static string CpuShare_BelowMinimum => Get(nameof(CpuShare_BelowMinimum));
+
+    /// <summary>
+    /// '{0}': a background CPU limit is at least 1%. None at all is a stop rather than a limit; leave the setting out for no limit.
+    /// </summary>
+    internal static string FormatCpuShare_BelowMinimum(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CpuShare_BelowMinimum, arg0);
+
+    /// <summary>
+    /// '{0}': a background CPU limit is a whole percentage of this machine's processors, 1% to 99%, as in '25%'.
+    /// </summary>
+    private static string CpuShare_Grammar => Get(nameof(CpuShare_Grammar));
+
+    /// <summary>
+    /// '{0}': a background CPU limit is a whole percentage of this machine's processors, 1% to 99%, as in '25%'.
+    /// </summary>
+    internal static string FormatCpuShare_Grammar(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CpuShare_Grammar, arg0);
 }
