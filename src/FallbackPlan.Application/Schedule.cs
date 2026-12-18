@@ -1,6 +1,7 @@
 using Bodu;
 using System.Globalization;
 using Bodu.Globalization.Recurrence;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -38,6 +39,10 @@ public sealed class Schedule
     /// <summary>The original text, for display and round-tripping.</summary>
     public required string Text { get; init; }
 
+    // The grammar's keyword, which a person types and this parser reads: the
+    // same in every language, so no resource.
+    private const string DailyAt = "daily at ";
+
     /// <summary>Parses a schedule string; strict, with the defect named.</summary>
     public static bool TryParse(string text, out Schedule? schedule, out string? defect)
     {
@@ -52,7 +57,7 @@ public sealed class Schedule
             var rest = trimmed["every ".Length..].Trim();
             if (rest.Length < 2 || !uint.TryParse(rest[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count == 0)
             {
-                defect = $"'{text}': expected 'every <n><unit>' with a positive number.";
+                defect = Strings.FormatSchedule_NotAPositiveCount(text);
                 return false;
             }
 
@@ -69,7 +74,7 @@ public sealed class Schedule
                     unit = TimeSpan.FromDays(1);
                     break;
                 default:
-                    defect = $"'{text}': unit must be m, h, or d.";
+                    defect = Strings.FormatSchedule_UnknownUnit(text);
                     return false;
             }
 
@@ -78,7 +83,7 @@ public sealed class Schedule
             // refusal here would be a defect in this method, not in input.
             if (!AnchoredInterval.TryParse(ToIso8601Duration(unit * count), out var interval, out var intervalDefect))
             {
-                defect = $"'{text}': {intervalDefect}";
+                defect = Strings.FormatSchedule_Refused(text, intervalDefect);
                 return false;
             }
 
@@ -86,13 +91,13 @@ public sealed class Schedule
             return true;
         }
 
-        if (trimmed.StartsWith("daily at ", StringComparison.Ordinal))
+        if (trimmed.StartsWith(DailyAt, StringComparison.Ordinal))
         {
             if (!TimeOnly.TryParseExact(
-                    trimmed["daily at ".Length..].Trim(), "HH:mm", CultureInfo.InvariantCulture,
+                    trimmed[DailyAt.Length..].Trim(), "HH:mm", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var at))
             {
-                defect = $"'{text}': expected 'daily at HH:mm' (24-hour).";
+                defect = Strings.FormatSchedule_NotATimeOfDay(text);
                 return false;
             }
 
@@ -100,7 +105,7 @@ public sealed class Schedule
                 CultureInfo.InvariantCulture, $"{at.Minute} {at.Hour} * * *");
             if (!CronExpression.TryParse(cron, out var daily, out var cronDefect))
             {
-                defect = $"'{text}': {cronDefect}";
+                defect = Strings.FormatSchedule_Refused(text, cronDefect);
                 return false;
             }
 
@@ -108,7 +113,7 @@ public sealed class Schedule
             return true;
         }
 
-        defect = $"'{text}': a schedule is 'every <n><unit>' or 'daily at HH:mm'.";
+        defect = Strings.FormatSchedule_NeitherForm(text);
         return false;
     }
 

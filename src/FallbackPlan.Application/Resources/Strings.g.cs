@@ -596,4 +596,59 @@ internal static class Strings
     /// A destination reference names no 'ref'.
     /// </summary>
     internal static string SetDestinationReferenceConverter_NamesNoRef => Get(nameof(SetDestinationReferenceConverter_NamesNoRef));
+
+    /// <summary>
+    /// '{0}': expected 'every &lt;n&gt;&lt;unit&gt;' with a positive number.
+    /// </summary>
+    private static string Schedule_NotAPositiveCount => Get(nameof(Schedule_NotAPositiveCount));
+
+    /// <summary>
+    /// '{0}': expected 'every &lt;n&gt;&lt;unit&gt;' with a positive number.
+    /// </summary>
+    internal static string FormatSchedule_NotAPositiveCount(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Schedule_NotAPositiveCount, arg0);
+
+    /// <summary>
+    /// '{0}': unit must be m, h, or d.
+    /// </summary>
+    private static string Schedule_UnknownUnit => Get(nameof(Schedule_UnknownUnit));
+
+    /// <summary>
+    /// '{0}': unit must be m, h, or d.
+    /// </summary>
+    internal static string FormatSchedule_UnknownUnit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Schedule_UnknownUnit, arg0);
+
+    /// <summary>
+    /// '{0}': expected 'daily at HH:mm' (24-hour).
+    /// </summary>
+    private static string Schedule_NotATimeOfDay => Get(nameof(Schedule_NotATimeOfDay));
+
+    /// <summary>
+    /// '{0}': expected 'daily at HH:mm' (24-hour).
+    /// </summary>
+    internal static string FormatSchedule_NotATimeOfDay(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Schedule_NotATimeOfDay, arg0);
+
+    /// <summary>
+    /// '{0}': a schedule is 'every &lt;n&gt;&lt;unit&gt;' or 'daily at HH:mm'.
+    /// </summary>
+    private static string Schedule_NeitherForm => Get(nameof(Schedule_NeitherForm));
+
+    /// <summary>
+    /// '{0}': a schedule is 'every &lt;n&gt;&lt;unit&gt;' or 'daily at HH:mm'.
+    /// </summary>
+    internal static string FormatSchedule_NeitherForm(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Schedule_NeitherForm, arg0);
+
+    /// <summary>
+    /// '{0}': {1}
+    /// </summary>
+    private static string Schedule_Refused => Get(nameof(Schedule_Refused));
+
+    /// <summary>
+    /// '{0}': {1}
+    /// </summary>
+    internal static string FormatSchedule_Refused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Schedule_Refused, arg0, arg1);
 }

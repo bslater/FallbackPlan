@@ -171,6 +171,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   > **Done for what damage reaches 2026-12** ([Amendment 18](#amendment-18-2026-12--what-damage-reaches-and-what-a-syncs-closure-lacks-are-resources)): it is whole clauses, and verify-destination's line has a resource for each of its choices with them and one without. A restore's shortfall and a schedule's defect remain.
   >
   > **Done for a restore's shortfall 2026-12** ([Amendment 19](#amendment-19-2026-12--a-restores-space-shortfall-is-resources-and-the-restore-projects-words-are-counted)): why a restore would not fit is whole clauses, and the plan's conflict takes one after its colon. A schedule's defect remains.
+  >
+  > **Done for a schedule's defect 2026-12** ([Amendment 20](#amendment-20-2026-12--a-schedules-defect-is-resources-and-the-application-projects-words-are-counted)): each defect is a resource of the application project's own. None of the three remains.
 - **The command line's own fragments**, and those [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list.
 - **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
 
@@ -540,6 +542,27 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **The restore project's other words**, in the eight files `ArchitectureTests/RestoreWordsTests` names as owed: 141 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run itself 34 in `Restore/RestoreExecutor`. A plan holds 14 in `Restore/RestorePlan`, and what is in its way 7 in `Restore/RestoreInTheWay`. A path past its limit holds 6, and an ACL's account names 4. One each is left in the blob set and the plan's figures.
 - **A schedule's defect**, which the domain's parser words and the handler fills into its hole, as [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources) lists it.
+
+  > **Done 2026-12** ([Amendment 20](#amendment-20-2026-12--a-schedules-defect-is-resources-and-the-application-projects-words-are-counted)). The application project's parser words it, not the domain's.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 20 (2026-12) — a schedule's defect is resources, and the application project's words are counted
+
+**What was found.** What is wrong with a schedule a person typed came from `Application/Schedule` in words written in the code. The handler gives it as the reason a set's save or draft is refused, and the scheduler as the reason a set does not run. Each was already a whole sentence, naming what was typed: a count that is not positive, a unit the grammar does not know, a time of day that is not one, or neither form at all. Two more paths put the domain's reason for a refused interval or cron expression after a colon. Nothing held the application project's words. Read as the agent's are read, it held 105 worded literals in thirteen files, 6 of them in `Application/Schedule`. Two of the 6 were the grammar's own keyword, "daily at", which the parser reads.
+
+**Decision.** Each defect is a resource of the application project's own, with what was typed in a hole. The two paths that take the domain's reason keep it after a colon, in a resource that holds the punctuation. The grammar's keyword is syntax a person types, the same in every language, and is held once as a constant. `ArchitectureTests/ApplicationWordsTests` holds the application project's words. It names the twelve other files as owed, each with its count, and names a file's syntax apart, with its count and what it is.
+
+**What moved.** The 4 sentences became 4 entries, and the domain's reason a fifth that frames it. The application project's resx went from 55 entries to 60, 1 881 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **The grammar's forms stay quoted in the sentence**, "every &lt;n&gt;&lt;unit&gt;" and "daily at HH:mm", as a person types them, so a translation keeps them as written.
+- **The domain's reason is not reached from here.** The grammar's own bounds are checked first, so the interval and the cron expression this parser builds are valid by construction. The domain's words for them are the domain's to move.
+- **Each choice is held by its whole words.** `Application.Tests/ScheduleDefectTests` reads each defect whole, and that a schedule that reads has none. Its cases passed against the old words, so they hold the move. The words test was red on the 6 literals where 1 was syntax. Seven mutants put back a fault each. Four said each defect as another's. The others dropped a word from a defect, misspelt the keyword, or wrote words back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The application project's other words**, in the twelve files `ArchitectureTests/ApplicationWordsTests` names as owed: 99 literals. A destination's settings hold 25 and the status a set is said to be in 25. Mail settings hold 12, a byte rate 7, the client's settings 5 and the state directory's lock 5. A byte size, a processor share and a peer's address hold 4 each, a background window and the sync ledger 3 each, and a destination's capacity 2.
+- **The restore project's other words**, as [Amendment 19](#amendment-19-2026-12--a-restores-space-shortfall-is-resources-and-the-restore-projects-words-are-counted) lists them.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -568,3 +591,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 17: the name a store's listing is refused under, a refused sender, a backup's name and where a set's newest backup is held, 5 literals in four files and six the test did not see, moved to resources, each store saying its refusal whole with its names in holes and a backup's name holding no words of its own, held by `Hosts.Tests/HeldElsewhereSentencesTests`, `Hosts.Tests/PeerListingOrderTests` and `Storage.ContractTests/ListingContractTests`; `ArchitectureTests/AgentWordsTests` owes the four files nothing |
 | 2026-12 | Accepted | Amendment 18: what damage reaches and what a destination lacks after a sync, 17 literals in two files, moved to the agent's resx, each case a whole sentence or clause and verify-destination's line given a resource for each choice with what the damage reaches after its dash, held by `Hosts.Tests/DamageReachSentencesTests` and `Hosts.Tests/ShortfallSentencesTests`; `ArchitectureTests/AgentWordsTests` owes no file of the agent's |
 | 2026-12 | Accepted | Amendment 19: why a restore would not fit, 6 literals, moved to the restore project's resx as four whole clauses parted by semicolons, the plan's conflict taking one after its colon, held by `Repository.Tests/EndToEnd/RestoreSpaceSentencesTests`; `ArchitectureTests/RestoreWordsTests` counts the restore project's other words as owed, 141 in eight files |
+| 2026-12 | Accepted | Amendment 20: a schedule's defects, 4 sentences and the frame for the domain's reason, moved to the application project's resx, the grammar's keyword held as syntax, held by `Application.Tests/ScheduleDefectTests`; `ArchitectureTests/ApplicationWordsTests` counts the application project's other words as owed, 99 in twelve files |
