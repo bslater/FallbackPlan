@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -32,13 +33,16 @@ internal static class UnfinishedRestoreNotice
     /// <param name="record">The run, as the journal keeps it.</param>
     public static string MessageOf(RestoreRunRecord record)
     {
-        var of = record.SetName is { } set ? $" of set '{set}'" : string.Empty;
-        var to = string.IsNullOrEmpty(record.OutputDirectory)
-            ? "where its files came from"
-            : $"'{record.OutputDirectory}'";
-        return $"A restore of snapshot {record.SnapshotId}{of} to {to} did not finish (run {record.Run}). "
-            + $"Restore what is left with `restore-resume {record.Run}`, or let it go with "
-            + $"`restore-resume {record.Run} --forget`; what it landed stays where it landed either way.";
+        var unfinished = (record.SetName, string.IsNullOrEmpty(record.OutputDirectory)) switch
+        {
+            ({ } set, false) => Strings.FormatUnfinishedRestoreNotice_OfSetToPathDidNotFinish(
+                record.SnapshotId, set, record.OutputDirectory, record.Run),
+            ({ } set, true) => Strings.FormatUnfinishedRestoreNotice_OfSetInPlaceDidNotFinish(record.SnapshotId, set, record.Run),
+            (null, false) => Strings.FormatUnfinishedRestoreNotice_ToPathDidNotFinish(
+                record.SnapshotId, record.OutputDirectory, record.Run),
+            (null, true) => Strings.FormatUnfinishedRestoreNotice_InPlaceDidNotFinish(record.SnapshotId, record.Run),
+        };
+        return unfinished + " " + Strings.FormatUnfinishedRestoreNotice_ResumeOrForget(record.Run);
     }
 
     /// <summary>Says that a run ended without finishing; said again after an acknowledgement, because a run that fails again is news.</summary>

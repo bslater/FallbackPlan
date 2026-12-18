@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Replication;
@@ -434,7 +435,7 @@ public static class FanOut
         {
             ledger.RecordFailure(
                 set.Id, destinationName, DestinationSyncState.Failed,
-                $"destination '{destinationName}' is no longer declared", nowMs);
+                Strings.FormatFanOut_DestinationNoLongerDeclared(destinationName), nowMs);
             return;
         }
 
@@ -493,7 +494,7 @@ public static class FanOut
                     // them, the runtime does not serve them yet.
                     ledger.RecordFailure(
                         set.Id, destinationName, DestinationSyncState.NotSupported,
-                        $"destination kind '{destination.Kind}' is not yet supported", nowMs);
+                        Strings.FormatFanOut_DestinationKindNotSupported(destination.Kind), nowMs);
                     return;
             }
         }
@@ -621,9 +622,7 @@ public static class FanOut
                     {
                         runtime.Notices.Raise(
                             awaitsGrantKey,
-                            $"destination '{destination.Name}' of set '{set.Name}' received a whole copy instead of its "
-                            + "retention keep-set: a deletion instruction needs the reclaim grant a retention run "
-                            + "carries (ADR-0055 §6). It converges on the next `retention --apply`.",
+                            Strings.FormatFanOut_WholeCopyNeedsReclaimGrant(destination.Name, set.Name),
                             nowMs);
                     }
 
@@ -949,10 +948,7 @@ public static class FanOut
                 // checked and looks no different from one that is.
                 runtime.Notices.Raise(
                     $"content-unverifiable:{set.Id}:{destination.Name}",
-                    $"Set '{set.Name}' keeps its file content only at peer '{destination.Name}', and that "
-                    + "peer would not serve the read-back this installation uses to prove it — so the "
-                    + "content is unchecked. The replica is whole and restores; what is missing is the "
-                    + "proof. Upgrade that peer, or add a second destination.",
+                    Strings.FormatFanOut_ContentOnlyAtUnprovingPeer(set.Name, destination.Name),
                     nowMs);
             }
 
@@ -1193,7 +1189,7 @@ public static class FanOut
         {
             ledger.RecordFailure(
                 set.Id, destination.Name, DestinationSyncState.Unavailable,
-                $"destination path '{destination.Path}' does not exist", nowMs);
+                Strings.FormatFanOut_DestinationPathMissing(destination.Path), nowMs);
             return;
         }
 
@@ -1335,7 +1331,7 @@ public static class FanOut
         runtime.DestinationSync.RecordFailure(set.Id, destination.Name, DestinationSyncState.Failed, quota.Message, nowMs);
         runtime.Notices.Raise(
             QuotaNoticeKey(destination),
-            $"Destination '{destination.Name}' refused set '{set.Name}': {quota.Message}",
+            Strings.FormatFanOut_DestinationRefusedSet(destination.Name, set.Name, quota.Message),
             nowMs);
     }
 
@@ -2169,10 +2165,7 @@ public static class FanOut
 
         runtime.Notices.Raise(
             key,
-            $"Destination '{destination.Name}' has {free} byte(s) left of the {quota} it lends — under "
-            + $"{HeadroomWarningPercent}%. Syncs will keep succeeding until the next object does not fit, "
-            + "and then stop at exactly that object. Free space there, ask for more, or tighten this "
-            + "destination's retention.",
+            Strings.FormatFanOut_DestinationLowOnLentSpace(destination.Name, free, quota, HeadroomWarningPercent),
             nowMs);
     }
 
@@ -2193,14 +2186,13 @@ public static class FanOut
 
         runtime.Notices.Raise(
             key,
-            $"destination '{destinationName}' of set '{set.Name}' refused {converged.Refused} delete(s) its retention "
-            + $"asked for, holding {converged.RefusedBytes.ToString("N0", CultureInfo.InvariantCulture)} byte(s) its "
-            + $"policy released, and held back {converged.HeldBack.ToString("N0", CultureInfo.InvariantCulture)} "
-            + $"object(s), {converged.HeldBackBytes.ToString("N0", CultureInfo.InvariantCulture)} byte(s), beneath "
-            + "them that its policy released too. It still holds what it refused, and everything those may reach, "
-            + "so every snapshot it lists still restores. A store under a write-once or object-lock policy, or a "
-            + "credential without the right to delete, answers this way; each sync tries again, and one in which "
-            + "it refuses nothing drops what was held back.",
+            Strings.FormatFanOut_DestinationRefusedDeletes(
+                destinationName,
+                set.Name,
+                converged.Refused,
+                converged.RefusedBytes.ToString("N0", CultureInfo.InvariantCulture),
+                converged.HeldBack.ToString("N0", CultureInfo.InvariantCulture),
+                converged.HeldBackBytes.ToString("N0", CultureInfo.InvariantCulture)),
             nowMs);
     }
 
@@ -2227,12 +2219,11 @@ public static class FanOut
 
         runtime.Notices.Raise(
             key,
-            $"destination '{destinationName}' of set '{set.Name}' kept {converged.Retained} object(s) its retention "
-            + $"deleted, {converged.RetainedBytes.ToString("N0", CultureInfo.InvariantCulture)} byte(s), as earlier "
-            + "versions. The store keeps versions, so a delete hides an object rather than removing it. Every "
-            + "snapshot it lists still restores and nothing hidden is read again, but the space comes back only by "
-            + "the store's own rule for earlier versions, such as a lifecycle rule that expires them. A bucket under "
-            + "object lock keeps versions this way.",
+            Strings.FormatFanOut_DestinationKeptDeletesAsVersions(
+                destinationName,
+                set.Name,
+                converged.Retained,
+                converged.RetainedBytes.ToString("N0", CultureInfo.InvariantCulture)),
             nowMs);
     }
 
@@ -2258,7 +2249,7 @@ public static class FanOut
         {
             // The lender's storage is faulty or full — a fault its side
             // fixes, retried under back-off until it does (05 §4/§5).
-            return (DestinationSyncState.Unavailable, $"the peer cannot store right now: {refusal.Message}");
+            return (DestinationSyncState.Unavailable, Strings.FormatFanOut_PeerCannotStoreNow(refusal.Message));
         }
 
         if (refusal.Reason == Protocol.PeerRefusalReason.Revoked)
@@ -2268,8 +2259,7 @@ public static class FanOut
             // Amendment 2), and it must survive until a human sees it.
             runtime.Notices.Raise(
                 $"peering-terminated:{destination.Fingerprint}",
-                $"Peer '{destination.Name}' ended the peering — this set no longer replicates there. "
-                + "Remove or replace the destination in the configuration.",
+                Strings.FormatFanOut_PeerEndedPeering(destination.Name),
                 nowMs);
         }
 
@@ -2281,10 +2271,7 @@ public static class FanOut
             // destination, or take the unverifiable copy knowingly.
             runtime.Notices.Raise(
                 $"verification-unsupported:{set.Id}:{destination.Name}",
-                $"Destination '{destination.Name}' cannot answer verification challenges, so set "
-                + $"'{set.Name}' is not replicating there: an unprovable copy is not protection. "
-                + "Upgrade that peer, or — knowing it can never be proven and can never license "
-                + "reclaiming local space — set its `verification` to `acknowledged-none`.",
+                Strings.FormatFanOut_DestinationCannotAnswerVerification(destination.Name, set.Name),
                 nowMs);
         }
 
@@ -2295,12 +2282,12 @@ public static class FanOut
             // changes.
             runtime.Notices.Raise(
                 $"terms-refused:{destination.Fingerprint}",
-                $"Peer '{destination.Name}' refused this set: {refusal.Message}",
+                Strings.FormatFanOut_PeerRefusedSet(destination.Name, refusal.Message),
                 nowMs);
         }
 
         // Reached and refused — a stated reason, not an outage.
-        return (DestinationSyncState.Failed, $"the peer refused replication: {refusal.Reason} — {refusal.Message}");
+        return (DestinationSyncState.Failed, Strings.FormatFanOut_PeerRefusedReplication(refusal.Reason, refusal.Message));
     }
 
     /// <summary>
@@ -2316,10 +2303,16 @@ public static class FanOut
         ServiceRuntime runtime, DestinationConfiguration destination, Protocol.PeerTerms offered, ulong nowMs) =>
         runtime.Notices.Raise(
             $"terms-narrowed:{destination.Fingerprint}",
-            $"Peer '{destination.Name}' narrowed its terms — it now lends "
-            + $"{(offered.QuotaBytes > 0 ? $"{offered.QuotaBytes} bytes" : "unbounded space")}. "
-            + "Replication continues under the new terms; review retention if they no longer fit.",
+            TermsNarrowed(destination.Name, offered.QuotaBytes),
             nowMs);
+
+    /// <summary>What the notice of a peer's narrowed terms says.</summary>
+    /// <param name="peerName">The peer's declared name.</param>
+    /// <param name="quotaBytes">What it now lends; zero for unbounded space.</param>
+    internal static string TermsNarrowed(string peerName, ulong quotaBytes) =>
+        quotaBytes > 0
+            ? Strings.FormatFanOut_PeerNarrowedItsTermsTo(peerName, quotaBytes)
+            : Strings.FormatFanOut_PeerNarrowedItsTermsToUnbounded(peerName);
 
     /// <summary>
     /// The shortfall finding for a local destination of a set that ships
@@ -2334,10 +2327,7 @@ public static class FanOut
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, ulong nowMs) =>
         runtime.Notices.Raise(
             $"destination-shortfall:{set.Id}:{destinationName}",
-            $"destination '{destinationName}' of set '{set.Name}' had lost this set's data — its replica directory "
-            + "was gone, though a previous sync had succeeded against it. The pass that found it writes the set's "
-            + "archive there again, but it discarded a backup once and may do so again: check the device, the "
-            + "filesystem, and anything else that writes there before counting on it.",
+            Strings.FormatFanOut_DestinationLostDataWrittenAgain(destinationName, set.Name),
             nowMs);
 
     /// <summary>
@@ -2384,17 +2374,21 @@ public static class FanOut
             return;
         }
 
-        var cause = replicaRootMissing
-            ? "its replica directory was gone"
-            : "it declared holding nothing";
         runtime.Notices.Raise(
             $"destination-shortfall:{set.Id}:{destinationName}",
-            $"destination '{destinationName}' of set '{set.Name}' had lost this set's data — {cause}, though a "
-            + $"previous sync had succeeded against it. {copied} object(s) were copied back, so the destination is "
-            + "current again, but it discarded a backup once and may do so again: check the device, the filesystem, "
-            + "and anything else that writes there before counting on it.",
+            LostDataCopiedBack(destinationName, set.Name, replicaRootMissing, copied),
             nowMs);
     }
+
+    /// <summary>What the shortfall notice says once the lost objects were copied back.</summary>
+    /// <param name="destinationName">The destination's declared name.</param>
+    /// <param name="setName">The set's name.</param>
+    /// <param name="replicaRootMissing">Whether the replica directory was gone, rather than declared holding nothing.</param>
+    /// <param name="copied">How many objects were copied back.</param>
+    internal static string LostDataCopiedBack(string destinationName, string setName, bool replicaRootMissing, long copied) =>
+        replicaRootMissing
+            ? Strings.FormatFanOut_DestinationLostDataReplicaGone(destinationName, setName, copied)
+            : Strings.FormatFanOut_DestinationLostDataDeclaredNothing(destinationName, setName, copied);
 
     /// <summary>
     /// Heals a direct-ship set from a peer's replica over the retrieval
@@ -2467,7 +2461,7 @@ public static class FanOut
     }
 
     private static string HealFailureForLedger(string failure) =>
-        $"the set's metadata is behind this destination and could not be copied back: {failure}";
+        Strings.FormatFanOut_MetadataBehindNotCopiedBack(failure);
 
     /// <summary>
     /// What became of the deletion receipt a peer push brought back, for the
@@ -2488,11 +2482,11 @@ public static class FanOut
         public string? FilingFailure { get; set; }
 
         public override string ToString() =>
-            !Instructed ? "nothing to delete, no receipt"
+            !Instructed ? Strings.FanOut_NothingToDelete
             : FiledPath is { } path ? $"{Deleted} object(s) deleted, receipt {path}"
-            : Rejected is { } rejected ? $"{Deleted} object(s) deleted, receipt rejected: {rejected}"
-            : FilingFailure is { } failure ? $"{Deleted} object(s) deleted, receipt verified but not filed: {failure}"
-            : $"{Deleted} object(s) deleted, no receipt (the peer predates receipts)";
+            : Rejected is { } rejected ? Strings.FormatFanOut_DeletedReceiptRejected(Deleted, rejected)
+            : FilingFailure is { } failure ? Strings.FormatFanOut_DeletedReceiptNotFiled(Deleted, failure)
+            : Strings.FormatFanOut_DeletedNoReceipt(Deleted);
     }
 
     /// <summary>
@@ -2520,10 +2514,7 @@ public static class FanOut
             Log.DeletionReceiptRejected(log, new LogLabel(destination.Name), new LogLabel(set.Name), problem);
             runtime.Notices.Raise(
                 $"deletion-receipt-invalid:{set.Id}:{destination.Name}",
-                $"peer '{destination.Name}' answered set '{set.Name}'s deletion instruction with a receipt this "
-                + $"installation will not file: {problem}. The peer acknowledged deleting {outcome.Deleted} "
-                + "object(s) and that deletion stands; what is missing is a statement of it under the peer's own "
-                + "signature that holds up. A peer that misattests once deserves a look.",
+                Strings.FormatFanOut_DeletionReceiptNotFiled(destination.Name, set.Name, problem, outcome.Deleted),
                 nowMs);
             if (fate is not null)
             {
@@ -2583,11 +2574,7 @@ public static class FanOut
             Log.ReplicationReceiptRejected(log, new LogLabel(destination.Name), new LogLabel(set.Name), problem);
             runtime.Notices.Raise(
                 $"replication-receipt-invalid:{set.Id}:{destination.Name}",
-                $"peer '{destination.Name}' acknowledged set '{set.Name}'s push with a receipt this installation "
-                + $"will not file: {problem}. The peer acknowledged committing {outcome.Committed} object(s) and "
-                + "that stands; what is missing is a statement of what it holds under its own signature that "
-                + "holds up, so this peer is not counted complete on this pass. A peer that misattests once "
-                + "deserves a look.",
+                Strings.FormatFanOut_PushReceiptNotFiled(destination.Name, set.Name, problem, outcome.Committed),
                 nowMs);
             return;
         }
@@ -2670,29 +2657,24 @@ public static class FanOut
         Log.DestinationAhead(
             runtime.LoggerFor(typeof(FanOut)), new LogLabel(set.Name), new LogLabel(destinationName), attested, ahead.From);
 
-        string consequence;
-        if (heal?.Failure is { } failure)
-        {
-            consequence = $"The destination's metadata could not be copied back ({failure}); nothing at the "
-                + "destination was changed, this destination was not recorded as synced, and the next pass "
-                + "tries again.";
-        }
-        else
-        {
-            consequence = "The destination's metadata was copied back into the set's metadata store and the catalogue "
-                + "was rebuilt from it, so the set is current again and the next backup is incremental. "
-                + "Anything else kept beside the state directory deserves the same suspicion.";
-        }
-
         runtime.Notices.Raise(
             $"destination-ahead:{set.Id}:{destinationName}",
-            $"destination '{destinationName}' of set '{set.Name}' attests writer sequence {attested}; this machine's "
-            + $"state said {ahead.From}. The state directory was restored from an older copy or rolled back "
-            + "wholesale, and the destination holds history the local state has never heard of. The writer has "
-            + $"moved past {attested}, so the next backup will not collide with it; nothing at the destination was "
-            + $"deleted on this pass and its retention policy was not applied. {consequence}",
+            DestinationAhead(destinationName, set.Name, attested, ahead.From, heal?.Failure),
             nowMs);
     }
+
+    /// <summary>What the notice of a destination ahead of this machine's state says.</summary>
+    /// <param name="destinationName">The destination's declared name.</param>
+    /// <param name="setName">The set's name.</param>
+    /// <param name="attested">The writer sequence the destination attests.</param>
+    /// <param name="from">The sequence this machine's state said.</param>
+    /// <param name="copyFailure">Why the metadata could not be copied back; null when it was.</param>
+    internal static string DestinationAhead(string destinationName, string setName, ulong attested, ulong from, string? copyFailure) =>
+        Strings.FormatFanOut_DestinationSetAttestsWriter(destinationName, setName, attested, from)
+        + " "
+        + (copyFailure is { } failure
+            ? Strings.FormatFanOut_MetadataNotCopiedBack(failure)
+            : Strings.FanOut_MetadataCopiedBack);
 
     /// <summary>
     /// Converges a write-only set's peer destinations under the reclaim grant
@@ -2788,9 +2770,7 @@ public static class FanOut
                             runtime, set, local, archive, nowMs, pace: null, userInitiated: true, cancellationToken)
                         .ConfigureAwait(false);
                     var row = runtime.DestinationSync.Find(set.Id, local.Name);
-                    lines.Add(row is { State: DestinationSyncState.InSync }
-                        ? $"destination '{local.Name}' converged"
-                        : $"destination '{local.Name}' did not converge: {row?.LastError ?? row?.State.ToString() ?? "no ledger row"}");
+                    lines.Add(LocalConvergence(local.Name, row));
                     break;
 
                 case { Kind: DestinationKind.Peer } peer:
@@ -2821,8 +2801,7 @@ public static class FanOut
         // run converges it (ADR-0172 Amendments 5 and 6).
         if (runtime.RestoreUnderWayOf(set, archive))
         {
-            return $"peer '{destination.Name}' held beside a restore: not instructed while a restore of the set is "
-                + "under way; the next granted run converges it";
+            return Strings.FormatFanOut_PeerHeldBesideRestore(destination.Name);
         }
 
         byte[] Sign(byte[] signed)
@@ -2848,9 +2827,21 @@ public static class FanOut
 
         var row = runtime.DestinationSync.Find(set.Id, destination.Name);
         return row is { State: DestinationSyncState.InSync }
-            ? $"peer '{destination.Name}' converged under the grant: {receipt}"
-            : $"peer '{destination.Name}' did not converge: {row?.LastError ?? row?.State.ToString() ?? "no ledger row"}";
+            ? Strings.FormatFanOut_PeerConvergedUnderGrant(destination.Name, receipt)
+            : Strings.FormatFanOut_PeerDidNotConverge(destination.Name, WhyNotConverged(row));
     }
+
+    /// <summary>The line a granted run says of a local destination it converged, or did not.</summary>
+    /// <param name="name">The destination's declared name.</param>
+    /// <param name="row">Its ledger row after the run, if it has one.</param>
+    internal static string LocalConvergence(string name, DestinationSyncRecord? row) =>
+        row is { State: DestinationSyncState.InSync }
+            ? Strings.FormatFanOut_DestinationConverged(name)
+            : Strings.FormatFanOut_DestinationDidNotConverge(name, WhyNotConverged(row));
+
+    /// <summary>Why a destination did not converge, as its ledger row says it.</summary>
+    internal static string WhyNotConverged(DestinationSyncRecord? row) =>
+        row?.LastError ?? row?.State.ToString() ?? Strings.FanOut_NoLedgerRow;
 
     /// <summary>
     /// Says whether this destination's convergence filter could be computed,
@@ -2903,28 +2894,20 @@ public static class FanOut
     {
         if (reason == Retention.ConvergenceRefusal.NewerFormat)
         {
-            return $"destination '{destinationName}' of set '{setName}' received a whole copy instead of its "
-                + $"retention keep-set: the set is at format {formatVersion}, newer than format "
-                + $"{Domain.FormatLimits.LatestFormatVersion}, the newest this build writes, so which of its objects are live "
-                + "is not this build's to judge. It keeps history it was configured to drop until a build that "
-                + $"writes format {formatVersion} converges it (ADR-0066 Amendment 1).";
+            return Strings.FormatFanOut_WholeCopyNewerFormat(destinationName, setName, formatVersion, Domain.FormatLimits.LatestFormatVersion);
         }
 
         var cause = reason switch
         {
             Retention.ConvergenceRefusal.UndecodableSnapshots =>
-                "the set's archive holds snapshots it cannot decode",
+                Strings.FanOut_ArchiveHoldsUndecodableSnapshots,
             Retention.ConvergenceRefusal.LaggingListing =>
-                "the archive's store cannot promise that a listing shows everything it holds, so a keep-set "
-                + "built from one could trim away a snapshot this machine simply has not seen yet",
+                Strings.FanOut_StoreListingIncomplete,
             Retention.ConvergenceRefusal.UnlocatedObjects =>
-                "the keep-set reaches an object the set's catalogue places in no blob, so which of the "
-                + "destination's blobs holds it cannot be said",
-            _ => "the keep-set's closure would not walk cleanly in the set's archive",
+                Strings.FanOut_KeepSetReachesUnplacedObject,
+            _ => Strings.FanOut_KeepSetClosureWouldNotWalk,
         };
-        return $"destination '{destinationName}' of set '{setName}' received a whole copy instead of its "
-            + $"retention keep-set: {cause}. Its policy is not being applied and it will keep history it was "
-            + "configured to drop until the set's archive is repaired — run `check` to find the damage.";
+        return Strings.FormatFanOut_WholeCopyBecause(destinationName, setName, cause);
     }
 
     /// <summary>
@@ -2953,20 +2936,39 @@ public static class FanOut
     /// </summary>
     private static void RecordVerificationFailure(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName,
-        Replication.VerificationOutcome verification, int sampled, ulong nowMs, string? failedProof = null)
+        Replication.VerificationOutcome verification, int sampled, ulong nowMs, FailedProof? failedProof = null)
     {
-        var summary = $"verification failed: {verification.Failed.Count} of {sampled} sampled range(s) "
-            + $"could not be proven, first '{verification.Failed[0]}'"
-            + (failedProof is null ? string.Empty : $"; {failedProof}");
+        var (summary, notice) = VerificationFailure(
+            destinationName, set.Name, verification.Failed.Count, sampled, verification.Failed[0], failedProof);
         runtime.DestinationSync.RecordFailure(
             set.Id, destinationName, DestinationSyncState.Failed, summary, nowMs);
-        runtime.Notices.Raise(
-            $"verification-failed:{set.Id}:{destinationName}",
-            $"Destination '{destinationName}' failed verification for set '{set.Name}': "
-            + $"{verification.Failed.Count} of {sampled} sampled range(s) unproven (first: '{verification.Failed[0]}'). "
-            + (failedProof is null ? string.Empty : $"Of the backup under proof there, {failedProof}. ")
-            + "Its copy may be damaged or withheld; it does not count toward protection until a sync verifies clean.",
-            nowMs);
+        runtime.Notices.Raise($"verification-failed:{set.Id}:{destinationName}", notice, nowMs);
+    }
+
+    /// <summary>What a failed verification says: the ledger's reason, and the notice.</summary>
+    /// <param name="destinationName">The destination's declared name.</param>
+    /// <param name="setName">The set's name.</param>
+    /// <param name="failed">How many sampled ranges were not proven.</param>
+    /// <param name="sampled">How many ranges were sampled.</param>
+    /// <param name="first">The first range not proven.</param>
+    /// <param name="proof">What the failure says of the backup under proof, when one of its blobs failed.</param>
+    internal static (string Summary, string Notice) VerificationFailure(
+        string destinationName, string setName, int failed, int sampled, string first, FailedProof? proof)
+    {
+        var summary = proof is null
+            ? Strings.FormatFanOut_VerificationFailedSampledRange(failed, sampled, first)
+            : Strings.FormatFanOut_VerificationFailedSampledRangeOfTheBackup(failed, sampled, first, proof.Clause);
+        var said = new List<string>
+        {
+            Strings.FormatFanOut_DestinationFailedVerification(destinationName, setName, failed, sampled, first),
+        };
+        if (proof is not null)
+        {
+            said.Add(proof.Sentence);
+        }
+
+        said.Add(Strings.FanOut_CopyMayBeDamaged);
+        return (summary, string.Join(" ", said));
     }
 
     /// <summary>
@@ -2982,7 +2984,7 @@ public static class FanOut
     /// belong to any backup kept, so it names none.
     /// </remarks>
     /// <returns>The words for the failure and its notice; null where no blob of the backup under proof failed.</returns>
-    private static string? RecordFailedProof(
+    private static FailedProof? RecordFailedProof(
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, ArchiveHandle archive,
         string? newestSnapshot, DestinationSyncRecord? previous, VerificationSampler.NewBackupRequest? newBackup,
         VerificationSampler.SamplePlan plan, Replication.VerificationOutcome verification,
@@ -3006,9 +3008,27 @@ public static class FanOut
             previous?.ProvingBlobsProven);
         runtime.DestinationSync.RecordNewBackupProof(
             set.Id, destinationName, step.Proven, step.Proving, step.Cursor, nowMs, step.BlobsProven, step.BlobsLeft, failed);
-        var standing = step.Proven is { } proven
-            ? $"the newest backup proven here is {NewBackupProof.NameOf(archive, set, proven)}"
-            : "no backup is proven here yet";
-        return $"'{failed}' belongs to {NewBackupProof.NameOf(archive, set, newestSnapshot)}, which is not proven here; {standing}";
+        return FailedProofOf(
+            failed,
+            NewBackupProof.NameOf(archive, set, newestSnapshot),
+            step.Proven is { } proven ? NewBackupProof.NameOf(archive, set, proven) : null);
     }
+
+    /// <summary>What a failed proof says of the blob that failed, the backup it belongs to, and the newest proven.</summary>
+    /// <param name="failed">The blob that did not prove.</param>
+    /// <param name="belongsTo">The backup under proof it belongs to, by name.</param>
+    /// <param name="proven">The newest backup proven at the destination, by name; null when none is.</param>
+    internal static FailedProof FailedProofOf(string failed, string belongsTo, string? proven) =>
+        proven is null
+            ? new FailedProof(
+                Strings.FormatFanOut_BelongsNotProvenNoneProven(failed, belongsTo),
+                Strings.FormatFanOut_OfTheBackupUnderProofNoneProven(failed, belongsTo))
+            : new FailedProof(
+                Strings.FormatFanOut_BelongsNotProvenNewestProven(failed, belongsTo, proven),
+                Strings.FormatFanOut_OfTheBackupUnderProofNewestProven(failed, belongsTo, proven));
+
+    /// <summary>What a failed proof says: a clause the ledger's reason ends with, and a sentence for the notice.</summary>
+    /// <param name="Clause">The clause, joined to the failure's reason after a semicolon.</param>
+    /// <param name="Sentence">The sentence, between the notice's first and last.</param>
+    internal sealed record FailedProof(string Clause, string Sentence);
 }

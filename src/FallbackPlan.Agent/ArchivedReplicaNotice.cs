@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -47,13 +48,8 @@ internal static class ArchivedReplicaNotice
         var began = DateTimeOffset.FromUnixTimeMilliseconds((long)since).UtcDateTime;
         runtime.Notices.RaiseUnlessAcknowledged(
             KeyOf(set.Id, destinationName),
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"Since {began:yyyy-MM-dd} the store at destination '{destinationName}' has held some of set "
-                + $"'{set.Name}''s objects only in an archival tier, which serves nothing of them until they are "
-                + $"rehydrated there. They are not read back or re-read, so nothing proves them, and nothing is "
-                + $"known to be altered. A restore from there names the files that need them: rehydrate those "
-                + $"first, or restore from another copy."),
+            Strings.FormatArchivedReplicaNotice_HeldOnlyInArchivalTier(
+                began.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), destinationName, set.Name),
             nowMs);
     }
 }

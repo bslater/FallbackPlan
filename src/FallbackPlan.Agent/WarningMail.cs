@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Text;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -73,8 +73,7 @@ internal static class WarningMail
             {
                 runtime.Notices.Raise(
                     FailurePrefix + DestinationId(warning),
-                    $"The warning that destination '{DestinationName(runtime, warning)}' is away was not sent by email, "
-                    + $"and is tried again at each pass until it goes or the destination answers: {exception.Message}",
+                    Strings.FormatWarningMail_WarningNotSent(DestinationName(runtime, warning), exception.Message),
                     nowMs);
             }
 
@@ -92,18 +91,30 @@ internal static class WarningMail
 
     private static EmailMessage Compose(ServiceRuntime runtime, List<Notice> warnings)
     {
-        var subject = warnings.Count == 1
-            ? $"FallbackPlan: destination '{DestinationName(runtime, warnings[0])}' is away"
-            : string.Create(CultureInfo.InvariantCulture, $"FallbackPlan: {warnings.Count} destinations are away");
+        return new EmailMessage(
+            Subject(warnings.Count, DestinationName(runtime, warnings[0])),
+            Body(warnings.Select(warning => warning.Message)));
+    }
 
+    /// <summary>The mail's subject: the one destination away, or how many are.</summary>
+    /// <param name="count">How many destinations the mail warns of; at least one.</param>
+    /// <param name="firstName">The first one's name.</param>
+    internal static string Subject(int count, string firstName) =>
+        count == 1
+            ? Strings.FormatWarningMail_SubjectDestinationAway(firstName)
+            : Strings.FormatWarningMail_SubjectDestinationsAway(count);
+
+    /// <summary>The mail's body: each warning, then what the mail is.</summary>
+    /// <param name="messages">The warnings' texts.</param>
+    internal static string Body(IEnumerable<string> messages)
+    {
         var body = new StringBuilder();
-        foreach (var warning in warnings)
+        foreach (var message in messages)
         {
-            body.Append(warning.Message).Append("\n\n");
+            body.Append(message).Append("\n\n");
         }
 
-        body.Append("Each warning is sent once, when it is raised. The service's console shows it until the destination answers.\n");
-        return new EmailMessage(subject, body.ToString());
+        return body.Append(Strings.WarningMail_EachWarningSentOnce).Append('\n').ToString();
     }
 
     private static string DestinationId(Notice warning) => warning.Key[OfflineWatch.NoticePrefix.Length..];

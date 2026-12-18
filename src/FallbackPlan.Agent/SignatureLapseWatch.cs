@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 
@@ -92,18 +93,11 @@ internal static class SignatureLapseWatch
     /// another once it is not, each the same on every pass, so that an
     /// acknowledgement holds until the lapse.
     /// </summary>
-    private static string MessageFor(string destinationName, DateTimeOffset lapses, DateTimeOffset now) =>
-        lapses <= now
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"The shared access signature stored for destination '{destinationName}' expired at "
-                + $"{lapses.UtcDateTime:yyyy-MM-dd HH:mm} UTC, so nothing is sent under it. Store a new one in "
-                + $"the console's destination editor, or with `fallbackplan destination-credentials "
-                + $"{destinationName} --sas-env`.")
-            : string.Create(
-                CultureInfo.InvariantCulture,
-                $"The shared access signature stored for destination '{destinationName}' expires at "
-                + $"{lapses.UtcDateTime:yyyy-MM-dd HH:mm} UTC, and nothing is sent under it after then. Store a "
-                + $"new one before then, in the console's destination editor or with `fallbackplan "
-                + $"destination-credentials {destinationName} --sas-env`.");
+    internal static string MessageFor(string destinationName, DateTimeOffset lapses, DateTimeOffset now)
+    {
+        var at = lapses.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        return lapses <= now
+            ? Strings.FormatSignatureLapseWatch_SignatureExpired(destinationName, at)
+            : Strings.FormatSignatureLapseWatch_SignatureExpires(destinationName, at);
+    }
 }

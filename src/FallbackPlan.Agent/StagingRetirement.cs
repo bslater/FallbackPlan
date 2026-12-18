@@ -307,13 +307,18 @@ internal static class StagingRetirement
             Log.StagingArchiveRetired(logger, new LogLabel(set.Name), discarded);
             runtime.Notices.Raise(
                 $"staging-retired:{set.Id}",
-                $"Set '{set.Name}': the staging archive this machine kept for it was retired, now that its "
-                + "destinations hold every backup it held"
-                + (discarded > 0 ? $"; {discarded} blob(s) no remaining backup used went with it" : string.Empty)
-                + ". The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).",
+                Retired(set.Name, discarded),
                 (ulong)now.ToUnixTimeMilliseconds());
         }
     }
+
+    /// <summary>What the notice of a retired staging archive says.</summary>
+    /// <param name="setName">The set.</param>
+    /// <param name="discarded">How many blobs no remaining backup used went with the archive.</param>
+    internal static string Retired(string setName, long discarded) =>
+        discarded > 0
+            ? Strings.FormatStagingRetirement_RetiredWithUnusedBlobs(setName, discarded)
+            : Strings.FormatStagingRetirement_Retired(setName);
 
     /// <summary>
     /// Adds what an object store holds of the set's replica to the union, or

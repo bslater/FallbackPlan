@@ -4657,4 +4657,936 @@ internal static class Strings
     /// </summary>
     internal static string FormatServiceCommandHandler_BucketKeepsEveryObjectUnder(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_BucketKeepsEveryObjectUnder, arg0, arg1, arg2);
+
+    /// <summary>
+    /// destination '{0}' is no longer declared
+    /// </summary>
+    private static string FanOut_DestinationNoLongerDeclared => Get(nameof(FanOut_DestinationNoLongerDeclared));
+
+    /// <summary>
+    /// destination '{0}' is no longer declared
+    /// </summary>
+    internal static string FormatFanOut_DestinationNoLongerDeclared(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationNoLongerDeclared, arg0);
+
+    /// <summary>
+    /// destination kind '{0}' is not yet supported
+    /// </summary>
+    private static string FanOut_DestinationKindNotSupported => Get(nameof(FanOut_DestinationKindNotSupported));
+
+    /// <summary>
+    /// destination kind '{0}' is not yet supported
+    /// </summary>
+    internal static string FormatFanOut_DestinationKindNotSupported(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationKindNotSupported, arg0);
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: a deletion instruction needs the reclaim grant a retention run carries (ADR-0055 §6). It converges on the next `retention --apply`.
+    /// </summary>
+    private static string FanOut_WholeCopyNeedsReclaimGrant => Get(nameof(FanOut_WholeCopyNeedsReclaimGrant));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: a deletion instruction needs the reclaim grant a retention run carries (ADR-0055 §6). It converges on the next `retention --apply`.
+    /// </summary>
+    internal static string FormatFanOut_WholeCopyNeedsReclaimGrant(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_WholeCopyNeedsReclaimGrant, arg0, arg1);
+
+    /// <summary>
+    /// Set '{0}' keeps its file content only at peer '{1}', and that peer would not serve the read-back this installation uses to prove it — so the content is unchecked. The replica is whole and restores; what is missing is the proof. Upgrade that peer, or add a second destination.
+    /// </summary>
+    private static string FanOut_ContentOnlyAtUnprovingPeer => Get(nameof(FanOut_ContentOnlyAtUnprovingPeer));
+
+    /// <summary>
+    /// Set '{0}' keeps its file content only at peer '{1}', and that peer would not serve the read-back this installation uses to prove it — so the content is unchecked. The replica is whole and restores; what is missing is the proof. Upgrade that peer, or add a second destination.
+    /// </summary>
+    internal static string FormatFanOut_ContentOnlyAtUnprovingPeer(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_ContentOnlyAtUnprovingPeer, arg0, arg1);
+
+    /// <summary>
+    /// destination path '{0}' does not exist
+    /// </summary>
+    private static string FanOut_DestinationPathMissing => Get(nameof(FanOut_DestinationPathMissing));
+
+    /// <summary>
+    /// destination path '{0}' does not exist
+    /// </summary>
+    internal static string FormatFanOut_DestinationPathMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationPathMissing, arg0);
+
+    /// <summary>
+    /// Destination '{0}' refused set '{1}': {2}
+    /// </summary>
+    private static string FanOut_DestinationRefusedSet => Get(nameof(FanOut_DestinationRefusedSet));
+
+    /// <summary>
+    /// Destination '{0}' refused set '{1}': {2}
+    /// </summary>
+    internal static string FormatFanOut_DestinationRefusedSet(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationRefusedSet, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Destination '{0}' has {1} byte(s) left of the {2} it lends — under {3}%. Syncs will keep succeeding until the next object does not fit, and then stop at exactly that object. Free space there, ask for more, or tighten this destination's retention.
+    /// </summary>
+    private static string FanOut_DestinationLowOnLentSpace => Get(nameof(FanOut_DestinationLowOnLentSpace));
+
+    /// <summary>
+    /// Destination '{0}' has {1} byte(s) left of the {2} it lends — under {3}%. Syncs will keep succeeding until the next object does not fit, and then stop at exactly that object. Free space there, ask for more, or tighten this destination's retention.
+    /// </summary>
+    internal static string FormatFanOut_DestinationLowOnLentSpace(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationLowOnLentSpace, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// the peer cannot store right now: {0}
+    /// </summary>
+    private static string FanOut_PeerCannotStoreNow => Get(nameof(FanOut_PeerCannotStoreNow));
+
+    /// <summary>
+    /// the peer cannot store right now: {0}
+    /// </summary>
+    internal static string FormatFanOut_PeerCannotStoreNow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerCannotStoreNow, arg0);
+
+    /// <summary>
+    /// Peer '{0}' ended the peering — this set no longer replicates there. Remove or replace the destination in the configuration.
+    /// </summary>
+    private static string FanOut_PeerEndedPeering => Get(nameof(FanOut_PeerEndedPeering));
+
+    /// <summary>
+    /// Peer '{0}' ended the peering — this set no longer replicates there. Remove or replace the destination in the configuration.
+    /// </summary>
+    internal static string FormatFanOut_PeerEndedPeering(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerEndedPeering, arg0);
+
+    /// <summary>
+    /// Destination '{0}' cannot answer verification challenges, so set '{1}' is not replicating there: an unprovable copy is not protection. Upgrade that peer, or — knowing it can never be proven and can never license reclaiming local space — set its `verification` to `acknowledged-none`.
+    /// </summary>
+    private static string FanOut_DestinationCannotAnswerVerification => Get(nameof(FanOut_DestinationCannotAnswerVerification));
+
+    /// <summary>
+    /// Destination '{0}' cannot answer verification challenges, so set '{1}' is not replicating there: an unprovable copy is not protection. Upgrade that peer, or — knowing it can never be proven and can never license reclaiming local space — set its `verification` to `acknowledged-none`.
+    /// </summary>
+    internal static string FormatFanOut_DestinationCannotAnswerVerification(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationCannotAnswerVerification, arg0, arg1);
+
+    /// <summary>
+    /// Peer '{0}' refused this set: {1}
+    /// </summary>
+    private static string FanOut_PeerRefusedSet => Get(nameof(FanOut_PeerRefusedSet));
+
+    /// <summary>
+    /// Peer '{0}' refused this set: {1}
+    /// </summary>
+    internal static string FormatFanOut_PeerRefusedSet(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerRefusedSet, arg0, arg1);
+
+    /// <summary>
+    /// the peer refused replication: {0} — {1}
+    /// </summary>
+    private static string FanOut_PeerRefusedReplication => Get(nameof(FanOut_PeerRefusedReplication));
+
+    /// <summary>
+    /// the peer refused replication: {0} — {1}
+    /// </summary>
+    internal static string FormatFanOut_PeerRefusedReplication(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerRefusedReplication, arg0, arg1);
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' had lost this set's data — its replica directory was gone, though a previous sync had succeeded against it. The pass that found it writes the set's archive there again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    private static string FanOut_DestinationLostDataWrittenAgain => Get(nameof(FanOut_DestinationLostDataWrittenAgain));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' had lost this set's data — its replica directory was gone, though a previous sync had succeeded against it. The pass that found it writes the set's archive there again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    internal static string FormatFanOut_DestinationLostDataWrittenAgain(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationLostDataWrittenAgain, arg0, arg1);
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' had lost this set's data — its replica directory was gone, though a previous sync had succeeded against it. {2} object(s) were copied back, so the destination is current again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    private static string FanOut_DestinationLostDataReplicaGone => Get(nameof(FanOut_DestinationLostDataReplicaGone));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' had lost this set's data — its replica directory was gone, though a previous sync had succeeded against it. {2} object(s) were copied back, so the destination is current again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    internal static string FormatFanOut_DestinationLostDataReplicaGone(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationLostDataReplicaGone, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the set's metadata is behind this destination and could not be copied back: {0}
+    /// </summary>
+    private static string FanOut_MetadataBehindNotCopiedBack => Get(nameof(FanOut_MetadataBehindNotCopiedBack));
+
+    /// <summary>
+    /// the set's metadata is behind this destination and could not be copied back: {0}
+    /// </summary>
+    internal static string FormatFanOut_MetadataBehindNotCopiedBack(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_MetadataBehindNotCopiedBack, arg0);
+
+    /// <summary>
+    /// nothing to delete, no receipt
+    /// </summary>
+    internal static string FanOut_NothingToDelete => Get(nameof(FanOut_NothingToDelete));
+
+    /// <summary>
+    /// {0} object(s) deleted, receipt rejected: {1}
+    /// </summary>
+    private static string FanOut_DeletedReceiptRejected => Get(nameof(FanOut_DeletedReceiptRejected));
+
+    /// <summary>
+    /// {0} object(s) deleted, receipt rejected: {1}
+    /// </summary>
+    internal static string FormatFanOut_DeletedReceiptRejected(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DeletedReceiptRejected, arg0, arg1);
+
+    /// <summary>
+    /// {0} object(s) deleted, receipt verified but not filed: {1}
+    /// </summary>
+    private static string FanOut_DeletedReceiptNotFiled => Get(nameof(FanOut_DeletedReceiptNotFiled));
+
+    /// <summary>
+    /// {0} object(s) deleted, receipt verified but not filed: {1}
+    /// </summary>
+    internal static string FormatFanOut_DeletedReceiptNotFiled(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DeletedReceiptNotFiled, arg0, arg1);
+
+    /// <summary>
+    /// {0} object(s) deleted, no receipt (the peer predates receipts)
+    /// </summary>
+    private static string FanOut_DeletedNoReceipt => Get(nameof(FanOut_DeletedNoReceipt));
+
+    /// <summary>
+    /// {0} object(s) deleted, no receipt (the peer predates receipts)
+    /// </summary>
+    internal static string FormatFanOut_DeletedNoReceipt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DeletedNoReceipt, arg0);
+
+    /// <summary>
+    /// peer '{0}' answered set '{1}'s deletion instruction with a receipt this installation will not file: {2}. The peer acknowledged deleting {3} object(s) and that deletion stands; what is missing is a statement of it under the peer's own signature that holds up. A peer that misattests once deserves a look.
+    /// </summary>
+    private static string FanOut_DeletionReceiptNotFiled => Get(nameof(FanOut_DeletionReceiptNotFiled));
+
+    /// <summary>
+    /// peer '{0}' answered set '{1}'s deletion instruction with a receipt this installation will not file: {2}. The peer acknowledged deleting {3} object(s) and that deletion stands; what is missing is a statement of it under the peer's own signature that holds up. A peer that misattests once deserves a look.
+    /// </summary>
+    internal static string FormatFanOut_DeletionReceiptNotFiled(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DeletionReceiptNotFiled, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// peer '{0}' acknowledged set '{1}'s push with a receipt this installation will not file: {2}. The peer acknowledged committing {3} object(s) and that stands; what is missing is a statement of what it holds under its own signature that holds up, so this peer is not counted complete on this pass. A peer that misattests once deserves a look.
+    /// </summary>
+    private static string FanOut_PushReceiptNotFiled => Get(nameof(FanOut_PushReceiptNotFiled));
+
+    /// <summary>
+    /// peer '{0}' acknowledged set '{1}'s push with a receipt this installation will not file: {2}. The peer acknowledged committing {3} object(s) and that stands; what is missing is a statement of what it holds under its own signature that holds up, so this peer is not counted complete on this pass. A peer that misattests once deserves a look.
+    /// </summary>
+    internal static string FormatFanOut_PushReceiptNotFiled(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PushReceiptNotFiled, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The destination's metadata could not be copied back ({0}); nothing at the destination was changed, this destination was not recorded as synced, and the next pass tries again.
+    /// </summary>
+    private static string FanOut_MetadataNotCopiedBack => Get(nameof(FanOut_MetadataNotCopiedBack));
+
+    /// <summary>
+    /// The destination's metadata could not be copied back ({0}); nothing at the destination was changed, this destination was not recorded as synced, and the next pass tries again.
+    /// </summary>
+    internal static string FormatFanOut_MetadataNotCopiedBack(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_MetadataNotCopiedBack, arg0);
+
+    /// <summary>
+    /// The destination's metadata was copied back into the set's metadata store and the catalogue was rebuilt from it, so the set is current again and the next backup is incremental. Anything else kept beside the state directory deserves the same suspicion.
+    /// </summary>
+    internal static string FanOut_MetadataCopiedBack => Get(nameof(FanOut_MetadataCopiedBack));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' attests writer sequence {2}; this machine's state said {3}. The state directory was restored from an older copy or rolled back wholesale, and the destination holds history the local state has never heard of. The writer has moved past {2}, so the next backup will not collide with it; nothing at the destination was deleted on this pass and its retention policy was not applied.
+    /// </summary>
+    private static string FanOut_DestinationSetAttestsWriter => Get(nameof(FanOut_DestinationSetAttestsWriter));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' attests writer sequence {2}; this machine's state said {3}. The state directory was restored from an older copy or rolled back wholesale, and the destination holds history the local state has never heard of. The writer has moved past {2}, so the next backup will not collide with it; nothing at the destination was deleted on this pass and its retention policy was not applied.
+    /// </summary>
+    internal static string FormatFanOut_DestinationSetAttestsWriter(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationSetAttestsWriter, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// peer '{0}' held beside a restore: not instructed while a restore of the set is under way; the next granted run converges it
+    /// </summary>
+    private static string FanOut_PeerHeldBesideRestore => Get(nameof(FanOut_PeerHeldBesideRestore));
+
+    /// <summary>
+    /// peer '{0}' held beside a restore: not instructed while a restore of the set is under way; the next granted run converges it
+    /// </summary>
+    internal static string FormatFanOut_PeerHeldBesideRestore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerHeldBesideRestore, arg0);
+
+    /// <summary>
+    /// peer '{0}' converged under the grant: {1}
+    /// </summary>
+    private static string FanOut_PeerConvergedUnderGrant => Get(nameof(FanOut_PeerConvergedUnderGrant));
+
+    /// <summary>
+    /// peer '{0}' converged under the grant: {1}
+    /// </summary>
+    internal static string FormatFanOut_PeerConvergedUnderGrant(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerConvergedUnderGrant, arg0, arg1);
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: the set is at format {2}, newer than format {3}, the newest this build writes, so which of its objects are live is not this build's to judge. It keeps history it was configured to drop until a build that writes format {2} converges it (ADR-0066 Amendment 1).
+    /// </summary>
+    private static string FanOut_WholeCopyNewerFormat => Get(nameof(FanOut_WholeCopyNewerFormat));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: the set is at format {2}, newer than format {3}, the newest this build writes, so which of its objects are live is not this build's to judge. It keeps history it was configured to drop until a build that writes format {2} converges it (ADR-0066 Amendment 1).
+    /// </summary>
+    internal static string FormatFanOut_WholeCopyNewerFormat(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_WholeCopyNewerFormat, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// the set's archive holds snapshots it cannot decode
+    /// </summary>
+    internal static string FanOut_ArchiveHoldsUndecodableSnapshots => Get(nameof(FanOut_ArchiveHoldsUndecodableSnapshots));
+
+    /// <summary>
+    /// the archive's store cannot promise that a listing shows everything it holds, so a keep-set built from one could trim away a snapshot this machine simply has not seen yet
+    /// </summary>
+    internal static string FanOut_StoreListingIncomplete => Get(nameof(FanOut_StoreListingIncomplete));
+
+    /// <summary>
+    /// the keep-set reaches an object the set's catalogue places in no blob, so which of the destination's blobs holds it cannot be said
+    /// </summary>
+    internal static string FanOut_KeepSetReachesUnplacedObject => Get(nameof(FanOut_KeepSetReachesUnplacedObject));
+
+    /// <summary>
+    /// the keep-set's closure would not walk cleanly in the set's archive
+    /// </summary>
+    internal static string FanOut_KeepSetClosureWouldNotWalk => Get(nameof(FanOut_KeepSetClosureWouldNotWalk));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: {2}. Its policy is not being applied and it will keep history it was configured to drop until the set's archive is repaired — run `check` to find the damage.
+    /// </summary>
+    private static string FanOut_WholeCopyBecause => Get(nameof(FanOut_WholeCopyBecause));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' received a whole copy instead of its retention keep-set: {2}. Its policy is not being applied and it will keep history it was configured to drop until the set's archive is repaired — run `check` to find the damage.
+    /// </summary>
+    internal static string FormatFanOut_WholeCopyBecause(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_WholeCopyBecause, arg0, arg1, arg2);
+
+    /// <summary>
+    /// verification failed: {0} of {1} sampled range(s) could not be proven, first '{2}'
+    /// </summary>
+    private static string FanOut_VerificationFailedSampledRange => Get(nameof(FanOut_VerificationFailedSampledRange));
+
+    /// <summary>
+    /// verification failed: {0} of {1} sampled range(s) could not be proven, first '{2}'
+    /// </summary>
+    internal static string FormatFanOut_VerificationFailedSampledRange(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_VerificationFailedSampledRange, arg0, arg1, arg2);
+
+    /// <summary>
+    /// interrupted — the service stopped while this run was live; it retries on the next pass
+    /// </summary>
+    internal static string ServiceRuntime_RunInterruptedByStop => Get(nameof(ServiceRuntime_RunInterruptedByStop));
+
+    /// <summary>
+    /// {0} backup run(s) were interrupted by a service stop and will retry on the next pass.
+    /// </summary>
+    private static string ServiceRuntime_RunsInterruptedByStop => Get(nameof(ServiceRuntime_RunsInterruptedByStop));
+
+    /// <summary>
+    /// {0} backup run(s) were interrupted by a service stop and will retry on the next pass.
+    /// </summary>
+    internal static string FormatServiceRuntime_RunsInterruptedByStop(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceRuntime_RunsInterruptedByStop, arg0);
+
+    /// <summary>
+    /// Set '{0}' now publishes straight to its destinations; its staging archive remains as a seed source. The service retires it once a pass has seeded every destination from it; the retire_staging verb retires it sooner, and says what that would cost (ADR-0233).
+    /// </summary>
+    private static string ServiceRuntime_SetNowPublishesStraight => Get(nameof(ServiceRuntime_SetNowPublishesStraight));
+
+    /// <summary>
+    /// Set '{0}' now publishes straight to its destinations; its staging archive remains as a seed source. The service retires it once a pass has seeded every destination from it; the retire_staging verb retires it sooner, and says what that would cost (ADR-0233).
+    /// </summary>
+    internal static string FormatServiceRuntime_SetNowPublishesStraight(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceRuntime_SetNowPublishesStraight, arg0);
+
+    /// <summary>
+    /// Set '{0}' is at repository format {1}, which a newer build wrote; this build writes up to format {2}. Its snapshots can still be browsed, restored, verified and copied to its destinations, but this build writes nothing to it: no backup, retention, compaction or deletion runs, and no destination is trimmed to its policy. Run a build that writes format {1} to back it up again (ADR-0066 Amendment 1).
+    /// </summary>
+    private static string ServiceRuntime_SetRepositoryFormatNewer => Get(nameof(ServiceRuntime_SetRepositoryFormatNewer));
+
+    /// <summary>
+    /// Set '{0}' is at repository format {1}, which a newer build wrote; this build writes up to format {2}. Its snapshots can still be browsed, restored, verified and copied to its destinations, but this build writes nothing to it: no backup, retention, compaction or deletion runs, and no destination is trimmed to its policy. Run a build that writes format {1} to back it up again (ADR-0066 Amendment 1).
+    /// </summary>
+    internal static string FormatServiceRuntime_SetRepositoryFormatNewer(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceRuntime_SetRepositoryFormatNewer, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Set '{0}' writes repository format {1}; this build creates {2} and can move it there. Upgrading appends a signed record and takes effect at the set's next backup: blobs already sealed are left exactly as they are, and nothing undoes it — a build older than this one would read what the set writes next as damage (ADR-0066).
+    /// </summary>
+    private static string ServiceRuntime_SetFormatCanBeUpgraded => Get(nameof(ServiceRuntime_SetFormatCanBeUpgraded));
+
+    /// <summary>
+    /// Set '{0}' writes repository format {1}; this build creates {2} and can move it there. Upgrading appends a signed record and takes effect at the set's next backup: blobs already sealed are left exactly as they are, and nothing undoes it — a build older than this one would read what the set writes next as damage (ADR-0066).
+    /// </summary>
+    internal static string FormatServiceRuntime_SetFormatCanBeUpgraded(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceRuntime_SetFormatCanBeUpgraded, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Set '{0}' would have re-used writer sequence numbers its own history already holds: local state said {1}, the repository attests {2}. The writer has moved past it, so backups continue — but the state directory was lost, restored from an older copy, or belongs to a rebuilt machine, and anything else kept beside it deserves the same suspicion.
+    /// </summary>
+    private static string ServiceRuntime_WriterSequenceAdopted => Get(nameof(ServiceRuntime_WriterSequenceAdopted));
+
+    /// <summary>
+    /// Set '{0}' would have re-used writer sequence numbers its own history already holds: local state said {1}, the repository attests {2}. The writer has moved past it, so backups continue — but the state directory was lost, restored from an older copy, or belongs to a rebuilt machine, and anything else kept beside it deserves the same suspicion.
+    /// </summary>
+    internal static string FormatServiceRuntime_WriterSequenceAdopted(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceRuntime_WriterSequenceAdopted, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} recorded {1}, dated before snapshots published ahead of it
+    /// </summary>
+    private static string ImplausibleCaptureNotice_RecordedBeforeThoseAhead => Get(nameof(ImplausibleCaptureNotice_RecordedBeforeThoseAhead));
+
+    /// <summary>
+    /// {0} recorded {1}, dated before snapshots published ahead of it
+    /// </summary>
+    internal static string FormatImplausibleCaptureNotice_RecordedBeforeThoseAhead(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ImplausibleCaptureNotice_RecordedBeforeThoseAhead, arg0, arg1);
+
+    /// <summary>
+    /// {0} recorded {1}, dated after snapshots published after it
+    /// </summary>
+    private static string ImplausibleCaptureNotice_RecordedAfterThoseAfter => Get(nameof(ImplausibleCaptureNotice_RecordedAfterThoseAfter));
+
+    /// <summary>
+    /// {0} recorded {1}, dated after snapshots published after it
+    /// </summary>
+    internal static string FormatImplausibleCaptureNotice_RecordedAfterThoseAfter(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ImplausibleCaptureNotice_RecordedAfterThoseAfter, arg0, arg1);
+
+    /// <summary>
+    /// beyond the calendar
+    /// </summary>
+    internal static string ImplausibleCaptureNotice_BeyondCalendar => Get(nameof(ImplausibleCaptureNotice_BeyondCalendar));
+
+    /// <summary>
+    /// The warning that destination '{0}' is away was not sent by email, and is tried again at each pass until it goes or the destination answers: {1}
+    /// </summary>
+    private static string WarningMail_WarningNotSent => Get(nameof(WarningMail_WarningNotSent));
+
+    /// <summary>
+    /// The warning that destination '{0}' is away was not sent by email, and is tried again at each pass until it goes or the destination answers: {1}
+    /// </summary>
+    internal static string FormatWarningMail_WarningNotSent(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, WarningMail_WarningNotSent, arg0, arg1);
+
+    /// <summary>
+    /// FallbackPlan: destination '{0}' is away
+    /// </summary>
+    private static string WarningMail_SubjectDestinationAway => Get(nameof(WarningMail_SubjectDestinationAway));
+
+    /// <summary>
+    /// FallbackPlan: destination '{0}' is away
+    /// </summary>
+    internal static string FormatWarningMail_SubjectDestinationAway(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WarningMail_SubjectDestinationAway, arg0);
+
+    /// <summary>
+    /// Each warning is sent once, when it is raised. The service's console shows it until the destination answers.
+    /// </summary>
+    internal static string WarningMail_EachWarningSentOnce => Get(nameof(WarningMail_EachWarningSentOnce));
+
+    /// <summary>
+    /// Backup set '{0}' was reconfigured, but the rescan could not read the source: {1} The backup queued with the edit will report the truth.
+    /// </summary>
+    private static string SetChangeScan_RescanCouldNotRead => Get(nameof(SetChangeScan_RescanCouldNotRead));
+
+    /// <summary>
+    /// Backup set '{0}' was reconfigured, but the rescan could not read the source: {1} The backup queued with the edit will report the truth.
+    /// </summary>
+    internal static string FormatSetChangeScan_RescanCouldNotRead(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SetChangeScan_RescanCouldNotRead, arg0, arg1);
+
+    /// <summary>
+    /// Backup set '{0}' was reconfigured: compared with its last backup, {1} new, {2} updated ({3} metadata-only), {4} moved, {5} deleted, {6} no longer included. A backup under the new settings was queued with the edit, and this stands until one completes; the 'changes' verb lists the paths.
+    /// </summary>
+    private static string SetChangeScan_BackupSetReconfiguredCompared => Get(nameof(SetChangeScan_BackupSetReconfiguredCompared));
+
+    /// <summary>
+    /// Backup set '{0}' was reconfigured: compared with its last backup, {1} new, {2} updated ({3} metadata-only), {4} moved, {5} deleted, {6} no longer included. A backup under the new settings was queued with the edit, and this stands until one completes; the 'changes' verb lists the paths.
+    /// </summary>
+    internal static string FormatSetChangeScan_BackupSetReconfiguredCompared(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, SetChangeScan_BackupSetReconfiguredCompared, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+
+    /// <summary>
+    /// destination '{0}' is no longer declared
+    /// </summary>
+    private static string DestinationShipSink_DestinationNoLongerDeclared => Get(nameof(DestinationShipSink_DestinationNoLongerDeclared));
+
+    /// <summary>
+    /// destination '{0}' is no longer declared
+    /// </summary>
+    internal static string FormatDestinationShipSink_DestinationNoLongerDeclared(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationShipSink_DestinationNoLongerDeclared, arg0);
+
+    /// <summary>
+    /// destination kind '{0}' is not yet supported
+    /// </summary>
+    private static string DestinationShipSink_DestinationKindNotSupported => Get(nameof(DestinationShipSink_DestinationKindNotSupported));
+
+    /// <summary>
+    /// destination kind '{0}' is not yet supported
+    /// </summary>
+    internal static string FormatDestinationShipSink_DestinationKindNotSupported(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationShipSink_DestinationKindNotSupported, arg0);
+
+    /// <summary>
+    /// destination path '{0}' does not exist
+    /// </summary>
+    private static string DestinationShipSink_DestinationPathMissing => Get(nameof(DestinationShipSink_DestinationPathMissing));
+
+    /// <summary>
+    /// destination path '{0}' does not exist
+    /// </summary>
+    internal static string FormatDestinationShipSink_DestinationPathMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationShipSink_DestinationPathMissing, arg0);
+
+    /// <summary>
+    /// this destination holds no full backup yet; it is seeded from a sibling replica
+    /// </summary>
+    internal static string DestinationShipSink_SeededFromSibling => Get(nameof(DestinationShipSink_SeededFromSibling));
+
+    /// <summary>
+    /// this destination missed a run and holds an incomplete history; catch-up brings it current first
+    /// </summary>
+    internal static string DestinationShipSink_MissedRunCatchUp => Get(nameof(DestinationShipSink_MissedRunCatchUp));
+
+    /// <summary>
+    /// peer '{0}' acknowledged set '{1}'s capture with a receipt this installation will not file: {2}. The peer acknowledged committing {3} object(s) and that stands; what is missing is a statement of what it holds under its own signature that holds up, so this peer is not counted complete on this run. A peer that misattests once deserves a look.
+    /// </summary>
+    private static string DestinationShipSink_CaptureReceiptNotFiled => Get(nameof(DestinationShipSink_CaptureReceiptNotFiled));
+
+    /// <summary>
+    /// peer '{0}' acknowledged set '{1}'s capture with a receipt this installation will not file: {2}. The peer acknowledged committing {3} object(s) and that stands; what is missing is a statement of what it holds under its own signature that holds up, so this peer is not counted complete on this run. A peer that misattests once deserves a look.
+    /// </summary>
+    internal static string FormatDestinationShipSink_CaptureReceiptNotFiled(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationShipSink_CaptureReceiptNotFiled, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// A restore of snapshot {0} of set '{1}' to '{2}' did not finish (run {3}).
+    /// </summary>
+    private static string UnfinishedRestoreNotice_OfSetToPathDidNotFinish => Get(nameof(UnfinishedRestoreNotice_OfSetToPathDidNotFinish));
+
+    /// <summary>
+    /// A restore of snapshot {0} of set '{1}' to '{2}' did not finish (run {3}).
+    /// </summary>
+    internal static string FormatUnfinishedRestoreNotice_OfSetToPathDidNotFinish(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, UnfinishedRestoreNotice_OfSetToPathDidNotFinish, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// A restore of snapshot {0} of set '{1}' to where its files came from did not finish (run {2}).
+    /// </summary>
+    private static string UnfinishedRestoreNotice_OfSetInPlaceDidNotFinish => Get(nameof(UnfinishedRestoreNotice_OfSetInPlaceDidNotFinish));
+
+    /// <summary>
+    /// A restore of snapshot {0} of set '{1}' to where its files came from did not finish (run {2}).
+    /// </summary>
+    internal static string FormatUnfinishedRestoreNotice_OfSetInPlaceDidNotFinish(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, UnfinishedRestoreNotice_OfSetInPlaceDidNotFinish, arg0, arg1, arg2);
+
+    /// <summary>
+    /// A restore of snapshot {0} to '{1}' did not finish (run {2}).
+    /// </summary>
+    private static string UnfinishedRestoreNotice_ToPathDidNotFinish => Get(nameof(UnfinishedRestoreNotice_ToPathDidNotFinish));
+
+    /// <summary>
+    /// A restore of snapshot {0} to '{1}' did not finish (run {2}).
+    /// </summary>
+    internal static string FormatUnfinishedRestoreNotice_ToPathDidNotFinish(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, UnfinishedRestoreNotice_ToPathDidNotFinish, arg0, arg1, arg2);
+
+    /// <summary>
+    /// A restore of snapshot {0} to where its files came from did not finish (run {1}).
+    /// </summary>
+    private static string UnfinishedRestoreNotice_InPlaceDidNotFinish => Get(nameof(UnfinishedRestoreNotice_InPlaceDidNotFinish));
+
+    /// <summary>
+    /// A restore of snapshot {0} to where its files came from did not finish (run {1}).
+    /// </summary>
+    internal static string FormatUnfinishedRestoreNotice_InPlaceDidNotFinish(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, UnfinishedRestoreNotice_InPlaceDidNotFinish, arg0, arg1);
+
+    /// <summary>
+    /// Restore what is left with `restore-resume {0}`, or let it go with `restore-resume {0} --forget`; what it landed stays where it landed either way.
+    /// </summary>
+    private static string UnfinishedRestoreNotice_ResumeOrForget => Get(nameof(UnfinishedRestoreNotice_ResumeOrForget));
+
+    /// <summary>
+    /// Restore what is left with `restore-resume {0}`, or let it go with `restore-resume {0} --forget`; what it landed stays where it landed either way.
+    /// </summary>
+    internal static string FormatUnfinishedRestoreNotice_ResumeOrForget(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, UnfinishedRestoreNotice_ResumeOrForget, arg0);
+
+    /// <summary>
+    /// Set '{0}' keeps {1} snapshot(s) whose capture time does not fit the order they were published in: {2}. Retention keeps them and never expires them, and they fill no min_generations place. The clock of the machine that took them was probably wrong at the time; check its date and time synchronisation (FR-GC-012).
+    /// </summary>
+    private static string ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrder => Get(nameof(ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrder));
+
+    /// <summary>
+    /// Set '{0}' keeps {1} snapshot(s) whose capture time does not fit the order they were published in: {2}. Retention keeps them and never expires them, and they fill no min_generations place. The clock of the machine that took them was probably wrong at the time; check its date and time synchronisation (FR-GC-012).
+    /// </summary>
+    internal static string FormatImplausibleCaptureNotice_KeepsSnapshotsOutOfOrder(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrder, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Set '{0}' keeps {1} snapshot(s) whose capture time does not fit the order they were published in: {2}; and {3} more. Retention keeps them and never expires them, and they fill no min_generations place. The clock of the machine that took them was probably wrong at the time; check its date and time synchronisation (FR-GC-012).
+    /// </summary>
+    private static string ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrderAndMore => Get(nameof(ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrderAndMore));
+
+    /// <summary>
+    /// Set '{0}' keeps {1} snapshot(s) whose capture time does not fit the order they were published in: {2}; and {3} more. Retention keeps them and never expires them, and they fill no min_generations place. The clock of the machine that took them was probably wrong at the time; check its date and time synchronisation (FR-GC-012).
+    /// </summary>
+    internal static string FormatImplausibleCaptureNotice_KeepsSnapshotsOutOfOrderAndMore(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ImplausibleCaptureNotice_KeepsSnapshotsOutOfOrderAndMore, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Since {0} the store at destination '{1}' has held '{2}' only in an archival tier. Set '{3}''s replica there cannot be opened without it, so nothing can be restored from there, not one file and not the set on a clean machine, until it is rehydrated, however in sync the copy reads. Rehydrate it at the store, and leave everything under the replica but {4} out of the store's lifecycle rule: only the data blobs may be held archived, and a restore's plan names the files they cost.
+    /// </summary>
+    private static string ArchivedMetadataNotice_HeldOnlyInArchivalTier => Get(nameof(ArchivedMetadataNotice_HeldOnlyInArchivalTier));
+
+    /// <summary>
+    /// Since {0} the store at destination '{1}' has held '{2}' only in an archival tier. Set '{3}''s replica there cannot be opened without it, so nothing can be restored from there, not one file and not the set on a clean machine, until it is rehydrated, however in sync the copy reads. Rehydrate it at the store, and leave everything under the replica but {4} out of the store's lifecycle rule: only the data blobs may be held archived, and a restore's plan names the files they cost.
+    /// </summary>
+    internal static string FormatArchivedMetadataNotice_HeldOnlyInArchivalTier(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, ArchivedMetadataNotice_HeldOnlyInArchivalTier, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// Since {0} the store at destination '{1}' has held some of set '{2}''s objects only in an archival tier, which serves nothing of them until they are rehydrated there. They are not read back or re-read, so nothing proves them, and nothing is known to be altered. A restore from there names the files that need them: rehydrate those first, or restore from another copy.
+    /// </summary>
+    private static string ArchivedReplicaNotice_HeldOnlyInArchivalTier => Get(nameof(ArchivedReplicaNotice_HeldOnlyInArchivalTier));
+
+    /// <summary>
+    /// Since {0} the store at destination '{1}' has held some of set '{2}''s objects only in an archival tier, which serves nothing of them until they are rehydrated there. They are not read back or re-read, so nothing proves them, and nothing is known to be altered. A restore from there names the files that need them: rehydrate those first, or restore from another copy.
+    /// </summary>
+    internal static string FormatArchivedReplicaNotice_HeldOnlyInArchivalTier(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ArchivedReplicaNotice_HeldOnlyInArchivalTier, arg0, arg1, arg2);
+
+    /// <summary>
+    /// FallbackPlan: {0} destinations are away
+    /// </summary>
+    private static string WarningMail_SubjectDestinationsAway => Get(nameof(WarningMail_SubjectDestinationsAway));
+
+    /// <summary>
+    /// FallbackPlan: {0} destinations are away
+    /// </summary>
+    internal static string FormatWarningMail_SubjectDestinationsAway(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WarningMail_SubjectDestinationsAway, arg0);
+
+    /// <summary>
+    /// Destination '{0}' has not answered for {1}, longer than the {2} it may be away before this warning.
+    /// </summary>
+    private static string OfflineWatch_DestinationHasNotAnswered => Get(nameof(OfflineWatch_DestinationHasNotAnswered));
+
+    /// <summary>
+    /// Destination '{0}' has not answered for {1}, longer than the {2} it may be away before this warning.
+    /// </summary>
+    internal static string FormatOfflineWatch_DestinationHasNotAnswered(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, OfflineWatch_DestinationHasNotAnswered, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Set {0} backs up to it, and nothing reaches it until it answers (ADR-0233).
+    /// </summary>
+    private static string OfflineWatch_SetBacksUpToIt => Get(nameof(OfflineWatch_SetBacksUpToIt));
+
+    /// <summary>
+    /// Set {0} backs up to it, and nothing reaches it until it answers (ADR-0233).
+    /// </summary>
+    internal static string FormatOfflineWatch_SetBacksUpToIt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OfflineWatch_SetBacksUpToIt, arg0);
+
+    /// <summary>
+    /// Sets {0} back up to it, and nothing reaches it until it answers (ADR-0233).
+    /// </summary>
+    private static string OfflineWatch_SetsBackUpToIt => Get(nameof(OfflineWatch_SetsBackUpToIt));
+
+    /// <summary>
+    /// Sets {0} back up to it, and nothing reaches it until it answers (ADR-0233).
+    /// </summary>
+    internal static string FormatOfflineWatch_SetsBackUpToIt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OfflineWatch_SetsBackUpToIt, arg0);
+
+    /// <summary>
+    /// 1 day
+    /// </summary>
+    internal static string OfflineWatch_OneDay => Get(nameof(OfflineWatch_OneDay));
+
+    /// <summary>
+    /// {0} days
+    /// </summary>
+    private static string OfflineWatch_Days => Get(nameof(OfflineWatch_Days));
+
+    /// <summary>
+    /// {0} days
+    /// </summary>
+    internal static string FormatOfflineWatch_Days(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OfflineWatch_Days, arg0);
+
+    /// <summary>
+    /// The shared access signature stored for destination '{0}' expired at {1} UTC, so nothing is sent under it. Store a new one in the console's destination editor, or with `fallbackplan destination-credentials {0} --sas-env`.
+    /// </summary>
+    private static string SignatureLapseWatch_SignatureExpired => Get(nameof(SignatureLapseWatch_SignatureExpired));
+
+    /// <summary>
+    /// The shared access signature stored for destination '{0}' expired at {1} UTC, so nothing is sent under it. Store a new one in the console's destination editor, or with `fallbackplan destination-credentials {0} --sas-env`.
+    /// </summary>
+    internal static string FormatSignatureLapseWatch_SignatureExpired(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SignatureLapseWatch_SignatureExpired, arg0, arg1);
+
+    /// <summary>
+    /// The shared access signature stored for destination '{0}' expires at {1} UTC, and nothing is sent under it after then. Store a new one before then, in the console's destination editor or with `fallbackplan destination-credentials {0} --sas-env`.
+    /// </summary>
+    private static string SignatureLapseWatch_SignatureExpires => Get(nameof(SignatureLapseWatch_SignatureExpires));
+
+    /// <summary>
+    /// The shared access signature stored for destination '{0}' expires at {1} UTC, and nothing is sent under it after then. Store a new one before then, in the console's destination editor or with `fallbackplan destination-credentials {0} --sas-env`.
+    /// </summary>
+    internal static string FormatSignatureLapseWatch_SignatureExpires(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SignatureLapseWatch_SignatureExpires, arg0, arg1);
+
+    /// <summary>
+    /// Set '{0}': the staging archive this machine kept for it was retired, now that its destinations hold every backup it held. The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).
+    /// </summary>
+    private static string StagingRetirement_Retired => Get(nameof(StagingRetirement_Retired));
+
+    /// <summary>
+    /// Set '{0}': the staging archive this machine kept for it was retired, now that its destinations hold every backup it held. The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).
+    /// </summary>
+    internal static string FormatStagingRetirement_Retired(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_Retired, arg0);
+
+    /// <summary>
+    /// Set '{0}': the staging archive this machine kept for it was retired, now that its destinations hold every backup it held; {1} blob(s) no remaining backup used went with it. The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).
+    /// </summary>
+    private static string StagingRetirement_RetiredWithUnusedBlobs => Get(nameof(StagingRetirement_RetiredWithUnusedBlobs));
+
+    /// <summary>
+    /// Set '{0}': the staging archive this machine kept for it was retired, now that its destinations hold every backup it held; {1} blob(s) no remaining backup used went with it. The set ships straight to its destinations and keeps no copy of its backups here (ADR-0233).
+    /// </summary>
+    internal static string FormatStagingRetirement_RetiredWithUnusedBlobs(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingRetirement_RetiredWithUnusedBlobs, arg0, arg1);
+
+    /// <summary>
+    /// Backup set '{0}' was reconfigured: compared with its last backup, {1} new, {2} updated ({3} metadata-only), {4} moved, {5} deleted, {6} no longer included, {7} unreadable. A backup under the new settings was queued with the edit, and this stands until one completes; the 'changes' verb lists the paths.
+    /// </summary>
+    private static string SetChangeScan_BackupSetReconfiguredComparedUnreadable => Get(nameof(SetChangeScan_BackupSetReconfiguredComparedUnreadable));
+
+    /// <summary>
+    /// Backup set '{0}' was reconfigured: compared with its last backup, {1} new, {2} updated ({3} metadata-only), {4} moved, {5} deleted, {6} no longer included, {7} unreadable. A backup under the new settings was queued with the edit, and this stands until one completes; the 'changes' verb lists the paths.
+    /// </summary>
+    internal static string FormatSetChangeScan_BackupSetReconfiguredComparedUnreadable(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
+        string.Format(CultureInfo.CurrentCulture, SetChangeScan_BackupSetReconfiguredComparedUnreadable, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+
+    /// <summary>
+    /// an azure-blob destination is filled by the sync that follows the run, from what the run shipped
+    /// </summary>
+    internal static string DestinationShipSink_AzureBlobFilledBySync => Get(nameof(DestinationShipSink_AzureBlobFilledBySync));
+
+    /// <summary>
+    /// an s3 destination is filled by the sync that follows the run, from what the run shipped
+    /// </summary>
+    internal static string DestinationShipSink_S3FilledBySync => Get(nameof(DestinationShipSink_S3FilledBySync));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' refused {2} delete(s) its retention asked for, holding {3} byte(s) its policy released, and held back {4} object(s), {5} byte(s), beneath them that its policy released too. It still holds what it refused, and everything those may reach, so every snapshot it lists still restores. A store under a write-once or object-lock policy, or a credential without the right to delete, answers this way; each sync tries again, and one in which it refuses nothing drops what was held back.
+    /// </summary>
+    private static string FanOut_DestinationRefusedDeletes => Get(nameof(FanOut_DestinationRefusedDeletes));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' refused {2} delete(s) its retention asked for, holding {3} byte(s) its policy released, and held back {4} object(s), {5} byte(s), beneath them that its policy released too. It still holds what it refused, and everything those may reach, so every snapshot it lists still restores. A store under a write-once or object-lock policy, or a credential without the right to delete, answers this way; each sync tries again, and one in which it refuses nothing drops what was held back.
+    /// </summary>
+    internal static string FormatFanOut_DestinationRefusedDeletes(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationRefusedDeletes, arg0, arg1, arg2, arg3, arg4, arg5);
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' kept {2} object(s) its retention deleted, {3} byte(s), as earlier versions. The store keeps versions, so a delete hides an object rather than removing it. Every snapshot it lists still restores and nothing hidden is read again, but the space comes back only by the store's own rule for earlier versions, such as a lifecycle rule that expires them. A bucket under object lock keeps versions this way.
+    /// </summary>
+    private static string FanOut_DestinationKeptDeletesAsVersions => Get(nameof(FanOut_DestinationKeptDeletesAsVersions));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' kept {2} object(s) its retention deleted, {3} byte(s), as earlier versions. The store keeps versions, so a delete hides an object rather than removing it. Every snapshot it lists still restores and nothing hidden is read again, but the space comes back only by the store's own rule for earlier versions, such as a lifecycle rule that expires them. A bucket under object lock keeps versions this way.
+    /// </summary>
+    internal static string FormatFanOut_DestinationKeptDeletesAsVersions(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationKeptDeletesAsVersions, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Peer '{0}' narrowed its terms — it now lends {1} bytes. Replication continues under the new terms; review retention if they no longer fit.
+    /// </summary>
+    private static string FanOut_PeerNarrowedItsTermsTo => Get(nameof(FanOut_PeerNarrowedItsTermsTo));
+
+    /// <summary>
+    /// Peer '{0}' narrowed its terms — it now lends {1} bytes. Replication continues under the new terms; review retention if they no longer fit.
+    /// </summary>
+    internal static string FormatFanOut_PeerNarrowedItsTermsTo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerNarrowedItsTermsTo, arg0, arg1);
+
+    /// <summary>
+    /// Peer '{0}' narrowed its terms — it now lends unbounded space. Replication continues under the new terms; review retention if they no longer fit.
+    /// </summary>
+    private static string FanOut_PeerNarrowedItsTermsToUnbounded => Get(nameof(FanOut_PeerNarrowedItsTermsToUnbounded));
+
+    /// <summary>
+    /// Peer '{0}' narrowed its terms — it now lends unbounded space. Replication continues under the new terms; review retention if they no longer fit.
+    /// </summary>
+    internal static string FormatFanOut_PeerNarrowedItsTermsToUnbounded(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerNarrowedItsTermsToUnbounded, arg0);
+
+    /// <summary>
+    /// destination '{0}' converged
+    /// </summary>
+    private static string FanOut_DestinationConverged => Get(nameof(FanOut_DestinationConverged));
+
+    /// <summary>
+    /// destination '{0}' converged
+    /// </summary>
+    internal static string FormatFanOut_DestinationConverged(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationConverged, arg0);
+
+    /// <summary>
+    /// destination '{0}' did not converge: {1}
+    /// </summary>
+    private static string FanOut_DestinationDidNotConverge => Get(nameof(FanOut_DestinationDidNotConverge));
+
+    /// <summary>
+    /// destination '{0}' did not converge: {1}
+    /// </summary>
+    internal static string FormatFanOut_DestinationDidNotConverge(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationDidNotConverge, arg0, arg1);
+
+    /// <summary>
+    /// peer '{0}' did not converge: {1}
+    /// </summary>
+    private static string FanOut_PeerDidNotConverge => Get(nameof(FanOut_PeerDidNotConverge));
+
+    /// <summary>
+    /// peer '{0}' did not converge: {1}
+    /// </summary>
+    internal static string FormatFanOut_PeerDidNotConverge(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_PeerDidNotConverge, arg0, arg1);
+
+    /// <summary>
+    /// no ledger row
+    /// </summary>
+    internal static string FanOut_NoLedgerRow => Get(nameof(FanOut_NoLedgerRow));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' had lost this set's data — it declared holding nothing, though a previous sync had succeeded against it. {2} object(s) were copied back, so the destination is current again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    private static string FanOut_DestinationLostDataDeclaredNothing => Get(nameof(FanOut_DestinationLostDataDeclaredNothing));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' had lost this set's data — it declared holding nothing, though a previous sync had succeeded against it. {2} object(s) were copied back, so the destination is current again, but it discarded a backup once and may do so again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    internal static string FormatFanOut_DestinationLostDataDeclaredNothing(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationLostDataDeclaredNothing, arg0, arg1, arg2);
+
+    /// <summary>
+    /// verification failed: {0} of {1} sampled range(s) could not be proven, first '{2}'; {3}
+    /// </summary>
+    private static string FanOut_VerificationFailedSampledRangeOfTheBackup => Get(nameof(FanOut_VerificationFailedSampledRangeOfTheBackup));
+
+    /// <summary>
+    /// verification failed: {0} of {1} sampled range(s) could not be proven, first '{2}'; {3}
+    /// </summary>
+    internal static string FormatFanOut_VerificationFailedSampledRangeOfTheBackup(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_VerificationFailedSampledRangeOfTheBackup, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Destination '{0}' failed verification for set '{1}': {2} of {3} sampled range(s) unproven (first: '{4}').
+    /// </summary>
+    private static string FanOut_DestinationFailedVerification => Get(nameof(FanOut_DestinationFailedVerification));
+
+    /// <summary>
+    /// Destination '{0}' failed verification for set '{1}': {2} of {3} sampled range(s) unproven (first: '{4}').
+    /// </summary>
+    internal static string FormatFanOut_DestinationFailedVerification(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_DestinationFailedVerification, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// Its copy may be damaged or withheld; it does not count toward protection until a sync verifies clean.
+    /// </summary>
+    internal static string FanOut_CopyMayBeDamaged => Get(nameof(FanOut_CopyMayBeDamaged));
+
+    /// <summary>
+    /// '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}
+    /// </summary>
+    private static string FanOut_BelongsNotProvenNewestProven => Get(nameof(FanOut_BelongsNotProvenNewestProven));
+
+    /// <summary>
+    /// '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}
+    /// </summary>
+    internal static string FormatFanOut_BelongsNotProvenNewestProven(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_BelongsNotProvenNewestProven, arg0, arg1, arg2);
+
+    /// <summary>
+    /// '{0}' belongs to {1}, which is not proven here; no backup is proven here yet
+    /// </summary>
+    private static string FanOut_BelongsNotProvenNoneProven => Get(nameof(FanOut_BelongsNotProvenNoneProven));
+
+    /// <summary>
+    /// '{0}' belongs to {1}, which is not proven here; no backup is proven here yet
+    /// </summary>
+    internal static string FormatFanOut_BelongsNotProvenNoneProven(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_BelongsNotProvenNoneProven, arg0, arg1);
+
+    /// <summary>
+    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}.
+    /// </summary>
+    private static string FanOut_OfTheBackupUnderProofNewestProven => Get(nameof(FanOut_OfTheBackupUnderProofNewestProven));
+
+    /// <summary>
+    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}.
+    /// </summary>
+    internal static string FormatFanOut_OfTheBackupUnderProofNewestProven(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_OfTheBackupUnderProofNewestProven, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; no backup is proven here yet.
+    /// </summary>
+    private static string FanOut_OfTheBackupUnderProofNoneProven => Get(nameof(FanOut_OfTheBackupUnderProofNoneProven));
+
+    /// <summary>
+    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; no backup is proven here yet.
+    /// </summary>
+    internal static string FormatFanOut_OfTheBackupUnderProofNoneProven(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, FanOut_OfTheBackupUnderProofNoneProven, arg0, arg1);
+
+    /// <summary>
+    /// The catalogue of set '{0}' was rebuilt from its repository when the service opened it, and {1} record(s) it needed could not be read.
+    /// </summary>
+    private static string ServiceRuntime_CatalogueRebuiltShortOfRecords => Get(nameof(ServiceRuntime_CatalogueRebuiltShortOfRecords));
+
+    /// <summary>
+    /// The catalogue of set '{0}' was rebuilt from its repository when the service opened it, and {1} record(s) it needed could not be read.
+    /// </summary>
+    internal static string FormatServiceRuntime_CatalogueRebuiltShortOfRecords(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceRuntime_CatalogueRebuiltShortOfRecords, arg0, arg1);
+
+    /// <summary>
+    /// The catalogue of set '{0}' was rebuilt from its repository when the service opened it, and the repository could not be read.
+    /// </summary>
+    private static string ServiceRuntime_CatalogueRebuiltUnread => Get(nameof(ServiceRuntime_CatalogueRebuiltUnread));
+
+    /// <summary>
+    /// The catalogue of set '{0}' was rebuilt from its repository when the service opened it, and the repository could not be read.
+    /// </summary>
+    internal static string FormatServiceRuntime_CatalogueRebuiltUnread(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceRuntime_CatalogueRebuiltUnread, arg0);
+
+    /// <summary>
+    /// Until a rebuild reads all of it, the set lists its snapshots with fewer files than they hold, or none at all, and a backup stores again what it cannot find. The repository itself is unchanged. The service log says what was not read, and the next time the service opens the set it tries again.
+    /// </summary>
+    internal static string ServiceRuntime_CatalogueRebuiltShort => Get(nameof(ServiceRuntime_CatalogueRebuiltShort));
 }
