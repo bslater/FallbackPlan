@@ -574,9 +574,14 @@ public sealed class RemoteServiceListener : IAsyncDisposable
                     preread: payload)
                     .ConfigureAwait(false);
 
-                if (outcome.ReceiptFilingProblem is { } filingProblem)
+                if (outcome.ReplicationReceiptFilingProblem is { } replicationProblem)
                 {
-                    Log.DeletionReceiptNotFiled(_log, fingerprint, filingProblem);
+                    Log.ReplicationReceiptNotFiled(_log, fingerprint, replicationProblem);
+                }
+
+                if (outcome.DeletionReceiptFilingProblem is { } deletionProblem)
+                {
+                    Log.DeletionReceiptNotFiled(_log, fingerprint, deletionProblem);
                 }
 
                 if (outcome.Termination is { } termination)

@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
 using FallbackPlan.Repository;
@@ -49,8 +50,6 @@ internal sealed class PeerRepairTarget : IRepairTarget, IAsyncDisposable
         _landed = landed;
     }
 
-    private string Name => SetCopies.NameOf(_peer);
-
     /// <inheritdoc/>
     public async ValueTask<RepairInstall> InstallAsync(
         ObjectKey key, IObjectStore candidate, long length, CancellationToken cancellationToken)
@@ -83,24 +82,28 @@ internal sealed class PeerRepairTarget : IRepairTarget, IAsyncDisposable
                 _repair = null;
             }
 
-            return RepairInstall.Refused($"{Name} could not be asked to take a replacement: {exception.Message}");
+            return RepairInstall.Refused(Unasked(_peer.Name, exception));
         }
 
         return verdict switch
         {
             RepairVerdictCode.Replaced => RepairInstall.Done,
             RepairVerdictCode.NotHeld => RepairInstall.NoLongerHeld,
-            RepairVerdictCode.Intact => RepairInstall.Refused(
-                $"{Name} would not take a replacement: its own check finds its copy whole, so what it holds is a "
-                + "well-formed blob other than the one sealed under that key, which only the repository's keys can tell"),
-            RepairVerdictCode.LengthDiffers => RepairInstall.Refused(
-                $"{Name} would not take a replacement: its copy is not the length of the blob that was sealed, so "
-                + "nothing left on it says which blob a replacement must be"),
-            _ => RepairInstall.Refused(
-                $"{Name} would not take a replacement: its copy no longer states the locator of the blob that was "
-                + "sealed, so the damage reaches the locator itself"),
+            _ => RepairInstall.Refused(Refusal(_peer.Name, verdict)),
         };
     }
+
+    /// <summary>Why the peer named would not take a replacement, by the verdict its own check gave.</summary>
+    internal static string Refusal(string destinationName, RepairVerdictCode verdict) => verdict switch
+    {
+        RepairVerdictCode.Intact => Strings.FormatPeerRepairTarget_CopyWhole(destinationName),
+        RepairVerdictCode.LengthDiffers => Strings.FormatPeerRepairTarget_LengthDiffers(destinationName),
+        _ => Strings.FormatPeerRepairTarget_LocatorGone(destinationName),
+    };
+
+    /// <summary>Why the peer named could not be asked to take a replacement, with what the session ended on.</summary>
+    internal static string Unasked(string destinationName, Exception exception) =>
+        Strings.FormatPeerRepairTarget_Unasked(destinationName, exception.Message);
 
     /// <inheritdoc/>
     public async ValueTask<IObjectStore> LandedAsync(CancellationToken cancellationToken)

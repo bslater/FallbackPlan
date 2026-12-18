@@ -66,7 +66,7 @@ public sealed class ReplicationReceiptVerificationTests : IDisposable
     {
         using var impostor = PeerKeypair.Generate();
 
-        AssertRejected(Ack(Receipt(), signer: impostor), "signature");
+        AssertRejected(Ack(Receipt(), signer: impostor), "its signature is not the peer's this session was opened to");
     }
 
     [TestMethod]
@@ -76,7 +76,7 @@ public sealed class ReplicationReceiptVerificationTests : IDisposable
         // an earlier push replayed into this one.
         var other = Enumerable.Repeat((byte)0x33, ReplicationReceipt.SessionIdLength).ToArray();
 
-        AssertRejected(Ack(Receipt() with { SessionId = other }), "session");
+        AssertRejected(Ack(Receipt() with { SessionId = other }), "it names a session other than this one");
     }
 
     [TestMethod]
@@ -84,7 +84,7 @@ public sealed class ReplicationReceiptVerificationTests : IDisposable
     {
         var other = Enumerable.Repeat((byte)0x44, ReplicationOffer.RepositoryIdLength).ToArray();
 
-        AssertRejected(Ack(Receipt() with { RepositoryId = other }), "repository");
+        AssertRejected(Ack(Receipt() with { RepositoryId = other }), "it names a repository other than the one pushed");
     }
 
     [TestMethod]
@@ -94,7 +94,7 @@ public sealed class ReplicationReceiptVerificationTests : IDisposable
 
         AssertRejected(
             Ack(Receipt() with { CommanderPublicKey = someoneElse.Identity.PublicKey.ToArray() }),
-            "commander");
+            "it is addressed to a commander other than this device");
     }
 
     [TestMethod]
@@ -105,13 +105,13 @@ public sealed class ReplicationReceiptVerificationTests : IDisposable
         // somewhere else, or not at all.
         AssertRejected(
             Ack(Receipt() with { Committed = ["blobs/data/aa/one", "blobs/data/zz/never"] }),
-            "never sent");
+            "it lists 'blobs/data/zz/never', which this commander never sent");
     }
 
     [TestMethod]
     public void AReceiptWhoseCountDisagreesWithTheAcknowledgement_IsRejected()
     {
-        AssertRejected(Ack(Receipt(), count: 3), "disagrees");
+        AssertRejected(Ack(Receipt(), count: 3), "its count (2) disagrees with the acknowledgement's (3)");
     }
 
     [TestMethod]
@@ -120,7 +120,7 @@ public sealed class ReplicationReceiptVerificationTests : IDisposable
         // The destination declared five and committed two, so it holds at
         // least seven or something it declared has gone since — either way
         // not a figure to count the destination complete on.
-        AssertRejected(Ack(Receipt() with { HeldObjects = 6 }), "fewer");
+        AssertRejected(Ack(Receipt() with { HeldObjects = 6 }), "it says the replica holds 6 object(s), fewer than the 5 it declared plus the 2 it committed");
     }
 
     public void Dispose()
@@ -129,13 +129,12 @@ public sealed class ReplicationReceiptVerificationTests : IDisposable
         _commander.Dispose();
     }
 
-    private void AssertRejected(ReplicationAck ack, string naming)
+    private void AssertRejected(ReplicationAck ack, string reason)
     {
         var (verified, problem) = Verify(ack);
 
         Assert.IsNull(verified, "a receipt that fails a check must not be handed on for filing");
-        Assert.IsNotNull(problem, "a rejected receipt is rejected for a stated reason");
-        Assert.Contains(naming, problem, StringComparison.OrdinalIgnoreCase);
+        Assert.AreEqual(reason, problem, "a rejected receipt is rejected for its own reason, in its own words");
     }
 
     /// <summary>An honest receipt: both sent keys committed, held after = declared + committed.</summary>

@@ -129,8 +129,13 @@ internal static partial class Log
 
     [LoggerMessage(
         EventId = 3725, Level = LogLevel.Warning,
-        Message = "A receipt for {Fingerprint} was sent but could not be filed here: {Detail}")]
+        Message = "A deletion receipt for {Fingerprint} was sent but could not be filed here: {Detail}")]
     internal static partial void DeletionReceiptNotFiled(ILogger logger, LogId fingerprint, string detail);
+
+    [LoggerMessage(
+        EventId = 3728, Level = LogLevel.Warning,
+        Message = "A replication receipt for {Fingerprint} was sent but could not be filed here: {Detail}")]
+    internal static partial void ReplicationReceiptNotFiled(ILogger logger, LogId fingerprint, string detail);
 
     [LoggerMessage(
         EventId = 3726, Level = LogLevel.Warning,

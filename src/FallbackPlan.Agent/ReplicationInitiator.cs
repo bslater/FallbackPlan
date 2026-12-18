@@ -426,7 +426,7 @@ internal static class ReplicationInitiator
             // on to anything else, because every push has one to expect and
             // most pushes end here.
             var (replicationReceipt, replicationReceiptProblem) = expectReceipt is null
-                ? (null, ack.Receipt.IsEmpty ? null : "this commander had nothing to verify it against")
+                ? (null, ack.Receipt.IsEmpty ? null : NothingToVerifyAgainst)
                 : VerifyReplicationReceipt(ack, expectReceipt, repositoryId, sentKeys, held.Count);
 
             // Only a receipt that verified is a reading: an unverified stamp is
@@ -538,7 +538,7 @@ internal static class ReplicationInitiator
             var retentionAck = await ReplicationWire.ReadAsync(
                 stream, PeerMessageType.RetentionAck, RetentionAck.Read, cancellationToken).ConfigureAwait(false);
             var (receipt, receiptProblem) = expectReceipt is null
-                ? (null, retentionAck.Receipt.IsEmpty ? null : "this commander had nothing to verify it against")
+                ? (null, retentionAck.Receipt.IsEmpty ? null : NothingToVerifyAgainst)
                 : VerifyReceipt(
                     retentionAck, expectReceipt, repositoryId, pageDigests, drops.ToHashSet(StringComparer.Ordinal));
 
@@ -570,6 +570,12 @@ internal static class ReplicationInitiator
             throw;
         }
     }
+
+    /// <summary>
+    /// Why a receipt that arrived where none was expected is not filed: this
+    /// commander had no peer, session or key to hold it against.
+    /// </summary>
+    internal static string NothingToVerifyAgainst => Strings.ReplicationInitiator_NothingToVerifyAgainst;
 
     /// <summary>
     /// Holds a deletion receipt against everything this commander knows
@@ -606,41 +612,41 @@ internal static class ReplicationInitiator
 
         if (!expected.Peer.Verify(ack.Receipt.Span, ack.Signature.Span))
         {
-            return (null, "its signature is not the peer's this session was opened to");
+            return (null, Strings.ReplicationInitiator_NotThePeersSignature);
         }
 
         var receipt = DeletionReceipt.Parse(ack.Receipt.Span);
         if (!receipt.SessionId.Span.SequenceEqual(expected.SessionId.Span))
         {
-            return (null, "it names a session other than this one");
+            return (null, Strings.ReplicationInitiator_OtherSession);
         }
 
         if (!receipt.RepositoryId.Span.SequenceEqual(repositoryId.Span))
         {
-            return (null, "it names a repository other than the one instructed");
+            return (null, Strings.ReplicationInitiator_OtherRepositoryInstructed);
         }
 
         if (!receipt.CommanderPublicKey.Span.SequenceEqual(expected.CommanderPublicKey.Span))
         {
-            return (null, "it is addressed to a commander other than this device");
+            return (null, Strings.ReplicationInitiator_OtherCommander);
         }
 
         if (receipt.PageDigests.Count != pageDigests.Count
             || receipt.PageDigests.Where((digest, index) => !digest.Span.SequenceEqual(pageDigests[index])).Any())
         {
-            return (null, $"it attests {receipt.PageDigests.Count} page(s) that are not the {pageDigests.Count} sent");
+            return (null, Strings.FormatReplicationInitiator_PagesNotSent(receipt.PageDigests.Count, pageDigests.Count));
         }
 
         if (receipt.DeletedCount != ack.Deleted)
         {
-            return (null, $"its count ({receipt.DeletedCount}) disagrees with the acknowledgement's ({ack.Deleted})");
+            return (null, Strings.FormatReplicationInitiator_CountDisagrees(receipt.DeletedCount, ack.Deleted));
         }
 
         foreach (var key in receipt.Deleted)
         {
             if (!instructed.Contains(key))
             {
-                return (null, $"it lists '{key}', which this commander never instructed");
+                return (null, Strings.FormatReplicationInitiator_NeverInstructed(key));
             }
         }
 
@@ -684,35 +690,35 @@ internal static class ReplicationInitiator
 
         if (!expected.Peer.Verify(ack.Receipt.Span, ack.Signature.Span))
         {
-            return (null, "its signature is not the peer's this session was opened to");
+            return (null, Strings.ReplicationInitiator_NotThePeersSignature);
         }
 
         var receipt = ReplicationReceipt.Parse(ack.Receipt.Span);
         if (!receipt.SessionId.Span.SequenceEqual(expected.SessionId.Span))
         {
-            return (null, "it names a session other than this one");
+            return (null, Strings.ReplicationInitiator_OtherSession);
         }
 
         if (!receipt.RepositoryId.Span.SequenceEqual(repositoryId.Span))
         {
-            return (null, "it names a repository other than the one pushed");
+            return (null, Strings.ReplicationInitiator_OtherRepositoryPushed);
         }
 
         if (!receipt.CommanderPublicKey.Span.SequenceEqual(expected.CommanderPublicKey.Span))
         {
-            return (null, "it is addressed to a commander other than this device");
+            return (null, Strings.ReplicationInitiator_OtherCommander);
         }
 
         if (receipt.CommittedCount != ack.Count)
         {
-            return (null, $"its count ({receipt.CommittedCount}) disagrees with the acknowledgement's ({ack.Count})");
+            return (null, Strings.FormatReplicationInitiator_CountDisagrees(receipt.CommittedCount, ack.Count));
         }
 
         foreach (var key in receipt.Committed)
         {
             if (!sent.Contains(key))
             {
-                return (null, $"it lists '{key}', which this commander never sent");
+                return (null, Strings.FormatReplicationInitiator_NeverSent(key));
             }
         }
 
@@ -720,8 +726,7 @@ internal static class ReplicationInitiator
         if (receipt.HeldObjects < expectedHeld)
         {
             return (null,
-                $"it says the replica holds {receipt.HeldObjects} object(s), fewer than the {heldAtStart} it "
-                + $"declared plus the {receipt.CommittedCount} it committed");
+                Strings.FormatReplicationInitiator_HeldFewer(receipt.HeldObjects, heldAtStart, receipt.CommittedCount));
         }
 
         return (new VerifiedReplicationReceipt(receipt, ack.Receipt, ack.Signature, expected.Peer), null);
