@@ -220,4 +220,19 @@
   <data name="SetDestinationReferenceConverter_NamesNoRef" xml:space="preserve">
     <value>A destination reference names no 'ref'.</value>
   </data>
+  <data name="Schedule_NotAPositiveCount" xml:space="preserve">
+    <value>'{0}': expected 'every &lt;n&gt;&lt;unit&gt;' with a positive number.</value>
+  </data>
+  <data name="Schedule_UnknownUnit" xml:space="preserve">
+    <value>'{0}': unit must be m, h, or d.</value>
+  </data>
+  <data name="Schedule_NotATimeOfDay" xml:space="preserve">
+    <value>'{0}': expected 'daily at HH:mm' (24-hour).</value>
+  </data>
+  <data name="Schedule_NeitherForm" xml:space="preserve">
+    <value>'{0}': a schedule is 'every &lt;n&gt;&lt;unit&gt;' or 'daily at HH:mm'.</value>
+  </data>
+  <data name="Schedule_Refused" xml:space="preserve">
+    <value>'{0}': {1}</value>
+  </data>
 </root>
