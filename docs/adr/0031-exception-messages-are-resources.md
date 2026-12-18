@@ -234,6 +234,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   - the peer exchange gives reasons and lines (62, in ten files);
 
     > **Done for the exchange's reasons 2026-12** ([Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources)): 31 in six files are resources. A retrieval session's name for its peer, and the 30 lines a pairing, an unpairing and a re-pointed replica keep, remain.
+    >
+    > **Done for the exchange's lines 2026-12** ([Amendment 13](#amendment-13-2026-12--the-peer-exchanges-lines-are-resources)): the 30 are resources, and a retrieval session's name for its peer remains.
   - a store that cannot be opened, a job that waits and a run's result say why;
   - five files compose phrases that others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
@@ -330,7 +332,32 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The peer exchange's lines:** what a pairing, an unpairing and a re-pointed replica say, in `Agent/RemoteServiceListener`, `Agent/PeerUnpairing` and `Agent/ReplicaReattribution`.
+
+  > **Done 2026-12** ([Amendment 13](#amendment-13-2026-12--the-peer-exchanges-lines-are-resources)): their 30 are resources.
 - **The name a store's listing is refused under.** `Agent/PeerRetrievalClient` names its peer as a phrase, "The peer 'name' at host:port", and the listing refusal in `Storage.Abstractions/ListingContract` takes it whole; the S3 and Azure stores pass phrases of the same kind. Each store would say its refusal as a whole sentence of its own.
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the stores, jobs and runs that say why, and the five files that compose phrases others' sentences take whole.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 13 (2026-12) — the peer exchange's lines are resources
+
+**What was found.** The peer exchange also says what happened in lines and notices of its own: what an unpairing reports of the termination notice it tried to send, the notices that a pairing invite was redeemed and that a peer ended the peering, and what a re-pointed replica and an acknowledged claim say. `ArchitectureTests/AgentWordsTests` named three files as owed, with 30 worded literals: `Agent/ReplicaReattribution` (17), `Agent/RemoteServiceListener` (8) and `Agent/PeerUnpairing` (5). Two notices built a sentence from pieces:
+
+- The notice of a redeemed invite took the role the peer paired as from a phrase a helper chose, "a source whose backups store here" and two others, into the middle of its sentence.
+- The notice that a peer ended the peering added the peer's reason and its suggested grace as clauses, each only when the notice gave it.
+
+**Decision.** The exchange's lines are resources, and `ArchitectureTests/AgentWordsTests` owes these three files nothing.
+
+**What moved.** The 30 literals became 21 entries, so the agent's resx went from 796 entries to 817. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **No sentence is built from clauses.** The redeemed invite's notice is one of three whole sentences, one for each role. The ended peering's notice is one of four: with the peer's reason and its grace, with either one alone, or with neither.
+- **A reason from elsewhere stays a hole.** The reason the other house gave for an ending follows a colon, and why a termination notice could not be sent is in brackets, as each was.
+- **A peer is named by its label and fingerprint in holes of their own.** Where a replica's owner may no longer be paired here, the hole holds its label with its fingerprint in brackets while it is paired, and its fingerprint alone after, as it did.
+- **The reason an unpairing gives the other house is a resource.** "the operator ended the pairing" is sent on the wire in the termination notice and shown by the peer after a colon in its own notice, so it is said in this house's language.
+- **Each choice is held by its whole words.** `Hosts.Tests/PairingSentencesTests` reads each line an unpairing reports, each role's notice, each of the four endings, a re-point's answer and notice, an owner already the replica's, a claim's notice with its former owner paired and not, and an acknowledgement with its claimant paired and not. Twenty-four mutants put back a fault each: one role's or one ending's sentence for another's, an empty reason taken as given, a label and fingerprint swapped, the former owner and the new one swapped or one named as the other, a name, a reason or a line left out, an owner still paired named by its fingerprint alone, or words written back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the stores, jobs and runs that say why, and the five files that compose phrases others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -352,3 +379,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 10: a sweep's 46 literals moved to the agent's resx, its stall notice and its findings given whole sentences and held by `Hosts.Tests/SweepSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the sweep nothing |
 | 2026-12 | Accepted | Amendment 11: the diagnostic bundle's 29 literals moved to the agent's resx, each README paragraph one resource broken into lines where it is written, and the log's line in its list given whole clauses, held by `Hosts.Tests/BundleReadmeTests`; `ArchitectureTests/AgentWordsTests` owes the bundle nothing |
 | 2026-12 | Accepted | Amendment 12: the peer exchange's 31 reasons in six files moved to the agent's resx, a repair refusal naming its destination in a hole and the responder's two filing problems carried apart for the log's own templates, held by `Hosts.Tests/ExchangeReasonsTests` and the receipt checks read whole; the exchange's lines remain |
+| 2026-12 | Accepted | Amendment 13: the peer exchange's 30 lines in three files moved to the agent's resx, the redeemed invite's notice one of three sentences by role and the ended peering's one of four by what it gave, held by `Hosts.Tests/PairingSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |

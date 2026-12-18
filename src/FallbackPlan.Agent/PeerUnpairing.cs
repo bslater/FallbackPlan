@@ -1,5 +1,6 @@
 using FallbackPlan.Domain;
 using System.Globalization;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Protocol;
 
@@ -77,7 +78,7 @@ internal static class PeerUnpairing
     {
         if (!TryParseEndpoint(endpoint, out var host, out var port))
         {
-            return $"'{endpoint}' is not host:port — the peer will learn of the ending at its next dial.";
+            return NotAnEndpoint(endpoint);
         }
 
         try
@@ -96,20 +97,39 @@ internal static class PeerUnpairing
             {
                 // An older peer is simply not sent a type it cannot parse
                 // (02: unknown types hard-fail); it learns from the refusal.
-                return "the peer predates termination notices — it will learn at its next dial.";
+                return PredatesNotices;
             }
 
             await PeerFrame.WriteAsync(
                 session.Stream,
-                new PeeringTermination("the operator ended the pairing", GraceDays: 30),
+                new PeeringTermination(OperatorEnded, GraceDays: 30),
                 cancellationToken).ConfigureAwait(false);
-            return $"notified {grant.Label} that the peering has ended.";
+            return Notified(grant.Label);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            return $"could not notify the peer ({exception.Message}) — it will learn of the ending at its next dial.";
+            return CouldNotNotify(exception);
         }
     }
+
+    /// <summary>The reason a termination notice gives the other house for an ending its operator chose.</summary>
+    internal static string OperatorEnded => Strings.PeerUnpairing_OperatorEnded;
+
+    /// <summary>The report line for a peer too old to be sent a termination notice.</summary>
+    internal static string PredatesNotices => Strings.PeerUnpairing_PredatesNotices;
+
+    /// <summary>The report line for an endpoint that cannot be dialled as written.</summary>
+    /// <param name="endpoint">The endpoint as given.</param>
+    internal static string NotAnEndpoint(string endpoint) => Strings.FormatPeerUnpairing_NotAnEndpoint(endpoint);
+
+    /// <summary>The report line for a peer told of the ending.</summary>
+    /// <param name="label">The peer's label.</param>
+    internal static string Notified(string label) => Strings.FormatPeerUnpairing_Notified(label);
+
+    /// <summary>The report line for a peer that could not be told, with the reason in brackets.</summary>
+    /// <param name="exception">Why the notice did not reach it.</param>
+    internal static string CouldNotNotify(Exception exception) =>
+        Strings.FormatPeerUnpairing_CouldNotNotify(exception.Message);
 
     /// <summary>Parses <c>host:port</c>; false for anything else.</summary>
     /// <param name="target">The text to parse.</param>
