@@ -3392,16 +3392,6 @@ internal static class Strings
     internal static string ServiceCommandHandler_EveryDestinationOnThisMachine => Get(nameof(ServiceCommandHandler_EveryDestinationOnThisMachine));
 
     /// <summary>
-    /// state directory
-    /// </summary>
-    internal static string ServiceCommandHandler_ServiceStateDirectory => Get(nameof(ServiceCommandHandler_ServiceStateDirectory));
-
-    /// <summary>
-    /// archives root
-    /// </summary>
-    internal static string ServiceCommandHandler_ServiceArchivesRoot => Get(nameof(ServiceCommandHandler_ServiceArchivesRoot));
-
-    /// <summary>
     /// The full walk {0}
     /// </summary>
     private static string ServiceCommandHandler_FullWalkDefect => Get(nameof(ServiceCommandHandler_FullWalkDefect));
@@ -7779,4 +7769,198 @@ internal static class Strings
     /// </summary>
     internal static string FormatStoreWriteBehind_StoppedNoRoom(object? arg0, object? arg1, object? arg2, object? arg3) =>
         string.Format(CultureInfo.CurrentCulture, StoreWriteBehind_StoppedNoRoom, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// root '{0}' does not exist
+    /// </summary>
+    private static string BackupRunner_RootMissing => Get(nameof(BackupRunner_RootMissing));
+
+    /// <summary>
+    /// root '{0}' does not exist
+    /// </summary>
+    internal static string FormatBackupRunner_RootMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_RootMissing, arg0);
+
+    /// <summary>
+    /// roots do not exist: '{0}'
+    /// </summary>
+    private static string BackupRunner_RootsMissing => Get(nameof(BackupRunner_RootsMissing));
+
+    /// <summary>
+    /// roots do not exist: '{0}'
+    /// </summary>
+    internal static string FormatBackupRunner_RootsMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_RootsMissing, arg0);
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged
+    /// </summary>
+    private static string BackupRunner_Summary => Get(nameof(BackupRunner_Summary));
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged
+    /// </summary>
+    internal static string FormatBackupRunner_Summary(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_Summary, arg0, arg1);
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged, {2} folder(s) not walked
+    /// </summary>
+    private static string BackupRunner_SummaryFoldersNotWalked => Get(nameof(BackupRunner_SummaryFoldersNotWalked));
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged, {2} folder(s) not walked
+    /// </summary>
+    internal static string FormatBackupRunner_SummaryFoldersNotWalked(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_SummaryFoldersNotWalked, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged; {2} online-only file(s) left to their cloud provider
+    /// </summary>
+    private static string BackupRunner_SummaryOnlineOnlyLeft => Get(nameof(BackupRunner_SummaryOnlineOnlyLeft));
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged; {2} online-only file(s) left to their cloud provider
+    /// </summary>
+    internal static string FormatBackupRunner_SummaryOnlineOnlyLeft(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_SummaryOnlineOnlyLeft, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged, {2} folder(s) not walked; {3} online-only file(s) left to their cloud provider
+    /// </summary>
+    private static string BackupRunner_SummaryFoldersNotWalkedOnlineOnlyLeft => Get(nameof(BackupRunner_SummaryFoldersNotWalkedOnlineOnlyLeft));
+
+    /// <summary>
+    /// {0} file(s), {1} unchanged, {2} folder(s) not walked; {3} online-only file(s) left to their cloud provider
+    /// </summary>
+    internal static string FormatBackupRunner_SummaryFoldersNotWalkedOnlineOnlyLeft(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_SummaryFoldersNotWalkedOnlineOnlyLeft, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0}; read live: {1}
+    /// </summary>
+    private static string BackupRunner_ReadLive => Get(nameof(BackupRunner_ReadLive));
+
+    /// <summary>
+    /// {0}; read live: {1}
+    /// </summary>
+    internal static string FormatBackupRunner_ReadLive(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_ReadLive, arg0, arg1);
+
+    /// <summary>
+    /// partial: {0} failure(s)
+    /// </summary>
+    private static string BackupRunner_Partial => Get(nameof(BackupRunner_Partial));
+
+    /// <summary>
+    /// partial: {0} failure(s)
+    /// </summary>
+    internal static string FormatBackupRunner_Partial(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_Partial, arg0);
+
+    /// <summary>
+    /// {0}; behind: {1}
+    /// </summary>
+    private static string BackupRunner_Behind => Get(nameof(BackupRunner_Behind));
+
+    /// <summary>
+    /// {0}; behind: {1}
+    /// </summary>
+    internal static string FormatBackupRunner_Behind(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_Behind, arg0, arg1);
+
+    /// <summary>
+    /// skipped: no destination was reachable. The set's next scheduled time tries again.
+    /// </summary>
+    internal static string BackupRunner_Skipped => Get(nameof(BackupRunner_Skipped));
+
+    /// <summary>
+    /// skipped: no destination was reachable — {0}. The set's next scheduled time tries again.
+    /// </summary>
+    private static string BackupRunner_SkippedTried => Get(nameof(BackupRunner_SkippedTried));
+
+    /// <summary>
+    /// skipped: no destination was reachable — {0}. The set's next scheduled time tries again.
+    /// </summary>
+    internal static string FormatBackupRunner_SkippedTried(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BackupRunner_SkippedTried, arg0);
+
+    /// <summary>
+    /// its last backup kept no place in the change journal
+    /// </summary>
+    internal static string ChangeHints_NoPlaceKept => Get(nameof(ChangeHints_NoPlaceKept));
+
+    /// <summary>
+    /// the places kept in the change journal are another backup's
+    /// </summary>
+    internal static string ChangeHints_PlacesAnotherBackups => Get(nameof(ChangeHints_PlacesAnotherBackups));
+
+    /// <summary>
+    /// it left online-only files to their provider, and no longer does
+    /// </summary>
+    internal static string ChangeHints_NoLongerLeavesOnlineOnly => Get(nameof(ChangeHints_NoLongerLeavesOnlineOnly));
+
+    /// <summary>
+    /// its full walk is due
+    /// </summary>
+    internal static string ChangeHints_FullWalkDue => Get(nameof(ChangeHints_FullWalkDue));
+
+    /// <summary>
+    /// its folders changed since its last backup
+    /// </summary>
+    internal static string ChangeHints_FoldersChanged => Get(nameof(ChangeHints_FoldersChanged));
+
+    /// <summary>
+    /// the change journal cannot say what changed
+    /// </summary>
+    internal static string ChangeHints_JournalCannotSay => Get(nameof(ChangeHints_JournalCannotSay));
+
+    /// <summary>
+    /// destination '{0}' at '{1}' lies inside root '{2}' and is not excluded — the backup would capture its own archive. Exclude that folder from the set, or move it outside the sources.
+    /// </summary>
+    private static string CircularCapture_DestinationInsideRoot => Get(nameof(CircularCapture_DestinationInsideRoot));
+
+    /// <summary>
+    /// destination '{0}' at '{1}' lies inside root '{2}' and is not excluded — the backup would capture its own archive. Exclude that folder from the set, or move it outside the sources.
+    /// </summary>
+    internal static string FormatCircularCapture_DestinationInsideRoot(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CircularCapture_DestinationInsideRoot, arg0, arg1, arg2);
+
+    /// <summary>
+    /// this service's state directory at '{0}' lies inside root '{1}' and is not excluded — the backup would capture the service's state directory. Exclude that folder from the set, or move it outside the sources.
+    /// </summary>
+    private static string CircularCapture_StateDirectoryInsideRoot => Get(nameof(CircularCapture_StateDirectoryInsideRoot));
+
+    /// <summary>
+    /// this service's state directory at '{0}' lies inside root '{1}' and is not excluded — the backup would capture the service's state directory. Exclude that folder from the set, or move it outside the sources.
+    /// </summary>
+    internal static string FormatCircularCapture_StateDirectoryInsideRoot(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CircularCapture_StateDirectoryInsideRoot, arg0, arg1);
+
+    /// <summary>
+    /// this service's archives root at '{0}' lies inside root '{1}' and is not excluded — the backup would capture the service's archives root. Exclude that folder from the set, or move it outside the sources.
+    /// </summary>
+    private static string CircularCapture_ArchivesRootInsideRoot => Get(nameof(CircularCapture_ArchivesRootInsideRoot));
+
+    /// <summary>
+    /// this service's archives root at '{0}' lies inside root '{1}' and is not excluded — the backup would capture the service's archives root. Exclude that folder from the set, or move it outside the sources.
+    /// </summary>
+    internal static string FormatCircularCapture_ArchivesRootInsideRoot(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CircularCapture_ArchivesRootInsideRoot, arg0, arg1);
+
+    /// <summary>
+    /// backup set '{0}': {1}
+    /// </summary>
+    private static string CircularCapture_InSet => Get(nameof(CircularCapture_InSet));
+
+    /// <summary>
+    /// backup set '{0}': {1}
+    /// </summary>
+    internal static string FormatCircularCapture_InSet(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CircularCapture_InSet, arg0, arg1);
+
+    /// <summary>
+    /// cancelled by request
+    /// </summary>
+    internal static string BackupRunner_Cancelled => Get(nameof(BackupRunner_Cancelled));
 }
