@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -44,7 +45,7 @@ public static class PeerEndpoint
             var close = endpoint.IndexOf(']', StringComparison.Ordinal);
             if (close < 0)
             {
-                defect = $"endpoint '{endpoint}' opens an IPv6 literal and never closes it.";
+                defect = Strings.FormatPeerEndpoint_UnclosedLiteral(endpoint);
                 return false;
             }
 
@@ -68,7 +69,7 @@ public static class PeerEndpoint
             // without a port. Splitting on the last one would hand back a
             // host ending in a colon and a port made of the final group.
             defect =
-                $"endpoint '{endpoint}' looks like an IPv6 address with no port; write it as [{endpoint}]:<port>.";
+                Strings.FormatPeerEndpoint_AddressWithoutPort(endpoint);
             return false;
         }
 
@@ -84,7 +85,7 @@ public static class PeerEndpoint
 
         if (port is <= 0 or > 65535)
         {
-            defect = $"endpoint '{endpoint}' names port {port}, which is not a port.";
+            defect = Strings.FormatPeerEndpoint_NotAPort(endpoint, port);
             return false;
         }
 
@@ -94,7 +95,7 @@ public static class PeerEndpoint
 
     private static bool Refuse(string endpoint, out string? defect)
     {
-        defect = $"endpoint '{endpoint}' is not host:port.";
+        defect = Strings.FormatPeerEndpoint_NotHostAndPort(endpoint);
         return false;
     }
 

@@ -32,13 +32,10 @@ public sealed class ApplicationWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["BackgroundWindow.cs"] = 3,
         ["ClientConfiguration.cs"] = 5,
-        ["DestinationCapacity.cs"] = 2,
         ["DestinationConfiguration.cs"] = 25,
         ["DestinationSyncStore.cs"] = 3,
         ["EmailConfiguration.cs"] = 12,
-        ["PeerEndpoint.cs"] = 4,
         ["StateDirectoryLock.cs"] = 5,
         ["StatusModel.cs"] = 25,
     };

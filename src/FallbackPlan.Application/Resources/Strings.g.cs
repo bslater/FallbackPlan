@@ -761,4 +761,92 @@ internal static class Strings
     /// </summary>
     internal static string FormatCpuShare_Grammar(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CpuShare_Grammar, arg0);
+
+    /// <summary>
+    /// endpoint '{0}' opens an IPv6 literal and never closes it.
+    /// </summary>
+    private static string PeerEndpoint_UnclosedLiteral => Get(nameof(PeerEndpoint_UnclosedLiteral));
+
+    /// <summary>
+    /// endpoint '{0}' opens an IPv6 literal and never closes it.
+    /// </summary>
+    internal static string FormatPeerEndpoint_UnclosedLiteral(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerEndpoint_UnclosedLiteral, arg0);
+
+    /// <summary>
+    /// endpoint '{0}' looks like an IPv6 address with no port; write it as [{0}]:&lt;port&gt;.
+    /// </summary>
+    private static string PeerEndpoint_AddressWithoutPort => Get(nameof(PeerEndpoint_AddressWithoutPort));
+
+    /// <summary>
+    /// endpoint '{0}' looks like an IPv6 address with no port; write it as [{0}]:&lt;port&gt;.
+    /// </summary>
+    internal static string FormatPeerEndpoint_AddressWithoutPort(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerEndpoint_AddressWithoutPort, arg0);
+
+    /// <summary>
+    /// endpoint '{0}' names port {1}, which is not a port.
+    /// </summary>
+    private static string PeerEndpoint_NotAPort => Get(nameof(PeerEndpoint_NotAPort));
+
+    /// <summary>
+    /// endpoint '{0}' names port {1}, which is not a port.
+    /// </summary>
+    internal static string FormatPeerEndpoint_NotAPort(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerEndpoint_NotAPort, arg0, arg1);
+
+    /// <summary>
+    /// endpoint '{0}' is not host:port.
+    /// </summary>
+    private static string PeerEndpoint_NotHostAndPort => Get(nameof(PeerEndpoint_NotHostAndPort));
+
+    /// <summary>
+    /// endpoint '{0}' is not host:port.
+    /// </summary>
+    internal static string FormatPeerEndpoint_NotHostAndPort(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerEndpoint_NotHostAndPort, arg0);
+
+    /// <summary>
+    /// '{0}': a background window is 'HH:mm-HH:mm' (24-hour, local time).
+    /// </summary>
+    private static string BackgroundWindow_Grammar => Get(nameof(BackgroundWindow_Grammar));
+
+    /// <summary>
+    /// '{0}': a background window is 'HH:mm-HH:mm' (24-hour, local time).
+    /// </summary>
+    internal static string FormatBackgroundWindow_Grammar(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BackgroundWindow_Grammar, arg0);
+
+    /// <summary>
+    /// '{0}': both ends must be HH:mm (24-hour, local time).
+    /// </summary>
+    private static string BackgroundWindow_NotATime => Get(nameof(BackgroundWindow_NotATime));
+
+    /// <summary>
+    /// '{0}': both ends must be HH:mm (24-hour, local time).
+    /// </summary>
+    internal static string FormatBackgroundWindow_NotATime(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BackgroundWindow_NotATime, arg0);
+
+    /// <summary>
+    /// '{0}': a window that opens and closes at the same time says nothing; omit it to run at any hour.
+    /// </summary>
+    private static string BackgroundWindow_Empty => Get(nameof(BackgroundWindow_Empty));
+
+    /// <summary>
+    /// '{0}': a window that opens and closes at the same time says nothing; omit it to run at any hour.
+    /// </summary>
+    internal static string FormatBackgroundWindow_Empty(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BackgroundWindow_Empty, arg0);
+
+    /// <summary>
+    /// the volume holding '{0}' has {1} byte(s) free, under the {2}-byte floor this hub leaves for the machine that owns it
+    /// </summary>
+    private static string DestinationCapacity_UnderTheFloor => Get(nameof(DestinationCapacity_UnderTheFloor));
+
+    /// <summary>
+    /// the volume holding '{0}' has {1} byte(s) free, under the {2}-byte floor this hub leaves for the machine that owns it
+    /// </summary>
+    internal static string FormatDestinationCapacity_UnderTheFloor(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationCapacity_UnderTheFloor, arg0, arg1, arg2);
 }

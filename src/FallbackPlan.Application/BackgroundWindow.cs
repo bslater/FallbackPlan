@@ -1,5 +1,6 @@
 using Bodu;
 using System.Globalization;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -59,7 +60,7 @@ public sealed class BackgroundWindow
         var separator = trimmed.IndexOf('-', StringComparison.Ordinal);
         if (separator < 0)
         {
-            defect = $"'{text}': a background window is 'HH:mm-HH:mm' (24-hour, local time).";
+            defect = Strings.FormatBackgroundWindow_Grammar(text);
             return false;
         }
 
@@ -68,7 +69,7 @@ public sealed class BackgroundWindow
             || !TimeOnly.TryParseExact(
                 trimmed[(separator + 1)..].Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var closes))
         {
-            defect = $"'{text}': both ends must be HH:mm (24-hour, local time).";
+            defect = Strings.FormatBackgroundWindow_NotATime(text);
             return false;
         }
 
@@ -79,7 +80,7 @@ public sealed class BackgroundWindow
             // stops every backup, which is the worst thing a misread setting
             // can do in a backup product. Leaving the setting out is how
             // "always" is said.
-            defect = $"'{text}': a window that opens and closes at the same time says nothing; omit it to run at any hour.";
+            defect = Strings.FormatBackgroundWindow_Empty(text);
             return false;
         }
 

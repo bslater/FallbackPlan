@@ -610,6 +610,27 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The application project's other words**, in the nine files `ArchitectureTests/ApplicationWordsTests` names as owed: 84 literals. A destination's settings hold 25 and the status a set is said to be in 25. Mail settings hold 12, the client's settings 5 and the state directory's lock 5. A peer's address holds 4, a background window and the sync ledger 3 each, and a destination's capacity 2.
+
+  > **Done for three 2026-12** ([Amendment 23](#amendment-23-2026-12--a-peers-address-a-background-window-and-a-hubs-space-floor-are-resources)): a peer's address, a background window and a hub's space floor are resources, and six files remain.
+- **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 23 (2026-12) — a peer's address, a background window and a hub's space floor are resources
+
+**What was found.** Three more of the files `ArchitectureTests/ApplicationWordsTests` names as owed say why something a person set cannot be used. `Application/PeerEndpoint` (4 worded literals) reads a peer's address: an IPv6 literal never closed, an IPv6 address with no port, a port that is not one, or something that is not host and port. `Application/BackgroundWindow` (3) reads the hours background work may run in: a form it does not read, an end that is not a time, or a window that opens and closes at once. `Application/DestinationCapacity` (2) says why a hub takes no more replicas on a volume under its floor, a clause the sync's ledger and a write-behind's reason take after a colon. Each was already whole, written in the code.
+
+**Decision.** Each is a resource of the application project's own, with what was typed, the folder, and the figures in holes, as [Amendment 22](#amendment-22-2026-12--a-byte-rates-a-byte-sizes-and-a-processor-shares-defects-are-resources) has a byte rate's. `ArchitectureTests/ApplicationWordsTests` owes the three files nothing.
+
+**What moved.** The 9 literals became 8 entries in the application project's resx, which went from 70 to 78: 1 907 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **The forms the grammar reads stay in the sentence as a person types them**, "host:port", "[address]:port" and "HH:mm-HH:mm".
+- **The figures are formatted as before**, as the culture formats them: a port, the bytes free and the floor.
+- **Each choice is held by its whole words.** `Application.Tests/SettingDefectTests` reads each defect of a peer's address and a background window whole, and the floor's clause. Its cases passed against the old words, so they hold the move. The words test was red on the 9 literals. Ten mutants put back a fault each. They said one of an address's or a window's defects as another of its own, named the port by the address, or swapped what is free and the floor. Or they dropped a word, or wrote words back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The application project's other words**, in the six files `ArchitectureTests/ApplicationWordsTests` names as owed: 75 literals. A destination's settings hold 25 and the status a set is said to be in 25. Mail settings hold 12, the client's settings 5 and the state directory's lock 5. The sync ledger holds 3.
 - **The restore project's other words**, as [Amendment 21](#amendment-21-2026-12--what-is-in-a-restores-way-and-a-path-past-its-limit-are-resources) lists them.
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
@@ -642,3 +663,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 20: a schedule's defects, 4 sentences and the frame for the domain's reason, moved to the application project's resx, the grammar's keyword held as syntax, held by `Application.Tests/ScheduleDefectTests`; `ArchitectureTests/ApplicationWordsTests` counts the application project's other words as owed, 99 in twelve files |
 | 2026-12 | Accepted | Amendment 21: what stands in a restore's way and a path past the platform's limit, 13 literals in two files, moved to the restore project's resx as whole sentences, the flags' names parted by commas, held by `Repository.Tests/EndToEnd/RestoreWaySentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the two files nothing, 128 left in six |
 | 2026-12 | Accepted | Amendment 22: a byte rate's, a byte size's and a processor share's defects, 15 literals in three files, moved to the application project's resx as 10 whole sentences, held by `Application.Tests/MeasureDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 84 left in nine |
+| 2026-12 | Accepted | Amendment 23: a peer's address's and a background window's defects and a hub's space floor, 9 literals in three files, moved to the application project's resx as 8 whole sentences and clauses, held by `Application.Tests/SettingDefectTests`; `ArchitectureTests/ApplicationWordsTests` owes the three files nothing, 75 left in six |
